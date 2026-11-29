@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.119] - 2026-11-29
+
+### Changed
+
+- Synchronize the public reference solution package manifests with the 17 already-published npm package versions: core packages 2.1.668 and the corresponding widget releases. No Python runtime behavior changes.
+
 ## [2.4.118] - 2026-11-29
 
 ### Added

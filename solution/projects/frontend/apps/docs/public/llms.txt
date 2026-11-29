@@ -345,6 +345,7 @@
 - [Release v2.4.116](https://djangocfg.com/updates/releases/v2-4-116): Stricter OTP verification for privileged accounts.
 - [Release v2.4.117](https://djangocfg.com/updates/releases/v2-4-117): Canonical admin root redirects without changing REST API routing.
 - [Release v2.4.118](https://djangocfg.com/updates/releases/v2-4-118): Typed Axes lockout scopes and fractional-hour cooldowns.
+- [Release v2.4.119](https://djangocfg.com/updates/releases/v2-4-119): Synchronize the public reference frontend with published npm package versions.
 - [Security Advisories](https://djangocfg.com/updates/security): Security updates and vulnerability disclosures for Django-CFG
 - [CVE-2025-55184 & CVE-2025-55183: Next.js DoS and Source Code Exposure](https://djangocfg.com/updates/security/nextjs-cve-2025-55184-55183): High-severity Denial of Service and medium-severity Source Code Exposure vulnerabilities in React Server Components. Immediate update required.
 - [CVE-2025-66478: Critical Next.js RCE Vulnerability](https://djangocfg.com/updates/security/nextjs-cve-2025-66478): Critical vulnerability in React Server Components allowing remote code execution. Immediate update required.
