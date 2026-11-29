@@ -13,7 +13,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, List, Optional
 
-from django.urls import URLPattern, get_script_prefix, path, reverse
+from django.http import HttpRequest, HttpResponseRedirect
+from django.urls import URLPattern, URLResolver, get_script_prefix, path, reverse
+from django.utils.http import escape_leading_slashes
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 
 if TYPE_CHECKING:
     from ..models.django.admin_access import AdminAccessConfig
@@ -68,12 +72,22 @@ def is_guarded_path(request_path: str) -> bool:
     )
 
 
-def admin_urlpatterns(site=None) -> List[URLPattern]:
-    """The admin route for `urls.py`, honouring `admin_access`.
+@never_cache
+@require_safe
+def _redirect_admin_root(request: HttpRequest) -> HttpResponseRedirect:
+    """Canonicalize only the exact admin entry point, not REST API paths."""
+    target = request.get_full_path(force_append_slash=True)
+    return HttpResponseRedirect(escape_leading_slashes(target))
+
+
+def admin_urlpatterns(site=None) -> List[URLPattern | URLResolver]:
+    """The admin routes for `urls.py`, honouring `admin_access`.
 
         urlpatterns = [*admin_urlpatterns(), ...]
 
     Returns `[]` when the admin is disabled, so it is simply not routed.
+    GET/HEAD to the configured root without a slash receive a non-cacheable
+    temporary redirect; other URLs and the REST APPEND_SLASH policy are unchanged.
     """
     access = get_admin_access()
     if not access.enabled:
@@ -82,4 +96,7 @@ def admin_urlpatterns(site=None) -> List[URLPattern]:
         from django.contrib import admin
 
         site = admin.site
-    return [path(access.path, site.urls)]
+    return [
+        path(access.path.rstrip("/"), _redirect_admin_root),
+        path(access.path, site.urls),
+    ]

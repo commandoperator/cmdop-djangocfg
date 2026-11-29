@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.117] - 2026-11-29
+
+### Fixed
+
+- Redirect GET/HEAD at the exact configured slashless admin root to its canonical trailing-slash URL, preserving the query and admin access policy. Leave the REST API APPEND_SLASH setting unchanged.
+
 ## [2.4.116] - 2026-11-29
 
 ### Security

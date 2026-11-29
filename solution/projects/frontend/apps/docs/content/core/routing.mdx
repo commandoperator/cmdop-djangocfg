@@ -95,6 +95,13 @@ urlpatterns = add_django_cfg_urls(urlpatterns)
 `OpenAPIClientConfig` groups, media serving, and (with `DEBUG`) static serving and
 `django_browser_reload`.
 
+`admin_urlpatterns()` also redirects GET/HEAD requests for the exact configured
+admin root without its trailing slash (for example `/admin` to `/admin/`).
+The redirect is temporary, non-cacheable and preserves query parameters.
+Disabled or network-restricted admin routes remain hidden. Other routes and
+unsafe methods are not automatically redirected: the REST API's
+`OpenAPIClientConfig.append_slash=False` default is unchanged.
+
 ### Built-in URL patterns
 
 django-cfg's own apps are mounted by `django_cfg.apps.urls`:
