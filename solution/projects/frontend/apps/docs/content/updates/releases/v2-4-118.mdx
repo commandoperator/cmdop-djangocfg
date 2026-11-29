@@ -1,0 +1,30 @@
+---
+title: "Release v2.4.118"
+description: "Typed Axes lockout scopes and fractional-hour cooldowns."
+---
+
+# Release v2.4.118
+
+## Added
+
+`AxesConfig` supports positive fractional-hour cooldowns and validated native
+lockout field groups. Existing projects that do not specify a scope keep the
+native Axes default.
+
+For an isolated development instance:
+
+```python
+axes = AxesConfig(
+    failure_limit=10,
+    cooloff_time=0.25,
+    lockout_parameters=[["username", "ip_address"]],
+)
+```
+
+The nested group combines the username and IP address. The reference
+development application uses this configuration, while its existing production
+and test policies remain unchanged. Authentication, failure logging and
+independent OTP/password API throttles remain enabled.
+
+See [Django-Axes protection](/configuration/security#django-axes-brute-force-protection)
+and the [previous release](/updates/releases/v2-4-117).

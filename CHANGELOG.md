@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.118] - 2026-11-29
+
+### Added
+
+- Support positive fractional-hour Axes cooldowns and validated native lockout field groups in AxesConfig. Existing unspecified lockout scope and environment defaults remain unchanged. The reference development project uses ten failures, fifteen-minute cooldown and combined username/IP scope; production and test preserve their previous policy.
+
 ## [2.4.117] - 2026-11-29
 
 ### Fixed

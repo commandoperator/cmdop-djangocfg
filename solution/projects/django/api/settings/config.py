@@ -75,11 +75,16 @@ class DjangoCfgConfig(DjangoConfig):
     secret_key: str = env.secret_key
     security_domains: list[str] = env.security_domains or []
 
-    # Django-Axes: Brute-force protection
-    axes: AxesConfig = AxesConfig(
-        failure_limit=3,
-        cooloff_time=48,
-        lockout_template=None,
+    # Development has bounded recovery without locking every user behind
+    # one shared proxy. Production and test keep their existing policy.
+    axes: AxesConfig = (
+        AxesConfig(
+            failure_limit=10,
+            cooloff_time=0.25,
+            lockout_parameters=[["username", "ip_address"]],
+        )
+        if env.env.env_mode == "development"
+        else AxesConfig(failure_limit=3, cooloff_time=48)
     )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗

@@ -4,9 +4,16 @@ Django-Axes configuration model.
 Brute-force protection settings with smart defaults for dev/prod.
 """
 
-from typing import List, Optional
+from typing import Annotated, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# Axes combines fields inside a nested list (AND); separate entries are OR.
+# Keep the supported native configuration expressive without accepting
+# misspelled keys or empty groups that could match every attempt.
+LockoutKey = Literal["ip_address", "username", "user_agent"]
+LockoutGroup = Annotated[list[LockoutKey], Field(min_length=1)]
+LockoutParameters = Annotated[list[LockoutKey | LockoutGroup], Field(min_length=1)]
 
 
 class AxesConfig(BaseModel):
@@ -21,7 +28,7 @@ class AxesConfig(BaseModel):
         axes = AxesConfig(
             failure_limit=3,
             cooloff_time=48,
-            only_user_failures=True
+            lockout_parameters=[["username", "ip_address"]]
         )
 
         # Production-ready defaults
@@ -40,12 +47,37 @@ class AxesConfig(BaseModel):
         description="Number of failed attempts before lockout (None = auto: 10 dev, 5 prod)"
     )
 
-    cooloff_time: Optional[int] = Field(
+    cooloff_time: Optional[float] = Field(
         default=None,
-        description="Lockout duration in hours (None = auto: 1 dev, 24 prod)"
+        gt=0,
+        allow_inf_nan=False,
+        description="Lockout duration in hours; fractions supported (0.25 = 15 min; None = auto: 1 dev, 24 prod)"
     )
 
     # === Lockout Behavior ===
+    lockout_parameters: Optional[LockoutParameters] = Field(
+        default=None,
+        description=(
+            "Native Axes lockout fields. None preserves the library default; "
+            '[["username", "ip_address"]] means the combination, not either field alone.'
+        ),
+    )
+
+    @field_validator("lockout_parameters")
+    @classmethod
+    def _validate_lockout_groups(cls, value):
+        if value is not None:
+            seen = set()
+            for entry in value:
+                fields = [entry] if isinstance(entry, str) else entry
+                if len(set(fields)) != len(fields):
+                    raise ValueError("Duplicate field in Axes lockout group")
+                group = frozenset(fields)
+                if group in seen:
+                    raise ValueError("Duplicate Axes lockout group")
+                seen.add(group)
+        return value
+
     lock_out_at_failure: bool = Field(
         default=True,
         description="Lock out after reaching failure limit"
@@ -58,7 +90,7 @@ class AxesConfig(BaseModel):
 
     only_user_failures: bool = Field(
         default=False,
-        description="DEPRECATED in 8.0: Track only username (True) or IP+username (False). Use axes_handler instead."
+        description="DEPRECATED in 8.0: Track only username (True) or IP+username (False). Use lockout_parameters instead."
     )
 
     # === UI/UX Settings ===
@@ -173,6 +205,13 @@ class AxesConfig(BaseModel):
             'AXES_CACHE': self.cache_name,
             'AXES_USERNAME_FORM_FIELD': self.username_form_field,
         }
+
+        # Do not override the library's existing default for older consumers.
+        if self.lockout_parameters is not None:
+            settings['AXES_LOCKOUT_PARAMETERS'] = [
+                list(entry) if isinstance(entry, list) else entry
+                for entry in self.lockout_parameters
+            ]
 
         # Add optional settings
         if self.lockout_template:

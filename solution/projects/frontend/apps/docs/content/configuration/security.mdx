@@ -551,7 +551,8 @@ axes: AxesConfig = AxesConfig(
 | **Basic Settings** | | | |
 | `enabled` | `bool` | `True` | Enable/disable axes protection |
 | `failure_limit` | `int \| None` | `None` | Max failures before lockout (auto: 10 dev, 5 prod) |
-| `cooloff_time` | `int \| None` | `None` | Lockout duration in hours (auto: 1 dev, 24 prod) |
+| `cooloff_time` | `float \| None` | `None` | Positive hours; 0.25 = 15 minutes (auto: 1 dev, 24 prod) |
+| `lockout_parameters` | `list \| None` | `None` | Native Axes fields; a nested list combines fields, separate entries are alternatives |
 | `lock_out_at_failure` | `bool` | `True` | Lock out after reaching failure limit |
 | `reset_on_success` | `bool` | `True` | Reset failure count after successful login |
 | **UI/UX Settings** | | | |
@@ -576,6 +577,25 @@ Do not configure proxies in Axes. Axes reads only `REMOTE_ADDR`, which `RealIPMi
 <Callout type="warning">
 Do not put `HTTP_CF_CONNECTING_IP` or `HTTP_X_FORWARDED_FOR` back into `ipware_meta_precedence_order`. Axes would read them raw, and a client that reaches the origin directly could pick any address and dodge its lockout. Up to django-cfg 2.4.100 the default order led with `HTTP_X_FORWARDED_FOR`, which behind Traefik and Cloudflare was the Cloudflare edge, not the visitor.
 </Callout>
+
+### Shared development access
+
+For an explicitly isolated development instance, a bounded per-user-and-IP
+lockout avoids blocking everyone behind a shared proxy:
+
+```python
+axes = AxesConfig(
+    failure_limit=10,
+    cooloff_time=0.25,
+    lockout_parameters=[["username", "ip_address"]],
+)
+```
+
+The nested list is intentional: a flat list would enforce a separate
+username-wide or IP-wide lockout. This setting is not a trusted-IP exemption.
+Keep production protection and its ingress rate limits in place; changing the
+scope does not authenticate the user or replace password/OTP verification.
+A separate authorized private operator login must have its own controls.
 
 ### Custom Lockout
 

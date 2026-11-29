@@ -572,7 +572,7 @@ wheels = [
 
 [[package]]
 name = "django-cfg"
-version = "2.4.117"
+version = "2.4.118"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "adrf" },
@@ -638,9 +638,9 @@ dependencies = [
     { name = "ua-parser", extra = ["regex"] },
     { name = "whitenoise" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/8e/c1a81884ee192a3a6eb023565e984d1eae0469a6d7651b398a34606740f5/django_cfg-2.4.117.tar.gz", hash = "sha256:29e17532b3f8c21fc49ebb581ec7bf0ed19a3aca74059359a4437bfab0d451d3", size = 2440560, upload-time = "2026-11-29T06:37:01.172Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/02/57/984fd2cfd141f914c503222cee159bc1ca650d3344fde9f09093e38be8bc/django_cfg-2.4.118.tar.gz", hash = "sha256:7f3d2a554bf3a4c73904b78dc03521e157f46ba4665eb0477abca3a2712789d7", size = 2441186, upload-time = "2026-11-29T07:03:15.337Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f8/ad/5247a922cffab6a15fef4ab7c88b21ca12cfa093c25d03852ceb0986a37b/django_cfg-2.4.117-py3-none-any.whl", hash = "sha256:918ea1400732d1741d6e37af3e2b5796f7c8af6901bb47e2e5cb61a20439aeef", size = 3213262, upload-time = "2026-11-29T06:36:56.71Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/85/b2177b374684473e4ba62c36ffb4bdd5be8b2211ce2c8109d342b60ea985/django_cfg-2.4.118-py3-none-any.whl", hash = "sha256:28e390f10073f0fa91f4cc185e19a315e9d8ac8d1bc833a9a8cd56f207c6fb90", size = 3214018, upload-time = "2026-11-29T07:03:11.63Z" },
 ]
 
 [package.optional-dependencies]
