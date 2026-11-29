@@ -2,6 +2,8 @@
 
 ## Next (not published)
 
+- **Fix assistant HTTP 401 for signed-in users.** Header assembly now uses case-insensitive Headers.set, so an explicit bearer and the shared context cannot produce a comma-separated duplicate. The signed-in kit uses the shared session refresh by default, refreshes expired access before sending and retries a refused pre-stream 401 at most once with the same client_id. Custom host getToken/streamFetch remain supported; no retry after an accepted stream.
+
 - **Fix: the phone sheet's "Sign in" (or any navigation from inside the sheet) went to the new page and straight back.** An open layer pushes one history entry so Back closes it; closing it from inside (or unmounting it) popped that entry with `history.go(-1)` after 60 ms. When the page had navigated in between (`router.push('/auth')`), the entry on top was the new page, so the pop undid the navigation. `settleLayers(entries, current)` now pops only while the page is still on the layer's own entry, otherwise it forgets the dead entry and leaves the history alone (`primitives/layer/layer-registry.ts`, `core/screen/back-stack.ts`, tested). Found in gptkino ("Войти" in the assistant on a phone).
 
 - **On a phone the assistant sheet closes when the pathname changes** (`ChatDock`, `AssistantFrame`; prop `closeOnNavigate`, default true). A query or hash change does not close it. Uses the new `usePathnameChange` of `@djangocfg/ui-core/hooks`, so it works with any router the host bridged; the widget imports nothing from Next.

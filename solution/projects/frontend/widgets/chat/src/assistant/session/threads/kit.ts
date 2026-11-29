@@ -3,6 +3,7 @@ import type { AttachmentKind, AttachmentsCapability } from '../../../chat/core';
 import type { StoredAttachment, StoredConversation, StoredMessage, StoredStatus, StoredThread } from '../../wire/stored';
 import { createTransport, ThreadNotFoundError, type ChatTransport, type SendInput, type TransportConfig } from '../../wire/transport';
 import type { ThreadApi } from './sessions';
+import { sessionStreamFetch } from './session-stream-fetch';
 
 /**
  * The chat API kit's thread shapes (django-cfg `django_llm.agent.chat.api`), as the generated client names them (`ChatThread`, `ChatThreadListItem`,
@@ -108,7 +109,17 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
   const { client, baseUrl, mount, kind, trailingSlash = true, getCreateContext, hideEmpty = false } = config;
   const tail = trailingSlash ? '/' : '';
   const streamUrl = ({ threadId }: SendInput) => `${mount}/threads/${encodeURIComponent(threadId ?? '')}/messages${tail}`;
-  const transport = createTransport({ baseUrl, streamUrl, getToken: config.getToken, contextHeaders: config.contextHeaders ?? (() => auth.clientHeaders()), buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs, streamFetch: config.streamFetch });
+  const contextHeaders = config.contextHeaders ?? (() => {
+    const headers = auth.clientHeaders();
+    // The bearer has one owner; a custom getToken must never inherit the shared bearer.
+    delete headers.Authorization;
+    return headers;
+  });
+  const transport = createTransport({
+    baseUrl, streamUrl, getToken: config.getToken ?? auth.getToken, contextHeaders,
+    buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs,
+    streamFetch: config.streamFetch ?? (config.getToken ? undefined : sessionStreamFetch()),
+  });
   const api: ThreadApi = {
     async list(signal) {
       const res = await client.list({ signal });

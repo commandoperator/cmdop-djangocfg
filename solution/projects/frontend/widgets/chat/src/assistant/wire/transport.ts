@@ -104,17 +104,16 @@ export function createTransport(config: TransportConfig): ChatTransport {
       const visitor = config.visitorToken?.();
       const target = typeof config.streamUrl === 'function' ? config.streamUrl(input) : (config.streamUrl ?? LEGACY_STREAM);
       const url = /^https?:\/\//.test(target) ? target : `${config.baseUrl}${target}`;
+      const headers = new Headers({ 'content-type': 'application/json' });
+      if (visitor) headers.set('x-visitor-token', visitor);
+      for (const [key, value] of Object.entries(config.contextHeaders?.() ?? {})) headers.set(key, value);
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      for (const [key, value] of Object.entries(config.headers?.() ?? {})) headers.set(key, value);
       let response: Response;
       try {
         response = await call(url, {
           method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...(token ? { authorization: `Bearer ${token}` } : {}),
-            ...(visitor ? { 'x-visitor-token': visitor } : {}),
-            ...config.contextHeaders?.(),
-            ...config.headers?.(),
-          },
+          headers,
           body: JSON.stringify(config.buildBody ? config.buildBody(input) : { text, client_id: clientId, ...(context ? { context } : {}), ...(input.attachments?.length ? { attachments: input.attachments.map((file) => ({ id: file.id })) } : {}), ...(input.model ? { model: input.model } : {}) }),
           signal,
         });

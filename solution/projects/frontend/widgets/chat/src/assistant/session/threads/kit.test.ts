@@ -89,7 +89,7 @@ test('a 404 is ThreadNotFoundError; any other failure is a plain error', async (
 test('the stream goes to <mount>/threads/<id>/messages/ with the bearer', async () => {
   const seen: Array<{ url: string; auth: string | null }> = [];
   const fetchStub = (async (url: string, init: RequestInit) => {
-    seen.push({ url, auth: (init.headers as Record<string, string>).authorization ?? null });
+    seen.push({ url, auth: new Headers(init.headers).get('authorization') });
     return new Response('data: {"type":"done"}\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
   }) as unknown as typeof fetch;
   for (const trailingSlash of [true, false]) {

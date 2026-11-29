@@ -205,3 +205,17 @@ test('context headers reach the stream; none (SSR) adds nothing; headers() wins'
   assert.equal(seen[1]?.has('x-client-id'), false);
   assert.equal(seen[2]?.get('x-client-id'), 'host-12345678');
 });
+
+
+test('case-insensitive headers carry exactly one bearer and explicit host headers win', async () => {
+  const seen: Headers[] = [];
+  const fetchStub = (async (_url: string, init: RequestInit) => {
+    seen.push(new Headers(init.headers));
+    return new Response(frame({ type: 'done' }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  }) as unknown as typeof fetch;
+  const config = { baseUrl: 'https://api.test', getToken: () => 'caller', contextHeaders: () => ({ Authorization: 'Bearer shared' }), streamFetch: fetchStub };
+  await drain(createTransport(config).open(input()));
+  await drain(createTransport({ ...config, headers: () => ({ AUTHORIZATION: 'Bearer override' }) }).open(input()));
+  assert.equal(seen[0]?.get('authorization'), 'Bearer caller');
+  assert.equal(seen[1]?.get('authorization'), 'Bearer override');
+});

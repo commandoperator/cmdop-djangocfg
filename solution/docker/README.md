@@ -57,3 +57,5 @@ Stopping retains project data. Do not copy identity or secrets into Git.
 Machine startup is explicit and requires separate owner admission. No
 unattended enrollment, public tunnel or production deployment is enabled.
 The customer Git-root `workflow/` is the integration contract.
+
+Optional build-only SSR tools: [frontend workflow](scripts/ssr/README.md).
