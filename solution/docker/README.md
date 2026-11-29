@@ -41,7 +41,17 @@ receipt is a local build attestation, not a registry signature.
 
 The four local routes are demo, docs, Storybook and API in that order.
 Dependency bootstrap uses registry access; ordinary application services are
-isolated. Inspect status and use the same launcher and private env to stop.
+isolated. Use the same launcher and private env for status, preview and stop.
+
+After bootstrap, preview reports configured and actually bound loopback
+addresses, service states and SSH local-forward arguments:
+
+    python3 solution/docker/scripts/canonical_launcher.py preview --env-file "$HOME/.local/share/example-cfg/private.env"
+
+It does not start services, grant access or test HMR. Reach the host through
+an authorized private connection, then verify actual browser behavior. Keep
+the dev services running for ordinary source edits. Storybook is a live
+workshop; its static build is an optional CI check, not a required release.
 Stopping retains project data. Do not copy identity or secrets into Git.
 
 Machine startup is explicit and requires separate owner admission. No

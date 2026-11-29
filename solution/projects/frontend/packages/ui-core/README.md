@@ -304,3 +304,22 @@ After any change to components or hooks — update this README and bump the pack
 ## License
 
 MIT — © djangocfg.
+
+
+### Narrow component and hook imports
+
+The existing root, components and hooks imports remain supported. For live
+ESM development clients (especially remote Storybook), import only the needed
+leaf when available. The leaf exports reference the same source modules as
+the convenience barrels, not a second provider or prebuilt copy:
+
+    import { Button } from '@djangocfg/ui-core/components/button';
+    import { Input } from '@djangocfg/ui-core/components/input';
+    import { Label } from '@djangocfg/ui-core/components/label';
+    import { TooltipProvider } from '@djangocfg/ui-core/components/tooltip';
+    import { syncDisplayModeAttribute } from '@djangocfg/ui-core/hooks/display-mode';
+    import { useImageLoader } from '@djangocfg/ui-core/hooks/image-loader';
+
+These source entry points are part of this workspace revision; consumers
+of separately published package versions must use the exports of their
+installed version. No package publication is implied by the workspace change.

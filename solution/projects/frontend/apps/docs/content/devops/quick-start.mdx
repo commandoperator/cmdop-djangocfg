@@ -58,6 +58,7 @@ Initialization does not start services. Bootstrap verifies the signed stable CMD
 ~~~bash
 python3 solution/docker/scripts/canonical_launcher.py start   --env-file "$STATE/private.env"
 python3 solution/docker/scripts/canonical_launcher.py status   --env-file "$STATE/private.env"
+python3 solution/docker/scripts/canonical_launcher.py preview   --env-file "$STATE/private.env"
 curl --fail http://127.0.0.1:28083/healthz/ready
 ~~~
 
@@ -68,7 +69,15 @@ curl --fail http://127.0.0.1:28083/healthz/ready
 | http://127.0.0.1:28082 | Storybook |
 | http://127.0.0.1:28083 | API |
 
-These are example ports. Cold frontend compilation takes time. Readiness and successful browser interaction are distinct checks. For access from a laptop, see [Remote Development](/devops/remote-development). No public tunnel is created.
+These are example ports. Preview reports the actual owned bindings, service states and SSH forwarding arguments; it neither creates a tunnel nor runs a browser test. Cold frontend compilation takes time. Readiness and successful browser interaction are distinct checks. For access from a laptop, see [Remote Development](/devops/remote-development). No public tunnel is created.
+
+### Keep the live workspace running
+
+Open the development routes, edit the owned source and review the result
+in the browser. Ordinary source edits do not require rerunning bootstrap,
+migrations or production builds. Storybook is a live component workshop;
+its static build is an optional CI artifact. See
+[Remote Development](/devops/remote-development) for the edit/verify loop.
 
 ## 5. Stop
 

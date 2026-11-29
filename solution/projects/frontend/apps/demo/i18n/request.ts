@@ -24,7 +24,8 @@ const locales = {
 
 type LocaleKey = keyof typeof locales;
 
-export const supportedLocales = ['en', 'ru', 'ko'] as const;
+import { supportedLocales } from './routing';
+export { supportedLocales } from './routing';
 export type SupportedLocale = (typeof supportedLocales)[number];
 
 export default getRequestConfig(async ({ requestLocale }) => {

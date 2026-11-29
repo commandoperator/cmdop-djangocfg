@@ -11,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../../../components/overlay/alert-dialog';
-import { useHotkey } from '../../../hooks';
+import { useHotkey } from '../../../hooks/hotkey/useHotkey';
 import { I18N_KEYS } from '../constants';
 import type { DialogOptions } from '../types';
 

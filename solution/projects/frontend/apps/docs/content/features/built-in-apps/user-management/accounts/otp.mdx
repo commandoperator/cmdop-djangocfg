@@ -54,7 +54,8 @@ sequenceDiagram
 - **Timing hints** — a successful request returns `resend_in` (seconds until a new code may be requested, from `OTP_RESEND_COOLDOWN_SECONDS`) and `expires_in` (seconds the code stays valid), so a client can show a resend countdown without hard-coding either value.
 - **OTP reuse** — if a valid unexpired OTP exists, a re-request returns the same code. Reduces SMTP load, avoids confusing users with multiple codes in inbox.
 - **Active-only lookup** — `OTPService` always filters `deleted_at__isnull=True`. Soft-deleted accounts cannot authenticate.
-- **Test account bypass** — users with `is_test_account=True` accept any OTP code. Intended for App Store review / CI environments where real email delivery isn't available.
+- **Development convenience** — an existing active, non-deleted regular account can verify without a delivered OTP in development mode. An unknown email never falls back to another account.
+- **Test account bypass** — existing active, non-deleted regular accounts with `is_test_account=True` can verify without a delivered code, for App Store review or CI. Neither convenience path applies to staff or superusers; privileged accounts require a valid OTP in every environment.
 
 ---
 

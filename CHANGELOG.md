@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.116] - 2026-11-29
+
+### Security
+
+- Restrict development and test-account OTP convenience to existing active, non-deleted regular accounts. Staff and superusers require real OTP validation in every environment; an unknown email never selects another account.
+
 ## [2.4.115] - 2026-11-28
 
 ### Security and integrity

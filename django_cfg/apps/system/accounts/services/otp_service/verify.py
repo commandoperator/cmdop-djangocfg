@@ -25,6 +25,16 @@ from ..verification import mark_user_verified as _mark_user_verified
 
 logger = logging.getLogger(__name__)
 
+# Consumers that provision private development operators may require this
+# capability. An installed older package must not enable that workflow.
+PRIVILEGED_OTP_BYPASS_BLOCKED = True
+
+
+def _allows_convenience_otp(user):
+    """Convenience authentication is never a privileged-account credential."""
+    return bool(user and user.is_active and not user.is_staff
+                and not user.is_superuser and user.deleted_at is None)
+
 
 def _persist_language(user: CustomUser, accept_language: Optional[str]) -> None:
     """Store the verifying browser's language, if it offered one and none is set."""
@@ -112,14 +122,14 @@ def _verify_otp(
         )
         return None
 
-    # 1. Development mode bypass — accept any OTP
+    # 1. Development convenience applies only to an existing regular user.
     dev_user = _try_dev_bypass(cleaned_email, source_url)
     if dev_user is not None:
         _persist_language(dev_user, accept_language)
         _mark_user_verified(dev_user, consent=_latest_consent_context(cleaned_email))
         return dev_user
 
-    # 2. Test account bypass — any OTP works for ``is_test_account=True`` users
+    # 2. Test-account convenience is also restricted to regular users.
     test_user = _try_test_account_bypass(cleaned_email, source_url, ip_address)
     if test_user is not None:
         _persist_language(test_user, accept_language)
@@ -145,15 +155,9 @@ def _try_dev_bypass(cleaned_email: str, source_url: Optional[str]) -> Optional[C
         logger.info(f"[DEV MODE] Bypassing OTP verification for {cleaned_email}")
         user = CustomUser.objects.by_email(cleaned_email)
 
-        # If email not found, fall back to first superuser (convenience login)
-        if not user:
-            logger.info(f"[DEV MODE] Email {cleaned_email} not found, using default account")
-            user = (
-                CustomUser.objects.filter(is_superuser=True).first()
-                or CustomUser.objects.filter(is_active=True).first()
-            )
-        if not user:
-            logger.error("[DEV MODE] No users found in database!")
+        # Do not substitute another identity, accept disabled accounts, or
+        # bypass a staff/superuser credential even on a development server.
+        if not _allows_convenience_otp(user):
             return None
 
         logger.info(f"[DEV MODE] Logging in as: {user.email} (superuser: {user.is_superuser})")
@@ -193,7 +197,7 @@ def _try_test_account_bypass(
             )
             return None
 
-        if not (user and user.is_test_account):
+        if not (_allows_convenience_otp(user) and user.is_test_account):
             return None
 
         logger.info(f"[TEST ACCOUNT] OTP bypass for {cleaned_email}")

@@ -53,7 +53,10 @@ LOGGING = {
     'disable_existing_loggers': True,
 }
 
-# Outbound mail must not reach the network from a test.
-EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+# Outbound mail must not reach the network from a test. Use the same
+# version-aware settings generator as the application (MAILERS on Django 6.1+).
+from django_cfg.models.services.email import EmailConfig
+
+locals().update(EmailConfig(backend='memory').to_django_settings())
 
 IS_TEST_RUN = True

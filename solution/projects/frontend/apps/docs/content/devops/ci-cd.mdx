@@ -8,6 +8,11 @@ description: "Validate and deliver reviewed Django-CFG application revisions wit
 
 CI establishes whether a revision meets its checks. CD delivers an approved artifact to its intended environment. A successful commit or green smoke test is not proof of deployment.
 
+Ordinary development does not run a production build after each edit.
+Use [Remote Development](/devops/remote-development) for live previews.
+CI validates an exact committed revision separately from the developer's
+running services.
+
 ## CI for an application
 
 Start from actual lockfiles and test configuration. Validate Django and frontend contracts, migrations and generated clients together when they share an API.
@@ -36,6 +41,10 @@ Run builds on a server or bounded CI runner. Avoid floating dependency updates d
 Django-CFG maintainers publish the Python distribution to PyPI and generate the public GitHub projection from reviewed source and package artifacts. Public [GitHub Actions](https://github.com/markolofsen/django-cfg/actions) checks installation/import on Python 3.12 and 3.13, secret scanning, Bandit and CodeQL. These are not a full application test suite or automatic production deployment. Bandit findings remain report-only.
 
 Consumers do not need the maintainers' private release scripts or publishing credentials. Use your own project CI.
+
+A Storybook static build is an optional component/visual regression
+gate. Do not require a release manager or publish every Storybook edit.
+Delivery is for applications with an actual production target.
 
 ## CD for an application
 

@@ -29,6 +29,28 @@ ssh -N   -L 28080:127.0.0.1:28080   -L 28081:127.0.0.1:28081   -L 28082:127.0.0.
 
 Open the corresponding loopback URLs on your laptop. Internet-accessible previews require separate authorization and access control.
 
+## Live development, not repeated deployments
+
+Keep the development services running in one owned checkout. Django reloads
+Python code; Next.js uses Fast Refresh for the Demo and Docs; Storybook uses
+Vite HMR for the component workshop. Open the appropriate preview once, edit
+the real source, and observe the already-open page. HMR depends on the
+browser reaching the same origin and its WebSocket. A static Storybook
+export is useful for optional CI checks, not a daily deployment requirement.
+
+| Change | Development action |
+| --- | --- |
+| Component, story, page or MDX | Edit the owned checkout and verify the live browser |
+| Python source | Edit the owned checkout and verify API autoreload and behavior |
+| Dependency lock or generated contract | Reconcile through the integration lead; run the affected install or generation |
+| Runtime configuration or migration | Review the exact scope, then use the existing launcher and recovery policy |
+| Production release | Build and accept a separate committed artifact; do not replace the dev preview |
+
+Inspect the private gateway and the intended application state with the
+launcher. The port inventory is not itself a browser or HMR test.
+Do not expose a development server without the owner's access-control
+and actual WebSocket acceptance.
+
 ## Work from a client
 
 Use your editor, SSH or an authorized [CMDOP connection](/features/integrations/cmdop). Inspect the exact machine and Git revision before editing. Build and test on the server with bounded resources. Commit explicit paths and review before integration.

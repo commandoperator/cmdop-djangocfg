@@ -40,6 +40,15 @@ pnpm install
 pnpm --filter @djangocfg/demo dev # http://localhost:3010
 ```
 
+## Production routing
+
+The demo uses explicit locale-prefixed, slashless canonical pages
+(/en, /ru, /ko). The unprefixed entries such as / and /auth still work:
+they redirect to the negotiated locale. This avoids the default-locale
+internal-rewrite loop observed in standalone production. The shared framework
+routing default is unchanged. The liveness endpoint /healthz bypasses locale
+routing and returns the app's JSON health response, not API readiness.
+
 ## Single sign-in host (optional)
 
 The demo doubles as the reference for the "one sign-in host for the subdomains" setup

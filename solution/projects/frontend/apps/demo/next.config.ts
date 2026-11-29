@@ -22,6 +22,9 @@ const config = createBaseNextConfig({
   checkUpdates: false,
   checkPackages: false,
 
+  // Explicit locale routes use one slashless canonical URL in production.
+  trailingSlash: false,
+
   async rewrites() {
     if (!API_URL) return [];
     return {

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { Decorator, Preview } from '@storybook/nextjs-vite';
 
-import { syncDisplayModeAttribute } from '@djangocfg/ui-core/hooks';
+import { syncDisplayModeAttribute } from '@djangocfg/ui-core/hooks/display-mode';
 
 /**
  * "Installed app" emulation for DESKTOP review. Storybook cannot change the real `display-mode` or

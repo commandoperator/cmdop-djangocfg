@@ -1,0 +1,16 @@
+---
+title: "Release v2.4.116"
+description: "Stricter OTP verification for privileged accounts."
+---
+
+# Release v2.4.116
+
+## Security
+
+Development and test-account OTP convenience is limited to existing active, non-deleted regular accounts. Staff and superusers must verify a valid OTP in every environment, and an unknown email never selects another account.
+
+If an administrator previously relied on convenience OTP, use normal verified authentication instead. Existing real-code login and regular-account convenience continue to work.
+
+The reference Django application includes an explicitly enabled, operator-approved private development admin flow. It is disabled by default and is not a public login bypass. Native CMDOP Gate integration is a separate milestone.
+
+See [OTP authentication](/features/built-in-apps/user-management/accounts/otp) and the [previous release](/updates/releases/v2-4-115).

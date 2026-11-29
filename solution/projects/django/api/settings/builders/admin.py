@@ -25,8 +25,6 @@ from api.environment import env
 def build_admin_site_config() -> AdminSiteConfig:
     """The admin interface configuration."""
     return AdminSiteConfig(
-        dev_autofill_email="admin@example.com",
-        dev_autofill_password="admin123",
         site_title=f"{env.app.name} Admin",
         site_header=env.app.name,
         site_subheader="Main Project",

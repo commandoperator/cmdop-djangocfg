@@ -51,10 +51,40 @@ const config: StorybookConfig = {
   staticDirs: ['../public'],
   // The Vite WebSocket shares Storybook's HTTP server. Its browser-facing
   // address must follow the page origin, not the container's listen port.
-  async viteFinal(config) {
+  async viteFinal(config, { configType }) {
     const hmr = config.server?.hmr;
     if (hmr && typeof hmr === 'object' && hmr.server) {
       delete hmr.port;
+    }
+    // Vite 8's optimizer may split a barrel import of lucide-react into
+    // thousands of tiny shared chunks. Over a remote dev connection that
+    // turns one story into a long HTTP/1.1 request queue. Group only the
+    // installed icon library, retaining normal workspace source HMR.
+    // This is dependency optimization in dev, not a Storybook release.
+    if (configType === 'DEVELOPMENT') {
+      const optimizer = config.optimizeDeps ??= {};
+      const rolldown = optimizer.rolldownOptions ??= {};
+      const output = rolldown.output ??= {};
+      const splitting = output.codeSplitting;
+      if (splitting !== false) {
+        // Manual dependency chunking must preserve ESM initialization order.
+        // In particular, React interop and icon exports cannot run ahead of
+        // their dependencies when shared chunks form a cycle.
+        output.strictExecutionOrder = true;
+        const existing = typeof splitting === 'object' ? splitting : {};
+        output.codeSplitting = {
+          ...existing,
+          groups: [
+            ...(existing.groups ?? []),
+            {
+              name: 'lucide-icons',
+              test: /node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]/,
+              priority: 100,
+              maxSize: 256 * 1024,
+            },
+          ],
+        };
+      }
     }
     return config;
   },

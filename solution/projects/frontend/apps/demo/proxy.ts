@@ -6,7 +6,7 @@
 import createMiddleware from 'next-intl/middleware';
 
 import { createSsoMiddleware } from '@djangocfg/nextjs/auth/middleware';
-import { routing } from '@djangocfg/nextjs/i18n/routing';
+import { routing } from './i18n/routing';
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -24,5 +24,6 @@ export default function proxy(request: Parameters<typeof handleI18nRouting>[0]) 
 }
 
 export const config = {
-  matcher: ['/((?!_next|_vercel|api/|.*\\..*).*)'],
+  // Container liveness is not an internationalized page.
+  matcher: ['/((?!_next|_vercel|api/|healthz(?:/|$)|.*\\..*).*)'],
 };

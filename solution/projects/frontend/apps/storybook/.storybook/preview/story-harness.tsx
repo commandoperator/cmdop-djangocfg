@@ -1,5 +1,5 @@
 import type { Decorator } from '@storybook/nextjs-vite';
-import { TooltipProvider } from '@djangocfg/ui-core/components';
+import { TooltipProvider } from '@djangocfg/ui-core/components/tooltip';
 import { DialogProvider } from '@djangocfg/ui-core/lib/dialog-service';
 
 function StoryFrame({

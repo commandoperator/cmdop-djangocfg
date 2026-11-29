@@ -10,6 +10,17 @@ from api.settings.config import config
 # Generate all Django settings from our type-safe configuration
 locals().update(config.get_all_settings())
 
+# Explicit owner-only preview profile. Ordinary and production configurations
+# never register the special session backend.
+from core.preview_admin_config import configured as preview_admin_configured
+
+PRIVATE_PREVIEW_ADMIN_ENABLED = preview_admin_configured(config)
+if PRIVATE_PREVIEW_ADMIN_ENABLED:
+    AUTHENTICATION_BACKENDS = [
+        *AUTHENTICATION_BACKENDS, "core.preview_admin.PreviewAdminBackend",
+    ]
+
+
 # The above line replaces hundreds of lines of traditional Django settings!
 # Everything is automatically configured:
 # - DATABASES with routing

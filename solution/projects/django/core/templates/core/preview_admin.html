@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private development admin</title></head>
+<body>
+<main>
+<h1>Private development admin</h1>
+<p>Only a trusted operator on the development machine can approve access. No Django password is needed.</p>
+{% if approval %}
+  <p>Request: <code>{{ approval.pk }}</code></p>
+  <p>Approve this exact request using the existing authorized CMDOP machine connection:</p>
+  <pre>python manage.py preview_admin approve {{ approval.pk }}</pre>
+  <p>The request expires in two minutes and can be used only by this browser.</p>
+  <form method="post">{% csrf_token %}<button name="action" value="finish">Continue to admin</button></form>
+{% else %}
+  <form method="post">{% csrf_token %}<button name="action" value="request">Request admin access</button></form>
+{% endif %}
+<p><a href="{% url 'admin:login' %}">Normal Django login</a></p>
+</main>
+</body>
+</html>

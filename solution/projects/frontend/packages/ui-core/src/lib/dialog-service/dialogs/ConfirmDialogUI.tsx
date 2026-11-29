@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
 } from '../../../components/overlay/alert-dialog';
 import { buttonVariants } from '../../../components/forms/button';
-import { useHotkey } from '../../../hooks';
+import { useHotkey } from '../../../hooks/hotkey/useHotkey';
 import { cn } from '../../utils';
 import { I18N_KEYS } from '../constants';
 import type { DialogOptions } from '../types';

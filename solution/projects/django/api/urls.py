@@ -24,12 +24,16 @@ This will show all registered URLs including:
 from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import TemplateView
-from django_cfg import add_django_cfg_urls
+from django_cfg import add_django_cfg_urls, admin_urlpatterns
+from django_cfg.core.admin_access import get_admin_access
+from core.preview_admin import preview_login
 
 # Basic URL patterns
 urlpatterns = [
-    # Admin interface (django-cfg admin site)
-    path("admin/", admin.site.urls),
+    # Honour the configured admin prefix and enabled/allowlist policy.
+    *([path(get_admin_access().path + "preview-login/", preview_login,
+            name="preview-admin-login")] if get_admin_access().enabled else []),
+    *admin_urlpatterns(admin.site),
 
     # Home page
     path("", TemplateView.as_view(template_name="home.html"), name="home"),

@@ -284,6 +284,99 @@ def _effective_config(envfile: Path, env: dict, image: str, *, machine: bool = F
     return model
 
 
+def preview_report(env: dict, image: str, containers: list[dict]) -> dict:
+    """Describe actual owned loopback bindings, not a public access grant."""
+    project = env["COMPOSE_PROJECT_NAME"]
+    root = Path(env["CANONICAL_CUSTOMER_ROOT"]).resolve()
+    source = root / "solution/projects"
+    runtime = Path(env["CANONICAL_RUNTIME_DIR"]).resolve()
+    routes = (("demo", "DEMO_PORT"), ("docs", "DOCS_PORT"),
+              ("storybook", "STORYBOOK_PORT"), ("api", "API_PORT"))
+    expected = {str(8080 + i) + "/tcp": [
+        {"HostIp": "127.0.0.1", "HostPort": env[key]}]
+        for i, (_, key) in enumerate(routes)}
+    selected = {}
+    for item in containers:
+        config = item.get("Config") or {}
+        labels = config.get("Labels") or {}
+        require(labels.get("com.docker.compose.project") == project
+                and labels.get("com.docker.compose.project.working_dir") == str(root),
+                "Preview project belongs to another checkout")
+        service = labels.get("com.docker.compose.service")
+        require(service in EXPECTED_SERVICES, "Unexpected preview service")
+        bindings = {k: v for k, v in
+                    (item.get("HostConfig", {}).get("PortBindings") or {}).items() if v}
+        require(bindings == (expected if service == "gateway" else {}),
+                "Unexpected published preview ports")
+        if service not in {"demo", "docs", "storybook", "api", "gateway"}:
+            continue
+        require(service not in selected, "Ambiguous preview service: " + service)
+        mounts = item.get("Mounts") or []
+        if service == "gateway":
+            path = runtime / "nginx.conf"
+            destination, writable = "/etc/nginx/nginx.conf", False
+        else:
+            require(item.get("Image") == image,
+                    "Preview service differs from verified image: " + service)
+            part = "django" if service == "api" else "frontend"
+            path = source / part
+            destination = "/workspace/solution/projects/" + part
+            writable = service != "api"
+        matching = [m for m in mounts if m.get("Destination") == destination]
+        require(len(matching) == 1 and matching[0].get("Type") == "bind"
+                and Path(matching[0].get("Source", "")).resolve() == path
+                and matching[0].get("RW") is writable,
+                "Preview source binding differs: " + service)
+        selected[service] = item
+    gateway = selected.get("gateway", {})
+    running = gateway.get("State", {}).get("Running") is True
+    if running:
+        active = {k: v for k, v in
+                  (gateway.get("NetworkSettings", {}).get("Ports") or {}).items() if v}
+        require(active == expected, "Actual gateway bindings differ")
+    previews = []
+    forwards = []
+    for name, key in routes:
+        state = selected.get(name, {}).get("State") or {}
+        port = int(env[key])
+        previews.append({
+            "service": name, "url": "http://localhost:" + str(port),
+            "container_state": state.get("Status", "not_created"),
+            "health": (state.get("Health") or {}).get("Status", "not_reported"),
+            "bound": running,
+            "service_running": state.get("Running") is True,
+        })
+        forwards.extend(["-L", f"{port}:127.0.0.1:{port}"])
+    return {"project": project, "gateway_running": running, "previews": previews,
+            "ssh_forward_args": ["-N", *forwards],
+            "public_access": "not_configured_by_launcher",
+            "http_hmr_verified": False}
+
+
+def preview(envfile: Path) -> dict:
+    env = load_env(envfile)
+    root = Path(env["CANONICAL_CUSTOMER_ROOT"]).resolve()
+    marker = root / "runtime/project-owner.json"
+    require(marker.is_file() and not marker.is_symlink()
+            and json.loads(marker.read_text()) ==
+                {"project": env["COMPOSE_PROJECT_NAME"], "checkout": str(root)},
+            "Expected existing project ownership receipt")
+    image = selected_image(envfile, env)
+    _effective_config(envfile, env, image)
+    ids = subprocess.check_output(
+        ["docker", "ps", "-aq", "--filter", "label=com.docker.compose.project=" +
+         env["COMPOSE_PROJECT_NAME"]], text=True, stderr=subprocess.DEVNULL,
+        timeout=15).split()
+    # Inspect actual runtime in memory. Never print the inspect response
+    # (Docker config may contain application secrets).
+    items = json.loads(subprocess.check_output(
+        ["docker", "inspect", *ids], text=True, stderr=subprocess.DEVNULL,
+        timeout=15)) if ids else []
+    require(isinstance(items, list) and len(items) == len(ids),
+            "Unexpected preview inspect response")
+    return preview_report(env, image, items)
+
+
 def prepare_source(env: dict, *, machine: bool = False) -> dict:
     root, source = verify_source(env, machine=machine)
     # The per-checkout owner receipt protects named Docker resources from
@@ -375,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
     first.add_argument("--project", required=True)
     first.add_argument("--base-port", type=int, required=True)
     first.add_argument("--machine", required=True)
-    for name in ("inspect", "prepare", "bootstrap", "start", "machine-start", "status", "stop"):
+    for name in ("inspect", "prepare", "bootstrap", "start", "machine-start", "status", "preview", "stop"):
         opt = commands.add_parser(name)
         opt.add_argument("--env-file", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -413,6 +506,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.action == "status":
             effective_config(envfile)
             compose(envfile, ["ps"])
+        elif args.action == "preview":
+            print(json.dumps(preview(envfile), indent=2))
         elif args.action == "stop":
             effective_config(envfile)
             root = customer_root(state["CANONICAL_CUSTOMER_ROOT"])

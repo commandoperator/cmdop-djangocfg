@@ -1,47 +1,16 @@
-"""
-Create default admin user for development.
+"""Provision the dedicated private-preview operator without a password."""
+from django.core.exceptions import PermissionDenied
+from django.core.management.base import BaseCommand, CommandError
 
-Usage:
-    python manage.py create_default_admin
-"""
-
-from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from core.preview_admin import ensure_identity
 
 
 class Command(BaseCommand):
-    help = "Create default admin user (admin@example.com/admin123)"
-
-    def add_arguments(self, parser):
-        parser.add_argument(
-            "--email",
-            default="admin@example.com",
-            help="Admin email (default: admin@example.com)",
-        )
-        parser.add_argument(
-            "--password",
-            default="admin123",
-            help="Admin password (default: admin123)",
-        )
+    help = "Create the dedicated preview operator (explicit private dev profile only)"
 
     def handle(self, *args, **options):
-        User = get_user_model()
-        email = options["email"]
-        password = options["password"]
-
-        if User.objects.filter(email=email).exists():
-            self.stdout.write(
-                self.style.WARNING(f"ℹ️  User {email} already exists. Skipping.")
-            )
-            return
-
-        user = User.objects.create_user(
-            email=email,
-            password=password,
-            is_staff=True,
-            is_superuser=True,
-        )
-
-        self.stdout.write(
-            self.style.SUCCESS(f"✅ Superuser created: {email} / {password}")
-        )
+        try:
+            ensure_identity()
+        except PermissionDenied as exc:
+            raise CommandError(str(exc)) from None
+        self.stdout.write("Private preview operator is ready; approve a browser request to sign in.")

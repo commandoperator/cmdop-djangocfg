@@ -1,12 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Sparkles } from 'lucide-react';
 
-import { AuthShell } from '@djangocfg/layouts';
-import {
-  Button,
-  Input,
-  Label,
-} from '@djangocfg/ui-core/components';
+import { AuthShell } from './shells/AuthShell';
+import { Button } from '@djangocfg/ui-core/components/button';
+import { Input } from '@djangocfg/ui-core/components/input';
+import { Label } from '@djangocfg/ui-core/components/label';
 
 /**
  * `AuthShell` — the chrome of `AuthLayout` without the OTP/OAuth state

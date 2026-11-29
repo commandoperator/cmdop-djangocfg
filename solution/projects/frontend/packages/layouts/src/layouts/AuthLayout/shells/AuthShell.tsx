@@ -2,7 +2,7 @@
 
 import React, { memo, useMemo } from 'react';
 
-import { useImageLoader } from '@djangocfg/ui-core/hooks';
+import { useImageLoader } from '@djangocfg/ui-core/hooks/image-loader';
 
 import { AuthShellProvider } from './context';
 import { CenteredShell } from './CenteredShell';

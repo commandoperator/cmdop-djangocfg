@@ -54,6 +54,51 @@ make dev
 
 Server will start at http://127.0.0.1:8000
 
+## Private development admin (source candidate)
+
+The ordinary Django admin keeps its configured prefix (normally /admin/ in
+development), authentication and production access policy. This optional
+workflow is for an owned, isolated loopback development instance. It is not
+a public password bypass and is disabled by default.
+
+The actual installed django-cfg package must contain the privileged OTP
+hardening capability. The previously installed package is deliberately
+refused. After upgrading through the reviewed dependency workflow, applying
+migrations, and verifying private access, explicitly set
+DJANGOCFG_PRIVATE_PREVIEW_ADMIN=1 in the Django process environment.
+The profile requires explicit IS_DEV=true, DEBUG, local preview origins and
+a dedicated instance secret. Canonical Docker launcher opt-in wiring and
+native CMDOP HTTP Gate integration remain separate acceptance steps.
+
+Open the configured admin prefix followed by preview-login/ (for example
+/admin/preview-login/), choose Request admin access, and use the already
+authorized machine connection to approve the exact request:
+
+    python manage.py preview_admin approve REQUEST_ID
+
+The request ID identifies a browser-bound, two-minute, single-use request;
+it is not a password or bearer credential. Only approve a request you
+initiated in your own browser. Continue to admin to receive the normal
+Django session, with a fixed 15-minute expiry. The dedicated CustomUser has
+an unusable password and is never a test account. The command creates it
+on first approval; it cannot elevate an existing ordinary user.
+
+To revoke pending requests and the dedicated operator's sessions:
+
+    python manage.py preview_admin revoke
+
+The sample create_default_admin command provisions this same dedicated
+identity only in the enabled profile. It no longer creates a shared
+hardcoded-password account. Ordinary password/OTP login is not replaced.
+Existing regular-user development OTP convenience remains separate; staff
+and superusers cannot use the development or test-account OTP bypass.
+
+No HTTP header, loopback Host, arbitrary username or public tunnel URL
+can approve a request. Native Gate automation requires the authenticated
+owner context, a separate privileged grant, exact browser/exposure binding,
+and real denied-access and revocation acceptance. Do not expose development
+services publicly or enable this profile in production.
+
 ## Main Commands
 
 ### Development

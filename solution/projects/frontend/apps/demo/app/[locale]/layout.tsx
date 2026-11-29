@@ -7,13 +7,13 @@ import { notFound } from 'next/navigation';
 import { settings } from '@core/settings';
 import { AppLayout } from '@layouts/AppLayout';
 import { I18nProvider } from '@djangocfg/nextjs/i18n/client';
-import { generateLocaleParams, routing } from '@djangocfg/nextjs/i18n/routing';
+import { generateLocaleParams } from '@djangocfg/nextjs/i18n/routing';
 
 import type { Messages } from '@djangocfg/nextjs/i18n';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
-import { supportedLocales } from '../../i18n/request';
+import { routing, supportedLocales } from '../../i18n/routing';
 
 export function generateStaticParams() {
   return generateLocaleParams(supportedLocales);

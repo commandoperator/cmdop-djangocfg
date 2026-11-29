@@ -125,7 +125,37 @@
     "./styles/presets/soft": "./src/styles/css/presets/soft.css",
     "./styles/presets/dense": "./src/styles/css/presets/dense.css",
     "./styles/presets/high-contrast": "./src/styles/css/presets/high-contrast.css",
-    "./styles/presets/notion": "./src/styles/css/presets/notion.css"
+    "./styles/presets/notion": "./src/styles/css/presets/notion.css",
+    "./components/button": {
+      "types": "./src/components/forms/button/index.tsx",
+      "import": "./src/components/forms/button/index.tsx",
+      "require": "./src/components/forms/button/index.tsx"
+    },
+    "./components/input": {
+      "types": "./src/components/forms/input/index.tsx",
+      "import": "./src/components/forms/input/index.tsx",
+      "require": "./src/components/forms/input/index.tsx"
+    },
+    "./components/label": {
+      "types": "./src/components/forms/label/index.tsx",
+      "import": "./src/components/forms/label/index.tsx",
+      "require": "./src/components/forms/label/index.tsx"
+    },
+    "./components/tooltip": {
+      "types": "./src/components/overlay/tooltip/index.tsx",
+      "import": "./src/components/overlay/tooltip/index.tsx",
+      "require": "./src/components/overlay/tooltip/index.tsx"
+    },
+    "./hooks/display-mode": {
+      "types": "./src/hooks/media/displayMode.ts",
+      "import": "./src/hooks/media/displayMode.ts",
+      "require": "./src/hooks/media/displayMode.ts"
+    },
+    "./hooks/image-loader": {
+      "types": "./src/hooks/dom/useImageLoader.ts",
+      "import": "./src/hooks/dom/useImageLoader.ts",
+      "require": "./src/hooks/dom/useImageLoader.ts"
+    }
   },
   "files": [
     "dist",

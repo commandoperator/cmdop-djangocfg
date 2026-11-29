@@ -12,7 +12,7 @@ import {
 } from '../../../components/overlay/dialog';
 import { Button } from '../../../components/forms/button';
 import { Input } from '../../../components/forms/input';
-import { useHotkey } from '../../../hooks';
+import { useHotkey } from '../../../hooks/hotkey/useHotkey';
 import { I18N_KEYS } from '../constants';
 import type { DialogOptions } from '../types';
 

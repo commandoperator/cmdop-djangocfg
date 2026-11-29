@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { useStoredValue, type StorageType, type UseStoredValueOptions } from '../../../hooks';
+import { useStoredValue, type StorageType, type UseStoredValueOptions } from '../../../hooks/storage/useStoredValue';
 import { cn } from '../../../lib/utils';
 import { fieldSizeClass, type FieldControlSize } from '../control-size';
 
