@@ -242,7 +242,7 @@ gen-list:
 	$(GEN_RUN) --list-targets
 
 gen-check:
-	$(GEN_RUN) --check
+	$(GEN_RUN) --ts --check
 
 # Start Claude Code with dangerously-skip-permissions flag
 claude:

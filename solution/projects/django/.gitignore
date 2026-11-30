@@ -64,3 +64,6 @@ db/*
 media/*
 openapi/
 uv.toml
+
+# Ephemeral sample output from make gen-rust.
+/.generated/

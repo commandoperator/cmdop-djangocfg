@@ -29,8 +29,8 @@ SOURCE_ROOT = ROOT / "openapi" / "clients"
 DEMO_API = FRONTEND / "apps" / "demo" / "app" / "_lib" / "api" / "generated"
 PACKAGES_API = FRONTEND / "packages" / "api" / "src" / "_api" / "generated"
 EXTENSIONS = FRONTEND / "extensions"
-# A Cargo crate (progenitor + reqwest): the Rust client a CLI or service links.
-RUST_API = ROOT.parent / "rust" / "djangocfg-api"
+# Local sample only. Projects that ship a client choose their own Rust target.
+RUST_API = ROOT / ".generated" / "rust" / "djangocfg-api"
 
 # NOTE: there is deliberately no target for cfg_monitor or cfg_analytics.
 #

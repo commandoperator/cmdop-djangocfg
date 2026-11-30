@@ -476,9 +476,14 @@ on, so enable one in the consumer. With `rustls-no-provider`, install a provider
 
 ### Usage
 
+The reference Django project writes its disposable Rust sample to
+`.generated/rust/djangocfg-api` under the Django directory. Generate it with
+`make gen-rust`. In your own project, configure the Cargo crate's output path
+and use that path in your consumer's Cargo.toml.
+
 ```toml
 [dependencies]
-djangocfg-api = { path = "../rust/djangocfg-api" }
+djangocfg-api = { path = "./path/to/djangocfg-api" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 

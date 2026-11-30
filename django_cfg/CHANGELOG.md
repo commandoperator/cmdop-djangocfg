@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.123] - 2026-11-30
+
+### Changed
+
+- Keep the reference Rust client as disposable local generator output under Django's ignored `.generated/rust/` directory, rather than a committed sample crate.
+- Document the Rust sample path and keep tracked TypeScript drift checks independent of optional Rust output. The public Docker quick start and application paths stay compatible.
+
 ## [2.4.122] - 2026-11-30
 
 ### Changed
