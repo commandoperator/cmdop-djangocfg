@@ -47,7 +47,7 @@ export const settings = {
     /** Main repo (editable docs live in the canonical frontend workspace). */
     repo: GITHUB_ORG,
     /** Base used by Nextra's "Edit this page on GitHub". */
-    docsRepositoryBase: `${GITHUB_ORG}/tree/main/solution/projects/frontend/apps/docs/content`,
+    docsRepositoryBase: `${GITHUB_ORG}/tree/main/solution/projects/frontend/apps/docs`,
   },
 
   /** Nextra <Layout> chrome. */
