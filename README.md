@@ -9,10 +9,9 @@
 [![Django](https://img.shields.io/badge/Django-5.2%20%7C%206.0%20%7C%206.1-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![License](https://img.shields.io/badge/License-MIT-8B929A)](https://github.com/commandoperator/cmdop-djangocfg/blob/main/LICENSE)
 
-**Stop wiring Django by hand. Start with the application platform already connected.**
+**Launch a complete SaaS development stack in one command.**
 
-One validated configuration. Built-in Django applications. Generated API clients.
-A frontend workspace. Optional Docker development with CMDOP.
+Django, Next.js, Storybook and a CMDOP workspace, ready to build on.
 
 [Documentation](https://djangocfg.cmdop.ai/) ·
 [Installation](https://djangocfg.cmdop.ai/getting-started/installation) ·
@@ -23,14 +22,34 @@ A frontend workspace. Optional Docker development with CMDOP.
 
 ---
 
-Django CFG is an open-source framework for building production-minded Django
-applications. It replaces scattered settings and manual glue with **Pydantic v2
-configuration**, a modular application layer, DRF/OpenAPI tooling and a
-maintained frontend workspace.
+Django CFG gives you a working starting point for a SaaS product: a Django API,
+a Next.js app and account cabinet, Storybook for the shared UI, and the services
+that run them. The Docker workspace runs on a Linux development server; your
+editor, browser and AI agent can stay on your computer.
 
-The Python package works on its own. The larger repository adds the frontend,
-documentation, Storybook and a separate Docker CFG development environment.
-CMDOP connectivity is optional and always separately authorized.
+## Start here
+
+- **Run the whole workspace.** Clone the
+  [public repository](https://github.com/commandoperator/cmdop-djangocfg), check the
+  [Docker prerequisites](https://github.com/commandoperator/cmdop-djangocfg/tree/main/docker-cfg#readme),
+  then run `make docker-quickstart` from the repository root on your Docker host.
+- **Use Django CFG in your own project.** Run `python -m pip install django-cfg`.
+  The library works without Docker, the reference app or CMDOP.
+
+## Three things you get
+
+1. **A container your AI can work in.** Quickstart starts the CMDOP workspace
+   alongside the app. Once you admit the machine and grant access, your AI agent
+   can connect over MCP or the SDK to work in that checkout. Just starting Docker
+   does not enroll the machine or grant access.
+2. **A lean Django app.** Django CFG is a reusable Python library for validated
+   settings, common application modules and DRF/OpenAPI client generation.
+   Your code stays focused on the product instead of rebuilding the same Django
+   setup every time.
+3. **A development loop that runs on your server.** Open the running app and
+   Storybook from your computer, refine UI components independently, and work on
+   Django and the API in parallel. Verify the pieces together in the reference
+   app before deploying through your production workflow.
 
 ## What comes together
 
@@ -164,29 +183,20 @@ Language-specific generators may require external toolchains. The
 [API generation guide](https://djangocfg.cmdop.ai/features/api-generation/overview)
 documents target configuration, generated output and the supported workflow.
 
-## The complete development environment
+## Develop on a server, see it on your computer
 
-The Python package is only one layer. The canonical repository also contains
-the Django reference application and a complete Next.js frontend workspace.
+Run the workspace on the Docker host. From your computer, in a clone of this
+repository, run `make docker-forward CFG_SSH_HOST=your-server` using your SSH
+host alias and your chosen base port if you changed it. With the defaults, open
+`http://localhost:28080` for the app and `http://localhost:28082` for Storybook.
+The same tunnel carries Docs and the API, including WebSockets. No server IP
+goes into the app's browser URLs.
 
-For teams that want an integrated server-side development environment, the
-separate **Docker CFG** project brings together:
-
-- the Django CFG reference backend;
-- a Next.js site and account cabinet;
-- Storybook for the shared UI;
-- PostgreSQL and the supporting development services;
-- an independently enrolled CMDOP workspace for agent-assisted work on your
-  own Git repository through MCP or the SDK.
-
-CMDOP access is not implied by installing Django CFG. A workspace is admitted
-by its owner, and each client receives its own approved permissions. This is
-a development workflow, **not a turnkey production deployment**. Docker CFG
-remains a separate companion project, not a dependency of pip install.
-
-Read the [Docker development quick start](https://djangocfg.cmdop.ai/devops/quick-start),
-[CMDOP integration guide](https://djangocfg.cmdop.ai/features/integrations/cmdop)
-and [CMDOP documentation](https://docs.cmdop.ai/).
+To let an AI agent work in that checkout, follow the
+[CMDOP owner admission steps](https://github.com/commandoperator/cmdop-djangocfg/tree/main/docker-cfg#connect-the-agent).
+Agent access and the browser tunnel are separate. The workspace is for
+development; production deployment still needs your normal release workflow
+and production configuration.
 
 ## Explore the documentation
 
@@ -204,13 +214,13 @@ and [CMDOP documentation](https://docs.cmdop.ai/).
 The public repository contains the generated Python package, installers and
 canonical solution source. The editable Nextra documentation lives once in
 the frontend workspace at
-<code>solution/projects/frontend/apps/docs/content/</code>; there is no second
+<code>docker-cfg/frontend/apps/docs/content/</code>; there is no second
 root <code>docs/</code> handbook.
 
 - [Source code](https://github.com/commandoperator/cmdop-djangocfg)
 - [Issues](https://github.com/commandoperator/cmdop-djangocfg/issues)
-- [Contributing](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
+- [Contributing](https://github.com/commandoperator/cmdop-djangocfg/blob/main/CONTRIBUTING.md)
+- [Changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/CHANGELOG.md)
 - [PyPI](https://pypi.org/project/django-cfg/)
 
 ## License

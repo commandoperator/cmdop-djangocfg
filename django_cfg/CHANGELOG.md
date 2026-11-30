@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.124] - 2026-11-30
+
+### Changed
+
+- Ship one public `docker-cfg/` workspace with Django, frontend, Storybook, Docs and a single Compose entry point. The installable Python package remains independent.
+- Add one-command workspace startup, loopback browser and WebSocket forwarding, and an explicit owner-controlled CMDOP admission flow.
+- Document the upgrade and rollback from the previous nested layout without replacing named data volumes. Require Docker Engine 28 or newer for loopback isolation.
+
 ## [2.4.123] - 2026-11-30
 
 ### Changed
