@@ -11,8 +11,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.124"
-description = "Django CFG by CMDOP: typed Pydantic configuration, modular Django apps, generated API clients and a complete frontend development workspace."
+version = "2.4.125"
+description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
     "django",
@@ -171,11 +171,11 @@ dependencies = [
 ]
 [[project.authors]]
 name = "Django-CFG Team"
-email = "info@djangocfg.com"
+email = "info@cmdop.ai"
 
 [[project.maintainers]]
 name = "Django-CFG Team"
-email = "info@djangocfg.com"
+email = "info@cmdop.ai"
 
 [project.license]
 text = "MIT"

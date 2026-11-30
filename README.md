@@ -64,13 +64,32 @@ editor, browser and AI agent can stay on your computer.
 | **Developer workflow** | CLI project creation, code generation, tests, documentation and a Git-root development workflow |
 | **Optional environment** | Docker CFG combines the reference application, frontend, Storybook and PostgreSQL; an independently admitted CMDOP workspace enables remote machine work |
 
+## Modules worth knowing about
+
+These are Django CFG capabilities you can use in your own project, whether or
+not you run the Docker workspace.
+
+| Module | What you can build with it |
+|---|---|
+| [Django Admin](https://djangocfg.cmdop.ai/features/modules/django-admin) and [Dashboard](https://djangocfg.cmdop.ai/features/modules/django-dashboard) | Describe admin lists, filters and actions in typed Python. Add your own dashboard tabs with Django views and templates. |
+| [Realtime](https://djangocfg.cmdop.ai/features/modules/django-realtime) | Publish typed events from Django to authenticated browsers over WebSockets, with per-topic permissions and replay after reconnect. |
+| [Frontend Errors](https://djangocfg.cmdop.ai/features/modules/django-frontend-errors) and [Logging](https://djangocfg.cmdop.ai/features/modules/django-logging) | See recurring browser errors by signature in Admin and emit structured server logs to your own logging platform. |
+| [FastAPI ORM Generator](https://djangocfg.cmdop.ai/features/modules/django-fastapi) | Turn Django models into SQLModel tables, Pydantic schemas and async CRUD repositories for a FastAPI service. |
+| [LLM Services](https://djangocfg.cmdop.ai/features/modules/django-llm) | Add text, vision and OCR or image generation through a configured provider, with caching and cost tracking. |
+| [Telegram](https://djangocfg.cmdop.ai/features/modules/django-telegram) | Send notifications or media through your bot, with rate limiting and duplicate suppression. |
+| [App MCP](https://djangocfg.cmdop.ai/features/modules/django-mcp) | Expose permissioned tools for your Django application. This is separate from CMDOP access to its Docker workspace. |
+
+Some modules need an extra, Redis or provider credentials. The
+[full module catalog](https://djangocfg.cmdop.ai/features/modules/overview)
+shows what each one needs.
+
 ## Built-in Django applications
 
 Django CFG registers its own apps in <code>INSTALLED_APPS</code>. Core apps are
 wired automatically; feature apps are enabled through typed configuration.
 You do not manually copy their app paths into <code>project_apps</code>.
 
-### Always available
+### Included by default
 
 | Application | Django app | Purpose |
 |---|---|---|
@@ -79,9 +98,7 @@ You do not manually copy their app paths into <code>project_apps</code>.
 | **Mailer** | <code>django_cfg.apps.system.mailer</code> | Localized email content, delivery workflow and send log |
 | **Health API** | <code>django_cfg.apps.api.health</code> | Application health endpoints |
 | **Commands API** | <code>django_cfg.apps.api.commands</code> | Authenticated management-command API |
-
-Core framework modules also provide Tailwind integration, LLM services,
-OpenAPI client generation, sitemap feeds and monitoring.
+| **Analytics** | <code>django_cfg.apps.tools.analytics</code> | First-party pageviews, sessions and attribution; can be reconfigured or disabled |
 
 ### Enable with configuration
 
@@ -89,7 +106,6 @@ OpenAPI client generation, sitemap feeds and monitoring.
 |---|---|---|
 | <code>currency</code> | <code>django_cfg.apps.tools.currency</code> | Currency rates and conversion |
 | <code>geo</code> | <code>django_cfg.apps.tools.geo</code> | Countries, regions and cities |
-| <code>analytics</code> | <code>django_cfg.apps.tools.analytics</code> | First-party pageviews, sessions and attribution; enabled by default |
 | <code>chat</code> | <code>django_cfg.apps.tools.chat</code> | Ready-to-use conversation and message models/API |
 | <code>payments</code> | <code>django_cfg.apps.payments</code> | Checkout, webhooks, refunds and Stripe-first provider integration |
 | <code>simple_history</code> | <code>simple_history</code> | Model change history |

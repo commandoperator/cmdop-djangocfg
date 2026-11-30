@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.125] - 2026-11-30
+
+### Changed
+
+- Feature the Admin and Dashboard, Realtime, observability, FastAPI generator, LLM services and Telegram modules in the shared README.
+- Shorten the package summary and update the public contact email. No runtime behavior changes.
+
 ## [2.4.124] - 2026-11-30
 
 ### Changed
