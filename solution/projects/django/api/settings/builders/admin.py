@@ -37,7 +37,7 @@ def build_admin_site_config() -> AdminSiteConfig:
             SiteDropdownItem(
                 icon=Icons.DEVELOPER_BOARD,
                 title="Developer",
-                link="https://djangocfg.com",
+                link="https://djangocfg.cmdop.ai",
             ),
         ],
         # django-cfg contributes its own sections (Currency, Analytics, TOTP, ...)

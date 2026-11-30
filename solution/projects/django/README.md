@@ -242,7 +242,7 @@ One line replaces hundreds of configuration lines!
 
 ## Useful Links
 
-- 📚 Django CFG Docs: https://djangocfg.com
+- 📚 Django CFG Docs: https://djangocfg.cmdop.ai
 - 🎨 Unfold Admin: https://unfoldadmin.com
 - 🔌 DRF: https://www.django-rest-framework.org
 

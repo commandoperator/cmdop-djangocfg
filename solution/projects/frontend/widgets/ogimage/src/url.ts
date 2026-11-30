@@ -38,7 +38,7 @@ export function metadataBaseFromEnv(options: SiteUrlOptions = {}): URL {
   return new URL(siteUrlFromEnv(options));
 }
 
-/** The host to print bottom-right on a card, e.g. `djangocfg.com`. */
+/** The host to print bottom-right on a card, e.g. `djangocfg.cmdop.ai`. */
 export function domainFromEnv(options: SiteUrlOptions = {}): string {
   return metadataBaseFromEnv(options).host;
 }

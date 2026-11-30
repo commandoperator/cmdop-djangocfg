@@ -12,7 +12,7 @@ export const OTPRequestRequest = zod
     source_url: zod
       .url()
       .optional()
-      .describe("Source URL for tracking registration (e.g., https://my.djangocfg.com)"),
+      .describe("Source URL for tracking registration (e.g., https://app.example.com)"),
     marketing_consent: zod
       .boolean()
       .nullish()

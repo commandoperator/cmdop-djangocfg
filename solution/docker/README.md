@@ -18,7 +18,19 @@ CPUs. Allow sufficient additional host memory for the rest of the stack.
 
 From the customer's Git root, choose a unique project name, an unused
 four-port loopback range, a unique machine name and an external private state
-directory. Keep that directory outside the customer Git root.
+directory. Keep that directory outside the customer Git root. The root
+`make help` lists short aliases for these same commands. For example:
+
+```sh
+make docker-init CFG_STATE_DIR="$HOME/.local/share/example-cfg" \
+  CFG_PROJECT=example-cfg CFG_BASE_PORT=28080 CFG_MACHINE=example-cfg-dev
+export CFG_ENV_FILE="$HOME/.local/share/example-cfg/private.env"
+make docker-bootstrap
+make docker-up
+make docker-preview
+```
+
+If Make is not installed, use the underlying commands directly:
 
 ```sh
 python3 solution/docker/scripts/canonical_launcher.py init \

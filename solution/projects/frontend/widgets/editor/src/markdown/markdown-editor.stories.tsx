@@ -17,7 +17,7 @@ const SAMPLE = `# Hello, Markdown!
 Type **bold**, *italic*, or \`inline code\`.
 
 - Lists work too
-- And [links](https://djangocfg.com)
+- And [links](https://djangocfg.cmdop.ai)
 `;
 
 const LONG_CONTENT = `# Long Document
@@ -33,7 +33,7 @@ overall density of the editor surface.
 - **Bold**, *italic*, ~~strikethrough~~, \`inline code\`
 - Ordered and unordered lists
 - Blockquotes
-- Links — [djangocfg](https://djangocfg.com)
+- Links — [djangocfg](https://djangocfg.cmdop.ai)
 - Horizontal rules
 
 ---
@@ -386,7 +386,7 @@ export const FilePathChips: Story = {
 const URL_MIX = [
   'Repo: https://github.com/wailsapp/wails/blob/main/v3/README.md',
   '',
-  'Docs: https://djangocfg.com/docs/getting-started',
+  'Docs: https://djangocfg.cmdop.ai/docs/getting-started',
   'Bare host: www.example.com/path/to/page',
   'Mail: mailto:hello@djangocfg.com',
   '',
@@ -413,7 +413,7 @@ export const UrlChipsOff: Story = {
   name: 'URLs / disabled (urlChips=false)',
   render: () => (
     <ChipRoundTripHost
-      initial={'Plain link stays a markdown link: https://djangocfg.com/docs'}
+      initial={'Plain link stays a markdown link: https://djangocfg.cmdop.ai/docs'}
       urlChips={false}
       minHeight={140}
     />

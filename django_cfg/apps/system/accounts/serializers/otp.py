@@ -26,7 +26,7 @@ class OTPRequestSerializer(serializers.Serializer):
     source_url = serializers.URLField(
         required=False,
         allow_blank=True,
-        help_text="Source URL for tracking registration (e.g., https://my.djangocfg.com)",
+        help_text="Source URL for tracking registration (e.g., https://app.example.com)",
     )
     marketing_consent = serializers.BooleanField(
         required=False,
@@ -64,7 +64,7 @@ class OTPVerifySerializer(serializers.Serializer):
     source_url = serializers.URLField(
         required=False,
         allow_blank=True,
-        help_text="Source URL for tracking login (e.g., https://my.djangocfg.com)",
+        help_text="Source URL for tracking login (e.g., https://app.example.com)",
     )
     def validate_identifier(self, value):
         """Validate and normalize email address."""

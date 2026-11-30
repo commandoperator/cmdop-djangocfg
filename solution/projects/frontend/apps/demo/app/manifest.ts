@@ -18,9 +18,9 @@ const manifest: () => MetadataRoute.Manifest = createManifest({
   themeColor: '#ffffff',
   backgroundColor: '#000000',
   icons: {
-    logo192: 'https://djangocfg.com/static/logos/192x192.png',
-    logo384: 'https://djangocfg.com/static/logos/384x384.png',
-    logo512: 'https://djangocfg.com/static/logos/512x512.png',
+    logo192: 'https://djangocfg.cmdop.ai/static/logos/192x192.png',
+    logo384: 'https://djangocfg.cmdop.ai/static/logos/384x384.png',
+    logo512: 'https://djangocfg.cmdop.ai/static/logos/512x512.png',
   },
 });
 

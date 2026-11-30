@@ -26,7 +26,7 @@ make generate-api
 
 Или вручную:
 ```bash
-cd ../../../../solution/projects/django
+cd ../django
 poetry run python manage.py generate_clients --typescript --no-python
 cp -r openapi/clients/typescript/cfg/* django_admin/packages/api/src/cfg/generated/
 cd django_admin/packages/api && pnpm build

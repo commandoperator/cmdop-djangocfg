@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.122] - 2026-11-30
+
+### Changed
+
+- Consolidate the maintained reference application under Docker CFG and keep the public Git checkout standalone. Add root-level Docker setup and lifecycle commands.
+- Synchronize the account OTP API schema and generated client validators. Refresh the README while retaining its approved CMDOP cover.
+
 ## [2.4.121] - 2026-11-30
 
 ### Added

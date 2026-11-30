@@ -17,7 +17,7 @@ export const CfgAccountsOtpVerifyCreateBody = zod
     source_url: zod
       .url()
       .optional()
-      .describe("Source URL for tracking login (e.g., https://my.djangocfg.com)"),
+      .describe("Source URL for tracking login (e.g., https://app.example.com)"),
   })
   .describe("Serializer for OTP verification.");
 

@@ -4,10 +4,10 @@
 # ============================================================================
 # Path Configuration
 # ============================================================================
-ROOT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../../..)
-
-# Django project paths
-DJANGO_PROJECT_DIR := $(ROOT_DIR)/projects/solution/django
+# Backend and frontend stay siblings in both source and public layouts.
+DJANGO_PROJECT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../django)
+REPO_ROOT := $(shell git -C "$(DJANGO_PROJECT_DIR)" rev-parse --show-toplevel 2>/dev/null)
+LOCAL_FRAMEWORK := $(wildcard $(REPO_ROOT)/projects/django-cfg/src)
 DJANGO_OPENAPI_DIR := $(DJANGO_PROJECT_DIR)/openapi/clients/typescript
 
 # Django project's venv Python — direct path, NOT `uv run`.
@@ -40,7 +40,7 @@ generate:
 		echo "   Run 'make install' (or 'make install-local' for local django-cfg) in $(DJANGO_PROJECT_DIR) first."; \
 		exit 1; \
 	}
-	@cd $(DJANGO_PROJECT_DIR) && PYTHONPATH="$(ROOT_DIR)/projects/django-cfg/src:$${PYTHONPATH:-}" "$(DJANGO_PYTHON)" manage.py gen --target packages
+	@cd "$(DJANGO_PROJECT_DIR)" && PYTHONPATH="$(LOCAL_FRAMEWORK)$${PYTHONPATH:+:$${PYTHONPATH}}" "$(DJANGO_PYTHON)" manage.py gen --target packages
 	@echo "✅ API clients generated"
 	@echo ""
 	@echo "🏗️  Building API package..."

@@ -5,7 +5,7 @@ import { normalizePackageManifest } from './content.mjs';
 const base = {
   name: '@djangocfg/fixture',
   version: '1.0.0',
-  homepage: 'https://djangocfg.com',
+  homepage: 'https://djangocfg.cmdop.ai',
   repository: { type: 'git', url: 'https://github.com/markolofsen/django-cfg.git', directory: 'packages/fixture' },
   bugs: { url: 'https://github.com/markolofsen/django-cfg/issues' },
   dependencies: { '@djangocfg/api': '^1.0.0', 'react': '^19.0.0' },

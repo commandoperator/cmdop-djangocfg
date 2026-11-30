@@ -88,7 +88,7 @@ export interface OgCardsConfig {
   description?: string;
   /** Brand card footer — the tagline. */
   tagline?: string;
-  /** Host printed bottom-right, e.g. `djangocfg.com`. See `domainFromEnv`. */
+  /** Host printed bottom-right, e.g. `djangocfg.cmdop.ai`. See `domainFromEnv`. */
   domain?: string;
   /** Site origin, so `contentCard({ image: '/media/x.jpg' })` resolves. */
   siteUrl?: string;

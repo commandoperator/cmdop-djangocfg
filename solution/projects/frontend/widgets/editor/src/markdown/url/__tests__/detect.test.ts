@@ -20,10 +20,10 @@ describe('findUrls', () => {
   });
 
   it('prepends https to a bare www. host', () => {
-    const matches = findUrls('visit www.djangocfg.com/docs now');
+    const matches = findUrls('visit www.example.com/docs now');
     expect(matches).toHaveLength(1);
-    expect(matches[0]!.href).toBe('https://www.djangocfg.com/docs');
-    expect(matches[0]!.raw).toBe('www.djangocfg.com/docs');
+    expect(matches[0]!.href).toBe('https://djangocfg.cmdop.ai/docs');
+    expect(matches[0]!.raw).toBe('www.example.com/docs');
   });
 
   it('detects a mailto link', () => {
@@ -33,9 +33,9 @@ describe('findUrls', () => {
   });
 
   it('trims trailing prose punctuation', () => {
-    const matches = findUrls('go to https://djangocfg.com/docs.');
-    expect(matches[0]!.href).toBe('https://djangocfg.com/docs');
-    expect(matches[0]!.raw).toBe('https://djangocfg.com/docs');
+    const matches = findUrls('go to https://djangocfg.cmdop.ai/docs.');
+    expect(matches[0]!.href).toBe('https://djangocfg.cmdop.ai/docs');
+    expect(matches[0]!.raw).toBe('https://djangocfg.cmdop.ai/docs');
   });
 
   it('does NOT match a bare file path', () => {
