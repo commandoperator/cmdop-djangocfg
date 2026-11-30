@@ -520,5 +520,5 @@ modules/django_admin/
 
 ## See Also
 
-- [Full Documentation](https://djangocfg.com/docs/features/modules/django-admin/overview)
+- [Full Documentation](https://djangocfg.cmdop.ai/features/modules/django-admin)
 - [Currency Module](../django_currency/) — MoneyField, exchange rates

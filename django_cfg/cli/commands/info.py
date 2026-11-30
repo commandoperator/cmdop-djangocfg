@@ -6,6 +6,8 @@ Shows information about django-cfg installation and available features.
 
 import click
 
+from django_cfg.config import LIB_GITHUB_URL, LIB_SITE_URL
+
 from ..utils import (
     check_dependencies,
     get_package_info,
@@ -142,8 +144,8 @@ def info(verbose: bool):
     click.echo("   # Create a new project")
     click.echo("   django-cfg create-project 'My Awesome Project'")
     click.echo()
-    click.echo("📚 Documentation: https://djangocfg.com")
-    click.echo("🐙 GitHub: https://github.com/markolofsen/django-cfg")
+    click.echo(f"📚 Documentation: {LIB_SITE_URL}")
+    click.echo(f"🐙 GitHub: {LIB_GITHUB_URL}")
 
     # Warnings for missing critical dependencies
     missing_critical = [dep for dep in ["django", "pydantic"] if not deps.get(dep, False)]

@@ -1,56 +1,138 @@
 ---
-title: AI MCP Integration
-description: Getting started with the Model Context Protocol (MCP) module — connect AI agents to your Django-CFG project in minutes.
+title: AI and MCP Integration
+description: Choose documentation assistance, authenticated application MCP, or CMDOP remote development without mixing their permission boundaries.
 ---
 
-# AI MCP Integration
+# AI and MCP Integration
 
-The Model Context Protocol (MCP) is an open standard that lets AI agents discover and interact with external tools. The `django_mcp` module turns your Django-CFG project into an MCP server, giving agents structured access to your models, management commands, and custom tools — all behind a single access key.
+Django CFG by CMDOP separates framework documentation, application tools,
+and development-machine access. Connect only the surface your assistant needs.
 
-For access to a development machine's files and commands rather than your application's tools, see the separate [CMDOP integration](/features/integrations/cmdop).
+| Surface | Purpose | Access |
+|---|---|---|
+| Documentation | Learn Django CFG configuration and APIs | Public static index and local read-only stdio MCP |
+| Application MCP | Work with a particular project's tools and explicitly exposed data | Credentials accepted by that project's MCP profile |
+| CMDOP | Operate a development machine and its workspace | Separate machine admission and permissions |
 
-## Quick Start
+The Django Admin Overview is an operational dashboard, not an assistant
+client. It has no embedded MCP connection tab or chat panel. Removing
+those panels does not disable MCP for authenticated users of a project.
 
-Add the MCP module to your `config.py`:
+## Documentation assistance
 
-```python
-from django_cfg import DjangoConfig
-from django_cfg.modules.django_mcp.__cfg__ import DjangoMCPModuleConfig
-
-class MyConfig(DjangoConfig):
-    mcp: DjangoMCPModuleConfig = DjangoMCPModuleConfig(
-        enabled=True,
-        access_key="your-secret-key",
-    )
-```
-
-Django-CFG automatically registers the MCP endpoints:
-
-| Endpoint | Description |
-|----------|-------------|
-| `POST /cfg/mcp/` | MCP JSON-RPC 2.0 endpoint |
-| `GET /cfg/mcp/info/` | Server metadata and tool listing in one request |
-| `POST /cfg/mcp/agent/` | AI Agent chat endpoint |
-
-To serve more than one surface — say an operator endpoint plus a key-protected public-tools one — declare [profiles](/features/modules/django-mcp/configuration#profiles). Each gets its own path, keys and tool set, and django_cfg registers its routes for you.
+The documentation-only MCP is a local stdio process in the
+`@djangocfg/nextjs` distribution. It reads the public
+`docs-index.json` generated alongside the static docs. The search
+runs locally; the server only distributes documentation bytes.
 
 <Callout type="info">
-The module is disabled by default (`enabled=False`). Set `enabled=True` and provide an `access_key` before using any MCP functionality.
+Use a released package version that includes the local documentation
+MCP. The initial migration requires both the updated package and
+the published static index. These commands are not available in
+older releases that used the retired hosted documentation service.
 </Callout>
 
-## Full Documentation
+After installing that version, run:
+
+```sh
+djangocfg-docs search "database configuration"
+djangocfg-docs info
+djangocfg-docs mcp
+```
+
+The last command prints the local configuration:
+
+```json
+{
+  "mcpServers": {
+    "djangocfg-docs": {
+      "command": "djangocfg-docs",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+The installed executable must be on the assistant's PATH; use its
+absolute path if needed. The process exposes only `search_docs`
+(excerpts and canonical URLs) and `get_docs` (indexed documentation
+text). It has no shell, project files, databases, credentials or
+application permissions. No project MCP token is needed to read
+public documentation. The CLI uses the official MCP SDK over stdio,
+not an HTTP service listening on the docs domain.
+
+TypeScript applications can use `search()`, `getDocs()`,
+`getInfo()` and `getLocalMcpConfig()` from `@djangocfg/nextjs/ai`.
+Explicit compatible remote documentation providers remain a
+separate opt-in. The default hosted documentation MCP was retired;
+there is no replacement hosted MCP or dynamic search endpoint.
+
+## Application MCP quick start
+
+Use two credential boundaries: a deployment-owned operator profile and
+a user-facing profile. Keep deployment credentials in your own secret
+configuration, never in a browser or a shared documentation file.
+
+```python
+import os
+
+from django_cfg import DjangoConfig, MCPConfigBuilder
+
+builder = MCPConfigBuilder()
+builder.set_access_key(os.environ["MCP__ACCESS_KEY"])
+builder.enable_public_profile()
+
+class MyConfig(DjangoConfig):
+    mcp = builder.build()
+```
+
+The builder creates the operator profile at `/cfg/mcp/` and a separate
+profile at `/mcp/` for tools explicitly marked public. With no custom
+validator or static public keys supplied, that profile accepts each
+active user's own django-cfg `UserAPIKey`. An operator key is not a
+substitute for a user's credential on the user-facing profile.
+
+"Public" describes the eligible tools and audience, not anonymous access.
+A valid credential does not automatically grant every model, field,
+command or operation. Review the [profile and model exposure rules](/features/modules/django-mcp/configuration#profiles)
+and the authorization logic of each custom tool before enabling access.
+
+## Connect signed-in users
+
+The application frontend can expose the MCP connection UI through
+`@djangocfg/widget-mcp` and the Settings dialog. This is independent of
+Django Admin. Users connect with their personal keys, or through OAuth
+when the project enables it.
+
+See [Connect assistants](/features/modules/django-mcp/connect-assistants)
+for the frontend setup, OAuth issuer, callback constraints, and key rotation.
+
+## Endpoint responsibilities
+
+| Endpoint | Responsibility |
+|---|---|
+| `POST /cfg/mcp/` | Deployment operator's JSON-RPC tools |
+| `POST /mcp/` | User-facing JSON-RPC tools with the public profile's own credentials |
+| `GET <profile.path>info/` | Credential-protected tool discovery |
+| `POST /cfg/mcp/agent/` | Separate application agent endpoint, when configured |
+
+Bootstrap installer and discovery files are not permission to invoke tools.
+The agent endpoints are not mounted on each user-facing MCP profile.
+Application-specific chat clients have their own authorization requirements.
+
+## Verify the deployment
+
+Use [mcp_doctor](/cli/commands/mcp-commands#mcp_doctor) to check the
+configuration and target, then verify the intended user's allowed tools
+and one representative denied operation. An unauthenticated tool request
+must return 401. Never treat a successful sign-in as proof that a tool's
+data-access policy is correct.
 
 <Cards>
-  <Card title="Architecture" href="/features/modules/django-mcp/architecture">
-    How the MCP server is structured — endpoints, tool registry, security model.
-  </Card>
-  <Card title="Configuration" href="/features/modules/django-mcp/configuration">
-    Full reference for `DjangoMCPModuleConfig` — introspection, model exposure, rate limiting.
-  </Card>
-  <Card title="Tools" href="/features/modules/django-mcp/tools">
-    Built-in tools and how to write custom tools with `MCPTool`.
-  </Card>
-  <Card title="Agent Chat" href="/features/modules/django-mcp/agent-chat">
-    The `POST /cfg/mcp/agent/` endpoint — conversational interface for AI agents.
-  </Card>
+  <Card title="Configuration" href="/features/modules/django-mcp/configuration">Profile credentials and explicit exposure policies.</Card>
+  <Card title="Connect Assistants" href="/features/modules/django-mcp/connect-assistants">User-facing integration and OAuth.</Card>
+  <Card title="MCP Tools" href="/features/modules/django-mcp/tools">Tool registry and capability enforcement.</Card>
+  <Card title="Application Agent API" href="/features/modules/django-mcp/agent-chat">Independent conversational endpoints.</Card>
+  <Card title="Admin Overview" href="/features/modules/django-mcp/admin-overview">Read-only module status.</Card>
+  <Card title="CMDOP" href="/features/integrations/cmdop">Separate machine and development-workspace access.</Card>
 </Cards>

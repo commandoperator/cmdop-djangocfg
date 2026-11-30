@@ -9,7 +9,7 @@ description: Built-in MCP tools, the tool registry, how to create custom tools, 
 
 `tools/base.py` defines `MCPTool` (abstract base class) and `MCPToolRegistry`. A single global `tool_registry` instance is shared across the whole Django process.
 
-Tools are registered in `handlers/tools.py` at import time. That module is imported by `auto_loader.py`, which is called from `AppConfig.ready()`. By the time Django finishes startup, all tools are registered and available to both the MCP protocol server and the admin chat agent.
+Tools are registered in `handlers/tools.py` at import time. That module is imported by `auto_loader.py`, which is called from `AppConfig.ready()`. By the time Django finishes startup, all tools are registered and available to both the MCP protocol server and the application agent.
 
 ## Built-in tools
 
@@ -302,13 +302,13 @@ Tools are called with slightly different context depending on which subsystem ca
 result = tool.execute(context, arguments)
 #                     ^^^^^^^ MCPContext: has access_key, tenant, user info
 
-# Admin chat agent — config only
+# Application agent — config only
 result = tool.execute(context.config, arguments)
 #                     ^^^^^^^^^^^^^^ DjangoMCPModuleConfig only
 ```
 
 <Callout type="warning">
-This is a known inconsistency. Tools that need request-level information (tenant, IP address, user identity) cannot be used safely from the admin chat agent until it passes a full `MCPContext`. Built-in tools work correctly because they only use `context.config` or ignore context entirely.
+This is a known inconsistency. Tools that need request-level information (tenant, IP address, user identity) cannot be used safely from the application agent until it passes a full `MCPContext`. Built-in tools work correctly because they only use `context.config` or ignore context entirely.
 </Callout>
 
 ## PII redaction

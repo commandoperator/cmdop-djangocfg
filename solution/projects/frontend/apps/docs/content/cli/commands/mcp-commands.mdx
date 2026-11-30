@@ -80,7 +80,7 @@ A remote target never falls back to the running process's key — that fallback 
 
 ### Reachability probe
 
-Before writing anything, `mcp_install` GETs `<url>/info/` to confirm the endpoint is alive. The probe sends a custom `User-Agent: django-cfg-mcp-install (+https://pypi.org/project/django-cfg/)` instead of urllib's default `Python-urllib/3.x` — the default signature is blocked by Cloudflare's managed WAF rules on some deployments, which would otherwise report a perfectly healthy server as unreachable. Both `200` and `401` count as "alive": `401` means the server is up and correctly requiring auth, and since 2.2.158 `/info/` is itself gated unless the profile serves its listing anonymously. Pass `--skip-probe` to disable this check entirely.
+Before writing anything, `mcp_install` GETs `<url>/info/` to confirm the endpoint is alive. The probe sends a custom `User-Agent: django-cfg-mcp-install (+https://pypi.org/project/django-cfg/)` instead of urllib's default `Python-urllib/3.x` — the default signature is blocked by Cloudflare's managed WAF rules on some deployments, which would otherwise report a perfectly healthy server as unreachable. Both `200` and `401` count as "alive" for the installer probe. In the current implementation a credential-free full `/info/` request is expected to return `401`; a successful reachability check is not an authorization check. Pass `--skip-probe` to disable this check entirely.
 
 ### Exit codes
 
@@ -103,16 +103,16 @@ python manage.py mcp_doctor --skip-probe
 
 ### What it checks
 
-Four things, each of which fails **invisibly** on its own:
+The doctor examines the operator key, identity, targets, agent skill and endpoint probes. Important failure cases:
 
-- **The access key is set.** An empty `access_key` doesn't disable the endpoint — django_cfg reads "no key configured" as "no key required", so an unset key means the endpoint answers everyone.
+- **The access key is set.** The operator-key check fails if the key is absent. Current MCP configuration refuses an unprotected enabled profile; older deployments must still be checked against the actual endpoint.
 - **The key is bound to an account** (via `service_username`), or every tool gated on `user.is_staff` refuses in a way an agent can't distinguish from an empty result.
 - **That account exists, is active, and is not a superuser.** A `service_username` that matches no row (e.g. a bare username when `USERNAME_FIELD` is `email`) rejects every request outright, not just staff-gated ones. A superuser binding is flagged too — it grants full admin rights to every holder of the key.
 - **Declared endpoints answer, and answer with `401` — not `200` — when unauthenticated.**
 
 The last check uses two distinct probes, because "is it up?" and "is it locked?" are different questions:
 
-- `probe()` GETs `/info/` and answers only **is it up**. Since 2.2.158 that route is gated by the same key as JSON-RPC unless the profile serves its listing anonymously, so both `200` (up, listing is anonymous here) and `401` (up, gated — the normal shape for a keyed endpoint) are healthy. Its status code cannot say whether the endpoint is locked.
+- `probe()` GETs `/info/` and answers only **is it up**. The current full listing is credential-protected. The reachability probe accepts both `200` and `401`, but only establishes that an HTTP endpoint responds. Its status code cannot say whether the endpoint is locked.
 - `probe_endpoint()` POSTs a real `tools/list` JSON-RPC call to the guarded endpoint and answers **is it locked**. `401` is the pass. A `200` here is the one finding in the whole report that's a genuine emergency: it means the endpoint is serving every caller.
 
 Only the second may claim an endpoint is open. Reading `/info/`'s status as "serving unauthenticated" once reported a correctly-locked production deployment as wide open, alarming wording and all, while `POST /cfg/mcp/` was answering `401` to everyone — and a false "your secrets are exposed" either sends someone into an emergency that does not exist, or teaches them the line is noise, which is worse.
@@ -125,6 +125,6 @@ A clean `mcp_doctor` report proves the setup is reachable and locked down — it
 
 ## See Also
 
-- [django_mcp — Configuration](/features/modules/django-mcp/configuration) — `service_username`, `public_info`, `install_targets`, `MCPConfigBuilder`
+- [django_mcp — Configuration](/features/modules/django-mcp/configuration) — `service_username`, profiles, `install_targets`, `MCPConfigBuilder`
 - [django_mcp — Architecture](/features/modules/django-mcp/architecture) — request lifecycle, security boundaries
 - [Core Commands](/cli/commands/core-commands)

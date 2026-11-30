@@ -4,7 +4,7 @@ packages:
   # may not depend on a widget. See widgets/CLAUDE.md.
   - 'widgets/*'
   - 'packages/*'
-  # Archived packages/apps are kept on disk for reference but excluded from the
-  # workspace (e.g. packages/@archive/seo, the retired @djangocfg/seo). Without
-  # this, a deeper glob could re-add them and clash on duplicate package names.
+  # Historical frontend packages now live in repository-root @archive/frontend.
+  # Keep the nested archive exclusion as defense in depth for local references
+  # and any future deeper workspace globs.
   - '!**/@archive/**'

@@ -90,7 +90,7 @@ can hook in without patching the app:
 | Signal | Fired | Provides |
 |---|---|---|
 | `user_authenticated` | On a successful login | `user`, `request` |
-| `user_email_verified` | Whenever an email is proven — every OTP verify, and every OAuth login (the provider email is already verified) | `user`, `consent` (a dict on the OTP path, `None` on OAuth) — see [OTP consent](./otp#verify--the-user_email_verified-signal) |
+| `user_email_verified` | Whenever an email is proven — every OTP verify, and every OAuth login (the provider email is already verified) | `user`, `consent` (a dict on the OTP path, `None` on OAuth) — see [OTP consent](/features/built-in-apps/user-management/accounts/otp#verify--the-user_email_verified-signal) |
 | `user_soft_deleted` | Synchronously, inside the account-deletion transaction, after the user is soft-deleted | `user` |
 
 `user_soft_deleted` exists because a soft delete does not run the database's

@@ -5,6 +5,6 @@ export default {
   'connect-assistants': 'Connect Assistants',
   'admin-overview': 'Admin Overview',
   'tools': 'MCP Tools',
-  'agent-chat': 'Admin Chat Agent',
+  'agent-chat': 'Application Agent API',
   'redis': 'Redis & Caching',
 }

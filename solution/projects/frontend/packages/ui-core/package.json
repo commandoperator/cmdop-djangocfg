@@ -15,13 +15,13 @@
   ],
   "author": {
     "name": "DjangoCFG",
-    "url": "https://djangocfg.com"
+    "url": "https://djangocfg.cmdop.ai"
   },
-  "homepage": "https://djangocfg.com",
+  "homepage": "https://djangocfg.cmdop.ai",
   "repository": {
     "type": "git",
-    "url": "https://github.com/markolofsen/django-cfg.git",
-    "directory": "packages/ui-core"
+    "url": "git+https://github.com/commandoperator/cmdop-djangocfg.git",
+    "directory": "solution/projects/frontend/packages/ui-core"
   },
   "license": "MIT",
   "sideEffects": [
@@ -268,5 +268,8 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
   }
 }

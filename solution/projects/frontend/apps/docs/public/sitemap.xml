@@ -1,2071 +1,2071 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://djangocfg.com</loc>
+    <loc>https://djangocfg.cmdop.ai</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/api</loc>
+    <loc>https://djangocfg.cmdop.ai/api</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/api/intro</loc>
+    <loc>https://djangocfg.cmdop.ai/api/intro</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/business</loc>
+    <loc>https://djangocfg.cmdop.ai/business</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/business/reduce-django-development-costs</loc>
+    <loc>https://djangocfg.cmdop.ai/business/reduce-django-development-costs</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli</loc>
+    <loc>https://djangocfg.cmdop.ai/cli</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands/codegen</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands/codegen</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands/core-commands</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands/core-commands</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands/development</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands/development</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands/mcp-commands</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands/mcp-commands</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands/quick-reference</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands/quick-reference</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/commands/testing-monitoring</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/commands/testing-monitoring</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/custom-commands</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/custom-commands</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/cli/introduction</loc>
+    <loc>https://djangocfg.cmdop.ai/cli/introduction</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/cache</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/cache</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/database</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/database</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/django-settings</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/django-settings</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/email</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/email</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/environment</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/environment</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/security</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/security</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/sites</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/sites</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/configuration/storage</loc>
+    <loc>https://djangocfg.cmdop.ai/configuration/storage</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/contact</loc>
+    <loc>https://djangocfg.cmdop.ai/contact</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core</loc>
+    <loc>https://djangocfg.cmdop.ai/core</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/architecture</loc>
+    <loc>https://djangocfg.cmdop.ai/core/architecture</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/builder-pattern</loc>
+    <loc>https://djangocfg.cmdop.ai/core/builder-pattern</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/cors</loc>
+    <loc>https://djangocfg.cmdop.ai/core/cors</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/django-integration</loc>
+    <loc>https://djangocfg.cmdop.ai/core/django-integration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/generator-pattern</loc>
+    <loc>https://djangocfg.cmdop.ai/core/generator-pattern</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/middleware</loc>
+    <loc>https://djangocfg.cmdop.ai/core/middleware</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/mixins</loc>
+    <loc>https://djangocfg.cmdop.ai/core/mixins</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/rate-limiting</loc>
+    <loc>https://djangocfg.cmdop.ai/core/rate-limiting</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/registry</loc>
+    <loc>https://djangocfg.cmdop.ai/core/registry</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/routing</loc>
+    <loc>https://djangocfg.cmdop.ai/core/routing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/startup</loc>
+    <loc>https://djangocfg.cmdop.ai/core/startup</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/type-safety</loc>
+    <loc>https://djangocfg.cmdop.ai/core/type-safety</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/core/utilities</loc>
+    <loc>https://djangocfg.cmdop.ai/core/utilities</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/database</loc>
+    <loc>https://djangocfg.cmdop.ai/database</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/database/cross-database-relations</loc>
+    <loc>https://djangocfg.cmdop.ai/database/cross-database-relations</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/database/migrations</loc>
+    <loc>https://djangocfg.cmdop.ai/database/migrations</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/database/multi-database</loc>
+    <loc>https://djangocfg.cmdop.ai/database/multi-database</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/database/routing</loc>
+    <loc>https://djangocfg.cmdop.ai/database/routing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/database/testing</loc>
+    <loc>https://djangocfg.cmdop.ai/database/testing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/database/url-configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/database/url-configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/deployment</loc>
+    <loc>https://djangocfg.cmdop.ai/deployment</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/deployment/environment-setup</loc>
+    <loc>https://djangocfg.cmdop.ai/deployment/environment-setup</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/deployment/logging</loc>
+    <loc>https://djangocfg.cmdop.ai/deployment/logging</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/deployment/monitoring</loc>
+    <loc>https://djangocfg.cmdop.ai/deployment/monitoring</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/deployment/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/deployment/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/deployment/security</loc>
+    <loc>https://djangocfg.cmdop.ai/deployment/security</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops</loc>
+    <loc>https://djangocfg.cmdop.ai/devops</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/agent-workflow</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/agent-workflow</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/ci-cd</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/ci-cd</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/docker-runtime</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/docker-runtime</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/operations</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/operations</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/production</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/production</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/quick-start</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/quick-start</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/remote-development</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/remote-development</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/security-recovery</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/security-recovery</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/devops/troubleshooting</loc>
+    <loc>https://djangocfg.cmdop.ai/devops/troubleshooting</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/extensions</loc>
+    <loc>https://djangocfg.cmdop.ai/extensions</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/extensions/api-reference</loc>
+    <loc>https://djangocfg.cmdop.ai/extensions/api-reference</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/extensions/backend-extensions</loc>
+    <loc>https://djangocfg.cmdop.ai/extensions/backend-extensions</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/extensions/frontend-extensions</loc>
+    <loc>https://djangocfg.cmdop.ai/extensions/frontend-extensions</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/extensions/migration-guide</loc>
+    <loc>https://djangocfg.cmdop.ai/extensions/migration-guide</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features</loc>
+    <loc>https://djangocfg.cmdop.ai/features</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/cli-usage</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/cli-usage</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/generated-clients</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/generated-clients</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/groups</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/groups</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/migration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/migration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/pitfalls</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/pitfalls</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/runtime</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/runtime</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/target-options</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/target-options</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/api-generation/troubleshooting</loc>
+    <loc>https://djangocfg.cmdop.ai/features/api-generation/troubleshooting</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts/frontend</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/frontend</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts/jwt</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/jwt</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts/login-alerts</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/login-alerts</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts/oauth</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/oauth</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts/otp</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/otp</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts/two-factor</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/two-factor</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/built-in-apps/user-management/accounts/welcome-email</loc>
+    <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/welcome-email</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/drf-guide</loc>
+    <loc>https://djangocfg.cmdop.ai/features/drf-guide</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/drf-guide/drf-action-request-body</loc>
+    <loc>https://djangocfg.cmdop.ai/features/drf-guide/drf-action-request-body</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/drf-guide/drf-array-responses</loc>
+    <loc>https://djangocfg.cmdop.ai/features/drf-guide/drf-array-responses</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/drf-guide/drf-nested-serializers</loc>
+    <loc>https://djangocfg.cmdop.ai/features/drf-guide/drf-nested-serializers</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/drf-guide/drf-pagination</loc>
+    <loc>https://djangocfg.cmdop.ai/features/drf-guide/drf-pagination</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/drf-guide/drf-pydantic-responses</loc>
+    <loc>https://djangocfg.cmdop.ai/features/drf-guide/drf-pydantic-responses</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/drf-guide/drf-viewsets</loc>
+    <loc>https://djangocfg.cmdop.ai/features/drf-guide/drf-viewsets</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/auth</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/auth</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/auth-system</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/auth-system</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/cmdop</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/cmdop</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/oauth</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/oauth</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/oauth/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/oauth/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/oauth/frontend</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/oauth/frontend</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/oauth/github</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/oauth/github</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/oauth/google</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/oauth/google</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/oauth/security</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/oauth/security</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/integrations/patterns</loc>
+    <loc>https://djangocfg.cmdop.ai/features/integrations/patterns</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/admin-site</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/admin-site</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/admin-site/CHANGELOG</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/admin-site/CHANGELOG</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/api-reference</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/api-reference</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/documentation</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/documentation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/examples</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/examples</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/field-types</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/field-types</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/field-types/advanced-fields</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/field-types/advanced-fields</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/field-types/basic-fields</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/field-types/basic-fields</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/field-types/display-fields</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/field-types/display-fields</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/field-types/formatting-fields</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/field-types/formatting-fields</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/filters</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/filters</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-admin/quick-start</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-admin/quick-start</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-cleanup</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-cleanup</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-codegen</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-codegen</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-codegen/cli</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-codegen/cli</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-codegen/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-codegen/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-currency</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-currency</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-currency/admin-integration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-currency/admin-integration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-currency/api-reference</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-currency/api-reference</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-currency/money-field</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-currency/money-field</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-currency/quick-start</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-currency/quick-start</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-dashboard</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-dashboard</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-drf-theme</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-drf-theme</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-email</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-email</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-email/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-email/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-email/content-management</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-email/content-management</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-email/quick-start</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-email/quick-start</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-fastapi</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-fastapi</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-fastapi/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-fastapi/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-fastapi/generated-code</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-fastapi/generated-code</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-fastapi/usage</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-fastapi/usage</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-frontend-errors</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-frontend-errors</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-health</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-health</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-import-export</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-import-export</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/balance-monitoring</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/balance-monitoring</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/caching</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/caching</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/chat-harness</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/chat-harness</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/cost-tracking</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/cost-tracking</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/image-generation</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/image-generation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/media-transport</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/media-transport</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/text-client</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/text-client</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/transcription</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/transcription</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/translation</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/translation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-llm/vision</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-llm/vision</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-logging</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-logging</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp/admin-overview</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/admin-overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp/agent-chat</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/agent-chat</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp/architecture</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/architecture</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp/connect-assistants</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/connect-assistants</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp/redis</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/redis</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-mcp/tools</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/tools</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-migrator</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-migrator</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-migrator/auto-repair</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-migrator/auto-repair</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-migrator/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-migrator/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-migrator/drift-detection</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-migrator/drift-detection</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-monitor</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-monitor</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-monitor/devtools</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-monitor/devtools</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-monitor/management-commands</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-monitor/management-commands</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-notion</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-notion</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-notion/export</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-notion/export</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/checkout</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/checkout</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/management-commands</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/management-commands</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/models</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/models</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/providers</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/providers</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/refunds-reconciliation</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/refunds-reconciliation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/signals-tasks</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/signals-tasks</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-payments/webhooks</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/webhooks</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/codegen</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/codegen</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/deployment</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/deployment</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/frontend</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/frontend</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/protocol</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/protocol</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/publishing</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/publishing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/quick-start</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/quick-start</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/testing</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/testing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-realtime/topics-and-permissions</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-realtime/topics-and-permissions</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/architecture</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/architecture</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/deployment</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/deployment</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/examples</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/examples</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/job-cancellation</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/job-cancellation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/monitoring</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/monitoring</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/README</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/README</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-rq/scheduler-and-workers</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-rq/scheduler-and-workers</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-sitemap</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-sitemap</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-sitemap/indexnow</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-sitemap/indexnow</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-tailwind</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-tailwind</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-telegram</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-telegram</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-telegram/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-telegram/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/django-visitor-geo</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/django-visitor-geo</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/modules/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/features/modules/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/analytics</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/analytics</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/analytics/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/analytics/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/analytics/frontend</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/analytics/frontend</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/analytics/privacy</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/analytics/privacy</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/analytics/server-events</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/analytics/server-events</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/currency</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/currency</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/currency/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/currency/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/currency/models</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/currency/models</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/currency/moneyfield</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/currency/moneyfield</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/currency/queryset-helpers</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/currency/queryset-helpers</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/geo</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/geo</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/geo/fields</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/geo/fields</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/geo/models</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/geo/models</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/features/tools/geo/services</loc>
+    <loc>https://djangocfg.cmdop.ai/features/tools/geo/services</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/architecture</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/architecture</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/component-patterns</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/component-patterns</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/data-layer</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/data-layer</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/animations</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/animations</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/dnd</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/dnd</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/error-screens</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/error-screens</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/extensions</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/extensions</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/forms</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/forms</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/human-check</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/human-check</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/i18n</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/i18n</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/pwa-and-mobile-layout</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/pwa-and-mobile-layout</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/pwa-behaviour-checklist</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/pwa-behaviour-checklist</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/settings-launchers</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/settings-launchers</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/sitemap-and-indexnow</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/sitemap-and-indexnow</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/tailwind-v4</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/tailwind-v4</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/ui-components</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/ui-components</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/recipes/zustand</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/recipes/zustand</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/single-sign-in-host</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/single-sign-in-host</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/single-sign-on</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/single-sign-on</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/ssr-hydration</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/ssr-hydration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/frontend/state-management</loc>
+    <loc>https://djangocfg.cmdop.ai/frontend/state-management</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/getting-started</loc>
+    <loc>https://djangocfg.cmdop.ai/getting-started</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/getting-started/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/getting-started/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/getting-started/django-cfg-vs-alternatives</loc>
+    <loc>https://djangocfg.cmdop.ai/getting-started/django-cfg-vs-alternatives</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/getting-started/first-project</loc>
+    <loc>https://djangocfg.cmdop.ai/getting-started/first-project</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/getting-started/installation</loc>
+    <loc>https://djangocfg.cmdop.ai/getting-started/installation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/getting-started/intro</loc>
+    <loc>https://djangocfg.cmdop.ai/getting-started/intro</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/getting-started/why-django-cfg</loc>
+    <loc>https://djangocfg.cmdop.ai/getting-started/why-django-cfg</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides</loc>
+    <loc>https://djangocfg.cmdop.ai/guides</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/ai-integration</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/ai-integration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/ai-mcp</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/ai-mcp</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/admin</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/admin</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/app-structure</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/app-structure</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/managers</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/managers</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/models</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/models</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/serializers</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/serializers</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/services</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/services</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/tasks</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/tasks</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/testing</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/testing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/urls-routing</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/urls-routing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/app-design/viewsets</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/app-design/viewsets</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/django-configuration-problems-solved</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/django-configuration-problems-solved</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/django-runtime</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/django-runtime</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/django-runtime/async-orm</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/django-runtime/async-orm</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/django-runtime/channels-asgi</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/django-runtime/channels-asgi</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/django-runtime/django-testing</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/django-runtime/django-testing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/django-runtime/quality-gates</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/django-runtime/quality-gates</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/django-runtime/route-debug</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/django-runtime/route-debug</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/docker</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/docker</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/docker/build-optimization</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/docker/build-optimization</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/docker/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/docker/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/docker/development</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/docker/development</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/docker/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/docker/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/docker/production</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/docker/production</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/docker/troubleshooting</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/docker/troubleshooting</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/examples</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/examples</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/faq</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/faq</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/migration-guide</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/migration-guide</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/architecture</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/architecture</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/async-patterns</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/async-patterns</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/code-style</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/code-style</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/dependency-injection</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/dependency-injection</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/error-handling</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/error-handling</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/performance</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/performance</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/pydantic-models</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/pydantic-models</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/quick-reference</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/quick-reference</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/refactoring</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/refactoring</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/resilience</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/resilience</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/testing</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/testing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/module-design/type-checking</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/module-design/type-checking</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/multi-database</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/multi-database</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/production-config</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/production-config</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/admin-interface</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/admin-interface</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/api-documentation</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/api-documentation</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/authentication</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/authentication</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/configuration</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/configuration</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/deployment</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/deployment</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/multi-database</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/multi-database</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/project-structure</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/project-structure</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/sample-project/service-integrations</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/sample-project/service-integrations</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/testing</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/testing</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/testing/migration-internals</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/testing/migration-internals</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/testing/overview</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/testing/overview</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/testing/test-db-command</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/testing/test-db-command</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/testing/test-runners</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/testing/test-runners</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/guides/troubleshooting</loc>
+    <loc>https://djangocfg.cmdop.ai/guides/troubleshooting</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates</loc>
+    <loc>https://djangocfg.cmdop.ai/updates</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/blog</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/blog</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/blog/django-configuration-debt-analysis</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/blog/django-configuration-debt-analysis</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/blog/django-multi-tenancy-architecture-roi</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/blog/django-multi-tenancy-architecture-roi</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/blog/django-performance-optimization-guide</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/blog/django-performance-optimization-guide</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/blog/django-saas-total-cost-ownership</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/blog/django-saas-total-cost-ownership</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v1-4-42</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v1-4-42</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-2-109</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-2-109</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-2-119</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-2-119</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-2-157</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-2-157</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-0</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-0</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-361</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-361</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-365</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-365</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-367</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-367</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-369</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-369</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-370</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-370</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-372</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-372</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-3-388</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-3-388</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-4-0</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-0</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-4-114</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-114</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-4-115</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-115</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-4-116</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-116</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-4-117</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-117</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-4-118</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-118</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/releases/v2-4-119</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-119</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/security</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/security</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/security/nextjs-cve-2025-55184-55183</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-55184-55183</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://djangocfg.com/updates/security/nextjs-cve-2025-66478</loc>
+    <loc>https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-66478</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

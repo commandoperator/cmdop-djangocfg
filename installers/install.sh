@@ -4,8 +4,8 @@
 # This script downloads the appropriate Go binary and executes it.
 #
 # Usage:
-#   New project (interactive):    curl -L https://djangocfg.com/install.sh | sh
-#   New project (headless):       curl -L https://djangocfg.com/install.sh | sh -s -- --config '{"project_name":"myapp"}'
+#   New project (interactive):    curl -L https://raw.githubusercontent.com/commandoperator/cmdop-djangocfg/main/installers/install.sh | sh
+#   New project (headless):       curl -L https://raw.githubusercontent.com/commandoperator/cmdop-djangocfg/main/installers/install.sh | sh -s -- --config '{"project_name":"myapp"}'
 #   Setup cloned project:         ./installers/install.sh --setup
 #   Auto-detect mode:             ./installers/install.sh  (detects if inside existing project)
 #
@@ -24,7 +24,7 @@ command_exists() {
     command -v "$1" >/dev/null 2>&1
 }
 
-REPO="markolofsen/django-cfg"
+REPO="commandoperator/cmdop-djangocfg"
 BINARY_NAME="djangocfg-installer"
 
 # Parse arguments

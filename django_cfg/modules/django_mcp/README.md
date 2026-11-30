@@ -203,7 +203,7 @@ project_root/
 
 ## Docs
 
-Public guide: [AI MCP Guide](https://djangocfg.com/guides/ai-mcp)
+Public guide: [AI MCP Guide](https://djangocfg.cmdop.ai/guides/ai-mcp)
 
 Module-level detail lives in [`@docs/`](./@docs/README.md):
 

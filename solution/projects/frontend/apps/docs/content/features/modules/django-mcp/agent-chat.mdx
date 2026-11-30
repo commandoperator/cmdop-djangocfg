@@ -1,28 +1,29 @@
 ---
-title: Admin Chat Agent
-description: SSE streaming chat agent embedded in Django admin — how the endpoints, agentic loop, and session history work.
+title: Application Agent API
+description: Authenticated application agent endpoints, SSE responses and conversation history.
 ---
 
-# Admin Chat Agent
+# Application Agent API
 
-The admin chat is a natural-language interface embedded directly in the Django admin dashboard at `/admin/`. Superusers can type questions and the MCP agent answers them by calling Django tools — querying models, introspecting the app, running management commands — and streaming results back to the browser in real time.
-
-No external server is needed. Everything runs inside the same Django process.
+Django CFG provides optional application agent endpoints independent of the
+admin interface. The built-in Overview chat has been removed. Applications
+may implement their own authorized clients, with the module configured
+for their deployment. There is no default admin chat UI.
 
 ## Endpoints
 
 ### `POST /cfg/mcp/agent/stream/`
 
-The SSE streaming endpoint used by the admin chat UI.
+The SSE endpoint for an application-specific chat client.
 
-**Auth:** Django session cookie + CSRF token. The view requires `is_authenticated`; the admin template gates the UI to `{% if user.is_superuser %}`.
+**Auth:** Django session cookie + CSRF token. The view requires `is_authenticated`. An application must define its own authorized client UI.
 
 **Request body:**
 
 ```json
 {
   "message": "How many users signed up this week?",
-  "session_id": "admin-chat",
+  "session_id": "application-chat",
   "model": "openai/gpt-4o-mini"
 }
 ```
@@ -45,7 +46,7 @@ answer. Intermediate tool activity is **not** surfaced as SSE events (see
 
 ### `POST /cfg/mcp/agent/`
 
-Synchronous variant. Uses `X-MCP-Access-Key` header auth (not session). Blocks until the agent finishes all tool calls, then returns one JSON response. Useful for programmatic clients; not used by the admin UI.
+Synchronous variant. Uses `X-MCP-Access-Key` header auth (not session). Blocks until the agent finishes all tool calls, then returns one JSON response. Useful for authorized programmatic clients.
 
 ### `GET /cfg/mcp/agent/history/?session_id=...`
 
@@ -103,7 +104,7 @@ sent. See [Redis & Caching](./redis) for the store API and key format.
 
 ## Browser-side implementation
 
-The chat UI uses `fetch` with `ReadableStream` rather than `EventSource` because the request is a POST with a JSON body:
+An application-specific chat client can use `fetch` with `ReadableStream` rather than `EventSource` because the request is a POST with a JSON body:
 
 ```javascript
 const resp = await fetch('/cfg/mcp/agent/stream/', {
@@ -112,7 +113,7 @@ const resp = await fetch('/cfg/mcp/agent/stream/', {
         'Content-Type': 'application/json',
         'X-CSRFToken': getCsrf(),   // reads csrftoken cookie
     },
-    body: JSON.stringify({ message, session_id: 'admin-chat' }),
+    body: JSON.stringify({ message, session_id: 'application-chat' }),
 });
 
 const reader = resp.body.getReader();

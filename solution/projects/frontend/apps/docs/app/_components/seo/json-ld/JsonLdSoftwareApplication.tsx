@@ -17,13 +17,13 @@ export function SoftwareApplicationJsonLd() {
     '@type': 'SoftwareApplication',
     name,
     applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'Web',
+    operatingSystem: 'Linux, macOS, Windows',
     url: siteUrl,
     description,
     provider: {
       '@type': 'Organization',
-      name,
-      url: siteUrl,
+      name: 'CMDOP AI',
+      url: settings.site.cmdop,
     },
     offers: {
       '@type': 'Offer',

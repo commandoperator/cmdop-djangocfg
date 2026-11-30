@@ -30,7 +30,7 @@ NOMINATIM_URL = "https://nominatim.openstreetmap.org"
 # Photon API (Komoot) - faster, typo-tolerant, no strict rate limit
 PHOTON_URL = "https://photon.komoot.io/api/"
 
-USER_AGENT = "django-cfg/1.0 (https://djangocfg.com)"
+USER_AGENT = "django-cfg/1.0 (https://djangocfg.cmdop.ai)"
 
 # Cache settings
 CACHE_PREFIX = "geo:geocoding:"

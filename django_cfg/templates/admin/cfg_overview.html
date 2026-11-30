@@ -1,8 +1,8 @@
 {% extends "admin/base_site.html" %}
 {% load i18n django_cfg %}
 
-{# Overview: dashboard tabs (each an iframe with its own styles) and the MCP chat column, #}
-{# on the stock admin. Styles: django_cfg/cfg-admin.css (.cfg-overview, .cfg-tab...). #}
+{# Overview: full-width dashboard tabs on the stock admin. #}
+{# Styles: django_cfg/cfg-admin.css (.cfg-overview, .cfg-tab...). #}
 {# The admin index only (CfgAdminSite.index_template). Not named admin/index.html: the stock #}
 {# admin/app_index.html extends that name, and app pages must stay the stock model list. #}
 
@@ -26,8 +26,7 @@
 {% endif %}
 
 {% get_dashboard_config as dashboard %}
-{% has_mcp_chat as show_chat %}
-<div class="cfg-overview{% if not show_chat %} cfg-no-chat{% endif %}">
+<div class="cfg-overview">
   <div class="cfg-overview-tabs">
     {% if dashboard and dashboard.tabs %}
       <div class="cfg-tabs">
@@ -74,15 +73,7 @@
     {% endif %}
   </div>
 
-  {% if show_chat %}
-  <div class="cfg-overview-chat">
-    <div class="cfg-panel-header">
-      <span class="cfg-row-tight cfg-medium"><span class="material-symbols-outlined cfg-icon-base" aria-hidden="true">smart_toy</span>MCP Agent</span>
-      <a class="cfg-small cfg-muted" href="https://pypi.org/project/django-cfg/" target="_blank" rel="noopener noreferrer">{% lib_name %}</a>
-    </div>
-    {% include "django_mcp/admin_chat.html" %}
-  </div>
-  {% endif %}
+
 </div>
 {% endblock %}
 

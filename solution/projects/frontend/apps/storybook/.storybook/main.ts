@@ -28,9 +28,9 @@ const config: StorybookConfig = {
     // of the widget's own contract and moves with it.
     '../../../widgets/*/src/**/*.mdx',
     '../../../widgets/*/src/**/*.stories.@(ts|tsx)',
-    // Same rule for packages. The single `*` is load-bearing: `packages/@archive`
-    // and `packages/@sources` hold *nested* projects and have no `src/` at this
-    // depth, so they never match — no explicit ignore needed.
+    // Same rule for packages. The single `*` is load-bearing: packages/@sources
+    // contains nested references, not live src/ at this depth. Historical
+    // packages are outside the frontend workspace in the root @archive.
     '../../../packages/*/src/**/*.mdx',
     '../../../packages/*/src/**/*.stories.@(ts|tsx)',
   ],

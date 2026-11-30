@@ -2,8 +2,8 @@
 # This script downloads the appropriate Go binary and executes it.
 #
 # Usage:
-#   Interactive mode:  iwr https://djangocfg.com/install.ps1 -UseBasicParsing | iex
-#   Headless mode:     $env:DJANGOCFG_CONFIG='{"project_name":"myapp","main_domain":"example.com"}'; iwr https://djangocfg.com/install.ps1 -UseBasicParsing | iex
+#   Interactive mode:  iwr https://raw.githubusercontent.com/commandoperator/cmdop-djangocfg/main/installers/install.ps1 -UseBasicParsing | iex
+#   Headless mode:     $env:DJANGOCFG_CONFIG='{"project_name":"myapp","main_domain":"example.com"}'; iwr https://raw.githubusercontent.com/commandoperator/cmdop-djangocfg/main/installers/install.ps1 -UseBasicParsing | iex
 #
 # Config JSON fields:
 #   project_name  - Project directory name (required for headless)
@@ -14,7 +14,7 @@
 #   db_password   - Database password (default: empty for local)
 
 $ErrorActionPreference = "Stop"
-$REPO = "markolofsen/django-cfg"
+$REPO = "commandoperator/cmdop-djangocfg"
 $BINARY_NAME = "djangocfg-installer"
 
 Write-Host "🚀 Starting Django CFG Installer..." -ForegroundColor Cyan

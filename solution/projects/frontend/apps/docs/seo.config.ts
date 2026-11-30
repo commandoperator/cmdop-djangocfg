@@ -6,10 +6,11 @@
  * specifics (base URL, name) here, not inside the engine.
  */
 import type { NextraSeoConfig } from '@nextra/seo-engine';
+import { DOCS_URL } from './app/_core/settings';
 
 const config: Partial<NextraSeoConfig> = {
-  name: 'djangocfg-docs-seo',
-  baseUrl: 'https://djangocfg.com',
+  name: 'Django CFG by CMDOP',
+  baseUrl: DOCS_URL,
   // contentDir / publicDir / outputDir default to content/ + public/ — fine here.
 };
 

@@ -258,12 +258,8 @@ html[data-theme="light"] .cfg-dark-only { display: none; }
 caption .cfg-nav-icon { color: inherit; }
 
 /* ---- Overview dashboard (admin/index.html, django_dashboard/base.html) ---- */
-.cfg-overview { display: grid; grid-template-columns: minmax(0, 1fr) 380px; border: 1px solid var(--hairline-color); border-radius: var(--cfg-radius); overflow: hidden; height: calc(100vh - 160px); min-height: 32rem; }
-.cfg-overview.cfg-no-chat { grid-template-columns: minmax(0, 1fr); }
+.cfg-overview { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--hairline-color); border-radius: var(--cfg-radius); overflow: hidden; height: calc(100vh - 160px); min-height: 32rem; }
 .cfg-overview-tabs { display: flex; flex-direction: column; min-height: 0; position: relative; }
-.cfg-overview-chat { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-left: 1px solid var(--hairline-color); }
-.cfg-overview-chat .mcp-chat { flex: 1; min-height: 0; border: none; border-radius: 0; }
-.cfg-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--hairline-color); flex: none; }
 .cfg-tabs { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--hairline-color); flex: none; overflow-x: auto; }
 .cfg-tabs nav { display: flex; gap: 2px; padding: 0 8px; }
 .cfg-tab {
@@ -284,5 +280,4 @@ caption .cfg-nav-icon { color: inherit; }
 @media (max-width: 1024px) {
     .cfg-overview { grid-template-columns: minmax(0, 1fr); height: auto; }
     .cfg-overview-tabs { height: 70vh; }
-    .cfg-overview-chat { border-left: 0; border-top: 1px solid var(--hairline-color); height: 70vh; }
 }

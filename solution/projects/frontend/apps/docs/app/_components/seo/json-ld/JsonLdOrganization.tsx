@@ -19,7 +19,12 @@ export function OrganizationJsonLd() {
     url: siteUrl,
     logo: `${settings.app.docsUrl}/favicon.png`,
     description,
-    sameAs: [settings.github.org, settings.site.home],
+    sameAs: [settings.github.org],
+    parentOrganization: {
+      "@type": "Organization",
+      name: "CMDOP AI",
+      url: settings.site.cmdop,
+    },
   };
 
   return (

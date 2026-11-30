@@ -1,223 +1,170 @@
-<div align="center">
+# Django CFG by CMDOP
 
-![Django-CFG](https://raw.githubusercontent.com/markolofsen/django-cfg/main/assets/django-cfg-hero.webp)
+**Type-safe Django. A complete application workspace. Part of CMDOP AI.**
 
-# Django-CFG
+[![PyPI](https://img.shields.io/pypi/v/django-cfg)](https://pypi.org/project/django-cfg/)
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/Django-5.2%20LTS%20%7C%206.0%20%7C%206.1-green)](https://www.djangoproject.com/)
+[![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/commandoperator/cmdop-djangocfg/blob/main/LICENSE)
 
-[![PyPI](https://img.shields.io/pypi/v/django-cfg.svg?style=flat-square&logo=pypi)](https://pypi.org/project/django-cfg/)
-[![Python](https://img.shields.io/badge/python-3.12+-blue.svg?style=flat-square&logo=python)](https://www.python.org/)
-[![Django](https://img.shields.io/badge/django-5.2%20%7C%206.0%20%7C%206.1-green.svg?style=flat-square&logo=django)](https://www.djangoproject.com/)
-[![License](https://img.shields.io/badge/license-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![Downloads](https://img.shields.io/pypi/dm/django-cfg.svg?style=flat-square)](https://pypi.org/project/django-cfg/)
+[Documentation](https://djangocfg.cmdop.ai/) ·
+[CMDOP AI](https://cmdop.ai/) ·
+[Issues](https://github.com/commandoperator/cmdop-djangocfg/issues)
 
-**The Modern Django Framework for Enterprise Applications**
+Django CFG is an open-source framework for building typed Django
+applications and their frontend workspaces. It replaces hand-maintained
+configuration with validated Pydantic models and brings backend,
+generated API clients, frontend components, developer documentation
+and Docker development together in one reusable solution.
 
-Type-safe configuration • Real-time WebSockets • gRPC Streaming • OpenAPI client generation • AI-Native Docs • 8 Production Apps
+Use the Python package independently, or run the complete reference
+workspace with optional CMDOP connectivity. The framework does not
+require a CMDOP account to run.
 
-[Get Started](https://djangocfg.com/docs/getting-started/intro) • [Live Demo](https://djangocfg.com/demo) • [Documentation](https://djangocfg.com/docs) • [MCP Server](https://djangocfg.com/mcp)
+## What you get
 
-</div>
+| Layer | Capabilities |
+|---|---|
+| Django | Typed configuration, modular apps, admin, authentication, storage and jobs |
+| API | DRF/OpenAPI contracts and generated TypeScript, Python and Go clients |
+| Frontend | Next.js, layouts, i18n, UI components, data clients and widgets |
+| Realtime | WebSocket workflows and supported streaming integrations |
+| Development | Git-root workflow, isolated Docker runtime, Docs, Demo and Storybook |
+| Delivery | Verified frontend builds, immutable SSR images and retained static assets |
+| AI and MCP | Read-only documentation assistance, authenticated project tools and optional machine connectivity |
 
----
+## Install the Python package
 
-## What is Django-CFG?
+~~~sh
+python -m pip install django-cfg
+django-cfg info
+~~~
 
-**Django-CFG** is a next-generation Django framework that replaces `settings.py` with **type-safe Pydantic v2 models**. Catch configuration errors at startup, get full IDE autocomplete, and ship production-ready features in **30 seconds** instead of weeks.
+Requires Python 3.12 or 3.13 and Django 5.2 LTS (5.2.14 or newer), 6.0 or 6.1.
+Start with the base package or choose optional extras. See the
+[installation guide](https://djangocfg.cmdop.ai/getting-started/installation).
 
-### Why Django-CFG?
+For a standalone starter:
 
-- ✅ **Type-safe config** - Pydantic v2 validation catches errors before deployment
-- ✅ **90% less code** - Replace 200+ line settings.py with 30 lines
-- ✅ **Typed API clients** - Generate TypeScript / Python / Go clients from your DRF OpenAPI schema
-- ✅ **First-party analytics** - Typed product events, goals, and ordered funnels without a third-party tracker
-- ✅ **Real-time WebSockets** - Centrifugo integration included
-- ✅ **gRPC streaming** - Bidirectional streaming with WebSocket bridge
-- ✅ **AI-native docs** - First Django framework with MCP server for AI assistants
-- ✅ **Stripe payments** - Checkout, webhooks, refunds out of the box (`django-cfg[payments]`)
-- ✅ **8 enterprise apps** - Save 18+ months of development
+~~~sh
+django-cfg create-project myproject
+cd myproject
+~~~
 
----
+Follow the installation guide to configure and run your application.
+This package-only route is not the complete Git-root workflow.
 
-## Quick Start
+## Run the complete development workspace
 
-### One-Line Install
+On an owned Linux host with Docker Engine, Compose v2, Buildx, Git,
+Python 3.10 or newer, curl and OpenSSL with Ed25519 support, follow
+the [DevOps quick start](https://djangocfg.cmdop.ai/devops/quick-start)
+and [canonical runtime instructions](https://github.com/commandoperator/cmdop-djangocfg/blob/main/solution/docker/README.md).
+This is a development environment, not a production deployment.
 
-```bash
-# macOS / Linux
-curl -L https://djangocfg.com/install.sh | sh
+~~~sh
+git clone https://github.com/commandoperator/cmdop-djangocfg.git
+cd cmdop-djangocfg
+git rev-parse HEAD
 
-# Windows (PowerShell)
-powershell -c "iwr https://djangocfg.com/install.ps1 | iex"
-```
+# Provision the base images if not already available.
+docker pull postgres:17-alpine
+docker pull redis:7.4-alpine
+docker pull nginx:1.28-alpine
 
-### Manual Install
+python3 solution/docker/scripts/canonical_launcher.py init \
+  --root "$PWD" --state-dir "$HOME/.local/share/my-django-cfg" \
+  --project my-django-cfg --base-port 28080 --machine my-django-cfg-dev
+python3 solution/docker/scripts/canonical_launcher.py bootstrap \
+  --env-file "$HOME/.local/share/my-django-cfg/private.env"
+python3 solution/docker/scripts/canonical_launcher.py inspect \
+  --env-file "$HOME/.local/share/my-django-cfg/private.env"
+python3 solution/docker/scripts/canonical_launcher.py start \
+  --env-file "$HOME/.local/share/my-django-cfg/private.env"
+python3 solution/docker/scripts/canonical_launcher.py status \
+  --env-file "$HOME/.local/share/my-django-cfg/private.env"
+curl --fail http://127.0.0.1:28083/healthz/ready
+~~~
 
-```bash
-pip install 'django-cfg[full]'
-django-cfg create-project my_app
-cd my_app/projects/django
-poetry run python manage.py runserver
-```
+Choose unused ports and a unique project identity. Bootstrap verifies
+the signed CMDOP toolbox input and installs locked dependencies.
+The launcher keeps private state outside Git, uses isolated
+application services and exposes loopback previews only by default.
 
-**What you get instantly:**
-- 🎨 Django Admin (stock admin, django-cfg theme) → `http://127.0.0.1:8000/admin/`
-- 📡 Real-time WebSockets → Live updates
-- 🔌 Auto-generated API clients → TypeScript / Python / Go
-- 🐳 Docker Ready → Production configs
-- 🖥️ Electron App → Desktop template
+| Local service | Example |
+|---|---|
+| Demo | localhost:28080 |
+| Docs | localhost:28081 |
+| Storybook | localhost:28082 |
+| Django API | localhost:28083 |
 
-[→ Full Installation Guide](https://djangocfg.com/docs/getting-started/installation)
+The public docs website hosts documentation only. Run Demo and API
+inside your own workspace.
 
----
+## AI and MCP integration
 
-## Configuration Example
+Choose the permission boundary appropriate to your assistant:
 
-**Before: settings.py**
-```python
-# 200+ lines of untyped configuration
-DEBUG = os.getenv('DEBUG', 'False') == 'True'  # ❌ Bug waiting to happen
-DATABASE_PORT = os.getenv('DB_PORT', '5432')   # ❌ Still a string!
-```
+- **Documentation:** the local documentation MCP in `@djangocfg/nextjs`
+  exposes read-only `search_docs` and `get_docs` over stdio, using the
+  static documentation index. It requires a released package with this
+  functionality and the published index; there is no hosted documentation
+  MCP endpoint.
+- **Application MCP:** authorized project users can connect with their
+  own credentials, or OAuth when enabled. The user-facing profile exposes
+  only eligible tools, with per-operation authorization still required.
+  The deployment operator profile is separate. The default Django Admin
+  Overview is an operational dashboard, not an
+  embedded MCP connection or chat client.
+- **CMDOP:** optional development-machine connectivity requires separate
+  machine admission and permissions. Documentation or application MCP
+  access does not grant machine control.
 
-**After: Django-CFG**
-```python
-from django_cfg import DjangoConfig, DatabaseConfig
+See the [AI and MCP integration guide](https://djangocfg.cmdop.ai/guides/ai-mcp)
+and [Connect assistants](https://djangocfg.cmdop.ai/features/modules/django-mcp/connect-assistants).
 
-class MyConfig(DjangoConfig):
-    project_name: str = "My App"
-    debug: bool = False  # ✅ Type-safe
+## Develop with CMDOP
 
-    databases: dict[str, DatabaseConfig] = {
-        "default": DatabaseConfig(
-            name="${DB_NAME}",  # ✅ Validated at startup
-            port=5432,          # ✅ Correct type
-        )
-    }
-```
+CMDOP provides optional machine connectivity for developers and AI
+clients. The workspace supports explicit machine admission and
+cooperative Git-root development. The launcher does not enroll
+machines automatically or grant external access.
 
-**Full IDE autocomplete** • **Startup validation** • **Zero runtime errors**
+- [Development workflow](https://github.com/commandoperator/cmdop-djangocfg/blob/main/workflow/README.md)
+- [Remote development](https://djangocfg.cmdop.ai/devops/remote-development)
+- [CMDOP documentation](https://docs.cmdop.ai/)
 
----
+## Build and verify frontend images
 
-## Features
+The [SSR workflow](https://github.com/commandoperator/cmdop-djangocfg/blob/main/solution/docker/scripts/ssr/README.md) builds from
+committed source and frozen dependencies, verifies candidate receipts,
+checks the complete runtime image inventory and runs HTTP smoke tests.
+Retained immutable static assets support compatible rollback preparation.
+These are build-only tools; production routing, state, TLS and activation
+belong to the deployment owner.
 
-### 🔒 Type-Safe Configuration
-Pydantic v2 models replace error-prone `settings.py` - catch bugs before deployment.
+## Repository layout
 
-### 🔌 Typed API Client Generation
-Generate fully-typed **TypeScript, Python, and Go** clients straight from your DRF
-OpenAPI schema — no hand-written API code, no drift between backend and frontend.
+~~~text
+django_cfg/                    Python package
+solution/projects/django/     Reference Django application
+solution/projects/frontend/   Apps, packages and widgets
+solution/docker/              Canonical runtime and SSR tools
+workflow/                     Cooperative development workflow
+installers/                   Installer entry points
+~~~
 
-```bash
-python manage.py gen          # generate clients from the live OpenAPI schema
-python manage.py gen --ts     # TypeScript only
-```
+## Documentation and contributions
 
-### 📡 Real-Time WebSockets
-Production-ready Centrifugo integration - live updates, notifications, presence tracking.
-
-### 🌐 gRPC Microservices
-Bidirectional streaming with automatic WebSocket bridge - perfect for real-time architectures.
-
-### 💳 Payments Engine
-Stripe-first payments app, production-lifted from a live SaaS: one-time checkout
-with idempotency, signature-verified webhooks with replay, refunds,
-reconciliation, and an in-memory fake provider for tests. Host couplings are
-config seams (owner model, fulfillment hook) — plug in your own billing objects.
-
-```python
-from django_cfg import DjangoConfig, PaymentsConfig
-
-class MyConfig(DjangoConfig):
-    payments = PaymentsConfig(
-        fulfillment_hook="apps.orders.hooks.activate_order",
-    )
-```
-
-```bash
-pip install 'django-cfg[payments]'   # adds the Stripe SDK
-```
-
-### 🤖 AI-Native Documentation
-First Django framework with MCP server - AI assistants can access docs instantly.
-
-### 📦 8 Enterprise Apps
-User auth • Support tickets • Newsletter • CRM • AI agents • Knowledge base • Payments • Multi-site
-
-**Time saved: 18+ months of development**
-
-[→ See All Features](https://djangocfg.com/docs)
-
----
-
-## What's Included
-
-**Backend:**
-- Django 5.2 LTS, 6.0 and 6.1 with type-safe config
-- PostgreSQL, Redis, Centrifugo
-- gRPC server with streaming
-- 8 production-ready apps
-- Stripe payments engine (checkout, webhooks, refunds)
-- AI agent framework
-- REST API with auto TypeScript generation
-
-**Admin:**
-- Stock Django admin with the django-cfg theme (`cfg-theme.css`) and `PydanticAdmin`
-- JWT authentication
-- Dark theme by default
-- Constance-backed dynamic settings
-
-**DevOps:**
-- Docker Compose setup
-- Traefik reverse proxy
-- Production-ready configs
-- Cloudflare integration
-
-**AI Features:**
-- MCP server for AI assistants
-- Pydantic AI integration
-- Vector DB (ChromaDB)
-- RAG support
-
----
-
-## Documentation
-
-- **[Getting Started](https://djangocfg.com/docs/getting-started/intro)** - Quick setup guide
-- **[Configuration](https://djangocfg.com/docs/getting-started/configuration)** - Type-safe config
-- **[API Generation](https://djangocfg.com/docs/features/api-generation/cli-usage)** - Typed TS/Python/Go clients
-- **[Real-Time](https://djangocfg.com/docs/features/integrations/centrifugo)** - WebSockets setup
-- **[gRPC](https://djangocfg.com/docs/features/integrations/grpc)** - Microservices
-- **[AI Agents](https://djangocfg.com/docs/ai-agents/introduction)** - Automation
-- **[Built-in Apps](https://djangocfg.com/docs/features/built-in-apps/overview)** - 8 enterprise apps
-
----
-
-## Community
-
-- 🌐 **[djangocfg.com](https://djangocfg.com/)** - Official website
-- 🎯 **[Live Demo](https://djangocfg.com/demo)** - See it in action
-- 🐙 **[GitHub](https://github.com/markolofsen/django-cfg)** - Source code
-- 💬 **[Discussions](https://github.com/markolofsen/django-cfg/discussions)** - Get help
-- 📦 **[PyPI](https://pypi.org/project/django-cfg/)** - Package repository
-
----
+Read the [documentation](https://djangocfg.cmdop.ai/) for setup,
+configuration, API generation, frontend architecture and operations.
+Report bugs in [GitHub Issues](https://github.com/commandoperator/cmdop-djangocfg/issues).
+See [CONTRIBUTING.md](https://github.com/commandoperator/cmdop-djangocfg/blob/main/CONTRIBUTING.md) and [CHANGELOG.md](https://github.com/commandoperator/cmdop-djangocfg/blob/main/CHANGELOG.md).
 
 ## License
 
-MIT License - Free for commercial use
-
----
-
-<div align="center">
-
-**Django-CFG** - Modern Django framework with type-safe configuration, AI-native docs, typed API client generation, gRPC streaming, real-time WebSockets, and 8 production-ready apps.
-
-Made with ❤️ for the Django community
-
-[Get Started](https://djangocfg.com/docs) • [Live Demo](https://djangocfg.com/demo) • [GitHub](https://github.com/markolofsen/django-cfg)
-
-</div>
+MIT. See [LICENSE](https://github.com/commandoperator/cmdop-djangocfg/blob/main/LICENSE). Django CFG is part of the CMDOP AI ecosystem.
+Django and other third-party projects retain their names and licenses.
 
 <!-- generated-public-editable-install -->
 ## Develop from this checkout

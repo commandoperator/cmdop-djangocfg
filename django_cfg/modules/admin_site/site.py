@@ -55,7 +55,7 @@ def _call(value: Any, request) -> Any:
 class CfgAdminSite(admin.AdminSite):
     """Stock admin site with django-cfg navigation, branding and login form."""
 
-    # The Overview (dashboard tabs, MCP chat) is the index page only. It has its
+    # The Overview (dashboard tabs) is the index page only. It has its
     # own template name: Django's ``admin/app_index.html`` extends
     # ``admin/index.html``, so overriding that name put the Overview on every
     # ``/admin/<app_label>/`` page too. With the name left alone, app pages are

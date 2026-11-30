@@ -4,12 +4,12 @@
  *
  * Usage:
  *   npx djangocfg-docs search "database configuration"
- *   npx djangocfg-docs mcp
+ *   djangocfg-docs mcp
  */
 
 import { consola } from 'consola';
 
-import { getMcpConfig, MCP_API_URL, MCP_SERVER_URL, search } from './index';
+import { DjangoCfgDocsClient, DOCS_BASE_URL, DOCS_INDEX_URL, getLocalMcpConfig, search } from './index';
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -74,32 +74,55 @@ async function main() {
       }
       break;
 
+    case 'serve':
+      if (args.length !== 1) {
+        console.error('Usage: djangocfg-docs serve');
+        process.exitCode = 1;
+        break;
+      }
+      // Keep the Node-only protocol runtime out of ordinary app imports.
+      // stdout is exclusively MCP protocol data in this command.
+      try {
+        const { serveDocumentation } = await import('./stdio');
+        serveDocumentation();
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+      }
+      break;
+
     case 'mcp':
-      consola.box('MCP Server Configuration');
-      consola.log(JSON.stringify(getMcpConfig(), null, 2));
-      consola.info('Add this to your AI assistant configuration.');
+      try {
+        console.log(JSON.stringify(query
+          ? new DjangoCfgDocsClient(query, undefined, 'legacy').getMcpConfig()
+          : getLocalMcpConfig(), null, 2));
+      } catch (err) {
+        consola.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+      }
       break;
 
     case 'info':
     case 'i':
       consola.box('DjangoCFG AI Documentation');
-      consola.info(`MCP Server: ${MCP_SERVER_URL}`);
-      consola.info(`Search API: ${MCP_API_URL}`);
+      consola.info(`Documentation: ${DOCS_BASE_URL}`);
+      consola.info(`Static index: ${DOCS_INDEX_URL}`);
       consola.log('\nUsage:');
       consola.log('  npx djangocfg-docs search "database configuration"');
-      consola.log('  npx djangocfg-docs mcp');
+      consola.log('  djangocfg-docs mcp     # local stdio configuration');
       break;
 
     default:
       consola.box('DjangoCFG AI Documentation CLI');
       consola.log('Commands:');
       consola.log('  search <query>  Search documentation');
-      consola.log('  mcp             Show MCP server config');
+      consola.log('  mcp [base-url]  Local stdio config (or explicit compatible remote provider)');
+      consola.log('  serve           Run local read-only documentation MCP');
       consola.log('  info            Show help\n');
       consola.log('Examples:');
       consola.log('  npx djangocfg-docs search "database configuration"');
       consola.log('  npx djangocfg-docs search "redis cache"');
-      consola.log('  npx djangocfg-docs mcp');
+      consola.log('  djangocfg-docs mcp     # local stdio configuration');
       break;
   }
 }

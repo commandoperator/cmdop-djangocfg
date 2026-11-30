@@ -3,13 +3,13 @@ title: Connect assistants
 description: Let Claude, ChatGPT, Claude Code, Codex, Cursor and VS Code connect to your MCP server with a sign-in instead of a pasted key.
 ---
 
-Let people connect Claude, ChatGPT, Claude Code, Codex, Cursor and VS Code to your MCP server by URL and a sign-in, with no key to paste.
+Let people connect Claude, ChatGPT, Claude Code, Codex, Cursor and VS Code to your project MCP server by URL and a sign-in, with no key to paste. This is the application-facing integration: mount it in your project’s authenticated frontend, not in Django Admin Overview. The built-in accounts key and OAuth paths remain supported.
 
 ## 1. Backend: one line
 
 ```python
 mcp.enable_public_profile(
-    key_validator="api.mcp_keys.validate",          # or public_keys={...}; scripts keep working
+    # No custom validator needed for django-cfg personal UserAPIKey.
     oauth=True,                                     # approval page = <site_url>/#settings/mcp
     oauth_issuer="https://mcp.example.com",         # public origin of the MCP host
 )
@@ -41,6 +41,12 @@ What the server then serves:
 Redirects are accepted only for the clients' own callbacks (claude.ai, chatgpt.com, platform.openai.com, `cursor://anysphere.cursor-mcp`, vscode.dev, and the exact Notion and Perplexity callbacks listed below) and for loopback addresses (Claude Code, Codex, Gemini CLI, Goose, VS Code desktop). Anything else is refused at registration.
 
 `X-MCP-Access-Key` keeps working beside it. The `operator` profile never accepts OAuth tokens: the profile name is inside the token.
+
+## Personal keys and user identity
+
+With neither a custom validator nor static public keys, the public profile resolves the user’s own django-cfg `UserAPIKey` to an active Django account. The accounts API exposes `POST /cfg/accounts/api-key/reveal/` and `POST /cfg/accounts/api-key/regenerate/` for the signed-in user under its existing authorization policy. Regeneration invalidates the previous key. The project frontend owns the Settings UI; the removed Overview key routes must not be used.
+
+An operator credential is separate. A key not bound to an account represents a machine caller, not a signed-in staff member. Review profile permissions and model policies before granting access.
 
 ## 2. Frontend: the Settings dialog
 

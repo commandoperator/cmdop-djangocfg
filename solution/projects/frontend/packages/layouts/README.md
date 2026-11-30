@@ -6,7 +6,7 @@
 
 # @djangocfg/layouts
 
-Layouts, app shell, and providers for **Next.js App Router**. Part of **[DjangoCFG](https://djangocfg.com)**.
+Layouts, app shell, and providers for **Next.js App Router**. Part of **[DjangoCFG](https://djangocfg.cmdop.ai)**.
 
 ```bash
 pnpm add @djangocfg/layouts
@@ -296,4 +296,4 @@ Extensions: `@djangocfg/ext-newsletter`, `ext-knowbase`, `ext-leads`, `ext-payme
 
 ## License
 
-MIT — [DjangoCFG](https://djangocfg.com)
+MIT — [DjangoCFG](https://djangocfg.cmdop.ai)

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.120] - 2026-11-30
+
+### Removed
+
+- Remove the built-in MCP connection tab and agent chat panel from Django Admin Overview, including the Overview-only key reveal/create routes, templates, helpers and styles. Keep the dashboard full-width, retain module status for superusers, and leave application MCP, agent and Chat APIs independent.
+
 ## [2.4.119] - 2026-11-29
 
 ### Changed

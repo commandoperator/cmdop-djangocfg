@@ -11,7 +11,7 @@
 [![npm version](https://img.shields.io/npm/v/@djangocfg/nextjs.svg)](https://www.npmjs.com/package/@djangocfg/nextjs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-**Part of [DjangoCFG](https://djangocfg.com)** — a modern Django framework for building production-ready SaaS applications. All `@djangocfg/*` packages are designed to work together, providing type-safe configuration, real-time features, and beautiful admin interfaces out of the box.
+**Part of [DjangoCFG](https://djangocfg.cmdop.ai)** — a modern Django framework for building production-ready SaaS applications. All `@djangocfg/*` packages are designed to work together, providing type-safe configuration, real-time features, and beautiful admin interfaces out of the box.
 
 ---
 
@@ -32,7 +32,7 @@
 - **Sitemap** — paginated sitemap-index backed by `django_cfg.modules.django_sitemap` (handles 2M+ URLs)
 - **Health Checks** — production-ready health monitoring endpoints
 - **Navigation** — route definitions, menu generation, and active-state helpers
-- **AI Documentation** — search DjangoCFG docs via MCP server and CLI
+- **AI Documentation** — search the canonical static index without a hosted API
 
 ## Installation
 
@@ -46,45 +46,63 @@ yarn add @djangocfg/nextjs
 
 ## Quick Start
 
-### AI Documentation Search
+### Documentation access for AI assistants
 
-Search DjangoCFG documentation from the terminal:
+Search the [Django CFG by CMDOP documentation](https://djangocfg.cmdop.ai/)
+using its static JSON index. Queries are evaluated locally in the client;
+the server only distributes the public documentation index.
 
-```bash
-# CLI (works anywhere via npx)
-npx @djangocfg/nextjs ai-docs search "database configuration"
-npx @djangocfg/nextjs ai-docs mcp
-```
+~~~sh
+npx --package @djangocfg/nextjs djangocfg-docs search "database configuration"
+~~~
 
-Or use the TypeScript API:
+~~~ts
+import { search, getDocs, getInfo } from '@djangocfg/nextjs/ai';
 
-```tsx
-import { search, getDocs, getMcpConfig } from '@djangocfg/nextjs/ai';
+const results = await search('PostgreSQL configuration', { limit: 5 });
+const excerpts = await getDocs('Redis cache');
+const details = await getInfo('DatabaseConfig');
+~~~
 
-// Search documentation
-const results = await search('database configuration');
-results.forEach(r => console.log(r.title, r.url));
+### Local documentation MCP
 
-// Get formatted docs
-const docs = await getDocs('How to configure PostgreSQL?');
+After installing the reviewed package version, run:
 
-// Get MCP server config for AI assistants
-const config = getMcpConfig();
-```
+~~~sh
+djangocfg-docs mcp
+~~~
 
-### MCP Server for AI Assistants
+This prints a local stdio configuration (the executable must be available
+on the MCP host's PATH; use its absolute installed path if needed):
 
-Add to your AI assistant configuration:
-
-```json
+~~~json
 {
   "mcpServers": {
     "djangocfg-docs": {
-      "url": "https://mcp.djangocfg.com/mcp"
+      "command": "djangocfg-docs",
+      "args": ["serve"]
     }
   }
 }
-```
+~~~
+
+The server uses the official Model Context Protocol SDK. It provides only
+read-only search_docs and get_docs, backed by the same bounded static
+index. It has no shell, file or application tools, does not listen on an
+HTTP port, and sends no search query to a backend. Standard output is
+reserved for MCP protocol messages. The docs index must be reachable
+when a new client needs it.
+
+The hosted documentation MCP/search service is retired. The explicit
+compatible remote-provider transport is still available using a
+DjangoCfgDocsClient base URL or djangocfg-docs mcp <base-url>.
+In TypeScript getLocalMcpConfig() returns the local configuration;
+getMcpConfig() keeps its remote-provider contract and reports that a
+default hosted provider is unavailable. Historical MCP URL exports
+remain deprecated identifiers, not working network targets.
+
+Application-local MCP remains independent; see the
+[django-mcp guide](https://djangocfg.cmdop.ai/features/modules/django-mcp).
 
 ### Base Next.js Configuration
 
@@ -725,11 +743,11 @@ const menuItems = routesToMenuItems(allRoutes);
 
 ## Documentation
 
-Full documentation available at [djangocfg.com](https://djangocfg.com)
+Full documentation available at [Django CFG documentation](https://djangocfg.cmdop.ai)
 
 ## Contributing
 
-Issues and pull requests are welcome at [GitHub](https://github.com/markolofsen/django-cfg)
+Issues and pull requests are welcome at [GitHub](https://github.com/commandoperator/cmdop-djangocfg)
 
 ## License
 

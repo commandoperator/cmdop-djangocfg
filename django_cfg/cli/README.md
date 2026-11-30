@@ -25,7 +25,7 @@ django-cfg create-project --force
 
 ### What It Does
 
-Downloads the latest django-cfg template from GitHub (https://github.com/markolofsen/django-cfg) and extracts it to the specified location.
+Downloads the latest django-cfg template from GitHub (https://github.com/commandoperator/cmdop-djangocfg) and extracts it to the specified location.
 
 ## 🔧 After Project Creation
 
@@ -87,8 +87,8 @@ django-cfg info --verbose
 
 ## 📚 Documentation
 
-- **GitHub**: https://github.com/markolofsen/django-cfg
-- **Issues**: https://github.com/markolofsen/django-cfg/issues
+- **GitHub**: https://github.com/commandoperator/cmdop-djangocfg
+- **Issues**: https://github.com/commandoperator/cmdop-djangocfg/issues
 
 ## 🌐 Developed by
 

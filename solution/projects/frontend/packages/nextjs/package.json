@@ -14,16 +14,16 @@
   ],
   "author": {
     "name": "DjangoCFG",
-    "url": "https://djangocfg.com"
+    "url": "https://djangocfg.cmdop.ai"
   },
-  "homepage": "https://djangocfg.com",
+  "homepage": "https://djangocfg.cmdop.ai",
   "repository": {
     "type": "git",
-    "url": "https://github.com/markolofsen/django-cfg.git",
-    "directory": "packages/nextjs"
+    "url": "git+https://github.com/commandoperator/cmdop-djangocfg.git",
+    "directory": "solution/projects/frontend/packages/nextjs"
   },
   "bugs": {
-    "url": "https://github.com/markolofsen/django-cfg/issues"
+    "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
   },
   "license": "MIT",
   "engines": {
@@ -199,7 +199,9 @@
     "chalk": "^6.0.1",
     "conf": "^16.0.0",
     "consola": "^3.4.2",
-    "semver": "^7.8.6"
+    "semver": "^7.8.6",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@djangocfg/api": "workspace:*",
@@ -218,7 +220,8 @@
     "next-intl": "^4.14.9",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@modelcontextprotocol/client": "2.4.0"
   },
   "publishConfig": {
     "access": "public"

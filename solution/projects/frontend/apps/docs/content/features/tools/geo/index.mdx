@@ -69,7 +69,7 @@ python manage.py geo_populate --countries BB,BS,KY # only selected markets
 Most projects care about a handful of countries. Set an allow-list to keep the
 tables small — `GeoConfig(countries=["BB", "BS", "KY"])`, or the `--countries`
 flag for a one-off run. States and cities cascade to the selected countries. See
-[Data Population](./models#data-population) for the full `GeoConfig` reference.
+[Data Population](/features/tools/geo/models#data-population) for the full `GeoConfig` reference.
 
 ### 2. Use LocationField in Models
 
@@ -182,12 +182,12 @@ sequenceDiagram
 | Document | Description |
 |----------|-------------|
 | [Overview](/features/tools/geo) | This page - architecture and quick start |
-| [LocationField](./fields) | Field types and auto-properties |
-| [Services](./services) | GeoDatabase, geocoding, utilities |
-| [Models](./models) | Country, State, City DTOs |
+| [LocationField](/features/tools/geo/fields) | Field types and auto-properties |
+| [Services](/features/tools/geo/services) | GeoDatabase, geocoding, utilities |
+| [Models](/features/tools/geo/models) | Country, State, City DTOs |
 
 ## See Also
 
-- **[LocationField Guide](./fields)** - Field integration details
-- **[Services Reference](./services)** - GeoDatabase and geocoding
+- **[LocationField Guide](/features/tools/geo/fields)** - Field integration details
+- **[Services Reference](/features/tools/geo/services)** - GeoDatabase and geocoding
 - **[Currency Tool](/features/tools/currency)** - Similar pattern for currencies

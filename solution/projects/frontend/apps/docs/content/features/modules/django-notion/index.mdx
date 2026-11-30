@@ -137,7 +137,7 @@ notion = NotionConfig(enabled=True, project_keys={"bali": "mls-bali", "toponimo"
   forward drops the header. Telegram gets the same line. The subject does not change. The acknowledgement to the visitor
   carries neither.
 - **Export.** `ExportMapping(projects_column="Projects")` writes the key's option on create and adds it to a row already in
-  Notion, keeping every option people set. See [Export](./export).
+  Notion, keeping every option people set. See [Export](/features/modules/django-notion/export).
 - **Doctor.** `notion_doctor` lists `site -> key` and each key's matched Brand option per target. A key for an unregistered
   site is an error; a site without a key, or a key that matches no option on any target, is a warning.
 

@@ -617,20 +617,6 @@ html table.import-preview td del { background-color: var(--message-error-bg); }
 html .validation-error-container { background: var(--cfg-card); border: 1px solid var(--cfg-border); border-radius: var(--cfg-radius); box-shadow: var(--cfg-shadow-md); }
 html .validation-error-count { background: var(--cfg-destructive-solid); border-radius: var(--cfg-radius-sm); }
 html .validation-error-field-label { color: var(--cfg-danger-fg); border-bottom-color: var(--cfg-destructive); }
-/* MCP chat column on Overview (django_mcp/admin_chat.html keys its dark mode on a .dark class that no longer exists) */
-.cfg-overview-chat .mcp-chat { border-color: var(--cfg-border); }
-.cfg-overview-chat .mcp-msg-user { background: var(--cfg-primary); color: var(--cfg-primary-foreground); }
-.cfg-overview-chat .mcp-msg-assistant { background: var(--cfg-accent); color: var(--cfg-foreground); }
-.cfg-overview-chat .mcp-msg-tool { border-color: var(--cfg-border); color: var(--cfg-muted-foreground); font-family: var(--font-family-monospace); }
-.cfg-overview-chat .mcp-msg-error { background: var(--message-error-bg); color: var(--cfg-danger-fg); border-color: color-mix(in oklab, var(--cfg-destructive) 40%, var(--cfg-border)); }
-.cfg-overview-chat .mcp-thinking { color: var(--cfg-muted-foreground); }
-.cfg-overview-chat .mcp-input-row { border-top-color: var(--cfg-border); }
-.cfg-overview-chat .mcp-textarea { border-color: var(--cfg-input); border-radius: var(--cfg-radius); }
-.cfg-overview-chat .mcp-textarea:focus { border-color: var(--cfg-ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--cfg-ring) 50%, transparent); }
-.cfg-overview-chat .mcp-send-btn { background: var(--cfg-primary); color: var(--cfg-primary-foreground); border-radius: var(--cfg-radius); }
-.cfg-overview-chat .mcp-send-btn:hover { background: var(--button-hover-bg); }
-.cfg-overview-chat .mcp-send-btn:disabled { background: var(--cfg-accent); color: var(--cfg-muted-foreground); }
-
 /* ================================================================= small screens, motion */
 @media (max-width: 1024px) {
     #header { padding: 8px 16px; }

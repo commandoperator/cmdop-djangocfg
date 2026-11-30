@@ -41,16 +41,16 @@ Values come from your own code or an environment loader (pydantic-settings is th
 
 ### Core Configuration
 
-- [**DjangoConfig**](./django-settings) - Base configuration class
-- [**Security Settings**](./security) - Security, CORS, SSL; hosts derived from `sites`, `api_url` and `security_domains`
-- [**Environment**](./environment) - Environment detection and variables
-- [**Sites**](./sites) - Deployment and sites: which field owns what, one site by default, several with `sites`
+- [**DjangoConfig**](/configuration/django-settings) - Base configuration class
+- [**Security Settings**](/configuration/security) - Security, CORS, SSL; hosts derived from `sites`, `api_url` and `security_domains`
+- [**Environment**](/configuration/environment) - Environment detection and variables
+- [**Sites**](/configuration/sites) - Deployment and sites: which field owns what, one site by default, several with `sites`
 
 ### Infrastructure
 
 - [**Database**](./database) - Database configuration
-- [**Cache**](./cache) - Default cache created from `redis_url` (Redis, LocMem, Dummy)
-- [**Media Storage**](./storage) - S3-compatible object storage (Cloudflare R2, MinIO, AWS S3)
+- [**Cache**](/configuration/cache) - Default cache created from `redis_url` (Redis, LocMem, Dummy)
+- [**Media Storage**](/configuration/storage) - S3-compatible object storage (Cloudflare R2, MinIO, AWS S3)
 - [**Logging**](../deployment/logging) - Logging configuration
 
 ### Deployment
@@ -59,7 +59,7 @@ Values come from your own code or an environment loader (pydantic-settings is th
 
 ### Services
 
-- [**Email**](./email) - Email services (SMTP, Console)
+- [**Email**](/configuration/email) - Email services (SMTP, Console)
 - [**Telegram**](/features/modules/django-telegram) - Telegram bot configuration
 
 ### Security
@@ -191,7 +191,7 @@ class MyConfig(DjangoConfig):
 ## See Also
 
 - [**Type-Safe Configuration**](../core/type-safety) - Why type safety matters
-- [**Environment**](./environment) - Environment variables and detection
+- [**Environment**](/configuration/environment) - Environment variables and detection
 - [**Database**](../database) - Database configuration details
 - [**Docker Configuration**](../guides/docker/configuration) - Layered config strategy for Docker
 - [**Docker Overview**](../guides/docker/overview) - Complete Docker deployment guide

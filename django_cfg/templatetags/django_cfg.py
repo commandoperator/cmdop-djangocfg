@@ -192,21 +192,3 @@ def get_dashboard_config(context):
         return config.model_copy(update={"tabs": visible}) if visible else None
     except Exception:
         return None
-
-
-@register.simple_tag(takes_context=True)
-def has_mcp_chat(context):
-    """True if MCP module is configured AND current user can see the chat."""
-    try:
-        from django_cfg.core.config import get_current_config
-        config = get_current_config()
-        if not config:
-            return False
-        if not getattr(config, 'mcp', None):
-            return False
-        request = context.get('request')
-        if not request:
-            return False
-        return bool(getattr(request.user, 'is_superuser', False))
-    except Exception:
-        return False

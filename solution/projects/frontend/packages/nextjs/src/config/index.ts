@@ -38,6 +38,8 @@ export {
 
 // Re-export AI constants from ai module
 export {
+  DOCS_BASE_URL,
+  DOCS_INDEX_URL,
   MCP_BASE_URL,
   MCP_SERVER_URL,
   MCP_API_URL,

@@ -1,5 +1,5 @@
 ---
-title: Configuration
+title: "Django MCP Configuration"
 description: Full reference for DjangoMCPModuleConfig and all nested Pydantic config models for django_mcp.
 ---
 
@@ -20,7 +20,7 @@ class MyConfig(DjangoConfig):
     )
 ```
 
-When `enabled=False` (the default), the MCP endpoint exists but returns errors on every call. The admin chat renders in the admin UI but the stream endpoint will fail until the module is enabled.
+When `enabled=False` (the default), the MCP endpoint exists but returns errors on every call. The admin Overview does not embed an MCP connection tab or chat.
 
 ## Top-level fields
 
@@ -28,14 +28,14 @@ When `enabled=False` (the default), the MCP endpoint exists but returns errors o
 |-------|------|---------|-------------|
 | `enabled` | `bool` | `False` | Master switch. Must be `True` for any MCP functionality. |
 | `endpoint_path` | `str` | `"/cfg/mcp/"` | URL path for the JSON-RPC endpoint. |
-| `llm_model` | `str` | `"openai/gpt-4.1-nano"` | Default model for the admin chat agent (OpenRouter format). |
-| `access_key` | `str \| None` | `None` | Static key for `X-MCP-Access-Key` header auth. **Mandatory**: an enabled config with no key (and no `extra_keys`) raises `ValueError` at build. Required for every MCP route, including `/info/`. |
+| `llm_model` | `str` | `"openai/gpt-4.1-nano"` | Default model for the application agent (OpenRouter format). |
+| `access_key` | `str \| None` | `None` | Static key for `X-MCP-Access-Key` header auth. The implicit default profile requires a key or additional keys; explicit profiles may use a validator. Every tool and full discovery request requires an accepted credential. |
 | `service_username` | `str \| None` | `None` | Bind `access_key` to a real Django account. See [Service accounts](#service-accounts) below. |
 | `rate_limit` | `str` | `"100/minute"` | Format: `"N/period"`. Period is `second`, `minute`, `hour`, or `day`. |
 | `protocol_version` | `str` | `"2025-03-26"` | MCP protocol version reported in the `initialize` handshake. |
 | `server_name` | `str \| None` | project slug | Server name reported in `initialize`. |
 | `server_version` | `str` | `"1.0.0"` | Server version reported in `initialize`. |
-| `enable_streaming` | `bool` | `False` | Reserved for future protocol-level streaming. Does not affect SSE admin chat. |
+| `enable_streaming` | `bool` | `False` | Reserved for future protocol-level streaming. Does not affect application SSE agent responses. |
 | `enable_audit_log` | `bool` | `True` | Write every MCP operation to `MCPAuditLog`. |
 | `install_targets` | `Dict[str, MCPTargetConfig]` | `{}` | Deployments `manage.py mcp_install --<name>` can register. See [`mcp_install`](/cli/commands/mcp-commands#mcp_install). |
 | `profiles` | `Dict[str, MCPProfile]` | `{}` | MCP surfaces this process serves, keyed by profile name. Empty means the flat fields above describe one implicit surface. See [Profiles](#profiles) below. |
@@ -61,7 +61,7 @@ The ergonomic entry point is `MCPConfigBuilder.set_access_key(key, service_usern
 
 ### Authorisation is mandatory
 
-There is no anonymous mode. A missing key, `access="anonymous"` and the old `public_info` flag all raise a `ValueError` with migration advice. `GET <endpoint>/info/` returns the tool listing (names, descriptions, full input schemas) — a capability map — so it requires the same `X-MCP-Access-Key` as JSON-RPC on that profile. No MCP route is served without a credential.
+There is no anonymous mode. A missing key, `access="anonymous"` and the old `public_info` flag all raise a `ValueError` with migration advice. `GET <endpoint>/info/` returns the tool listing (names, descriptions, full input schemas) — a capability map — so it requires the same `X-MCP-Access-Key` as JSON-RPC on that profile. Tool calls, tool discovery and the full tool listing require an accepted credential. Bootstrap installer/skill files and OAuth discovery may be public; they do not expose an anonymous tool surface.
 
 An unauthorized request gets `401` with `WWW-Authenticate: MCPAccessKey realm="mcp", header="X-MCP-Access-Key"` — not `Bearer`, deliberately, so MCP clients don't mistake it for OAuth and go looking for discovery that isn't there. A profile that enables [OAuth sign-in](/features/modules/django-mcp/connect-assistants) answers `Bearer resource_metadata=...` instead, and every profile reads the credential from `X-MCP-Access-Key` or `Authorization: Bearer`.
 
@@ -105,14 +105,12 @@ mcp.set_access_key("your-secret-key", service_username="mcp-service")
 mcp.enable_public_profile(
     path="/mcp/",
     rate_limit="20/minute",
-    key_validator="api.mcp_keys.validate",  # per-user API keys, and/or
-    public_keys={"partner": partner_key},   # static keys, one per holder
-)
+)  # defaults to django-cfg personal UserAPIKey validation
 
 mcp_config = mcp.build()
 ```
 
-Everything configured before that call becomes the `operator` profile, mounted at the default `endpoint_path` and serving all tools. `public` is added beside it at `path`, serving only tools that declare `public = True`, and it is key-protected too. A key path is required — `key_validator`, `public_keys`, or both; the call raises without one — and the operator keys do **not** open the public profile. A `key_validator` returns the account (or `True` for a machine caller) when your own API-key table accepts the key, and `None` to refuse.
+Everything configured before that call becomes the `operator` profile, mounted at the default `endpoint_path` and serving all tools. `public` is added beside it at `path`, serving only tools that declare `public = True`, and it is key-protected too. The operator keys do **not** open the public profile. With neither `key_validator` nor `public_keys`, the builder uses `auth.validate_user_api_key` and resolves each valid personal key to its active django-cfg user. Supply a custom validator and/or separately assigned static keys only when the project needs them. A custom validator returns the account (or `True` for a machine caller) on success, and `None` to refuse. Inactive users and rotated personal keys are rejected. The built-in frontend Settings integration can reveal or renew a user’s own key through the existing accounts API; it does not use Admin Overview.
 
 `rate_limit` defaults tighter than the operator's (`"20/minute"`). `enable_public_profile()` requires that `set_access_key()` was called first.
 
@@ -145,14 +143,14 @@ Declaring a profile by hand means profiles describe **every** surface. `build()`
 
 - a profile with no credential (`access_key`, `extra_keys` or `key_validator`);
 - `access="anonymous"` and `public_info` — removed, with migration advice in the message;
-- `enable_public_profile()` without `key_validator` or `public_keys`;
+- `enable_public_profile()` without the preceding operator access key (omitting a custom validator and public keys is valid: personal keys are the default);
 - a repeated key or key label.
 
 Two further checks run at the config level: two profiles mounted at the same path is rejected (one would silently shadow the other), and an `install_targets` entry naming a profile that does not exist is rejected where the typo is.
 
 ### Routing
 
-Profiles are mounted **by URL, never selected by a header** — a header would let the caller choose their own surface, making the public tool set advisory rather than enforced. Each declared profile gets two routes, registered by django_cfg's own URL configuration:
+Profiles are mounted **by URL, never selected by a header** — a header would let the caller choose their own surface, making the public tool set advisory rather than enforced. Each declared profile gets its own tool and discovery routes, registered by django_cfg's URL configuration (plus bootstrap and OAuth routes where applicable):
 
 | Route | View |
 |-------|------|

@@ -1,7 +1,6 @@
 import { defineConfig } from 'tsup';
 
-export default defineConfig({
-  entry: {
+const entries = {
     index: 'src/index.ts',
     'sitemap/index': 'src/sitemap/index.ts',
     'health/index': 'src/health/index.ts',
@@ -38,9 +37,14 @@ export default defineConfig({
     'i18n/plugin': 'src/i18n/plugin.ts',
     'i18n/provider': 'src/i18n/provider.tsx',
     'i18n/components': 'src/i18n/components/index.ts',
-  },
+};
+
+export default defineConfig({
+  entry: entries,
   format: ['esm'],
-  dts: true,
+  // The executable has no public TypeScript export. Avoid traversing the
+  // Node-only MCP SDK type graph while emitting application declarations.
+  dts: { entry: Object.fromEntries(Object.entries(entries).filter(([key]) => key !== 'ai/cli')) },
   splitting: false,
   sourcemap: true,
   clean: true,

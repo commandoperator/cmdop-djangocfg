@@ -15,6 +15,7 @@ export interface SearchOptions {
   category?: string;
 }
 
+/** Explicit compatible remote provider. Retained for source compatibility. */
 export interface McpConfig {
   mcpServers: {
     'djangocfg-docs': {
@@ -32,4 +33,11 @@ export interface ApiSearchResponse {
     score?: number;
     category?: string;
   }>;
+}
+
+/** Local, installed executable; never a remote URL or automatic npm download. */
+export interface LocalMcpConfig {
+  mcpServers: {
+    'djangocfg-docs': { command: string; args: string[] };
+  };
 }

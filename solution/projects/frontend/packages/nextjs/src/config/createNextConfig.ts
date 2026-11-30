@@ -72,7 +72,7 @@ interface DjangoCfgNextOptions {
   autoInstall?: boolean;
   /**
    * Allow embedding this app in iframe from specified origins
-   * Set to ['*'] to allow all origins, or specify domains like ['https://djangocfg.com']
+   * Set to ['*'] to allow all origins, or specify domains like ['https://app.example.com']
    */
   allowIframeFrom?: string[];
   /**

@@ -10,7 +10,7 @@ automatically skips JWT tokens without requiring any changes in the project.
 
 ⚠️ A view using STOCK `rest_framework_simplejwt...JWTAuthentication` skips the
 is_active gate and the sign-out cutoff — always use this class. Full chain:
-    @docs/architecture/security/auth-logic-chain.md
+    Repository reference: @docs/architecture/authentication.md
 """
 
 import logging

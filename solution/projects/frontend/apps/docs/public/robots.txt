@@ -34,4 +34,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://djangocfg.com/sitemap.xml
+Sitemap: https://djangocfg.cmdop.ai/sitemap.xml

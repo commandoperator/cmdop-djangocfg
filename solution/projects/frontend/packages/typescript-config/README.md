@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/@djangocfg/typescript-config.svg)](https://www.npmjs.com/package/@djangocfg/typescript-config)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-**Part of [DjangoCFG](https://djangocfg.com)** — a modern Django framework for building production-ready SaaS applications. All `@djangocfg/*` packages are designed to work together, providing type-safe configuration, real-time features, and beautiful admin interfaces out of the box.
+**Part of [DjangoCFG](https://djangocfg.cmdop.ai)** — a modern Django framework for building production-ready SaaS applications. All `@djangocfg/*` packages are designed to work together, providing type-safe configuration, real-time features, and beautiful admin interfaces out of the box.
 
 ---
 
@@ -101,11 +101,11 @@ All configurations include these strict options:
 
 ## Documentation
 
-Full documentation available at [djangocfg.com](https://djangocfg.com)
+Full documentation available at [Django CFG documentation](https://djangocfg.cmdop.ai)
 
 ## Contributing
 
-Issues and pull requests are welcome at [GitHub](https://github.com/markolofsen/django-cfg)
+Issues and pull requests are welcome at [GitHub](https://github.com/commandoperator/cmdop-djangocfg)
 
 ## License
 

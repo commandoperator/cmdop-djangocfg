@@ -152,5 +152,5 @@ Generation also stops, naming the route (and the view, resolved through the URLc
 Every operation should have a stable `operationId` and explicit tags. Use named serializers for reusable shapes and
 `@extend_schema(request=None)` for no-body actions.
 
-The former hey-api / `ts_extras` implementation is kept only under `django_generator/.archive/` and is not imported by
+The former hey-api / `ts_extras` implementation is kept only under `@archive/python/generator/` and is not imported by
 the active pipeline.

@@ -2,7 +2,7 @@
 
 This directory is a navigation entry, not a second maintained guide.
 
-- [Django CFG documentation](https://docs.djangocfg.com/)
+- [Django CFG documentation](https://djangocfg.cmdop.ai/)
 - [Canonical Docker development runtime](../docker/README.md)
 - [Editable documentation source](../projects/frontend/apps/docs/content/)
 

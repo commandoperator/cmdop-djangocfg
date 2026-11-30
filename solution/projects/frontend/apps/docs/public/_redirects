@@ -1,0 +1,3 @@
+# Reviewed legacy documentation paths for static edge hosting.
+/features/modules/django-unfold /features/modules/admin-site 301
+/features/modules/django-unfold/* /features/modules/admin-site 301

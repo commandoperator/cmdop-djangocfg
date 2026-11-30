@@ -7,7 +7,7 @@ import { settings } from '@core/settings';
  */
 export function SiteFooter() {
   // Prepare all data above the JSX — no logic inlined in the return.
-  const { name, description } = settings.app;
+  const { brand: name, description } = settings.app;
   const { copyright } = settings.footer;
   const githubUrl = settings.github.org;
 

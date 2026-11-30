@@ -5,7 +5,7 @@ Type-safe JWT authentication configuration with Pydantic v2
 This model is the START of the auth chain (config → Django settings → token
 mint → request verification → frontend client). For the full end-to-end map
 and the auth-class-bypass gotcha, see:
-    @docs/architecture/security/auth-logic-chain.md
+    Repository reference: @docs/architecture/authentication.md
 Related code: middleware/authentication.py.
 """
 

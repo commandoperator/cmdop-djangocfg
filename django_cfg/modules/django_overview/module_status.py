@@ -69,7 +69,7 @@ def _mcp(config) -> ModuleStatus:
         details.append((name, f"{p.path} · {', '.join(kinds) or 'no credential'}"))
     return ModuleStatus(
         "mcp", "MCP", ON, f"{len(profiles)} profile(s).",
-        "Connect your assistant on the MCP tab.", details,
+        "Configure application MCP clients through the documented profile and CLI workflow.", details,
     )
 
 
@@ -185,7 +185,7 @@ def _llm(config) -> ModuleStatus:
         details.append(("MCP agent model", str(mcp.llm_model)))
     if not (openrouter or openai):
         return ModuleStatus("llm", "LLM", OFF, "No provider key.",
-                            "API_KEYS__OPENROUTER enables the MCP agent chat and LLM features.", details)
+                            "API_KEYS__OPENROUTER enables the application agent and LLM features.", details)
     return ModuleStatus("llm", "LLM", ON, "OpenRouter key set." if openrouter else "OpenAI key set.", "", details)
 
 

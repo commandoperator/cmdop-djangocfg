@@ -16,6 +16,7 @@ import pc from 'picocolors';
 import { loadConfig } from './core/config.js';
 import { generateSitemap } from './commands/sitemap.js';
 import { generateLlmsTxt } from './commands/llms.js';
+import { generateKnowledge } from './commands/knowledge.js';
 import { checkLinks } from './commands/check.js';
 import { checkExternal } from './commands/external.js';
 import { printCheckReport, printExternalReport } from './reporters/report.js';
@@ -42,6 +43,17 @@ program
     if (opts.baseUrl) config.baseUrl = opts.baseUrl;
     await generateSitemap(config);
     if (config.llms !== false) await generateLlmsTxt(config);
+  });
+
+program
+  .command('knowledge')
+  .description('Generate an inert, static documentation search index')
+  .option('-c, --config <path>', 'Path to config file')
+  .option('-o, --output <dir>', 'Output directory (default: public)')
+  .action(async (opts) => {
+    const config = await loadConfig(opts.config);
+    if (opts.output) config.outputDir = opts.output;
+    await generateKnowledge(config);
   });
 
 program

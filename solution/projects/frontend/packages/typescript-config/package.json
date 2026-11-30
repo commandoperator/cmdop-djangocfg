@@ -15,16 +15,16 @@
   ],
   "author": {
     "name": "DjangoCFG",
-    "url": "https://djangocfg.com"
+    "url": "https://djangocfg.cmdop.ai"
   },
-  "homepage": "https://djangocfg.com",
+  "homepage": "https://djangocfg.cmdop.ai",
   "repository": {
     "type": "git",
-    "url": "https://github.com/markolofsen/django-cfg.git",
-    "directory": "packages/typescript-config"
+    "url": "git+https://github.com/commandoperator/cmdop-djangocfg.git",
+    "directory": "solution/projects/frontend/packages/typescript-config"
   },
   "bugs": {
-    "url": "https://github.com/markolofsen/django-cfg/issues"
+    "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
   },
   "license": "MIT",
   "main": "base.json",

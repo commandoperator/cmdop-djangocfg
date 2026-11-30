@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import { settings } from '@core/settings';
 import { generateStaticParamsFor, importPage } from 'nextra/pages';
 import { useMDXComponents as getMDXComponents } from '@mdx-components';
 
@@ -8,7 +10,14 @@ export async function generateMetadata(props: {
 }) {
   const params = await props.params;
   const { metadata } = await importPage(params.mdxPath);
-  return metadata;
+  const pathname = '/' + (params.mdxPath ?? []).map(encodeURIComponent).join('/');
+  const canonical = new URL(pathname, settings.app.docsUrl).href;
+  const pageMetadata: Metadata = metadata;
+  return {
+    ...pageMetadata,
+    alternates: { ...pageMetadata.alternates, canonical },
+    openGraph: { ...pageMetadata.openGraph, url: canonical, siteName: settings.app.brand },
+  };
 }
 
 const Wrapper = getMDXComponents().wrapper!;

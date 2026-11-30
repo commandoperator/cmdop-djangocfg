@@ -6,58 +6,39 @@
  * hardcoding URLs in components or MDX.
  */
 
-const GITHUB_ORG = 'https://github.com/markolofsen/django-cfg';
+const GITHUB_ORG = 'https://github.com/commandoperator/cmdop-djangocfg';
 
-/** The main product/marketing site (separate app → djangocfg.com). */
-const MAIN_SITE = 'https://djangocfg.com';
+export const DOCS_URL = 'https://djangocfg.cmdop.ai';
+const CMDOP_SITE = 'https://cmdop.ai';
 
 export const settings = {
   /** Brand / site identity. */
   app: {
-    name: 'Django-CFG',
-    title: 'Django-CFG Documentation',
-    titleTemplate: '%s — Django-CFG Docs',
+    name: 'Django CFG',
+    brand: 'Django CFG by CMDOP',
+    title: 'Django CFG by CMDOP',
+    titleTemplate: '%s — Django CFG by CMDOP',
     description:
-      'Django-CFG documentation — a modern, type-safe Django framework with Pydantic v2 configuration.',
+      'Django CFG by CMDOP: typed Django configuration, API generation and a complete application development workspace.',
     /** This docs site. */
-    docsUrl: 'https://docs.djangocfg.com',
-    /** The main marketing/product site. */
-    siteUrl: MAIN_SITE,
+    docsUrl: DOCS_URL,
+    /** The documentation site is also the framework homepage. */
+    siteUrl: DOCS_URL,
   },
 
-  /** Links back to the main product site (docs only hosts documentation). */
+  // Public docs are independent of the optional customer runtime.
   site: {
-    home: MAIN_SITE,
-    demo: 'https://demo.djangocfg.com',
-    ui: 'https://ui.djangocfg.com',
+    home: DOCS_URL,
+    cmdop: CMDOP_SITE,
   },
 
-  /**
-   * Public contact details — single source of truth for the /contact page.
-   */
   contact: {
-    email: 'info@djangocfg.com',
-    /** WhatsApp number in E.164 (digits used to build the wa.me link). */
-    whatsapp: '+6281339646301',
-    /** Book a call. */
-    calendly: 'https://calendly.com/markolofsen/meeting',
-    /** Office location (display only). */
-    location: 'San Francisco, CA',
+    issues: `${GITHUB_ORG}/issues`,
+    discussions: `${GITHUB_ORG}/discussions`,
   },
 
-  /**
-   * Extra navbar links beyond the content-driven tabs.
-   * Rendered into Nextra's <Navbar> via the `content/_meta.ts` external `href`
-   * entries (keys: demo-site / ui-site); kept here as the single source of truth
-   * for label + target. Keep these in sync with content/_meta.ts.
-   * (The "Home" → main-site tab was removed from the navbar; the main-site URL
-   * still lives in `site.home` and is used by the landing hero.)
-   */
   nav: {
-    demo: { label: 'Demo', href: 'https://demo.djangocfg.com' },
-    ui: { label: 'UI', href: 'https://ui.djangocfg.com' },
-    /** Primary navbar CTA — links to the live demo. */
-    login: { label: 'Get started →', href: 'https://demo.djangocfg.com' },
+    getStarted: { label: 'Get started →', href: '/getting-started/installation' },
   },
 
   /** All GitHub links, derived from one org root. */
@@ -116,8 +97,8 @@ export const settings = {
       {
         title: 'Resources',
         links: [
-          { label: 'Demo', href: 'https://demo.djangocfg.com' },
-          { label: 'UI Components', href: 'https://ui.djangocfg.com' },
+          { label: 'Run the full stack', href: '/devops/quick-start' },
+          { label: 'UI Components', href: '/frontend/recipes/ui-components' },
           { label: 'Blog', href: '/updates/blog' },
           { label: 'Changelog', href: '/updates/releases' },
         ],
@@ -126,13 +107,13 @@ export const settings = {
         title: 'Company',
         links: [
           { label: 'GitHub', href: GITHUB_ORG },
-          { label: 'djangocfg.com', href: MAIN_SITE },
+          { label: 'CMDOP AI', href: CMDOP_SITE },
           { label: 'Contact', href: '/contact' },
           { label: 'Security', href: '/updates/security' },
         ],
       },
     ],
-    copyright: `© ${new Date().getFullYear()} Django-CFG. MIT Licensed.`,
+    copyright: `© ${new Date().getFullYear()} Django CFG by CMDOP. MIT Licensed.`,
   },
 } as const;
 

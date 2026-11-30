@@ -14,6 +14,19 @@
 import { publishedVersions } from './registry.mjs';
 import { run } from './ui.mjs';
 
+// Metadata must participate in change detection. Only publisher-owned
+// version fields and internal dependency ranges are intentionally ignored.
+export function normalizePackageManifest(raw) {
+  const pkg = JSON.parse(raw);
+  delete pkg.version;
+  for (const block of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const dep of Object.keys(pkg[block] ?? {})) {
+      if (dep.startsWith('@djangocfg/')) pkg[block][dep] = '*';
+    }
+  }
+  return JSON.stringify(pkg);
+}
+
 export async function contentChanged(member) {
   const versions = await publishedVersions(member.name);
   if (versions === null || versions.length === 0) return null;
@@ -61,22 +74,11 @@ export async function contentChanged(member) {
     const [fa, fb] = dirs.map(list);
     if (fa.join('\n') !== fb.join('\n')) return true;
 
-    // `version` and the scope's own ranges are the publisher's to rewrite.
-    const normalise = (raw) => {
-      const pkg = JSON.parse(raw);
-      delete pkg.version;
-      for (const block of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
-        for (const dep of Object.keys(pkg[block] ?? {})) {
-          if (dep.startsWith('@djangocfg/')) pkg[block][dep] = '*';
-        }
-      }
-      return JSON.stringify(pkg);
-    };
 
     for (const f of fa) {
       const [x, y] = dirs.map((d) => join(d, f));
       if (f === 'package.json') {
-        if (normalise(readFileSync(x, 'utf8')) !== normalise(readFileSync(y, 'utf8'))) return true;
+        if (normalizePackageManifest(readFileSync(x, 'utf8')) !== normalizePackageManifest(readFileSync(y, 'utf8'))) return true;
       } else if (!readFileSync(x).equals(readFileSync(y))) {
         return true;
       }

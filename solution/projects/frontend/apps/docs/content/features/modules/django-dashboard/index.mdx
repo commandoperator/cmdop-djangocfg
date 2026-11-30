@@ -8,7 +8,7 @@ description: Add custom tabbed panels to the django-cfg admin Overview page usin
 `django_dashboard` adds a tabbed panel system to the admin Overview page (`/admin/`, the template `admin/cfg_overview.html`, set as `CfgAdminSite.index_template`; app pages `/admin/<app_label>/` stay the stock model list). Each tab is a standard Django view: a Python callback function returns a `dict`, and a Django template renders it. No Streamlit and no special base classes. The same template can also be shown inside an iframe (see below).
 
 <Callout type="info">
-These HTML tabs (`/cfg/admin/dashboard/<slug>/`) are the only dashboard surface. The REST dashboard API at `/cfg/dashboard/api/` was removed on 2026-11-18. The admin is the stock Django admin with the django-cfg theme (no django-unfold since 2.4.0). Tabs are protected by staff login (plus `permission` / `superuser_only` per tab), not by any proxy basic auth in front of `/cfg/admin/`. django-cfg adds its own tabs after yours: **MCP** (while MCP is enabled) and **Modules** (superusers), from `modules/django_overview`; see [Admin Overview](/features/modules/django-mcp/admin-overview).
+These HTML tabs (`/cfg/admin/dashboard/<slug>/`) are the only dashboard surface. The REST dashboard API at `/cfg/dashboard/api/` was removed on 2026-11-18. The admin is the stock Django admin with the django-cfg theme (no django-unfold since 2.4.0). Tabs are protected by staff login (plus `permission` / `superuser_only` per tab), not by any proxy basic auth in front of `/cfg/admin/`. django-cfg adds analytics when enabled and **Modules** (superusers) after your own tabs. The Overview has no built-in MCP connection or chat panel; see [Admin Overview](/features/modules/django-mcp/admin-overview).
 </Callout>
 
 ## How it works

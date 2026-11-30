@@ -24,7 +24,7 @@ const features = [
   },
   {
     title: 'CLI-first workflow',
-    body: 'Scaffold projects, inspect config, and search settings with the django-cfg CLI. From zero to a running SaaS in minutes.',
+    body: 'Scaffold projects, inspect config, and search settings with the django-cfg CLI. Use the standalone Python package or the complete reference workspace.',
   },
 ];
 
@@ -33,7 +33,7 @@ export function HomeHero() {
     <div className="home">
       <section className="home__hero">
         <div className="home__hero-copy">
-          <span className="home__eyebrow">Type-safe Django framework</span>
+          <span className="home__eyebrow">Django CFG by CMDOP</span>
           <h1 className="home__title">
             Django, the <span className="home__title-accent">type-safe&nbsp;way.</span>
           </h1>
@@ -41,7 +41,7 @@ export function HomeHero() {
             A modern Django framework with Pydantic v2 configuration. Replace
             brittle settings.py with validated models, auto-discovered
             extensions, batteries-included apps, and generated type-safe API
-            clients — ship professional SaaS platforms faster.
+            clients. Run the complete reference workspace locally or on your own server.
           </p>
           <div className="home__actions">
             <a href="/getting-started" className="home__btn home__btn--cta">

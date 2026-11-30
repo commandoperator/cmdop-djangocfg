@@ -23,8 +23,8 @@ export const metadata: Metadata = {
 const logo = (
   <span className="brand-logo">
     {/* white mark on the dark-default theme */}
-    <img src="/static/logos/vector_white.svg" alt="Django-CFG" />
-    <b>Django-CFG</b>
+    <img src="/static/logos/vector_white.svg" alt="" />
+    <b>{settings.app.name}</b>
   </span>
 );
 
@@ -46,11 +46,9 @@ export default async function RootLayout({
             <Navbar logo={logo} logoLink="/" projectLink={settings.github.org}>
               <a
                 className="navbar-login"
-                href={settings.nav.login.href}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={settings.nav.getStarted.href}
               >
-                {settings.nav.login.label}
+                {settings.nav.getStarted.label}
               </a>
             </Navbar>
           }

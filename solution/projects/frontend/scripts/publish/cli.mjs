@@ -326,7 +326,7 @@ async function cmdPublish(ws, opts) {
  * `~/.djangocfg-local/` with a unique prerelease version, so a consumer can install
  * unpublished code through its own pnpm (peers resolve in the consumer: one React,
  * one copy of each package). Touches neither npm nor the working tree's versions.
- * The consumer side is `_map/django-cfg/djangocfg-local.mjs`.
+ * The consumer side is `supervisor/django-cfg/djangocfg-local.mjs`.
  */
 async function cmdPack(ws, opts) {
   runGates(ROOT);

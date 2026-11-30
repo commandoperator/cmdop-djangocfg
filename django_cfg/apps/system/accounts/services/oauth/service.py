@@ -1,6 +1,6 @@
 """The one OAuth flow for every provider: start, consume state, complete, link or create.
 
-Linking rule (one rule, every provider; ``dev/google-oauth/README.md`` decision 6).
+Linking rule (one rule, every provider; ``@dev/planned/google-oauth/PLAN.md`` decision 6).
 After a verified provider email is in hand:
 
 1. ``OAuthConnection(provider, sub)`` exists: that user signs in, whatever the

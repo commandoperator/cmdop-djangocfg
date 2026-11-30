@@ -135,7 +135,7 @@ python manage.py log_prune --dir /var/log/myapp --days 7 --keep 3 --max-mb 200 -
 
 ## Upgrading from the `logs/` folder
 
-django-cfg no longer writes to `./logs` and has no fallback or warning for it. A host that bind-mounts `/app/logs` can drop the mount: general logs are on stdout, and monitor events are in the per-user or `/var/log/<app>` file. To keep files in a known place, set `logging.dir` or `DJANGO_CFG_LOG_DIR` (outside the project tree). `python manage.py log_prune --dir /app/logs --apply` clears old dated files. See the [CHANGELOG](https://github.com/markolofsen/django-cfg/blob/main/CHANGELOG.md) for the full note.
+django-cfg no longer writes to `./logs` and has no fallback or warning for it. A host that bind-mounts `/app/logs` can drop the mount: general logs are on stdout, and monitor events are in the per-user or `/var/log/<app>` file. To keep files in a known place, set `logging.dir` or `DJANGO_CFG_LOG_DIR` (outside the project tree). `python manage.py log_prune --dir /app/logs --apply` clears old dated files. See the [CHANGELOG](https://github.com/commandoperator/cmdop-djangocfg/blob/main/CHANGELOG.md) for the full note.
 
 ## Public API
 

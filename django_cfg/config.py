@@ -33,9 +33,9 @@ def is_feature_available(feature: str) -> bool:
 
 # Library configuration
 LIB_NAME = "django-cfg"
-LIB_SITE_URL = "https://djangocfg.com"
-LIB_GITHUB_URL = "https://github.com/markolofsen/django-cfg"
-LIB_SUPPORT_URL = "https://djangocfg.com/demo"
+LIB_SITE_URL = "https://djangocfg.cmdop.ai"
+LIB_GITHUB_URL = "https://github.com/commandoperator/cmdop-djangocfg"
+LIB_SUPPORT_URL = f"{LIB_GITHUB_URL}/issues"
 LIB_HEALTH_URL = "/healthz"
 
 # Template configuration for create-project command

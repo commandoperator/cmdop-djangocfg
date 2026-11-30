@@ -11,27 +11,27 @@ Django Admin provides specialized field types that automatically handle formatti
 
 | Field Type | Purpose | Use Case | Documentation |
 |------------|---------|----------|---------------|
-| **BadgeField** | Colored badges with icons | Status, categories, tags | [→ Basic Fields](./basic-fields#badgefield) |
-| **BooleanField** | Boolean indicators | Active/inactive, flags | [→ Basic Fields](./basic-fields#booleanfield) |
-| **TextField** | Text with truncation | Descriptions, content | [→ Basic Fields](./basic-fields#textfield) |
-| **UserField** | User display with avatar | Authors, assignees | [→ Display Fields](./display-fields#userfield) |
-| **ForeignKeyField** | Related object display with admin link | Machine, workspace, category | [→ Display Fields](./display-fields#foreignkeyfield) |
-| **LinkField** | Text with external link | Usernames, external resources | [→ Display Fields](./display-fields#linkfield) |
-| **ImageField** | Images with captions | QR codes, photos | [→ Display Fields](./display-fields#imagefield) |
-| **ImagePreviewField** | Image preview with modal | Photos, thumbnails | [→ Display Fields](./display-fields#imagepreviewfield) |
-| **CurrencyField** | Formatted currency | Prices, totals, balances | [→ Formatting Fields](./formatting-fields#currencyfield) |
-| **DateTimeField** | Formatted dates/times | Created, updated, published | [→ Formatting Fields](./formatting-fields#datetimefield) |
-| **ShortUUIDField** | Shortened UUIDs | Primary keys, identifiers | [→ Formatting Fields](./formatting-fields#shortuuidfield) |
-| **StackedField** | Composite column | Combine multiple fields in one column | [→ Advanced Fields](./advanced-fields#stackedfield-composite-column) |
-| **StatusBadgesField** | Multiple conditional badges | User flags, permissions | [→ Advanced Fields](./advanced-fields#statusbadgesfield) |
-| **MarkdownField** | Markdown content rendering | Documentation, rich text | [→ Advanced Fields](./advanced-fields#markdownfield) |
+| **BadgeField** | Colored badges with icons | Status, categories, tags | [→ Basic Fields](/features/modules/django-admin/field-types/basic-fields#badgefield) |
+| **BooleanField** | Boolean indicators | Active/inactive, flags | [→ Basic Fields](/features/modules/django-admin/field-types/basic-fields#booleanfield) |
+| **TextField** | Text with truncation | Descriptions, content | [→ Basic Fields](/features/modules/django-admin/field-types/basic-fields#textfield) |
+| **UserField** | User display with avatar | Authors, assignees | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#userfield) |
+| **ForeignKeyField** | Related object display with admin link | Machine, workspace, category | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#foreignkeyfield) |
+| **LinkField** | Text with external link | Usernames, external resources | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#linkfield) |
+| **ImageField** | Images with captions | QR codes, photos | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#imagefield) |
+| **ImagePreviewField** | Image preview with modal | Photos, thumbnails | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#imagepreviewfield) |
+| **CurrencyField** | Formatted currency | Prices, totals, balances | [→ Formatting Fields](/features/modules/django-admin/field-types/formatting-fields#currencyfield) |
+| **DateTimeField** | Formatted dates/times | Created, updated, published | [→ Formatting Fields](/features/modules/django-admin/field-types/formatting-fields#datetimefield) |
+| **ShortUUIDField** | Shortened UUIDs | Primary keys, identifiers | [→ Formatting Fields](/features/modules/django-admin/field-types/formatting-fields#shortuuidfield) |
+| **StackedField** | Composite column | Combine multiple fields in one column | [→ Advanced Fields](/features/modules/django-admin/field-types/advanced-fields#stackedfield-composite-column) |
+| **StatusBadgesField** | Multiple conditional badges | User flags, permissions | [→ Advanced Fields](/features/modules/django-admin/field-types/advanced-fields#statusbadgesfield) |
+| **MarkdownField** | Markdown content rendering | Documentation, rich text | [→ Advanced Fields](/features/modules/django-admin/field-types/advanced-fields#markdownfield) |
 
 ## Categories
 
 ### Basic Fields
 Simple fields for common data types: badges, booleans, and text.
 
-**[→ See Basic Fields Documentation](./basic-fields)**
+**[→ See Basic Fields Documentation](/features/modules/django-admin/field-types/basic-fields)**
 
 - **BadgeField** - Display values as colored badges
 - **BooleanField** - Boolean indicators with icons
@@ -40,7 +40,7 @@ Simple fields for common data types: badges, booleans, and text.
 ### Display Fields
 Rich display fields for complex UI elements: users, foreign keys, links, and images.
 
-**[→ See Display Fields Documentation](./display-fields)**
+**[→ See Display Fields Documentation](/features/modules/django-admin/field-types/display-fields)**
 
 - **UserField** - User display with avatar
 - **ForeignKeyField** - Related object display with admin link
@@ -51,7 +51,7 @@ Rich display fields for complex UI elements: users, foreign keys, links, and ima
 ### Formatting Fields
 Fields that format numbers, dates, and identifiers.
 
-**[→ See Formatting Fields Documentation](./formatting-fields)**
+**[→ See Formatting Fields Documentation](/features/modules/django-admin/field-types/formatting-fields)**
 
 - **CurrencyField** - Formatted currency amounts
 - **DateTimeField** - Formatted dates with relative time
@@ -60,7 +60,7 @@ Fields that format numbers, dates, and identifiers.
 ### Advanced Fields
 Complex fields with conditional logic, composite layouts, and special behaviors.
 
-**[→ See Advanced Fields Documentation](./advanced-fields)**
+**[→ See Advanced Fields Documentation](/features/modules/django-admin/field-types/advanced-fields)**
 
 - **StackedField** - Composite column combining multiple fields
 - **StatusBadgesField** - Multiple conditional badges
@@ -227,9 +227,9 @@ config = AdminConfig(
 
 ## Next Steps
 
-- **[Basic Fields](./basic-fields)** - BadgeField, BooleanField, TextField
-- **[Display Fields](./display-fields)** - UserField, LinkField, ImageField
-- **[Formatting Fields](./formatting-fields)** - CurrencyField, DateTimeField, ShortUUIDField
-- **[Advanced Fields](./advanced-fields)** - StackedField, StatusBadgesField, MarkdownField
-- **[Examples](./display-fields)** - Real-world usage examples
-- **[API Reference](../api-reference)** - Complete API documentation
+- **[Basic Fields](/features/modules/django-admin/field-types/basic-fields)** - BadgeField, BooleanField, TextField
+- **[Display Fields](/features/modules/django-admin/field-types/display-fields)** - UserField, LinkField, ImageField
+- **[Formatting Fields](/features/modules/django-admin/field-types/formatting-fields)** - CurrencyField, DateTimeField, ShortUUIDField
+- **[Advanced Fields](/features/modules/django-admin/field-types/advanced-fields)** - StackedField, StatusBadgesField, MarkdownField
+- **[Examples](/features/modules/django-admin/field-types/display-fields)** - Real-world usage examples
+- **[API Reference](/features/modules/django-admin/api-reference)** - Complete API documentation

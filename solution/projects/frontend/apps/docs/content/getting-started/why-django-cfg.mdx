@@ -172,11 +172,13 @@ response = client.chat_completion([
 The MCP module turns the project into an MCP server so AI agents can read exposed models and run allowed commands:
 
 ```python
+import os
 from django_cfg import MCPConfigBuilder
 
 mcp = MCPConfigBuilder()
-mcp.expose("orders.Order", operations=["list", "retrieve"])
-mcp.allow_command("clearsessions")
+mcp.set_access_key(os.environ["MCP__ACCESS_KEY"])
+mcp.expose("orders.Order", read_only=True, operations=["list", "retrieve"])
+mcp.enable_public_profile()  # separate personal-key surface
 
 mcp_config = mcp.build()  # assign to DjangoConfig.mcp
 ```

@@ -12,8 +12,8 @@ The module is `django_cfg.modules.admin_site`. You configure it with `DjangoConf
 ## How it is installed
 
 - `CfgAdminConfig` takes the place of `django.contrib.admin` in `INSTALLED_APPS` (same app label `admin`). Its `default_site` is `CfgAdminSite`, so `admin.site` and `@admin.register` resolve to it. Projects change nothing.
-- `/admin/` is the **Overview** (`admin/cfg_overview.html`, set as `CfgAdminSite.index_template`), with the dashboard tabs and the built-in MCP and Modules tabs: see [Dashboard](/features/modules/django-dashboard) and [Admin Overview](/features/modules/django-mcp/admin-overview). `/admin/<app_label>/` is the stock model list of the app. To replace the Overview, set `index_template` on the site; do not override `admin/index.html`.
-- The environment badge in the header comes from `env_mode` (`production`, `development`, `test`).
+- `/admin/` is the **Overview** (`admin/cfg_overview.html`, set as `CfgAdminSite.index_template`), with full-width dashboard tabs and built-in module status: see [Dashboard](/features/modules/django-dashboard) and [Admin Overview](/features/modules/django-mcp/admin-overview). `/admin/<app_label>/` is the stock model list of the app. To replace the Overview, set `index_template` on the site; do not override `admin/index.html`.
+- The built-in Overview does not include an MCP connection tab, credential controls or agent chat. Application MCP and chat are independent. The environment badge in the header comes from `env_mode` (`production`, `development`, `test`).
 
 ## Theme
 
@@ -172,6 +172,6 @@ A `PydanticAdmin` that still sets an Unfold-only attribute (`compressed_fields`,
 
 ## See also
 
-- [Changelog](./CHANGELOG): what changed in the admin site
+- [Changelog](/features/modules/admin-site/CHANGELOG): what changed in the admin site
 - [Django Admin](/features/modules/django-admin): `PydanticAdmin` and `AdminConfig`
 - [Dashboard](/features/modules/django-dashboard): Overview tabs

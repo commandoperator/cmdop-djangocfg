@@ -96,7 +96,7 @@ service.send_template(
 
 The site decides the template context, the tracking base (`Site.api_url`), the `From` header and `Reply-To`. There is one sending address for all sites: `Site.from_email`, else `EmailConfig.default_from`, else Django `DEFAULT_FROM_EMAIL`. Each site brings its own display name (`from_name`, default `Site.name`), so `Acme <noreply@example.com>` and `Beta <noreply@example.com>` share one authenticated mailbox. `Reply-To` is `Site.support_email`, else `EmailConfig.reply_to`.
 
-When `subscribe_url` is present, the shared base template renders a "P.S. Want `{site_name}` product updates? One click — subscribe" footer in every system email. See [Configuration Reference](./configuration#subscribe-footer).
+When `subscribe_url` is present, the shared base template renders a "P.S. Want `{site_name}` product updates? One click — subscribe" footer in every system email. See [Configuration Reference](/features/modules/django-email/configuration#subscribe-footer).
 
 ### Email with Attachments
 
@@ -150,7 +150,7 @@ class MyConfig(DjangoConfig):
     admin_emails = ["ops@example.com", "alerts@example.com"]
 ```
 
-See [Configuration Reference](./configuration) for all `EmailConfig` fields and provider examples. On Django 6.1+ the config is emitted as `MAILERS`, on 5.2 as `EMAIL_*`; on 6.1 remove any `EMAIL_BACKEND` from your own settings ([Django 5.2 and 6.1](/configuration/email#django-52-and-61-email_-or-mailers)).
+See [Configuration Reference](/features/modules/django-email/configuration) for all `EmailConfig` fields and provider examples. On Django 6.1+ the config is emitted as `MAILERS`, on 5.2 as `EMAIL_*`; on 6.1 remove any `EMAIL_BACKEND` from your own settings ([Django 5.2 and 6.1](/configuration/email#django-52-and-61-email_-or-mailers)).
 
 ## Public API
 
@@ -244,10 +244,10 @@ Built-in templates tested:
 
 ### `load_email_content`
 
-Loads per-locale letter copy into the database (`EmailContent`) so it can be edited in the admin without a deploy. See [Content Management](./content-management) for the full flag reference.
+Loads per-locale letter copy into the database (`EmailContent`) so it can be edited in the admin without a deploy. See [Content Management](/features/modules/django-email/content-management) for the full flag reference.
 
 ## See Also
 
-- [Content Management](./content-management) — `EmailContent`, `EmailLog`, and the `load_email_content` command
-- [Configuration Reference](./configuration) — all `EmailConfig` fields, provider setups
+- [Content Management](/features/modules/django-email/content-management) — `EmailContent`, `EmailLog`, and the `load_email_content` command
+- [Configuration Reference](/features/modules/django-email/configuration) — all `EmailConfig` fields, provider setups
 - [Telegram Module](/features/modules/django-telegram) — Telegram notifications and combined alerts

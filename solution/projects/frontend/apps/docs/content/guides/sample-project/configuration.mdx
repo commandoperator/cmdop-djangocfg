@@ -294,17 +294,18 @@ EMAIL__PORT=587
 EMAIL__USERNAME="your-username"
 EMAIL__PASSWORD="your-password"
 EMAIL__USE_TLS=true
-EMAIL__DEFAULT_FROM="Django CFG Sample <noreply@djangocfg.com>"
+EMAIL__DEFAULT_FROM="Django CFG Sample <noreply@example.com>"
 
 # === Application ===
 APP__NAME="Django CFG Sample"
-APP__DOMAIN="djangocfg.com"
-APP__API_URL="https://api.djangocfg.com"
-APP__SITE_URL="https://djangocfg.com"
-APP__MEDIA_URL="https://cdn.djangocfg.com/media/"  # CDN for media files
+# Example deployment only: replace these reserved example.com hosts with your own.
+APP__DOMAIN="example.com"
+APP__API_URL="https://api.example.com"
+APP__SITE_URL="https://example.com"
+APP__MEDIA_URL="https://cdn.example.com/media/"  # CDN for media files
 
 # === Security Domains ===
-SECURITY_DOMAINS="djangocfg.com,api.djangocfg.com,admin.djangocfg.com"
+SECURITY_DOMAINS="example.com,api.example.com,admin.example.com"
 
 # === Telegram ===
 TELEGRAM__BOT_TOKEN="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"

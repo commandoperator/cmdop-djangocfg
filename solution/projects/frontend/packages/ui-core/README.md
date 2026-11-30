@@ -8,7 +8,7 @@
 
 Framework-agnostic React UI library: 70+ shadcn/Radix components on Tailwind v4, semantic theme tokens, palette hooks for Canvas/SVG, plus a router-adapter system that lets the same `<Link>` / `<Sidebar>` / `<SSRPagination>` work under Next.js, Vite, Electron, Wails, or plain React.
 
-**Part of [DjangoCFG](https://djangocfg.com). [Live demo](https://djangocfg.com/demo/).**
+**Part of [DjangoCFG](https://djangocfg.cmdop.ai). [Local workspace](https://djangocfg.cmdop.ai/devops/quick-start).**
 
 ## Install
 
@@ -290,7 +290,7 @@ const { success, warning, danger } = useStylePresets();
 
 Always hex-strings — `color-mix(...)` / `oklch(...)` syntax is rejected by Canvas2D fillStyle.
 
-[Live playground](https://djangocfg.com/demo/) covers all tokens, presets, and dark-mode pairs.
+Run the local Storybook through the [development workspace](https://djangocfg.cmdop.ai/devops/quick-start) to explore tokens, presets, and dark-mode pairs.
 
 ## Maintenance rule
 

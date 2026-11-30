@@ -8,8 +8,8 @@ Thank you for your interest in contributing to Django-CFG! This project aims to 
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/markolofsen/django-cfg.git
-   cd django-cfg
+   git clone https://github.com/commandoperator/cmdop-djangocfg.git
+   cd cmdop-djangocfg
    ```
 
 2. **Install dependencies**

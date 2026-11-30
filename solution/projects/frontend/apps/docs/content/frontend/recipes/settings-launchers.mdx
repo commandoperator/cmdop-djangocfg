@@ -49,6 +49,8 @@ the mobile drawer. There is no icon rail: a collapsed sidebar is hidden, not shr
 
 ## MCP
 
+The MCP Settings section belongs to the authenticated application frontend, not the removed Django Admin Overview panels. It continues to connect users to the project’s own permitted MCP profile. See [Connect assistants](/features/modules/django-mcp/connect-assistants).
+
 `mcpSidebarItem({ label, icon = 'Cable' })` and `mcpSidebarGroup({ label, itemLabel = 'MCP' })` are ready entries for
 the section `mcpSettingsSection()` registers. They name it by its id only (`MCP_SECTION_ID`, `'mcp'`), so
 `@djangocfg/layouts` does not depend on the widget. Add them unconditionally: they appear when the host registers the

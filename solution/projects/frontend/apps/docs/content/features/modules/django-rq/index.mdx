@@ -20,13 +20,13 @@ Redis handles real-time state only — no PostgreSQL tables required for RQ oper
 ### For Developers
 - [Quick Start](#quick-start) - Get started in 5 minutes
 - [Task Examples](#task-examples) - Real-world code examples
-- [Usage Examples](./examples) - Comprehensive examples
-- [Configuration Reference](./configuration) - Complete configuration guide
+- [Usage Examples](/features/modules/django-rq/examples) - Comprehensive examples
+- [Configuration Reference](/features/modules/django-rq/configuration) - Complete configuration guide
 
 ### For DevOps
-- [Architecture](./architecture) - System design and components
-- [Deployment Guide](./deployment) - Production deployment
-- [Monitoring](./monitoring) - Job tracking and worker management
+- [Architecture](/features/modules/django-rq/architecture) - System design and components
+- [Deployment Guide](/features/modules/django-rq/deployment) - Production deployment
+- [Monitoring](/features/modules/django-rq/monitoring) - Job tracking and worker management
 
 ### For Decision Makers
 - [Why Django-RQ](#why-django-rq) - Comparison with alternatives
@@ -532,7 +532,7 @@ Access monitoring at `/admin/django_rq/`:
 
 ### Programmatic access
 
-django-cfg has no RQ REST API. Use `python manage.py rq_cron_status --json`, the Modules tab of the admin Overview, or the `django_rq` Python API (`django_rq.get_queue("default").count`). See [Monitoring](./monitoring).
+django-cfg has no RQ REST API. Use `python manage.py rq_cron_status --json`, the Modules tab of the admin Overview, or the `django_rq` Python API (`django_rq.get_queue("default").count`). See [Monitoring](/features/modules/django-rq/monitoring).
 
 ### Prometheus Metrics
 
@@ -629,16 +629,16 @@ Both ReArq and Django-RQ are available in django-cfg. Choose based on your needs
 ## Next Steps
 
 ### Quick Start
-1. [Configuration Guide](./configuration) - Set up Django-RQ
-2. [Examples](./examples) - Real-world code examples
-3. [Architecture](./architecture) - Deep dive into design
+1. [Configuration Guide](/features/modules/django-rq/configuration) - Set up Django-RQ
+2. [Examples](/features/modules/django-rq/examples) - Real-world code examples
+3. [Architecture](/features/modules/django-rq/architecture) - Deep dive into design
 
 ### Production
-1. [Deployment](./deployment) - Deploy to production
-2. [Monitoring](./monitoring) - Monitor jobs and workers
-3. [Best Practices](./examples#best-practices) - Tips and tricks
+1. [Deployment](/features/modules/django-rq/deployment) - Deploy to production
+2. [Monitoring](/features/modules/django-rq/monitoring) - Monitor jobs and workers
+3. [Best Practices](/features/modules/django-rq/examples#best-practices) - Tips and tricks
 
 ### Learn More
 - [Django-RQ Documentation](https://github.com/rq/django-rq) - Official docs
 - [RQ Documentation](https://python-rq.org/) - Core RQ docs
-- [Integration Patterns](../../integrations/patterns) - Common patterns
+- [Integration Patterns](/features/integrations/patterns) - Common patterns

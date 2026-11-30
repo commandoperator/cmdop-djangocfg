@@ -1,6 +1,6 @@
 ---
-title: Architecture
-description: How django_mcp's MCP protocol server and admin chat agent are structured and share a common tool registry.
+title: "Django MCP Architecture"
+description: How django_mcp's MCP protocol server and application agent are structured and share a common tool registry.
 ---
 
 # Architecture
@@ -27,12 +27,12 @@ MCPView (views.py)
 
 Every tool call receives an `MCPContext` (from `services/context.py`) carrying `user` (`AnonymousUser` by default, or the resolved [service account](/features/modules/django-mcp/configuration#service-accounts) when `service_username` is set), `session_key` (used for logging only — never an authorization input), the Django `request`, and the resolved `DjangoMCPModuleConfig`. There is no raw `access_key` field on the context; the key is only ever compared during authentication.
 
-### 2. Admin Chat Agent
+### 2. Application Agent API
 
-An LLM-powered chat interface embedded in the Django admin dashboard. It bypasses the MCP protocol entirely — it talks directly to the LLM via `django_llm` and uses MCP tools as plain Python callables.
+Optional LLM-powered endpoints for application-specific clients. The admin Overview has no embedded chat UI. It bypasses the MCP protocol entirely — it talks directly to the LLM via `django_llm` and uses MCP tools as plain Python callables.
 
 ```
-Browser (Django admin /admin/)
+Authorized application client
     │ POST /cfg/mcp/agent/stream/
     │ body: {message, session_id, model}
     │ auth: Django session cookie + CSRF token
@@ -97,7 +97,7 @@ django_mcp/
 ├── apps.py             Django AppConfig
 ├── auto_loader.py      Loads tools and handlers at AppConfig.ready()
 │
-├── agents/             Admin chat layer
+├── agents/             Application agent layer
 │   ├── api/
 │   │   ├── views.py    MCPAgentChatView (sync), MCPAgentStreamView (SSE),
 │   │   │               MCPAgentHistoryView
@@ -129,12 +129,12 @@ django_mcp/
 ├── models/             MCPAuditLog Django model
 ├── cache.py            QueryCache — Redis query result cache
 ├── budget.py           QueryBudget — per-session resource limits
-└── chat/               RedisMCPChatStore — admin chat conversation history
+└── chat/               RedisMCPChatStore — application agent conversation history
 ```
 
 ## LLM integration
 
-The admin chat agent builds a `pydantic_ai.Agent` and delegates the agentic loop to `django_llm`'s harness, which resolves the provider (OpenRouter first). `MCPAgentRunner` keeps its public surface — `run(...) -> str` and `stream(...) -> Generator[dict]` — so callers are unaffected by that.
+The application agent builds a `pydantic_ai.Agent` and delegates the agentic loop to `django_llm`'s harness, which resolves the provider (OpenRouter first). `MCPAgentRunner` keeps its public surface — `run(...) -> str` and `stream(...) -> Generator[dict]` — so callers are unaffected by that.
 
 Each registered `MCPTool` is wrapped as a `pydantic_ai.Tool`: `input_schema` becomes the parameter schema via `Tool.from_schema`, and `execute()` runs in a thread (`sync_to_async`), because it is synchronous and may touch the ORM — a tool coroutine that blocked on the database would stall the event loop the streaming path drives. A tool that raises returns its error as the tool result rather than raising into the loop, so the model can read the failure and recover.
 
@@ -150,12 +150,12 @@ The model is resolved in this priority order:
 |------|---------------|----------------|
 | `POST /cfg/mcp/` | `X-MCP-Access-Key` header | External MCP clients with static key |
 | `POST /cfg/mcp/agent/` | `X-MCP-Access-Key` header | Programmatic agents with static key |
-| `POST /cfg/mcp/agent/stream/` | Django session + CSRF token | Authenticated users (superuser UI gate) |
+| `POST /cfg/mcp/agent/stream/` | Django session + CSRF token | Authenticated users |
 | `GET /cfg/mcp/info/` | `X-MCP-Access-Key` header | The same holders as `POST /cfg/mcp/`; there is no public listing |
 | `POST <profile.path>` | That profile's keys (`access_key`, `extra_keys`, `key_validator`) | Callers of that profile — see [Profiles](/features/modules/django-mcp/configuration#profiles) |
 | `GET <profile.path>info/` | That profile's keys (`access_key`, `extra_keys`, `key_validator`) | Holders of that profile's keys only |
 
-The streaming endpoint (`agent/stream/`) checks `request.user.is_authenticated` and requires a valid CSRF token. The admin template wraps the chat UI in `{% if user.is_superuser %}`, so only superusers see it in the admin panel.
+The streaming endpoint (`agent/stream/`) checks `request.user.is_authenticated` and requires a valid CSRF token. There is no built-in admin UI; consuming applications must enforce their intended access policy.
 
 <Callout type="warning">
 Authorisation is mandatory. `/info/` returns tool names, descriptions and full input schemas — a capability map — so it needs the key like every other MCP route. `access="anonymous"` and `public_info` were removed; a config without a credential does not build.
