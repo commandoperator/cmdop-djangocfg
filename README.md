@@ -1,5 +1,7 @@
 # Django CFG by CMDOP
 
+![Django CFG by CMDOP: Django, Frontend and Storybook in a Docker CFG workspace](https://raw.githubusercontent.com/commandoperator/cmdop-djangocfg/7c5ff03067d38fa93bb8302ecc63875dd14b2b20/assets/django-cfg-cmdop-hero.webp)
+
 **Type-safe Django. A complete application workspace. Part of CMDOP AI.**
 
 [![PyPI](https://img.shields.io/pypi/v/django-cfg)](https://pypi.org/project/django-cfg/)
