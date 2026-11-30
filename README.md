@@ -51,6 +51,19 @@ editor, browser and AI agent can stay on your computer.
    Django and the API in parallel. Verify the pieces together in the reference
    app before deploying through your production workflow.
 
+## Talk to your agent. Build your app.
+
+Describe a change out loud in a voice-capable AI client instead of typing out
+the implementation. Once you've admitted your Docker CFG workspace to CMDOP
+and granted that client the access it needs, the agent can edit the checkout
+and run its tests on the development host. Review the change in the app or in
+Storybook from your laptop before it ships.
+
+For example, in a CarAPIS development workspace you might say: “Show the
+listing source on the car card, add a Storybook story, and run the tests.”
+This is an example workflow. Voice comes from your AI client; CMDOP connects
+it to the workspace you approved.
+
 ## What comes together
 
 [View the Django CFG platform diagram](https://github.com/commandoperator/cmdop-djangocfg/blob/main/assets/django-cfg-platform.svg).
@@ -170,15 +183,18 @@ python -m pip install django-cfg
 django-cfg info
 ~~~
 
-Create a standalone project:
+Create a Git checkout of the complete Docker CFG development workspace (Git required):
 
 ~~~bash
 django-cfg create-project myproject
 cd myproject
 ~~~
 
-Then follow the [installation guide](https://djangocfg.cmdop.ai/getting-started/installation)
-to configure the database, environment and development server.
+On a supported Linux Docker host, run `make docker-quickstart` from the checkout root.
+For a project that only uses the Python library, follow the
+[installation guide](https://djangocfg.cmdop.ai/getting-started/installation).
+The old shell and PowerShell bootstrap installers are retired. Existing projects
+keep their source and data; update their own dependency lock.
 
 ## Generate API clients from your Django API
 
@@ -227,7 +243,7 @@ and production configuration.
 
 ## Repository
 
-The public repository contains the generated Python package, installers and
+The public repository contains the generated Python package and
 canonical solution source. The editable Nextra documentation lives once in
 the frontend workspace at
 <code>docker-cfg/frontend/apps/docs/content/</code>; there is no second

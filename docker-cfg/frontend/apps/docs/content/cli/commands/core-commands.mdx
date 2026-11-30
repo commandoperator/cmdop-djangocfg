@@ -17,7 +17,7 @@ Essential commands for Django-CFG project setup, configuration management, and v
 
 ### `django-cfg create-project`
 
-Creates a new Django project by downloading the latest template from GitHub.
+Clones the public Docker CFG development workspace. Git is required.
 
 ```bash
 django-cfg create-project PROJECT_NAME [OPTIONS]
@@ -25,9 +25,9 @@ django-cfg create-project PROJECT_NAME [OPTIONS]
 
 | Argument/Option | Type | Default | Description |
 |-----------------|------|---------|-------------|
-| `PROJECT_NAME` | `str` | *required* | Name for the project directory (letters, numbers, underscores, hyphens) |
+| `PROJECT_NAME` | `str` | *required* | A single project directory name |
 | `--path, -p` | `PATH` | current dir | Parent directory where to create the project |
-| `--force, -f` | `flag` | `False` | Overwrite existing directory if it exists |
+| `--force, -f` | `flag` | `False` | Keep the prior directory as `<name>.pre-create` before replacing it |
 
 **Examples:**
 
@@ -38,11 +38,11 @@ django-cfg create-project my_awesome_app
 # Create in specific directory
 django-cfg create-project my_saas --path /projects
 
-# Force overwrite existing directory
+# Preserve the old directory as my_app.pre-create and create a new checkout
 django-cfg create-project my_app --force
 ```
 
-**What it creates:** the CLI extracts the public repository's solution directory into the target directory. Root agent instructions and workflow are not extracted by this command. Use [DevOps Quick Start](/devops/quick-start) for the complete canonical Docker environment.
+**What it creates:** a complete Git checkout, including the root Makefile and workflow. Follow [DevOps Quick Start](/devops/quick-start) to start the services. The CLI does not start Docker, migrate a database or admit CMDOP.
 
 **Features included:**
 - ✅ Type-safe configuration with Pydantic v2

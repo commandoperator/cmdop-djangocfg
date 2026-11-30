@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.126] - 2026-11-30
+
+### Changed
+
+- Show how a voice-capable AI client can work on an admitted CMDOP workspace, using a CarAPIS example.
+- Retire the legacy Go installer and shell/PowerShell download shims. Existing projects keep their own code and data.
+- Project creation now clones the complete Docker CFG Git checkout instead of extracting the removed legacy layout. `--force` preserves the previous directory.
+
 ## [2.4.125] - 2026-11-30
 
 ### Changed

@@ -1,105 +1,25 @@
-# 🚀 Django CFG CLI
+# Django CFG command line
 
-Simple command-line interface for creating Django projects with django-cfg template from GitHub.
+Install with `python -m pip install django-cfg`. Run `django-cfg info` to check
+the installed package. The Python library also works in an existing Django
+project without Docker.
 
-## 📦 Installation
+## Start a Docker CFG checkout
 
-```bash
-pip install django-cfg
-```
-
-## 🎯 Quick Start
-
-### Create a New Project
+Requires Git. This clones the public Git root, including Makefile, Django,
+frontend, Storybook, Docs, and workspace instructions. It does not start
+containers, enroll a machine, or change a database.
 
 ```bash
-# Extract to current directory
-django-cfg create-project
-
-# Extract to specific directory
-django-cfg create-project --path ./my-project/
-
-# Overwrite existing files
-django-cfg create-project --force
+django-cfg create-project myproject
+cd myproject
+make docker-quickstart
 ```
 
-### What It Does
+Run the last command on a supported Linux Docker host. Use `--path` to choose
+the parent's directory. If you explicitly use `--force`, the old directory is
+preserved as `myproject.pre-create` after the new clone has passed its checks.
+A pre-existing backup, symlink, or non-directory destination is refused.
 
-Downloads the latest django-cfg template from GitHub (https://github.com/commandoperator/cmdop-djangocfg) and extracts it to the specified location.
-
-## 🔧 After Project Creation
-
-1. **Install dependencies:**
-   ```bash
-   poetry install  # or: pip install -r requirements.txt
-   ```
-
-3. **Run migrations:**
-   ```bash
-   python manage.py migrate
-   ```
-
-4. **Create superuser:**
-   ```bash
-   python manage.py createsuperuser
-   ```
-
-5. **Run development server:**
-   ```bash
-   python manage.py runserver
-   ```
-
-## 💡 Features Included
-
-- ✅ Type-safe configuration with Pydantic v2
-- ✅ OTP authentication (Email-based)
-- ✅ TOTP 2FA support (Authenticator apps)
-- ✅ Telegram bot integration
-- ✅ Stock Django admin with the django-cfg theme
-- ✅ Auto-generated API documentation
-- ✅ JWT authentication system
-- ✅ Multi-database support with routing
-- ✅ Background task processing with RQ
-- ✅ Docker deployment ready
-
-## 📋 Commands
-
-### `create-project`
-
-Downloads and extracts the latest django-cfg template from GitHub.
-
-```bash
-django-cfg create-project [OPTIONS]
-```
-
-**Options:**
-- `--path, -p PATH` - Directory where to extract the project (default: current directory)
-- `--force, -f` - Overwrite existing files if they exist
-
-### `info`
-
-Shows information about django-cfg installation.
-
-```bash
-django-cfg info
-django-cfg info --verbose
-```
-
-## 📚 Documentation
-
-- **GitHub**: https://github.com/commandoperator/cmdop-djangocfg
-- **Issues**: https://github.com/commandoperator/cmdop-djangocfg/issues
-
-## 🌐 Developed by
-
-**Unrealon.com** — Complex parsers on demand
-
-https://unrealon.com
-
-## 📄 License
-
-MIT License
-
----
-
-**Powered by django-cfg** 🚀
+For the quickstart and existing installations, see
+https://djangocfg.cmdop.ai/getting-started/installation.

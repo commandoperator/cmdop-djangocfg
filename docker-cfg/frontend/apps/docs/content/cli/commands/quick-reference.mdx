@@ -17,7 +17,7 @@ Fast reference guide for all Django-CFG management commands. Perfect for quick l
 
 | Task | Command | Description |
 |------|---------|-------------|
-| Create project | `django-cfg create-project my_project` | Initialize new Django-CFG project |
+| Create project | `django-cfg create-project my_project` | Clone the Docker CFG development workspace |
 | Migrate databases | `python manage.py migrate_all` | Run migrations on all databases |
 | Run server | `python manage.py runserver` | Start enhanced development server |
 | Create superuser | `python manage.py superuser --email admin@test.com` | Create admin user |
@@ -243,24 +243,9 @@ Useful command combinations:
 
 ```bash
 # Complete project setup
-django-cfg create-project my_project && \
-cd my_project/projects/django && \
-poetry install && \
-poetry run python manage.py migrate && \
-poetry run python manage.py createsuperuser
-
-# Check and migrate
-python manage.py check_settings && \
-python manage.py migrate_all
-
-# Deploy workflow
-python manage.py check_settings --verbose && \
-python manage.py migrate_all && \
-python manage.py collectstatic --noinput
-
-# Development startup
-python manage.py migrate_all && \
-python manage.py runserver
+django-cfg create-project my_project
+cd my_project
+make docker-quickstart
 ```
 
 ## 📋 Command Categories

@@ -59,7 +59,7 @@ django-cfg create-project myproject
 cd myproject
 ```
 
-This extracts the current public repository's solution directory. It is not the complete Git-root workflow; for the full canonical runtime use [DevOps Quick Start](/devops/quick-start).
+This clones the complete Docker CFG Git checkout and requires Git. For an existing Django application, install the package into that application's environment and use its own development workflow.
 
 ### Verify Installation
 
@@ -70,42 +70,17 @@ django-cfg info
 
 ---
 
-## Run the Development Server
+## Run the Docker CFG Development Workspace
 
-<Tabs items={['With Poetry', 'With pip']}>
-  <Tabs.Tab>
+From that checkout's root, on a supported Linux Docker host:
+
 ```bash
-cd myproject
-
-# Install Python dependencies
-poetry install
-
-# Run migrations
-poetry run python manage.py migrate
-
-# Start the server
-poetry run python manage.py runserver
-# Visit http://localhost:8000
+make docker-quickstart
 ```
-  </Tabs.Tab>
-  <Tabs.Tab>
-```bash
-cd myproject
 
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Run migrations
-python manage.py migrate
-
-# Start the server
-python manage.py runserver
-# Visit http://localhost:8000
-```
-  </Tabs.Tab>
-</Tabs>
-
----
+The startup command prints its local URLs. To open those services from another
+computer, follow the [DevOps Quick Start](/devops/quick-start). The Python
+package remains usable independently of Docker.
 
 ## Troubleshooting
 

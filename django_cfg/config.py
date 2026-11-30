@@ -38,10 +38,6 @@ LIB_GITHUB_URL = "https://github.com/commandoperator/cmdop-djangocfg"
 LIB_SUPPORT_URL = f"{LIB_GITHUB_URL}/issues"
 LIB_HEALTH_URL = "/healthz"
 
-# Template configuration for create-project command
-TEMPLATE_ARCHIVE_URL = f"{LIB_GITHUB_URL}/archive/refs/heads/main.zip"
-TEMPLATE_PATH_IN_ARCHIVE = "solution"  # path inside the archive to extract
-
 def get_maintenance_url(domain: str) -> str:
     """Get the maintenance URL for the current site."""
     # return f"{LIB_SITE_URL}/maintenance/{domain}/"

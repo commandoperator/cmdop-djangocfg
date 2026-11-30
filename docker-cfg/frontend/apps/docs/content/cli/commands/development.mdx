@@ -213,19 +213,8 @@ Generating API clients and FastAPI models has its own commands: `gen` ([Code Gen
 ```bash
 # 1. Create project
 django-cfg create-project my_project
-cd my_project/projects/django
-
-# 2. Install dependencies
-poetry install
-
-# 3. Setup database
-poetry run python manage.py migrate
-
-# 4. Create superuser
-poetry run python manage.py createsuperuser
-
-# 5. Start development server
-python manage.py runserver
+cd my_project
+make docker-quickstart
 ```
 
 ---
