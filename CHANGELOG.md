@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.137] - 2026-12-01
+
+### Changed
+
+- Practice 3.0: the practice repository is `cmdop-djangocfg-agents`, carried in each project as the git submodule `@agents` at the project root (was `@workflow/practice`); `@workflow/base` links to `../@agents/workflow/base`. The framework source keeps its publish checkout at `@agents` too.
+
 ## [2.4.136] - 2026-12-01
 
 ### Added

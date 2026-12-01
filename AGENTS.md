@@ -18,11 +18,11 @@ The owner controls code review, protected branches, secrets and deployment.
 ## The practice (how products on Django-CFG are developed)
 
 The shared workflow, design flow and rules live in their own repository,
-[cmdop-djangocfg-assets](https://github.com/commandoperator/cmdop-djangocfg-assets).
-Start with its [AGENTS.md](https://github.com/commandoperator/cmdop-djangocfg-assets/blob/main/AGENTS.md)
-and [agent brief](https://github.com/commandoperator/cmdop-djangocfg-assets/blob/main/workflow/base/brief.md).
+[cmdop-djangocfg-agents](https://github.com/commandoperator/cmdop-djangocfg-agents).
+Start with its [AGENTS.md](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/AGENTS.md)
+and [agent brief](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/brief.md).
 A project built on Django-CFG carries it as a git submodule at
-`@workflow/practice` (after cloning: `git submodule update --init
-@workflow/practice`) and reads its generated `@workflow/INDEX.md`. The
+`@agents` (after cloning: `git submodule update --init
+@agents`) and reads its generated `@workflow/INDEX.md`. The
 `workflow/base/` folder in this repository is the copy shipped with this
 release.
