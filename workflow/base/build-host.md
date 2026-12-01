@@ -44,6 +44,43 @@ acceptable only for a deployed app's owner-facing view. Each call is checked aga
 is the answer, never routed around. No AI is launched or messaged through a
 machine. Details: `WORKBENCH.md`, section 5.
 
+## The dev image: shared, built per project
+
+Every project uses the same dev image, released with Django-CFG in
+`docker-cfg/`; nobody writes their own, and no project builds on another
+project's image. Two layers:
+
+1. **Toolbox** (node, pnpm, uv, Python): `docker-cfg/toolbox/`, the verified
+   image compose names as `CANONICAL_TOOLBOX_IMAGE`. A shared build host keeps
+   one built (`docker-cfg-toolbox:<version>`); tag it for your project rather than
+   rebuilding it.
+2. **Storybook dev image** on top of it: Playwright Chromium pinned equal to the
+   `playwright` package (one browser for the dev server, story tests and the MCP
+   `test-run`), polling watcher env, a 4 GB Node heap:
+   `docker-cfg/frontend/apps/storybook/docker/Dockerfile`.
+
+Build the second layer from the release copy (or the build host's framework
+checkout), tagged with your project's name:
+
+```bash
+docker tag docker-cfg-toolbox:<version> <project>-toolbox:dev
+docker build --build-arg BASE_IMAGE=<project>-toolbox:dev --build-arg PLAYWRIGHT_VERSION=<package pin> -t <project>-storybook-dev:local <docker-cfg>/frontend/apps/storybook/docker
+```
+
+`BASE_IMAGE` must be a tag (BuildKit reads a bare image id as a registry name).
+Run it with the checkout mounted at the same path, the same port inside and out,
+`--ulimit nofile=65536:65536`, the polling env, and your uid. The full recipe is
+in `WORKBENCH.md`, section 2. Pass the image to the practice targets as
+`DEV_IMAGE=<project>-storybook-dev:local`. Rebuild after a release that changes
+either Dockerfile or the Playwright pin.
+
+On a fresh `node_modules`, the first story-suite run can fail with "Vitest
+failed to find the current suite" while Vite fills its deps cache. Run it once
+more before reading anything into it.
+
+Something missing from the image is a framework gap: report it upstream
+([framework updates](framework-updates.md)). Do not fork the Dockerfile.
+
 ## Node on a host without node
 
 The host may have no node of its own. Run the practice and other scripts in the

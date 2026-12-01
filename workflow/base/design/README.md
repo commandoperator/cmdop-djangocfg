@@ -20,7 +20,7 @@ that owns the problem; do not regenerate what it did not touch.
 | 2 | **Explore** | A few materially different visual directions from the references | Rendered images compared on hierarchy, type, colour, density, navigation, product fit; no tokens locked yet |
 | 3 | **Distill** | The design guide: identity, tokens, type, spacing, layout, navigation, components, imagery, responsive rules, page families | One guide, no contradictions; proposed and approved decisions marked |
 | 4 | **Structure** | Wireframes in levels: L1 global shell, L2 contextual shells and page frames, L3 every distinct page family (2–3 alternatives where it is hard), L4 the atlas assembled from the saved L3 sources | Shell and information architecture accepted before detailed pages; every journey covered without competing controls |
-| 5 | **Page sequence** | High-fidelity references, one page at a time in dependency order: shell and entry, core flows, details, account and secondary, responsive and exceptional states | Each candidate passes the review score ([reviews](reviews.md)) |
+| 5 | **Page sequence** | High-fidelity references, one page at a time in dependency order: shell and entry, core flows, details, account and secondary, responsive and exceptional states; each rendered from its accepted wireframe as the reference image ([wireframe to render](wireframe-to-render.md)) | Each candidate passes the review score ([reviews](reviews.md)) |
 | 6 | **Accept** | The acceptance record per candidate, the page spec updated, the asset register entry | Recorded in the same cycle, before the next candidate ([reviews](reviews.md#acceptance-record)) |
 | 7 | **Cross-page review** | Accepted screens side by side; end-to-end journeys walked | Shell, navigation, repeated actions and return paths consistent |
 | 8 | **Hand off** | Stories built to the references ([to Storybook](to-storybook.md)) | The done gate: side-by-side reviewed, every departure fixed or recorded |
@@ -57,5 +57,6 @@ that owns the problem; do not regenerate what it did not touch.
 | Page | What |
 |---|---|
 | [layout.md](layout.md) | The design folder, visual intake, naming, the asset register, implementation decisions |
+| [wireframe-to-render.md](wireframe-to-render.md) | An accepted wireframe as the reference image of its render: block labels, PNG export, annotated prompt, provenance |
 | [reviews.md](reviews.md) | The review score, the acceptance record, checkpoints, the process review |
 | [to-storybook.md](to-storybook.md) | From an accepted reference to a story and code: precedence, typed mocks, the done gate |

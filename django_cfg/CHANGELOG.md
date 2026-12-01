@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.134] - 2026-12-01
+
+### Added
+
+- Workflow base: `design/wireframe-to-render.md`. An accepted wireframe is the reference image of its high-fidelity render. Its block labels are the chips the prompt annotates. The PNG comes from `render.mjs`. The wireframe path and the prompt are recorded as provenance.
+- Workflow base: `build-host.md` "The dev image": every project builds the shared toolbox + Storybook dev image from `docker-cfg/` (tagged per project, `DEV_IMAGE` for the practice targets) and never forks the Dockerfile or builds on another project's image; the cold-cache first-run story-suite failure is noted.
+
+### Fixed
+
+- Workflow base: `practice.mjs sync` refuses a `--kind` folder outside the project or one holding non-Markdown files, and changes nothing. A mistyped `frontend=<app dir>` used to empty the whole app.
+- `django_browser_reload` URLs are mounted whenever the app is installed (`config.debug`), not on `settings.DEBUG`; the test runner turned the latter off while the middleware still reversed `django_browser_reload:events`, failing tests with `KeyError`.
+
 ## [2.4.133] - 2026-12-01
 
 ### Added

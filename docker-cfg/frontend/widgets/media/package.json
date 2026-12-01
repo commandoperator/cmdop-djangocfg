@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-media",
-  "version": "0.1.53",
+  "version": "0.1.54",
   "description": "Media viewers for a conversation or a file preview: zoom/pan image lightbox, mermaid diagrams, markdown and code listings",
   "keywords": [
     "image-viewer",

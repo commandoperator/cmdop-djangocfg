@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-avatar",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Seeded avatars: one seed picks one style and draws one face, forever, with nothing persisted",
   "keywords": [
     "avatar",

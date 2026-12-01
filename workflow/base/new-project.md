@@ -25,7 +25,8 @@ Each step ends with its check.
    `@rules/`. *Check:* a fresh agent reaches the Next action from them alone.
 4. **Plan.** `@dev/active/<outcome>/PLAN.md` with rows, evidence and Next
    action. *Check:* it names the first row.
-5. **Storybook workbench.** Dev image, harness with the MCP endpoint, story
+5. **Storybook workbench.** The shared dev image built for this project
+   ([build host](build-host.md#the-dev-image-shared-built-per-project)), harness with the MCP endpoint, story
    suite, reference beside the story (`WORKBENCH.md`). *Check:* `/mcp` answers;
    the suite passes once.
 6. **Preview.** The dev server is exposed privately by a person at the host

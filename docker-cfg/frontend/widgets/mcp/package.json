@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-mcp",
-  "version": "0.4.45",
+  "version": "0.4.46",
   "description": "Connect an AI assistant to a django-cfg MCP server in one press, with the user's own key; plus the OAuth consent page. 17 locales.",
   "keywords": [
     "mcp",

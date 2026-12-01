@@ -77,6 +77,16 @@ if (cmd === 'manifest') {
   const project = resolve(values.project);
   const manifestFile = join(base, 'manifest.json');
   if (!existsSync(manifestFile)) fail(`${manifestFile} is missing: sync from a release, or run manifest first`);
+  // A rules folder is replaced wholesale, so refuse one that is not a rules-only folder inside the project
+  // (a mistyped `frontend=<app dir>` once emptied a whole app).
+  for (const rel of Object.values(kinds)) {
+    const dest = resolve(project, rel);
+    const inside = relative(project, dest);
+    if (!inside || inside.startsWith('..') || resolve(dest) === resolve(dest, '/')) fail(`--kind folder ${rel} must be a subfolder of the project`);
+    // A symlink is only unlinked, its target is untouched.
+    const other = lstatSync(dest, { throwIfNoEntry: false })?.isSymbolicLink() ? [] : walk(dest, (f) => !isMd(f));
+    if (other.length) fail(`--kind folder ${rel} holds non-Markdown files (${other.slice(0, 3).join(', ')}): not a rules folder, nothing changed`);
+  }
   const destBase = join(project, '@workflow', 'base');
   rmSync(destBase, { recursive: true, force: true });
   mkdirSync(destBase, { recursive: true });

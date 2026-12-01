@@ -191,16 +191,13 @@ def add_django_cfg_urls(urlpatterns: List[URLPattern]) -> List[URLPattern]:
         sys.stderr.write(f"❌ ERROR: Could not auto-add extension URLs: {e}\n")
         sys.stderr.flush()
 
-    # Add django-browser-reload URLs in development (if installed)
-    if settings.DEBUG:
-        try:
-            import django_browser_reload
-            new_patterns = new_patterns + [
-                path("__reload__/", include("django_browser_reload.urls")),
-            ]
-        except ImportError:
-            # django-browser-reload not installed - skip
-            pass
+    # django-browser-reload: mounted whenever the apps builder installed it (config.debug), not on
+    # settings.DEBUG, which the test runner turns off while its middleware still reverses these URLs.
+    from django.apps import apps as django_apps
+    if django_apps.is_installed("django_browser_reload"):
+        new_patterns = new_patterns + [
+            path("__reload__/", include("django_browser_reload.urls")),
+        ]
 
     # Add static files serving in development
     if settings.DEBUG:
