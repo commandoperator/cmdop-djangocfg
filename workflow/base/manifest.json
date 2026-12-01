@@ -1,6 +1,16 @@
 {
-  "version": "2.4.127",
+  "version": "2.4.128",
   "files": {
+    "base/README.md": "504ccf64f15c702ffeac27290fd7ace4edc48d1e098f9c9533d26f80237f89b7",
+    "base/build-host.md": "019a7897e9404ce2f90001a3a0b0ef31c1e0b94cf19cb81c2213e9548f604fc5",
+    "base/custom-template/README.md": "dbad5f3dfddab1ac717f7d9c077ddd4fa022688af2dab3037797e24bedd28c6d",
+    "base/design-guides.md": "b6aa637503c96cef87c12e93bf1b55f1aa5b7291607ec48f6b977f1549ae2457",
+    "base/framework-updates.md": "1e8429320e150f5f4113b61310d6bd039b66c4b84fe786fb9ed4a6e16d10e5dc",
+    "base/new-project.md": "3898273735716e411562f4c934f287bea82a8aa606af4c5ce4148626de4476d4",
+    "base/plans-and-journal.md": "b55f5a9a519d1d18d141d18ac548f9db1138d3a75ebe385bee19fa2180134a29",
+    "base/practice.mjs": "fc32c8115747f1274457020385cccdc64f28dce8ebc5454ab3d5c6c84280aa8e",
+    "base/storybook-first.md": "c6bc32f5da6ce714a92ff7613fe29c96ac6c14e7c78a82b09e2010cc97a147f1",
+    "base/work-returns-upstream.md": "f729b585836583b7b4e660916baafb9aae5669b9f14c5b074c7171ef8f6c06c8",
     "rules/django/djangocfg/README.md": "469e11e6cf12a97822b261a3dda0fccd513e4865df3c938c8ab5fe366a6b96dd",
     "rules/django/djangocfg/admin/README.md": "15443d40ce69b30c5f5f6a49c169d7c1a0fbec1bae8aa048b3fe6f5e318c6a24",
     "rules/django/djangocfg/admin/composition.md": "6cd5bba2ed7b1bd5c18005dd04956ab70b2093c482dbf3dbf146032392e7177a",
@@ -58,16 +68,6 @@
     "rules/frontend/general/stylesheets-and-class-lists.md": "0ec2a4a4b01d0cb80c92fcaa0ad1a6860a0bd6d8152fcde15cef8a189f892536",
     "rules/frontend/general/tokens-themes-and-styles.md": "679fcd022d6eb3f5b2b943db45a1208dcdb3606396d257c8fb1ad3194e3bafe4",
     "rules/frontend/general/typing-and-type-safety.md": "85501658e2296683ec911332c5a5f12280b112ccf9d66feac96dfb9fd9075252",
-    "rules/frontend/general/working-agreement.md": "9b892730b316965d555586817134e19559630a3bf95331930d733f4203c13125",
-    "base/README.md": "504ccf64f15c702ffeac27290fd7ace4edc48d1e098f9c9533d26f80237f89b7",
-    "base/build-host.md": "019a7897e9404ce2f90001a3a0b0ef31c1e0b94cf19cb81c2213e9548f604fc5",
-    "base/custom-template/README.md": "dbad5f3dfddab1ac717f7d9c077ddd4fa022688af2dab3037797e24bedd28c6d",
-    "base/design-guides.md": "b6aa637503c96cef87c12e93bf1b55f1aa5b7291607ec48f6b977f1549ae2457",
-    "base/framework-updates.md": "1e8429320e150f5f4113b61310d6bd039b66c4b84fe786fb9ed4a6e16d10e5dc",
-    "base/new-project.md": "3898273735716e411562f4c934f287bea82a8aa606af4c5ce4148626de4476d4",
-    "base/plans-and-journal.md": "b55f5a9a519d1d18d141d18ac548f9db1138d3a75ebe385bee19fa2180134a29",
-    "base/practice.mjs": "fc32c8115747f1274457020385cccdc64f28dce8ebc5454ab3d5c6c84280aa8e",
-    "base/storybook-first.md": "c6bc32f5da6ce714a92ff7613fe29c96ac6c14e7c78a82b09e2010cc97a147f1",
-    "base/work-returns-upstream.md": "f729b585836583b7b4e660916baafb9aae5669b9f14c5b074c7171ef8f6c06c8"
+    "rules/frontend/general/working-agreement.md": "9b892730b316965d555586817134e19559630a3bf95331930d733f4203c13125"
   }
 }

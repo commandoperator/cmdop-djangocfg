@@ -41,7 +41,8 @@ try {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   const storyUrl = `${values.url.replace(/\/$/, '')}/iframe.html?id=${encodeURIComponent(values.story)}&viewMode=story`;
   await page.goto(storyUrl, { waitUntil: 'networkidle' });
-  await page.waitForSelector('#storybook-root > *', { timeout: 30_000 });
+  // A theme provider may render a <script> first, which is never visible: wait for the first rendered element.
+  await page.waitForSelector('#storybook-root > :not(script)', { timeout: 30_000 });
   const shot = (await page.screenshot({ fullPage: true })).toString('base64');
 
   const refs = await Promise.all(values.ref.map(toSrc));

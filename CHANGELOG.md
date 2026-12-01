@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.128] - 2026-12-01
+
+### Fixed
+
+- Storybook workbench `pair` script: wait for the story's first rendered element, not any child; a theme provider that renders a `<script>` first no longer times the screenshot out.
+
 ## [2.4.127] - 2026-12-01
 
 ### Added
