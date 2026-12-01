@@ -25,7 +25,10 @@ A product's UI is developed in Storybook before it is wired to live data:
   on **system**, which follows `prefers-color-scheme` and its changes; the `.dark`
   class goes on `<html>` so portals (dialogs, popovers) follow it; the manager UI
   follows the OS too. No component forces a theme on itself: every surface takes
-  its tokens from the page. Every visual story is checked in both themes. Recipe:
+  its tokens from the page. Any frame or iframe that receives the theme (a
+  reference page, an embedded preview) resolves **system** first, then maps
+  light or dark: a bare `=== 'dark'` test turns system into light on a dark
+  machine. Every visual story is checked in both themes. Recipe:
   `WORKBENCH.md` section 3.
 - The workbench names its project: `.storybook/manager.ts` sets a theme with
   `brandTitle` (and `brandUrl`, optionally `brandImage`), so the sidebar and the
@@ -36,7 +39,9 @@ A product's UI is developed in Storybook before it is wired to live data:
 `storybook/pair.mjs` (vendored with this base; the same file as the canonical
 workbench's `scripts/pair.mjs`) writes a story beside its references as one
 image. Run it from the Storybook app, so playwright resolves from that app:
-`cd apps/storybook && node ../../@workflow/base/storybook/pair.mjs --story <id> --ref <image> --out pair.png`.
+`cd apps/storybook && node ../../@workflow/base/storybook/pair.mjs --story <id> --ref <image> --out pair.png`. When the reference is a live HTML page served by the same Storybook, pass the
+project's story→screen map instead of `--ref`: `--screens <screens.json> --theme dark`
+(shape in the file's header).
 The design flow that produces the references: [design/](design/README.md).
 
 Runbook (dev image, harness, MCP, previews, Compare, typed mocks, versions):

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.133] - 2026-12-01
+
+### Added
+
+- `@djangocfg/layouts` `LocaleSwitcher` `mobileSheet` (dropdown variant): on phones the language list opens as a bottom sheet (flag, native name, check; ui-core `ResponsiveSheet`) instead of the menu; new `LocaleSwitcherSheet` export. Off by default.
+- `@djangocfg/ui-core` `Alert`: `success`, `warning` and `info` variants on the theme's status tokens (success and info are `role="status"`); `AlertTitle` takes `as` (`h2`-`h6`, `p`) so a notice fits the page outline. Story `StatusVariants`.
+
+- Workflow base: `make update` syncs the practice first and pins the Python package to the version in `@workflow/practice.lock` (uv's index can lag a fresh release); `@djangocfg/*` still move to latest, they keep their own version line.
+- Workflow base: `design/wireframes/frames.mjs` (site-shell L2 frames from a JSON config) and `render.mjs`; `storybook/pair.mjs --screens` pairs a story with a live HTML reference from a project story-to-screen map, `--theme` on both sides.
+- Workflow base: any frame that receives the theme resolves system first (`storybook-first.md`); a brownfield product registers a story id or a wireframe as its reference in `design/assets.md`.
+
+### Fixed
+
+- `@djangocfg/ui-core` `Combobox`: the popover (a dialog) is named by its search placeholder (axe aria-dialog-name).
+- `@djangocfg/ui-core` `Drawer` (and the mobile `Sidebar` built on it): closing from inside (a close button, a link) puts focus back on the control that opened it; vaul dropped it on `<body>`, only Escape restored it.
+- `@djangocfg/widget-forms` `UploadDropzone`: with custom children the drop target keeps its visible text as its name instead of a fixed "Drag & drop" label (axe label-content-name-mismatch).
+
 ## [2.4.132] - 2026-12-01
 
 ### Added

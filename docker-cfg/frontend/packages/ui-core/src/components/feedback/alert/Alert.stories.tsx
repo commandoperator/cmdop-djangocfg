@@ -11,7 +11,7 @@ const meta = {
   component: Alert,
   tags: ['autodocs'],
   argTypes: {
-    variant: { control: 'select', options: ['default', 'destructive'] },
+    variant: { control: 'select', options: ['default', 'destructive', 'success', 'warning', 'info'] },
   },
 } satisfies Meta<typeof Alert>;
 
@@ -84,6 +84,29 @@ export const Stack: Story = {
         <CheckCircle2 className="h-4 w-4" />
         <AlertTitle>Success</AlertTitle>
         <AlertDescription>Profile saved.</AlertDescription>
+      </Alert>
+    </div>
+  ),
+};
+
+/** Success, warning and info use the theme's status tokens; success and info are `role="status"`. */
+export const StatusVariants: Story = {
+  render: () => (
+    <div className="flex w-[420px] flex-col gap-3">
+      <Alert variant="success">
+        <CheckCircle2 className="h-4 w-4" />
+        <AlertTitle as="h3">Payment received</AlertTitle>
+        <AlertDescription>Your subscription is active.</AlertDescription>
+      </Alert>
+      <Alert variant="warning">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle as="h3">Key shown once</AlertTitle>
+        <AlertDescription>Copy it now; it will not be shown again.</AlertDescription>
+      </Alert>
+      <Alert variant="info">
+        <Info className="h-4 w-4" />
+        <AlertTitle as="h3">Redirecting</AlertTitle>
+        <AlertDescription>Taking you to the payment page.</AlertDescription>
       </Alert>
     </div>
   ),

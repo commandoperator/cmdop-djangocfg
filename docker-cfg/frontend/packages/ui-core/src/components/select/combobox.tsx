@@ -280,6 +280,8 @@ export function Combobox({
         className={cn("w-[var(--radix-popover-trigger-width)] p-0", contentClassName)}
         style={contentStyle}
         align="start"
+        // The popover is a dialog; without a name a screen reader announces "dialog" alone (axe aria-dialog-name).
+        aria-label={resolvedSearchPlaceholder}
       >
         {/* The highlight is controlled so it STARTS on the current selection —
             cmdk otherwise highlights the first item, and its open-time

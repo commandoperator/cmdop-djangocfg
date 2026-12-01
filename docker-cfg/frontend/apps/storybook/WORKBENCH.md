@@ -224,10 +224,12 @@ a private preview address, not a forwarded SSH port. With CMDOP on the host:
   actions and Vite HMR sockets work with no setting; a foreign Origin stays
   foreign. Add the preview host to Storybook's and Vite's `allowedHosts` (one
   exact lower-case hostname, validated) if they check it.
-- Limits: a few concurrent streams per machine, about 90 s to the response head,
-  request bodies above about 4 MiB refused; 404 not exposed, 502 nothing
-  listening, 503 offline, paused or busy. A preview is development access, not
-  hosting.
+- Limits: a link carries 4 page loads at a time plus 3 WebSockets (HMR and the
+  Storybook channel); about 90 s to the response head; request bodies above
+  about 4 MiB refused. On overload the browser gets a "busy" page with
+  `Retry-After` instead of hanging, so keep one tab per Storybook. 404 not
+  exposed, 502 nothing listening, 503 offline, paused or busy. A preview is
+  development access, not hosting.
 - **Check** before telling anyone it is ready: an end-to-end probe mints a
   short-lived token granted `http`, walks the sign-in as a browser does, reaches
   the app by cookie and by bearer, then revokes the token in a trap so it is

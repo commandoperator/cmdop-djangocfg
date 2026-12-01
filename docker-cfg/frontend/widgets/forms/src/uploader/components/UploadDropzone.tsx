@@ -198,7 +198,8 @@ export function UploadDropzone({
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
-      aria-label={labels.dragDrop}
+      // Custom children are the visible name; a fixed label over them would hide it (axe label-content-name-mismatch).
+      aria-label={children ? undefined : labels.dragDrop}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onDragEnter={handleDragEnter}

@@ -19,15 +19,29 @@ graph LR
 
 The host runs [Quick Start](/devops/quick-start). Select project-specific state, ports and storage. One integration lead controls service lifecycle and migrations.
 
-## View the loopback services
+## Review through a private preview
 
-Use an approved private connection, such as SSH local forwarding from your laptop. Substitute your actual host and ports.
+Dev servers and Storybook listen on the host's loopback (`127.0.0.1`). They are
+reviewed through a private [CMDOP](/features/integrations/cmdop) preview, not an
+SSH tunnel from a laptop: a dev page loads hundreds of modules, and through one
+forwarded link they queue, time out and leave the page blank.
 
-~~~bash
-ssh -N   -L 28080:127.0.0.1:28080   -L 28081:127.0.0.1:28081   -L 28082:127.0.0.1:28082   -L 28083:127.0.0.1:28083   user@dev.example.com
-~~~
+1. A person at the host runs the command and confirms the prompt (y/N). An agent
+   never opens a port by itself.
 
-Open the corresponding loopback URLs on your laptop. Internet-accessible previews require separate authorization and access control.
+   ~~~bash
+   cmdop expose 28082 --name storybook
+   ~~~
+
+2. It prints the preview address, `https://<name>-<workspace address>.cmdop.page`.
+   The reviewer opens it and presses **Sign in with CMDOP**; nothing is pasted.
+3. One preview per dev server and port: `cmdop expose --list` before adding one,
+   `cmdop expose --stop <name>` when the review ends.
+
+A link carries 4 page loads at a time plus 3 WebSockets (HMR and the Storybook
+channel). On overload the browser gets a "busy" page with `Retry-After` instead
+of hanging, so one tab per Storybook is enough. A preview is development access,
+not hosting; a public exposure is a separate, deliberate switch.
 
 ## Live development, not repeated deployments
 

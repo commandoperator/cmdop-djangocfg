@@ -11,6 +11,9 @@ const alertVariants = cva(
         default: "bg-background text-foreground",
         destructive:
           "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive",
+        success: "border-success-border bg-success-background text-success-foreground [&>svg]:text-success",
+        warning: "border-warning-border bg-warning-background text-warning-foreground [&>svg]:text-warning",
+        info: "border-info-border bg-info-background text-info-foreground [&>svg]:text-info",
       },
     },
     defaultVariants: {
@@ -25,18 +28,24 @@ const Alert = React.forwardRef<
 >(({ className, variant, ...props }, ref) => (
   <div
     ref={ref}
-    role="alert"
+    // A failure or a warning interrupts; success and info are announced politely. `role` in props wins.
+    role={variant === "success" || variant === "info" ? "status" : "alert"}
     className={cn(alertVariants({ variant }), className)}
     {...props}
   />
 ))
 Alert.displayName = "Alert"
 
+type AlertTitleTag = "h2" | "h3" | "h4" | "h5" | "h6" | "p"
+
 const AlertTitle = React.forwardRef<
-  HTMLParagraphElement,
-  React.HTMLAttributes<HTMLHeadingElement>
->(({ className, ...props }, ref) => (
-  <h5
+  HTMLHeadingElement,
+  React.HTMLAttributes<HTMLHeadingElement> & {
+    /** The element, so the title fits the page outline (an `h5` under an `h1` breaks heading order). Default `h5`. */
+    as?: AlertTitleTag
+  }
+>(({ className, as: Tag = "h5", ...props }, ref) => (
+  <Tag
     ref={ref}
     className={cn("mb-1 font-medium leading-none tracking-tight", className)}
     {...props}

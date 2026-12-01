@@ -30,13 +30,19 @@ SKIP_EXIT = $(if $(PRACTICE_STRICT),1,0)
 NODE = $(shell command -v node >/dev/null 2>&1 && echo node || { [ -n "$(DEV_IMAGE)" ] && echo "docker run --rm -u $$(stat -c %u . 2>/dev/null || id -u) -v $(CURDIR):$(CURDIR) -v $(PRACTICE_ROOT):$(PRACTICE_ROOT):ro -w $(CURDIR) --entrypoint node $(DEV_IMAGE)"; })
 
 .PHONY: update practice-check
-update:  ## take the latest django-cfg release: Python lock, @djangocfg/* packages, practice
-	@# --refresh-package: right after a release uv's cached index still names the previous version.
-	@[ -z "$(PY_DIR)" ] || [ ! -f $(PY_DIR)/pyproject.toml ] || (cd $(PY_DIR) && $(UV) lock --refresh-package django-cfg --upgrade-package django-cfg)
-	@[ -z "$(FE_DIR)" ] || [ "$(DJANGOCFG_NPM)" != latest ] || [ ! -f $(FE_DIR)/package.json ] || (cd $(FE_DIR) && pnpm up -r --latest '@djangocfg/*')
+update:  ## take the latest django-cfg release: practice first, then Python pinned to its version, @djangocfg/* latest
+	@# The npm packages keep their own version line (ui-core 2.1.x, widgets 0.1.x), so only Python is pinned.
+	@# Practice first: the lock then names the release, and new included targets apply in this same run.
 	@[ -n "$(PRACTICE_REAL)" ] || { echo "practice: PRACTICE_SRC $(PRACTICE_SRC) does not exist"; exit 1; }
 	@[ -n "$(NODE)" ] || { echo "practice: SKIPPED (no node and no DEV_IMAGE): not a pass"; exit 1; }
 	$(NODE) $(PRACTICE_REAL)/practice.mjs sync --kind $(PRACTICE_KIND) --project .
+	@# Pin to the lock's version, not "latest": right after a release uv's index can still name the previous one
+	@# (uv 0.9 kept 2.4.131 despite --refresh-package --upgrade-package).
+	@V=$$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' @workflow/practice.lock | head -1); \
+	[ -n "$$V" ] || { echo "update: no version in @workflow/practice.lock"; exit 1; }; \
+	echo "update: django-cfg $$V"; \
+	if [ -n "$(PY_DIR)" ] && [ -f $(PY_DIR)/pyproject.toml ]; then (cd $(PY_DIR) && $(UV) lock --refresh-package django-cfg --upgrade-package "django-cfg==$$V") || exit 1; fi; \
+	if [ -n "$(FE_DIR)" ] && [ "$(DJANGOCFG_NPM)" = latest ] && [ -f $(FE_DIR)/package.json ]; then (cd $(FE_DIR) && pnpm up -r --latest '@djangocfg/*') || exit 1; fi
 	$(NODE) @workflow/base/practice.mjs check --project .
 	@echo "review the diff, run the gates once, commit"
 

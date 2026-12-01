@@ -37,6 +37,10 @@ that owns the problem; do not regenerate what it did not touch.
   rail or sidebar, workspaces) or a site shell (header, full-width bands, a
   closing band, no rail). Wireframe frames follow the chosen shell at the
   product's real widths (1440 and 390), taken from its CSS.
+  A site shell can start from `design/wireframes/frames.mjs`: L2 page frames
+  and a component sheet generated from a JSON file of the product's brand,
+  nav, sizes and pages as lists of bands (`frames.example.json`);
+  `render.mjs` renders them to PNG and fails on an SVG that does not parse.
 - **Composites prove nothing.** A board or collage summarises individually
   reviewed states; it cannot pass a state that failed alone.
 - **Never invent.** Sample values in a reference are not data; a capability

@@ -2,10 +2,13 @@
 
 import * as React from 'react';
 
+import { useIsMobile } from '@djangocfg/ui-core/hooks';
+
 import { useLayoutI18n } from '../../../shared/LayoutI18nProvider';
 
 import { LocaleSwitcherDialog } from './LocaleSwitcherDialog';
 import { LocaleSwitcherDropdown } from './LocaleSwitcherDropdown';
+import { LocaleSwitcherSheet } from './LocaleSwitcherSheet';
 import { LocaleSwitcherTrigger } from './LocaleSwitcherTrigger';
 import type { LocaleSwitcherVariant } from './types';
 
@@ -31,6 +34,11 @@ export interface LocaleSwitcherProps {
   showTriggerLabel?: boolean;
   /** Extra trigger className. */
   className?: string;
+  /**
+   * `dropdown` only: on phones open the list as a bottom sheet (flag, native name, check) instead of the menu.
+   * Off by default, so existing navbars are unchanged.
+   */
+  mobileSheet?: boolean;
 }
 
 /**
@@ -49,9 +57,39 @@ export function LocaleSwitcher({
   showIcon = true,
   showFlag = true,
   showTriggerLabel = true,
+  mobileSheet = false,
 }: LocaleSwitcherProps) {
   const i18n = useLayoutI18n();
   const [open, setOpen] = React.useState(false);
+  const isMobile = useIsMobile();
+
+  if (variant === 'dropdown' && mobileSheet && isMobile) {
+    return (
+      <>
+        <LocaleSwitcherTrigger
+          locale={i18n.locale}
+          labels={labels}
+          showFlag={showFlag}
+          showLabel={showTriggerLabel}
+          showCode={showCode}
+          variant={buttonVariant}
+          size={size}
+          className={className}
+          ariaLabel={i18n.dialogLabels?.triggerLabel ?? 'Change language'}
+          onClick={() => setOpen(true)}
+        />
+        <LocaleSwitcherSheet
+          locale={i18n.locale}
+          locales={i18n.locales}
+          onChange={i18n.onLocaleChange}
+          labels={labels}
+          i18nLabels={i18n.dialogLabels}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      </>
+    );
+  }
 
   if (variant === 'dropdown') {
     return (

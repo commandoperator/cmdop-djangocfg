@@ -62,6 +62,43 @@ const Drawer = ({
       : null),
   } as React.ComponentProps<typeof DrawerPrimitive.Root>;
 
+  // Focus return. Closed from inside (a close button, a link that sets `open` false), vaul leaves focus on
+  // <body> once the panel unmounts; Escape restores it. Remember what had focus when the drawer opened; on close,
+  // follow focus frame by frame while it is still inside the closing panel and put it back on the opener if it
+  // lands on <body>. The target is taken at close time: vaul's `onAnimationEnd` can arrive after the next open.
+  // A layout effect runs before the content's focus trap moves focus inside, so it still sees the opener.
+  const returnTo = React.useRef<HTMLElement | null>(null);
+  const remember = () => {
+    const active = document.activeElement;
+    returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
+  };
+  const restore = () => {
+    const target = returnTo.current;
+    returnTo.current = null;
+    if (!target) return;
+    let frames = 0;
+    const tick = () => {
+      if (!target.isConnected) return;
+      const active = document.activeElement;
+      if (!active || active === document.body) target.focus({ preventScroll: true });
+      else if (active.closest('[data-vaul-drawer]') && frames++ < 90) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  const wasOpen = React.useRef(Boolean(props.open));
+  React.useLayoutEffect(() => {
+    if (props.open === undefined) return;
+    if (props.open && !wasOpen.current) remember();
+    if (!props.open && wasOpen.current) restore();
+    wasOpen.current = Boolean(props.open);
+  }, [props.open]);
+  const { onOpenChange } = props;
+  rootProps.onOpenChange = (next: boolean) => {
+    // Uncontrolled (a `DrawerTrigger`): the same, driven by vaul's own changes.
+    if (props.open === undefined) (next ? remember : restore)();
+    onOpenChange?.(next);
+  };
+
   return (
     <DrawerRootContext.Provider value={rootValue}>
       <DrawerPrimitive.Root

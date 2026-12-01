@@ -23,6 +23,9 @@ laptop that stays free.
   tunnel back to the host. A dev page loads hundreds of modules; through a
   laptop's single link they queue, time out, and one failed module leaves the
   story blank.
+- Every project reviews its dev servers and Storybook this way; no SSH tunnel
+  from a laptop. A link carries a few page loads and WebSockets at a time and
+  answers a "busy" page with `Retry-After` on overload: one tab per Storybook.
 - Before telling anyone a preview is ready, run an end-to-end probe (sign-in,
   app by cookie and by bearer, token revoked in a trap).
 

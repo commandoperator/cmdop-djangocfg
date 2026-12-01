@@ -5,6 +5,8 @@ export { LocaleSwitcherDialog } from './LocaleSwitcherDialog';
 export type { LocaleSwitcherDialogProps } from './LocaleSwitcherDialog';
 
 export { LocaleSwitcherDropdown } from './LocaleSwitcherDropdown';
+export { LocaleSwitcherSheet } from './LocaleSwitcherSheet';
+export type { LocaleSwitcherSheetProps } from './LocaleSwitcherSheet';
 export type { LocaleSwitcherDropdownProps } from './LocaleSwitcherDropdown';
 
 export { LocaleSwitcherTrigger } from './LocaleSwitcherTrigger';
