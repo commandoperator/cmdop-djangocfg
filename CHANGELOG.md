@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.136] - 2026-12-01
+
+### Added
+
+- Practice 2.0: each project carries the practice repository as a git submodule at `@workflow/practice` on a release tag; `@workflow/base` links into it and each kind's shared rules are copied from it. `make practice-update` adds or moves the submodule; `practice.mjs check` fails off-tag or on local changes; `status` says `EMPTY` in an uninitialised clone; the session-start hook initialises it. Projects include `Makefile.practice` with `-include`.
+- Practice: `workflow/base/brief.md`, the agent brief (how framework, practice and project fit, the engineering and product stance, unattended work), first in the generated INDEX; the practice repository has `AGENTS.md` at its root, and the public repository's `AGENTS.md` points to it.
+- Practice: the generated `@workflow/INDEX.md` lists each kind's own rules folder beside its shared one (`frontend/@rules/custom`, `django/@rules/custom`), so split projects get working links.
+
 ## [2.4.135] - 2026-12-01
 
 ### Added

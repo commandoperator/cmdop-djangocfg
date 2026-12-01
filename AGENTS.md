@@ -14,3 +14,15 @@ The workflow is coordination, not a security sandbox or an autonomous agent.
 CMDOP is an optional transport to the machine, not the agent council.
 No local lane inherits the canonical repository's Git remotes or credentials.
 The owner controls code review, protected branches, secrets and deployment.
+
+## The practice (how products on Django-CFG are developed)
+
+The shared workflow, design flow and rules live in their own repository,
+[cmdop-djangocfg-assets](https://github.com/commandoperator/cmdop-djangocfg-assets).
+Start with its [AGENTS.md](https://github.com/commandoperator/cmdop-djangocfg-assets/blob/main/AGENTS.md)
+and [agent brief](https://github.com/commandoperator/cmdop-djangocfg-assets/blob/main/workflow/base/brief.md).
+A project built on Django-CFG carries it as a git submodule at
+`@workflow/practice` (after cloning: `git submodule update --init
+@workflow/practice`) and reads its generated `@workflow/INDEX.md`. The
+`workflow/base/` folder in this repository is the copy shipped with this
+release.
