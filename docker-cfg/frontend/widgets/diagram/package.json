@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-diagram",
-  "version": "0.1.28",
+  "version": "0.1.30",
   "description": "Mermaid diagrams: typed builders that write the source, and a full-parser renderer that draws it",
   "keywords": [
     "mermaid",
@@ -56,16 +56,16 @@
   "devDependencies": {
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
-    "@storybook/react-vite": "^10.6.5",
+    "@storybook/react-vite": "^10.6.9",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "lucide-react": "1.68.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

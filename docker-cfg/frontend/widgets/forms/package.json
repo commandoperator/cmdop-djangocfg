@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-forms",
-  "version": "0.1.33",
+  "version": "0.1.35",
   "description": "Input surfaces: a JSON-Schema form, an uploader, a cron builder, a combobox, a sortable list, a scroller and speech dictation",
   "keywords": [
     "form",
@@ -115,17 +115,17 @@
     "@djangocfg/i18n": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
-    "@storybook/addon-docs": "^10.6.5",
-    "@storybook/react-vite": "^10.6.5",
+    "@storybook/addon-docs": "^10.6.9",
+    "@storybook/react-vite": "^10.6.9",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "lucide-react": "1.68.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0",
+    "vitest": "^5.1.2",
     "zustand": "^5.0.16"
   },
   "publishConfig": {

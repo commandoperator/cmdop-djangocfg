@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-visual",
-  "version": "0.1.24",
+  "version": "0.1.26",
   "description": "Presentation pieces: a colour picker and palette, a marquee, a QR code, an image gallery and a Lottie player",
   "keywords": [
     "color-picker",
@@ -90,7 +90,7 @@
     "@djangocfg/i18n": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
-    "@storybook/react-vite": "^10.6.5",
+    "@storybook/react-vite": "^10.6.9",
     "@types/node": "^25.9.5",
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.3.0",
@@ -98,9 +98,9 @@
     "lucide-react": "1.68.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

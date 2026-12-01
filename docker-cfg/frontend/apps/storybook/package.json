@@ -11,7 +11,8 @@
     "test": "pnpm test:stories:contracts",
     "test:stories:contracts": "vitest --project=storybook-contract --run",
     "test:stories:all": "vitest --project=storybook-all --run",
-    "test:stories:watch": "vitest --project=storybook-contract"
+    "test:stories:watch": "vitest --project=storybook-contract",
+    "pair": "node scripts/pair.mjs"
   },
   "dependencies": {
     "@djangocfg/devtools": "workspace:*",
@@ -38,26 +39,27 @@
   },
   "devDependencies": {
     "@djangocfg/typescript-config": "workspace:*",
-    "@storybook/addon-a11y": "^10.6.5",
-    "@storybook/addon-docs": "^10.6.5",
-    "@storybook/addon-themes": "^10.6.5",
-    "@storybook/addon-vitest": "10.6.5",
-    "@storybook/nextjs-vite": "^10.6.5",
+    "@storybook/addon-a11y": "^10.6.9",
+    "@storybook/addon-docs": "^10.6.9",
+    "@storybook/addon-mcp": "10.6.9",
+    "@storybook/addon-themes": "^10.6.9",
+    "@storybook/addon-vitest": "10.6.9",
+    "@storybook/nextjs-vite": "^10.6.9",
     "@tailwindcss/postcss": "^4.3.4",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@vitest/browser-playwright": "5.1.0",
+    "@vitest/browser-playwright": "5.1.2",
     "aria-query": "5.3.2",
     "lz-string": "1.5.0",
-    "playwright": "1.64.1",
+    "playwright": "1.65.1",
     "postcss": "^8.5.32",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "tailwindcss": "^4.3.4",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5.9.3",
     "vite": "^8.3.5",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22.12"

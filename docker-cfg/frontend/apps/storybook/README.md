@@ -3,6 +3,10 @@
 This app is the canonical package catalog, integration workbench, and executable
 isolated-state specification for the Django-CFG frontend workspace.
 
+A product that runs its own Storybook as a development workbench (dev container,
+MCP endpoint for coding agents, story tests, the design reference beside each
+page story, typed mocks behind host seams) follows [WORKBENCH.md](WORKBENCH.md).
+
 ## Commands
 
 Run from `projects/solution/frontend`:
@@ -14,7 +18,11 @@ pnpm --filter @djangocfg/storybook test:stories:contracts
 pnpm --filter @djangocfg/storybook test:stories:watch
 pnpm --filter @djangocfg/storybook test:stories:all
 pnpm --filter @djangocfg/storybook build
+pnpm --filter @djangocfg/storybook pair --story <id> --ref <image> --out pair.png
 ```
+
+The dev server serves an MCP endpoint at `/mcp` for coding agents
+(`@storybook/addon-mcp`); see [WORKBENCH.md](WORKBENCH.md) section 4.
 
 `test:stories:contracts` is the fast pull-request gate. `test:stories:all` is a
 diagnostic inventory and must not become blocking until its runtime and existing

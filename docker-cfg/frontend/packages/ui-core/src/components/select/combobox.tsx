@@ -12,7 +12,8 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
 } from '../navigation/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
-import { SELECT_TRIGGER_CLASS } from './trigger';
+import { selectTriggerClass } from './trigger'
+import type { FieldControlSize } from '../forms/control-size';
 
 export interface ComboboxOption {
   value: string
@@ -36,6 +37,8 @@ export interface ComboboxProps {
   searchPlaceholder?: string
   emptyText?: string
   className?: string
+  /** Height from the shared control ladder, the same name as `Input`'s `inputSize`. */
+  size?: FieldControlSize
   disabled?: boolean
   renderOption?: (option: ComboboxOption) => React.ReactNode
   renderValue?: (option: ComboboxOption | undefined) => React.ReactNode
@@ -95,6 +98,7 @@ export function Combobox({
   searchPlaceholder,
   emptyText,
   className,
+  size,
   disabled = false,
   renderOption,
   renderValue,
@@ -253,10 +257,11 @@ export function Combobox({
         ) : (
           <Button
             variant="outline"
+            size={size}
             role="combobox"
             aria-expanded={open}
             className={cn(
-              SELECT_TRIGGER_CLASS,
+              selectTriggerClass(size),
               !value && "text-muted-foreground",
               className
             )}

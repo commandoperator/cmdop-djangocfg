@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-chat-dev",
-  "version": "0.1.6",
+  "version": "0.1.8",
   "description": "Developer data on screen: viewers for an OpenAPI schema, a request, a log, an environment and an API reference table",
   "keywords": [
     "openapi",
@@ -90,16 +90,16 @@
     "@djangocfg/api": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
-    "@storybook/react-vite": "^10.6.5",
+    "@storybook/react-vite": "^10.6.9",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "lucide-react": "1.68.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0",
+    "vitest": "^5.1.2",
     "zustand": "^5.0.16"
   },
   "publishConfig": {

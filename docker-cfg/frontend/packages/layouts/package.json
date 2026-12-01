@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/layouts",
-  "version": "2.1.668",
+  "version": "2.1.671",
   "description": "Simple, straightforward layout components for Next.js - import and use with props",
   "keywords": [
     "layouts",
@@ -130,7 +130,7 @@
     "@djangocfg/realtime": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
-    "@storybook/react-vite": "^10.6.5",
+    "@storybook/react-vite": "^10.6.9",
     "@tanstack/react-query": "5.108.2",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
@@ -138,9 +138,9 @@
     "eslint": "^10.14.0",
     "next-intl": "^4.14.9",
     "sonner": "2.0.8",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0",
+    "vitest": "^5.1.2",
     "zustand": "^5.0.16"
   },
   "publishConfig": {

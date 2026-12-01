@@ -7,6 +7,8 @@ import { Combobox, type ComboboxOption } from './combobox';
 /** Sentinel option value for "follow the browser" — never an IANA name. */
 const AUTO = '__auto__';
 
+import type { FieldControlSize } from '../forms/control-size';
+
 export interface TimezoneSelectProps {
   /** IANA zone (e.g. `Europe/Madrid`); `null`/`undefined` = automatic (browser). */
   value?: string | null;
@@ -19,6 +21,8 @@ export interface TimezoneSelectProps {
   searchPlaceholder?: string;
   emptyText?: string;
   className?: string;
+  /** Height from the shared control ladder. */
+  size?: FieldControlSize;
   disabled?: boolean;
 }
 
@@ -85,6 +89,7 @@ export function TimezoneSelect({
   searchPlaceholder = 'Search city or offset…',
   emptyText = 'No time zones found',
   className,
+  size,
   disabled,
 }: TimezoneSelectProps) {
   const detected = React.useMemo(detectTimezone, []);
@@ -128,6 +133,7 @@ export function TimezoneSelect({
       searchPlaceholder={searchPlaceholder}
       emptyText={emptyText}
       className={className}
+      size={size}
       disabled={disabled}
       filterFunction={filter}
       contentClassName="w-72"

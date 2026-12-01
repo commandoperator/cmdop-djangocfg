@@ -72,6 +72,12 @@ describe('AccountMenu', () => {
     expect(host!.querySelector('[aria-haspopup="menu"]')).toBeNull();
   });
 
+  it('signed out: one focusable control, no button inside the link', async () => {
+    await mount(<AccountMenu><AccountAvatarTrigger /></AccountMenu>);
+    expect(host!.querySelector('a button, button a')).toBeNull();
+    expect(host!.querySelectorAll('a[href], button, [tabindex]:not([tabindex="-1"])')).toHaveLength(1);
+  });
+
   it('signed out with authPath: link goes there; signIn="none" renders nothing', async () => {
     await mount(<AccountMenu authPath="/login"><AccountAvatarTrigger /></AccountMenu>);
     expect(host!.querySelector('a')?.getAttribute('href')).toBe('/login');

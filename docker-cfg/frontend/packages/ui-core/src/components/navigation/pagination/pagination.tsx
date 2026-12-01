@@ -72,6 +72,7 @@ const PaginationLink = ({
   if (href) {
     return (
       <Link
+        {...props}
         href={href}
         aria-current={isActive ? "page" : undefined}
         className={classes}
@@ -82,8 +83,12 @@ const PaginationLink = ({
     )
   }
 
+  // No href: a disabled link (Previous on page 1). `role="link"` + `aria-disabled` keep it a named link;
+  // a bare <a> without href is a generic element, on which `aria-label` is prohibited (axe aria-prohibited-attr).
   return (
     <a
+      role="link"
+      aria-disabled="true"
       aria-current={isActive ? "page" : undefined}
       className={classes}
       {...props}

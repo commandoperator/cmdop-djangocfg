@@ -30,6 +30,17 @@ describe('clickDestination', () => {
     expect(clickDestination(click(anchor({ href: '/other?x=1' })), BASE)?.pathname).toBe('/other');
   });
 
+  it('an SVG <a> (href and target as SVGAnimatedString) counts as a link', () => {
+    const svgA = {
+      href: { baseVal: '/countries/de' },
+      target: { baseVal: '' },
+      hasAttribute: (n: string) => n === 'href',
+      getAttribute: (n: string) => (n === 'href' ? '/countries/de' : null),
+    };
+    const to = clickDestination(click({ closest: () => svgA }), BASE);
+    expect(to?.pathname).toBe('/countries/de');
+  });
+
   it('finds the anchor from a child element', () => {
     const a = anchor({ href: '/other' });
     expect(clickDestination(click({ closest: () => a }), BASE)).not.toBeNull();

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/analytics",
-  "version": "2.1.668",
+  "version": "2.1.671",
   "description": "First-party analytics for django-cfg apps: one route listener, N transports (self-hosted + GA4). Pageviews, sessions, and authenticated-user attribution.",
   "keywords": [
     "django",
@@ -52,7 +52,7 @@
     "next": ">=15.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-ga4": "^2.1.0"
+    "react-ga4": "^2.1.0 || ^3.0.0"
   },
   "peerDependenciesMeta": {
     "react-ga4": {

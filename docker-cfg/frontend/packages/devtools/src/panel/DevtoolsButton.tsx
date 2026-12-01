@@ -114,8 +114,10 @@ export function DevtoolsButton({ className, panel = {}, enabled }: DevtoolsButto
                 className,
               )}
               onClick={togglePanel}
+              // The tooltip is hover-only; the icon alone gives the button no name (axe button-name, critical).
+              aria-label={errorCount > 0 ? `Open devtools (${errorCount} errors)` : 'Open devtools'}
             >
-              <Bug className={cn('h-4 w-4', errorCount > 0 ? 'text-white' : 'text-white/80')} />
+              <Bug aria-hidden className={cn('h-4 w-4', errorCount > 0 ? 'text-white' : 'text-white/80')} />
               {errorCount > 0 && (
                 // Same reason as the button fill: this badge is part of the
                 // off-theme dev-indicator styling, and its red must match the

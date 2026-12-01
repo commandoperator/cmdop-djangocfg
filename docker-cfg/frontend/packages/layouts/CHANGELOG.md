@@ -2,6 +2,9 @@
 
 ## Next (after 2.1.601, not published)
 
+- AccountMenu: the signed-out sign-in control is one `ButtonLink` (`<a>` with button styles) instead of `<a><button>`:
+  valid HTML and one tab stop. Same classes, same `authPath` / auth route.
+
 - AuthLayout: no longer promises that any OTP works based on the frontend build mode. The backend owns verification;
   the form continues to show the server error and allow retry. No new auth configuration or bypass.
 

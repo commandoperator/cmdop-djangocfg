@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-mcp",
-  "version": "0.4.42",
+  "version": "0.4.44",
   "description": "Connect an AI assistant to a django-cfg MCP server in one press, with the user's own key; plus the OAuth consent page. 17 locales.",
   "keywords": [
     "mcp",
@@ -63,7 +63,7 @@
     "@djangocfg/i18n": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
-    "@storybook/react-vite": "^10.6.5",
+    "@storybook/react-vite": "^10.6.9",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
@@ -71,9 +71,9 @@
     "next": "^16.4.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

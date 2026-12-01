@@ -43,7 +43,15 @@ const config: StorybookConfig = {
     getAbsolutePath("@storybook/addon-a11y"),
     getAbsolutePath("@storybook/addon-themes"),
     getAbsolutePath("@storybook/addon-vitest"),
+    // `/mcp` for coding agents: component docs, story previews, story tests.
+    // No auth of its own: reach it locally or through a private tunnel only.
+    {
+      name: getAbsolutePath("@storybook/addon-mcp"),
+      options: { toolsets: { dev: true, docs: true, test: true } },
+    },
   ],
+  // Feeds the MCP docs tools.
+  features: { componentsManifest: true },
   docs: {
     defaultName: 'Docs',
   },

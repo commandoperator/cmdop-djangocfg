@@ -17,3 +17,4 @@ export type { Size } from './useResizeObserver';
 export { useFormReset } from './useFormReset';
 export type { UseFormResetParams } from './useFormReset';
 export { useHighlight } from './useHighlight';
+export { useScrollSpy, activeSection } from './useScrollSpy';

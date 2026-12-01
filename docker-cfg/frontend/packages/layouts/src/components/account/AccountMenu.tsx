@@ -16,7 +16,7 @@ import { ArrowRight } from 'lucide-react';
 import React from 'react';
 
 import { useAppT } from '@djangocfg/i18n';
-import { Button, Link, MenuBuilder } from '@djangocfg/ui-core/components';
+import { Button, ButtonLink, Link, MenuBuilder } from '@djangocfg/ui-core/components';
 import { useAuth } from '@djangocfg/api/auth';
 import { isDev } from '@djangocfg/ui-core/lib';
 
@@ -74,11 +74,9 @@ export function AccountMenu({
       );
     }
     return (
-      <Link href={authPath ?? routes.auth}>
-        <Button variant="default" size="sm" className="h-9 rounded-full px-5">
-          {label}
-        </Button>
-      </Link>
+      <ButtonLink href={authPath ?? routes.auth} variant="default" size="sm" className="h-9 rounded-full px-5">
+        {label}
+      </ButtonLink>
     );
   }
 

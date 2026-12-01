@@ -112,7 +112,7 @@ fields (`DateField` / `TimeField` / `DateTimeField`) have their own reference in
 
 | Topic | Hooks |
 |---|---|
-| `dom/` | `useSize` · `useResizeObserver` · `useMeasure` · `useMutationObserver` · `useIntersection` · `useHighlight` |
+| `dom/` | `useSize` · `useResizeObserver` · `useMeasure` · `useMutationObserver` · `useIntersection` · `useHighlight` · `useScrollSpy` (active `#id` section for an in-page tab bar; every section stays in the HTML) |
 | `device/` | `useIsMobile` · `useIsTouch` · `useMediaQuery` · `useOnline` · `useViewportSize` · `useOrientation` |
 | `state/` | `useDebounce` · `useDebouncedCallback` · `useStateMachine` · `useCallbackRef` · `usePrevious` |
 | `storage/` | `useLocalStorage` · `useSessionStorage` · `useStoredValue` · the key scheme (`storage-namespace`) |

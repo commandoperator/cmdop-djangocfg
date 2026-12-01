@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.127] - 2026-12-01
+
+### Added
+
+- Publish the shared development practice with every release: `workflow/base/` (the development cycle, build host and private previews, Storybook first, design guides, plans and journal, framework updates and change requests, a new-project checklist, a custom-layer template) and `rules/shared/{django,frontend}/`, under one `manifest.json` at the release version.
+- `workflow/base/practice.mjs`: `sync` vendors the base and the rules into a project read-only (one rules folder per app kind), `check` fails on a local edit, a missing or extra file, or a stale lock.
+
+### Changed
+
+- Storybook workbench: Storybook 10.6.9, Vitest 5.1.2 and Playwright 1.65.1 as one version line; the `/mcp` endpoint for coding agents (`@storybook/addon-mcp`); a `pair` script that puts a story beside its reference; a dev image recipe; the sidebar and browser tab name the project.
+
 ## [2.4.126] - 2026-11-30
 
 ### Changed

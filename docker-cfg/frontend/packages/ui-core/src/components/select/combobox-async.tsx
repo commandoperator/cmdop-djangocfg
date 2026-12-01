@@ -11,7 +11,8 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
 } from '../navigation/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
-import { SELECT_TRIGGER_CLASS } from './trigger';
+import { selectTriggerClass } from './trigger'
+import type { FieldControlSize } from '../forms/control-size';
 import { useHighlight } from '../../hooks';
 
 export interface ComboboxAsyncOption {
@@ -70,6 +71,8 @@ export interface ComboboxAsyncProps {
   emptyText?: string
   loadingText?: string
   className?: string
+  /** Height from the shared control ladder, the same name as `Input`'s `inputSize`. */
+  size?: FieldControlSize
   disabled?: boolean
   /** Whether to render an inline ``×`` button on the trigger to clear. */
   clearable?: boolean
@@ -102,6 +105,7 @@ export function ComboboxAsync({
   emptyText,
   loadingText,
   className,
+  size,
   disabled = false,
   clearable = true,
   renderOption,
@@ -157,10 +161,11 @@ export function ComboboxAsync({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          size={size}
           role="combobox"
           aria-expanded={open}
           className={cn(
-            SELECT_TRIGGER_CLASS,
+            selectTriggerClass(size),
             !selectedOption && "text-muted-foreground",
             className
           )}

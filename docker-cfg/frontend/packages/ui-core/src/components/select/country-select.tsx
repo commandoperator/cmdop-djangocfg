@@ -15,7 +15,8 @@ import { Input } from '../forms/input';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
 import { ScrollArea } from '../layout/scroll-area';
 import { Flag } from '../specialized/flag';
-import { SELECT_TRIGGER_MULTI_CLASS } from './trigger';
+import { selectTriggerClass } from './trigger';
+import type { FieldControlSize } from '../forms/control-size';
 import { useHighlight } from '../../hooks';
 
 export interface CountryOption {
@@ -43,6 +44,8 @@ export interface CountrySelectProps {
   emptyText?: string;
   /** Additional CSS class */
   className?: string;
+  /** Height from the shared control ladder, the same name as `Input`'s `inputSize`. */
+  size?: FieldControlSize;
   /** Disable the component */
   disabled?: boolean;
   /** Max badges to display (for multiple dropdown mode) */
@@ -122,6 +125,7 @@ export function CountrySelect({
   searchPlaceholder,
   emptyText,
   className,
+  size,
   disabled = false,
   maxDisplay = 3,
   getCountryName,
@@ -343,10 +347,12 @@ export function CountrySelect({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          size={size}
           role="combobox"
           aria-expanded={open}
           className={cn(
-            SELECT_TRIGGER_MULTI_CLASS,
+            // One country is one row, the height of every other field; only the badge list grows.
+            selectTriggerClass(size, multiple),
             className
           )}
           disabled={disabled}

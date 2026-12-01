@@ -1,0 +1,26 @@
+# Storybook first
+
+A product's UI is developed in Storybook before it is wired to live data:
+
+- Every page and component has stories for its states (loading, empty, error,
+  long content, each role), on typed fixtures behind host seams. The live page
+  and the story share the host's pure mapping from the API answer to props, so
+  they cannot drift.
+- Stories carry their design reference (Design panel), and a Compare view or
+  the `pair` script shows reference and story side by side. A page is done when
+  that comparison is reviewed and every departure is fixed or recorded.
+- The dev server exposes an MCP endpoint: agents find stories, read them and
+  run them (render, play function, axe) as their first tool.
+- Accessibility checks block on baseline stories. They find what review and
+  unit tests miss.
+- One version line for Storybook, its addons, Vitest and Playwright, upgraded
+  together.
+- The workbench names its project: `.storybook/manager.ts` sets a theme with
+  `brandTitle` (and `brandUrl`, optionally `brandImage`), so the sidebar and the
+  browser tab say which project's Storybook is open, not "Storybook". The tab
+  keeps "⋅ Storybook" whatever the theme says; the canonical `manager.ts` swaps
+  it with a small title observer. A manager change needs a dev-server restart.
+
+Runbook (dev image, harness, MCP, previews, Compare, typed mocks, versions):
+the framework's `docker-cfg/frontend/apps/storybook/WORKBENCH.md`. Page
+composition and card anatomy: the shared rules' design-system page.

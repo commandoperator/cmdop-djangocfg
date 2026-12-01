@@ -267,6 +267,7 @@ import { Combobox } from '@djangocfg/ui-core/components/select';
 
 ## What's New
 
+✅ **One height and surface with `Input`** — every picker (`Select` trigger, `Combobox`, `ComboboxAsync`, `CountrySelect`, `LanguageSelect`, `TimezoneSelect`, `MultiSelect`, `MultiSelectPro`, `MultiSelectProAsync`) takes `size` (`xs`, `sm`, `default`, `lg`) from the shared control ladder and sits on `bg-input`, so `<CountrySelect size="lg">` lines up with `<Input inputSize="lg">`  
 ✅ **Icon support** — all components can display icons in options and triggers  
 ✅ **Badge support** — display badges in triggers and dropdown items  
 ✅ **Custom styling** — gradient badges, custom colors via `style` prop  

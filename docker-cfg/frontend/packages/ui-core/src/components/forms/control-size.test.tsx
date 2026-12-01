@@ -11,6 +11,13 @@ import { Tabs, TabsList, TabsTrigger } from '../navigation/tabs';
 import { Input } from './input';
 import { Textarea } from './textarea';
 import { InputGroup } from './input-group';
+import { Combobox } from '../select/combobox';
+import { ComboboxAsync } from '../select/combobox-async';
+import { CountrySelect } from '../select/country-select';
+import { MultiSelect } from '../select/multi-select';
+import { TimezoneSelect } from '../select/timezone-select';
+import { LanguageSelect } from '../select/language-select';
+import { MultiSelectPro } from '../select/multi-select-pro';
 
 const FIELD_SIZES: FieldControlSize[] = ['xs', 'sm', 'default', 'lg'];
 
@@ -138,5 +145,41 @@ describe('control height ladder', () => {
     const trigger = classes.find((c) => c.includes('rounded-full') && !c.includes('tabs-sliding')) ?? '';
     expect(trigger).toContain('pointer-coarse:min-h-11');
     expect(list).toContain('pointer-coarse:h-12');
+  });
+
+  /** Class tokens of the element carrying `role="combobox"` (the picker's trigger). */
+  const triggerTokens = (element: React.ReactElement) => {
+    const html = renderToStaticMarkup(element);
+    const match = /<[^>]*role="combobox"[^>]*>/.exec(html);
+    expect(match, `no combobox trigger in: ${html}`).not.toBeNull();
+    return classTokens(match![0]);
+  };
+
+  it.each(FIELD_SIZES)('every picker takes `size` and stands at the %s height of Input', (size) => {
+    const expected = rung(size);
+    const pickers: Array<[string, React.ReactElement]> = [
+      ['CountrySelect', <CountrySelect size={size} />],
+      ['Combobox', <Combobox options={[]} size={size} />],
+      ['ComboboxAsync', <ComboboxAsync size={size} options={[]} value={null} onValueChange={() => {}} searchValue="" onSearchChange={() => {}} />],
+      ['TimezoneSelect', <TimezoneSelect size={size} />],
+      ['LanguageSelect', <LanguageSelect size={size} />],
+    ];
+    for (const [name, element] of pickers) {
+      expect(heightTokens(triggerTokens(element)), name).toEqual(expected);
+    }
+    // A multi picker grows with its chips but is never shorter than the rung.
+    for (const multi of [triggerTokens(<MultiSelect options={[]} size={size} />), triggerTokens(<MultiSelectPro options={[]} size={size} />)]) {
+      expect(multi).toContain('h-auto');
+      expect(multi).toEqual(expect.arrayContaining(CONTROL_SIZE[size].minHeight.split(' ')));
+    }
+  });
+
+  it('every picker and the Select trigger sit on the field surface of Input', () => {
+    const surface = (tokens: string[]) => tokens.filter((t) => /^bg-/.test(t));
+    expect(surface(render(<Input />))).toEqual(['bg-input']);
+    for (const element of [<CountrySelect />, <CountrySelect size="lg" />, <Combobox options={[]} />, <MultiSelect options={[]} />, <MultiSelectPro options={[]} />, <LanguageSelect />]) {
+      expect(surface(triggerTokens(element))).toEqual(['bg-input']);
+    }
+    expect(surface(render(<Select><SelectTrigger><SelectValue /></SelectTrigger></Select>))).toEqual(['bg-input']);
   });
 });

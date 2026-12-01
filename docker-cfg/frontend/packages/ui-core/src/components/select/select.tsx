@@ -77,7 +77,7 @@ const SelectTrigger = React.forwardRef<
       variant === "default" &&
         cn(
           CONTROL_SIZE[size].height,
-          "w-full rounded-[var(--radius)] border border-border bg-transparent px-3 shadow-sm focus:ring-1 focus:ring-ring",
+          "w-full rounded-[var(--radius)] border border-border bg-input px-3 shadow-sm focus:ring-1 focus:ring-ring",
         ),
       variant === "ghost" &&
         "rounded-md px-2 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground",

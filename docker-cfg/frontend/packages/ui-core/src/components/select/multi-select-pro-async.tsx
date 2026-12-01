@@ -24,7 +24,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
 import { Separator } from '../layout/separator';
 import { cn } from '../../lib';
-import { SELECT_TRIGGER_MULTI_CLASS } from './trigger';
+import { SELECT_TRIGGER_MULTI_CLASS } from './trigger'
+import { CONTROL_SIZE, type FieldControlSize } from '../forms/control-size';
 
 // ==================== TYPES ====================
 
@@ -86,6 +87,8 @@ export interface MultiSelectProAsyncProps {
   maxCount?: number
   modalPopover?: boolean
   className?: string
+  /** Minimum height from the shared control ladder; the trigger still grows with its chips. */
+  size?: FieldControlSize
   popoverClassName?: string
   disabled?: boolean
 
@@ -110,7 +113,7 @@ const multiSelectVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-border bg-background hover:bg-accent/50",
+        default: "border-border bg-input hover:bg-accent/50",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         inverted: "bg-primary text-primary-foreground hover:bg-primary/90",
@@ -184,6 +187,7 @@ export const MultiSelectProAsync = React.forwardRef<MultiSelectProAsyncRef, Mult
       maxCount = 3,
       modalPopover = false,
       className,
+      size,
       popoverClassName,
       disabled = false,
       hideSelectAll = false,
@@ -558,7 +562,7 @@ export const MultiSelectProAsync = React.forwardRef<MultiSelectProAsyncRef, Mult
               role="combobox"
               aria-expanded={open}
               aria-label={placeholder}
-              className={cn(multiSelectVariants({ variant }), className)}
+              className={cn(multiSelectVariants({ variant }), size && cn(CONTROL_SIZE[size].minHeight, CONTROL_SIZE[size].field, 'py-2'), className)}
               disabled={disabled}
             >
               <div className={cn("flex-1 text-left", autoSize ? "" : "overflow-hidden")}>

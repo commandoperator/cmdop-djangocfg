@@ -12,7 +12,8 @@ import {
     Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
 } from '../navigation/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
-import { SELECT_TRIGGER_MULTI_CLASS } from './trigger';
+import { selectTriggerClass } from './trigger'
+import type { FieldControlSize } from '../forms/control-size';
 
 export interface MultiSelectOption {
   value: string
@@ -29,6 +30,8 @@ export interface MultiSelectProps {
   searchPlaceholder?: string
   emptyText?: string
   className?: string
+  /** Height from the shared control ladder, the same name as `Input`'s `inputSize`. */
+  size?: FieldControlSize
   disabled?: boolean
   maxDisplay?: number
   /**
@@ -69,6 +72,7 @@ export function MultiSelect({
   searchPlaceholder,
   emptyText,
   className,
+  size,
   disabled = false,
   maxDisplay = 3,
   storageKey,
@@ -219,10 +223,11 @@ export function MultiSelect({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          size={size}
           role="combobox"
           aria-expanded={open}
           className={cn(
-            SELECT_TRIGGER_MULTI_CLASS,
+            selectTriggerClass(size, true),
             className
           )}
           disabled={disabled}

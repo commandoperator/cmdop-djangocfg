@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/ui-core",
-  "version": "2.1.668",
+  "version": "2.1.671",
   "description": "Pure React UI component library without Next.js dependencies - for Electron, Vite, CRA apps",
   "keywords": [
     "ui-components",
@@ -254,7 +254,7 @@
     "@djangocfg/eslint-config": "workspace:*",
     "@djangocfg/i18n": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
-    "@storybook/react-vite": "^10.6.5",
+    "@storybook/react-vite": "^10.6.9",
     "@types/node": "^24.13.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
@@ -262,9 +262,9 @@
     "next": "^16.4.5",
     "next-themes": "^0.4.6",
     "sonner": "2.0.8",
-    "storybook": "^10.6.5",
+    "storybook": "^10.6.9",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

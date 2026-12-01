@@ -10,14 +10,14 @@ import { LanguageFlag } from '../specialized/flag';
 import { Badge } from '../data/badge';
 import { Button } from '../forms/button';
 import { Checkbox } from '../forms/checkbox';
-import { CONTROL_SIZE } from '../forms/control-size';
+import { CONTROL_SIZE, type FieldControlSize } from '../forms/control-size';
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
 } from '../navigation/command';
 import { Input } from '../forms/input';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
 import { ScrollArea } from '../layout/scroll-area';
-import { SELECT_TRIGGER_CLASS } from './trigger';
+import { selectTriggerClass } from './trigger';
 import { useHighlight } from '../../hooks';
 
 export interface LanguageOption {
@@ -30,7 +30,7 @@ export type LanguageSelectVariant = 'dropdown' | 'inline';
 
 /** Trigger size for the dropdown variant — mirrors Button/Input sizing.
  *  `default` = 40px form control; `sm` = 32px compact (settings rows, chips). */
-export type LanguageSelectSize = 'default' | 'sm';
+export type LanguageSelectSize = FieldControlSize;
 
 export interface LanguageSelectProps {
   /** Selected language codes (ISO 639-1) */
@@ -41,7 +41,7 @@ export interface LanguageSelectProps {
   multiple?: boolean;
   /** Display variant: dropdown (popover) or inline (scrollable list) */
   variant?: LanguageSelectVariant;
-  /** Trigger size for the dropdown variant (default | sm). Mirrors Button. */
+  /** Trigger size for the dropdown variant, on the shared control ladder (xs, sm, default, lg). */
   size?: LanguageSelectSize;
   /** Placeholder text (default: "Select language...") */
   placeholder?: string;
@@ -364,7 +364,7 @@ export function LanguageSelect({
   }
 
   // Dropdown variant (displayValue is memoized above, before the inline guard)
-  const triggerSize = size === 'sm' ? 'sm' : 'default';
+  const triggerSize = size;
   // Single-select: a fixed-height pill (the Button size sets height).
   // Multiple: allow growth so wrapped badges aren't clipped, never shorter than
   // the fixed control of the same size.
@@ -388,7 +388,7 @@ export function LanguageSelect({
           size={triggerSize}
           role="combobox"
           aria-expanded={open}
-          className={cn(SELECT_TRIGGER_CLASS, triggerSizeClass, className)}
+          className={cn(selectTriggerClass(size === 'default' ? undefined : size), triggerSizeClass, className)}
           disabled={disabled}
         >
           <div className="flex-1 text-left overflow-hidden">
