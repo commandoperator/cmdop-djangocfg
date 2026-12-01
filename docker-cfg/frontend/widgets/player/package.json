@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-player",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "One media element that plays audio and video, and the surfaces that borrow it: a footer dock, a route stage, and a transcript row",
   "keywords": [
     "audio-player",

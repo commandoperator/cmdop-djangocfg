@@ -1,7 +1,7 @@
 {
-  "version": "2.4.130",
+  "version": "2.4.131",
   "files": {
-    "base/README.md": "504ccf64f15c702ffeac27290fd7ace4edc48d1e098f9c9533d26f80237f89b7",
+    "base/README.md": "15f0dd73cc78572e991b12560f981a68e97f0396d5de8e4ad269a26b33cf3b61",
     "base/build-host.md": "936625f3c8c4d895e52ab3f93eded0b272e6ce7216cba17fe322418ce218c090",
     "base/custom-template/Makefile.practice": "9b0671b56934b996860081af76091329a429d461756e9cd8123b6472c7fe2ab0",
     "base/custom-template/README.md": "bee72f86e2dd8d45a8dc29ca78f9fdf1d6d1afa6a61029ce613e204215b11a3e",
@@ -11,8 +11,10 @@
     "base/plans-and-journal.md": "b55f5a9a519d1d18d141d18ac548f9db1138d3a75ebe385bee19fa2180134a29",
     "base/practice.mjs": "fc32c8115747f1274457020385cccdc64f28dce8ebc5454ab3d5c6c84280aa8e",
     "base/storybook-first.md": "ad87cb32730957d4a87548a047f1307517a7e99ab2e1d24a2af376a9f17939fe",
+    "base/storybook/json-import-attributes.ts": "c0ebbc3d84b359addc59d686c0f8031e54c5ee6a48cc8680f629bc9eaa572544",
     "base/storybook/pair.mjs": "033386b339b36f644c5826ab7f9ca10c7f23be6c4dc775b5acb60d26cf7312a4",
     "base/work-returns-upstream.md": "f729b585836583b7b4e660916baafb9aae5669b9f14c5b074c7171ef8f6c06c8",
+    "base/working-together.md": "76da248639960925edfec49252312ccc78ab19279e4949142e1690a756574015",
     "rules/django/djangocfg/README.md": "469e11e6cf12a97822b261a3dda0fccd513e4865df3c938c8ab5fe366a6b96dd",
     "rules/django/djangocfg/admin/README.md": "15443d40ce69b30c5f5f6a49c169d7c1a0fbec1bae8aa048b3fe6f5e318c6a24",
     "rules/django/djangocfg/admin/composition.md": "6cd5bba2ed7b1bd5c18005dd04956ab70b2093c482dbf3dbf146032392e7177a",

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-map",
-  "version": "0.1.39",
+  "version": "0.1.40",
   "description": "Interactive maps on MapLibre GL: markers, clustered GeoJSON, layer factories, key-free basemaps, terrain, geocoding and measuring behind one provider",
   "keywords": [
     "map",

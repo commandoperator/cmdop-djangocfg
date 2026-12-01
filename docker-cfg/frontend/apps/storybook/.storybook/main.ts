@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import type { StorybookConfig } from '@storybook/nextjs-vite';
 
 import { docgenPolicy } from './config/docgen-policy.ts';
+import { jsonImportAttributes } from './config/json-import-attributes.ts';
 
 /**
  * Storybook 10.5 + Vite + Next.js framework.
@@ -94,6 +95,8 @@ const config: StorybookConfig = {
         };
       }
     }
+    // Next's SWC writes `assert { type: "json" }`, which Chromium rejects (config/json-import-attributes.ts).
+    config.plugins = [...(config.plugins ?? []), jsonImportAttributes];
     return config;
   },
 };

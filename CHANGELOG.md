@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.131] - 2026-12-01
+
+### Fixed
+
+- Storybook workbench: a JSON import with `with { type: "json" }` no longer breaks a story. Next 16's SWC hard-codes `emitAssertForImportAttributes` and writes `assert`, which Chromium rejects; the canonical `main.ts` adds a post-transform Vite plugin that drops it, vendored with the base as `storybook/json-import-attributes.ts`.
+
 ## [2.4.130] - 2026-12-01
 
 ### Added

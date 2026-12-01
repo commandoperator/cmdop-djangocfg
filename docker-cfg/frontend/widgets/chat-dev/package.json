@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-chat-dev",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Developer data on screen: viewers for an OpenAPI schema, a request, a log, an environment and an API reference table",
   "keywords": [
     "openapi",

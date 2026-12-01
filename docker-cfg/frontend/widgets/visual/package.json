@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-visual",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "description": "Presentation pieces: a colour picker and palette, a marquee, a QR code, an image gallery and a Lottie player",
   "keywords": [
     "color-picker",

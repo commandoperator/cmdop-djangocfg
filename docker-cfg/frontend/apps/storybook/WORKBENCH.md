@@ -171,6 +171,15 @@ palette on itself; a block that must stay dark in both themes is a design
 decision with its own tokens, recorded. Check: the suite runs each visual story
 in both themes (a `dark` story variant or a second run with `theme: 'dark'`).
 
+### JSON imports
+
+`import x from './a.json' with { type: 'json' }` breaks a story ("Unexpected
+identifier 'assert'", then "Vitest failed to find the current suite"): Next 16's
+SWC, which `@storybook/nextjs-vite` uses, rewrites `with` to `assert`, and the
+option is hard-coded. Add the base's `storybook/json-import-attributes.ts` plugin
+in `viteFinal` (`config.plugins = [...(config.plugins ?? []), jsonImportAttributes]`);
+the canonical `main.ts` does.
+
 ## 4. MCP for coding agents
 
 Register the endpoint in the agent client, for example:

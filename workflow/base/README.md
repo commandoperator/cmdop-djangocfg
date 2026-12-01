@@ -7,6 +7,10 @@ adds its own **custom** layer beside it. Release: it ships with every Django-CFG
 release as `workflow/base/` next to `rules/shared/`, under one version and one
 `manifest.json`.
 
+Several projects and agents work on this at once: start with
+[working together](working-together.md) (who owns what, how work crosses
+between projects, where things are written down).
+
 ## The cycle
 
 1. **Plan.** The outcome's plan names the row, its evidence and the Next
@@ -56,6 +60,7 @@ rewrites the lock; review the diff like any dependency upgrade.
 
 | Page | What |
 |---|---|
+| [working-together.md](working-together.md) | Read first: owners, how work crosses projects, messages between sessions, versions |
 | [build-host.md](build-host.md) | All work on the build host; private previews; agents through machine tools |
 | [storybook-first.md](storybook-first.md) | Story-first development; the workbench runbook |
 | [design-guides.md](design-guides.md) | Keeping design guides alive |
