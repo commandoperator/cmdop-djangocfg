@@ -26,6 +26,11 @@ export const Checked: Story = {
   render: Default.render!,
 };
 
+/** A partly selected set ("Select all" with some rows chosen): a minus, not the check of "all". */
+export const Indeterminate: Story = {
+  args: { checked: 'indeterminate', 'aria-label': 'Select all' },
+};
+
 export const Disabled: Story = {
   args: { disabled: true, defaultChecked: true },
   render: Default.render!,

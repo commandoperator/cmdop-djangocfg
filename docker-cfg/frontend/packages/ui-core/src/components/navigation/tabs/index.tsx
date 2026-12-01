@@ -375,7 +375,8 @@ const TabsTrigger = React.forwardRef<
           ? [
               "relative z-10 rounded-none bg-transparent shadow-none whitespace-nowrap",
               isSm ? "px-2.5 py-2 text-xs" : "px-3 py-2.5 text-sm",
-              "font-medium text-muted-foreground/60",
+              // Full muted colour: at /60 an inactive tab read 2.5:1 on the page (WCAG AA needs 4.5:1).
+              "font-medium text-muted-foreground",
               "border-b-2 border-transparent",
               "transition-all duration-150",
               "hover:text-foreground",

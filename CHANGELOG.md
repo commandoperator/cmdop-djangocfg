@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.139] - 2026-12-02
+
+### Added
+
+- Practice: skills in the open Agent Skills format (`workflow/base/skills/`: design-directions, practice-update, run-gate-and-explain, upstream-a-lesson). `PRACTICE_SKILLS=claude,agents` makes `practice-update` link them into `.claude/skills` and `.agents/skills` (the project's own skills are left alone; `practice-check` checks the links); `INDEX.md` links the skills list for agents without skill support; the publish gate lints every skill (name equals folder, description says when and when not, body under 500 lines).
+- Practice: git hooks that reach every writer that commits (`workflow/base/githooks/`: `pre-commit` refuses edits of the copied shared rules outside a practice update and, with `leak-scan`, added keys or tokens; `pre-push` refuses deleting or rewriting `main`/`master`). `make practice-githooks` installs one-line wrappers per clone; `PRACTICE_GITHOOKS=1` makes `practice-update` install them.
+- Practice: `workflow/base/hooks.md` — which layer reaches which writer (git hooks, gates, skills, Claude permissions, Claude hooks), the hook contract (exit 2 only, fail-open, fast and local, short factual output, pinned code, tested), where Claude Code reads settings, skills and `AGENTS.md` (`@AGENTS.md` import when `CLAUDE.md` exists). The settings example adds `permissions.deny` for the shared layer and the owner's credential files.
+- Practice: `workflow/base/session-start.sh`, the session-start hook's logic. The project hook is one stable line that initialises `@agents` and calls it, so the hook updates with the practice tag; a project below the git root also puts the line at the root with its dir. `practice-check` prints a note (not a failure) when no hook calls it; `practice-update` never writes `.claude/`.
+
+### Fixed
+
+- `django_llm`: `google/gemini-2.5-flash` is gone from every default ladder and the vision `balanced` preset. OpenRouter withdrew it on 2026-12-01 (404 "no provider serves this model anymore"), so a fallback step that names it fails every call. CLASSIFY falls back to `gemini-2.5-flash-lite`, vision `balanced` uses `gemini-3.5-flash`. A project that sets the slug in `DJANGO_LLM_TASKS` must replace it there.
+- Practice git hooks: `pre-commit` also catches shared rules at the project root (`@rules/shared/` with no folder before it); the installed wrapper says when `@agents` is empty instead of skipping silently.
+- Practice: `practice-sync` stages the skill links with `-f`, so a project that ignores `.claude/*` (keeping only `settings.json`) still commits them.
+- `@djangocfg/ui-core` `Tabs` underline variant: inactive tabs use the full muted colour (were 60% of it, about 2.5:1 on the page background, under WCAG AA).
+- `@djangocfg/widget-forms` uploader: the "uploaded" badge on a solid `bg-success` uses `text-on-success`, not `text-success-foreground` (a text-on-tint token: dark where a theme sets it for pale success notices). Ships with the next npm release.
+- `@djangocfg/ui-core` `Checkbox`: `checked="indeterminate"` draws a filled box with a minus (story `Indeterminate`); it drew the same check as "all", so a partly selected "Select all" read as full.
+- `@djangocfg/ui-core` touch targets: on phones an unchecked checkbox, switch or radio named by `aria-label` no longer grows to 44px (the icon-only button rule matched it because its empty indicator has no child); the 44px hit area stays an invisible `::after`. Ships with the next npm release.
+- Practice: `practice-status` reads the newest release from the repository's tags (`git ls-remote`), not the CDN-cached manifest that lagged a release; `practice-check` says when the `@agents` tag was checked on the host.
+- Practice: `Makefile.practice` works for a project below the git root (the submodule is found by its gitlink, `.gitmodules` at the git root), and `practice-check` checks the `@agents` tag on the host when node runs in a dev image without git.
+
+### Changed
+
+- Practice: build host — how an agent looks at what is built (its own browser signed into one preview; headless only for fixed-width batch pictures with webfonts and a ready signal), machine scope for connected agents, and a disk section (free-space floor, owner retention, never another project's data); working rules — a contract change carries its regenerated clients and fixtures, and MCP tool descriptions are a budget.
+- Practice design flow: each direction names a concrete art direction and every prompt carries an anti-default list (no night sky, glass, violet gradients, glowing objects), because a free look converges on the model's house style; content is "these words only" (no invented claims or numbers).
+
+### Fixed
+
+- Practice: shared-rule links that leave their kind (frontend to django, or into the framework frontend) are absolute URLs, so they work in a project; the practice export fails on a relative link that would break there.
+
+### Changed
+
+- Practice design flow: three named directions per page family that differ on purpose (hierarchy, layout, interaction, framing); prompts constrain what (hard rules, required elements, a few exact strings) and free how; shipped-product framing, craft rules, numbered image roles, iterate by edit with one change; picks across directions. Sparse-checkout step for `@agents`.
+
 ## [2.4.138] - 2026-12-01
 
 ### Added

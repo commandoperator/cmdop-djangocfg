@@ -171,8 +171,9 @@
     inset: -14px;
   }
 
-  /* Special case: Icon-only buttons */
-  button[aria-label]:not(:has(*)),
+  /* Special case: Icon-only buttons. Not field controls: an unchecked Radix checkbox named by aria-label has no
+   * child either, and grew to 44px on phones (its hit area is the ::after above). */
+  button[aria-label]:not(:has(*)):not([role="checkbox"], [role="switch"], [role="radio"]),
   [role="button"][aria-label]:not(:has(*)) {
     min-height: 44px;
     min-width: 44px;

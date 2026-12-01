@@ -94,7 +94,7 @@ export function UploadPreviewItem({
         );
       case 'complete':
         return (
-          <Badge variant="default" className="gap-1 bg-success text-success-foreground border-transparent">
+          <Badge variant="default" className="gap-1 bg-success text-on-success border-transparent">
             <CheckCircle className="h-3 w-3" aria-hidden="true" />
             {labels.uploaded}
           </Badge>

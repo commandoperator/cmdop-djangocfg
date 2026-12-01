@@ -18,14 +18,14 @@ if TYPE_CHECKING:
 # Vision model presets by quality level
 VISION_PRESETS: dict[ModelQuality, Optional[str]] = {
     "fast": None,  # Auto-select cheapest
-    "balanced": "google/gemini-2.5-flash",
+    "balanced": "google/gemini-3.5-flash",  # 2.5-flash withdrawn from OpenRouter 2026-12-01
     "best": "openai/gpt-4o",
 }
 
 # OCR model presets (same as vision for now)
 OCR_PRESETS: dict[ModelQuality, Optional[str]] = {
     "fast": None,  # Auto-select cheapest
-    "balanced": "google/gemini-2.5-flash",
+    "balanced": "google/gemini-3.5-flash",  # 2.5-flash withdrawn from OpenRouter 2026-12-01
     "best": "openai/gpt-4o",
 }
 

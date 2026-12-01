@@ -136,20 +136,8 @@ _CATALOG: dict[str, ModelTraits] = {
             "thinking cannot be disabled (Gemini 3.x) — truncates strict JSON ~14%",
         ),
     ),
-    "google/gemini-2.5-flash": ModelTraits(
-        slug="google/gemini-2.5-flash",
-        reasoning=True, reasoning_disablable=True,
-        roles={
-            ModelRole.TOOL_CHAT: Verdict.GOOD,   # $0.30/$2.50 per M — clears multi-tool chains, thinking disablable
-            ModelRole.EXTRACTION: Verdict.OK,
-            ModelRole.CLASSIFY: Verdict.GOOD,
-            ModelRole.REPLY: Verdict.AVOID,      # 2026-09-25: judge 5/27; 2026-09-29 archive: 26 % vs gpt-5-mini 58 %, dearer per draft
-        },
-        issues=(
-            "tool-call args sometimes markdown-fenced over OpenRouter",
-            "flattens nested objects in an output tool's args to strings; use native JSON schema output",
-        ),
-    ),
+    # google/gemini-2.5-flash: withdrawn from OpenRouter 2026-12-01 (404, "no provider serves this
+    # model anymore"); dropped from every ladder. Its Flash successor is gemini-3.5-flash.
     "google/gemini-3.5-flash": ModelTraits(
         slug="google/gemini-3.5-flash",
         reasoning=True, reasoning_disablable=False,
@@ -273,12 +261,10 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # Both 5/5 on the `anyOf: [integer, null]` shape that degrades worst.
         # gemini-2.5-flash-lite leads: fastest and steadiest. gpt-4o-mini
         # (28/28 on the strict-JSON bench) is the stronger-on-schema fallback;
-        # gemini-2.5-flash stays last as the operator-trusted heavier model
-        # (thinking is disablable, which makes its determinism caution
-        # survivable).
+        # gemini-2.5-flash was the third step until OpenRouter withdrew it
+        # (2026-12-01).
         "google/gemini-2.5-flash-lite",
         "openai/gpt-4o-mini",
-        "google/gemini-2.5-flash",
     ),
     ModelRole.TOOL_CHAT: (
         # THIS TUPLE IS THE LIVE `auto`+tools PICK. The dispatcher
@@ -294,13 +280,12 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # `auto`+tools (coding) path. Flash stays as the cheaper fallback.
         "anthropic/claude-sonnet-4.6",    # strongest tool-chat reasoning — coding default
         "google/gemini-3.5-flash",        # strong Flash fallback for hard chains
-        "google/gemini-2.5-flash",        # cheaper Flash fallback
     ),
     ModelRole.CLASSIFY: (
         # Same reasoning as EXTRACTION above — this role wants strict JSON too,
         # so it waits on the same proxy fix.
-        "openai/gpt-4o-mini",         # openrouter — primary
-        "google/gemini-2.5-flash",    # openrouter fallback
+        "openai/gpt-4o-mini",             # openrouter — primary
+        "google/gemini-2.5-flash-lite",   # openrouter fallback (2.5-flash withdrawn 2026-12-01)
     ),
     ModelRole.ESCALATION: (
         "anthropic/claude-sonnet-4.6",
@@ -311,7 +296,6 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # Plain-text role: no strict schema, so a thinking model buys nothing.
         "openai/gpt-4o-mini",
         "google/gemini-2.5-flash-lite",
-        "google/gemini-2.5-flash",
     ),
     ModelRole.HUMANIZE: (
         # ADDED 2026-11-12. Plain-text editing where the register of the output is

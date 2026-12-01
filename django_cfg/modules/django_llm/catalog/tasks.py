@@ -24,7 +24,7 @@ Override order, first hit wins (all optional, none needed):
 3. env ``DJANGO_LLM_TASKS`` (JSON) or ``DJANGO_LLM_TASK_<NAME>`` (comma list)
 4. the table default below
 
-``DJANGO_LLM_TASKS = {"translate": ["google/gemini-2.5-flash", "openai/gpt-4o-mini"]}``
+``DJANGO_LLM_TASKS = {"translate": ["google/gemini-2.5-flash-lite", "openai/gpt-4o-mini"]}``
 
 An override REPLACES the chain (it is the caller's whole ordered ladder). A
 retired ``@cf-*`` alias is refused loudly: aliases are gone, slugs are

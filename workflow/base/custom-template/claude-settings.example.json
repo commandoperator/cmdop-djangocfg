@@ -1,11 +1,24 @@
 {
+  "permissions": {
+    "deny": [
+      "Edit(@agents/**)",
+      "Edit(@workflow/base/**)",
+      "Edit(**/@rules/shared/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.npmrc)",
+      "Read(~/.git-credentials)",
+      "Read(~/.docker/config.json)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "git submodule update --init -q @agents 2>/dev/null; make -s practice-status 2>/dev/null || echo 'practice: status unavailable: run make practice-update'"
+            "command": "git submodule update --init -q @agents 2>/dev/null; sh @agents/workflow/base/session-start.sh 2>/dev/null || echo 'practice: status unavailable: run git submodule update --init @agents'"
           }
         ]
       }
