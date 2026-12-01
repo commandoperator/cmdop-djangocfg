@@ -39,7 +39,9 @@ def create_project(project_name: str, path: Path, force: bool) -> None:
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".django-cfg-clone-", dir=parent) as raw:
             staged = Path(raw) / "checkout"
+            # The shared practice (`@agents`, the development rules every project reads) comes along.
             subprocess.run([git, "clone", "--depth", "1", "--single-branch", "--branch", "main",
+                            "--recurse-submodules", "--shallow-submodules",
                             "--", f"{LIB_GITHUB_URL}.git", str(staged)],
                            check=True, timeout=180)
             required = (".git", "Makefile", "docker-cfg/compose.yaml",

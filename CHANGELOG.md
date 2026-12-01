@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.138] - 2026-12-01
+
+### Added
+
+- The public repository carries the practice as the root git submodule `@agents`, moved by `make practice-release` (`devops mirror-agents`); `django-cfg create-project` clones with submodules, so a new project starts with it.
+
 ## [2.4.137] - 2026-12-01
 
 ### Changed
