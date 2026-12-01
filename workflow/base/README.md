@@ -3,9 +3,8 @@
 How products built on Django-CFG are developed: on a build host, story first,
 reviewed through a private preview, with plans that let any person or agent
 resume. This folder is the **base** every project vendors read-only; a project
-adds its own **custom** layer beside it. Release: it ships with every Django-CFG
-release as `workflow/base/` next to `rules/shared/`, under one version and one
-`manifest.json`.
+adds its own **custom** layer beside it. Release: the practice repository, with its own version (`workflow/base/` next to
+`rules/shared/`, one `manifest.json` that also names the django-cfg release).
 
 Several projects and agents work on this at once: start with
 [working together](working-together.md) (who owns what, how work crosses
@@ -13,8 +12,13 @@ between projects, where things are written down).
 
 ## The cycle
 
-1. **Plan.** The outcome's plan names the row, its evidence and the Next
-   action ([plans and journal](plans-and-journal.md)).
+0. **Current.** The session-start hook runs `make practice-status`; on
+   `BEHIND`, take `make practice-update` before new work
+   ([framework updates](framework-updates.md#the-practice-its-own-repository-a-pinned-copy-in-each-project)).
+1. **Orient.** Read the board (`@dev/README.md`) and the plan of the track you
+   take: real Git state, who claims which paths, the Next action
+   ([plans and journal](plans-and-journal.md)). The plan names the row, its
+   evidence and the Next action; it beats the order in a prompt.
 2. **Story.** Build the page or component as a Storybook story with typed
    fixtures behind host seams; components never fetch ([Storybook first](storybook-first.md)).
 3. **Reference beside it.** Compare the story with its approved reference
@@ -33,7 +37,10 @@ between projects, where things are written down).
    ([work returns upstream](work-returns-upstream.md), by a merge request:
    [framework updates](framework-updates.md)).
    Design guides are kept alive ([design guides](design-guides.md)).
-9. **Release** is the owner's step.
+9. **Hand off.** Plan rows, evidence and Next action updated; the report in the
+   one format ([working rules](working-rules.md#reports)); the tree clean or your
+   own paths committed.
+10. **Release** is the owner's step.
 
 ## Base and custom
 
@@ -46,7 +53,8 @@ between projects, where things are written down).
 | Lock | `@workflow/practice.lock` | `practice.mjs sync` only |
 
 A change the base needs is made upstream and arrives with the next sync; a
-local edit inside `base/` or `shared/` fails the gate. Start a project with
+local edit inside `base/` or `shared/` fails the gate. How the layers combine: [framework updates](framework-updates.md#base-and-custom-together);
+the project's generated entry page is `@workflow/INDEX.md`. Start a project with
 [new project](new-project.md); the custom layer starts from
 [custom-template](custom-template/README.md); its design folder from
 [custom-template/design](custom-template/design/README.md).
@@ -62,6 +70,7 @@ rewrites the lock; review the diff like any dependency upgrade.
 
 | Page | What |
 |---|---|
+| [working-rules.md](working-rules.md) | How every session works: which rule wins, commits, statuses, reports, lessons, parallel sessions, research, production review |
 | [working-together.md](working-together.md) | Read first: owners, how work crosses projects, messages between sessions, versions |
 | [build-host.md](build-host.md) | All work on the build host; private previews; agents through machine tools |
 | [storybook-first.md](storybook-first.md) | Story-first development; the workbench runbook |

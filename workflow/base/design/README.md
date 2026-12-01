@@ -16,15 +16,22 @@ that owns the problem; do not regenerate what it did not touch.
 
 | # | Stage | What it produces | Gate |
 |---|---|---|---|
-| 1 | **Discover** | Greenfield: audience, goals, journeys, page families. Brownfield: rendered screens of the running product (desktop and phone), routes, components, data contracts; AS-IS strengths and friction; a retain / improve / merge / remove / add matrix; a TO-BE with rationale | Representative screens and constraints understood (about 20% discovery, 80% forward design); observed defects kept apart from hypotheses |
-| 2 | **Explore** | A few materially different visual directions from the references | Rendered images compared on hierarchy, type, colour, density, navigation, product fit; no tokens locked yet |
-| 3 | **Distill** | The design guide: identity, tokens, type, spacing, layout, navigation, components, imagery, responsive rules, page families | One guide, no contradictions; proposed and approved decisions marked |
-| 4 | **Structure** | Wireframes in levels: L1 global shell, L2 contextual shells and page frames, L3 every distinct page family (2–3 alternatives where it is hard), L4 the atlas assembled from the saved L3 sources | Shell and information architecture accepted before detailed pages; every journey covered without competing controls |
-| 5 | **Page sequence** | High-fidelity references, one page at a time in dependency order: shell and entry, core flows, details, account and secondary, responsive and exceptional states; each rendered from its accepted wireframe as the reference image ([wireframe to render](wireframe-to-render.md)) | Each candidate passes the review score ([reviews](reviews.md)) |
-| 6 | **Accept** | The acceptance record per candidate, the page spec updated, the asset register entry | Recorded in the same cycle, before the next candidate ([reviews](reviews.md#acceptance-record)) |
-| 7 | **Cross-page review** | Accepted screens side by side; end-to-end journeys walked | Shell, navigation, repeated actions and return paths consistent |
-| 8 | **Hand off** | Stories built to the references ([to Storybook](to-storybook.md)) | The done gate: side-by-side reviewed, every departure fixed or recorded |
-| 9 | **Learn** | Guide and process updated; a checkpoint when the process changed | Lessons in the page that owns them; superseded guidance archived |
+| 1 | **Discover** | Greenfield: audience, goals, journeys, page families. Brownfield: rendered screens of the running product (desktop and phone), routes, components, data contracts; AS-IS strengths and friction; a retain / improve / merge / remove / add matrix; a TO-BE with rationale; the app brief for the image model ([generate first](generate-first.md#the-app-brief-comes-first)) | Representative screens and constraints understood (about 20% discovery, 80% forward design); observed defects kept apart from hypotheses |
+| 2 | **Generate** | Award-level screens from ChatGPT, generated from a written description, before any wireframe ([generate first](generate-first.md)): per page family, the screen's content inventory plus two to three award references described in words and up to two of their images attached | Each screen generated at most twice; every result kept with its prompt and inputs |
+| 3 | **Pick and take apart** | The owner's choice of the generated screens, then the ideas taken apart from them: a numbered list per screen of what the image model showed that is worth keeping (a hero's anchor figure, a row's live value, a sidebar's grouping), each with the screen it came from | The owner's words recorded beside each pick in the asset register; every idea that goes forward is on the list; no tokens locked yet |
+| 4 | **Distill** | The design guide, distilled from the picks: identity, tokens, type, spacing, layout, navigation, components, imagery, responsive rules, page families; the logo package ([brand assets](brand.md)) | One guide, no contradictions; proposed and approved decisions marked |
+| 5 | **Structure** | SVG wireframes built from the picks, in levels: L1 global shell, L2 contextual shells and page frames, L3 every distinct page family, L4 the atlas assembled from the saved L3 sources | Shell and information architecture accepted before detailed pages; every journey covered without competing controls |
+| 6 | **Render** | High-fidelity references, one page at a time in dependency order: the wireframe PNG plus the picked screen attached to ChatGPT ([wireframe to render](wireframe-to-render.md)) | Each candidate carries every wireframe block in its priority and passes the review score ([reviews](reviews.md)) |
+| 7 | **Accept** | The acceptance record per candidate, the page spec updated, the asset register entry | Recorded in the same cycle, before the next candidate ([reviews](reviews.md#acceptance-record)) |
+| 8 | **Cross-page review** | Accepted screens side by side; end-to-end journeys walked | Shell, navigation, repeated actions and return paths consistent |
+| 9 | **Hand off** | Stories built to the references ([to Storybook](to-storybook.md)) | The done gate: side-by-side reviewed, every departure fixed or recorded |
+| 10 | **Learn** | Guide and process updated; a checkpoint when the process changed | Lessons in the page that owns them; superseded guidance archived |
+
+**Backward design** (owner, 2026-12-01): we start from the end. First the best screens the image model can make from
+a description, as we want to see the product; we look at all of them, pick, and take apart the good ideas they show.
+Only then are the picks laid out as SVG wireframes, and the wireframes are turned back into the design we fixed: the
+final render gets the wireframe and the pick together. A wireframe drawn before the pick freezes an admin draft; a
+render made from a wireframe or a template alone copies its look (CMDOP pilot, 2026-12-01).
 
 ## Rules that hold at every stage
 
@@ -57,6 +64,8 @@ that owns the problem; do not regenerate what it did not touch.
 | Page | What |
 |---|---|
 | [layout.md](layout.md) | The design folder, visual intake, naming, the asset register, implementation decisions |
+| [generate-first.md](generate-first.md) | Stages 2 and 3, backward design: award-level screens from a description before any wireframe, the pick, the ideas taken apart |
 | [wireframe-to-render.md](wireframe-to-render.md) | An accepted wireframe as the reference image of its render: block labels, PNG export, annotated prompt, provenance |
+| [prompt-template.md](prompt-template.md) | The fill-in prompt for an idea-round screen and for a final render, with the lessons each line encodes |
 | [reviews.md](reviews.md) | The review score, the acceptance record, checkpoints, the process review |
 | [to-storybook.md](to-storybook.md) | From an accepted reference to a story and code: precedence, typed mocks, the done gate |

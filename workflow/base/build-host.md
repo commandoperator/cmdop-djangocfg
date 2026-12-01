@@ -11,6 +11,15 @@ laptop that stays free.
 - The dev server listens on the host's loopback; a person opens it through a
   private preview address (with CMDOP: `cmdop expose <port> --name <name>`,
   printed as `https://<name>-<workspace address>.cmdop.page`).
+- **Or declare it on the container**, with no command (CMDOP machine 0.1.28+):
+  label the dev container `cmdop.preview.name=<name>` (1–20 characters,
+  a–z and 0–9, no dashes), and add `cmdop.preview.port=<container port>` when
+  it publishes several. The port must be published on `127.0.0.1`. The
+  preview opens with the container, stays 60 s after it stops, and keeps its
+  address and sign-ins across restarts. A name opened with `cmdop expose`
+  wins over the label. The machine's owner can turn labels off in its access
+  policy. Adding the label is the same decision as exposing: the person who
+  owns the machine makes it.
 - A person at the host opens the exposure and confirms it; an agent never
   opens a port by itself. The machine's access policy lists which ports may be
   exposed; widening it is the owner's decision.
@@ -50,7 +59,7 @@ Every project uses the same dev image, released with Django-CFG in
 `docker-cfg/`; nobody writes their own, and no project builds on another
 project's image. Two layers:
 
-1. **Toolbox** (node, pnpm, uv, Python): `docker-cfg/toolbox/`, the verified
+1. **Toolbox** (node, pnpm, Python; `uv` is not in it yet, see below): `docker-cfg/toolbox/`, the verified
    image compose names as `CANONICAL_TOOLBOX_IMAGE`. A shared build host keeps
    one built (`docker-cfg-toolbox:<version>`); tag it for your project rather than
    rebuilding it.
@@ -73,6 +82,10 @@ Run it with the checkout mounted at the same path, the same port inside and out,
 in `WORKBENCH.md`, section 2. Pass the image to the practice targets as
 `DEV_IMAGE=<project>-storybook-dev:local`. Rebuild after a release that changes
 either Dockerfile or the Playwright pin.
+
+`make update` runs `uv lock`, and the toolbox has no `uv` yet (a framework gap, reported 2026-12-01). Until it
+ships, run it with a pinned uv: `pip install --target /tmp/uv uv==<pin>` inside the container and
+`PATH=/tmp/uv/bin:$PATH`. An unpinned uv may rewrite `uv.lock` to a newer lock revision.
 
 On a fresh `node_modules`, the first story-suite run can fail with "Vitest
 failed to find the current suite" while Vite fills its deps cache. Run it once

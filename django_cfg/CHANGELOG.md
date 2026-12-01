@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.135] - 2026-12-01
+
+### Added
+
+- Practice: `design/brand.md` — the logo, wordmark and icons as one `@<project>/assets` package (mark as geometry, lettering generated once and traced, lock-ups and icons from code, Storybook board); linked from Distill, `layout.md` and the identity guide template.
+- The practice has its own public repository and version: the workflow, the design flow and the shared rules. `make practice-release` publishes it through the mirror's privacy filter. Projects take it with `make practice-update`, which needs only git and node. `make update` still takes everything.
+- `practice.mjs sync` writes `@workflow/INDEX.md` (shared first, then custom, and how the layers combine); `check` fails until the root `CLAUDE.md`/`AGENTS.md` links it. `status` reports whether a newer practice is out. The custom template ships a session-start hook (`claude-settings.example.json`) that runs `make practice-status`.
+- The practice manifest names the django-cfg release it was exported against (`django_cfg`), and `make update` pins Python to it.
+- Practice 1.1.0 adds:
+  - `working-rules.md`: which rule wins, mindset, commits, status words, one report format, choosing the next batch (P0–P3), production change receipts, lessons and workflow review, parallel sessions, research, production review.
+  - `custom-template/dev/`: a file-system kanban board with its contract (at most 3 active), plan and decision templates, the journal, the workarounds register and the deprecations register.
+  - Design: `prompt-template.md`; `brief.md`, `generated/` and a fuller asset register with picks; decision-record rules, the checkpoint header, guide skeletons (identity, navigation, responsive with test widths, components, art direction), route coverage, the state matrix, rules for generated art, and the Storybook pick page.
+  - Preview by compose label (`cmdop.preview.name`).
+  - The generated `INDEX.md` links the working rules and the board.
+
+### Changed
+
+- Workflow base design flow, backward order. The new pages are `design/generate-first.md` and `custom-template` `ROADMAP.md`.
+  1. An app brief (`brief.md`) starts every image prompt.
+  2. An idea round per page family, with one free direction and one or two directions led by a named award quality.
+  3. The owner picks; the numbered ideas from each pick go into the asset register.
+  4. SVG wireframes are drawn from the picks.
+  5. The final render attaches the wireframe as image 1 and the picked screen as image 2 (`wireframe-to-render.md`).
+- Workflow base `design/wireframe-to-render.md`: the render prompt says "redesign" and never "keep the positions". A wireframe drawn before any design goes to the image model as words, never as an image. An attached wireframe anchors the layout, measured twice.
+- Workflow base `build-host.md`: the toolbox has no `uv` yet; the page gives a pinned workaround for `make update`.
+
 ## [2.4.134] - 2026-12-01
 
 ### Added
