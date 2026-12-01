@@ -7,10 +7,25 @@
 //
 // The Storybook dev server must be running. References are images (png, jpg,
 // webp, svg) on disk or at a URL; they are shown left, the story right.
+//
+// playwright is found from the current directory first: run it from the
+// Storybook app (`cd apps/storybook && node ../../@workflow/base/storybook/pair.mjs`),
+// because in a pnpm workspace the vendored copy sits outside that app's node_modules.
 import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { extname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { chromium } from 'playwright';
+
+async function loadPlaywright() {
+  try {
+    const mod = await import(pathToFileURL(createRequire(resolve('package.json')).resolve('playwright')).href);
+    return mod.chromium ?? mod.default?.chromium;
+  } catch {
+    return (await import('playwright')).chromium;
+  }
+}
+const chromium = await loadPlaywright();
 
 const { values } = parseArgs({
   options: {
@@ -40,7 +55,8 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   const storyUrl = `${values.url.replace(/\/$/, '')}/iframe.html?id=${encodeURIComponent(values.story)}&viewMode=story`;
-  await page.goto(storyUrl, { waitUntil: 'networkidle' });
+  // 'load', not 'networkidle': a dev server's HMR socket keeps the network busy. The root selector below is the real wait.
+  await page.goto(storyUrl, { waitUntil: 'load' });
   // A theme provider may render a <script> first, which is never visible: wait for the first rendered element.
   await page.waitForSelector('#storybook-root > :not(script)', { timeout: 30_000 });
   const shot = (await page.screenshot({ fullPage: true })).toString('base64');

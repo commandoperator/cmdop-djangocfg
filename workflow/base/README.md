@@ -19,6 +19,7 @@ between projects, where things are written down).
    fixtures behind host seams; components never fetch ([Storybook first](storybook-first.md)).
 3. **Reference beside it.** Compare the story with its approved reference
    (Compare view, Design panel, `pair`); improve the reference, never copy it.
+   References come from the [design flow](design/README.md).
 4. **Check one story.** While someone reviews live, run only the touched story
    (MCP `test-run`: render, play, axe).
 5. **Review through a private preview** of the build host's dev server, never a
@@ -47,7 +48,8 @@ between projects, where things are written down).
 A change the base needs is made upstream and arrives with the next sync; a
 local edit inside `base/` or `shared/` fails the gate. Start a project with
 [new project](new-project.md); the custom layer starts from
-[custom-template](custom-template/README.md).
+[custom-template](custom-template/README.md); its design folder from
+[custom-template/design](custom-template/design/README.md).
 
 ## The gate
 
@@ -63,6 +65,7 @@ rewrites the lock; review the diff like any dependency upgrade.
 | [working-together.md](working-together.md) | Read first: owners, how work crosses projects, messages between sessions, versions |
 | [build-host.md](build-host.md) | All work on the build host; private previews; agents through machine tools |
 | [storybook-first.md](storybook-first.md) | Story-first development; the workbench runbook |
+| [design/](design/README.md) | The design flow: discover, explore, distill, wireframes L1–L4, references, reviews, hand-off to stories |
 | [design-guides.md](design-guides.md) | Keeping design guides alive |
 | [plans-and-journal.md](plans-and-journal.md) | Plans, the batch journal, workarounds, unattended runs |
 | [work-returns-upstream.md](work-returns-upstream.md) | Closing a batch whose result another product could use |

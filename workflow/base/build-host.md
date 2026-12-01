@@ -19,6 +19,10 @@ laptop that stays free.
   exposure is a deliberate, separate switch and never carries an MCP endpoint.
 - One preview per dev server and port; list before adding, close when review
   ends. A preview is development access, not hosting.
+- **Expose it on the build host's own machine**, never from a laptop through a
+  tunnel back to the host. A dev page loads hundreds of modules; through a
+  laptop's single link they queue, time out, and one failed module leaves the
+  story blank.
 - Before telling anyone a preview is ready, run an end-to-end probe (sign-in,
   app by cookie and by bearer, token revoked in a trap).
 
@@ -27,11 +31,13 @@ Exact recipe, limits and the Storybook specifics: the framework's
 
 ## Agents on the host
 
-Agents reach the host through its sanctioned route, which the project's custom
-layer names: machine tools (with CMDOP: the MCP server's `machines_list`,
-`exec_run`, `task_*`, `fs_*`) by default, or SSH where the owner chose it for
-that host. Long jobs run as tasks. A review preview is a private exposure; an
-SSH forward is acceptable only for a deployed app's owner-facing view. Each call is checked against the machine's access policy: a refusal
+Agents reach the host through CMDOP first: the machine tools of its MCP server
+(`machines_list`, `exec_run`, `task_*`, `fs_*`), with long jobs as tasks, and
+private previews for review. **SSH is the fallback**: a sound route when the
+machine tools are unavailable or the owner chose it for that host, named in the
+project's custom layer; it does not replace CMDOP for previews. A review
+preview is a private exposure, never an SSH forward; an SSH forward is
+acceptable only for a deployed app's owner-facing view. Each call is checked against the machine's access policy: a refusal
 is the answer, never routed around. No AI is launched or messaged through a
 machine. Details: `WORKBENCH.md`, section 5.
 
@@ -44,7 +50,8 @@ project's dev image, with the checkout mounted at the same path:
 docker run --rm -u "$(stat -c %u .)" -v "$PWD:$PWD" -w "$PWD" --entrypoint node <dev image> @workflow/base/practice.mjs check --project .
 ```
 
-A gate that finds neither node nor the image prints `SKIPPED`, never a pass
+A gate that finds neither node nor the image prints `SKIPPED ... not a pass`
+and exits 0, because nothing else runs it; `PRACTICE_STRICT=1` makes it fail
 (`custom-template/Makefile.practice`).
 
 ## What stays with the owner

@@ -11,7 +11,7 @@ they need goes upstream.
 | Brand and art | where the art direction lives; generated graphics |
 | Design guides | where the project's guides live |
 | Data | API sources, fixtures, what is mocked and the API asks |
-| Host route | how agents reach the build host (machine tools or SSH, the owner's choice) |
+| Host route | how agents reach the build host: CMDOP machine tools first, SSH as the named fallback |
 | Gates | the exact commands for type-check, tests, story suite, `make practice-check` |
 | Update | `make update` (from `Makefile.practice`): takes a framework release in one command |
 | Release | the project's release and deploy steps, and who runs them |

@@ -35,7 +35,9 @@ A product's UI is developed in Storybook before it is wired to live data:
 
 `storybook/pair.mjs` (vendored with this base; the same file as the canonical
 workbench's `scripts/pair.mjs`) writes a story beside its references as one
-image: `node @workflow/base/storybook/pair.mjs --story <id> --ref <image> --out pair.png`.
+image. Run it from the Storybook app, so playwright resolves from that app:
+`cd apps/storybook && node ../../@workflow/base/storybook/pair.mjs --story <id> --ref <image> --out pair.png`.
+The design flow that produces the references: [design/](design/README.md).
 
 Runbook (dev image, harness, MCP, previews, Compare, typed mocks, versions):
 the framework's `docker-cfg/frontend/apps/storybook/WORKBENCH.md`. Page

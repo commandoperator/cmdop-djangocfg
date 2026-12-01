@@ -14,9 +14,11 @@ Each step ends with its check.
    refuses the new files. Replacing an old `@rules/shared` link with the vendored
    folder breaks `git commit -- <dir>` ("does not have a commit checked out"):
    stage the paths, confirm `git diff --cached --name-only` lists only them, then
-   commit without a pathspec. Copy `custom-template/` to `@workflow/custom/` and
-   fill it; add the `update` and `practice-check` targets from
-   `custom-template/Makefile.practice`.
+   commit without a pathspec. Copy `custom-template/` (without `design/`) to `@workflow/custom/`
+   and fill it; copy `custom-template/design/` once to `@design/` when the
+   product has UI ([design flow](design/README.md)). In the project's Makefile
+   set the practice variables and `include @workflow/base/custom-template/Makefile.practice`
+   (do not copy it); give `PRACTICE_SRC` as a real path.
    *Check:* `node @workflow/base/practice.mjs check --project .` passes.
 3. **Instructions.** The project's `CLAUDE.md`/`AGENTS.md` sends readers to
    `@workflow/base/README.md`, then `@workflow/custom/README.md`, then

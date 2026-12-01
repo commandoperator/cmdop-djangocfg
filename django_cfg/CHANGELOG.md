@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.132] - 2026-12-01
+
+### Added
+
+- Shared base: the design flow, `workflow/base/design/` (stages from discovery to the hand-off with their gates, wireframe levels L1–L4 for an application or a site shell, the design folder and `family--composition--state.png` naming, visual intake, the review score, the acceptance record, checkpoints, implementation decisions over references, the done gate), and `custom-template/design/`, the skeleton a product copies once to `@design/`.
+
+### Fixed
+
+- `Makefile.practice`: `practice-check` without node or a dev image prints "SKIPPED ... not a pass" and exits 0 (`PRACTICE_STRICT=1` makes it fail); `PRACTICE_SRC` is resolved with `realpath`, so a source reached through a symlink mounts its target, and a missing source fails clearly. The template is meant to be included from the vendored base, not copied.
+- `build-host.md`: agents reach the build host through CMDOP first (machine tools, private previews), SSH as the fallback; a dev server is exposed on the host's own machine, never through a laptop tunnel.
+- `pair.mjs` finds playwright from the current directory first, so the vendored copy runs from the Storybook app of a pnpm workspace without a second copy; it waits for the story root instead of network idle, which a dev server's HMR socket never reaches.
+
 ## [2.4.131] - 2026-12-01
 
 ### Fixed
