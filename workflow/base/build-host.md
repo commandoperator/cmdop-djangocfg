@@ -27,11 +27,25 @@ Exact recipe, limits and the Storybook specifics: the framework's
 
 ## Agents on the host
 
-Agents reach the host through its machine tools (with CMDOP: the MCP server's
-`machines_list`, `exec_run`, `task_*`, `fs_*`), not SSH tunnels; long jobs run
-as tasks. Each call is checked against the machine's access policy: a refusal
+Agents reach the host through its sanctioned route, which the project's custom
+layer names: machine tools (with CMDOP: the MCP server's `machines_list`,
+`exec_run`, `task_*`, `fs_*`) by default, or SSH where the owner chose it for
+that host. Long jobs run as tasks. A review preview is a private exposure; an
+SSH forward is acceptable only for a deployed app's owner-facing view. Each call is checked against the machine's access policy: a refusal
 is the answer, never routed around. No AI is launched or messaged through a
 machine. Details: `WORKBENCH.md`, section 5.
+
+## Node on a host without node
+
+The host may have no node of its own. Run the practice and other scripts in the
+project's dev image, with the checkout mounted at the same path:
+
+```bash
+docker run --rm -u "$(stat -c %u .)" -v "$PWD:$PWD" -w "$PWD" --entrypoint node <dev image> @workflow/base/practice.mjs check --project .
+```
+
+A gate that finds neither node nor the image prints `SKIPPED`, never a pass
+(`custom-template/Makefile.practice`).
 
 ## What stays with the owner
 

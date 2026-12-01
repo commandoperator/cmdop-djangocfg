@@ -70,3 +70,9 @@ it, do not open a second.
 - A project releasing or publishing the framework.
 - Waiting for a person to forward files: everything above runs on the build
   host.
+
+## One command
+
+`make update` (from `custom-template/Makefile.practice`) takes a release: the
+Python lock, the `@djangocfg/*` packages where the project has a frontend, the
+practice sync and its check. Review the diff, run the gates once, commit.

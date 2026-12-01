@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.129] - 2026-12-01
+
+### Added
+
+- Shared workflow base: `custom-template/Makefile.practice` with `make update` (Python lock, `@djangocfg/*` packages, practice sync and check in one command) and `make practice-check` (node, else the dev image, else `SKIPPED`, never a pass).
+- Storybook workbench: a phone and desktop width probe in the done gate; a product without new concepts takes its accepted live release as the reference.
+
+### Changed
+
+- Base pages: the host route is named per project (machine tools by default, SSH where the owner chose it); running node through the dev image; every example passes `--project`; the public `workflow/base` vs source `@workflow/base` path; replacing a rules link with the vendored folder and committing it; the custom template reads the rules folders from `practice.lock`; WORKBENCH notes that BuildKit needs a tag, not a bare image id, in `FROM`.
+
 ## [2.4.128] - 2026-12-01
 
 ### Fixed

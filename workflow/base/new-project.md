@@ -6,11 +6,18 @@ Each step ends with its check.
    the checkout lives there. *Check:* the toolbox container runs.
 2. **Practice.** Vendor the base and the shared rules:
    `node <django-cfg>/workflow/base/practice.mjs sync --project . --kind frontend`
-   (or `django`). A repository with both apps keeps one base at its root and a rules
+   (or `django`). `<django-cfg>/workflow/base` is the public mirror's path; in a
+   framework source checkout it is `projects/docker-cfg/@workflow/base`. A host
+   without node runs it in the dev image (`build-host.md`). A repository with both apps keeps one base at its root and a rules
    folder per app: `--kind frontend=frontend/@rules/shared,django=django/@rules/shared`.
    In a sparse checkout run `git sparse-checkout add @workflow` first, or `git add`
-   refuses the new files. Copy `custom-template/` to `@workflow/custom/` and fill it.
-   *Check:* `node @workflow/base/practice.mjs check` passes.
+   refuses the new files. Replacing an old `@rules/shared` link with the vendored
+   folder breaks `git commit -- <dir>` ("does not have a commit checked out"):
+   stage the paths, confirm `git diff --cached --name-only` lists only them, then
+   commit without a pathspec. Copy `custom-template/` to `@workflow/custom/` and
+   fill it; add the `update` and `practice-check` targets from
+   `custom-template/Makefile.practice`.
+   *Check:* `node @workflow/base/practice.mjs check --project .` passes.
 3. **Instructions.** The project's `CLAUDE.md`/`AGENTS.md` sends readers to
    `@workflow/base/README.md`, then `@workflow/custom/README.md`, then
    `@rules/`. *Check:* a fresh agent reaches the Next action from them alone.
@@ -21,5 +28,5 @@ Each step ends with its check.
    the suite passes once.
 6. **Preview.** The dev server is exposed privately by a person at the host
    (`build-host.md`). *Check:* the end-to-end probe passes.
-7. **Gates.** Add `practice.mjs check` to the project's gates beside
+7. **Gates.** Add `practice.mjs check --project .` (or `make practice-check`) to the project's gates beside
    type-check, tests and the story suite; they run once per batch on the host.

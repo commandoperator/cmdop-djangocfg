@@ -1,7 +1,8 @@
 # <Project> custom workflow
 
 What is true only for this project. The base (`../base/`) and the shared rules
-(`../../@rules/shared/`) are read-only; a change they need goes upstream.
+(the folders `../practice.lock` names under `kinds`) are read-only; a change
+they need goes upstream.
 
 | Topic | Write here |
 |---|---|
@@ -10,7 +11,9 @@ What is true only for this project. The base (`../base/`) and the shared rules
 | Brand and art | where the art direction lives; generated graphics |
 | Design guides | where the project's guides live |
 | Data | API sources, fixtures, what is mocked and the API asks |
-| Gates | the exact commands for type-check, tests, story suite, `practice.mjs check` |
+| Host route | how agents reach the build host (machine tools or SSH, the owner's choice) |
+| Gates | the exact commands for type-check, tests, story suite, `make practice-check` |
+| Update | `make update` (from `Makefile.practice`): takes a framework release in one command |
 | Release | the project's release and deploy steps, and who runs them |
 | Framework | which project takes a framework release first; open merge requests and their local workarounds |
 | Monitors | production logs, SEO, scheduled runs |

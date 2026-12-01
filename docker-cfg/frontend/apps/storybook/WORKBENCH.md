@@ -48,6 +48,10 @@ Build a small image on top of the workspace toolbox with Playwright Chromium
 docker build --build-arg BASE_IMAGE=<your toolbox image> -t storybook-dev:local apps/storybook/docker
 ```
 
+`BASE_IMAGE` must be a tag: BuildKit treats a bare image id in `FROM` as a name
+on Docker Hub and fails pulling it. Tag a pinned id first
+(`docker tag sha256:<id> toolbox:pinned`).
+
 Run Storybook in it as a long-lived service:
 
 - **Same port inside and outside** (`storybook dev --host 0.0.0.0 --port P
@@ -240,6 +244,26 @@ its MCP server), not through SSH:
   - Image references (concepts, wireframes): the left pane is an image viewer
     with zoom instead of an iframe; no theme hand-off.
   - Sort `Reference` first in `storySort`.
+- **Width probe** (done gate): open the story at 390×844 and at 1440×900, wait
+  for the root, then in Playwright:
+
+  ```js
+  const probe = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    viewport: innerWidth,
+    past: [...document.querySelectorAll('body *')].filter((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.width === 0 || r.right <= innerWidth + 0.5) return false;
+      for (let a = e.parentElement; a; a = a.parentElement) {
+        if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(a).overflowX)) return false;
+      }
+      return true;
+    }).map((e) => e.tagName.toLowerCase() + (e.id ? `#${e.id}` : '')),
+  }));
+  // Pass: probe.scrollWidth === probe.viewport && probe.past.length === 0
+  ```
+
+  The row records both lines ("scrollWidth 390 at 390, none past").
 - Improve the reference, do not copy it: composition, hierarchy and consistency
   follow the shared page-composition rules; departures are recorded.
 

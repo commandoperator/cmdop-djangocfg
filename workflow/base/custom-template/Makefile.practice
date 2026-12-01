@@ -1,0 +1,26 @@
+# Practice targets: copy into the project's Makefile and set the variables.
+# `make update` takes a django-cfg release in one command; `make practice-check` is the gate.
+#
+# PRACTICE_SRC  the framework's base: a release's workflow/base, or the build host's source checkout
+#               (<checkout>/projects/docker-cfg/@workflow/base)
+# PRACTICE_KIND as for practice.mjs sync: frontend | django | frontend=<dir>,django=<dir>
+# DEV_IMAGE     the project's dev image, used when the host has no node
+PRACTICE_SRC  ?= /path/to/django-cfg/workflow/base
+PRACTICE_KIND ?= frontend
+DEV_IMAGE     ?=
+
+# node, else the dev image, else SKIPPED (never a pass).
+NODE = $(shell command -v node >/dev/null 2>&1 && echo node || { [ -n "$(DEV_IMAGE)" ] && echo "docker run --rm -u $$(stat -c %u . 2>/dev/null || id -u) -v $(CURDIR):$(CURDIR) -v $(PRACTICE_SRC):$(PRACTICE_SRC):ro -w $(CURDIR) --entrypoint node $(DEV_IMAGE)"; })
+
+.PHONY: update practice-check
+update:  ## take the latest django-cfg release: Python lock, @djangocfg/* packages, practice
+	@[ ! -f pyproject.toml ] || uv lock --upgrade-package django-cfg
+	@[ ! -f package.json ] || ! grep -q '"@djangocfg/' package.json || pnpm up -r --latest '@djangocfg/*'
+	@[ -n "$(NODE)" ] || { echo "practice: SKIPPED (no node and no DEV_IMAGE): not a pass"; exit 1; }
+	$(NODE) $(PRACTICE_SRC)/practice.mjs sync --kind $(PRACTICE_KIND) --project .
+	$(NODE) @workflow/base/practice.mjs check --project .
+	@echo "review the diff, run the gates once, commit"
+
+practice-check:  ## gate: the vendored base and rules match the lock
+	@if [ -z "$(NODE)" ]; then echo "practice-check: SKIPPED (no node and no DEV_IMAGE): not a pass"; exit 1; fi
+	$(NODE) @workflow/base/practice.mjs check --project .

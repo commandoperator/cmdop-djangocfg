@@ -8,7 +8,13 @@ A product's UI is developed in Storybook before it is wired to live data:
   they cannot drift.
 - Stories carry their design reference (Design panel), and a Compare view or
   the `pair` script shows reference and story side by side. A page is done when
-  that comparison is reviewed and every departure is fixed or recorded.
+  that comparison is reviewed and every departure is fixed or recorded. A
+  product redesigned without new concepts takes its owner-accepted live release
+  as the reference: every block it shows is in the new story or has a decision
+  row.
+- A page is checked at phone and desktop width (390 and 1440): no horizontal page
+  scroll and no element past the viewport outside a scroller (the width probe,
+  `WORKBENCH.md` section 6).
 - The dev server exposes an MCP endpoint: agents find stories, read them and
   run them (render, play function, axe) as their first tool.
 - Accessibility checks block on baseline stories. They find what review and
