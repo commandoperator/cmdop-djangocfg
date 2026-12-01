@@ -21,11 +21,21 @@ A product's UI is developed in Storybook before it is wired to live data:
   unit tests miss.
 - One version line for Storybook, its addons, Vitest and Playwright, upgraded
   together.
+- Light, dark and system themes. The theme toolbar offers all three and starts
+  on **system**, which follows `prefers-color-scheme` and its changes; the `.dark`
+  class goes on `<html>` so portals (dialogs, popovers) follow it; the manager UI
+  follows the OS too. No component forces a theme on itself: every surface takes
+  its tokens from the page. Every visual story is checked in both themes. Recipe:
+  `WORKBENCH.md` section 3.
 - The workbench names its project: `.storybook/manager.ts` sets a theme with
   `brandTitle` (and `brandUrl`, optionally `brandImage`), so the sidebar and the
   browser tab say which project's Storybook is open, not "Storybook". The tab
   keeps "⋅ Storybook" whatever the theme says; the canonical `manager.ts` swaps
   it with a small title observer. A manager change needs a dev-server restart.
+
+`storybook/pair.mjs` (vendored with this base; the same file as the canonical
+workbench's `scripts/pair.mjs`) writes a story beside its references as one
+image: `node @workflow/base/storybook/pair.mjs --story <id> --ref <image> --out pair.png`.
 
 Runbook (dev image, harness, MCP, previews, Compare, typed mocks, versions):
 the framework's `docker-cfg/frontend/apps/storybook/WORKBENCH.md`. Page

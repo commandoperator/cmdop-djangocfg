@@ -5,17 +5,28 @@
 #               (<checkout>/projects/docker-cfg/@workflow/base)
 # PRACTICE_KIND as for practice.mjs sync: frontend | django | frontend=<dir>,django=<dir>
 # DEV_IMAGE     the project's dev image, used when the host has no node
+# PY_DIR        where pyproject.toml lives (empty: no Python part)
+# FE_DIR        where the frontend workspace's package.json lives (empty: no frontend)
+# UV            how uv runs: host uv, or a container command (`docker compose run --rm api uv`)
+# DJANGOCFG_NPM latest: move @djangocfg/* to the newest release; keep: leave a deliberate version line alone
 PRACTICE_SRC  ?= /path/to/django-cfg/workflow/base
 PRACTICE_KIND ?= frontend
 DEV_IMAGE     ?=
+PY_DIR        ?= .
+FE_DIR        ?= .
+UV            ?= uv
+DJANGOCFG_NPM ?= latest
+# The base and the rules beside it (workflow/base + rules/shared, or @workflow/base + @rules): mount both.
+PRACTICE_ROOT = $(abspath $(PRACTICE_SRC)/../..)
 
 # node, else the dev image, else SKIPPED (never a pass).
-NODE = $(shell command -v node >/dev/null 2>&1 && echo node || { [ -n "$(DEV_IMAGE)" ] && echo "docker run --rm -u $$(stat -c %u . 2>/dev/null || id -u) -v $(CURDIR):$(CURDIR) -v $(PRACTICE_SRC):$(PRACTICE_SRC):ro -w $(CURDIR) --entrypoint node $(DEV_IMAGE)"; })
+NODE = $(shell command -v node >/dev/null 2>&1 && echo node || { [ -n "$(DEV_IMAGE)" ] && echo "docker run --rm -u $$(stat -c %u . 2>/dev/null || id -u) -v $(CURDIR):$(CURDIR) -v $(PRACTICE_ROOT):$(PRACTICE_ROOT):ro -w $(CURDIR) --entrypoint node $(DEV_IMAGE)"; })
 
 .PHONY: update practice-check
 update:  ## take the latest django-cfg release: Python lock, @djangocfg/* packages, practice
-	@[ ! -f pyproject.toml ] || uv lock --upgrade-package django-cfg
-	@[ ! -f package.json ] || ! grep -q '"@djangocfg/' package.json || pnpm up -r --latest '@djangocfg/*'
+	@# --refresh-package: right after a release uv's cached index still names the previous version.
+	@[ -z "$(PY_DIR)" ] || [ ! -f $(PY_DIR)/pyproject.toml ] || (cd $(PY_DIR) && $(UV) lock --refresh-package django-cfg --upgrade-package django-cfg)
+	@[ -z "$(FE_DIR)" ] || [ "$(DJANGOCFG_NPM)" != latest ] || [ ! -f $(FE_DIR)/package.json ] || (cd $(FE_DIR) && pnpm up -r --latest '@djangocfg/*')
 	@[ -n "$(NODE)" ] || { echo "practice: SKIPPED (no node and no DEV_IMAGE): not a pass"; exit 1; }
 	$(NODE) $(PRACTICE_SRC)/practice.mjs sync --kind $(PRACTICE_KIND) --project .
 	$(NODE) @workflow/base/practice.mjs check --project .

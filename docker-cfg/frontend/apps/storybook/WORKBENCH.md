@@ -141,6 +141,36 @@ features: { componentsManifest: true },   // feeds the MCP docs tools
 
 **Check:** `vitest run --project storybook` passes; the MCP endpoint answers.
 
+### Themes: light, dark, system
+
+The toolbar's `theme` global has `light`, `dark` and `system`, with `system` the
+initial value. One decorator owns the class on `<html>` (portals render outside
+the story):
+
+```tsx
+const dark = (theme: string) =>
+  theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+export const withTheme: Decorator = (Story, { globals }) => {
+  const theme = globals.theme ?? 'system';
+  useEffect(() => {
+    const apply = () => document.documentElement.classList.toggle('dark', dark(theme));
+    apply();
+    if (theme !== 'system') return;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [theme]);
+  return <Story />;
+};
+// preview: globalTypes.theme = { toolbar: { items: ['light', 'dark', 'system'] } }, initialGlobals.theme = 'system'
+```
+
+The manager follows the OS: `theme: matchMedia('(prefers-color-scheme: dark)').matches ? themes.dark : themes.light`
+(with `create(...)` for the brand). A component never sets `.dark` or a fixed
+palette on itself; a block that must stay dark in both themes is a design
+decision with its own tokens, recorded. Check: the suite runs each visual story
+in both themes (a `dark` story variant or a second run with `theme: 'dark'`).
+
 ## 4. MCP for coding agents
 
 Register the endpoint in the agent client, for example:

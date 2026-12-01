@@ -38,12 +38,17 @@ export interface SliderProps extends React.ComponentPropsWithoutRef<typeof Slide
   trackClassName?: string
   rangeClassName?: string
   thumbClassName?: string
+  /**
+   * One accessible name per thumb, for a range (`value={[min, max]}`): "Price, from" and "Price, to".
+   * Without it every thumb takes `aria-label`.
+   */
+  thumbLabels?: string[]
 }
 
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
   SliderProps
->(({ className, orientation = 'horizontal', storageKey, storageType, storageTtl, trackDecoration, trackClassName, rangeClassName, thumbClassName, onValueChange, ...props }, ref) => {
+>(({ className, orientation = 'horizontal', storageKey, storageType, storageTtl, trackDecoration, trackClassName, rangeClassName, thumbClassName, thumbLabels, onValueChange, ...props }, ref) => {
   const isVertical = orientation === 'vertical';
 
   const storageOptions: UseStoredValueOptions | undefined =
@@ -107,19 +112,22 @@ const Slider = React.forwardRef<
           )}
         />
       </SliderPrimitive.Track>
-      {/* The accessible name and value text belong on the THUMB: that is where
-          Radix puts `role="slider"`, so a label left on the Root names a
-          generic element and the control itself stays anonymous. */}
-      <SliderPrimitive.Thumb
-        data-slot="slider-thumb"
-        aria-label={props['aria-label']}
-        aria-labelledby={props['aria-labelledby']}
-        aria-valuetext={props['aria-valuetext']}
-        className={cn(
-          "block h-4 w-4 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-          thumbClassName
-        )}
-      />
+      {/* One thumb per value: a range (`[min, max]`) gets two. The accessible name and value text belong on the
+          THUMB: that is where Radix puts `role="slider"`, so a label left on the Root names a generic element and
+          the control itself stays anonymous. */}
+      {Array.from({ length: Math.max(1, ((sliderProps.value ?? sliderProps.defaultValue) as number[] | undefined)?.length ?? 1) }, (_, i) => (
+        <SliderPrimitive.Thumb
+          key={i}
+          data-slot="slider-thumb"
+          aria-label={thumbLabels?.[i] ?? props['aria-label']}
+          aria-labelledby={thumbLabels?.[i] ? undefined : props['aria-labelledby']}
+          aria-valuetext={props['aria-valuetext']}
+          className={cn(
+            "block h-4 w-4 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+            thumbClassName
+          )}
+        />
+      ))}
     </SliderPrimitive.Root>
   );
 })

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.130] - 2026-12-01
+
+### Added
+
+- Shared base: the Storybook theme rule (light, dark and system, starting on system; `.dark` on `<html>`; the manager follows the OS; no component forces a theme; every visual story checked in both themes) with a decorator recipe in WORKBENCH section 3.
+- Shared base: `storybook/pair.mjs` is vendored with the base (the same file as the workbench's `scripts/pair.mjs`, held equal by a test), so products run it without copying.
+
+### Fixed
+
+- `Makefile.practice`: the dev-image node mounts the folder holding both the base and the rules (sync failed with "--rules is required"); `PY_DIR`, `FE_DIR` and `UV` for repositories with `django/` and `frontend/` or uv in a container; `uv lock --refresh-package` so a fresh release resolves; `DJANGOCFG_NPM=keep` leaves a deliberate `@djangocfg/*` line alone.
+
+- `@djangocfg/ui-core` `Slider`: one thumb per value, so a range (`value={[min, max]}`) gets two draggable thumbs; `thumbLabels` names each ("Price, from" / "Price, to"). It rendered a single thumb whatever the value held. Ships with the next npm release.
+
 ## [2.4.129] - 2026-12-01
 
 ### Added
