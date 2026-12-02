@@ -1,0 +1,20 @@
+# Django-CFG npm changelog
+
+Release notes for the synchronized `@djangocfg/*` frontend core. Independent widgets retain their own versions. The Python package changelog is separate.
+
+## [Unreleased]
+
+### Fixed
+- Publisher: allow a 15-minute bounded registry-visibility window after npm accepts all uploads; log progress and distinguish unresolved visibility from an actual rejection. Never retry an acknowledged upload. Unresolved visibility still blocks consumer adoption.
+
+## [2.1.678] - 2026-12-02
+
+### Fixed
+- **@djangocfg/ui-core**: correct light Sonner rich-error text contrast in the canonical theme CSS, preserving the dark palette, notification semantics and dismissal. Add real light/dark browser contrast and dismissal contracts.
+
+Published through Trusted Publishing. [Release tag](https://github.com/commandoperator/cmdop-djangocfg/tree/npm-v2.1.678) and [UI Core package](https://www.npmjs.com/package/@djangocfg/ui-core/v/2.1.678). All eleven versions and provenance metadata/digests verified. CI reported a delayed `nextjs` visibility check after npm accepted the uploads; registry verification subsequently passed. Do not re-publish.
+
+## [2.1.677] - 2026-12-02
+
+### Security
+- **@djangocfg/api**: apply the HTTPS `Secure` attribute to actual cookie writes and expiration (including JWT access and refresh cookies), consistently with domain detection. Preserve shared/host-only scope, `SameSite=Lax`, expiry and HTTP localhost development.

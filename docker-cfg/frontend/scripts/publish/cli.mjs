@@ -3,7 +3,7 @@
  * Publish `@djangocfg/*` to npm.
  *
  * The whole job in one sentence: work out each package's version, copy it to a
- * stage, build it, and run `npm publish`. Nothing waits on the registry.
+ * stage, build it, publish, and verify registry visibility after acceptance.
  *
  * Two policies, from publish.config.mjs:
  *   synced       packages/*  — one version for the set; every member moves together
@@ -47,7 +47,7 @@ import { fileURLToPath } from 'node:url';
 
 import config from '../../publish.config.mjs';
 import { runGates } from './lib/gates.mjs';
-import { isOnRegistry, isPublished, latestVersion, publishedVersions, whoami } from './lib/registry.mjs';
+import { isPublished, latestVersion, publishedVersions, VISIBILITY_TIMEOUT_MS, waitForRegistryVisibility, whoami } from './lib/registry.mjs';
 import { BUMPS, bump as bumpVersion, compare } from './lib/semver.mjs';
 import { build, publishOne, stage, stageDir } from './lib/stage.mjs';
 import { keepMissing } from './lib/missing.mjs';
@@ -321,26 +321,20 @@ async function cmdPublish(ws, opts) {
       throw new Error(`${failed.length} of ${results.length} failed`);
     }
 
-  // `npm publish` exiting 0 is not the registry serving the version. npm says so
-  // itself — "Your package is being processed and may take a few minutes to
-  // become available" — and on 2026-10-18/19 a package that npm accepted was
-  // not visible for longer than a minute, twice, while its log ended "+ name@version".
-  // So: ask the registry (uncached) for up to ~6 minutes, and if something is
-  // still missing say it is PENDING, not failed. Re-publishing it would fail
-  // with "cannot publish over the previously published version" and burn an OTP.
+    // The acceptance gate above stays strict. A delayed registry read is not
+    // a rejected upload (2.1.678 nextjs became visible after the six-minute gate).
+    // Allow a longer bounded indexing window, without republishing or silently
+    // certifying a version that a consumer still cannot install.
     if (!opts.dryRun && opts.registry) {
-      let missing = members;
-      for (let attempt = 0; attempt < 37 && missing.length; attempt++) {
-        if (attempt) await new Promise((res) => setTimeout(res, 10_000));
-        const seen = await mapLimit(missing, 4, async (m) => ((await isOnRegistry(m.name, m.version)) ? null : m));
-        missing = seen.filter(Boolean);
-      }
-      if (missing.length) {
-        log.warn(`Accepted by npm but not visible after ~6 min: ${missing.map((m) => `${m.name}@${m.version}`).join(', ')}`);
-        log.warn('Do NOT re-publish — the version exists and a second publish is refused. Check later:');
-        log.warn(`  npm view ${missing[0].name}@${missing[0].version} version --prefer-online`);
+      const { pending, elapsedMs } = await waitForRegistryVisibility(members, {
+        onProgress: ({ confirmed, pending }) => log.info(`Registry visible: ${confirmed}/${members.length}; pending ${pending}`),
+      });
+      if (pending.length) {
+        log.warn(`Accepted by npm; registry verification PENDING after ${Math.round(elapsedMs / 1000)}s (budget ${VISIBILITY_TIMEOUT_MS / 60_000} min): ${pending.map((m) => `${m.name}@${m.version}`).join(', ')}`);
+        log.warn('Do NOT re-publish or move the tag. Verify these exact versions using read-only registry queries:');
+        for (const m of pending) log.warn(`  npm view ${m.name}@${m.version} version --prefer-online`);
         log.warn(`Stage kept at ${ws.config.tmpDir} for inspection`);
-        throw new Error(`${missing.length} of ${members.length} not yet visible on the registry`);
+        throw new Error(`REGISTRY_VISIBILITY_PENDING: ${pending.length} of ${members.length} accepted uploads not yet verified`);
       }
       log.ok('All versions confirmed on the registry');
     }

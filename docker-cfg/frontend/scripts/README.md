@@ -38,9 +38,14 @@ make publish BUMP=patch   # bump, stage, build, publish
 5. Build in the original directory (monorepo deps resolve there), copy `dist/`.
 6. `npm publish` from the stage.
 
-Nothing waits on the registry. npm indexes a new version within a minute or
-two on its own, nothing downstream reads it during a release, and the wait that
-used to sit between steps hid real failures behind minutes of silence.
+After all uploads are accepted, verify exact versions with uncached reads for
+up to 15 minutes (plus the last bounded probe), polling only unresolved entries.
+The 2.1.678 release showed that six minutes can be too short: all uploads were
+accepted, but `nextjs` became visible after the job's check timed out. Real
+publish rejections still fail before polling. An unresolved timeout is
+`REGISTRY_VISIBILITY_PENDING`, not permission to re-publish: keep the stage,
+check exact versions read-only, and adopt only when the entire required set is
+visible. Do not mark missing or unknown registry results as a consumer pass.
 
 Run it as `make update [patch|minor|major]` from the django-cfg repo root or from `projects/solution/frontend` (default patch); it is `publish --bump <kind>`. Anywhere else there is no `update` target.
 
@@ -73,7 +78,8 @@ Trusted Publishing (OIDC): no token, no OTP, provenance attached by npm.
 1. Versions are bumped and committed first (`make bump BUMP=patch`).
 2. A tag `npm-v<version>` on the public repository starts the workflow. It runs
    `cli.mjs publish --only-missing --oidc --yes`: exactly the committed versions
-   npm lacks, nothing bumped; a re-run of the same tag publishes nothing.
+   npm lacks, nothing bumped. Do not re-run an accepted batch while visibility
+   is unresolved; after all exact versions are verified, a re-run is a no-op.
    `workflow_dispatch` with `dry_run` rehearses it (the `npm` environment allows
    only `npm-v*` tags, so dispatch it on such a tag).
 3. Under OIDC (`--oidc`, or `ACTIONS_ID_TOKEN_REQUEST_URL` set) the publisher
@@ -127,7 +133,7 @@ patch.
 | `lib/workspace.mjs` | discovers members from `publish.config.mjs` |
 | `lib/stage.mjs` | staging, dependency rewriting, build, `npm publish` |
 | `lib/content.mjs` | has this package changed since its last release |
-| `lib/registry.mjs` | reads npm — versions, whoami, 2FA mode |
+| `lib/registry.mjs` | reads npm — versions, whoami, bounded post-acceptance visibility |
 | `lib/semver.mjs`, `lib/ui.mjs` | version maths; logging, tables, process running |
 
 ## NPM cleanup (`npm-cleanup.js`)

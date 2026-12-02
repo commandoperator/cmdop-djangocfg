@@ -2,6 +2,8 @@
 
 Modern Next.js admin panel with automatic Django integration.
 
+[Frontend npm release notes](CHANGELOG.md).
+
 ## Quick Start
 
 ### 1. Generate API Clients

@@ -14,7 +14,7 @@ const normalize = value => normalizePackageManifest(JSON.stringify(value));
 
 test('metadata migration marks an otherwise identical package changed', () => {
   for (const delta of [
-    { homepage: 'https://djangocfg.cmdop.ai' },
+    { homepage: 'https://new.example.test' },
     { repository: { ...base.repository, url: 'git+https://github.com/commandoperator/cmdop-djangocfg.git' } },
     { repository: { ...base.repository, directory: 'solution/projects/frontend/packages/fixture' } },
     { bugs: { url: 'https://github.com/commandoperator/cmdop-djangocfg/issues' } },
