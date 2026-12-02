@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.140] - 2026-12-02
+
 ### Fixed
 
 - Practice: `practice-sync` also stages the vendored shared rules (the folders the lock names under `kinds`); they were left unstaged, so a practice update committed the lock without its rules. The `pre-commit` hook accepts staged shared rules that are byte-identical to the release in `@agents`, so such a split update can still be completed.
