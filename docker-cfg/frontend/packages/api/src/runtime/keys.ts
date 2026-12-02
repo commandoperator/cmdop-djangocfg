@@ -43,6 +43,12 @@ export interface GuardedStorage {
 const hasWindow = () => typeof window !== 'undefined';
 const domainByHost = new Map<string, string | null>();
 
+/** Use the same transport policy for probes, live cookies and their expiration. */
+function cookieAttributes(maxAge: number, domain?: string | null): string {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  return `; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}${domain ? `; Domain=${domain}` : ''}`;
+}
+
 function detectCookieDomain(): string | null {
   if (!hasWindow() || typeof document === 'undefined') return null;
   const host = window.location.hostname.toLowerCase();
@@ -51,15 +57,14 @@ function detectCookieDomain(): string | null {
   if (cached !== undefined) return cached;
 
   const labels = host.split('.');
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
   let found: string | null = null;
   try {
     for (let i = labels.length - 2; i >= 0 && found === null; i -= 1) {
       const candidate = labels.slice(i).join('.');
       const probe = `cfg_probe_${Math.random().toString(36).slice(2)}`;
-      document.cookie = `${probe}=1; Domain=${candidate}; Path=/; Max-Age=30; SameSite=Lax${secure}`;
+      document.cookie = `${probe}=1${cookieAttributes(30, candidate)}`;
       if (document.cookie.includes(`${probe}=1`)) found = candidate;
-      document.cookie = `${probe}=; Domain=${candidate}; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+      document.cookie = `${probe}=${cookieAttributes(0, candidate)}`;
     }
   } catch {
     found = null;
@@ -125,10 +130,10 @@ export function createStorage(owner: string, options: StorageOptions = {}): Guar
     try {
       if (store === 'cookie') {
         const domain = resolveCookieDomain();
-        const domainPart = domain ? `; Domain=${domain}` : '';
-        document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; Path=/; Max-Age=${writeOptions?.maxAgeSeconds ?? options.cookieMaxAgeSeconds ?? 2_592_000}; SameSite=Lax${domainPart}`;
+        const maxAge = writeOptions?.maxAgeSeconds ?? options.cookieMaxAgeSeconds ?? 2_592_000;
+        document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}${cookieAttributes(maxAge, domain)}`;
         if (domain) {
-          document.cookie = `${encodeURIComponent(key)}=; Path=/; Max-Age=0; SameSite=Lax`;
+          document.cookie = `${encodeURIComponent(key)}=${cookieAttributes(0)}`;
         }
         if (readCookie(key) !== value) throw new Error('cookie write was rejected');
       } else {
@@ -150,9 +155,9 @@ export function createStorage(owner: string, options: StorageOptions = {}): Guar
     try {
       if (!hasWindow()) return;
       if (store === 'cookie') {
-        document.cookie = `${encodeURIComponent(key)}=; Path=/; Max-Age=0; SameSite=Lax`;
+        document.cookie = `${encodeURIComponent(key)}=${cookieAttributes(0)}`;
         const domain = resolveCookieDomain();
-        if (domain) document.cookie = `${encodeURIComponent(key)}=; Path=/; Max-Age=0; SameSite=Lax; Domain=${domain}`;
+        if (domain) document.cookie = `${encodeURIComponent(key)}=${cookieAttributes(0, domain)}`;
       } else nativeStorage(store)?.removeItem(key);
     } catch {
       /* Storage can be unavailable in private/SSR contexts. */

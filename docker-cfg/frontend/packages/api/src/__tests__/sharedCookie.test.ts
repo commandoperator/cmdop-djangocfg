@@ -20,6 +20,27 @@ function wipe() {
 beforeEach(wipe);
 
 describe('shared cookie domain', () => {
+  it.each(['auto', 'example.com', false] as const)('uses Secure for both HTTPS tokens and expiration (%s)', (cookieDomain) => {
+    const storage = createStorage('cfg', { cookieDomain, keys: CFG_KEYS });
+    const setter = vi.spyOn(Document.prototype, 'cookie', 'set');
+    try {
+      expect(storage.write(ACCESS, 'a', 'cookie', { maxAgeSeconds: 60 })).toBe(true);
+      expect(storage.write(REFRESH, 'r', 'cookie', { maxAgeSeconds: 120 })).toBe(true);
+      storage.clearAll();
+      const writes = setter.mock.calls.map(([value]) => value);
+      const actual = writes.filter(value => [ACCESS, REFRESH].some(key => value.startsWith(`${key}=`)));
+      expect(actual).toHaveLength(cookieDomain === false ? 4 : 8);
+      expect(actual.every(value => /; Secure(?:;|$)/.test(value))).toBe(true);
+      expect(actual.every(value => value.includes('; Path=/;') && value.includes('; SameSite=Lax'))).toBe(true);
+      expect(actual.find(value => value.startsWith(`${ACCESS}=a;`))).toContain('Max-Age=60');
+      expect(actual.find(value => value.startsWith(`${REFRESH}=r;`))).toContain('Max-Age=120');
+      expect(storage.read(ACCESS, 'cookie')).toBeNull();
+      expect(storage.read(REFRESH, 'cookie')).toBeNull();
+    } finally {
+      setter.mockRestore();
+    }
+  });
+
   it('finds the registrable domain by asking the browser', () => {
     const storage = createStorage('cfg');
     expect(storage.cookieDomain()).toBe('example.com');

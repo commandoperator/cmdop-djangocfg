@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/eslint-config",
-  "version": "2.1.676",
+  "version": "2.1.677",
   "description": "Shared ESLint configurations for Next.js, React, and TypeScript projects with best practices and Prettier integration",
   "keywords": [
     "eslint",

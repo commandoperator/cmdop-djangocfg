@@ -18,6 +18,8 @@ Sign in on `my.example.com` and you are signed in on `example.com`, `studio.exam
 
 Both are written with `Path=/`, `SameSite=Lax`, `Secure` on https, and `Domain=` the **registrable domain** of the page. The client finds that domain by asking the browser (it tries `example.com`, then longer names, and keeps the first one the browser accepts), so `co.uk`, `vercel.app` and other public suffixes need no list on our side. On `localhost`, an IP or a single-label host the cookie stays host-only.
 
+HTTPS sign-in and token rotation write both cookies with the browser's `Secure` flag; they are not sent on HTTP requests. HTTP localhost remains supported for development. Existing insecure cookies are replaced on the next successful token write; sign out and sign in again to replace both immediately.
+
 The API key, OAuth state, redirect URL and drafts are **not** shared; they stay in `localStorage` / `sessionStorage` of each origin.
 
 Users signed in before the upgrade keep their session: on first load the client copies a pair found in `localStorage` into the cookies and removes it.

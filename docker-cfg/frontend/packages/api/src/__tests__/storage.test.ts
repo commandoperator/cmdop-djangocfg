@@ -70,6 +70,24 @@ describe('validation', () => {
 });
 
 describe('guarded I/O', () => {
+  it('keeps HTTP localhost cookie writes and cleanup usable', () => {
+    expect(window.location.protocol).toBe('http:');
+    const storage = createStorage('cfg', { cookieDomain: false, keys: CFG_KEYS });
+    const setter = vi.spyOn(Document.prototype, 'cookie', 'set');
+    try {
+      for (const spec of [CFG_KEYS.accessToken, CFG_KEYS.refreshToken]) {
+        expect(storage.write(spec.key, 'synthetic', spec.store)).toBe(true);
+        expect(storage.read(spec.key, spec.store)).toBe('synthetic');
+        storage.remove(spec.key, spec.store);
+        expect(storage.read(spec.key, spec.store)).toBeNull();
+      }
+      expect(setter.mock.calls).toHaveLength(4);
+      expect(setter.mock.calls.every(([value]) => !/; Secure(?:;|$)/.test(value))).toBe(true);
+    } finally {
+      setter.mockRestore();
+    }
+  });
+
   it('keeps the value in memory when the browser refuses a write', () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
