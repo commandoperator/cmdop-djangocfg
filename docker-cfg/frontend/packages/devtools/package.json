@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/devtools",
-  "version": "2.1.678",
+  "version": "2.1.679",
   "description": "Frontend devtools for django-cfg apps: error/console capture with backend ingest, plus a floating debug panel. One package, one event stream.",
   "keywords": [
     "django",
@@ -52,6 +52,7 @@
   },
   "peerDependencies": {
     "@djangocfg/api": "workspace:*",
+    "@djangocfg/i18n": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
     "lucide-react": ">=0.400.0",
     "react": "^19.0.0",
@@ -61,11 +62,13 @@
   "devDependencies": {
     "@djangocfg/api": "workspace:*",
     "@djangocfg/eslint-config": "workspace:*",
+    "@djangocfg/i18n": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
     "@storybook/react-vite": "^10.6.9",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
     "eslint": "^10.14.0",
     "lucide-react": "^1.68.0",
     "storybook": "^10.6.9",

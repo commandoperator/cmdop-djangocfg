@@ -1,3 +1,5 @@
+import { I18nProvider, useI18n } from '@djangocfg/i18n';
+import { en, ru, ko, de } from '@djangocfg/i18n/locales';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { toast } from 'sonner';
 import { expect, screen, waitFor } from 'storybook/test';
@@ -287,4 +289,43 @@ export const ErrorContrastLight: Story = {
 export const ErrorContrastDark: Story = {
   ...contrastStory('dark'),
   tags: ['contract'],
+};
+
+
+const notificationLocales = { en, ru, ko, de };
+
+function NotificationLocaleDemo() {
+  const { setLocale } = useI18n();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Toaster id="locale-contract" closeButton />
+      {Object.keys(notificationLocales).map((locale) => (
+        <Button key={locale} onClick={() => setLocale(locale)}>{locale}</Button>
+      ))}
+      <Button onClick={() => toast('Synthetic notification', {
+        id: 'locale-contract', toasterId: 'locale-contract', duration: Infinity,
+      })}>Show notification</Button>
+    </div>
+  );
+}
+
+export const LocalizedAccessibility: Story = {
+  tags: ['contract'],
+  beforeEach: () => () => { toast.dismiss('locale-contract'); },
+  render: () => (
+    <I18nProvider locale="en" allTranslations={notificationLocales}>
+      <NotificationLocaleDemo />
+    </I18nProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show notification' }));
+    for (const [locale, translations] of Object.entries(notificationLocales)) {
+      await userEvent.click(canvas.getByRole('button', { name: locale }));
+      const { region, dismiss } = translations.ui.notifications;
+      await waitFor(() => expect(canvas.getByRole('region', { name: region + ' alt+T' })).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByRole('button', { name: dismiss })).toBeVisible());
+    }
+    await userEvent.click(screen.getByRole('button', { name: de.ui.notifications.dismiss }));
+    await waitFor(() => expect(screen.queryByText('Synthetic notification')).toBeNull());
+  },
 };

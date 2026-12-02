@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef } from 'react'
 import { useStore } from 'zustand'
 
 import { TooltipHint } from '@djangocfg/ui-core/components'
+import { fill } from '@djangocfg/i18n/copy'
+import { devtoolsCopy } from '../i18n'
 import { useHotkey } from '@djangocfg/ui-core/hooks'
 import { cn } from '@djangocfg/ui-core/lib'
 import { Bug } from 'lucide-react'
@@ -34,6 +36,7 @@ export interface DevtoolsButtonProps {
  * 3. prod without `?debug=1` → invisible click trap (5 clicks in 2s unlock)
  */
 export function DevtoolsButton({ className, panel = {}, enabled }: DevtoolsButtonProps) {
+  const copy = devtoolsCopy.useCopy()
   const isOpen = useStore(devtoolsStore, (s) => s.isOpen)
   const togglePanel = useStore(devtoolsStore, (s) => s.togglePanel)
   const errorCount = useStore(devtoolsStore, (s) =>
@@ -94,7 +97,7 @@ export function DevtoolsButton({ className, panel = {}, enabled }: DevtoolsButto
         // always in the consumer app's content scan. `left: 64px` in dev
         // clears the Next.js dev indicator.
         <div className="fixed z-[99999]" style={{ bottom: 20, left: isDevelopment ? 64 : 20 }}>
-          <TooltipHint tooltip={{ content: 'Devtools', hotkey: 'mod+d', side: 'right' }}>
+          <TooltipHint tooltip={{ content: copy.tooltip, hotkey: 'mod+d', side: 'right' }}>
             <button
               type="button"
               className={cn(
@@ -115,7 +118,7 @@ export function DevtoolsButton({ className, panel = {}, enabled }: DevtoolsButto
               )}
               onClick={togglePanel}
               // The tooltip is hover-only; the icon alone gives the button no name (axe button-name, critical).
-              aria-label={errorCount > 0 ? `Open devtools (${errorCount} errors)` : 'Open devtools'}
+              aria-label={errorCount > 0 ? fill(copy.openWithErrors, { count: errorCount }) : copy.open}
             >
               <Bug aria-hidden className={cn('h-4 w-4', errorCount > 0 ? 'text-white' : 'text-white/80')} />
               {errorCount > 0 && (

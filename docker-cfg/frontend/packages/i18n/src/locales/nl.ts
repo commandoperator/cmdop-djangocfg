@@ -5,6 +5,10 @@ import type { I18nTranslations } from '../types'
  */
 export const nl: I18nTranslations = {
   ui: {
+    notifications: {
+      region: "Meldingen",
+      dismiss: "Melding sluiten",
+    },
     select: {
       placeholder: "Selecteer optie...",
       search: "Zoeken...",

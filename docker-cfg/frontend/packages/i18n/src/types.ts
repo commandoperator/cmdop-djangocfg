@@ -29,6 +29,12 @@ export interface I18nTranslations {
    * UI Components (ui-core)
    */
   ui: {
+    /** Accessible names for the shared notification region and dismiss control. */
+    notifications: {
+      region: string
+      dismiss: string
+    }
+
     /** Select/Combobox/MultiSelect components */
     select: {
       placeholder: string

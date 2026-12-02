@@ -5,6 +5,10 @@ import type { I18nTranslations } from '../types'
  */
 export const es: I18nTranslations = {
   ui: {
+    notifications: {
+      region: "Notificaciones",
+      dismiss: "Cerrar notificación",
+    },
     select: {
       placeholder: "Seleccionar opción...",
       search: "Buscar...",

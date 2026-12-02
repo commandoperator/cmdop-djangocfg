@@ -5,6 +5,10 @@ import type { I18nTranslations } from '../types'
  */
 export const zh: I18nTranslations = {
   ui: {
+    notifications: {
+      region: "通知",
+      dismiss: "关闭通知",
+    },
     select: {
       placeholder: "选择选项...",
       search: "搜索...",

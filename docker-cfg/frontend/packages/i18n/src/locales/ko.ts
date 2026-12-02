@@ -5,6 +5,10 @@ import type { I18nTranslations } from '../types'
  */
 export const ko: I18nTranslations = {
   ui: {
+    notifications: {
+      region: "알림",
+      dismiss: "알림 닫기",
+    },
     select: {
       placeholder: "선택하세요...",
       search: "검색...",

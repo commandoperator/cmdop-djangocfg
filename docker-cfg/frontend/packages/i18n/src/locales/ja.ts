@@ -5,6 +5,10 @@ import type { I18nTranslations } from '../types'
  */
 export const ja: I18nTranslations = {
   ui: {
+    notifications: {
+      region: "通知",
+      dismiss: "通知を閉じる",
+    },
     select: {
       placeholder: "オプションを選択...",
       search: "検索...",

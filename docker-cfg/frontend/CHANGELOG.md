@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.679] - 2026-12-02
+
+### Fixed
+- **@djangocfg/i18n, ui-core, devtools**: localize Sonner notification and dismiss labels and the devtools launcher tooltip and accessible error count in all 17 supported locales. Preserve explicit host labels and keyboard shortcuts.
+
 ### Added
 - Canonical npm core release command verifies exact tagged registry versions, then publishes practice with the current published Python release. Resume pending visibility without another package upload.
 

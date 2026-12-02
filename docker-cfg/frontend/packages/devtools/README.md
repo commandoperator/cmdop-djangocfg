@@ -40,6 +40,10 @@ await serverDevtools.captureError(err, { url: req.url })
 
 In the browser console: `window.devtools.status()`, `window.devtools.error('test')`.
 
+The launcher tooltip and accessible error-count name follow the host's
+`I18nProvider` locale (all 17 supported languages), with English fallback outside
+the provider.
+
 ## Is it reaching the backend?
 
 Ingest needs the API origin: `<Devtools baseUrl>`, or in `BaseApp` `auth.apiUrl` /
