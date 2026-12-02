@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- Canonical npm core release command verifies exact tagged registry versions, then publishes practice with the current published Python release. Resume pending visibility without another package upload.
+
 ### Fixed
 - Storybook workbench: supervised configuration reload, static-directory probe and browser image integrity gate.
 
