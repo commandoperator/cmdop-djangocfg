@@ -18,7 +18,9 @@ person and agent, and a laptop that stays free.
 The setup was proven in a product workspace and ships in this repository's
 canonical Storybook (`apps/storybook`): `addon-mcp` and the components manifest
 in `.storybook/main.ts`, `.storybook/manager.ts`, the dev image in
-`docker/Dockerfile`, and `scripts/pair.mjs` (`pnpm pair`). Copy them from there.
+`docker/Dockerfile`, the supervised dev and static probe scripts, image gate,
+and `scripts/pair.mjs` (`pnpm pair`). Adopt the canonical files or their
+byte-identical helpers in the practice `storybook/` folder.
 The reference mirror, the import-boundary gate and the Design panel stay product
 patterns; this page describes them.
 
@@ -54,8 +56,9 @@ on Docker Hub and fails pulling it. Tag a pinned id first
 
 Run Storybook in it as a long-lived service:
 
-- **Same port inside and outside** (`storybook dev --host 0.0.0.0 --port P
-  --exact-port --ci`, published as `127.0.0.1:P:P`). With different ports the
+- **Same port inside and outside** (`node scripts/storybook-dev.mjs --host 0.0.0.0
+  --port P --ci`, published as `127.0.0.1:P:P`). The wrapper adds
+  `--exact-port` and `--no-open`. With different ports the
   HMR socket dials the wrong one and updates never arrive while the log still
   prints `hmr update`.
 - **Polling watcher on bind mounts**: `CHOKIDAR_USEPOLLING=true`,
@@ -65,8 +68,12 @@ Run Storybook in it as a long-lived service:
 - Run as the checkout's owner (uid of the files), with the pnpm store in a named
   volume; install as that user or packages fail to resolve silently.
 - Design references and rules mounted **read-only**.
-- Restart the container after a change to `.storybook/main.ts` or a new
-  workspace package (Vite caches a failed resolve); story edits hot-reload.
+- Use the supervised command rather than bare `storybook dev`. It watches
+  the whole `.storybook/` configuration tree on bind mounts, debounces edits,
+  stops only its own child, and restarts on the same port; normal story edits
+  still hot-reload. It never kills an unrelated process using that port.
+  Restart manually after a new workspace package (Vite caches a failed
+  resolve), or when a static source moves without a configuration edit.
 - Pin `vite` in the Storybook app to the version the workspace already uses. A
   newer pin rehoists Vite for every package and silently changes other apps'
   test runtime.
@@ -78,10 +85,59 @@ Run Storybook in it as a long-lived service:
 - A one-off run in a fresh container needs its own `node_modules` volumes, and
   the whole repository mounted when `staticDirs` points outside the app.
 
-**Check:** `curl -s http://127.0.0.1:P/index.json` on the host returns the story
-index. HMR can be proven without a person: a Playwright script in the dev
-container opens a story, appends a temporary story export, waits for
-`[vite] hot updated` and the new index entry, then restores the file.
+**Check:** the index alone is not proof that images are served. After the
+index is ready, the supervisor runs the static probe against the actual
+origin. Run it on demand from the Storybook app with its installed
+dependencies (in the dev container, or on the build host with the same tree):
+
+```bash
+pnpm check:static-dirs --url http://127.0.0.1:P
+# A host-side check of an unsupervised container:
+node scripts/check-static-dirs.mjs --url http://127.0.0.1:P --container <container>
+```
+
+The probe loads the actual `.storybook/main.ts` using Storybook's config loader
+and fetches a real file for **each** configured `staticDirs` mapping, including
+object mappings and individually mounted files. It requires HTTP 200 and
+matching SHA-256 bytes; an HTML fallback, absent/empty source or stale mapping
+fails. This is a representative mapping check, not a crawl of all images.
+The optional host-side `--container` check compares the configuration tree's
+newest file with Docker StartedAt. An older container is a warning; unless the
+actual supervised child start is supplied with `--started-at <ISO time>`, stale
+configuration fails the check. A child can restart in the same container:
+the supervisor logs its real start time and uses that time for the startup
+probe. Do not pass a fresh time in place of the actual start. After a
+configuration change, verify the new generation's probe; after moving a
+static source without changing the config, restart and probe explicitly.
+A failed startup probe exits nonzero instead of presenting a green workbench.
+No Docker socket is needed in the dev container.
+
+For a build host without Node, read Docker StartedAt on the host, then run
+the probe in the existing dev container with that exact time:
+
+```bash
+STARTED_AT=$(docker inspect --format '{{.State.StartedAt}}' <container>)
+docker exec <container> node scripts/check-static-dirs.mjs --url http://127.0.0.1:P --started-at "$STARTED_AT"
+```
+
+Run from the Storybook app directory (use `docker exec -w <app-dir>` if
+needed). For a supervised child, use its logged start time instead.
+Existing Docker launchers or Compose commands that call Storybook's binary
+directly must switch to the wrapper in their own reviewed runtime update;
+a package script change cannot alter an already-running command.
+
+The scripts `scripts/check-static-dirs.mjs` and `scripts/storybook-dev.mjs` are
+also vendored under the practice's `storybook/`. Run either pair from the app
+root; the probe resolves the app's installed Storybook loader. A project may
+invoke the vendored scripts directly, or copy both canonical files together.
+Keep the project-specific asset map in its own `main.ts`.
+
+`pnpm test:workbench` exercises failed/mismatched asset responses and stale
+configuration. `pnpm test:workbench:restart` runs an isolated real dev server
+and proves that moving a static directory and changing main.ts restarts the
+child while an ordinary story edit does not. HMR can also be proven without a
+person: open a story, append a temporary story export, wait for the new index
+entry, then restore the file.
 
 ### The version line
 
@@ -131,6 +187,17 @@ features: { componentsManifest: true },   // feeds the MCP docs tools
   PostCSS config is CommonJS (`postcss.config.cjs`).
 - `vitest.config.ts`: one project `storybook` with `storybookTest({ configDir })`
   and headless Playwright Chromium; the MCP `test-run` tool uses the same project.
+
+- In the preview's existing `afterEach`, run
+  `await checkStoryImages(context)` from `preview/image-gate.ts` (also in
+  the practice's `storybook/` folder), after the console gate. It fails the
+  actual Vitest story on a broken requested `<img>` (complete, naturalWidth
+  zero) or an eager image that never settles. Offscreen lazy images that
+  have not attempted a load are not forced to fetch; cover them with a
+  scrolling play function. This check does not assert CSS background images.
+  Deliberate image-failure scenarios must assert their fallback replaces the
+  broken image; do not waive the global check. The canonical contract smoke
+  tests exercise a real static SVG and a broken-image fixture.
 
 - Accessibility is blocking where it matters: `parameters.a11y.test = 'error'` on
   baseline stories. On first runs axe found real defects that unit tests and

@@ -14,6 +14,9 @@ Run from `projects/solution/frontend`:
 ```bash
 pnpm --filter @djangocfg/storybook dev
 pnpm --filter @djangocfg/storybook check
+pnpm --filter @djangocfg/storybook check:static-dirs --url http://127.0.0.1:6017
+pnpm --filter @djangocfg/storybook test:workbench
+pnpm --filter @djangocfg/storybook test:workbench:restart
 pnpm --filter @djangocfg/storybook test:stories:contracts
 pnpm --filter @djangocfg/storybook test:stories:watch
 pnpm --filter @djangocfg/storybook test:stories:all

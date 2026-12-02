@@ -3,8 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "kill-port": "lsof -ti:6017 | xargs kill -9 2>/dev/null || true",
-    "dev": "pnpm kill-port && storybook dev -p 6017 --no-open",
+    "dev": "node scripts/storybook-dev.mjs",
     "build": "storybook build -o storybook-static",
     "preview": "npx serve storybook-static -p 6017",
     "check": "tsc --noEmit",
@@ -12,7 +11,10 @@
     "test:stories:contracts": "vitest --project=storybook-contract --run",
     "test:stories:all": "vitest --project=storybook-all --run",
     "test:stories:watch": "vitest --project=storybook-contract",
-    "pair": "node scripts/pair.mjs"
+    "pair": "node scripts/pair.mjs",
+    "check:static-dirs": "node scripts/check-static-dirs.mjs",
+    "test:workbench": "node --test scripts/workbench.test.mjs",
+    "test:workbench:restart": "node --test scripts/workbench-restart.test.mjs"
   },
   "dependencies": {
     "@djangocfg/devtools": "workspace:*",

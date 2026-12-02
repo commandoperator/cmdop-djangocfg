@@ -5,6 +5,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 ## [Unreleased]
 
 ### Fixed
+- Storybook workbench: supervised configuration reload, static-directory probe and browser image integrity gate.
+
+### Fixed
 - Publisher: allow a 15-minute bounded registry-visibility window after npm accepts all uploads; log progress and distinguish unresolved visibility from an actual rejection. Never retry an acknowledged upload. Unresolved visibility still blocks consumer adoption.
 
 ## [2.1.678] - 2026-12-02

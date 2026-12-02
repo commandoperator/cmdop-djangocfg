@@ -8,6 +8,7 @@ import { ThemedDocsContainer } from './preview/theme-docs-container';
 import { storyLifecycle } from './preview/lifecycle';
 import { disableMediaCaptureUnderTest } from './preview/headless-media';
 import { beginConsoleCapture, endConsoleCapture } from './preview/console-gate';
+import { checkStoryImages } from './preview/image-gate';
 
 disableMediaCaptureUnderTest();
 
@@ -35,7 +36,10 @@ const preview: Preview = {
   // `afterEach`, not the `beforeEach` cleanup: Storybook runs this inside the
   // story's own lifecycle, so a console write fails the story that made it
   // rather than the one that happens to run next.
-  afterEach: endConsoleCapture,
+  afterEach: async (context) => {
+    endConsoleCapture(context);
+    await checkStoryImages(context);
+  },
   parameters: {
     layout: 'padded',
     backgrounds: { disabled: true },
