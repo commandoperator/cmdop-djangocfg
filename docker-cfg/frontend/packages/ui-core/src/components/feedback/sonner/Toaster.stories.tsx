@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { toast } from 'sonner';
+import { expect, screen, waitFor } from 'storybook/test';
 import { Button, Toaster } from '@djangocfg/ui-core/components';
 
 const meta = {
@@ -208,4 +209,82 @@ export const Custom: Story = {
       </Button>
     </div>
   ),
+};
+
+/** Test the real Sonner surface and text, not the surrounding theme tokens. */
+function contrast(foreground: string, background: string): number {
+  const luminance = (color: string) => {
+    const rgb = color.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+    if (!rgb) throw new Error(`Expected an opaque computed RGB color, got ${color}`);
+    const linear = (value: string) => {
+      const c = Number(value) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    // The anchored RGB pattern requires exactly these three capture groups.
+    return 0.2126 * linear(rgb[1]!) + 0.7152 * linear(rgb[2]!) + 0.0722 * linear(rgb[3]!);
+  };
+  const a = luminance(foreground), b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function contrastStory(theme: 'light' | 'dark'): Story {
+  const id = `contrast-${theme}`;
+  const titleText = `Could not reach the server (${theme})`;
+  const descriptionText = `Please try again in a moment (${theme}).`;
+  return {
+    tags: ['contract'],
+    parameters: { a11y: { test: 'error' } },
+    beforeEach: () => () => { toast.dismiss(id); },
+    render: () => (
+      <div className="flex flex-wrap gap-2">
+        <Toaster id={id} theme={theme} richColors position="top-right" />
+        <Button onClick={() => toast.error(titleText, {
+          id, toasterId: id, description: descriptionText, duration: Infinity,
+        })}>Show error</Button>
+        <Button variant="outline" onClick={() => toast.dismiss(id)}>Dismiss error</Button>
+      </div>
+    ),
+    play: async ({ canvas, userEvent }) => {
+      const show = canvas.getByRole('button', { name: 'Show error' });
+      const check = async () => {
+        const title = await screen.findByText(titleText);
+        const description = await screen.findByText(descriptionText);
+        const surface = title.closest('[data-sonner-toast]');
+        expect(surface).not.toBeNull();
+        if (!surface) throw new Error('Missing rendered toast surface');
+        expect(surface.closest('[data-sonner-toaster]')).toHaveAttribute('data-sonner-theme', theme);
+        await waitFor(() => {
+          expect(surface).toHaveAttribute('data-mounted', 'true');
+          expect(getComputedStyle(surface).opacity).toBe('1');
+          expect(title).toBeVisible();
+          expect(description).toBeVisible();
+        });
+        const background = getComputedStyle(surface).backgroundColor;
+        for (const text of [title, description]) {
+          const ratio = contrast(getComputedStyle(text).color, background);
+          expect(ratio, `${theme} ${text.textContent}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+          console.info(`Toast ${theme} ${text.hasAttribute('data-title') ? 'title' : 'description'}: ${ratio.toFixed(2)}:1`);
+        }
+      };
+      await userEvent.click(show);
+      await check();
+      const dismiss = canvas.getByRole('button', { name: 'Dismiss error' });
+      dismiss.focus();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(screen.queryByText(titleText)).toBeNull());
+      // Leave a real error visible for the Storybook axe gate after play.
+      await userEvent.click(show);
+      await check();
+    },
+  };
+}
+
+// Keep contract tags statically indexable by the Storybook catalog.
+export const ErrorContrastLight: Story = {
+  ...contrastStory('light'),
+  tags: ['contract'],
+};
+export const ErrorContrastDark: Story = {
+  ...contrastStory('dark'),
+  tags: ['contract'],
 };

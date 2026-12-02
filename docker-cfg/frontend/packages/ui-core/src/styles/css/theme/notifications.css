@@ -1,0 +1,8 @@
+/* Sonner's light rich-error foreground is 4.35:1 on its tinted surface.
+ * Override the inherited semantic token on the error toast itself so the
+ * library's stylesheet injection order cannot restore the failing color.
+ * Dark and non-rich toasts keep their existing palette. */
+[data-sonner-toaster][data-sonner-theme="light"]
+  [data-sonner-toast][data-rich-colors="true"][data-type="error"] {
+  --error-text: hsl(0 100% 39%);
+}

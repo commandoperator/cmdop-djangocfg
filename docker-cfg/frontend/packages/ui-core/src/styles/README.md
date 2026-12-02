@@ -12,7 +12,7 @@ styles/
 │   ├── full.css        # THE entry: Tailwind + tokens + base + utilities
 │   ├── base.css        # resets
 │   ├── sources.css     # Tailwind @source directives
-│   ├── theme/          # tokens.css (the @theme map), light.css, dark.css
+│   ├── theme/          # tokens.css, light.css, dark.css, notifications.css
 │   ├── utilities/      # focused utility modules
 │   └── presets/        # the authoritative token values, one file per preset
 ├── palette/            # runtime readers of computed CSS variables
@@ -49,6 +49,18 @@ For a product adjustment, override after the preset:
 
 Do not build tokens at startup, append a `<style>` tag, or copy values into a
 `theme-preset.ts`.
+
+### Notification contrast
+
+The shared theme entry also owns the Sonner rich-error foreground correction.
+Sonner assigns its status variables on the toaster; the light error toast
+shadows `--error-text` locally to keep the title, description and icon readable
+on the existing tinted surface regardless of stylesheet insertion order. Dark
+and non-rich variants retain their palette. Keep this rule in the unlayered
+shared theme entry, not an app's Tailwind override. The browser contract stories
+assert computed text/background contrast of at least 4.5:1 and keyboard
+dismissal in both modes. Test an actually visible notification, not a page after
+the toast has timed out.
 
 ### Tailwind source scanning
 

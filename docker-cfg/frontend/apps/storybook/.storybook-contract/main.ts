@@ -28,6 +28,7 @@ const CONTRACT_STORIES = [
   // Package stories now live beside their source, so these are package paths.
   // ui-core nests each component in its own directory, hence the extra level.
   '../../../packages/ui-core/src/components/forms/button/Button.stories.tsx',
+  '../../../packages/ui-core/src/components/feedback/sonner/Toaster.stories.tsx',
   '../../../packages/ui-core/src/components/navigation/disclosure/Disclosure.stories.tsx',
   '../../../packages/ui-core/src/components/overlay/dialog/Dialog.stories.tsx',
   '../../../packages/layouts/src/layouts/AuthLayout/AuthFlow.stories.tsx',

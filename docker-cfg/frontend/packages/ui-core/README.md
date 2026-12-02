@@ -61,6 +61,14 @@ import { UiProviders, Button, Card } from '@djangocfg/ui-core';
 | `components/specialized/` | CopyButton · CopyField · Kbd · Flag · ImageWithFallback · Item · TokenIcon · Portal · Presence · Primitive · VisuallyHidden |
 | `components/boundary/` | Boundary (error boundary, mounted by `UiProviders`) |
 
+### Toast contrast
+
+`Toaster` uses Sonner rich colors by default. Import `@djangocfg/ui-core/styles/full`
+so the canonical light error foreground correction is present. The visible error
+title and description are covered by the Storybook browser contract in light and
+dark modes; do not restyle a consumer to compensate for Sonner's default error
+contrast.
+
 ### Control sizes
 
 `Button` and every field-like control read one height ladder,

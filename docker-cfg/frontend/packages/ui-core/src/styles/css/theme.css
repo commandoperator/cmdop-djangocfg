@@ -7,6 +7,7 @@
  * 2. Custom animations (@keyframes)
  * 3. Light theme colors (:root)
  * 4. Dark theme colors (.dark)
+ * 5. Shared notification palette corrections
  */
 
 /* 1. Tailwind v4 theme tokens - MUST be first */
@@ -20,3 +21,6 @@
 
 /* 4. Dark theme */
 @import "./theme/dark.css";
+
+/* 5. Shared notification palette (global Sonner status tokens) */
+@import "./theme/notifications.css";
