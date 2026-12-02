@@ -1013,12 +1013,12 @@ exclude = [
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "django_cfg",
-    "README.md",
-    "LICENSE",
-    "CHANGELOG.md",
-    "CONTRIBUTING.md",
-    "MANIFEST.in",
+    "/django_cfg",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/MANIFEST.in",
 ]
 exclude = [
     "@*",

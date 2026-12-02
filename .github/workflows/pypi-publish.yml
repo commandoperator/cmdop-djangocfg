@@ -1,0 +1,158 @@
+name: PyPI publish
+
+# Publishes django-cfg with PyPI Trusted Publishing (OIDC): no token, no
+# one-time password, a Sigstore attestation for each file.
+#
+# The release tool commits the version, regenerates this repository from the
+# checked release build and tags it `pypi-v<version>`. This workflow builds the
+# wheel and sdist from that commit (the root pyproject.toml and django_cfg/),
+# checks them and uploads them, unless PyPI already has the version: re-running
+# a tag publishes nothing.
+#
+# Two jobs: `build` has no publishing rights and also runs on a manual dry run
+# from any branch; only `publish` gets the `pypi` environment (limited to
+# `pypi-v*` tags) and the OIDC token, and only on a `pypi-v*` tag.
+
+on:
+  push:
+    tags: ['pypi-v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'build and check only (publishes nothing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      published: ${{ steps.registry.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tools
+        run: python -m pip install --upgrade build twine
+
+      - name: Version matches the tag
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os, re, sys, tomllib
+          version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          init = open("django_cfg/__init__.py", encoding="utf-8").read()
+          found = re.search(r'^__version__\s*=\s*"([^"]+)"', init, re.M)
+          if not found or found.group(1) != version:
+              sys.exit(f"pyproject.toml {version} and django_cfg.__version__ disagree")
+          if os.environ["REF_TYPE"] == "tag" and os.environ["REF_NAME"] != f"pypi-v{version}":
+              sys.exit(f"tag {os.environ['REF_NAME']} does not name version {version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={version}\n")
+          print("django-cfg", version)
+          PY
+
+      - name: Build wheel and sdist
+        run: python -m build --outdir dist .
+
+      - name: Check the artifacts
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python - <<'PY'
+          import os, sys, tarfile, zipfile
+          from pathlib import Path
+          v = os.environ["VERSION"]
+          names = sorted(p.name for p in Path("dist").iterdir())
+          want = sorted([f"django_cfg-{v}-py3-none-any.whl", f"django_cfg-{v}.tar.gz"])
+          if names != want:
+              sys.exit(f"dist/ holds {names}, expected {want}")
+          with zipfile.ZipFile(f"dist/django_cfg-{v}-py3-none-any.whl") as wheel:
+              top = {n.split("/", 1)[0] for n in wheel.namelist()}
+              meta = wheel.read(f"django_cfg-{v}.dist-info/METADATA").decode()
+          if top != {"django_cfg", f"django_cfg-{v}.dist-info"}:
+              sys.exit(f"unexpected wheel roots: {sorted(top)}")
+          # twine/PyPI reject Metadata-Version 2.5 (hatchling >= 1.32).
+          mv = next(l.split(":", 1)[1].strip() for l in meta.splitlines() if l.startswith("Metadata-Version:"))
+          if tuple(int(x) for x in mv.split(".")) > (2, 4):
+              sys.exit(f"Metadata-Version {mv} is above 2.4")
+          allowed = {"django_cfg", "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md",
+                     "MANIFEST.in", "pyproject.toml", "PKG-INFO", ".gitignore"}
+          with tarfile.open(f"dist/django_cfg-{v}.tar.gz") as sdist:
+              roots = {Path(n).parts[1] for n in sdist.getnames() if len(Path(n).parts) > 1}
+          if not roots <= allowed or "django_cfg" not in roots:
+              sys.exit(f"unexpected sdist roots: {sorted(roots - allowed)}")
+          print("ok:", *names)
+          PY
+          python -m twine check --strict dist/*
+
+      - name: Install the wheel
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install --quiet "dist/django_cfg-${VERSION}-py3-none-any.whl"
+          /tmp/smoke/bin/python -c "import django_cfg, sys; assert django_cfg.__version__ == sys.argv[1], django_cfg.__version__; print('import ok', django_cfg.__version__)" "$VERSION"
+
+      # 200: the version exists, skip. 404: publish. Anything else: stop.
+      - name: Is the version on PyPI already
+        id: registry
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          code=$(curl -sS -o /tmp/release.json -w '%{http_code}' "https://pypi.org/pypi/django-cfg/${VERSION}/json")
+          case "$code" in
+            200) echo "published=true" >> "$GITHUB_OUTPUT"
+                 echo "::notice::django-cfg ${VERSION} is already on PyPI; nothing to publish" ;;
+            404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+            *)   echo "PyPI answered HTTP ${code}; version state unknown"; exit 1 ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: >-
+      github.ref_type == 'tag' && startsWith(github.ref_name, 'pypi-v')
+      && needs.build.outputs.published == 'false'
+      && (github.event_name == 'push' || inputs.dry_run == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/django-cfg/${{ needs.build.outputs.version }}/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI (Trusted Publishing, attestations)
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          attestations: true
