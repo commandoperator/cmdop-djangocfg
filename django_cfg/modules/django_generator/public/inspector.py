@@ -43,6 +43,7 @@ class ORMTargetSummary(BaseModel):
     generator: str
     output: str
     apps: list[str]  # empty = all apps
+    exclude_models: list[str] = []
 
 
 class ConfigSummary(BaseModel):
@@ -108,6 +109,7 @@ def inspect_config(config: Config) -> ConfigSummary:
                 generator=gen,
                 output=str(t.output),
                 apps=t.apps,
+                exclude_models=config.orm.exclude_models,
             ))
 
     return ConfigSummary(

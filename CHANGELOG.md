@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.141] - 2026-12-02
+
+### Fixed
+- ORM generation: public `ORM(exclude_models=["app_label.ModelName"])` forwards exact exclusions to FastAPI and Pydantic targets; unknown model labels fail before writing output.
+
 ## [2.4.140] - 2026-12-02
 
 ### Fixed

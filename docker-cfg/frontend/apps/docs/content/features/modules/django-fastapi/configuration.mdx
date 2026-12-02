@@ -81,6 +81,27 @@ config = FastAPIConfig(
 )
 ```
 
+## Excluding models from configured generation
+
+When using the public `generation.py` configuration with `manage.py gen`,
+set exclusions on `ORM`. They apply to every FastAPI and Pydantic target.
+
+```python
+from django_cfg.modules.django_generator import Config, ORM, ORMTarget
+from pathlib import Path
+
+config = Config(orm=ORM(
+    targets=[ORMTarget(output=Path("src/orm"), apps=["orders"])],
+    exclude_models=["orders.UsageLedger", "orders.AccessGrant"],
+))
+```
+
+Use exact installed Django model labels (app label and class name). An unknown
+label stops configured generation before any output folder changes. The
+excluded models have no generated model, schema or CRUD repository; other
+models in the app still generate. This is an output selection rule, not a
+database permission or a substitute for server-side authorization.
+
 ## Configuration Reference
 
 ### Core Options

@@ -42,7 +42,18 @@ def validate_orm(cfg: ORM) -> list[str]:
     from django.apps import apps as registry
 
     known = sorted(c.label for c in registry.get_app_configs())
+    known_models = sorted(model._meta.label for model in registry.get_models())
     problems: list[str] = []
+    # Refuse typos and renamed models before any target is staged. An
+    # exclusion that silently matches nothing is worse than a failed run.
+    for label in cfg.exclude_models:
+        if label not in known_models:
+            hint = get_close_matches(label, known_models, n=3)
+            problems.append(
+                f"ORM.exclude_models: model '{label}' is not an installed model label"
+                + (f" (did you mean: {', '.join(hint)}?)" if hint else "")
+                + ". Use the exact app_label.ModelName; nothing was written."
+            )
     for target in cfg.targets:
         for label in target.apps:
             if label in cfg.exclude_apps or label in known:
@@ -87,6 +98,8 @@ def run_orm(
         apps_str = ", ".join(target.apps) if target.apps else "(all apps)"
         logger.subheader(f"{apps_str} -> {generator_name}")
         logger.info(f"  Output: {target.output}")
+        if cfg.exclude_models:
+            logger.info(f"  Excluded models: {', '.join(cfg.exclude_models)}")
 
         if dry_run:
             logger.skip("Would generate models")
@@ -148,6 +161,7 @@ def _fastapi_config(output_dir: Path, target: ORMTarget, cfg: ORM, fmt: str):
         include_alembic=False,
         apps=target.apps or [],
         exclude_apps=cfg.exclude_apps,
+        exclude_models=cfg.exclude_models,
     )
     if fmt == "pydantic":
         return FastAPIConfig(

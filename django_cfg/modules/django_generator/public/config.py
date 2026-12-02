@@ -357,6 +357,10 @@ class ORM(BaseModel):
         "django_rq",
     ]
 
+    # Exact Django app_label.ModelName exclusions, shared by every ORM target.
+    # Keep domain-owned journals out of generic generated repositories.
+    exclude_models: list[str] = []
+
     # PostgreSQL-specific options
     use_jsonb: bool = True  # Use JSONB for JSONField
     use_array_fields: bool = True  # Use native ARRAY type
