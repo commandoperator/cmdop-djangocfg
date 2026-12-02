@@ -11,6 +11,8 @@ import { useAssistantCopy } from '../../../i18n/assistant';
 import { GatedBody, type AssistantLockOptions } from '../access/assistant-auth-gate';
 import { ChatDock } from './chat-dock';
 import { headerActions, headingNode } from './header-slots';
+import { noticeNode } from './assistant-notice';
+import { panelLookClass, type PanelLook } from './panel-look';
 import { columnLimit, useMediaQuery, useViewportWidth } from './panel-state';
 
 export interface FrameLabels {
@@ -22,7 +24,8 @@ export interface FrameLabels {
   resize?: string;
 }
 
-interface Props {
+/** `header`, `tone` and `density` (`PanelLook`) fit the panel to the host's shell on every surface: column, floating window, sheet. */
+interface Props extends PanelLook {
   /** The assistant is open. The frame decides where it lives by the window's width (`dockFrom`): a column, a floating window or a sheet. */
   docked: boolean;
   /**
@@ -71,6 +74,8 @@ interface Props {
    * The remembered width is not rewritten; it only applies as far as the room allows.
    */
   stageMin?: number;
+  /** A quiet line under the header on every surface (a demo disclaimer, a "share the current order" switch): a node, or an `AssistantNotice` with its dismiss. */
+  notice?: ReactNode;
   /** Classes of the frame's root. */
   className?: string;
   /**
@@ -98,7 +103,7 @@ const RESTORE_GRACE_MS = 800;
  * reflows), with a short fade. `--assistant-w` is a registered length (`layout.css`), so fixed host elements follow the same curve. The column stays mounted until the
  * close finishes. Resizing by hand and the first paint after a page load are not animated.
  */
-export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAuth, lock, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, children }: Props) {
+export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAuth, lock, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, header, tone, density, notice, children }: Props) {
   useHotkey(hotkey || ASSISTANT_TOGGLE, () => onOpenChange?.(!wanted), {
     enabled: Boolean(hotkey) && onOpenChange !== undefined,
     inInput: true,
@@ -158,16 +163,16 @@ export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAu
     <div className={`assistant-frame flex${className ? ` ${className}` : ''}`} data-moving={moving ? 'true' : 'false'} style={style}>
       <div className={fill ? 'relative flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0 flex-1'}>{children}</div>
       {overlay ? (
-        <ChatDock open={wanted} onOpenChange={(open) => !open && onClose()} title={labels.title} closeLabel={labels.close} actions={actions ?? published} heading={heading} help={help} tablet={tablet} windowBottom={windowBottom} closeOnNavigate={closeOnNavigate}>
+        <ChatDock open={wanted} onOpenChange={(open) => !open && onClose()} title={labels.title} closeLabel={labels.close} actions={actions ?? published} heading={heading} help={help} tablet={tablet} windowBottom={windowBottom} closeOnNavigate={closeOnNavigate} header={header} tone={tone} density={density} notice={notice}>
           <GatedBody requireAuth={requireAuth} lock={lock}>{content ?? <AssistantSlot className="h-full min-h-0" />}</GatedBody>
         </ChatDock>
       ) : null}
-      {mounted ? <Column {...{ width: shownWidth, shown, minWidth, maxWidth: limit, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, fill }} /> : null}
+      {mounted ? <Column {...{ width: shownWidth, shown, minWidth, maxWidth: limit, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, fill, header, tone, density, notice }} /> : null}
     </div>
   );
 }
 
-function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, fill }: Omit<Props, 'docked' | 'children'> & { shown: boolean }) {
+function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, fill, header, tone, density, notice }: Omit<Props, 'docked' | 'children'> & { shown: boolean }) {
   const copy = useAssistantCopy();
   const published = useHeaderActions();
   // The handle sits on the column's left edge: the pointer's distance from the window's right edge is the new width.
@@ -198,8 +203,8 @@ function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange,
 
   return (
     // The clip: as wide as the page has given so far, and it owns the divider, so the hairline is there from the first frame and travels with the leading edge (a border on the column would be clipped away until the very end). the column inside keeps its full width and is anchored right, so it slides in instead of squeezing.
-    <div className={`assistant-clip box-border flex shrink-0 justify-end overflow-hidden border-l ${fill ? 'h-full self-stretch' : 'sticky top-0 h-dvh self-start'}`} data-shown={shown ? 'true' : 'false'}>
-    <aside aria-label={labels.title} style={{ width }} className="assistant-column relative flex h-full shrink-0 flex-col bg-background">
+    <div className={`assistant-clip box-border flex shrink-0 justify-end overflow-hidden border-l ${fill ? 'h-full self-stretch' : 'sticky top-0 h-dvh self-start'}${header === 'host' ? ' chat-header-host' : ''}`} data-shown={shown ? 'true' : 'false'}>
+    <aside aria-label={labels.title} style={{ width }} className={`assistant-column relative flex h-full shrink-0 flex-col bg-background ${panelLookClass({ header, tone, density })}`}>
       <div
         role="separator"
         aria-orientation="vertical"
@@ -218,6 +223,7 @@ function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange,
         actions={headerActions(help, actions ?? published)}
         close={<PanelCloseButton label={labels.close ?? copy.close} onClick={onClose} />}
       />
+      {noticeNode(notice)}
       <GatedBody requireAuth={requireAuth} lock={lock}>
         {content ? <div className="flex min-h-0 flex-1 flex-col">{content}</div> : <AssistantSlot className="min-h-0 flex-1" />}
       </GatedBody>

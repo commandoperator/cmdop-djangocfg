@@ -21,8 +21,9 @@
 /* Tailwind v4: bind the `dark:` variant to the `.dark` class on any
  * ancestor (Storybook + ThemeToggle set `<html class="dark">`).
  * Without this, `dark:` defaults to `@media (prefers-color-scheme: dark)`
- * and every `dark:text-X` utility is a no-op when toggling via class. */
-@custom-variant dark (&:where(.dark, .dark *));
+ * and every `dark:text-X` utility is a no-op when toggling via class.
+ * A `.light` subtree of a dark page (a light panel) opts out again. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
 
 @theme inline {
   /* Base semantic tokens — references into :root / .dark */

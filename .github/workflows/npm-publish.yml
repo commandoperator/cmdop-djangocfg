@@ -1,0 +1,83 @@
+name: npm publish
+
+# Publishes the @djangocfg/* packages with npm Trusted Publishing (OIDC): no
+# token, no one-time password, provenance attached by npm.
+#
+# A tag `npm-v<version>` publishes exactly the committed versions that npm does
+# not have yet (`--only-missing`); re-running the same tag is a no-op. Versions
+# are decided and committed before the tag by the publisher's `bump`.
+#
+# The `npm` environment should allow only `npm-v*` tags, so a manual dry run is
+# dispatched on such a tag ref, not on a branch.
+
+on:
+  push:
+    tags: ['npm-v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'npm publish --dry-run (publishes nothing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: docker-cfg/frontend
+    env:
+      NPM_CONFIG_PROVENANCE: 'true'
+      TURBO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: docker-cfg/frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: docker-cfg/frontend/.nvmrc
+          # No registry-url: it writes an npmrc with a placeholder token that
+          # the publisher's read-only `npm view` calls would send. npm's default
+          # registry is npmjs.org and `npm publish` exchanges the OIDC token itself.
+
+      # Trusted Publishing needs npm >= 11.5.1; Node 22 ships npm 10.
+      - name: npm >= 11.5.1
+        run: |
+          need=11.5.1
+          have="$(npm --version)"
+          if [ "$(printf '%s\n%s\n' "$need" "$have" | sort -V | head -n1)" != "$need" ]; then
+            npm install -g npm@11
+          fi
+          node --version
+          npm --version
+
+      - name: Check toolchain
+        run: node scripts/check-node.mjs
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The publisher runs the source gates, builds exactly the packages it
+      # publishes (turbo), stages them and runs `npm publish`.
+      - name: Build and publish missing versions
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args="publish --only-missing --oidc --yes"
+          if [ "$DRY_RUN" = "true" ]; then args="$args --dry-run"; fi
+          node scripts/publish/cli.mjs $args

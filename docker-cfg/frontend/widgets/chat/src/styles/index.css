@@ -50,12 +50,14 @@
 
 /**
  * The assistant surface (`./shell`, `./assistant`): the docked column, the
- * floating button and a larger composer for the dock. Kept in their own files
+ * floating button, a larger composer for the dock, and the panel's look in
+ * a host shell (title, header band, tone, density, notice). Kept in their own files
  * so the base rules above stay the ones every consumer needs.
  */
 @import "./assistant/layout.css";
 @import "./assistant/composer.css";
 @import "./assistant/fab.css";
+@import "./assistant/panel.css";
 
 /* Tailwind must see the widgets' classes: without these sources it purges them silently.
    An @source path is relative to THIS file, and the file sits at <pkg>/src/styles, so "../../../" is the folder that holds the package:

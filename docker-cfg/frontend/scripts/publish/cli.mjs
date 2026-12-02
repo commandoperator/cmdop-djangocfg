@@ -19,6 +19,8 @@
  *   --bump patch|minor|major|auto   --packages <kind>  --widgets <kind>
  *   --only a,b  --skip a,b  --group <name>  --tag <t>
  *   --all        publish widgets even when identical to npm
+ *   --only-missing  publish exactly the committed versions npm lacks (CI)
+ *   --oidc       npm Trusted Publishing: no `npm whoami`, no OTP (implied in GitHub Actions)
  *   --yes  --dry-run  --no-build  --keep-tmp  --otp <code>  --no-registry
  *
  * Three things this script exists to get right, each learned from a release
@@ -48,10 +50,20 @@ import { runGates } from './lib/gates.mjs';
 import { isOnRegistry, isPublished, latestVersion, publishedVersions, whoami } from './lib/registry.mjs';
 import { BUMPS, bump as bumpVersion, compare } from './lib/semver.mjs';
 import { build, publishOne, stage, stageDir } from './lib/stage.mjs';
+import { keepMissing } from './lib/missing.mjs';
 import { ask, c, log, mapLimit, run, table } from './lib/ui.mjs';
 import { loadWorkspace, restoreVersionFiles, select, snapshotVersionFiles, writeVersion } from './lib/workspace.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/**
+ * npm Trusted Publishing: the registry trusts the CI's OIDC token, so there is
+ * no login to check and no one-time password to ask for. GitHub Actions exposes
+ * ACTIONS_ID_TOKEN_REQUEST_URL only to a job with `id-token: write`.
+ */
+function usesOidc(opts) {
+  return opts.oidc || Boolean(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+}
 
 
 // ── npm one-time password ────────────────────────────────────────────────────
@@ -110,7 +122,28 @@ async function makePlan(ws, opts) {
       rows.push({ member: m, from: m.version, to: target, publish: isSelected, onNpm });
     }
   }
+  if (opts.onlyMissing) return keepMissing(rows);
+  if (opts.contentCheck ?? (opts.registry && !opts.all)) await skipUnchanged(rows, opts);
   return rows;
+}
+
+/**
+ * Leave a widget whose tarball would be identical to the published one at its
+ * current version: republishing burns a version and makes every consumer
+ * re-resolve for no change. Decided here, in the plan, so `bump` writes the
+ * same versions `publish` would publish, and a committed bump never names a
+ * version nobody will publish. A synced group is exempt: one version by policy.
+ */
+async function skipUnchanged(rows, opts) {
+  const { contentChanged } = await import('./lib/content.mjs');
+  for (const r of rows.filter((x) => x.publish && x.member.versioning === 'independent')) {
+    if (await contentChanged(r.member) === false) {
+      r.publish = false;
+      r.skipReason = 'skip: identical to npm';
+      r.to = r.from;
+      r.onNpm = opts.registry ? await isPublished(r.member.name, r.to) : null;
+    }
+  }
 }
 
 async function targetFor(member, kind, opts) {
@@ -164,10 +197,13 @@ async function cmdList(ws, opts) {
 
 async function cmdBump(ws, opts) {
   runGates(ROOT);
+  if (opts.onlyMissing) throw new Error('bump: --only-missing is a publish mode');
   if (opts.bump === 'none' && !opts.packages && !opts.widgets) {
     throw new Error('bump: say how — --bump patch|minor|major|auto, or --packages/--widgets per group');
   }
-  const rows = await makePlan(ws, { ...opts, registry: false });
+  // No per-row registry lookup (bump publishes nothing), but the content check
+  // still reads npm unless --no-registry or --all says otherwise.
+  const rows = await makePlan(ws, { ...opts, registry: false, contentCheck: opts.registry && !opts.all });
   const changes = rows.filter((r) => r.from !== r.to);
   if (!changes.length) { log.ok('Nothing to bump'); return; }
   for (const r of changes) writeVersion(r.member, r.to);
@@ -180,31 +216,25 @@ async function cmdPublish(ws, opts) {
   // untouched. A dry run is gated too — it is the rehearsal.
   runGates(ROOT);
 
-  const user = await whoami();
-  if (!user && !opts.dryRun) throw new Error('Not logged in to npm — run `npm login` (or use --dry-run)');
-  log.ok(user ? `npm: ${user}` : 'npm: not logged in (dry-run continues without it)');
+  const oidc = usesOidc(opts);
+  if (oidc) {
+    log.ok('npm: Trusted Publishing (OIDC) — no login, no OTP');
+  } else {
+    const user = await whoami();
+    if (!user && !opts.dryRun) throw new Error('Not logged in to npm — run `npm login` (or use --dry-run)');
+    log.ok(user ? `npm: ${user}` : 'npm: not logged in (dry-run continues without it)');
+  }
 
   const dirty = (await run('git', ['status', '--porcelain', '--', '.'], { cwd: ROOT })).out.trim();
-  if (dirty) log.warn('Working tree has uncommitted changes — the version bump will land on top of them');
+  if (dirty && !opts.onlyMissing) log.warn('Working tree has uncommitted changes — the version bump will land on top of them');
 
   const plan = await makePlan(ws, opts);
 
-  // Skip a widget whose tarball would be identical to the published one:
-  // republishing burns a version and makes every consumer re-resolve for no
-  // change. A synced group is exempt — it carries one version by policy.
-  if (!opts.all) {
-    const { contentChanged } = await import('./lib/content.mjs');
-    for (const r of plan.filter((x) => x.publish && x.member.versioning === 'independent')) {
-      if (await contentChanged(r.member) === false) {
-        r.publish = false;
-        r.skipReason = 'skip: identical to npm';
-        r.to = r.from;
-      }
-    }
-  }
-
   const toPublish = plan.filter((r) => r.publish);
-  if (!toPublish.length) throw new Error('Nothing to publish');
+  if (!toPublish.length) {
+    if (opts.onlyMissing) { printPlan(plan, opts); log.ok('Every committed version is already on npm'); return; }
+    throw new Error('Nothing to publish');
+  }
 
   log.head(`Plan${opts.dryRun ? ' (dry-run)' : ''}`);
   printPlan(plan, opts);
@@ -227,8 +257,9 @@ async function cmdPublish(ws, opts) {
 
   // What a dependant must ask for: the version that will be on the registry.
   const resolved = new Map();
+  // Under --only-missing every committed version is on npm or published now.
   for (const r of plan) {
-    resolved.set(r.member.name, r.publish ? r.to : (await latestVersion(r.member.name)) ?? r.from);
+    resolved.set(r.member.name, r.publish || opts.onlyMissing ? r.to : (await latestVersion(r.member.name)) ?? r.from);
   }
 
   const versionChanges = plan.filter((x) => x.from !== x.to);
@@ -254,15 +285,15 @@ async function cmdPublish(ws, opts) {
   // One OTP covers the whole parallel run (it is checked once per request window, not burnt by the first package).
   // It is asked for right after the build, with a sound, so you can walk away during the build. If npm rejects the
   // code (expired, mistyped), you are asked again and ONLY the failed packages are retried: no rebuild.
-    const canAsk = !opts.dryRun && process.stdin.isTTY;
-    let otp = opts.otp;
+    const canAsk = !opts.dryRun && !oidc && process.stdin.isTTY;
+    let otp = oidc ? undefined : opts.otp;
     if (!otp && canAsk) otp = await askOtp('Build finished: enter your npm one-time password to publish.');
 
     const byName = new Map();
     let pending = members;
     for (let round = 0; pending.length; round++) {
       const batch = await mapLimit(pending, 4, async (m) => {
-        const r = await publishOne(ws, m, { otp, dryRun: opts.dryRun, tag: opts.tag });
+        const r = await publishOne(ws, m, { otp, dryRun: opts.dryRun, tag: opts.tag, provenance: oidc });
         if (r.ok) log.ok(`${m.name}@${m.version}`);
         else log.err(`${m.name}@${m.version}  (${r.log})`);
         return r;
@@ -364,7 +395,7 @@ async function cmdPack(ws, opts) {
 // ── args ─────────────────────────────────────────────────────────────────────
 
 function parseArgs(argv) {
-  const opts = { only: [], skip: [], bump: 'none', build: true, registry: true, keepTmp: false, dryRun: false, yes: false, all: false };
+  const opts = { only: [], skip: [], bump: 'none', build: true, registry: true, keepTmp: false, dryRun: false, yes: false, all: false, onlyMissing: false, oidc: false };
   const list = (v) => v.split(',').map((s) => s.trim()).filter(Boolean);
   let command;
   for (let i = 0; i < argv.length; i++) {
@@ -381,6 +412,8 @@ function parseArgs(argv) {
       case '--otp': opts.otp = next(); break;
       case '--tag': opts.tag = next(); break;
       case '--all': opts.all = true; break;
+      case '--only-missing': opts.onlyMissing = true; break;
+      case '--oidc': opts.oidc = true; break;
       case '--yes': case '-y': opts.yes = true; break;
       case '--dry-run': opts.dryRun = true; break;
       case '--no-build': opts.build = false; break;
@@ -389,6 +422,11 @@ function parseArgs(argv) {
       case '--help': case '-h': command = 'help'; break;
       default: throw new Error(`Unknown option "${a}"`);
     }
+  }
+  if (opts.onlyMissing) {
+    if (opts.bump !== 'none' || opts.packages || opts.widgets) throw new Error('--only-missing publishes committed versions; it takes no --bump/--packages/--widgets');
+    if (opts.all) throw new Error('--only-missing and --all contradict each other');
+    if (!opts.registry) throw new Error('--only-missing needs the registry');
   }
   return { command: command ?? 'help', opts };
 }
@@ -405,18 +443,20 @@ function help() {
   --bump patch|minor|major|auto    --packages <kind>   --widgets <kind>
   --only a,b   --skip a,b   --group <name>   --tag <t>
   --all        publish widgets even when identical to npm
+  --only-missing  publish exactly the committed versions npm lacks (CI, no bump)
+  --oidc       Trusted Publishing: no npm login/OTP (implied in GitHub Actions)
   --yes  --dry-run  --no-build  --keep-tmp  --otp <code>  --no-registry
 
-  Widgets are versioned independently and are skipped when their content
-  matches npm. Packages share one version and always move together.
+  Widgets are versioned independently; plan, bump and publish leave a widget
+  whose content matches npm at its published version. Packages share one
+  version and always move together.
 `);
 }
 
 // ── main ─────────────────────────────────────────────────────────────────────
 
-const { command, opts } = parseArgs(process.argv.slice(2));
-
 try {
+  const { command, opts } = parseArgs(process.argv.slice(2));
   if (command === 'help') { help(); process.exit(0); }
   const ws = loadWorkspace(ROOT, config);
   switch (command) {

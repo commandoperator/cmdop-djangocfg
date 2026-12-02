@@ -200,10 +200,11 @@ export function Transcript({
         this sits in a zero-height strip at the scroller's own lower edge.
 
         `pointer-events-none` on the strip so it never eats a click aimed at the
-        last message; the control inside opts back in.
+        last message; the control inside opts back in. The assistant turns the
+        strip into a gutter of its own (`.chat-jump-strip`, assistant/panel.css).
       */}
       {!isPinned && jumpToLatest !== undefined && (
-        <div className="pointer-events-none relative h-0 [&>*]:pointer-events-auto">
+        <div className="chat-jump-strip pointer-events-none relative h-0 [&>*]:pointer-events-auto">
           {jumpToLatest({ onClick: scrollToBottom, missed })}
         </div>
       )}

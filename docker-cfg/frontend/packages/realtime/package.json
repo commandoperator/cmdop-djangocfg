@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/realtime",
-  "version": "2.1.673",
+  "version": "2.1.675",
   "description": "Browser half of django-cfg realtime: one lazy WebSocket per tab, reference-counted topics, replay and refetch-on-gap, React hooks and a debug panel.",
   "keywords": [
     "django",

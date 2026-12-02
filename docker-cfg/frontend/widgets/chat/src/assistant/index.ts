@@ -19,6 +19,7 @@ export { useAssistantCopy, useAssistantLocale, ASSISTANT_DICTIONARIES, type Assi
 export { askAssistant } from './shell';
 export { ChatDock } from './shell';
 export { AssistantFrame, DOCK_FROM, type FrameLabels } from './shell';
+export { AssistantNotice, type AssistantNoticeProps, type PanelLook } from './shell';
 export { AssistantHelp, useHelpRows, type HelpRow } from './shell';
 export { MessageFooter } from './shell';
 export { AssistantFab, type FabHint } from './shell';

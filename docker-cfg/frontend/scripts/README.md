@@ -25,7 +25,9 @@ make publish BUMP=patch   # bump, stage, build, publish
 
 ### How a release runs
 
-1. Decide every target version (`plan` shows this and writes nothing).
+1. Decide every target version (`plan` shows this and writes nothing). An
+   unchanged widget keeps its published version, so `bump` writes exactly what
+   `publish` would publish.
 2. Skip unchanged widgets.
 3. Copy each member to `.tmp/publish/` — never publish from the working tree,
    which keeps `workspace:*` throughout.
@@ -61,7 +63,44 @@ login plus an OTP and makes that cheap:
 - `npm whoami` must work (`npm login`, or a token in `~/.npmrc`): the OTP is
   paired with that login. Revoking old tokens needs an OTP too
   (`npm token revoke <id> --otp=<code>`).
-- Long term: Trusted Publishing from CI, which needs neither token nor code.
+- Releases move to Trusted Publishing from CI (below), which needs neither.
+
+### Trusted Publishing (release by tag)
+
+The public repository's `.github/workflows/npm-publish.yml` publishes with npm
+Trusted Publishing (OIDC): no token, no OTP, provenance attached by npm.
+
+1. Versions are bumped and committed first (`make bump BUMP=patch`).
+2. A tag `npm-v<version>` on the public repository starts the workflow. It runs
+   `cli.mjs publish --only-missing --oidc --yes`: exactly the committed versions
+   npm lacks, nothing bumped; a re-run of the same tag publishes nothing.
+   `workflow_dispatch` with `dry_run` rehearses it (the `npm` environment allows
+   only `npm-v*` tags, so dispatch it on such a tag).
+3. Under OIDC (`--oidc`, or `ACTIONS_ID_TOKEN_REQUEST_URL` set) the publisher
+   skips `npm whoami`, never asks for a code and passes `--provenance`.
+
+Once, by a package owner with 2FA and npm >= 11.15 (`npm install -g npm@11`):
+
+```bash
+make npm-trust DRY=1        # print the commands
+make npm-trust              # npm trust github <pkg> ... for every package, 2 s apart
+make npm-trust FROM=<pkg>   # continue after a stop
+```
+
+Run it right before the first tag: a trust nobody uses expires. A package
+that was never published needs one manual publish before it can be trusted.
+After a release from the workflow has succeeded:
+
+```bash
+make npm-trust-lock         # npm access set mfa=publish <pkg>: require 2FA, disallow tokens
+```
+
+then check one package on npmjs.com (Settings → Publishing access) and revoke
+the old publish tokens.
+
+Rollback: never `npm unpublish`. `npm deprecate <pkg>@<bad> "<why>"`, point
+`latest` back with `npm dist-tag add <pkg>@<good> latest`, then publish a fixed
+patch.
 
 ### Three failures this design exists to prevent
 
@@ -82,6 +121,9 @@ login plus an OTP and makes that cheap:
 | File | Holds |
 |---|---|
 | `cli.mjs` | commands, the plan, arg parsing |
+| `lib/missing.mjs` | `--only-missing`: which committed versions npm lacks |
+| `npm-trust.mjs` | one-time `npm trust` / `npm access set mfa=publish` for every package |
+| `fix-repository.mjs` | `repository.directory` → `docker-cfg/frontend/...` |
 | `lib/workspace.mjs` | discovers members from `publish.config.mjs` |
 | `lib/stage.mjs` | staging, dependency rewriting, build, `npm publish` |
 | `lib/content.mjs` | has this package changed since its last release |

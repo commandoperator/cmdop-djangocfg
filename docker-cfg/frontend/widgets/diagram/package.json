@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-diagram",
-  "version": "0.1.32",
+  "version": "0.1.33",
   "description": "Mermaid diagrams: typed builders that write the source, and a full-parser renderer that draws it",
   "keywords": [
     "mermaid",

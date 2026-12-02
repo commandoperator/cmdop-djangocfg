@@ -7,7 +7,9 @@
  * Pairs `--primary` / `--primary-foreground` are tuned together. Prefer editing tokens over ad hoc classes.
  */
 
-:root {
+/* `.light` scopes the same values to a subtree inside a `.dark` page (a light panel beside a dark page). */
+:root,
+.light {
   /* Base colors — a warm off-white canvas (Claude bg-100) with darker neutral
    * fills and a white raised card. Keep `muted` below `background` in light mode
    * so chips, message bubbles, and secondary controls never dissolve into the

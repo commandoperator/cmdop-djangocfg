@@ -55,6 +55,7 @@ project's own.
 - [base/brief.md](base/brief.md) — start here: how framework, practice and project fit, and the stance
 - [base/README.md](base/README.md) — the development cycle, build host, Storybook first, plans
 - [base/working-rules.md](base/working-rules.md) — which rule wins, commits, statuses, reports, lessons, parallel sessions
+- [base/concurrency.md](base/concurrency.md) — lock the resource, not the workflow: classes, budgets, per-stage locks, paid calls
 - [base/design/README.md](base/design/README.md) — the design flow
 - [base/framework-updates.md](base/framework-updates.md) — taking a release, proposing a change
 - [base/skills/README.md](base/skills/README.md) — skills: playbooks for common tasks (read the page when your tool has no skills)
@@ -283,7 +284,14 @@ if (cmd === 'manifest') {
   let hooked = false;
   for (let dir = project; ; dir = dirname(dir)) {
     const s = join(dir, '.claude', 'settings.json');
-    if (existsSync(s) && readFileSync(s, 'utf8').includes('session-start.sh')) { hooked = true; break; }
+    if (existsSync(s)) {
+      const text = readFileSync(s, 'utf8');
+      // Direct, or through a project wrapper script the hook command names (a .sh path relative to that directory).
+      // `$CLAUDE_PROJECT_DIR/x.sh` and `${CLAUDE_PROJECT_DIR}/x.sh` are that same directory; quotes do not matter.
+      const commands = text.replace(/\$\{?CLAUDE_PROJECT_DIR\}?\//g, '');
+      const wrappers = [...commands.matchAll(/[\w./@-]+\.sh/g)].map((m) => join(dir, m[0])).filter((f) => existsSync(f));
+      if (text.includes('session-start.sh') || wrappers.some((f) => readFileSync(f, 'utf8').includes('session-start.sh'))) { hooked = true; break; }
+    }
     if (existsSync(join(dir, '.git')) || dirname(dir) === dir) break;
   }
   if (!hooked) console.log('practice: note: no .claude/settings.json hook calls session-start.sh (custom-template/README.md, step 2)');

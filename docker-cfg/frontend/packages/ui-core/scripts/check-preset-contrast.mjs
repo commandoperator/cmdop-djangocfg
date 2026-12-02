@@ -106,7 +106,8 @@ function parseBlocks(css) {
   // a selector block and silently hide declarations from the checker.
   const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const result = new Map();
-  for (const match of uncommented.matchAll(/(:root|\.dark)\s*\{([\s\S]*?)\}/g)) {
+  // `:root, .light` is one block: `.light` scopes the light values to a subtree of a dark page.
+  for (const match of uncommented.matchAll(/(:root|\.dark)(?:\s*,\s*\.light)?\s*\{([\s\S]*?)\}/g)) {
     const tokens = new Map();
     for (const declaration of match[2].matchAll(/--([\w-]+):\s*([^;]+);/g)) {
       tokens.set(declaration[1], declaration[2].trim());

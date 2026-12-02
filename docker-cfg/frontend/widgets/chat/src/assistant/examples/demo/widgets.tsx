@@ -75,7 +75,7 @@ function Metrics({ data }: { data: MetricsData }) {
       {data.progress ? (
         <div className="mt-3 space-y-1">
           <p className="flex justify-between text-xs text-muted-foreground"><span>{data.progress.label}</span><span className="tabular-nums">{data.progress.value}%</span></p>
-          <Progress value={data.progress.value} />
+          <Progress value={data.progress.value} aria-label={data.progress.label} />
         </div>
       ) : null}
     </div>

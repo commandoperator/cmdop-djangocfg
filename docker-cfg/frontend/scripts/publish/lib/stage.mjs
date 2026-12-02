@@ -117,8 +117,11 @@ export async function build(ws, members) {
  * trusting the code is what let a release report eleven successes and land
  * eight.
  */
-export async function publishOne(ws, member, { otp, dryRun, tag }) {
+export async function publishOne(ws, member, { otp, dryRun, tag, provenance }) {
   const args = ['publish', '--access', 'public'];
+  // Trusted Publishing attaches provenance by itself; saying it keeps a stray
+  // `provenance=false` in some npmrc from silently turning it off.
+  if (provenance) args.push('--provenance');
   if (otp) args.push(`--otp=${otp}`);
   if (dryRun) args.push('--dry-run');
   if (tag) args.push('--tag', tag);

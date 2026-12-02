@@ -10,6 +10,8 @@ export { askAssistant } from './composer/handoff';
 export { SUGGESTION_ICON_KEYS, suggestionIcon, type SuggestionIconKey } from './composer/suggestion-icons';
 export { ChatDock } from './panel/chat-dock';
 export { AssistantFrame, DOCK_FROM, type FrameLabels } from './panel/assistant-frame';
+export { AssistantNotice, type AssistantNoticeProps } from './panel/assistant-notice';
+export type { PanelLook } from './panel/panel-look';
 export { AssistantFab, type FabHint } from './launcher/assistant-fab';
 export { AssistantHelp, useHelpRows, type HelpRow } from './panel/assistant-help';
 export { ASSISTANT_TOGGLE, DICTATION_TOGGLE } from './composer/keys';

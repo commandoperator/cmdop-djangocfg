@@ -4,6 +4,8 @@ import { create } from 'storybook/theming';
 // The sidebar and the browser tab name the project, not "Storybook"; each project sets its own title and link.
 // The dev server usually runs in a container, where "open in editor" cannot reach the developer's editor.
 addons.setConfig({
+  // The addon panel (Controls, Actions, Interactions) starts closed; open it with A when needed (owner, 2026-12-02).
+  showPanel: false,
   theme: create({ base: 'light', brandTitle: 'Django-CFG' }),
   toolbar: { 'open-in-editor': { hidden: true } },
 });

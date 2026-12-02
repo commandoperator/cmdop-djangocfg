@@ -1,5 +1,5 @@
 import { PrettyCode } from "@djangocfg/widget-kit/pretty-code";
-import { isValidElement, useMemo, type ComponentProps, type ReactNode } from "react";
+import { isValidElement, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { defaultComponents, useIsCodeFenceIncomplete } from "streamdown";
 
 import { useChatCopy } from "../../i18n";
@@ -61,5 +61,24 @@ export function ChatCode(props: CodeProps) {
   // here; an empty body is the one state we can tell for ourselves, and it is
   // the one that matters (the fence line has arrived, the first token has not).
   const pending = incomplete || source.trim() === "";
-  return <PrettyCode data={source} language={language || "text"} isCompact pending={pending} labels={labels} />;
+  return <ScopedCode data={source} language={language || "text"} pending={pending} labels={labels} />;
+}
+
+/**
+ * The block's palette follows the nearest `.dark` / `.light` scope (a panel with its own `tone`), not only the page theme:
+ * the surface already takes the scoped `--code` token, and the Prism palette must agree with it. Read once the block is
+ * in the document; a scope on `<html>` is the page theme, which `PrettyCode` resolves itself.
+ */
+function ScopedCode(props: Omit<ComponentProps<typeof PrettyCode>, "mode" | "isCompact">) {
+  const probe = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"dark" | "light" | undefined>(undefined);
+  useLayoutEffect(() => {
+    const scope = probe.current?.parentElement?.closest(".dark, .light");
+    setMode(!scope || scope === document.documentElement ? undefined : scope.classList.contains("dark") ? "dark" : "light");
+  }, []);
+  return (
+    <div ref={probe} className="contents">
+      <PrettyCode {...props} mode={mode} isCompact />
+    </div>
+  );
 }

@@ -64,25 +64,6 @@
   /* Menu tokens — one density for dropdown, context menu, menubar and select panels.
    * Components read these; a preset changes them in one place (never per-component literals). */
   /* Chat prose follows the theme scale (Notion: 14px / 1.5). widget-chat reads these two. */
-  /* Notion-style tag colours: a tinted fill with matching ink (Badge variants gray…red). */
-  --tag-gray-bg: #e3e2e0;
-  --tag-gray-fg: #32302c;
-  --tag-brown-bg: #eee0da;
-  --tag-brown-fg: #442a1e;
-  --tag-orange-bg: #fadec9;
-  --tag-orange-fg: #49290e;
-  --tag-yellow-bg: #fdecc8;
-  --tag-yellow-fg: #402c1b;
-  --tag-green-bg: #dbeddb;
-  --tag-green-fg: #1c3829;
-  --tag-blue-bg: #d3e5ef;
-  --tag-blue-fg: #183347;
-  --tag-purple-bg: #e8deee;
-  --tag-purple-fg: #412454;
-  --tag-pink-bg: #f5e0e9;
-  --tag-pink-fg: #4c2337;
-  --tag-red-bg: #ffe2dd;
-  --tag-red-fg: #5d1715;
   /* The control height ladder every Button, Input and Select reads (control-size.ts). */
   --control-h-xs: 1.75rem;
   --control-h-sm: 2rem;
@@ -118,6 +99,30 @@
   --menu-item-px: 0.5rem;
   --menu-item-py: 0.375rem;
   --menu-padding: 0.25rem;
+}
+
+/* Tag colours on a light page. `.light` restores them in a light subtree of a dark page (a light panel). */
+:root,
+.light {
+  /* Notion-style tag colours: a tinted fill with matching ink (Badge variants gray…red). */
+  --tag-gray-bg: #e3e2e0;
+  --tag-gray-fg: #32302c;
+  --tag-brown-bg: #eee0da;
+  --tag-brown-fg: #442a1e;
+  --tag-orange-bg: #fadec9;
+  --tag-orange-fg: #49290e;
+  --tag-yellow-bg: #fdecc8;
+  --tag-yellow-fg: #402c1b;
+  --tag-green-bg: #dbeddb;
+  --tag-green-fg: #1c3829;
+  --tag-blue-bg: #d3e5ef;
+  --tag-blue-fg: #183347;
+  --tag-purple-bg: #e8deee;
+  --tag-purple-fg: #412454;
+  --tag-pink-bg: #f5e0e9;
+  --tag-pink-fg: #4c2337;
+  --tag-red-bg: #ffe2dd;
+  --tag-red-fg: #5d1715;
 }
 
 /* Base element styles */

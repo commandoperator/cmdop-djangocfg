@@ -1,0 +1,159 @@
+/*
+ * The panel's look inside any host shell: typography, header, tone, density, notice and the jump button's gutter.
+ * The surface root (the column's <aside>, the floating window, the phone sheet) carries the classes `panelLook()` builds
+ * (`assistant-panel`, `chat-header-host`, `chat-density-compact`, `dark` / `light`); every value is a token with a fallback,
+ * so a host that sets nothing keeps today's look.
+ *
+ * Tokens (set beside the host's own theme):
+ *   --chat-font               the panel's family; default inherit (the host body face, never its display face)
+ *   --panel-title-size        title size, 0.875rem (ui-core already owns --panel-title-weight/-tracking/-color/-transform)
+ *   --panel-header-h          header height, 3rem (a host gives its own header the same value)
+ *   --panel-header-bg/-fg/-border   the header band in `header="host"`: background, text and icons, bottom hairline
+ */
+
+.assistant-panel,
+.assistant-chat {
+  font-family: var(--chat-font, inherit);
+}
+
+/*
+ * The title. A host's unlayered `h2 { … }` beats any Tailwind utility (utilities sit in a cascade layer), and a display face with
+ * uppercase and a large size turned the title into a banner. The class is doubled so `header h2` or `.site h2` (0,1,1) loses too;
+ * every property is a token, so a host changes the title through tokens, never by out-specifying this rule.
+ */
+.chat-panel-title.chat-panel-title {
+  margin: 0;
+  font-family: var(--chat-font, inherit);
+  font-size: var(--panel-title-size, 0.875rem);
+  font-weight: var(--panel-title-weight, 600);
+  font-style: normal;
+  line-height: 1.25rem;
+  letter-spacing: var(--panel-title-tracking, normal);
+  text-transform: var(--panel-title-transform, none);
+  color: var(--panel-title-color, inherit);
+}
+
+/*
+ * A tone scope names its scheme, so scrollbars and native controls inside follow the panel, not the page. A token that ui-core
+ * declares on `:root` as a reference to a colour (`--panel-title-color: var(--muted-foreground)`) is resolved on `<html>`, in the
+ * page's theme, so the scope declares it again. A host token of that kind needs the same line on `.assistant-panel`.
+ */
+.assistant-panel.dark,
+.assistant-panel.light {
+  --panel-title-color: var(--muted-foreground);
+  color: var(--foreground);
+}
+.assistant-panel.dark {
+  color-scheme: dark;
+}
+.assistant-panel.light {
+  color-scheme: light;
+}
+
+/*
+ * `header="host"`: the panel header continues the host's header band. Height, ground, ink and hairline come from the
+ * `--panel-header-*` tokens the host declares beside its own header; the controls take the ink through `currentColor`, so
+ * Help and Close read on a dark band in a light panel too.
+ */
+.chat-header-host .chat-panel-header {
+  background: var(--panel-header-bg, transparent);
+  color: var(--panel-header-fg, inherit);
+  border-bottom-color: var(--panel-header-border, var(--border));
+}
+.chat-header-host .chat-panel-header .chat-panel-title {
+  color: var(--panel-header-fg, var(--panel-title-color, inherit));
+}
+.chat-header-host .chat-panel-header button {
+  color: inherit;
+}
+.chat-header-host .chat-panel-header button:hover,
+.chat-header-host .chat-panel-header button[data-state="open"] {
+  background: color-mix(in oklab, currentColor 14%, transparent);
+  color: inherit;
+}
+.chat-header-host .chat-panel-divider {
+  background: currentColor;
+  opacity: 0.3;
+}
+/* The column's divider starts under the band, so the band runs across page and panel without a seam. */
+.assistant-clip.chat-header-host {
+  position: relative;
+  border-left-color: transparent;
+}
+.assistant-clip.chat-header-host::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--panel-header-h, 3rem) 0;
+  inset-inline-start: 0;
+  width: 1px;
+  background: var(--panel-header-border, var(--border));
+  pointer-events: none;
+}
+
+/*
+ * Density. `comfortable` declares nothing (today's look). `compact` matches a 14px product body: message size, leading and
+ * the composer from one table. Selectors reach `.assistant-chat`, which sets its own composer tokens. The iOS 16px field
+ * floor in composer.css still wins on touch devices.
+ */
+.chat-density-compact {
+  --chat-text: 0.875rem;
+  --chat-leading: 1.5;
+  --chat-text-small: 0.75rem;
+  --panel-title-size: 0.8125rem;
+}
+.chat-density-compact .assistant-chat {
+  --chat-composer-inset-y: 0.375rem;
+  --chat-composer-inset-x: 0.75rem;
+  --chat-composer-control-h: 2rem;
+}
+
+/* The notice slot under the header: muted, at most two lines, the host's own words or controls. A plain node is clamped by the slot; `AssistantNotice` lays out text and dismiss. */
+.assistant-notice-slot {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--chat-text-small, 0.8125rem);
+  line-height: 1.4;
+}
+.assistant-notice-slot:not(:has(> .assistant-notice)) {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 0.5rem 1rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* After the clamp rule (same specificity): a notice that rendered nothing hides the slot. */
+.assistant-notice-slot:empty {
+  display: none;
+}
+.assistant-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+}
+.assistant-notice-body {
+  display: -webkit-box;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/*
+ * The jump-to-latest button in the assistant sits in a gutter of its own between the transcript and the composer, never
+ * over a line of text. The strip is the transcript's sibling, so while it shows (only while scrolled away) the transcript
+ * gives up its height; scrolled away, the top stays where it was and the pin state does not flip.
+ */
+.assistant-chat .chat-jump-strip {
+  display: flex;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+.assistant-chat .chat-jump-strip > button {
+  position: static;
+  translate: none;
+}

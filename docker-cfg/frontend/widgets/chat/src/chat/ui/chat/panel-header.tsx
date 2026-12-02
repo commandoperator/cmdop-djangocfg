@@ -4,8 +4,11 @@ import { forwardRef, type ComponentPropsWithoutRef, type ElementRef, type ReactN
 import { Button } from "@djangocfg/ui-core/components";
 import { cn } from "@djangocfg/ui-core/lib";
 
-/** The heading's look, one for every surface (column, side panel, phone sheet). The caller supplies the element: `h2`, or the dialog's own title. */
-export const PANEL_TITLE_CLASS = "truncate font-display text-sm font-(weight:--panel-title-weight) tracking-(--panel-title-tracking) text-(color:--panel-title-color) [text-transform:var(--panel-title-transform)] outline-none";
+/**
+ * The heading's look, one for every surface (column, side panel, phone sheet). The caller supplies the element: `h2`, or the dialog's own title.
+ * The look is `.chat-panel-title` in `styles/assistant/panel.css` (body family, `--panel-title-*` tokens), not utilities: a host's unlayered `h2` rule beats any utility.
+ */
+export const PANEL_TITLE_CLASS = "chat-panel-title truncate outline-none";
 
 export interface ChatPanelHeaderProps {
   /** The heading element, styled with `PANEL_TITLE_CLASS`. */
@@ -27,7 +30,8 @@ export function ChatPanelHeader({ heading, description, actions, close, classNam
   return (
     // The right padding is the vertical gap around the 2rem Close button, so the button sits the same distance from the top, the bottom and the right edge.
     // A fixed height, `--panel-header-h` (3rem): a host gives its own page header the same value, so the two hairlines meet on one horizontal line.
-    <header className={cn("box-border flex h-[var(--panel-header-h,3rem)] shrink-0 items-center justify-between gap-3 border-b ps-4 pe-[calc((var(--panel-header-h,3rem)-2rem)/2)]", className)}>
+    // `.chat-panel-header` is what a `chat-header-host` surface restyles (ground, ink, hairline from `--panel-header-*`).
+    <header className={cn("chat-panel-header box-border flex h-[var(--panel-header-h,3rem)] shrink-0 items-center justify-between gap-3 border-b ps-4 pe-[calc((var(--panel-header-h,3rem)-2rem)/2)]", className)}>
       <div className="min-w-0">
         {heading}
         {description ? <div className="truncate text-xs text-muted-foreground">{description}</div> : null}
@@ -36,7 +40,7 @@ export function ChatPanelHeader({ heading, description, actions, close, classNam
         {actions ? (
           <>
             {actions}
-            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+            <span className="chat-panel-divider mx-1 h-4 w-px bg-border" aria-hidden="true" />
           </>
         ) : null}
         {close}
