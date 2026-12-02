@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.142] - 2026-12-02
+
+### Fixed
+- Account session cutoff now applies to JWT refresh before stock rotation and to MCP OAuth access, refresh and authorization codes; stale exchanges cannot inherit a newer session generation.
+
 ## [2.4.141] - 2026-12-02
 
 ### Fixed

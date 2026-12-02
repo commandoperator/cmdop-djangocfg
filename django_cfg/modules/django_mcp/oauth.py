@@ -6,7 +6,7 @@ web ones can send a custom header. This is the smallest server they accept:
 
 - discovery: RFC 9728 protected-resource and RFC 8414 server metadata;
 - RFC 7591 dynamic registration, public clients, PKCE S256 only;
-- stateless (one cache entry per spent code makes codes single-use): the client id, the consent request, the code and both tokens are
+- stateless signed credentials bound to current account generations (one cache entry per spent code): the client id, the consent request, the code and both tokens are
   signed with ``SECRET_KEY`` (``django.core.signing``), so nothing is stored
   and nothing needs a migration.
 
@@ -171,14 +171,36 @@ def token_generation(payload: dict) -> int:
     return kg if isinstance(kg, int) and not isinstance(kg, bool) and kg > 0 else 0
 
 
-def issue_tokens(profile, user_pk: Any, client_id: str) -> dict:
-    """Both tokens carry the user's key generation (``kg``); regenerating the key outdates them."""
+def session_generation(user) -> int:
+    """Independent session cutoff, in exact integer UTC microseconds."""
+    at = getattr(user, "tokens_valid_after", None)
+    if at is None:
+        return 0
+    return calendar.timegm(at.utctimetuple()) * 1_000_000 + at.microsecond
+
+
+def _session_claim(payload: dict) -> int:
+    # Tokens minted before this feature are generation zero.
+    value = payload.get("sg", 0)
+    return value if type(value) is int and value >= 0 else -1
+
+
+def issue_tokens(profile, user_pk: Any, client_id: str, *, generation: Optional[tuple[int, int]] = None) -> dict:
+    """Keep the validated generation when exchanging an existing credential.
+
+    A concurrent logout/rotation must never upgrade a stale exchange into the
+    new generation. Callers starting a new trusted session omit generation.
+    """
     now = time.time()
-    kg = key_generation(user_pk)
-    access = seal({"typ": "access", "uid": user_pk, "kg": kg, "prof": profile.name, "exp": now + profile.oauth.access_ttl})
-    refresh = seal(
-        {"typ": "refresh", "uid": user_pk, "kg": kg, "prof": profile.name, "cid": client_id, "exp": now + profile.oauth.refresh_ttl}
-    )
+    if generation is None:
+        user = _active_user(user_pk)
+        if user is None:
+            raise ValueError("Inactive account")
+        generation = (key_generation(user_pk), session_generation(user))
+    kg, sg = generation
+    common = {"uid": user_pk, "kg": kg, "sg": sg, "prof": profile.name}
+    access = seal({**common, "typ": "access", "exp": now + profile.oauth.access_ttl})
+    refresh = seal({**common, "typ": "refresh", "cid": client_id, "exp": now + profile.oauth.refresh_ttl})
     return {
         "access_token": access,
         "token_type": "Bearer",
@@ -196,14 +218,17 @@ def user_for_access_token(token: str, profile) -> Any:
 
 
 def _active_user(pk: Any, token: Optional[dict] = None) -> Any:
-    """The active user; with a ``token`` payload, only if its key generation is still current."""
+    """The active user; with a ``token`` payload, only if its key and session generations are still current."""
     from django.contrib.auth import get_user_model
 
     if pk is None:
         return None
     user = get_user_model().objects.filter(pk=pk, is_active=True).first()
-    if user is not None and token is not None and token_generation(token) != key_generation(user.pk):
+    if user is not None and getattr(user, "is_deleted", False):
         return None
+    if user is not None and token is not None:
+        if _session_claim(token) != session_generation(user) or token_generation(token) != key_generation(user.pk):
+            return None
     return user
 
 
@@ -474,9 +499,18 @@ class ApproveView(APIView):
         if request.data.get("allow") is False:
             target = _with_params(payload["uri"], {"error": "access_denied", "state": payload["st"], "iss": payload["iss"]})
             return Response({"redirect_to": target})
+        # Use the session generation of the authenticated actor, not a
+        # replacement generation read after a concurrent account restore.
+        current = _active_user(request.user.pk)
+        sg = session_generation(request.user)
+        if current is None or session_generation(current) != sg:
+            return Response({"error": "invalid_grant", "error_description": "Sign in again."}, status=401)
+        kg = key_generation(request.user.pk)
         code = seal(
             {
                 "typ": "code",
+                "kg": kg,
+                "sg": sg,
                 "cid": payload["cid"],
                 "uri": payload["uri"],
                 "ch": payload["ch"],
@@ -512,13 +546,16 @@ class TokenView(_ProfileView):
                 return _error("invalid_grant", "redirect_uri does not match.")
             if challenge_for(get("code_verifier")) != code.get("ch"):
                 return _error("invalid_grant", "PKCE verification failed.")
-            if _active_user(code.get("uid")) is None:
+            if _active_user(code.get("uid"), code) is None:
                 return _error("invalid_grant", "The account is not active.")
             # Single use. Spent only after PKCE passed, so nobody without the verifier can burn it.
-            # Refresh tokens are not rotated: they are bound to the key generation, and Renew key revokes them.
+            # Refresh tokens are not rotated; key rotation or session cutoff revokes their generation.
             if not _spend_code(get("code")):
                 return _error("invalid_grant", "The code was already used.")
-            return _json(issue_tokens(profile, code["uid"], code["cid"]))
+            return _json(issue_tokens(
+                profile, code["uid"], code["cid"],
+                generation=(token_generation(code), _session_claim(code)),
+            ))
 
         if grant == "refresh_token":
             refresh = unseal(get("refresh_token"), "refresh")
@@ -526,7 +563,10 @@ class TokenView(_ProfileView):
                 return _error("invalid_grant", "The refresh token is not valid.")
             if _active_user(refresh.get("uid"), refresh) is None:
                 return _error("invalid_grant", "The account is not active.")
-            return _json(issue_tokens(profile, refresh["uid"], refresh["cid"]))
+            return _json(issue_tokens(
+                profile, refresh["uid"], refresh["cid"],
+                generation=(token_generation(refresh), _session_claim(refresh)),
+            ))
 
         return _error("unsupported_grant_type", "Use authorization_code or refresh_token.")
 

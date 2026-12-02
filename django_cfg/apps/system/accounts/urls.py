@@ -3,6 +3,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView, TokenBlacklistView
 
+from .serializers.session import SessionBoundRefreshSerializer
 from .views import OTPViewSet, PasswordLoginView
 from .views.oauth import (
     PROVIDER_VIEWS,
@@ -30,9 +31,11 @@ router.register(r'otp', OTPViewSet, basename='otp')
 class CustomTokenRefreshView(TokenRefreshView):
     """Refresh JWT token.
 
-    Stock SimpleJWT refresh. A ``cnf`` claim left in a token issued by an
-    older release is ignored: the token refreshes like any other.
+    Stock SimpleJWT rotation with the existing durable session cutoff.
+    Legacy cnf claims are still ignored.
     """
+
+    serializer_class = SessionBoundRefreshSerializer
 
 
 @extend_schema(tags=["cfg_accounts_auth"])

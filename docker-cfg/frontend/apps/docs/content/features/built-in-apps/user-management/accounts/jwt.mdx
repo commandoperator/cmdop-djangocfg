@@ -144,6 +144,17 @@ It blacklists every live refresh token, sets `CustomUser.tokens_valid_after` to 
 whatever its `exp`. API keys are untouched. With `--email` only that user is affected (sessions are cleared only for
 the whole-site run).
 
+The same cutoff is enforced on the original refresh token's issuance time
+before rotation, even if its blacklist record is missing. A refresh issued
+before or in the cutoff second cannot mint a new session. MCP OAuth access,
+refresh and pending authorization codes also carry an independent session
+generation alongside the API-key generation. A cutoff invalidates earlier
+credentials and consent codes; a new sign-in and authorization are required.
+A concurrent exchange retains its validated generation and cannot rebind an
+old credential to a newly restored account. This does not itself set a
+product-specific account restoration policy.
+
+
 
 ---
 
