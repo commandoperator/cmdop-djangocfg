@@ -259,11 +259,19 @@ export const KeyboardPick: Story = {
     await userEvent.click(screen.getByRole("button", { name: "Tools" }));
     const filter = await screen.findByRole("searchbox");
     await userEvent.type(filter, "web");
+    // Commit user-event's pending `change` before the pick. Left pending, it is
+    // dispatched when the pick removes the focused filter, inside React's commit
+    // and through Storybook's act-wrapped `eventWrapper`: a nested act that ends
+    // the outer one's queue early, so the rest of the pick commits outside act
+    // (React's act() warning). A click or an unfiltered pick has nothing pending.
+    filter.blur();
+    filter.focus();
     await userEvent.keyboard("{ArrowDown}{Enter}");
 
     await waitFor(async () => {
       const staged = within(screen.getByRole("list", { name: "Picked tools" }));
       await expect(staged.getByText("Search the web")).toBeVisible();
+      await expect(screen.getByRole("textbox")).toHaveFocus();
     });
   },
 };

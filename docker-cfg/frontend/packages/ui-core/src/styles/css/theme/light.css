@@ -20,8 +20,8 @@
   --card-foreground: hsl(60 1% 17%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(60 1% 17%);
-  /* Interactive primary on white — deep clay (~#b6543a): readable white-on-fill (5.0:1) + calmer than the brand swatch */
-  --primary: hsl(209 74% 47%);
+  /* Interactive primary on white: white-on-fill 4.7:1 (AA). 47% was 4.4:1. */
+  --primary: hsl(209 74% 45%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(30 14% 97%);
   --secondary-foreground: hsl(60 1% 17%);
@@ -76,7 +76,7 @@
    * rail and page in one tone). */
   --sidebar-background: hsl(30 14% 97%);
   --sidebar-foreground: hsl(60 1% 17%);
-  --sidebar-primary: hsl(209 74% 47%);
+  --sidebar-primary: hsl(209 74% 45%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   /* 90%, a clear (≥4L) step below the 96% rail — hover stays visible. See the
      2026-08-03 note: the dark pair steps ~12 points, so light must step too. */

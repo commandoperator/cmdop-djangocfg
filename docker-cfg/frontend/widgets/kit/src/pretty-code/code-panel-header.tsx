@@ -68,7 +68,8 @@ export function CodePanelHeader({
   // Fixed on-dark vs semantic light. The hairline is faint so it never
   // reads as a heavy rule across the panel.
   const dividerCls = dark ? 'border-white/[0.06]' : 'border-border/60';
-  const labelCls = dark ? 'text-white/40' : 'text-muted-foreground';
+  // /60, not /40: the 11px label is text, and /40 on the dark panel is 3.8:1 (axe, AA 4.5).
+  const labelCls = dark ? 'text-white/60' : 'text-muted-foreground';
   const btnCls = dark
     ? 'text-white/45 hover:bg-white/10 hover:text-white/80 focus-visible:ring-white/40'
     : 'text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring';

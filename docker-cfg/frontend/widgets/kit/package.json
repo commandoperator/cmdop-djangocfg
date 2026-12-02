@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-kit",
-  "version": "0.1.30",
+  "version": "0.1.31",
   "description": "Shared ground for the djangocfg widgets: formatters, lazy-loading placeholders and the one code block (Prism) every surface must agree on",
   "keywords": [
     "formatters",

@@ -31,6 +31,16 @@ export type Theme = 'light' | 'dark' | 'system';
 export type ThemeProviderProps = NextThemesProviderProps;
 
 /**
+ * next-themes renders an inline anti-flash `<script>`. Only the server's copy ever runs; one React creates on the
+ * client never executes, and React 19 reports it ("Encountered a script tag while rendering React component") on
+ * every client-only mount (a Vite SPA, Storybook, a provider mounted after hydration). On the client it is marked
+ * a data block, which React does not report; next-themes already sets `suppressHydrationWarning` on it, so the
+ * attribute differing from the server's copy is not a hydration error.
+ */
+const CLIENT_SCRIPT_PROPS: ThemeProviderProps['scriptProps'] =
+  typeof window === 'undefined' ? undefined : { type: 'application/json' };
+
+/**
  * ThemeProvider wraps next-themes with sensible defaults
  */
 export function ThemeProvider({
@@ -39,6 +49,7 @@ export function ThemeProvider({
   defaultTheme = 'system',
   enableSystem = true,
   disableTransitionOnChange = true,
+  scriptProps,
   ...props
 }: ThemeProviderProps) {
   return (
@@ -47,6 +58,7 @@ export function ThemeProvider({
       defaultTheme={defaultTheme}
       enableSystem={enableSystem}
       disableTransitionOnChange={disableTransitionOnChange}
+      scriptProps={{ ...CLIENT_SCRIPT_PROPS, ...scriptProps }}
       {...props}
     >
       {children}

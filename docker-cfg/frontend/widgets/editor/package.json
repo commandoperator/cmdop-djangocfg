@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-editor",
-  "version": "0.1.132",
+  "version": "0.1.133",
   "description": "TipTap editors: a markdown field with mentions and chips, and a Notion-style block editor with slash commands, tables and embedded blocks",
   "keywords": [
     "editor",

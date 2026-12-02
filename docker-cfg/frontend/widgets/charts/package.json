@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-charts",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "description": "Small data visualisations: activity and commit graphs, sparkline, smooth line, gauge, FPS, rating and status indicators",
   "keywords": [
     "chart",

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-forms",
-  "version": "0.1.39",
+  "version": "0.1.40",
   "description": "Input surfaces: a JSON-Schema form, an uploader, a cron builder, a combobox, a sortable list, a scroller and speech dictation",
   "keywords": [
     "form",

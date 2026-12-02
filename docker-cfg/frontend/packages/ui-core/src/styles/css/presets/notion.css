@@ -16,7 +16,7 @@
   --popover-foreground: hsl(60 1% 17%);
   /* Notion's blue is #2783de (white on it: 3.9:1). One lightness step deeper
      keeps white button labels at AA (4.6:1) while staying the same hue. */
-  --primary: hsl(209 74% 47%);
+  --primary: hsl(209 74% 45%);
   --primary-foreground: hsl(0 0% 100%);
   /* #f9f8f7 — Notion's "secondary background". */
   --secondary: hsl(30 14% 97%);
@@ -46,7 +46,7 @@
      veil, 5 points down. */
   --sidebar-background: hsl(30 14% 97%);
   --sidebar-foreground: hsl(60 1% 17%);
-  --sidebar-primary: hsl(209 74% 47%);
+  --sidebar-primary: hsl(209 74% 45%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(40 7% 92%);
   --sidebar-accent-foreground: hsl(60 1% 17%);
@@ -149,8 +149,9 @@
   --card-foreground: hsl(40 9% 93.5%);
   --popover: hsl(0 0% 15%);
   --popover-foreground: hsl(40 9% 93.5%);
-  --primary: hsl(209 74% 52%);
-  --primary-foreground: hsl(0 0% 100%);
+  /* Same pair as theme/dark.css: a blue that reads as text, dark ink on the fill. */
+  --primary: hsl(209 74% 55%);
+  --primary-foreground: hsl(0 0% 9%);
   --secondary: hsl(0 0% 15%);
   --secondary-foreground: hsl(0 0% 81%);
   --muted: hsl(0 0% 15%);
@@ -163,8 +164,8 @@
   --ring: hsl(209 74% 52%);
   --sidebar-background: hsl(0 0% 12.5%);
   --sidebar-foreground: hsl(0 0% 81%);
-  --sidebar-primary: hsl(209 74% 52%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-primary: hsl(209 74% 55%);
+  --sidebar-primary-foreground: hsl(0 0% 9%);
   --sidebar-accent: hsl(0 0% 17%);
   --sidebar-accent-foreground: hsl(0 0% 90%);
   --sidebar-border: hsl(0 0% 18%);
