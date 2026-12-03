@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.682] - 2026-12-03
+
+### Added
+- **@djangocfg/analytics, layouts**: explicit consent-gated GA4 mode through BaseApp, exact-origin and public-route projection, bounded event dimensions, no account identity, withdrawal and duplicate-loader guards. Legacy ID-only mode is unchanged.
+
 ### Fixed
 - **@djangocfg/ui-core**: clear the single-select Combobox search on selection as well as dismissal, so reopening never hides choices behind a stale query.
 

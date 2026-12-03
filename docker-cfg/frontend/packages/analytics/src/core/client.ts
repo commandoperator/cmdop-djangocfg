@@ -19,6 +19,7 @@ import type { AnalyticsEventName, AnalyticsEventProps } from '../events'
 export class AnalyticsClient {
   private transports: AnalyticsTransport[] = []
   private started = false
+  private generation = 0
   private debug: boolean
 
   /**
@@ -56,8 +57,10 @@ export class AnalyticsClient {
   async init(): Promise<void> {
     if (this.started || typeof window === 'undefined') return
     this.started = true
+    const generation = ++this.generation
 
     for (const t of this.transports) {
+      if (generation !== this.generation) return
       try {
         await t.init?.()
       } catch (err) {
@@ -66,6 +69,7 @@ export class AnalyticsClient {
       }
     }
 
+    if (generation !== this.generation) return
     this.registerFlushListeners()
     this.registerEngagementListeners()
   }
@@ -114,6 +118,9 @@ export class AnalyticsClient {
   }
 
   destroy(): void {
+    this.generation++
+    this.started = false
+    this.fanOut((t) => t.dispose?.())
     for (const [target, type, handler, opts] of this.engagementHandlers) {
       target.removeEventListener(type, handler, opts)
     }

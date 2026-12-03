@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/analytics",
-  "version": "2.1.681",
+  "version": "2.1.682",
   "description": "First-party analytics for django-cfg apps: one route listener, N transports (self-hosted + GA4). Pageviews, sessions, and authenticated-user attribution.",
   "keywords": [
     "django",
@@ -46,6 +46,7 @@
   ],
   "scripts": {
     "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
     "lint": "eslint ."
   },
   "peerDependencies": {

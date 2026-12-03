@@ -51,6 +51,9 @@ export interface AnalyticsTransport {
   /** Called once, on init. Must not throw. */
   init?(): void | Promise<void>
 
+  /** Release document listeners when the owning provider unmounts. */
+  dispose?(): void
+
   /** Record a pageview. */
   pageview(event: AnalyticsEventPayload): void
 

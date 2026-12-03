@@ -44,3 +44,54 @@ Browser journeys are scoped to a host. A property can aggregate hosts, but it
 does not merge anonymous visitor identities across them. Server-confirmed auth
 events use the request-derived identity for their originating host, so an auth
 funnel on that host can join its UI and successful-login events safely.
+
+
+## Consent-gated Google measurement
+
+For new GA4 integrations, use the explicit privacy mode rather than the
+legacy ID-only mode. The host owns its consent choice and supplies a stable
+policy at provider mount. The transport reads that choice again at every
+event and subscribes to changes.
+
+```tsx
+<BaseApp analytics={{
+  googleTrackingId: 'G-XXXXXXXXXX',
+  googlePrivacy: {
+    origin: 'https://example.com',
+    consent: consentStore.isGranted,
+    subscribeConsent: consentStore.subscribe,
+    routes: [
+      { match: /^\/$/, path: '/' },
+      { match: /^\/products\/[^/]+$/, path: '/products/detail' },
+    ],
+    events: { sample_copy: { format: ['json', 'curl'] }, generate_lead: {} },
+  },
+}}>
+  {children}
+</BaseApp>
+```
+
+Here `consentStore` is the application's own affirmative-consent store;
+its subscription must notify synchronously on withdrawal and its getter
+must not treat an unknown choice as consent. Standalone users pass the same
+policy to `ga4({ trackingId, privacy })`. Use literal public path templates
+and finite event-property choices, not visitor-controlled values.
+
+The strict destination loads once, only on its exact HTTPS origin, with
+affirmative consent and an allowed public route. It honors DNT/GPC, refuses
+another installed Google tag, suppresses the config pageview, does not pass
+the account ID or raw search/title/referrer, and rejects unlisted events.
+Consent changes disable or re-enable it without remounting the first-party
+client. Query-only changes do not create Google pageviews. Custom events
+while the vendor script is loading are dropped; trusted server-side business
+facts remain the conversion authority. No ad consent is granted.
+
+Before enabling in a real host, review the provider's property settings:
+disable enhanced measurement/automatic history and form tracking, ad
+features and any independently installed tags; inspect real browser requests
+for URL/identity leakage and duplicate pageviews. The external script's
+behavior and actual receiver delivery cannot be proven by an SDK unit test.
+Withdrawal prevents subsequent SDK measurements and sets the Google disable
+flag; it cannot undo already transmitted data or remove every vendor cookie.
+The existing ID-only call remains backward-compatible and is not a consent
+mechanism. First-party analytics is independent of this Google policy.

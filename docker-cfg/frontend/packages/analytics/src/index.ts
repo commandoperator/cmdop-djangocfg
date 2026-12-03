@@ -27,7 +27,7 @@ export type {
 export { djangocfg } from './transports/djangocfg'
 export type { DjangoCfgTransportOptions } from './transports/djangocfg'
 export { ga4 } from './transports/ga4'
-export type { Ga4TransportOptions } from './transports/ga4'
+export type { Ga4TransportOptions, Ga4PrivacyOptions } from './transports/ga4'
 
 export { AnalyticsProvider, useAnalytics, useAnalyticsClient } from './react/context'
 export type { AnalyticsProviderProps } from './react/context'

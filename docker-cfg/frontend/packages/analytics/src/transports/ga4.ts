@@ -16,14 +16,19 @@
  */
 
 import type { AnalyticsTransport } from '../core/types'
+import { consentGa4, type Ga4PrivacyOptions } from './ga4-privacy'
+export type { Ga4PrivacyOptions } from './ga4-privacy'
 
 export interface Ga4TransportOptions {
   /** Measurement ID, e.g. `G-XXXXXXXXXX`. */
   trackingId: string
+  /** Explicit consent and safe projection. Omit only for legacy compatibility. */
+  privacy?: Ga4PrivacyOptions
 }
 
 export function ga4(options: Ga4TransportOptions): AnalyticsTransport {
-  const { trackingId } = options
+  const { trackingId, privacy } = options
+  if (privacy) return consentGa4(trackingId, privacy)
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let ReactGA: any = null

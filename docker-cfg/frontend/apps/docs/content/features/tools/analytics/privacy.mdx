@@ -5,7 +5,7 @@ description: What analytics collects, what it never stores, and what you still h
 
 # Privacy
 
-Analytics is **on by default**. This page tells you exactly what that means, so you can decide whether it is right for your project.
+First-party analytics is **on by default**. This page describes that collector, not optional third-party destinations. Google measurement has separate storage and consent requirements; use the [explicit consent-gated GA4 policy](./frontend#consent-gated-ga4) for new integrations and review the actual property settings before enabling it.
 
 ## What is never stored
 
@@ -59,7 +59,7 @@ enum such as `plan: "pro"` is enough.
 
 ## Cookies
 
-**None.** The visitor id is derived, not stored on the device. Analytics sets no cookies and reads none.
+**None for the first-party collector.** Optional GA4 is a separate destination and may use cookies. The visitor id is derived, not stored on the device. Analytics sets no cookies and reads none.
 
 This matters for the ePrivacy Directive (the "cookie law"), which is about *storage on the device* — not about processing. No cookie banner is required **for the mechanism**.
 

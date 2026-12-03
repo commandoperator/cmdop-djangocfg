@@ -203,7 +203,7 @@ export function BaseApp({
         <AppQueryProvider queryClient={queryClient} queryDevtools={queryDevtools}>
           <AuthProvider config={authEnabled ? authConfig : undefined} enabled={authEnabled}>
             <OptionalRealtime config={realtime} apiUrl={realtimeApiUrl}>
-            <AnalyticsProvider trackingId={analytics?.googleTrackingId}>
+            <AnalyticsProvider trackingId={analytics?.googleTrackingId} googlePrivacy={analytics?.googlePrivacy}>
               <ErrorTrackingProvider
                 validation={errorTracking?.validation}
                 cors={errorTracking?.cors}

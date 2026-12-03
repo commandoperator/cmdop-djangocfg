@@ -19,7 +19,51 @@ If you use `BaseApp`, it is already wired. Pageviews, sessions, and user attribu
 </BaseApp>
 ```
 
-The GA4 id is **optional** — omit it to run first-party only. `react-ga4` is a lazy, optional dependency, so a project without a tracking id never loads the library at all.
+The GA4 id is **optional** — omit it to run first-party only. The ID-only
+integration is the legacy behavior; it does not establish consent. New
+integrations should use the explicit privacy policy below.
+
+### Consent-gated GA4
+
+```tsx
+<BaseApp analytics={{
+  googleTrackingId: 'G-XXXXXXXXXX',
+  googlePrivacy: {
+    origin: 'https://example.com',
+    consent: consentStore.isGranted,
+    subscribeConsent: consentStore.subscribe,
+    routes: [
+      { match: /^\/$/, path: '/' },
+      { match: /^\/products\/[^/]+$/, path: '/products/detail' },
+    ],
+    events: { sample_copy: { format: ['json', 'curl'] }, generate_lead: {} },
+  },
+}}>
+  {children}
+</BaseApp>
+```
+
+The app provides its own consent store: a boolean getter that returns true
+only after affirmative consent and a subscription returning an unsubscribe
+function. Supply a stable policy when mounting the provider. Standalone
+apps pass it as `ga4({ trackingId, privacy })`.
+
+This mode loads one Google tag only on the exact HTTPS origin and a matched
+public path after consent, honoring DNT/GPC. It emits fixed path templates,
+explicit event names and finite property choices, not raw URLs, query
+strings, referrers, document titles or account IDs. No advertising consent
+is granted. Withdrawal immediately disables further SDK measurements; the
+first-party transport remains separate. Unknown or unavailable consent
+means no tag. Custom events during vendor loading are dropped.
+
+<Callout type="warning">
+Do not combine this mode with a separate GTM/GA4 installation. Disable
+enhanced measurement, automatic history/form tracking and advertising in
+the Google property; verify actual browser requests and receiver delivery
+before activation. The SDK cannot guarantee third-party script behavior
+or erase data already transmitted. Never use browser events alone as the
+authority for payments or other committed business facts.
+</Callout>
 
 ## Standalone
 

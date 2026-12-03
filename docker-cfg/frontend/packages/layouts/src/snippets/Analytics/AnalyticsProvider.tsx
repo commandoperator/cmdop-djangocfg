@@ -26,6 +26,7 @@ import {
   ga4,
   useAnalyticsClient,
   type AnalyticsTransport,
+  type Ga4PrivacyOptions,
 } from '@djangocfg/analytics';
 import { auth as authStore } from '@djangocfg/api';
 import { setAnalyticsSink, useAuth } from '@djangocfg/api/auth';
@@ -37,6 +38,7 @@ interface AnalyticsProviderProps {
   children: ReactNode;
   /** GA4 measurement ID. Omit to run first-party only. */
   trackingId?: string;
+  googlePrivacy?: Ga4PrivacyOptions;
   /**
    * Templated route (`/[locale]/blog/[slug]`). Next does not expose it to client
    * components, so an app can pass it for exact grouping. Optional: without it
@@ -49,6 +51,7 @@ interface AnalyticsProviderProps {
 export function AnalyticsProvider({
   children,
   trackingId,
+  googlePrivacy,
   route,
 }: AnalyticsProviderProps) {
   const { user } = useAuth();
@@ -73,9 +76,9 @@ export function AnalyticsProvider({
     const list: AnalyticsTransport[] = [
       djangocfg({ getAuthToken: () => authStore.getToken() }),
     ];
-    if (trackingId) list.push(ga4({ trackingId }));
+    if (trackingId) list.push(ga4({ trackingId, privacy: googlePrivacy }));
     return list;
-  }, [trackingId]);
+  }, [trackingId, googlePrivacy]);
 
   return (
     <BaseAnalyticsProvider
