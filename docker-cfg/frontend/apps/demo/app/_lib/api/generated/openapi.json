@@ -82,7 +82,7 @@
       },
       "post": {
         "operationId": "crypto_coins_create",
-        "description": "Create a new coin listing.",
+        "description": "Create a new coin listing. Staff only.",
         "summary": "Create coin listing",
         "tags": [
           "crypto"
@@ -106,8 +106,7 @@
           },
           {
             "tokenAuth": []
-          },
-          {}
+          }
         ],
         "responses": {
           "201": {
@@ -171,7 +170,7 @@
       },
       "put": {
         "operationId": "crypto_coins_update",
-        "description": "Update coin listing fields.",
+        "description": "Update coin listing fields. Staff only.",
         "summary": "Update coin listing",
         "parameters": [
           {
@@ -206,8 +205,7 @@
           },
           {
             "tokenAuth": []
-          },
-          {}
+          }
         ],
         "responses": {
           "200": {
@@ -225,7 +223,7 @@
       },
       "patch": {
         "operationId": "crypto_coins_partial_update",
-        "description": "Partially update coin listing fields.",
+        "description": "Partially update coin listing fields. Staff only.",
         "summary": "Partially update coin listing",
         "parameters": [
           {
@@ -259,8 +257,7 @@
           },
           {
             "tokenAuth": []
-          },
-          {}
+          }
         ],
         "responses": {
           "200": {
@@ -278,7 +275,7 @@
       },
       "delete": {
         "operationId": "crypto_coins_destroy",
-        "description": "Delete a coin listing.",
+        "description": "Delete a coin listing. Staff only.",
         "summary": "Delete coin listing",
         "parameters": [
           {
@@ -303,8 +300,7 @@
           },
           {
             "tokenAuth": []
-          },
-          {}
+          }
         ],
         "responses": {
           "204": {

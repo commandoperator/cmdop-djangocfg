@@ -227,7 +227,7 @@ export const getCryptoCoinsCreateUrl = () => {
 };
 
 /**
- * Create a new coin listing.
+ * Create a new coin listing. Staff only.
  * @summary Create coin listing
  */
 export const cryptoCoinsCreate = async (
@@ -289,7 +289,7 @@ export type CryptoCoinsCreateMutationError = ErrorType<unknown>;
 export type CryptoCoinsCreateMutationVariables = { data: BodyType<CoinListingWriteRequest> };
 
 /**
- * Create a new coin listing.
+ * Create a new coin listing. Staff only.
  * @summary Create coin listing
  */
 export const useCryptoCoinsCreate = <TError = ErrorType<unknown>, TContext = unknown>(
@@ -467,7 +467,7 @@ export const getCryptoCoinsUpdateUrl = (id: number) => {
 };
 
 /**
- * Update coin listing fields.
+ * Update coin listing fields. Staff only.
  * @summary Update coin listing
  */
 export const cryptoCoinsUpdate = async (
@@ -533,7 +533,7 @@ export type CryptoCoinsUpdateMutationVariables = {
 };
 
 /**
- * Update coin listing fields.
+ * Update coin listing fields. Staff only.
  * @summary Update coin listing
  */
 export const useCryptoCoinsUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
@@ -560,7 +560,7 @@ export const getCryptoCoinsPartialUpdateUrl = (id: number) => {
 };
 
 /**
- * Partially update coin listing fields.
+ * Partially update coin listing fields. Staff only.
  * @summary Partially update coin listing
  */
 export const cryptoCoinsPartialUpdate = async (
@@ -627,7 +627,7 @@ export type CryptoCoinsPartialUpdateMutationVariables = {
 };
 
 /**
- * Partially update coin listing fields.
+ * Partially update coin listing fields. Staff only.
  * @summary Partially update coin listing
  */
 export const useCryptoCoinsPartialUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
@@ -654,7 +654,7 @@ export const getCryptoCoinsDestroyUrl = (id: number) => {
 };
 
 /**
- * Delete a coin listing.
+ * Delete a coin listing. Staff only.
  * @summary Delete coin listing
  */
 export const cryptoCoinsDestroy = async (
@@ -713,7 +713,7 @@ export type CryptoCoinsDestroyMutationError = ErrorType<unknown>;
 export type CryptoCoinsDestroyMutationVariables = { id: number };
 
 /**
- * Delete a coin listing.
+ * Delete a coin listing. Staff only.
  * @summary Delete coin listing
  */
 export const useCryptoCoinsDestroy = <TError = ErrorType<unknown>, TContext = unknown>(

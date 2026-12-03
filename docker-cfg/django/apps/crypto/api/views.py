@@ -18,7 +18,7 @@ from apps.crypto.api.serializers import (
     ),
     create=extend_schema(
         summary="Create coin listing",
-        description="Create a new coin listing.",
+        description="Create a new coin listing. Staff only.",
         tags=["Crypto"],
     ),
     retrieve=extend_schema(
@@ -28,17 +28,17 @@ from apps.crypto.api.serializers import (
     ),
     update=extend_schema(
         summary="Update coin listing",
-        description="Update coin listing fields.",
+        description="Update coin listing fields. Staff only.",
         tags=["Crypto"],
     ),
     partial_update=extend_schema(
         summary="Partially update coin listing",
-        description="Partially update coin listing fields.",
+        description="Partially update coin listing fields. Staff only.",
         tags=["Crypto"],
     ),
     destroy=extend_schema(
         summary="Delete coin listing",
-        description="Delete a coin listing.",
+        description="Delete a coin listing. Staff only.",
         tags=["Crypto"],
     ),
 )
@@ -47,7 +47,12 @@ class CoinListingViewSet(viewsets.ModelViewSet):
 
     queryset = CoinListing.objects.all()
     serializer_class = CoinListingSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAdminUser]
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.AllowAny()]
+        return super().get_permissions()
 
     def get_serializer_class(self):
         if self.action in ("create", "update", "partial_update"):
