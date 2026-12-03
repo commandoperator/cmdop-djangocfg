@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/api",
-  "version": "2.1.679",
+  "version": "2.1.680",
   "description": "Generated TypeScript API client with TanStack React Query, Zod validation, and MSW mocks for Django REST Framework backends",
   "keywords": [
     "django",
