@@ -71,6 +71,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.mail.backends.base import BaseEmailBackend
 from django.utils.module_loading import import_string
 
+from .mail_privacy import diagnostic_subject
+
 logger = logging.getLogger(__name__)
 
 #: The header a caller sets to declare a message's stream.
@@ -119,7 +121,7 @@ def stream_of(message) -> str:
             "Unknown email stream %r on message (subject=%r); treating as %r. "
             "Valid streams: %s",
             declared,
-            getattr(message, "subject", ""),
+            diagnostic_subject(message),
             DEFAULT_STREAM,
             ", ".join(sorted(VALID_STREAMS)),
         )
@@ -355,7 +357,7 @@ class SuppressionGateBackend(BaseEmailBackend):
             len(dropped),
             len(original),
             stream,
-            getattr(message, "subject", ""),
+            diagnostic_subject(message),
             dropped,
         )
         return bool(remaining)

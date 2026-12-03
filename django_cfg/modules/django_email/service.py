@@ -24,6 +24,7 @@ from django.core.mail import EmailMessage, EmailMultiAlternatives, send_mail
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
+from ...core.backends.mail_privacy import REDACTED_SUBJECT
 from ...core.backends.mailers import default_backend_path, default_mailer_config
 from ...core.site import Site, site_for
 from ..base import BaseCfgModule
@@ -579,6 +580,7 @@ class DjangoEmailService(BaseCfgModule):
         text_only: bool = False,
         site: SiteArg = None,
         reply_to: Optional[List[str]] = None,
+        sensitive_subject: bool = False,
     ) -> bool:
         """
         Send an HTML email with optional plain text alternative in background thread (non-blocking).
@@ -623,6 +625,10 @@ class DjangoEmailService(BaseCfgModule):
             )
             if not text_only:
                 message.attach_alternative(html_message, "text/html")
+            if sensitive_subject:
+                # Local marker, not a transmitted header. The backend still
+                # delivers the real envelope but logs only the safe label.
+                message._cfg_sensitive_subject = True
             return message.send()
 
         # The intent is recorded HERE, on the calling thread, before the sender is
@@ -631,7 +637,9 @@ class DjangoEmailService(BaseCfgModule):
         # before its first line runs, would leave no row at all — precisely the
         # case this row exists to make visible. `_SEND_THREADS`/`wait_for_sends`
         # already document that these threads do get killed that way.
-        row_ids = _open_send(log_key, recipient_list, subject, log_locale)
+        row_ids = _open_send(
+            log_key, recipient_list, REDACTED_SUBJECT if sensitive_subject else subject, log_locale
+        )
 
         def _do_send():
             # Resolved around the actual attempt, inside the thread: sending is
@@ -642,8 +650,21 @@ class DjangoEmailService(BaseCfgModule):
             # `_handle_email_sending` swallows every SMTP error and returns 0, so
             # keying off exceptions alone would file a failed send as "sent".
             try:
-                sent = self._handle_email_sending(_send, fail_silently=fail_silently)
+                # The ordinary handler reports provider error text verbatim.
+                # A protected letter may be echoed in that text, so use only
+                # the safe exception class for its diagnostics.
+                sent = (
+                    _send() if sensitive_subject else
+                    self._handle_email_sending(_send, fail_silently=fail_silently)
+                )
             except Exception as exc:
+                if sensitive_subject:
+                    _close_send(row_ids, "failed", "protected email transport failed")
+                    logger.warning("Protected email delivery failed (%s)", type(exc).__name__)
+                    _notify_telegram_on_email_error(
+                        "Protected email delivery failed", {"type": type(exc).__name__}
+                    )
+                    return
                 _close_send(row_ids, "failed", str(exc))
                 raise
             if sent:
@@ -718,6 +739,7 @@ class DjangoEmailService(BaseCfgModule):
         locale: Optional[str] = None,
         text_only: bool = False,
         site: SiteArg = None,
+        sensitive_subject: bool = False,
     ) -> bool:
         """
         Send an email using a Django template in background thread (non-blocking).
@@ -775,7 +797,7 @@ class DjangoEmailService(BaseCfgModule):
         # the caller can only hard-code one language, which is how an English
         # "Welcome to X" ends up over a Russian letter.
         template_subject = subject_from_html(html_message)
-        if template_subject:
+        if template_subject and not sensitive_subject:
             subject = template_subject
 
         return self.send_html(
@@ -791,6 +813,7 @@ class DjangoEmailService(BaseCfgModule):
             log_locale=locale or "",
             text_only=text_only,
             site=site,
+            **({"sensitive_subject": True} if sensitive_subject else {}),
         )
 
     def send_multipart(

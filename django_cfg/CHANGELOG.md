@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.148] - 2026-12-03
+
+### Changed
+- OTP email subjects start with the exact code and localized site-specific sign-in wording; the body and preheader remain unchanged. Legacy stored subjects and template titles cannot replace the protected envelope.
+
+### Security
+- Protected OTP subjects are redacted from EmailLog, gateway bounce and suppression diagnostics, and transport error details. Provider metadata and recipient notification settings remain outside the framework.
+
 ## [2.4.147] - 2026-12-03
 
 ### Security

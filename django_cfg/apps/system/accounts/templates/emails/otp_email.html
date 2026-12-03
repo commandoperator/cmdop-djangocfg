@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     {% comment %}
-      This title becomes the Subject: header — send_template overrides the
-      caller's subject with it. The subject is constant on purpose (a code in it
-      starts a new mail thread per letter); the code is in the preheader below.
+      The protected envelope subject is supplied by the localized OTP caller.
+      The title mirrors it; the code remains in the preheader and body below.
     {% endcomment %}
     <title>{{ subject }}</title>
     <style type="text/css">

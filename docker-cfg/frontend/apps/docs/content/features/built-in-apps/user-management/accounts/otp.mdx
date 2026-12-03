@@ -133,27 +133,21 @@ The default is derived from the edge-provided `CF-IPCountry` header against the 
 
 ## OTP Code In The Email Subject
 
-The OTP email's subject line **includes the plaintext code**:
-the subject is the gettext string `"Your OTP code: %(otp_code)s"` (`utils/notifications.py`). This is
-deliberate, not an oversight — the recipient can read the code straight off a
-lock-screen or preview-pane notification without opening the email.
+The code leads the email subject: `123456 is your Acme sign-in code`
+(example only). The configured site supplies its name. Translate the gettext
+suffix `is your %(project_name)s sign-in code` in a project message catalog;
+the code remains first regardless of translation. Stored `otp_code` copy
+and legacy template titles cannot override the protected envelope. The code
+also remains in the body and preheader, never in a URL.
 
 <Callout type="warning">
-The preview exposure this implies is **known and accepted**. It was briefly
-removed (code moved out of the subject) and shipped as django-cfg 2.2.137,
-then reverted the same day on the owner's explicit instruction — the
-convenience of a lock-screen-readable code *is* the feature.
-
-Don't rely on the subject being static or predictable-format-free: if you're
-building anything that reads the OTP email's subject (a filter, a third-party
-integration), assume the code is there in plaintext by design.
+Subject lines can appear in notification previews, mailbox lists and provider
+metadata, and different codes can split mail threads. Framework email audit
+rows and suppression/bounce and transport failure diagnostics redact the
+protected subject; this does not control third-party logs or a recipient's
+notification settings. Do not log complete messages or use console mail
+transports in production.
 </Callout>
-
-The letter's `copy_key` (`otp_code`) only supplies admin-editable **body**
-copy — see [editable per-locale copy](./welcome-email#editable-per-locale-copy).
-A stored per-locale subject on that row replaces the gettext default, but the
-code is kept: if the stored subject does not contain it, the code is appended
-(`subject_ensure`). Copy cannot move the code out of the subject.
 
 ## Which site the letter speaks for
 

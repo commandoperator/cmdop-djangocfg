@@ -38,10 +38,10 @@ def _notify_operators_failure(email: str, error: Exception) -> None:
 
         DjangoTelegram.send_warning(
             "OTP delivery failed",
-            {"Email": email, "Error": f"{type(error).__name__}: {error}"},
+            {"Email": email, "Error": type(error).__name__},
         )
     except Exception as exc:  # pragma: no cover - telegram is best effort
-        logger.warning(f"Could not notify operators about OTP delivery failure: {exc}")
+        logger.warning("Could not notify operators about OTP delivery failure (%s)", type(exc).__name__)
 
 
 def deliver_otp(
@@ -79,7 +79,7 @@ def deliver_otp(
 
         _notify_operators(user, otp_code, is_new_user, source_url, site_key)
     except Exception as exc:
-        logger.error(f"OTP delivery failed for {email or user_id}: {exc}", exc_info=True)
+        logger.error("OTP delivery failed for %s (%s)", email or user_id, type(exc).__name__)
         _notify_operators_failure(email or str(user_id), exc)
 
 
@@ -109,7 +109,7 @@ def _notify_operators(
     except ImportError:
         logger.warning("DjangoTelegram not available for OTP notifications")
     except Exception as exc:
-        logger.error(f"Failed to send Telegram OTP notification: {exc}")
+        logger.error("Failed to send Telegram OTP notification (%s)", type(exc).__name__)
 
 
 def dispatch_otp_delivery(

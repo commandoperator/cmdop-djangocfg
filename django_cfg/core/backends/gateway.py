@@ -49,6 +49,8 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail.backends.base import BaseEmailBackend
 
+from .mail_privacy import diagnostic_subject
+
 logger = logging.getLogger(__name__)
 
 #: Only transient statuses are retried; 4xx validation/auth errors are permanent.
@@ -285,11 +287,11 @@ class GatewayEmailBackend(BaseEmailBackend):
             "Email gateway reported permanent bounces for %s (subject=%r); "
             "%d of %d recipients remain",
             bounces,
-            message.subject,
+            diagnostic_subject(message),
             len(remaining),
             len(message.recipients()),
         )
-        self._report_bounces(bounces, message.subject, remaining)
+        self._report_bounces(bounces, diagnostic_subject(message), remaining)
         return bool(remaining)
 
     @staticmethod
