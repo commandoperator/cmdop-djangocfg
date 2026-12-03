@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.146] - 2026-12-03
+
+### Fixed
+- Notion outbox capture now follows the actual source save alias and queues delivery only after the destination commits; rollback on a separate source database can no longer publish a lead that was not saved. Same-alias atomic capture and stable keys are preserved.
+
 ## [2.4.145] - 2026-12-03
 
 ### Added

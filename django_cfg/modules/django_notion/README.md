@@ -76,8 +76,8 @@ column's value moves into Details (into the page body when Details itself is off
 
 ## Delivery
 
-1. `post_save(created)` writes a `NotionOutbox` row **inside the lead's transaction** (in a savepoint) with the lead payload.
-2. `transaction.on_commit` queues the RQ job `django_notion.tasks.deliver_outbox`.
+1. `post_save(created)` snapshots the enriched lead and its stable key. When the lead and outbox share a database alias, the outbox is written inside the source transaction's savepoint. When they use different aliases, the outbox is written only **after the source transaction commits**, so a rolled-back lead cannot leave a deliverable row.
+2. `transaction.on_commit` on the outbox's write alias queues the RQ job `django_notion.tasks.deliver_outbox` only after that outbox commits.
 3. The job creates the page under the target's **data source** (API `2025-09-03`) and stores `notion_page_id`.
 4. Failure: `failed` + `next_attempt_at` (30 s, 60 s, 120 s ... up to `max_backoff_seconds`); 429 waits `Retry-After` and does not
    count as an attempt; a Notion 400 (validation) is `dead` at once; after `max_attempts` a row is `dead`. **Retry** in the admin resets it.
@@ -85,6 +85,13 @@ column's value moves into Details (into the page body when Details itself is off
    `sending`, and purges sent rows older than `retention_days`. If Redis is down when the lead is saved, the sweeper still delivers it.
 
 A page that has a `notion_page_id` is never created again.
+
+Separate databases do not share an atomic transaction. A process failure or outbox
+write failure after the source commits can leave a saved lead without an outbox.
+Projects using separate aliases must keep a reconciliation path keyed by the
+original submission ID. The sweeper recovers recorded rows, not missing rows.
+The stable key, destination, notification policy and request attribution are
+unchanged; no database migration or key rewrite is required.
 
 ## Configuration
 

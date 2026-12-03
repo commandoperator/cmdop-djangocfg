@@ -47,7 +47,7 @@ def connect(model, *, adapter: Adapter, route: Optional[Route] = None, project: 
         except Exception:
             logger.exception("django_notion: adapter/route failed for %s pk=%s (the lead itself is saved)", label, getattr(instance, "pk", "?"))
             return
-        capture(instance, lead, target, project=project, notify=notify)
+        capture(instance, lead, target, project=project, notify=notify, using=kwargs.get("using"))
 
     _connections[label] = {"adapter": adapter, "route": route, "notify": notify}
     post_save.connect(handler, sender=model, weak=False, dispatch_uid=f"django_notion:{label}")
