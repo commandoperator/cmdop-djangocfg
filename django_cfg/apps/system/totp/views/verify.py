@@ -23,12 +23,49 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
+def _session_already_used_response() -> Response:
+    """A completed 2FA challenge is single-use: never mint tokens for it again."""
+    return Response(
+        {
+            "error": "This verification session has already been used. Please login again.",
+            "code": "SESSION_ALREADY_USED",
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+def _session_state_error(session: TwoFactorSession):
+    """Answer for a session that cannot be verified any more, or None."""
+    if session.is_verified:
+        return _session_already_used_response()
+
+    if session.is_expired:
+        return Response(
+            {
+                "error": "Verification session expired. Please login again.",
+                "code": "SESSION_EXPIRED",
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if session.is_locked or session.status == SessionStatus.FAILED:
+        return Response(
+            {
+                "error": "Too many failed attempts. Please login again.",
+                "code": "MAX_ATTEMPTS_EXCEEDED",
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    return None
+
+
 @extend_schema_view(
     verify=extend_schema(
         request=VerifySerializer,
         responses={
             200: VerifyResponseSerializer,
-            400: {"description": "Invalid code or session"},
+            400: {"description": "Invalid code, expired or already used session"},
             403: {"description": "Too many attempts"},
         },
         tags=["cfg_totp_verify"],
@@ -38,7 +75,8 @@ User = get_user_model()
         request=VerifyBackupSerializer,
         responses={
             200: VerifyResponseSerializer,
-            400: {"description": "Invalid backup code or session"},
+            400: {"description": "Invalid backup code, expired or already used session"},
+            403: {"description": "Too many attempts"},
         },
         tags=["cfg_totp_verify"],
         extensions=SIGN_IN_STEP,
@@ -85,27 +123,16 @@ class VerifyViewSet(viewsets.GenericViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        # Check session state
-        if session.is_expired:
-            return Response(
-                {
-                    "error": "Verification session expired. Please login again.",
-                    "code": "SESSION_EXPIRED",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if session.is_locked:
-            return Response(
-                {
-                    "error": "Too many failed attempts. Please login again.",
-                    "code": "MAX_ATTEMPTS_EXCEEDED",
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        # Check session state (the service decides again on the locked row)
+        state_error = _session_state_error(session)
+        if state_error is not None:
+            return state_error
 
         # Verify code
         if not TwoFactorSessionService.verify_session(session, code, is_backup_code=False):
+            if session.is_verified:
+                # Another request completed this challenge first.
+                return _session_already_used_response()
             return Response(
                 {
                     "error": "Invalid verification code",
@@ -178,20 +205,18 @@ class VerifyViewSet(viewsets.GenericViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        # Check session state
-        if session.is_expired:
-            return Response(
-                {
-                    "error": "Verification session expired. Please login again.",
-                    "code": "SESSION_EXPIRED",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        # Check session state (the service decides again on the locked row)
+        state_error = _session_state_error(session)
+        if state_error is not None:
+            return state_error
 
         # Verify backup code
         if not TwoFactorSessionService.verify_session(
             session, backup_code, is_backup_code=True
         ):
+            if session.is_verified:
+                # Another request completed this challenge first.
+                return _session_already_used_response()
             return Response(
                 {
                     "error": "Invalid backup code",

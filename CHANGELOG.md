@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.147] - 2026-12-03
+
+### Security
+- TOTP 2FA: a completed 2FA challenge is single-use. `TwoFactorSessionService.verify_session` returned True for an already verified session without checking the code, so `POST /cfg/totp/verify/` and `/cfg/totp/verify/backup/` minted fresh JWT tokens for any code while the session was inside its expiry window. Now only a pending session can be verified; a verified, failed or expired one returns False and the endpoints answer 400 `SESSION_ALREADY_USED` for an already used session without issuing tokens. Verification re-loads the session with `select_for_update()` and decides on the locked row, so concurrent requests cannot both succeed; a rejected replay changes nothing (no attempt counted, no status change, no backup code consumed), so `is_verified`/`is_recently_verified` keep working. Backup codes are consumed with a locked lookup and a conditional update, so one code cannot pass twice concurrently. `verify/backup/` now refuses a locked session with 403 `MAX_ATTEMPTS_EXCEEDED` like `verify/`.
+
 ## [2.4.146] - 2026-12-03
 
 ### Fixed

@@ -65,6 +65,8 @@ sequenceDiagram
 
 `session_id` is a short-lived UUID in cache — bridges OTP and TOTP steps without issuing tokens prematurely.
 
+A `session_id` is single-use: once `verify/` or `verify/backup/` succeeds, any further call with it answers 400 `SESSION_ALREADY_USED` and issues no tokens; the client signs in again. An expired session answers 400 `SESSION_EXPIRED`, and a session locked after too many wrong codes answers 403 `MAX_ATTEMPTS_EXCEEDED` on both endpoints.
+
 ---
 
 ## Setup Flow

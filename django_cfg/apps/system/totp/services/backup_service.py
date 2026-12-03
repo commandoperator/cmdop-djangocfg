@@ -5,6 +5,7 @@ from typing import List, Optional
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
 
 
 from ..models import BackupCode
@@ -89,12 +90,17 @@ class BackupCodeService:
         cleaned_code = code.strip().lower()
         code_hash = BackupCode.hash_code(cleaned_code)
 
-        # Find matching unused code
-        backup_code = BackupCode.objects.filter(
-            user=user,
-            code_hash=code_hash,
-            is_used=False,
-        ).first()
+        # Find matching unused code; lock the row so two concurrent requests
+        # cannot both consume the same code.
+        backup_code = (
+            BackupCode.objects.select_for_update()
+            .filter(
+                user=user,
+                code_hash=code_hash,
+                is_used=False,
+            )
+            .first()
+        )
 
         if not backup_code:
             logger.warning(
@@ -102,8 +108,17 @@ class BackupCodeService:
             )
             return False
 
-        # Consume the code
-        backup_code.consume()
+        # Consume the code: a conditional update, so a code that another
+        # transaction consumed meanwhile is not accepted twice.
+        consumed = BackupCode.objects.filter(pk=backup_code.pk, is_used=False).update(
+            is_used=True,
+            used_at=timezone.now(),
+        )
+        if consumed != 1:
+            logger.warning(
+                f"Backup code for user {user.email} was consumed concurrently"
+            )
+            return False
         remaining = cls.get_remaining_count(user)
 
         logger.info(

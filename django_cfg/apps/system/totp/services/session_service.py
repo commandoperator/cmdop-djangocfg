@@ -76,6 +76,16 @@ class TwoFactorSessionService:
         Validates code against user's primary device or backup codes.
         Marks session as verified on success.
 
+        A session is a one-time challenge: only a PENDING session can be
+        verified. Re-verifying a VERIFIED, FAILED or EXPIRED session returns
+        False without checking the code, so a completed challenge can never
+        be used to mint tokens again.
+
+        The decision is taken on the session row re-loaded with
+        ``select_for_update()``, so concurrent requests for the same session
+        are serialized and at most one of them succeeds. The caller's
+        ``session`` instance is updated with the resulting state.
+
         Args:
             session: 2FA session to verify
             code: TOTP code or backup code
@@ -84,7 +94,43 @@ class TwoFactorSessionService:
         Returns:
             True if verification successful
         """
-        # Check session validity
+        try:
+            locked = TwoFactorSession.objects.select_for_update().get(pk=session.pk)
+        except TwoFactorSession.DoesNotExist:
+            logger.warning(f"Attempted verification of missing session {session.pk}")
+            return False
+
+        try:
+            return cls._verify_locked_session(locked, code, is_backup_code)
+        finally:
+            # Reflect the authoritative state on the caller's instance.
+            session.status = locked.status
+            session.attempts = locked.attempts
+            session.verified_at = locked.verified_at
+            session.expires_at = locked.expires_at
+
+    @classmethod
+    def _verify_locked_session(
+        cls,
+        session: TwoFactorSession,
+        code: str,
+        is_backup_code: bool,
+    ) -> bool:
+        """Verify ``code`` against a session row locked by the caller."""
+        # A challenge is consumed once. Status is checked first and nothing is
+        # written for a non-pending session: expiring or counting an attempt
+        # on a VERIFIED row would revoke the user's verification.
+        if session.status != SessionStatus.PENDING:
+            if session.status == SessionStatus.VERIFIED:
+                logger.warning(
+                    f"Rejected re-verification of already verified session {session.id}"
+                )
+            else:
+                logger.warning(
+                    f"Rejected verification of {session.status} session {session.id}"
+                )
+            return False
+
         if session.is_expired:
             session.mark_expired()
             logger.warning(f"Attempted verification of expired session {session.id}")
@@ -94,15 +140,11 @@ class TwoFactorSessionService:
             logger.warning(f"Attempted verification of locked session {session.id}")
             return False
 
-        if session.is_verified:
-            logger.warning(f"Attempted re-verification of session {session.id}")
-            return True
-
         # Verify code
         is_valid = False
 
         if is_backup_code:
-            # Verify with backup code
+            # Verify with backup code (consumed at most once)
             is_valid = BackupCodeService.verify_code(session.user, code)
             if is_valid:
                 logger.info(
