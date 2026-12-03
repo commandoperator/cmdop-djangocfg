@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.683] - 2026-12-03
+
+### Fixed
+- **@djangocfg/analytics**: type the owned Google command queue as `IArguments[]` so strict Next.js consumers that import `@next/third-parties` compile without a conflicting Window.dataLayer assignment. Consent and dispatch behavior are unchanged.
+
 ## [2.1.682] - 2026-12-03
 
 ### Added

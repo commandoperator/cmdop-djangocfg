@@ -140,7 +140,7 @@ export function consentGa4(trackingId: string, policy: Ga4PrivacyOptions): Analy
     if (w.gtag !== undefined || w.dataLayer !== undefined ||
         document.querySelector('script[src*="googletagmanager.com/"]')) return
 
-    const layer: unknown[] = []
+    const layer: IArguments[] = []
     const command: Command = function (..._args: unknown[]) { layer.push(arguments) }
     const owned: Tag = { id: trackingId, command, loaded: false, configured: false,
       failed: false, changed: refresh, owner, lastPathname: null }
