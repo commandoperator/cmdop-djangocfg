@@ -12,6 +12,14 @@
 export { createDjangoSitemap } from './sitemap';
 export { createSitemapIndex } from './index-route';
 export { createRobots } from './robots';
+export {
+  AI_AGENT_ROBOTS_TOKENS,
+  CONTENT_SIGNAL,
+  CONTENT_USAGE,
+  createRobotsTxtRoute,
+  renderRobotsTxt,
+} from './aiAgents';
+export type { AiAgentMode, AiAgentRobotsOptions, RobotsTxtOptions } from './aiAgents';
 export { encodeChunkId, decodeChunkId } from './ids';
 export { selectSources, sourceFilter, tenantSources } from './select';
 export { fetchSitemapIndex, fetchSitemapFeed } from './fetch';

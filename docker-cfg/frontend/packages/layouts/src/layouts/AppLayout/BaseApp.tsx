@@ -66,6 +66,8 @@ import { LayoutI18nProvider } from '../../shared/LayoutI18nProvider';
 import { LocaleSuggestion } from '../../components/LocaleSuggestion';
 import { ProjectNameProvider } from '../../shared/ProjectContext';
 import { PwaManifestCheck, PwaMetaGuard } from './pwaMeta';
+import { AiAgentMetaGuard } from '../../ai-agents/AiAgentMetaGuard';
+import { AiAgentPolicyProvider } from '../../ai-agents/context';
 import { resolveDevtoolsBaseUrl } from './devtoolsBaseUrl';
 import { RealtimeMount } from './realtime/RealtimeMount';
 import { AppQueryProvider } from './query/AppQueryProvider';
@@ -134,6 +136,7 @@ export function BaseApp({
   devtools: devtoolsConfig,
   i18n,
   pwaMeta = true,
+  aiAgents,
   progressBar = true,
   realtime = {},
   debug,
@@ -160,6 +163,7 @@ export function BaseApp({
     <>
     {pwaMeta && <PwaMetaGuard />}
     {pwaMeta && <PwaManifestCheck />}
+    <AiAgentMetaGuard policy={aiAgents} />
     <ThemeProvider
       defaultTheme={theme?.defaultTheme || 'system'}
       storageKey={theme?.storageKey}
@@ -213,6 +217,7 @@ export function BaseApp({
               >
                 <ScrollToTop />
                 <Devtools {...devtoolsProps} />
+                <AiAgentPolicyProvider value={aiAgents}>
                 <LayoutI18nProvider value={i18n}>
                   <ProjectNameProvider value={project}>
                     {i18n?.routing ? (
@@ -223,6 +228,7 @@ export function BaseApp({
                     <LocaleSuggestion />
                   </ProjectNameProvider>
                 </LayoutI18nProvider>
+                </AiAgentPolicyProvider>
                 {/* Auth Dialog - only when auth is enabled */}
                 {authEnabled && <AuthDialog authPath={authConfig?.routes?.auth} />}
               </ErrorTrackingProvider>

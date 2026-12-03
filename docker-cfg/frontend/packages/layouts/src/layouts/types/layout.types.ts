@@ -4,6 +4,7 @@
  * Core layout configuration that combines all provider configs
  */
 
+import type { AiAgentPolicy } from '../../ai-agents/types';
 import type { ReactNode } from 'react';
 import type { AuthConfig } from '@djangocfg/api/auth';
 
@@ -116,6 +117,14 @@ export interface BaseLayoutProps {
    * pass `false` to opt out.
    */
   pwaMeta?: boolean;
+
+  /**
+   * AI agent policy (the backend's `DjangoConfig.ai_agents`, `GET /cfg/ai-agents/` mapped by `policyFromBackend`).
+   * `{ mode: 'deny', policyUrl: '/ai-policy' }` shows the visible notice in the footer and auth layout and adds
+   * the `noai` robots and `tdm-reservation` meta as a fallback (prefer `aiAgentMetadata` in server metadata).
+   * Default: allow, nothing rendered.
+   */
+  aiAgents?: AiAgentPolicy;
 
   /**
    * The top loading bar shown while moving between pages (`@djangocfg/ui-core/route-progress`). On by default;

@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 
 REAL_IP_MIDDLEWARE = 'django_cfg.middleware.real_ip.RealIPMiddleware'
 NOINDEX_MIDDLEWARE = 'django_cfg.core.middleware.noindex.NoIndexMiddleware'
+AI_AGENT_POLICY_MIDDLEWARE = 'django_cfg.core.ai_agents.middleware.AIAgentPolicyMiddleware'
+CORS_MIDDLEWARE = 'corsheaders.middleware.CorsMiddleware'
 ADMIN_ACCESS_MIDDLEWARE = 'django_cfg.middleware.admin_access.AdminAccessMiddleware'
 REQUEST_ID_MIDDLEWARE = 'django_cfg.modules.django_logging.middleware.RequestIdMiddleware'
 VISITOR_GEO_MIDDLEWARE = 'django_cfg.modules.django_visitor_geo.middleware.VisitorGeoMiddleware'
@@ -85,6 +87,14 @@ class MiddlewareBuilder:
 
         # Default middleware (includes CorsMiddleware)
         middleware.extend(DEFAULT_MIDDLEWARE)
+
+        # AI agent policy (deny mode only): right inside CorsMiddleware, so a 403 for an identified
+        # agent still carries CORS headers and a preflight is answered; inside NoIndex too, which
+        # merges its noindex with the noai this one sets.
+        if self.config.ai_agents.denies:
+            cors = CORS_MIDDLEWARE
+            at = middleware.index(cors) + 1 if cors in middleware else len(middleware)
+            middleware.insert(at, AI_AGENT_POLICY_MIDDLEWARE)
 
         # Add django-cfg feature-specific middleware
         feature_middleware = self._get_feature_middleware()

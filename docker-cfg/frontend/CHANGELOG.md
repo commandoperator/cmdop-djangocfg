@@ -4,6 +4,10 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **@djangocfg/layouts**: AI agent policy. `BaseApp aiAgents={{ mode: 'deny', policyUrl }}` shows a visible notice (17 locales, overridable) in every footer variant and `AuthLayout`, and adds `noai`/`tdm-reservation` meta as a fallback; `aiAgentMetadata` (`@djangocfg/layouts/ai-agents/meta`) merges them into server metadata; `AiPolicyPage` starts an `/ai-policy` page; `policyFromBackend` maps the backend's `/cfg/ai-agents/`.
+- **@djangocfg/nextjs**: `createRobots({ aiAgents: { mode: 'deny' } })` adds the AI token group; `createRobotsTxtRoute` serves robots.txt as text with the `Content-Signal` / `Content-Usage` lines.
+
 ## [2.1.679] - 2026-12-02
 
 ### Fixed

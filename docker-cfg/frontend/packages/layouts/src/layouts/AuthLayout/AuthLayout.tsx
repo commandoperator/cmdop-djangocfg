@@ -13,6 +13,7 @@
 
 'use client';
 
+import { AiAgentNotice } from '../../ai-agents/AiAgentNotice';
 import React, { memo, useMemo } from 'react';
 
 import { consumeSavedRedirect, useAuth, useCfgRouter } from '@djangocfg/api/auth';
@@ -159,6 +160,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = (props) => {
 
             <AuthHeaderSlot>{children}</AuthHeaderSlot>
             <AuthContent />
+            {/* Visible AI agent notice (BaseApp aiAgents, deny mode); nothing otherwise */}
+            <AiAgentNotice className="mt-6 text-center" />
           </AuthShell>
         </AuthLayoutContext.Provider>
       </AuthFormProvider>

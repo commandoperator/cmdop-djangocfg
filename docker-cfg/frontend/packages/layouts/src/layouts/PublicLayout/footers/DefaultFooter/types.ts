@@ -5,6 +5,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import type { AiAgentPolicy } from '../../../../ai-agents/types';
 import type { FooterLink, FooterMenuSection, FooterSocialLinks } from '../../../types';
 
 export type { FooterLink, FooterMenuSection, FooterSocialLinks };
@@ -47,6 +48,11 @@ export interface DefaultFooterConfig {
     };
   };
   social?: FooterSocialLinks;
+  /**
+   * AI agent policy for the visible notice. Defaults to `BaseApp`'s `aiAgents`; the notice renders in every
+   * variant when the policy denies, and nothing otherwise.
+   */
+  aiAgents?: AiAgentPolicy;
   /**
    * Full (`variant: 'full'`) footer only — bottom row with theme and/or locale
    * controls. The locale switcher reads its plumbing from `LayoutI18nProvider`

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.145] - 2026-12-03
+
+### Added
+- AI agent policy: `DjangoConfig.ai_agents = AIAgentPolicy(mode="deny", policy_url=...)` tells AI agents the site is off-limits. Deny serves `/robots.txt` (AI crawler and fetcher token group, `Content-Signal` and `Content-Usage` in the `*` group, never `Disallow: /` for `*`), `/.well-known/tdmrep.json` and `/cfg/ai-agents/`, and adds `X-Robots-Tag: noai, noimageai`, `Content-Usage`, `tdm-reservation` and a terms-of-service `Link` to every response. Optional `refuse_identified` answers 403 to `Claude-Agent` and `Google-Agent`; an unverified `Signature-Agent` header is refused only with `trust_unverified_signature_agent`. Default `allow` emits nothing.
+
+### Changed
+- `NoIndexMiddleware` merges `noindex, nofollow, noarchive` into an existing `X-Robots-Tag` instead of replacing it.
+
 ## [2.4.144] - 2026-12-03
 
 ### Fixed

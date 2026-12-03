@@ -10,6 +10,7 @@ import React, { memo } from 'react';
 
 import { Link } from '@djangocfg/ui-core/components';
 
+import { AiAgentNotice } from '../../../../ai-agents/AiAgentNotice';
 import { LocaleSwitcher } from '../../../_components/LocaleSwitcher';
 import { useLayoutI18nOptional } from '../../../../shared/LayoutI18nProvider';
 import { ThemeModeControl } from './ThemeModeControl';
@@ -39,6 +40,7 @@ function DefaultFooterRaw({ config }: DefaultFooterProps) {
     config.controls?.showLocaleSwitcher !== false && Boolean(i18n);
   const showFooterControlsRow = showThemeSwitcher || showLocaleSwitcher;
   const slots = config.slots;
+  const aiAgents = config.aiAgents;
 
   const currentYear = new Date().getFullYear();
   const copyright = copyrightProp || `© ${currentYear}. All rights reserved.`;
@@ -65,6 +67,7 @@ function DefaultFooterRaw({ config }: DefaultFooterProps) {
         <div className={`mx-auto px-4 py-4 ${shellClass || 'w-full'}`}>
           <div className="text-center">
             <div className="text-sm text-muted-foreground">{copyright}</div>
+            <AiAgentNotice policy={aiAgents} className="mt-2" />
           </div>
         </div>
       </footer>
@@ -122,6 +125,7 @@ function DefaultFooterRaw({ config }: DefaultFooterProps) {
               )
             )}
           </div>
+          <AiAgentNotice policy={aiAgents} className="mt-4 text-center sm:text-left" />
         </div>
       </footer>
     );
@@ -191,6 +195,7 @@ function DefaultFooterRaw({ config }: DefaultFooterProps) {
                 )}
               </div>
             )}
+            <AiAgentNotice policy={aiAgents} className="text-center" />
           </div>
 
           {showFooterControlsRow && (
@@ -291,6 +296,7 @@ function DefaultFooterRaw({ config }: DefaultFooterProps) {
               </div>
             )}
           </div>
+          <AiAgentNotice policy={aiAgents} className="mt-4 text-center lg:text-left" />
         </div>
       </footer>
     </>

@@ -109,6 +109,8 @@ def get_default_cfg_group():
 urlpatterns = [
     path('cfg/sitemap/', include('django_cfg.modules.django_sitemap.http.urls')),
     path('', include('django_cfg.apps.api.health.urls')),
+    # robots.txt, /.well-known/tdmrep.json, cfg/ai-agents/ (404 / {mode: allow} unless ai_agents denies)
+    path('', include('django_cfg.core.ai_agents.urls')),
     path('cfg/endpoints/', include('django_cfg.apps.api.endpoints.urls')),
     path('cfg/commands/', include('django_cfg.apps.api.commands.urls')),
     path('cfg/openapi/', include('django_cfg.modules.django_generator.urls')),

@@ -7,6 +7,7 @@
  */
 
 import type { ChangeFreq } from '../types';
+import type { AiAgentRobotsOptions } from './aiAgents';
 
 // ── Wire contract with Django backend ───────────────────────────────────
 
@@ -111,6 +112,8 @@ export interface CreateSitemapIndexOptions {
 
 export interface CreateRobotsOptions {
   host: string;
+  /** AI agent policy. `{ mode: 'deny' }` adds a `Disallow: /` group for the AI crawler and fetcher tokens. */
+  aiAgents?: AiAgentRobotsOptions;
   /** Disallow patterns. Default: ['/account/', '/auth', '/api/']. */
   disallow?: string[];
   /** Override sitemap URL. Default: `${host}/sitemap.xml`.

@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.144"
+__version__ = "2.4.145"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -79,6 +79,7 @@ from .models.api.limits import LimitsConfig
 from .models.api.oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .models.api.twofactor import TwoFactorConfig
 from .models.django.admin_access import AdminAccessConfig
+from .models.django.ai_agents import AIAgentPolicy
 from .models.django.edge import EdgeConfig
 from .models.django.visitor_geo import GeoOverride, VisitorGeoConfig
 from .models.django.realtime import RealtimeConfig
@@ -277,7 +278,7 @@ __all__ = [
     "DjangoRQConfig", "RQQueueConfig", "RQScheduleConfig",
     "RQHealthConfig", "QueueHealthThresholds",
     "DjangoLoggingConfig",
-    "CurrencyConfig", "PaymentsConfig", "AdminAccessConfig", "EdgeConfig", "VisitorGeoConfig", "GeoOverride", "RealtimeConfig", "GeoConfig", "IndexNowConfig", "IndexNowSite", "Site", "SiteConfig", "site_for", "site_key", "sites", "AnalyticsConfig", "AttachmentsConfig", "ChatConfig", "SimpleHistoryConfig",
+    "CurrencyConfig", "PaymentsConfig", "AdminAccessConfig", "AIAgentPolicy", "EdgeConfig", "VisitorGeoConfig", "GeoOverride", "RealtimeConfig", "GeoConfig", "IndexNowConfig", "IndexNowSite", "Site", "SiteConfig", "site_for", "site_key", "sites", "AnalyticsConfig", "AttachmentsConfig", "ChatConfig", "SimpleHistoryConfig",
     "ConstanceConfig", "ConstanceField", "StorageConfig", "FileCleanupConfig", "CDNPurgeConfig", "S3StorageConfig", "OpenAPIClientConfig",
     "EmailConfig", "TelegramConfig", "NotionConfig", "NotionTarget", "NotionLead", "FrontendErrorsConfig",
     # middleware (lazy — DRF reads settings at import time)

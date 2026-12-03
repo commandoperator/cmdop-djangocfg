@@ -49,3 +49,6 @@ export * from './hooks';
 
 // Pages
 export * from './pages';
+
+// AI agent policy: notice, meta, /ai-policy page
+export * from './ai-agents';

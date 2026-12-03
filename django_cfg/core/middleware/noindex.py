@@ -13,6 +13,7 @@ from typing import Callable
 from django.http import HttpRequest, HttpResponse
 
 from django_cfg.core.admin_access import is_admin_path
+from django_cfg.core.ai_agents.policy import merge_directives
 
 X_ROBOTS_TAG = "noindex, nofollow, noarchive"
 
@@ -25,7 +26,8 @@ class NoIndexMiddleware:
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         response = self.get_response(request)
-        response["X-Robots-Tag"] = X_ROBOTS_TAG
+        # Merged, not replaced: noindex first, then whatever inner layers set (noai from the AI agent policy).
+        response["X-Robots-Tag"] = merge_directives(X_ROBOTS_TAG, (response.get("X-Robots-Tag") or "").split(","))
         if request.path.startswith("/cfg/") or is_admin_path(request.path):
             response["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return response

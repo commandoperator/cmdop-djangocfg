@@ -25,6 +25,7 @@ from django_cfg.modules.django_notion.__cfg__ import NotionConfig  # noqa: F401
 from ...models import (
     AccountEmailsConfig,
     AdminAccessConfig,
+    AIAgentPolicy,
     EdgeConfig,
     RealtimeConfig,
     VisitorGeoConfig,
@@ -331,6 +332,15 @@ class DjangoConfig(BaseModel):
     admin_access: AdminAccessConfig = Field(
         default_factory=AdminAccessConfig,
         description="Django admin availability, URL prefix and optional CIDR allowlist",
+    )
+
+    # An instance, not None: env (AI_AGENTS__*) must work for a project that never mentions it.
+    ai_agents: AIAgentPolicy = Field(
+        default_factory=AIAgentPolicy,
+        description=(
+            "Whether AI agents may use this site. allow (default) emits nothing; deny publishes "
+            "the robots.txt group, policy headers, tdmrep.json and the notice (django_cfg.core.ai_agents)"
+        ),
     )
 
     # Instances, not None: env (EDGE__*, VISITOR_GEO__*) must work for a project that never mentions them.

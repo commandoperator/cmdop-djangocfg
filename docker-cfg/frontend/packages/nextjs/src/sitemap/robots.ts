@@ -32,14 +32,19 @@
 
 import type { MetadataRoute } from 'next';
 
+import { AI_AGENT_ROBOTS_TOKENS } from './aiAgents';
 import type { CreateRobotsOptions } from './types';
 
 const DEFAULT_DISALLOW = ['/account/', '/auth', '/api/'];
 
 export function createRobots(opts: CreateRobotsOptions): () => MetadataRoute.Robots {
-  const { host, disallow = DEFAULT_DISALLOW, sitemap } = opts;
+  const { host, disallow = DEFAULT_DISALLOW, sitemap, aiAgents } = opts;
+  // AI agent policy (deny): one more group for the AI tokens; the `*` group is never `Disallow: /`.
+  // The Content-Signal / Content-Usage lines need the text form: `createRobotsTxtRoute` (./aiAgents).
+  const rules: MetadataRoute.Robots['rules'] = [{ userAgent: '*', allow: '/', disallow }];
+  if (aiAgents?.mode === 'deny') rules.push({ userAgent: [...AI_AGENT_ROBOTS_TOKENS], disallow: '/' });
   return () => ({
-    rules: [{ userAgent: '*', allow: '/', disallow }],
+    rules,
     sitemap: sitemap ?? `${host}/sitemap.xml`,
     host,
   });

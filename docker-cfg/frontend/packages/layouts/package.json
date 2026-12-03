@@ -55,6 +55,16 @@
       "import": "./src/components/index.ts",
       "require": "./src/components/index.ts"
     },
+    "./ai-agents": {
+      "types": "./src/ai-agents/index.ts",
+      "import": "./src/ai-agents/index.ts",
+      "require": "./src/ai-agents/index.ts"
+    },
+    "./ai-agents/meta": {
+      "types": "./src/ai-agents/meta.ts",
+      "import": "./src/ai-agents/meta.ts",
+      "require": "./src/ai-agents/meta.ts"
+    },
     "./pages": {
       "types": "./src/pages/index.ts",
       "import": "./src/pages/index.ts",

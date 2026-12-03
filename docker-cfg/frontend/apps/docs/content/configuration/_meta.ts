@@ -7,5 +7,6 @@ export default {
   'email': 'Email',
   'storage': 'Media Storage',
   'security': 'Security',
+  'ai-agents': 'AI Agent Policy',
   'django-settings': 'Django Settings'
 }

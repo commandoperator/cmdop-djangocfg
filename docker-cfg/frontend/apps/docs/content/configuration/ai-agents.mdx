@@ -1,0 +1,111 @@
+---
+title: AI Agent Policy
+description: One setting tells AI crawlers, fetchers and browser agents that a site may not be used by them; robots.txt, headers, TDMRep, a visible notice and an optional refusal
+---
+
+# AI agent policy
+
+`DjangoConfig.ai_agents` says whether AI agents may use the site. The default, `allow`, emits nothing. With `deny` the
+framework publishes the answer everywhere agents and crawlers are known to look, and the frontend layouts show it as
+visible text.
+
+It is an **instruction layer, not a block**. No standard binds an agent that drives a browser for a user: robots.txt
+binds crawlers and some user-triggered fetchers, and several vendors say their user-triggered fetchers may ignore it.
+What agents reliably notice is **visible text** and a **refusal response**. Hidden instructions to agents are prompt
+injection and are never used; the notice is the same for people and agents.
+
+```python filename="config.py"
+from django_cfg import AIAgentPolicy, DjangoConfig
+
+class MyConfig(DjangoConfig):
+    ai_agents: AIAgentPolicy = AIAgentPolicy(mode="deny", policy_url="/ai-policy")
+```
+
+Env works too: `AI_AGENTS__MODE=deny`, `AI_AGENTS__POLICY_URL=/ai-policy`.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `mode` | `allow` | `allow`: nothing emitted, no middleware. `deny`: everything below |
+| `policy_url` | none | The policy page: a path on the frontend site (resolved against the request's `site_url`) or an absolute URL |
+| `notice` | the default sentence | Override of the notice text |
+| `refuse_identified` | `False` | Answer 403 to agents that identify themselves |
+| `trust_unverified_signature_agent` | `False` | Refuse an OpenAI `Signature-Agent` header without verifying its signature |
+| `refuse_exempt_paths` | `[]` | Extra path prefixes never refused (your own tools) |
+
+The default notice: "Automated access, including AI agents and AI browsers acting for a user, is not permitted on
+this site."
+
+## What `deny` publishes
+
+**robots.txt** (served by Django at `/robots.txt` unless your project routes it itself; on the frontend see below):
+
+```text
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: OAI-SearchBot
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Google-Agent
+User-agent: CCBot
+Disallow: /
+
+User-agent: *
+Content-Signal: search=yes, ai-input=no, ai-train=no
+Content-Usage: train-ai=n, ai-use=n
+Allow: /
+```
+
+The `*` group is never `Disallow: /`: search engines and people stay welcome. `Content-Signal` is Cloudflare's Content
+Signals Policy; `Content-Usage` is the IETF AIPREF draft vocabulary. The token list is one constant
+(`django_cfg.core.ai_agents.tokens.AI_AGENT_ROBOTS_TOKENS`) reviewed each release.
+
+**Headers on every response**, merged with what is already there:
+
+- `X-Robots-Tag: noai, noimageai` added to the existing value, so `noindex, nofollow, noarchive` stays;
+- `Content-Usage: train-ai=n, ai-use=n`, `tdm-reservation: 1`;
+- `Link: <policy>; rel="terms-of-service"` when `policy_url` is set.
+
+**`/.well-known/tdmrep.json`** (W3C TDMRep): `[{"location": "/", "tdm-reservation": 1}]`.
+
+**`/cfg/ai-agents/`**: `{"mode", "policy_url", "notice", "refuse_identified"}` for the frontend; `{"mode": "allow"}`
+in allow mode.
+
+## Refusing identified agents
+
+With `refuse_identified=True` a request whose User-Agent carries the product token `Claude-Agent` or `Google-Agent`
+gets a 403 with the notice sentence (a short HTML page for browsers, JSON otherwise). Everyone else is served.
+OpenAI's agent signs its requests (Web Bot Auth, `Signature-Agent: "https://chatgpt.com"`); django-cfg does not
+verify that signature yet, so the header alone is refused only with `trust_unverified_signature_agent=True`.
+Health checks, `/robots.txt`, `/.well-known/` and `refuse_exempt_paths` are never refused.
+
+## Frontend
+
+The layouts read the same policy. Load it once in a server layout (from `/cfg/ai-agents/`, or write it statically)
+and pass it to `BaseApp`:
+
+```tsx filename="app/layout.tsx"
+import { policyFromBackend } from '@djangocfg/layouts/ai-agents/meta';
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const json = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cfg/ai-agents/`, { next: { revalidate: 300 } })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  return <AppProviders aiAgents={policyFromBackend(json)}>{children}</AppProviders>; // passes it to <BaseApp aiAgents>
+}
+// or statically: <BaseApp aiAgents={{ mode: 'deny', policyUrl: '/ai-policy' }}>
+```
+
+- The footer (every variant) and `AuthLayout` show the notice with a link to the policy; the text is translated into
+  the bundled languages, or `notice` is shown as is.
+- Server metadata, so fetchers without JavaScript see it:
+  `import { aiAgentMetadata } from '@djangocfg/layouts/ai-agents/meta'` gives `robots` merged with your own value and
+  `other: { 'tdm-reservation': '1' }`. `BaseApp` adds the same meta as a client-side fallback.
+- `AiPolicyPage` is a starting `/ai-policy` page; the terms-of-service wording is yours.
+- robots.txt on the frontend: `createRobots({ host, aiAgents: { mode: 'deny' } })` adds the token group; for the
+  `Content-Signal` / `Content-Usage` lines serve `app/robots.txt/route.ts` with
+  `export const GET = createRobotsTxtRoute({ host, sitemap, aiAgents: { mode: 'deny' } })` (both from
+  `@djangocfg/nextjs/sitemap`).
