@@ -109,6 +109,16 @@ def allow_migrate(self, db, app_label, **hints):
 
 **Use Case**: Controls which migrations run on which databases. Prevents accidental migrations to wrong database.
 
+A configured `test_mirror` only admits the mirror source during Django's actual
+test environment, when the source connection has the test database identity.
+During test database creation the source is switched before Django configures
+its secondary mirrors; the router covers this phase as well as ordinary test
+reads and writes. Real staging, `IS_TEST`, `DEBUG`, and ordinary `migrate`
+commands do not enable test-mirror schema placement. Both physical databases
+still need migration journal checks. The fix does not remove existing tables
+or repair an incorrectly placed schema.
+
+
 
 ## Configuration
 

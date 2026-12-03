@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.143] - 2026-12-03
+
+### Fixed
+- Database routing: configured TEST.MIRROR no longer admits routed schema on an ordinary primary database. Actual Django test bootstrap and mirror reads share the test source alias.
+
 ## [2.4.142] - 2026-12-02
 
 ### Fixed

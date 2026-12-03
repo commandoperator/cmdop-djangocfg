@@ -16,43 +16,37 @@ class DatabaseRouter:
     """
 
     @staticmethod
-    def _resolve_alias(alias: str) -> str:
-        """
-        If alias is a TEST MIRROR of another alias AND we're currently running
-        under the test database, return that source alias.
+    def _test_environment_active() -> bool:
+        # DiscoverRunner and pytest-django call setup_test_environment before
+        # setup_databases and tear it down afterwards (Django 5.2–6.1).
+        # This private marker is intentionally isolated here: IS_TEST/DEBUG
+        # also describe real staging processes and cannot authorize DDL.
+        from django.test.utils import _TestState
 
-        In tests, Django sets TEST.MIRROR on secondary aliases to point them at
-        the same physical DB as 'default'. Routing writes to a mirrored alias
-        would open a second transaction on the same DB, breaking FK constraints.
-        Returning the mirror source keeps everything on one connection.
+        return hasattr(_TestState, "saved_data")
 
-        IMPORTANT: this redirect must NOT trigger in production. ``TEST.MIRROR``
-        is persisted in DATABASES even when ``manage.py test`` isn't running, so
-        a naive check would always collapse the routed alias onto its mirror
-        source — meaning a configured ``apps=["catalog"]`` routing rule pointing
-        to ``vehicles`` would silently read/write to ``default`` instead. We
-        detect the test state by checking the live connection: Django swaps the
-        ``NAME`` to the test DB only during ``setup_databases`` (and only the
-        primary alias of a mirror group gets a real database; mirror aliases
-        share that same connection). Outside tests both NAMEs are the real
-        production names, so the redirect is skipped.
-        """
+    @classmethod
+    def _resolve_alias(cls, alias: str) -> str:
+        """Collapse an actual test mirror, including its migration bootstrap."""
         databases = getattr(settings, 'DATABASES', {})
         mirror = databases.get(alias, {}).get('TEST', {}).get('MIRROR')
-        if not mirror:
+        if not mirror or not cls._test_environment_active():
             return alias
 
-        # Compare the live connection NAME on the mirror alias vs its source.
-        # Django's test runner mutates these to point at the same physical DB
-        # during test setup; outside tests they keep their production NAMEs.
         from django.db import connections
         try:
-            mirror_name = connections[alias].settings_dict.get('NAME')
-            source_name = connections[mirror].settings_dict.get('NAME')
-        except Exception:
+            secondary = connections[alias]
+            primary = connections[mirror]
+            source_name = primary.settings_dict.get('NAME')
+            mirror_name = secondary.settings_dict.get('NAME')
+            # Django mutates the primary NAME before migrate, and calls
+            # set_as_test_mirror only afterwards. Generated PostgreSQL test
+            # settings name the test DB explicitly; SQLite's creation helper
+            # resolves its in-memory URI. Neither path opens a connection.
+            test_name = primary.creation._get_test_db_name()
+        except (KeyError, AttributeError):
             return alias
-
-        if mirror_name and source_name and mirror_name == source_name:
+        if source_name and (source_name == test_name or source_name == mirror_name):
             return mirror
         return alias
 
@@ -97,14 +91,9 @@ class DatabaseRouter:
             # This app IS configured in the rules.
             if db == target_db:
                 return True
-            # If target_db is a TEST MIRROR alias pointing to db, also allow migration.
-            # This handles test setups where a secondary alias mirrors 'default',
-            # so routed app tables are created in the shared test DB.
-            databases = getattr(settings, 'DATABASES', {})
-            target_test = databases.get(target_db, {}).get('TEST', {})
-            if target_test.get('MIRROR') == db:
-                return True
-            return False
+            # Admit DDL on the mirror source only while Django is actually
+            # using the shared test database, never from TEST.MIRROR alone.
+            return self._resolve_alias(target_db) == db
         elif db in rules.values():
             # This app is NOT configured, but the target DB is used by other apps
             return db == 'default'
