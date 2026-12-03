@@ -5,6 +5,7 @@ import type { I18nTranslations } from '../types'
  */
 export const sv: I18nTranslations = {
   ui: {
+    breadcrumb: { label: "Brödsmulenavigering" },
     notifications: {
       region: "Aviseringar",
       dismiss: "Stäng avisering",

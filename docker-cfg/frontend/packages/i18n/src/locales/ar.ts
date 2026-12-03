@@ -5,6 +5,7 @@ import type { I18nTranslations } from '../types'
  */
 export const ar: I18nTranslations = {
   ui: {
+    breadcrumb: { label: "مسار التنقل" },
     notifications: {
       region: "الإشعارات",
       dismiss: "إغلاق الإشعار",

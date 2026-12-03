@@ -51,3 +51,5 @@ The surface is the ui-core `--code` token, borderless. Lines wrap; they do not
 scroll sideways.
 
 Needs `@djangocfg/ui-core` and `@djangocfg/i18n` in the host.
+
+Syntax palettes are contrast-checked against both semantic code surfaces in their matching light/dark mode, including every Prism token foreground. Custom backgrounds and explicitly opposite-mode host surfaces remain the caller’s responsibility.

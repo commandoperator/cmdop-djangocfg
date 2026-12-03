@@ -331,3 +331,5 @@ the convenience barrels, not a second provider or prebuilt copy:
 These source entry points are part of this workspace revision; consumers
 of separately published package versions must use the exports of their
 installed version. No package publication is implied by the workspace change.
+
+Breadcrumb and BreadcrumbNavigation use the host i18n landmark label by default. Pass native `aria-label` to Breadcrumb, or `ariaLabel` to BreadcrumbNavigation, for a deliberately different localized landmark.

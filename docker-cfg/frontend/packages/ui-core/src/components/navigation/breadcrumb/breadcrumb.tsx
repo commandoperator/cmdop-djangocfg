@@ -1,6 +1,7 @@
 "use client"
 
 import { ChevronRight, MoreHorizontal } from 'lucide-react';
+import { useAppT } from '@djangocfg/i18n';
 import * as React from 'react';
 
 import { cn } from '../../../lib';
@@ -12,7 +13,10 @@ const Breadcrumb = React.forwardRef<
   React.ComponentPropsWithoutRef<"nav"> & {
     separator?: React.ReactNode
   }
->(({ ...props }, ref) => <nav ref={ref} aria-label="breadcrumb" {...props} />)
+>(({ "aria-label": label, "aria-labelledby": labelledBy, ...props }, ref) => {
+  const t = useAppT();
+  return <nav ref={ref} aria-label={label ?? (labelledBy ? undefined : t('ui.breadcrumb.label'))} aria-labelledby={labelledBy} {...props} />;
+})
 Breadcrumb.displayName = "Breadcrumb"
 
 const BreadcrumbList = React.forwardRef<

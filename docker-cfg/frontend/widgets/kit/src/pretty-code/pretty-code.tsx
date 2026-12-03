@@ -1,12 +1,13 @@
 'use client';
 
-import { Highlight, themes, type Language } from 'prism-react-renderer';
+import { Highlight, type Language } from 'prism-react-renderer';
 import { memo, useMemo } from 'react';
 
 import { useAppT } from '@djangocfg/i18n';
 import { useResolvedTheme } from '@djangocfg/ui-core/hooks';
 
 import { CodePanelHeader } from './code-panel-header';
+import { codePrismTheme } from './syntax-theme';
 import { languageLabel, normalizePrismLanguage } from './languages';
 import { useEnsurePrismLanguages } from './prism-languages';
 
@@ -14,7 +15,7 @@ import { useEnsurePrismLanguages } from './prism-languages';
 // code panel matches the rest of the theme system (neutral, preset-aware)
 // instead of a hard-coded GitHub blue. The tokens are tuned per theme
 // (`light.css` / `dark.css`): a near-white gray in light, a near-black gray in
-// dark. Syntax colours still come from Prism's vsDark / github palettes.
+// dark. Syntax colours use the contrast-checked Prism palettes.
 const SURFACE = { backgroundColor: 'var(--code)', borderRadius: 'var(--radius-popover)' };
 const INLINE_SURFACE = { backgroundColor: 'var(--code-inline)' };
 
@@ -116,7 +117,7 @@ function PrettyCodeImpl({
   );
 
   const source = sourceOf(data);
-  const prismTheme = isDark ? themes.vsDark : themes.github;
+  const prismTheme = codePrismTheme(isDark ? 'dark' : 'light');
   const prismLanguage = normalizePrismLanguage(language);
   const displayLanguage = languageLabel(language);
 

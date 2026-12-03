@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Home } from 'lucide-react';
+import { I18nProvider, ru } from '@djangocfg/i18n';
+import { expect, within } from 'storybook/test';
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -82,4 +84,19 @@ export const LongTrail: Story = {
       ]}
     />
   ),
+};
+
+
+export const Localized: Story = {
+  tags: ['contract'],
+  parameters: { a11y: { test: 'error' } },
+  render: () => (
+    <I18nProvider locale="ru" translations={ru}>
+      <BreadcrumbNavigation items={[{ label: 'Главная', href: '/' }, { label: 'Каталог' }]} />
+    </I18nProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('navigation', { name: ru.ui.breadcrumb.label })).toBeInTheDocument();
+  },
 };

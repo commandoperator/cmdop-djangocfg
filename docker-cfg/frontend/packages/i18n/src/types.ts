@@ -29,6 +29,9 @@ export interface I18nTranslations {
    * UI Components (ui-core)
    */
   ui: {
+    /** Accessible navigation landmark name. */
+    breadcrumb: { label: string }
+
     /** Accessible names for the shared notification region and dismiss control. */
     notifications: {
       region: string

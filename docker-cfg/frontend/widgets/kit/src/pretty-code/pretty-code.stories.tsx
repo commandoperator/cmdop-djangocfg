@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LazyPrettyCode as PrettyCode } from './lazy';
+import { expect, waitFor } from 'storybook/test';
 
 // ─── Samples ──────────────────────────────────────────────────────────────────
 
@@ -348,4 +349,64 @@ export const PlainVariant: Story = {
       <PrettyCode {...args} />
     </Frame>
   ),
+};
+
+
+const contrastSample = 'const value = { count: 12, name: "synthetic", enabled: true }; // comment';
+
+function computedContrast(foreground: string, background: string): number {
+  const luminance = (color: string) => {
+    const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+    if (!rgb) throw new Error(`Expected opaque computed colour: ${color}`);
+    return rgb.slice(1).map(Number).map(v => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+  };
+  const a = luminance(foreground), b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function syntaxContrastStory(mode: 'light' | 'dark'): Story {
+  return {
+    args: { data: contrastSample, language: 'ts', mode },
+    globals: { theme: mode },
+    parameters: { a11y: { test: 'error' } },
+    render: (args) => (
+      <div className="flex max-w-full flex-col gap-4">
+        <div data-testid="block-syntax"><PrettyCode {...args} /></div>
+        <div data-testid="inline-syntax"><PrettyCode {...args} inline /></div>
+      </div>
+    ),
+    play: async ({ canvasElement }) => {
+      await waitFor(() => {
+        const block = canvasElement.querySelector('[data-testid="block-syntax"] [data-slot="pretty-code"]');
+        const inline = canvasElement.querySelector('[data-testid="inline-syntax"] code');
+        expect(block).not.toBeNull();
+        expect(inline).not.toBeNull();
+        for (const surface of [block, inline]) {
+          if (!surface) throw new Error('Missing actual code surface');
+          const background = getComputedStyle(surface).backgroundColor;
+          const tokens = Array.from(surface.querySelectorAll('.token')).filter(el => el.textContent?.trim());
+          expect(tokens.length).toBeGreaterThan(5);
+          const ratios = tokens.map(token => {
+            const color = getComputedStyle(token).color;
+            const ratio = computedContrast(color, background);
+            expect(ratio, `${mode}: ${token.textContent} on ${background}`).toBeGreaterThanOrEqual(4.5);
+            return ratio;
+          });
+          console.info(`PrettyCode ${mode} ${surface.tagName}: min ${Math.min(...ratios).toFixed(2)}:1`);
+        }
+      });
+    },
+  };
+}
+
+export const SyntaxContrastLight: Story = {
+  ...syntaxContrastStory('light'),
+  tags: ['contract'],
+};
+export const SyntaxContrastDark: Story = {
+  ...syntaxContrastStory('dark'),
+  tags: ['contract'],
 };

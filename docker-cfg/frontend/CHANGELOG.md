@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.681] - 2026-12-03
+
+### Fixed
+- **@djangocfg/i18n, ui-core**: localize breadcrumb landmarks in all 17 supported locales; preserve explicit host labels.
+- **@djangocfg/widget-kit**: adjust Prism syntax palettes for WCAG AA on the existing light and dark code and inline-code surfaces.
+
 ## [2.1.680] - 2026-12-03
 
 ### Added

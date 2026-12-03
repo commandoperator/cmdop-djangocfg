@@ -19,6 +19,8 @@ export interface BreadcrumbItem {
 
 export interface BreadcrumbNavigationProps {
   items: BreadcrumbItem[];
+  /** Optional host-localized navigation landmark name; defaults to framework i18n. */
+  ariaLabel?: string;
   separator?: React.ReactNode;
   /**
    * Max visible items (excluding the ellipsis slot) before collapsing.
@@ -34,6 +36,7 @@ type DisplayEntry =
 
 export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
   items,
+  ariaLabel,
   separator,
   maxItems = 5,
   className,
@@ -96,7 +99,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
   };
 
   return (
-    <Breadcrumb className={className}>
+    <Breadcrumb className={className} aria-label={ariaLabel}>
       <BreadcrumbList>
         {entries.map((entry, displayIndex) => {
           const isFirst = displayIndex === 0;

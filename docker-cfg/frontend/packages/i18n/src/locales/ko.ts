@@ -5,6 +5,7 @@ import type { I18nTranslations } from '../types'
  */
 export const ko: I18nTranslations = {
   ui: {
+    breadcrumb: { label: "탐색 경로" },
     notifications: {
       region: "알림",
       dismiss: "알림 닫기",

@@ -5,6 +5,7 @@ import type { I18nTranslations } from '../types'
  */
 export const ja: I18nTranslations = {
   ui: {
+    breadcrumb: { label: "パンくずリスト" },
     notifications: {
       region: "通知",
       dismiss: "通知を閉じる",

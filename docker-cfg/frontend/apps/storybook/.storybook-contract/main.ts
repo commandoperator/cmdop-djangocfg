@@ -29,6 +29,8 @@ const CONTRACT_STORIES = [
   // ui-core nests each component in its own directory, hence the extra level.
   '../../../packages/ui-core/src/components/forms/button/Button.stories.tsx',
   '../../../packages/ui-core/src/components/feedback/sonner/Toaster.stories.tsx',
+  '../../../packages/ui-core/src/components/navigation/breadcrumb/Breadcrumb.stories.tsx',
+  '../../../widgets/kit/src/pretty-code/pretty-code.stories.tsx',
   '../../../packages/ui-core/src/components/navigation/disclosure/Disclosure.stories.tsx',
   '../../../packages/ui-core/src/components/overlay/dialog/Dialog.stories.tsx',
   '../../../packages/layouts/src/layouts/AuthLayout/AuthFlow.stories.tsx',

@@ -5,6 +5,7 @@ import type { I18nTranslations } from '../types'
  */
 export const zh: I18nTranslations = {
   ui: {
+    breadcrumb: { label: "面包屑导航" },
     notifications: {
       region: "通知",
       dismiss: "关闭通知",
