@@ -19,7 +19,6 @@ export * from "./paginatedUserProfileList.zod";
 export * from "./patchedCoinListingWriteRequest.zod";
 export * from "./patchedUserProfileRequest.zod";
 export * from "./patchedUserProfileUpdateRequest.zod";
-export * from "./profilesProfilesCreateBody.zod";
 export * from "./profilesProfilesListParams.zod";
 export * from "./profilesProfilesMePartialUpdateBody.zod";
 export * from "./profilesProfilesMeUpdateBody.zod";

@@ -351,7 +351,8 @@ its MCP server), not through SSH:
     iframes by theme and anchor so they reload on change.
   - Image references (concepts, wireframes): the left pane is an image viewer
     with zoom instead of an iframe; no theme hand-off.
-  - Sort `Reference` first in `storySort`.
+  - Order the roots in `storySort` as the practice page `storybook-structure.md` says
+    (`Current design`, design roots, `Reference`, `Components`, `Integration`, `Legacy`).
 - **Width probe** (done gate): open the story at 390×844 and at 1440×900, wait
   for the root, then in Playwright:
 

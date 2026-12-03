@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Apple, Banana, Cherry, Citrus, Grape } from 'lucide-react';
 import { Combobox, Label, type ComboboxOption } from '@djangocfg/ui-core/components';
 
@@ -67,6 +68,54 @@ function WithSearchHost() {
 
 export const WithSearch: Story = {
   render: () => <WithSearchHost />,
+};
+
+/** Query belongs to the open picker, not the selected value. */
+export const SearchResetsOnClose: Story = {
+  tags: ['contract'],
+  render: () => <WithSearchHost />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole('combobox');
+    const open = async () => {
+      await userEvent.click(trigger);
+      return page.findByPlaceholderText('Type to filter…');
+    };
+    const expectClosed = async () => {
+      await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+      await waitFor(() => expect(trigger).toHaveFocus());
+    };
+
+    const search = await open();
+    await userEvent.type(search, 'ban');
+    await expect(page.queryByRole('option', { name: 'Apple' })).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole('option', { name: 'Banana' }));
+    await expectClosed();
+    await expect(trigger).toHaveTextContent('Banana');
+
+    const reopened = await open();
+    await expect(reopened).toHaveValue('');
+    await waitFor(() => expect(page.getByRole('option', { name: 'Apple' })).toBeVisible());
+
+    // Re-selecting the current value deliberately clears the selection.
+    await userEvent.type(reopened, 'ban');
+    await userEvent.keyboard('{Enter}');
+    await expectClosed();
+    await expect(trigger).toHaveTextContent('Pick a fruit');
+
+    const afterClear = await open();
+    await expect(afterClear).toHaveValue('');
+    await waitFor(() => expect(page.getByRole('option', { name: 'Apple' })).toBeVisible());
+    await userEvent.type(afterClear, 'gra');
+    await userEvent.keyboard('{Escape}');
+    await expectClosed();
+    const afterEscape = await open();
+    await expect(afterEscape).toHaveValue('');
+    await waitFor(() => expect(page.getByRole('option', { name: 'Apple' })).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    await expectClosed();
+  },
 };
 
 // Combobox itself doesn't render group headings (flat list), but renderOption

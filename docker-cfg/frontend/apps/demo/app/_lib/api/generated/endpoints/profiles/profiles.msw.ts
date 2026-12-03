@@ -17,7 +17,6 @@ import type {
 } from "../../models";
 
 import {
-  getProfilesProfilesCreateResponseMock,
   getProfilesProfilesListResponseMock,
   getProfilesProfilesMePartialUpdateResponseMock,
   getProfilesProfilesMeRetrieveResponseMock,
@@ -30,7 +29,6 @@ import {
 
 export {
   getProfilesProfilesListResponseMock,
-  getProfilesProfilesCreateResponseMock,
   getProfilesProfilesRetrieveResponseMock,
   getProfilesProfilesUpdateResponseMock,
   getProfilesProfilesPartialUpdateResponseMock,
@@ -58,30 +56,6 @@ export const getProfilesProfilesListMockHandler = (
             : overrideResponse
           : getProfilesProfilesListResponseMock(),
         { status: 200 }
-      );
-    },
-    options
-  );
-};
-
-export const getProfilesProfilesCreateMockHandler = (
-  overrideResponse?:
-    | UserProfile
-    | ((
-        info: Parameters<HttpResponseResolver<PathParams, UserProfileRequest>>[0]
-      ) => Promise<UserProfile> | UserProfile),
-  options?: RequestHandlerOptions
-) => {
-  return http.post<PathParams, UserProfileRequest>(
-    "*/apix/profiles/profiles/",
-    async (info: Parameters<HttpResponseResolver<PathParams, UserProfileRequest>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getProfilesProfilesCreateResponseMock(),
-        { status: 201 }
       );
     },
     options
@@ -157,24 +131,6 @@ export const getProfilesProfilesPartialUpdateMockHandler = (
           : getProfilesProfilesPartialUpdateResponseMock(),
         { status: 200 }
       );
-    },
-    options
-  );
-};
-
-export const getProfilesProfilesDestroyMockHandler = (
-  overrideResponse?:
-    void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void),
-  options?: RequestHandlerOptions
-) => {
-  return http.delete<{ id: string }>(
-    "*/apix/profiles/profiles/:id/",
-    async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
-      if (typeof overrideResponse === "function") {
-        await overrideResponse(info);
-      }
-
-      return new HttpResponse(null, { status: 204 });
     },
     options
   );
@@ -273,11 +229,9 @@ export const getProfilesProfilesStatsRetrieveMockHandler = (
 };
 export const getProfilesMock = () => [
   getProfilesProfilesListMockHandler(),
-  getProfilesProfilesCreateMockHandler(),
   getProfilesProfilesRetrieveMockHandler(),
   getProfilesProfilesUpdateMockHandler(),
   getProfilesProfilesPartialUpdateMockHandler(),
-  getProfilesProfilesDestroyMockHandler(),
   getProfilesProfilesMeRetrieveMockHandler(),
   getProfilesProfilesMeUpdateMockHandler(),
   getProfilesProfilesMePartialUpdateMockHandler(),

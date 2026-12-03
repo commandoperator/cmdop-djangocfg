@@ -4,7 +4,11 @@
  */
 import * as zod from "zod";
 
-export const paginatedUserProfileListResultsItemWebsiteMax = 200;
+export const paginatedUserProfileListResultsItemUserInfoOneEmailTwoMax = 0;
+
+export const paginatedUserProfileListResultsItemWebsiteOneMax = 200;
+
+export const paginatedUserProfileListResultsItemWebsiteTwoMax = 0;
 
 export const paginatedUserProfileListResultsItemGithubMax = 100;
 
@@ -35,13 +39,21 @@ export const PaginatedUserProfileList = zod.object({
             .object({
               id: zod.int(),
               username: zod.string(),
-              email: zod.email(),
+              email: zod.union([
+                zod.email(),
+                zod.string().max(paginatedUserProfileListResultsItemUserInfoOneEmailTwoMax),
+              ]),
               full_name: zod.string(),
               first_name: zod.string(),
               last_name: zod.string(),
             })
             .describe("Stable nested wire shape for the profile's user summary."),
-          website: zod.url().max(paginatedUserProfileListResultsItemWebsiteMax).optional(),
+          website: zod
+            .union([
+              zod.url().max(paginatedUserProfileListResultsItemWebsiteOneMax),
+              zod.string().max(paginatedUserProfileListResultsItemWebsiteTwoMax),
+            ])
+            .optional(),
           github: zod.string().max(paginatedUserProfileListResultsItemGithubMax).optional(),
           twitter: zod.string().max(paginatedUserProfileListResultsItemTwitterMax).optional(),
           linkedin: zod.string().max(paginatedUserProfileListResultsItemLinkedinMax).optional(),

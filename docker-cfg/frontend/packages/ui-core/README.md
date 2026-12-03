@@ -100,6 +100,8 @@ and `Textarea` (multi-line, `min-h-[60px]`).
 `control-size.test.tsx` fails if `Button`, `Input` or `SelectTrigger` stop
 agreeing; the Storybook story `Controls / Alignment` draws the guide lines.
 
+The single-select `Combobox` clears its ephemeral search query on selection or dismissal; reopening shows the full option list.
+
 ### MenuBuilder
 
 Declarative menus: pass `MenuItem[]` and a trigger, it renders through the

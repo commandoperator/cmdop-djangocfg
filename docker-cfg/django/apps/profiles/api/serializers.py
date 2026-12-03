@@ -24,6 +24,16 @@ class UserInfoSerializer(serializers.Serializer):
         value = getattr(user, "full_name", None)
         return value if value is not None else f"{user.first_name} {user.last_name}".strip()
 
+    def to_representation(self, user):
+        # The email is the owner's (or staff's) to see; anyone else gets it
+        # blank, so this stays safe if a view ever renders another user's
+        # profile. Views pass the request in the serializer context.
+        data = super().to_representation(user)
+        viewer = getattr(self.context.get("request"), "user", None)
+        if not (viewer is not None and viewer.is_authenticated and (viewer.pk == user.pk or viewer.is_staff)):
+            data["email"] = ""
+        return data
+
 
 class UserProfileSerializer(serializers.ModelSerializer):
     """Serializer for user profiles."""

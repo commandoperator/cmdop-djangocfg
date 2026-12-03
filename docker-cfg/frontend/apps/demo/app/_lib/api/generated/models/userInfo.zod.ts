@@ -4,11 +4,13 @@
  */
 import * as zod from "zod";
 
+export const userInfoEmailTwoMax = 0;
+
 export const UserInfo = zod
   .object({
     id: zod.int(),
     username: zod.string(),
-    email: zod.email(),
+    email: zod.union([zod.email(), zod.string().max(userInfoEmailTwoMax)]),
     full_name: zod.string(),
     first_name: zod.string(),
     last_name: zod.string(),

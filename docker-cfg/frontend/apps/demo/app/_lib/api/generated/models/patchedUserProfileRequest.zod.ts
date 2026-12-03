@@ -4,7 +4,9 @@
  */
 import * as zod from "zod";
 
-export const patchedUserProfileRequestWebsiteMax = 200;
+export const patchedUserProfileRequestWebsiteOneMax = 200;
+
+export const patchedUserProfileRequestWebsiteTwoMax = 0;
 
 export const patchedUserProfileRequestGithubMax = 100;
 
@@ -18,7 +20,12 @@ export const patchedUserProfileRequestJobTitleMax = 100;
 
 export const PatchedUserProfileRequest = zod
   .object({
-    website: zod.url().max(patchedUserProfileRequestWebsiteMax).optional(),
+    website: zod
+      .union([
+        zod.url().max(patchedUserProfileRequestWebsiteOneMax),
+        zod.string().max(patchedUserProfileRequestWebsiteTwoMax),
+      ])
+      .optional(),
     github: zod.string().max(patchedUserProfileRequestGithubMax).optional(),
     twitter: zod.string().max(patchedUserProfileRequestTwitterMax).optional(),
     linkedin: zod.string().max(patchedUserProfileRequestLinkedinMax).optional(),

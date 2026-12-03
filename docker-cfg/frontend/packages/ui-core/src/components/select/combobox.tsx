@@ -204,15 +204,22 @@ export function Combobox({
     )
   }, [options, search, filterFunction])
 
+  // A selection closes the controlled popover directly, so both close paths
+  // must discard the temporary query rather than relying on Radix's callback.
+  const handleOpenChange = React.useCallback((isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen) setSearch("");
+  }, []);
+
   const handleSelect = React.useCallback(
     (currentValue: string) => {
       const next = currentValue === value ? "" : currentValue;
       if (storageKey) setStoredValue(next);
       if (controlledValue === undefined) setInternalValue(next);
       onValueChange?.(next);
-      setOpen(false);
+      handleOpenChange(false);
     },
-    [value, storageKey, setStoredValue, controlledValue, onValueChange],
+    [value, storageKey, setStoredValue, controlledValue, onValueChange, handleOpenChange],
   );
 
   // Render badge for selected option in trigger
@@ -244,12 +251,7 @@ export function Combobox({
   return (
     <Popover
       open={open}
-      onOpenChange={(isOpen) => {
-        setOpen(isOpen)
-        if (!isOpen) {
-          setSearch("")
-        }
-      }}
+      onOpenChange={handleOpenChange}
     >
       <PopoverTrigger asChild>
         {renderTrigger ? (

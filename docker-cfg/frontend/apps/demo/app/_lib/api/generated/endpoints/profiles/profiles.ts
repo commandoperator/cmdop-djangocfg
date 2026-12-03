@@ -98,8 +98,8 @@ export const getProfilesProfilesListUrl = (params?: ProfilesProfilesListParams) 
 };
 
 /**
- * Get a paginated list of all user profiles
- * @summary List user profiles
+ * The caller's own profile as a one-item page; other users' profiles are never listed.
+ * @summary List own profile
  */
 export const profilesProfilesList = async (
   params?: ProfilesProfilesListParams,
@@ -149,8 +149,8 @@ export type ProfilesProfilesListQueryResult = NonNullable<
 export type ProfilesProfilesListQueryError = ErrorType<unknown>;
 
 /**
- * Get a paginated list of all user profiles
- * @summary List user profiles
+ * The caller's own profile as a one-item page; other users' profiles are never listed.
+ * @summary List own profile
  */
 export function useProfilesProfilesList<
   TData = Awaited<ReturnType<typeof profilesProfilesList>>,
@@ -174,8 +174,8 @@ export function useProfilesProfilesList<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get a paginated list of all user profiles
- * @summary List user profiles
+ * The caller's own profile as a one-item page; other users' profiles are never listed.
+ * @summary List own profile
  */
 export function useProfilesProfilesList<
   TData = Awaited<ReturnType<typeof profilesProfilesList>>,
@@ -199,8 +199,8 @@ export function useProfilesProfilesList<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get a paginated list of all user profiles
- * @summary List user profiles
+ * The caller's own profile as a one-item page; other users' profiles are never listed.
+ * @summary List own profile
  */
 export function useProfilesProfilesList<
   TData = Awaited<ReturnType<typeof profilesProfilesList>>,
@@ -216,8 +216,8 @@ export function useProfilesProfilesList<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get a paginated list of all user profiles
- * @summary List user profiles
+ * The caller's own profile as a one-item page; other users' profiles are never listed.
+ * @summary List own profile
  */
 export function useProfilesProfilesList<
   TData = Awaited<ReturnType<typeof profilesProfilesList>>,
@@ -241,102 +241,13 @@ export function useProfilesProfilesList<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getProfilesProfilesCreateUrl = () => {
-  return `/apix/profiles/profiles/`;
-};
-
-/**
- * Create a new user profile
- * @summary Create user profile
- */
-export const profilesProfilesCreate = async (
-  userProfileRequest?: UserProfileRequest,
-  options?: Parameters<typeof djangoFetch>[1]
-): Promise<UserProfile> => {
-  return djangoFetch<UserProfile>(getProfilesProfilesCreateUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(userProfileRequest),
-    schema: UserProfile,
-  });
-};
-
-export const getProfilesProfilesCreateMutationKey = () => ["profilesProfilesCreate"] as const;
-
-export const getProfilesProfilesCreateMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof profilesProfilesCreate>>,
-    TError,
-    ProfilesProfilesCreateMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof djangoFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof profilesProfilesCreate>>,
-  TError,
-  ProfilesProfilesCreateMutationVariables,
-  TContext
-> => {
-  const mutationKey = getProfilesProfilesCreateMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof profilesProfilesCreate>>,
-    ProfilesProfilesCreateMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return profilesProfilesCreate(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type ProfilesProfilesCreateMutationResult = NonNullable<
-  Awaited<ReturnType<typeof profilesProfilesCreate>>
->;
-export type ProfilesProfilesCreateMutationBody = BodyType<UserProfileRequest> | undefined;
-export type ProfilesProfilesCreateMutationError = ErrorType<unknown>;
-export type ProfilesProfilesCreateMutationVariables = { data?: BodyType<UserProfileRequest> };
-
-/**
- * Create a new user profile
- * @summary Create user profile
- */
-export const useProfilesProfilesCreate = <TError = ErrorType<unknown>, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof profilesProfilesCreate>>,
-      TError,
-      ProfilesProfilesCreateMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof djangoFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof profilesProfilesCreate>>,
-  TError,
-  ProfilesProfilesCreateMutationVariables,
-  TContext
-> => {
-  return useMutation(getProfilesProfilesCreateMutationOptions(options), queryClient);
-};
 export const getProfilesProfilesRetrieveUrl = (id: number) => {
   return `/apix/profiles/profiles/${id}/`;
 };
 
 /**
- * Get detailed information about a specific user profile
- * @summary Get user profile
+ * The caller's own profile by id; any other id returns 404.
+ * @summary Get own profile
  */
 export const profilesProfilesRetrieve = async (
   id: number,
@@ -390,8 +301,8 @@ export type ProfilesProfilesRetrieveQueryResult = NonNullable<
 export type ProfilesProfilesRetrieveQueryError = ErrorType<unknown>;
 
 /**
- * Get detailed information about a specific user profile
- * @summary Get user profile
+ * The caller's own profile by id; any other id returns 404.
+ * @summary Get own profile
  */
 export function useProfilesProfilesRetrieve<
   TData = Awaited<ReturnType<typeof profilesProfilesRetrieve>>,
@@ -415,8 +326,8 @@ export function useProfilesProfilesRetrieve<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get detailed information about a specific user profile
- * @summary Get user profile
+ * The caller's own profile by id; any other id returns 404.
+ * @summary Get own profile
  */
 export function useProfilesProfilesRetrieve<
   TData = Awaited<ReturnType<typeof profilesProfilesRetrieve>>,
@@ -440,8 +351,8 @@ export function useProfilesProfilesRetrieve<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get detailed information about a specific user profile
- * @summary Get user profile
+ * The caller's own profile by id; any other id returns 404.
+ * @summary Get own profile
  */
 export function useProfilesProfilesRetrieve<
   TData = Awaited<ReturnType<typeof profilesProfilesRetrieve>>,
@@ -457,8 +368,8 @@ export function useProfilesProfilesRetrieve<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get detailed information about a specific user profile
- * @summary Get user profile
+ * The caller's own profile by id; any other id returns 404.
+ * @summary Get own profile
  */
 export function useProfilesProfilesRetrieve<
   TData = Awaited<ReturnType<typeof profilesProfilesRetrieve>>,
@@ -487,8 +398,8 @@ export const getProfilesProfilesUpdateUrl = (id: number) => {
 };
 
 /**
- * Update user profile information
- * @summary Update user profile
+ * Update the caller's own profile; any other id returns 404.
+ * @summary Update own profile
  */
 export const profilesProfilesUpdate = async (
   id: number,
@@ -553,8 +464,8 @@ export type ProfilesProfilesUpdateMutationVariables = {
 };
 
 /**
- * Update user profile information
- * @summary Update user profile
+ * Update the caller's own profile; any other id returns 404.
+ * @summary Update own profile
  */
 export const useProfilesProfilesUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
@@ -580,8 +491,8 @@ export const getProfilesProfilesPartialUpdateUrl = (id: number) => {
 };
 
 /**
- * Partially update user profile information
- * @summary Partially update user profile
+ * Partially update the caller's own profile; any other id returns 404.
+ * @summary Partially update own profile
  */
 export const profilesProfilesPartialUpdate = async (
   id: number,
@@ -648,8 +559,8 @@ export type ProfilesProfilesPartialUpdateMutationVariables = {
 };
 
 /**
- * Partially update user profile information
- * @summary Partially update user profile
+ * Partially update the caller's own profile; any other id returns 404.
+ * @summary Partially update own profile
  */
 export const useProfilesProfilesPartialUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
@@ -669,92 +580,6 @@ export const useProfilesProfilesPartialUpdate = <TError = ErrorType<unknown>, TC
   TContext
 > => {
   return useMutation(getProfilesProfilesPartialUpdateMutationOptions(options), queryClient);
-};
-export const getProfilesProfilesDestroyUrl = (id: number) => {
-  return `/apix/profiles/profiles/${id}/`;
-};
-
-/**
- * Delete a user profile
- * @summary Delete user profile
- */
-export const profilesProfilesDestroy = async (
-  id: number,
-  options?: Parameters<typeof djangoFetch>[1]
-): Promise<void> => {
-  return djangoFetch<void>(getProfilesProfilesDestroyUrl(id), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getProfilesProfilesDestroyMutationKey = () => ["profilesProfilesDestroy"] as const;
-
-export const getProfilesProfilesDestroyMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof profilesProfilesDestroy>>,
-    TError,
-    ProfilesProfilesDestroyMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof djangoFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof profilesProfilesDestroy>>,
-  TError,
-  ProfilesProfilesDestroyMutationVariables,
-  TContext
-> => {
-  const mutationKey = getProfilesProfilesDestroyMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof profilesProfilesDestroy>>,
-    ProfilesProfilesDestroyMutationVariables
-  > = (props) => {
-    const { id } = props ?? {};
-
-    return profilesProfilesDestroy(id, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type ProfilesProfilesDestroyMutationResult = NonNullable<
-  Awaited<ReturnType<typeof profilesProfilesDestroy>>
->;
-
-export type ProfilesProfilesDestroyMutationError = ErrorType<unknown>;
-export type ProfilesProfilesDestroyMutationVariables = { id: number };
-
-/**
- * Delete a user profile
- * @summary Delete user profile
- */
-export const useProfilesProfilesDestroy = <TError = ErrorType<unknown>, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof profilesProfilesDestroy>>,
-      TError,
-      ProfilesProfilesDestroyMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof djangoFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof profilesProfilesDestroy>>,
-  TError,
-  ProfilesProfilesDestroyMutationVariables,
-  TContext
-> => {
-  return useMutation(getProfilesProfilesDestroyMutationOptions(options), queryClient);
 };
 export const getProfilesProfilesMeRetrieveUrl = () => {
   return `/apix/profiles/profiles/me/`;
@@ -1084,7 +909,7 @@ export const getProfilesProfilesStatsRetrieveUrl = () => {
 };
 
 /**
- * Get comprehensive profile statistics
+ * Aggregate profile statistics. Staff only.
  * @summary Get profile statistics
  */
 export const profilesProfilesStatsRetrieve = async (
@@ -1132,7 +957,7 @@ export type ProfilesProfilesStatsRetrieveQueryResult = NonNullable<
 export type ProfilesProfilesStatsRetrieveQueryError = ErrorType<unknown>;
 
 /**
- * Get comprehensive profile statistics
+ * Aggregate profile statistics. Staff only.
  * @summary Get profile statistics
  */
 export function useProfilesProfilesStatsRetrieve<
@@ -1156,7 +981,7 @@ export function useProfilesProfilesStatsRetrieve<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get comprehensive profile statistics
+ * Aggregate profile statistics. Staff only.
  * @summary Get profile statistics
  */
 export function useProfilesProfilesStatsRetrieve<
@@ -1180,7 +1005,7 @@ export function useProfilesProfilesStatsRetrieve<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get comprehensive profile statistics
+ * Aggregate profile statistics. Staff only.
  * @summary Get profile statistics
  */
 export function useProfilesProfilesStatsRetrieve<
@@ -1196,7 +1021,7 @@ export function useProfilesProfilesStatsRetrieve<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Get comprehensive profile statistics
+ * Aggregate profile statistics. Staff only.
  * @summary Get profile statistics
  */
 export function useProfilesProfilesStatsRetrieve<

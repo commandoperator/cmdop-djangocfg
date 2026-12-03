@@ -30,13 +30,22 @@ export const getProfilesProfilesListResponseMock = (
         ...{
           id: faker.number.int(),
           username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-          email: faker.internet.email(),
+          email: faker.helpers.arrayElement([
+            faker.internet.email(),
+            faker.string.alpha({ length: { min: 0, max: 0 } }),
+          ]),
           full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
           first_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
           last_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
       },
-      website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+      website: faker.helpers.arrayElement([
+        faker.helpers.arrayElement([
+          faker.internet.url(),
+          faker.string.alpha({ length: { min: 0, max: 0 } }),
+        ]),
+        undefined,
+      ]),
       github: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 100 } }),
         undefined,
@@ -67,50 +76,6 @@ export const getProfilesProfilesListResponseMock = (
   ...overrideResponse,
 });
 
-export const getProfilesProfilesCreateResponseMock = (
-  overrideResponse: Partial<Extract<UserProfile, object>> = {}
-): UserProfile => ({
-  id: faker.number.int(),
-  user: faker.number.int(),
-  user_info: {
-    ...{
-      id: faker.number.int(),
-      username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      email: faker.internet.email(),
-      full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      first_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      last_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    },
-  },
-  website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
-  github: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 100 } }),
-    undefined,
-  ]),
-  twitter: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 100 } }),
-    undefined,
-  ]),
-  linkedin: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 100 } }),
-    undefined,
-  ]),
-  company: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 100 } }),
-    undefined,
-  ]),
-  job_title: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 100 } }),
-    undefined,
-  ]),
-  posts_count: faker.number.int(),
-  comments_count: faker.number.int(),
-  orders_count: faker.number.int(),
-  created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
-  updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
-  ...overrideResponse,
-});
-
 export const getProfilesProfilesRetrieveResponseMock = (
   overrideResponse: Partial<Extract<UserProfile, object>> = {}
 ): UserProfile => ({
@@ -120,13 +85,22 @@ export const getProfilesProfilesRetrieveResponseMock = (
     ...{
       id: faker.number.int(),
       username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      email: faker.internet.email(),
+      email: faker.helpers.arrayElement([
+        faker.internet.email(),
+        faker.string.alpha({ length: { min: 0, max: 0 } }),
+      ]),
       full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       first_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       last_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
   },
-  website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+  website: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      faker.internet.url(),
+      faker.string.alpha({ length: { min: 0, max: 0 } }),
+    ]),
+    undefined,
+  ]),
   github: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 100 } }),
     undefined,
@@ -158,7 +132,13 @@ export const getProfilesProfilesRetrieveResponseMock = (
 export const getProfilesProfilesUpdateResponseMock = (
   overrideResponse: Partial<Extract<UserProfileUpdate, object>> = {}
 ): UserProfileUpdate => ({
-  website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+  website: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      faker.internet.url(),
+      faker.string.alpha({ length: { min: 0, max: 0 } }),
+    ]),
+    undefined,
+  ]),
   github: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 100 } }),
     undefined,
@@ -185,7 +165,13 @@ export const getProfilesProfilesUpdateResponseMock = (
 export const getProfilesProfilesPartialUpdateResponseMock = (
   overrideResponse: Partial<Extract<UserProfileUpdate, object>> = {}
 ): UserProfileUpdate => ({
-  website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+  website: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      faker.internet.url(),
+      faker.string.alpha({ length: { min: 0, max: 0 } }),
+    ]),
+    undefined,
+  ]),
   github: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 100 } }),
     undefined,
@@ -218,13 +204,22 @@ export const getProfilesProfilesMeRetrieveResponseMock = (
     ...{
       id: faker.number.int(),
       username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      email: faker.internet.email(),
+      email: faker.helpers.arrayElement([
+        faker.internet.email(),
+        faker.string.alpha({ length: { min: 0, max: 0 } }),
+      ]),
       full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       first_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       last_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
   },
-  website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+  website: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      faker.internet.url(),
+      faker.string.alpha({ length: { min: 0, max: 0 } }),
+    ]),
+    undefined,
+  ]),
   github: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 100 } }),
     undefined,
@@ -262,13 +257,22 @@ export const getProfilesProfilesMeUpdateResponseMock = (
     ...{
       id: faker.number.int(),
       username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      email: faker.internet.email(),
+      email: faker.helpers.arrayElement([
+        faker.internet.email(),
+        faker.string.alpha({ length: { min: 0, max: 0 } }),
+      ]),
       full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       first_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       last_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
   },
-  website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+  website: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      faker.internet.url(),
+      faker.string.alpha({ length: { min: 0, max: 0 } }),
+    ]),
+    undefined,
+  ]),
   github: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 100 } }),
     undefined,
@@ -306,13 +310,22 @@ export const getProfilesProfilesMePartialUpdateResponseMock = (
     ...{
       id: faker.number.int(),
       username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      email: faker.internet.email(),
+      email: faker.helpers.arrayElement([
+        faker.internet.email(),
+        faker.string.alpha({ length: { min: 0, max: 0 } }),
+      ]),
       full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       first_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       last_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
   },
-  website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+  website: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      faker.internet.url(),
+      faker.string.alpha({ length: { min: 0, max: 0 } }),
+    ]),
+    undefined,
+  ]),
   github: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 100 } }),
     undefined,
@@ -357,13 +370,22 @@ export const getProfilesProfilesStatsRetrieveResponseMock = (
       ...{
         id: faker.number.int(),
         username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-        email: faker.internet.email(),
+        email: faker.helpers.arrayElement([
+          faker.internet.email(),
+          faker.string.alpha({ length: { min: 0, max: 0 } }),
+        ]),
         full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
         first_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
         last_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       },
     },
-    website: faker.helpers.arrayElement([faker.internet.url(), undefined]),
+    website: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        faker.internet.url(),
+        faker.string.alpha({ length: { min: 0, max: 0 } }),
+      ]),
+      undefined,
+    ]),
     github: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 100 } }),
       undefined,

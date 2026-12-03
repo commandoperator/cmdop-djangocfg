@@ -46,7 +46,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 
 ### 2. Combobox
 
-Searchable single-select with icon and badge support.
+Searchable single-select with icon and badge support. The search query is scoped to the open picker: selecting (including clearing a repeated selection) or dismissing it clears the query before reopening. The selected value and parent-owned async search behavior are unchanged.
 
 ```tsx
 import { Combobox } from '@djangocfg/ui-core';

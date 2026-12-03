@@ -4,7 +4,11 @@
  */
 import * as zod from "zod";
 
-export const userProfileStatsMostActiveUsersItemWebsiteMax = 200;
+export const userProfileStatsMostActiveUsersItemUserInfoOneEmailTwoMax = 0;
+
+export const userProfileStatsMostActiveUsersItemWebsiteOneMax = 200;
+
+export const userProfileStatsMostActiveUsersItemWebsiteTwoMax = 0;
 
 export const userProfileStatsMostActiveUsersItemGithubMax = 100;
 
@@ -30,13 +34,21 @@ export const UserProfileStats = zod
             .object({
               id: zod.int(),
               username: zod.string(),
-              email: zod.email(),
+              email: zod.union([
+                zod.email(),
+                zod.string().max(userProfileStatsMostActiveUsersItemUserInfoOneEmailTwoMax),
+              ]),
               full_name: zod.string(),
               first_name: zod.string(),
               last_name: zod.string(),
             })
             .describe("Stable nested wire shape for the profile's user summary."),
-          website: zod.url().max(userProfileStatsMostActiveUsersItemWebsiteMax).optional(),
+          website: zod
+            .union([
+              zod.url().max(userProfileStatsMostActiveUsersItemWebsiteOneMax),
+              zod.string().max(userProfileStatsMostActiveUsersItemWebsiteTwoMax),
+            ])
+            .optional(),
           github: zod.string().max(userProfileStatsMostActiveUsersItemGithubMax).optional(),
           twitter: zod.string().max(userProfileStatsMostActiveUsersItemTwitterMax).optional(),
           linkedin: zod.string().max(userProfileStatsMostActiveUsersItemLinkedinMax).optional(),

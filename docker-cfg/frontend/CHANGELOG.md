@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- **@djangocfg/ui-core**: clear the single-select Combobox search on selection as well as dismissal, so reopening never hides choices behind a stale query.
+
 ## [2.1.681] - 2026-12-03
 
 ### Fixed

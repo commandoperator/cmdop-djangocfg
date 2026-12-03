@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.108",
+    "x-cfg-version": "2.4.147",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -317,8 +317,8 @@
     "/apix/profiles/profiles/": {
       "get": {
         "operationId": "profiles_profiles_list",
-        "description": "Get a paginated list of all user profiles",
-        "summary": "List user profiles",
+        "description": "The caller's own profile as a one-item page; other users' profiles are never listed.",
+        "summary": "List own profile",
         "parameters": [
           {
             "name": "ordering",
@@ -384,54 +384,13 @@
           }
         },
         "x-async-capable": false
-      },
-      "post": {
-        "operationId": "profiles_profiles_create",
-        "description": "Create a new user profile",
-        "summary": "Create user profile",
-        "tags": [
-          "profiles"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UserProfileRequest"
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "apiKeyAuth": []
-          },
-          {
-            "jwtAuthWithLastLogin": []
-          },
-          {
-            "tokenAuth": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserProfile"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "x-async-capable": false
       }
     },
     "/apix/profiles/profiles/{id}/": {
       "get": {
         "operationId": "profiles_profiles_retrieve",
-        "description": "Get detailed information about a specific user profile",
-        "summary": "Get user profile",
+        "description": "The caller's own profile by id; any other id returns 404.",
+        "summary": "Get own profile",
         "parameters": [
           {
             "in": "path",
@@ -473,8 +432,8 @@
       },
       "put": {
         "operationId": "profiles_profiles_update",
-        "description": "Update user profile information",
-        "summary": "Update user profile",
+        "description": "Update the caller's own profile; any other id returns 404.",
+        "summary": "Update own profile",
         "parameters": [
           {
             "in": "path",
@@ -525,8 +484,8 @@
       },
       "patch": {
         "operationId": "profiles_profiles_partial_update",
-        "description": "Partially update user profile information",
-        "summary": "Partially update user profile",
+        "description": "Partially update the caller's own profile; any other id returns 404.",
+        "summary": "Partially update own profile",
         "parameters": [
           {
             "in": "path",
@@ -571,42 +530,6 @@
               }
             },
             "description": ""
-          }
-        },
-        "x-async-capable": false
-      },
-      "delete": {
-        "operationId": "profiles_profiles_destroy",
-        "description": "Delete a user profile",
-        "summary": "Delete user profile",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "schema": {
-              "type": "integer"
-            },
-            "description": "A unique integer value identifying this User Profile.",
-            "required": true
-          }
-        ],
-        "tags": [
-          "profiles"
-        ],
-        "security": [
-          {
-            "apiKeyAuth": []
-          },
-          {
-            "jwtAuthWithLastLogin": []
-          },
-          {
-            "tokenAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No response body"
           }
         },
         "x-async-capable": false
@@ -731,7 +654,7 @@
     "/apix/profiles/profiles/stats/": {
       "get": {
         "operationId": "profiles_profiles_stats_retrieve",
-        "description": "Get comprehensive profile statistics",
+        "description": "Aggregate profile statistics. Staff only.",
         "summary": "Get profile statistics",
         "tags": [
           "profiles"
@@ -1321,9 +1244,17 @@
         "description": "Serializer for user profiles.",
         "properties": {
           "website": {
-            "type": "string",
-            "format": "uri",
-            "maxLength": 200
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 200
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "github": {
             "type": "string",
@@ -1352,9 +1283,17 @@
         "description": "Serializer for updating user profiles.",
         "properties": {
           "website": {
-            "type": "string",
-            "format": "uri",
-            "maxLength": 200
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 200
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "github": {
             "type": "string",
@@ -1391,9 +1330,17 @@
             "readOnly": true
           },
           "email": {
-            "type": "string",
-            "format": "email",
-            "readOnly": true
+            "readOnly": true,
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "full_name": {
             "type": "string",
@@ -1438,9 +1385,17 @@
             "readOnly": true
           },
           "website": {
-            "type": "string",
-            "format": "uri",
-            "maxLength": 200
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 200
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "github": {
             "type": "string",
@@ -1501,9 +1456,17 @@
         "description": "Serializer for user profiles.",
         "properties": {
           "website": {
-            "type": "string",
-            "format": "uri",
-            "maxLength": 200
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 200
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "github": {
             "type": "string",
@@ -1559,9 +1522,17 @@
         "description": "Serializer for updating user profiles.",
         "properties": {
           "website": {
-            "type": "string",
-            "format": "uri",
-            "maxLength": 200
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 200
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "github": {
             "type": "string",
@@ -1590,9 +1561,17 @@
         "description": "Serializer for updating user profiles.",
         "properties": {
           "website": {
-            "type": "string",
-            "format": "uri",
-            "maxLength": 200
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 200
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "github": {
             "type": "string",
