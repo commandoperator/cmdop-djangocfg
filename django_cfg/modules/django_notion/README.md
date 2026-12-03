@@ -22,10 +22,10 @@ from django_cfg.modules.django_notion import NotionConfig, NotionTarget
 
 notion = NotionConfig(
     enabled=True,
-    project="mls",  # prefix of the idempotency key
-    project_keys={"caribbean": "caribbean-mls", "danmerriam": "dan-merriam", "bali": "mls-bali", "toponimo": "toponimo"},
+    project="my-project",  # prefix of the idempotency key
+    project_keys={"site-a": "brand-a", "site-b": "brand-b", "site-c": "brand-c"},
     targets={
-        "mls":  NotionTarget(data_source_id="419b879d-c730-4c81-9b7f-a80b986a07fd"),  # CRM: MLS / Leads
+        "crm":  NotionTarget(data_source_id="<data-source-id>"),  # the CRM leads database
         "saas": NotionTarget(data_source_id="<CRM: SaaS Leads data source id>"),
     },
 )
@@ -40,7 +40,7 @@ def to_lead(inq) -> NotionLead:
                       page_url=inq.page_url, received_at=inq.created_at, extra=inq.payload)
 
 def route(inq):  # None = do not send
-    return "mls" if inq.site in {"caribbean-mls", "danmerriam.com"} else "saas"
+    return "crm" if inq.site in {"site-a", "site-b"} else "partners"
 
 connect(Inquiry, adapter=to_lead, route=route)
 ```
@@ -60,7 +60,7 @@ a model whose own code already announces each row, so the desk is not told twice
 | source_page, locale, company | Source page, Locale, Company | |
 | received_at | Received at | |
 | ad_click | Ad click | raw string; GCLID, MSCLKID, LinkedIn click ID, UTM source/medium/campaign, Ad click time, Ad consent are parsed from it unless set |
-| project | Brand (multi_select) | the live option whose name matches the key (`MLS Bali` for `mls-bali`); none or two: Brand empty. An explicit `brand` wins |
+| project | Brand (multi_select) | the live option whose name matches the key (`Brand A` for `brand-a`); none or two: Brand empty. An explicit `brand` wins |
 | project | Details `Project key: <key>` | the first Details line |
 | extra | Details | one `Label: value` line per field |
 | (always) | Hub run id | the idempotency key `<project>:<app.model>:<pk>` |
@@ -93,8 +93,8 @@ from django_cfg import NotionConfig, NotionLead, NotionTarget   # also exported 
 
 notion = NotionConfig(
     enabled=True,
-    targets={"mls": NotionTarget(data_source_id="...", token=None)},  # token=SecretStr(...) = this target's own integration
-    project_keys={"default": "carapis"},  # django-cfg site key -> project key
+    targets={"crm": NotionTarget(data_source_id="...", token=None)},  # token=SecretStr(...) = this target's own integration
+    project_keys={"default": "my-project"},  # django-cfg site key -> project key
     enrich=True,            # Project, Environment, Site, API host
     notify_telegram=True,   # Telegram copy of every lead
     notify_email=True,      # email copy to the administrators
@@ -116,12 +116,12 @@ notion = NotionConfig(
 ## Project key
 
 One key identifies a project (a product, a brand) in every CRM table: Leads `Brand`, Clients and Documents `Projects`, the
-Hub's `## Brands`. It is a lowercase slug (`carapis`, `mls-bali`), set **by the server per site**, never typed or sent by the
+Hub's `## Brands`. It is a lowercase slug (`my-project`, `my-brand`), set **by the server per site**, never typed or sent by the
 visitor, because it is attribution.
 
 - **Where it comes from.** `NotionConfig.project_keys` maps a django-cfg site key (`DjangoConfig.sites`; a single-site project
   has one site, `default`) to the key. The lead's site is the one the adapter put in `NotionLead.site` (a declared site field,
-  such as MLS's), else the site of the saving request (`site_for`: Origin, Referer, then Host, among registered sites only),
+  such as a multi-site backend's), else the site of the saving request (`site_for`: Origin, Referer, then Host, among registered sites only),
   else the only site of a single-site project. A site without a key gives no key; it is never guessed from `project_name`.
   An adapter may set `NotionLead.project` directly; a value that is not a slug becomes empty.
 - **Brand.** At delivery the worker reads the target's live `Brand` options (cached per data source for 5 minutes) and writes
@@ -200,8 +200,8 @@ is its command. Public guide: `apps/docs/content/features/modules/django-notion/
   tests pass a fake). Nothing is deleted; Notion is never read back into Django. The one update adds the project option of
   `projects_column` to a row already there.
 - Mapping: `ExportMapping(model, key, fields, exclusions, queryset, batch_column, projects_column, allow_secret)`; `register_export`, `user_export(...)`.
-- Guards (each from the carapis backfill): the join key is always written and read back from the create response (a key not stored
+- Guards (each from a production backfill): the join key is always written and read back from the create response (a key not stored
   stops the run); rich text is cut at 2000 UTF-16 units; a secret-looking field cannot be mapped without `allow_secret`;
   report and manifest carry counts, primary keys and page ids only. A source named like an action (`delete`, `save`) or a method with `alters_data` is refused; an exclusion rule that raises leaves the row out and the plan goes on; the manifest is appended row by row (`execute(..., manifest_path=)`), so an interrupted run keeps it.
-- Origin: extracted from carapis `apps/leads/services/notion_import.py`. Carapis still runs its own copy until it moves to this release
+- Origin: extracted from a production project's lead import, generalised for every project.
   (`@dev/planned/notion-model-export/PLAN.md`, step N2).

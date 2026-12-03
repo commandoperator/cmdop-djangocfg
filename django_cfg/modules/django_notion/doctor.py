@@ -101,7 +101,7 @@ def check_keys(cfg) -> List[Finding]:
         registered = []
     if not cfg.project_keys:
         return [Finding(WARN, "project_keys", "no project keys: leads carry no project key and no Brand "
-                        "(set NotionConfig.project_keys, e.g. {'default': 'carapis'})")]
+                        "(set NotionConfig.project_keys, e.g. {'default': 'my-project'})")]
     out: List[Finding] = []
     for site in sorted(set(cfg.project_keys) - set(registered)):
         out.append(Finding(ERROR, "project_keys", f"site {site!r} is not a registered site {registered}: its key is never used"))

@@ -116,7 +116,7 @@ class NotionConfig(BaseModel):
     project_keys: Dict[str, str] = Field(
         default_factory=dict,
         description="django-cfg site key (DjangoConfig.sites; 'default' for a single-site project) -> project key, a "
-        "lowercase slug such as 'carapis' or 'mls-bali'. The server sets it per site, never the visitor. It becomes the "
+        "lowercase slug such as 'my-project' or 'brand-a'. The server sets it per site, never the visitor. It becomes the "
         "'Project key' Details line, the Brand option whose name matches it, and the X-Project-Key header of the notice",
     )
     enrich: bool = Field(default=True, description="Add the project key, Project, Environment, Site and API host from the project config to every lead")
@@ -144,7 +144,7 @@ class NotionConfig(BaseModel):
         for site, key in v.items():
             key = str(key).strip()
             if not is_key(key):
-                raise ValueError(f"project key {key!r} of site {site!r} is not a lowercase slug like 'carapis' or 'mls-bali'")
+                raise ValueError(f"project key {key!r} of site {site!r} is not a lowercase slug like 'my-project' or 'brand-a'")
             out[str(site).strip()] = key
         return out
 

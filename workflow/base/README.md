@@ -16,6 +16,10 @@ between projects, where things are written down).
 
 ## The cycle
 
+The cycle is how a session works inside one step; [stages](stages.md) is the order of environments a task
+passes through from design to production (Story, Integration, Release candidate, Production), one environment per
+stage per project.
+
 0. **Current.** The session-start hook calls `session-start.sh` (`make practice-status`; [hooks](hooks.md)); on
    `BEHIND`, take `make practice-update` before new work
    ([framework updates](framework-updates.md#the-practice-its-own-repository-a-submodule-in-each-project)).
@@ -77,7 +81,9 @@ rest; review the diff like any dependency upgrade.
 |---|---|
 | [working-rules.md](working-rules.md) | How every session works: which rule wins, commits, statuses, reports, lessons, parallel sessions, research, production review |
 | [working-together.md](working-together.md) | Read first: owners, how work crosses projects, messages between sessions, versions |
-| [build-host.md](build-host.md) | All work on the build host; private previews; agents through machine tools |
+| [stages.md](stages.md) | The line from design to production: one environment per stage per project, who owns what, roadmap, release checklist, promotion by commit, labs and kept builds |
+| [site-replacement.md](site-replacement.md) | Replacing a live site: the release candidate first at `new.<domain>` (production build, isolated data, Traefik labels only, noindex at the edge by hostname), cutover and search steps |
+| [build-host.md](build-host.md) | All work on the build host; private previews; agents through machine tools; Docker cleaned as you go |
 | [storybook-first.md](storybook-first.md) | Story-first development; the workbench runbook |
 | [design/](design/README.md) | The design flow: discover, explore, distill, wireframes L1–L4, references, reviews, hand-off to stories |
 | [design-guides.md](design-guides.md) | Keeping design guides alive |
@@ -85,4 +91,5 @@ rest; review the diff like any dependency upgrade.
 | [work-returns-upstream.md](work-returns-upstream.md) | Closing a batch whose result another product could use |
 | [framework-updates.md](framework-updates.md) | Sources of truth; taking a release; proposing a change by merge request |
 | [new-project.md](new-project.md) | Bootstrap checklist |
+| [notion.md](notion.md) | Leads into a Notion CRM database: integration and permissions, credentials per stage, schema, brands, backend config, the form through the project API, outbox delivery, canary versus a real write, monitoring, checklist |
 | [custom-template/](custom-template/README.md) | What a project's custom layer holds |

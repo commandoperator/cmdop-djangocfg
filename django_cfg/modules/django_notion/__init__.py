@@ -2,7 +2,7 @@
 
     from django_cfg.modules.django_notion import connect, NotionLead
 
-    connect(Inquiry, adapter=to_lead, route=lambda i: "mls" if i.site == "danmerriam.com" else "saas")
+    connect(Inquiry, adapter=to_lead, route=lambda i: "crm" if i.site == "site-a" else "partners")
 
 The row is saved in the project DB first; a failure at Notion never reaches the code that saved it.
 """

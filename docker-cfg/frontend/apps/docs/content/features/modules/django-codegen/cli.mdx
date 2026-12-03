@@ -109,6 +109,16 @@ python manage.py gen --dry-run
 
 ---
 
+## Check Generated Schemas
+
+`python manage.py gen --check` verifies the installed framework contract stamp
+and compares the committed client schemas with the current Django schema.
+It does not run the external generators. SDK targets that generate separate
+groups are checked in their committed group folders. A missing or outdated
+consumer group is an error, even if a newer intermediate generation exists.
+
+---
+
 ## Safe Writes and `--force`
 
 Every generator (OpenAPI clients for TypeScript, Python, Go and Swift, the ORM mirror, SDK packages) cleans its output folder and writes it again. It no longer does that in place: a target is generated into a hidden copy next to the folder (`.<name>.djcfg-stage-*`, same disk) and the folder is replaced only when the target succeeded. If generation fails at any point, the output folder is left exactly as it was. Before anything is generated, the ORM targets are checked: an app in `ORMTarget.apps` that is not installed stops the run with an error naming it, and nothing is written.

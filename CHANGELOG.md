@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.144] - 2026-12-03
+
+### Fixed
+- Generator schema drift checks use the committed per-group SDK slices, not the intermediate generation directory, and report missing or stale consumer slices even when intermediate output is fresh.
+
 ## [2.4.143] - 2026-12-03
 
 ### Fixed

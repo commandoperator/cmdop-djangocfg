@@ -63,9 +63,19 @@ def describe(committed: dict[str, Any], expected: dict[str, Any]) -> str:
 
 
 def _committed_root(target: GenerationTarget) -> Path:
-    """The consumer folder (what a repository commits); the Django-side copy when only that exists."""
-    if (Path(target.path) / "openapi.json").is_file() or target.source_path is None:
-        return Path(target.path)
+    """Prefer the consumer as a whole, including per-group split output.
+
+    A partially generated consumer must fail its missing-slice checks rather
+    than be silently replaced by a complete intermediate tree.
+    """
+    consumer = Path(target.path)
+    if target.source_path is None:
+        return consumer
+    if any(
+        (folder / "openapi.json").exists() or (folder / "openapi.json").is_symlink()
+        for _, folder in output_units(target, consumer)
+    ):
+        return consumer
     return Path(target.source_path)
 
 
