@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
+from .chat_spend import ChatSpendConfig, ChatSpendRate
+
 if TYPE_CHECKING:
     from django_cfg.models.django.django_rq import RQScheduleConfig
 
@@ -125,7 +127,8 @@ class ChatConfig(BaseModel):
     # Policy
     messages_per_day: Optional[int] = Field(default=200, ge=1, description="User messages per user per UTC day; None = no cap (429 over it)")
     max_text_chars: int = Field(default=4000, ge=1, description="Longest user message (400 over it)")
-    daily_token_budget: Optional[int] = Field(default=None, ge=1, description="Site-wide tokens per UTC day; spent = 503 until midnight. None = no budget")
+    daily_token_budget: Optional[int] = Field(default=None, ge=1, description="Legacy site-wide token counter per UTC day; not a monetary reservation. None = no token cap")
+    spend: Optional[ChatSpendConfig] = Field(default=None, description="Durable finite USD allocation and reviewed full-turn bounds; requires PostgreSQL and an explicitly provisioned allocation. None retains legacy behavior")
 
     # Attachments (off by default; see agent/chat/@docs/chat-attachments.md)
     attachments: Optional[AttachmentsConfig] = Field(default=None, description="Let users attach files to a message (images, text, PDF, audio). None = no files, the routes answer 404")
@@ -148,6 +151,11 @@ class ChatConfig(BaseModel):
 
     @model_validator(mode="after")
     def explicit_provider_paths(self):
+        if self.spend is not None:
+            if self.provider is None:
+                raise ValueError("Monetary admission requires an explicit provider.")
+            if self.provider.name != self.spend.rate.provider or self.models != [self.spend.rate.model]:
+                raise ValueError("Monetary admission requires the exact single reviewed provider/model.")
         if self.provider is None:
             return self
         for model in self.models:
@@ -212,4 +220,4 @@ class ChatConfig(BaseModel):
         )
 
 
-__all__ = ["AttachmentsConfig", "ChatConfig", "ChatProviderConfig"]
+__all__ = ["AttachmentsConfig", "ChatConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate"]

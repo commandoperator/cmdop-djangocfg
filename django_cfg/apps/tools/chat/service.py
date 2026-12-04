@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 from django_cfg.apps.tools.chat.settings import chat_config
+from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy
 from django_cfg.modules.django_llm.agent.chat.limits import TokenBreaker
 from django_cfg.modules.django_llm.agent.chat.service import ChatPolicy, ChatService
 
@@ -13,11 +14,17 @@ breaker = TokenBreaker(budget=lambda: chat_config().daily_token_budget, key="cfg
 
 def policy() -> ChatPolicy:
     cfg = chat_config()
+    spend = None
+    if cfg.spend is not None:
+        from django_cfg.apps.tools.chat.spend import DjangoSpendLedger
+
+        spend = MonetaryPolicy(cfg.spend, DjangoSpendLedger())
     return ChatPolicy(
         messages_per_day=cfg.messages_per_day,
         max_text_chars=cfg.max_text_chars,
         title_models=tuple(cfg.title_models) or None,
         provider=cfg.provider,
+        spend=spend,
         available=lambda: not chat_config().paused and breaker.available(),
     )
 

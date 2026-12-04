@@ -34,6 +34,7 @@ from pydantic_ai.models import Model
 
 from django_cfg.modules.django_llm.agent.bus.events import RunEvent, encode_sse
 from django_cfg.modules.django_llm.agent.chat import contract, kind as kinds
+from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, SpendDenied, SpendTicket
 from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, CancelSignal
 from django_cfg.modules.django_llm.agent.chat import turn as rules
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable
@@ -94,8 +95,16 @@ class ChatPolicy:
     default_price: PriceRow | None = None  # the row for a slug in no table: set it to the dearest you know so a run is never free
     title_models: str | tuple[str, ...] | None = None  # cheap model chain that writes the title after the first answer; None = no LLM titles
     provider: "ChatProviderConfig | None" = field(default=None, repr=False)  # explicit inference connection; None keeps global resolution
+    spend: MonetaryPolicy | None = field(default=None, repr=False)  # durable finite allocation; None retains legacy token-only behavior
 
     def __post_init__(self) -> None:
+        if self.spend is not None:
+            if not isinstance(self.spend, MonetaryPolicy):
+                raise TypeError("spend must be MonetaryPolicy or None")
+            if self.provider is None:
+                raise ValueError("Monetary admission requires an explicit chat provider.")
+            if parse_chain(self.title_models):
+                raise ValueError("Monetary admission does not cover LLM titles.")
         if self.provider is not None:
             from django_cfg.models.django.chat import ChatProviderConfig
 
@@ -114,6 +123,8 @@ class Opened:
     history: list[dict]
     store: DjangoTurnStore
     attachments: tuple = ()  # the rows bound to this turn's user message (empty without files)
+    dispatch_policy: ChatPolicy | None = field(default=None, repr=False)  # immutable admission snapshot, including the explicit connection
+    spend_ticket: SpendTicket | None = None
 
 
 def day_start(now: datetime) -> datetime:
@@ -367,9 +378,14 @@ class ChatService:
     # ── a turn ──────────────────────────────────────────────────────────────────
 
     def model_for(self, chat_kind: ChatKind) -> Model:
+        policy = self.policy
+        if policy.spend is not None:
+            # Opted-in inference is available only through a claimed Opened and
+            # its bounded canonical builder, never a raw model handle.
+            raise ServiceUnavailable()
         if self.model_factory is not None:
             return self.model_factory(chat_kind)
-        return build_model(parse_chain(self.policy.models) or chat_kind.models, provider=self.policy.provider)
+        return build_model(parse_chain(policy.models) or chat_kind.models, provider=policy.provider)
 
     def begin(
         self, owner, thread, text: str, client_id: uuid.UUID | None, turn_context: dict | None = None, *, now: datetime | None = None,
@@ -403,28 +419,88 @@ class ChatService:
             if not can_read_everything(chat_kind.attachments, parse_chain(self.policy.models) or chat_kind.models, files):
                 raise InvalidTurn("attachments", "model_cannot_read")  # `on_unreadable="refuse"`: before anything is stored
         if not resend:
-            self.check_quota(owner, now, thread)  # a resend is served from storage and costs nothing
+            self.check_quota(owner, now, thread)  # the legacy message quota counts user messages; paid RETRY attempts reserve separately below
         deps = chat_kind.make_deps(KindScope(user=owner, thread_id=thread.pk, kind=chat_kind.name, context=context, thread_context=thread.context, thread=thread))
         store = DjangoTurnStore(thread)
-        with transaction.atomic():  # the message and its files bind together or not at all
-            started = rules.start(store, text, client_id, now=now, max_chars=(constraints.max_text_chars if constraints is not None and constraints.max_text_chars is not None else self.policy.max_text_chars), stale_after_s=self.policy.stale_run_seconds, allow_empty=chat_kind.allows_empty_text(turn_context) or bool(files))
-            if files and started.kind is rules.TurnKind.STARTED and self.attachment_store.bind(owner, [f.pk for f in files], started.user.id, chat_kind.name) != len(files):
-                raise InvalidTurn("attachments", "unavailable")  # another request took one first: roll the message back
-        bound = tuple(self.attachment_model.objects.filter(message_id=started.user.id, status="attached").order_by("created_at")) if started.runs_model and chat_kind.attachments is not None and self.attachment_model is not None else ()
-        if started.runs_model:
-            self.remember(thread, context)  # the next turn may omit what this one said (e.g. a document sent once per hash)
-        if started.kind is not rules.TurnKind.LIVE and not thread.title and started.user.text:
-            self.thread_model.objects.filter(pk=thread.pk, title="").update(title=chat_kind.title_of(started.user.text)[:200])
-        prior = self.history_for_model(thread, chat_kind, before_seq=started.user.seq) if started.runs_model else []
-        if started.runs_model and chat_kind.on_turn is not None:
-            info = kinds.TurnInfo(text=started.user.text, history=tuple(prior), window=chat_kind.history_window, user_seq=started.user.seq, context=context)
-            try:
+        started = None
+        ticket = None
+        # Capture the exact connection and chain accepted with the reservation.
+        # A later policy reload cannot move this attempt to another provider.
+        from dataclasses import replace
+
+        snapshot = replace(
+            policy,
+            models=parse_chain(policy.models) or chat_kind.models,
+            provider=policy.provider.model_copy(deep=True) if policy.provider is not None else None,
+        ) if policy.spend is not None else None
+        try:
+            with transaction.atomic():  # ready chat and its allocation share the default transaction
+                started = rules.start(store, text, client_id, now=now, max_chars=(constraints.max_text_chars if constraints is not None and constraints.max_text_chars is not None else policy.max_text_chars), stale_after_s=policy.stale_run_seconds, allow_empty=chat_kind.allows_empty_text(turn_context) or bool(files))
+                if files and started.kind is rules.TurnKind.STARTED and self.attachment_store.bind(owner, [f.pk for f in files], started.user.id, chat_kind.name) != len(files):
+                    raise InvalidTurn("attachments", "unavailable")
+                if started.runs_model and policy.spend is not None:
+                    self._validate_spend_kind(chat_kind, snapshot)
+                    ticket = self._money_call(
+                        policy.spend.ledger.reserve,
+                        policy.spend.request(owner, thread, started),
+                        now=now,
+                    )
+            bound = tuple(self.attachment_model.objects.filter(message_id=started.user.id, status="attached").order_by("created_at")) if started.runs_model and chat_kind.attachments is not None and self.attachment_model is not None else ()
+            if started.runs_model:
+                self.remember(thread, context)
+            if started.kind is not rules.TurnKind.LIVE and not thread.title and started.user.text:
+                self.thread_model.objects.filter(pk=thread.pk, title="").update(title=chat_kind.title_of(started.user.text)[:200])
+            prior = self.history_for_model(thread, chat_kind, before_seq=started.user.seq) if started.runs_model else []
+            if started.runs_model and chat_kind.on_turn is not None:
+                info = kinds.TurnInfo(text=started.user.text, history=tuple(prior), window=chat_kind.history_window, user_seq=started.user.seq, context=context)
                 replaced = chat_kind.on_turn(deps, info)
-            except BaseException:
-                rules.finish(store, started.assistant.id, status=rules.Status.ERROR, text="", error_code=rules.ErrorCode.FAILED)  # the answer row was begun: close it, do not leave it `running` until the reaper
-                raise
-            deps = deps if replaced is None else replaced
-        return Opened(thread, chat_kind, started, deps, prior, store, bound)
+                deps = deps if replaced is None else replaced
+            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket)
+        except BaseException:
+            if ticket is not None and policy.spend is not None:
+                self._release_reserved(policy.spend, ticket)
+            if started is not None and started.runs_model:
+                # A preparation exception must not leave a running row. If the
+                # transaction rolled back there simply is no row to close.
+                try:
+                    rules.finish(store, started.assistant.id, status=rules.Status.ERROR, text="", error_code=rules.ErrorCode.FAILED)
+                except Exception:
+                    log.warning("chat: preparation closure failed answer=%s", started.assistant.id)
+            raise
+
+    def _validate_spend_kind(self, chat_kind: ChatKind, policy: ChatPolicy) -> None:
+        from django_cfg.modules.django_llm.agent.runtime.bounded_model import validate_paid_kind
+
+        if policy.spend is None:
+            raise ServiceUnavailable()
+        if self.model_factory is not None:
+            raise ServiceUnavailable()  # no alternate/factory route around paid dispatch
+        self._money_call(
+            validate_paid_kind, policy.spend.config, policy.provider, chat_kind,
+            parse_chain(policy.models) or chat_kind.models,
+        )
+
+    @staticmethod
+    def _money_call(operation, *args, **kwargs):
+        try:
+            return operation(*args, **kwargs)
+        except Exception as exc:
+            # Accounting exceptions can contain DB parameters. Keep diagnostics
+            # to sanitized classifications, never exception bodies/tracebacks.
+            code = exc.code if isinstance(exc, SpendDenied) else "accounting_unavailable"
+            log.warning("chat monetary admission refused code=%s", code)
+            raise ServiceUnavailable() from None
+
+    @staticmethod
+    def _release_reserved(spend: MonetaryPolicy, ticket: SpendTicket) -> bool:
+        try:
+            return bool(spend.ledger.release_unstarted(ticket))
+        except Exception:
+            log.warning(
+                "chat monetary reservation retained answer=%s reason=release_unavailable",
+                ticket.request.identity.answer_id,
+            )
+            return False
 
     def fallback_pricer(self) -> Pricer | None:
         """The registry pricer with the policy's tables behind it, so an unknown slug is estimated, not free. None without tables."""
@@ -441,7 +517,8 @@ class ChatService:
                 self.on_answer(self.message_model.objects.get(pk=answer_id), outcome)
             except Exception:  # noqa: BLE001 - a hook must not lose a stored answer
                 log.exception("chat: on_answer failed for %s", opened.kind.name)
-        models = parse_chain(self.policy.title_models)
+        completion_policy = opened.dispatch_policy or self.policy
+        models = None if completion_policy.spend is not None else parse_chain(completion_policy.title_models)
         if models and status is rules.Status.DONE and not self.message_model.objects.in_thread(opened.thread).filter(
             role=rules.Role.ASSISTANT, status=rules.Status.DONE
         ).exclude(pk=answer_id).exists():
@@ -521,10 +598,81 @@ class ChatService:
                 yield encode_sse(event, "widget", seq=position)
             return
 
+        # Only a winning dispatcher owns the monitor and may finalize its hold.
+        # A second iterator follows storage, even if it holds the same Opened.
+        attempt = None
+        paid_policy = opened.dispatch_policy
+        spend = paid_policy.spend if paid_policy is not None else None
+        if spend is None and self.policy.spend is not None:
+            # A legacy begin cannot be upgraded into a paid dispatch without a
+            # reservation. Leave any existing writer's row alone; a rollout
+            # drains legacy producers before admitting the monetary policy.
+            raise ServiceUnavailable()
+        if spend is not None:
+            from asgiref.sync import sync_to_async
+            from django_cfg.modules.django_llm.agent.runtime.bounded_model import BoundedAttempt
+
+            ticket = opened.spend_ticket
+            if ticket is None or (
+                ticket.request.identity.answer_id != answer.id
+                or ticket.request.identity.thread_id != opened.thread.pk
+                or ticket.request.identity.user_message_id != turn.user.id
+                or ticket.request.identity.client_id != turn.user.client_id
+                or ticket.request.bound_fingerprint != spend.config.fingerprint
+            ):
+                raise ServiceUnavailable()
+            try:
+                self._validate_spend_kind(opened.kind, paid_policy)
+                await sync_to_async(self.ensure_available)()
+                progress = await sync_to_async(opened.store.progress)(answer.id)
+                if progress is None or progress.status is not rules.Status.RUNNING:
+                    await sync_to_async(self._release_reserved)(spend, ticket)
+                    if progress is not None:
+                        async for chunk in self._follow(opened.thread, opened.store, opened.kind, run, answer.id, Cursor()):
+                            yield chunk
+                    return
+            except BaseException:
+                released = await sync_to_async(self._release_reserved)(spend, ticket)
+                if released:
+                    await _close_unrun(opened.store, answer.id, opened.kind)
+                # A losing iterator must never close a producer that already
+                # won the durable dispatch claim.
+                raise
+            try:
+                claimed = await sync_to_async(self._money_call)(
+                    spend.ledger.claim_dispatch, ticket, now=timezone.now(),
+                )
+            except BaseException:
+                # A lost commit acknowledgement is uncertain. Only a successful
+                # RESERVED -> RELEASED fence proves that no dispatcher won.
+                released = await sync_to_async(self._release_reserved)(spend, ticket)
+                if released:
+                    await _close_unrun(opened.store, answer.id, opened.kind)
+                raise
+            if not claimed:
+                async for chunk in self._follow(opened.thread, opened.store, opened.kind, run, answer.id, Cursor()):
+                    yield chunk
+                return
+            try:
+                attempt = BoundedAttempt(spend.config, paid_policy.provider)
+            except BaseException:
+                # There is no monitor to prove no physical request. The durable
+                # claim remains held; no provider factory has run.
+                await _close_unrun(opened.store, answer.id, opened.kind)
+                raise
+
         store, chat_kind = opened.store, opened.kind
-        out = StreamRunResult()
-        recorder = Recorder(chat_kind.trace_level, guided_by=chat_kind.prompt_version) if chat_kind.trace_level > 0 else None
-        sink = (self.trace_sink or MessageJsonSink)(store, answer.id) if recorder is not None else None
+        try:
+            out = StreamRunResult()
+            recorder = Recorder(chat_kind.trace_level, guided_by=chat_kind.prompt_version) if chat_kind.trace_level > 0 else None
+            sink = (self.trace_sink or MessageJsonSink)(store, answer.id) if recorder is not None else None
+        except BaseException:
+            try:
+                await _close_unrun(store, answer.id, chat_kind)
+            finally:
+                if attempt is not None:
+                    await self._finish_spend(opened, attempt)
+            raise
 
         def parts_of(state: RunState) -> list[dict]:
             return [{"kind": p.kind, "data": p.data, "event_seq": p.event_seq} for p in state.payloads]
@@ -559,36 +707,87 @@ class ChatService:
                     log.warning("chat attachments: could not delete the files of a finished turn", exc_info=True)
             self.after_answer(opened, outcome, status)
 
-        cfg = driver_config or DriverConfig(ping_s=self.policy.ping_s, max_run_s=chat_kind.limits.timeout_s)
-        driver = RunDriver(cfg, lock=self.lock, hooks=RunHooks(on_flush=on_flush, on_finish=on_finish))
-        model = self.model_for(chat_kind)
-        prompt, history = turn.user.text, opened.history
-        if chat_kind.attachments is not None and self.attachment_store is not None and (opened.attachments or any(h.get("attachments") for h in history)):
-            from django_cfg.modules.django_llm.agent.chat.attachments.delivery import resolve
-
-            prompt, history = await resolve(opened, self.attachment_store, parse_chain(self.policy.models) or chat_kind.models)
-        source = kind_source(
-            chat_kind, opened.deps, history, prompt, model=model, out=out,
-            pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
-            trace=recorder,
-        )
+        source = None
         try:
+            cfg = driver_config or DriverConfig(ping_s=self.policy.ping_s, max_run_s=chat_kind.limits.timeout_s)
+            driver = RunDriver(cfg, lock=self.lock, hooks=RunHooks(on_flush=on_flush, on_finish=on_finish))
+            model = self.model_for(chat_kind) if attempt is None else build_model(
+                parse_chain(paid_policy.models) or chat_kind.models,
+                provider=paid_policy.provider, paid_attempt=attempt,
+            )
+            prompt, history = turn.user.text, opened.history
+            if chat_kind.attachments is not None and self.attachment_store is not None and (opened.attachments or any(h.get("attachments") for h in history)):
+                from django_cfg.modules.django_llm.agent.chat.attachments.delivery import resolve
+
+                prompt, history = await resolve(opened, self.attachment_store, parse_chain(self.policy.models) or chat_kind.models)
+            source = kind_source(
+                chat_kind, opened.deps, history, prompt, model=model, out=out,
+                pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
+                trace=recorder, **({"paid_attempt": attempt} if attempt is not None else {}),
+            )
             driven = await driver.open(
                 source, run=run, key=f"chat:{opened.thread.pk}" if self.lock else None, feed=recorder,
                 tally=out.usage, price_tally=self._price_tally, cancel=self._cancel_probe(answer.id),
             )
         except BaseException:
-            await source.aclose()
-            await _close_unrun(store, answer.id, chat_kind)
+            try:
+                if source is not None:
+                    await source.aclose()
+            finally:
+                try:
+                    await _close_unrun(store, answer.id, chat_kind)
+                finally:
+                    if attempt is not None:
+                        await self._finish_spend(opened, attempt)
             raise
         stream = driven.frames()
+        if attempt is not None:
+            # Finalize inside the producer, so detached runs keep their hold and
+            # open transport until the actual producer stops.
+            stream = self._accounted_stream(stream, opened, attempt)
         if chat_kind.detach:
-            stream = detached(stream)  # the run goes on when this reader leaves; see `runtime.detach`
+            stream = detached(stream)
         try:
             async for chunk in stream:
                 yield chunk
         finally:
-            await stream.aclose()  # a reader that left ends the run now (stored `cancelled`), not when the collector gets to it
+            await stream.aclose()
+
+    async def _accounted_stream(self, stream, opened: Opened, attempt) -> AsyncIterator[str]:
+        try:
+            async for chunk in stream:
+                yield chunk
+        finally:
+            try:
+                await stream.aclose()
+            finally:
+                await self._finish_spend(opened, attempt)
+
+    async def _finish_spend(self, opened: Opened, attempt) -> None:
+        from asgiref.sync import sync_to_async
+
+        spend = opened.dispatch_policy.spend
+        ticket = opened.spend_ticket
+        try:
+            # Fence future HTTP dispatch before using the local zero-call proof.
+            await attempt.aclose()
+            if attempt.dispatched_requests == 0:
+                await sync_to_async(spend.ledger.settle)(
+                    ticket, charged_micro_usd=0,
+                    receipt_id=f"no-dispatch:{ticket.request.identity.answer_id}",
+                )
+            else:
+                # The first supported policy deliberately keeps the full hold.
+                # The transcript's estimated usage is not an authoritative
+                # receipt for every physical request (errors included).
+                await sync_to_async(spend.ledger.hold_unknown)(ticket)
+        except BaseException:
+            # Answer persistence has already run. Lost settlement leaves the
+            # durable full reservation intact and is visible to operators.
+            log.warning(
+                "chat monetary reservation retained answer=%s reason=settlement_unavailable",
+                ticket.request.identity.answer_id,
+            )
 
     def _cancel_probe(self, message_id: uuid.UUID) -> Callable[[], Any]:
         from asgiref.sync import sync_to_async

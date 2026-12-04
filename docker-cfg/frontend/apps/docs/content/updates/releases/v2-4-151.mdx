@@ -1,0 +1,45 @@
+---
+title: "Release v2.4.151"
+description: "Durable finite allocations and bounded physical requests for opted-in paid chat."
+---
+
+# Release v2.4.151
+
+2026-12-04.
+
+## Added
+
+Chat can reserve a finite USD allocation before model dispatch. Configure
+`ChatConfig.spend` for the ready app or `ChatPolicy.spend` with a
+`MonetaryPolicy` and durable adapter for custom hosts. The ready adapter uses
+PostgreSQL allocation and reservation rows, locks only the relevant allocation,
+and preserves obligations across worker restarts and chat pruning.
+
+The guarded inference path uses one explicit provider and model, disables
+automatic retries/fallbacks, bounds physical HTTP requests and serialized
+content, and requires separately reviewed billable input/output ceilings.
+Static local knowledge and explicitly reviewed non-inference function tools
+remain available.
+
+## Lifecycle protection
+
+A paid turn captures its approved configuration. Reconnection and replay cannot
+dispatch twice, a failed secondary reader cannot close the active producer, and
+a policy reload cannot introduce an unreserved title call or upgrade an
+unreserved legacy turn into paid dispatch. Detached accounting follows its
+producer through reader disconnects.
+
+## Adoption
+
+Apply `cfg_chat.0005_chat_spend` to PostgreSQL and provision a separately
+authorized finite allocation before enabling sends. Missing, expired,
+inconsistent or insufficient allocation refuses new paid dispatch. Existing
+hosts that omit `spend` keep their legacy behavior and existing chat columns.
+
+This initial policy retains the full reservation after any provider request.
+Automatic authoritative provider reconciliation is not included; transcript
+estimates do not release budget. No monetary allocation, parser, provider
+purchase or consumer activation occurs during package installation.
+
+Read [Chat Monetary Admission](/features/modules/django-llm/chat-monetary-admission)
+for configuration, supported paths, lifetime and reconciliation requirements.

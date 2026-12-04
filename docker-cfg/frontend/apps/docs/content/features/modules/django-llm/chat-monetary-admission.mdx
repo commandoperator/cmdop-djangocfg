@@ -1,0 +1,236 @@
+---
+title: Chat Monetary Admission
+description: Reserve a finite workload allocation before paid chat dispatch, with durable accounting, bounded requests and conservative treatment of uncertain outcomes.
+sidebar_label: Monetary Admission
+---
+
+# Chat Monetary Admission
+
+Opt in to `ChatConfig.spend` when concurrent chat workers must share a finite
+provider allocation. The ready app reserves a complete turn before it can
+dispatch, using PostgreSQL rows that survive worker restarts and chat pruning.
+Custom hosts use the same lifecycle through `ChatPolicy.spend` and the
+`SpendLedger` adapter contract.
+
+The existing message and token limits remain available. `daily_token_budget`
+is a legacy counter updated after an answer; monetary admission adds a durable
+reservation before the model runs. Omitting `spend` preserves existing behavior.
+
+## What is covered
+
+The first policy supports one explicit provider connection, one reviewed model,
+streamed text, reviewed local function tools and the framework's static local
+knowledge base. It disables SDK retries, transport retries, redirects, model
+fallbacks and OpenRouter provider fallbacks. OpenRouter requests are restricted
+to the configured provider endpoint and maximum reviewed prices.
+
+It refuses attachment inference, vectorization, LLM titles, server-managed
+tools, custom capabilities, unreviewed tools and unsupported extra request
+options. Local tool loops may make several model requests, but every physical
+request is counted before it reaches the HTTP transport. A timeout or uncertain
+provider error never triggers an automatic paid fallback.
+
+| Boundary | Enforcement |
+| --- | --- |
+| Workload money | Allocation row lock; committed spend plus outstanding holds must fit the ceiling |
+| One assistant attempt | Unique answer ID and an atomic dispatch claim |
+| Provider and model | Explicit credential, fixed API origin, exact model and reviewed endpoint |
+| Physical requests | Finite counter at the final HTTP transport boundary |
+| Request content | Text/function-only request, bounded serialized bytes, no managed inference features |
+| Requested output | Enforced maximum output parameter on every physical request |
+| Billable output | Separately reviewed conservative ceiling used in the reservation |
+| Side work | Unsupported paid paths are refused before they can run |
+
+## Configuration and evidence
+
+Import `ChatSpendConfig` and `ChatSpendRate` from `django_cfg`.
+A rate is an immutable reviewed contract. Supply:
+
+- `provider`, `model`, `pricing_revision` and `billing_evidence`;
+- `provider_endpoint` for OpenRouter; leave it unset for direct OpenAI;
+- `context_tokens`: the proven upper bound on billable input for this model and endpoint;
+- `billable_output_tokens`: the proven upper bound on all billable output;
+- exact decimal `input_usd_per_million`, `output_usd_per_million` and `request_usd`.
+
+The evidence must cover applicable billing tiers, hidden reasoning, caching,
+fixed charges and the endpoint's actual limits. A user-selected smaller context
+window does not prove a smaller billing bound. Request bytes are a separate
+transport bound; the framework does not equate bytes with provider tokens.
+
+Similarly, `max_output_tokens` controls the requested answer length.
+`billable_output_tokens` covers what the provider can charge. OpenRouter
+documents provider-dependent reasoning behavior and examples where reported
+completion usage exceeds the requested output cap. Review the actual provider
+contract instead of using the request parameter as an exact billing ceiling.
+See [reasoning tokens](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)
+and [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection).
+
+Prices accept decimal strings, integers or `Decimal`, and reject floats,
+negative/nonfinite values and overflow. Currency is USD. Unknown billing shapes
+remain disabled until their bounds can be established.
+
+A host supplies values from its reviewed server configuration:
+
+```python
+from django_cfg import ChatConfig, ChatProviderConfig, ChatSpendConfig
+
+chat = ChatConfig(
+    provider=ChatProviderConfig(
+        name=env.platform_ai.provider,
+        api_key=env.platform_ai.api_key,
+    ),
+    models=[env.platform_ai.reviewed_rate.model],
+    spend=ChatSpendConfig(
+        allocation_id=env.platform_ai.approved_allocation_id,
+        workload="platform",
+        provider_scope="platform-primary",
+        rate=env.platform_ai.reviewed_rate,  # validated ChatSpendRate
+        max_requests=env.platform_ai.max_requests,
+        max_request_bytes=env.platform_ai.max_request_bytes,
+        max_output_tokens=env.platform_ai.max_output_tokens,
+        tool_allowlist=(
+            "apps.support.tools:lookup_product",
+        ),
+    ),
+    title_models=[],
+    attachments=None,
+    vectors=False,
+    knowledge="customer",
+    paused=True,  # admit the allocation and verify the host before opening sends
+)
+```
+
+A tool entry identifies a reviewed ordinary function by `module:qualname`.
+Its implementation must perform no independent inference. This is an explicit
+host-code review contract, not a sandbox for arbitrary Python. The framework's
+own static disk/scoped knowledge tools use local files and FTS and need no
+entry. Custom/callable knowledge backends are refused by this initial policy.
+
+Keep Platform and Ingestion allocations and credential scopes separate. A
+paused workload does not dispatch. This feature adds no parser, scheduler,
+daemon, provider account purchase or automatic allocation.
+
+## Reservation arithmetic
+
+All ledger amounts are integer USD microdollars: one million units per USD.
+
+For each possible physical request, the reserved upper charge is the upward
+rounded sum of:
+
+1. `context_tokens × input_usd_per_million`;
+2. `billable_output_tokens × output_usd_per_million`;
+3. `request_usd × 1_000_000`.
+
+The turn reservation multiplies that amount by `max_requests`. The per-million
+token price and microdollar scale cancel in the first two terms. The configured
+requested output cap may be smaller; it never reduces the reviewed billable
+ceiling.
+
+`ChatSpendConfig.ceiling_micro_usd` exposes the result.
+`fingerprint` identifies the immutable public configuration, including reviewed
+tools and scopes. It contains no API key, prompt or customer record.
+
+This is deliberately conservative. A model with a very large context window
+can require a substantial reservation even for a short message. An allocation
+that cannot cover one full reservation refuses the turn before dispatch.
+
+## Provisioning and lifetime
+
+Apply the ready app's migrations, including `cfg_chat.0005_chat_spend`, to its
+PostgreSQL database. Configuration does not create credit. An authorized host
+operation must provision a `ChatSpendAllocation` with an explicit UUID,
+workload, provider scope, integer ceiling and validity window. Its default
+`enabled` value is false.
+
+The supported model lives at
+`django_cfg.apps.tools.chat.models.ChatSpendAllocation`.
+Record the money authorization and reviewed rate evidence in the host's
+operational process before enabling it. Neither setting `spend` nor deploying
+the package authorizes a new monetary allocation.
+
+An allocation's identity, scope, ceiling and validity window are immutable.
+A separately authorized allocation uses a new UUID. Disabling or expiring an
+allocation stops new admission and new dispatch claims; it preserves every
+existing obligation. There is no midnight reset or automatic renewal.
+
+SQLite is supported by legacy chat, but the ready monetary adapter refuses
+SQLite because it cannot provide the PostgreSQL row-lock acceptance contract.
+
+## Outcomes and reconciliation
+
+The initial lifecycle retains the full reservation after **any physical
+provider request**, including a successful answer. Transcript token/cost
+estimates do not release money. A completed provider response is useful
+operational evidence, but this version has no automatic reconciliation of all
+provider charges.
+
+| State | Accounting and permitted next step |
+| --- | --- |
+| `reserved` | Full hold; either one dispatch claim or a fenced no-dispatch release |
+| `dispatched` | Full hold; the one dispatcher owns execution |
+| `unknown` | Full hold retained; no new dispatch on this reservation |
+| `settled` | One verified terminal charge; duplicate identical settlement has no second effect |
+| `released` | Zero charge after the dispatch fence proved the attempt unused |
+
+A local preparation failure can settle zero only after its dispatcher has
+closed and permanently fenced its transport and proved that no physical request
+occurred. A worker crash, timeout, disconnect, cancellation, missing usage or
+age alone is never that proof.
+
+A supported operator integration may call `DjangoSpendLedger.settle()` with
+the original immutable ticket, a complete authoritative charge for **all**
+covered provider attempts, and a unique receipt identifier. The charge must
+fit the reservation. The adapter atomically replaces the hold with committed
+spend; repeated matching receipts are idempotent and conflicting receipts are
+refused. A receipt cannot settle two attempts in the same provider scope.
+Do not reconstruct a zero charge from an absent log or a failed provider lookup.
+
+If settlement cannot be stored, the answer remains available and the full hold
+remains in the database. Aggregate diagnostics and reservation states let an
+operator investigate without logging prompts or credentials.
+
+## Replay, retry and detached runs
+
+A reconnect to a running answer and replay of a completed answer create no
+reservation and make no new model request. A deliberate retry after a failed
+answer has a new assistant answer ID and reserves again; the earlier uncertain
+charge remains held.
+
+Two readers of the same dispatch-capable `Opened` cannot spend its reservation
+twice. A losing reader's gate or accounting failure cannot close the active
+writer's answer. Changes to live policy cannot move an admitted turn to another
+credential or enable an unreserved LLM title. Enabling monetary admission after
+a legacy turn was prepared refuses that unreserved dispatch. Pause and drain
+already-started legacy producers when rolling the policy out.
+
+For detached kinds, accounting follows the actual background producer.
+Closing its reader does not release or finalize the still-running producer.
+An opened turn that is never iterated remains reserved until an explicit
+fenced release. Reaping a stale answer changes chat status only.
+
+## Custom hosts and operational cost
+
+Custom hosts configure `MonetaryPolicy(config, ledger, tenant_for=...)` through
+`ChatPolicy.spend`. The optional tenant resolver derives identity on the server;
+without it, each actor has a private scope. Reuse the host's real tenant and
+authorization rules.
+
+The storage-neutral contract is in
+`django_cfg.modules.django_llm.agent.chat.admission`:
+`SpendIdentity`, `SpendRequest`, `SpendTicket` and `SpendLedger`.
+The PostgreSQL implementation is
+`django_cfg.apps.tools.chat.spend.DjangoSpendLedger`.
+A custom adapter must preserve durable atomic reservation, exact identity and
+bounds, single dispatch, fenced release and idempotent settlement. A cache
+counter does not satisfy this contract.
+
+Ready ledger transitions lock only their allocation and attempt. They also
+compare stored counters against that allocation's indexed reservation history
+and refuse inconsistent totals. This verification is linear in the finite
+allocation's history; plan allocation lifetime and operational measurements
+accordingly. It never locks all accounts or recreates credit from a cache.
+
+Use mocked HTTP and synthetic PostgreSQL concurrency tests before admitting a
+consumer. Verify its installed package and migration, exact provider scope,
+reviewed rate/billing evidence, finite allocation, pause switches, authentication
+and native stream lifecycle. Publication alone does not activate a consumer.

@@ -132,10 +132,7 @@ knowledge remains available: its built-in search uses local FTS, independently
 of chat-history vectors. These restrictions prevent auxiliary calls from
 silently using another workload's key.
 
-Separate credentials do not by themselves reserve a monetary budget. The daily
-token breaker accounts after answers finish; it is not a hard ceiling on
-concurrent spending. Set independent provider limits or a shared admission
-budget in addition to the existing per-turn and per-user limits.
+For a finite shared allocation, opt in to [monetary admission](/features/modules/django-llm/chat-monetary-admission) through `ChatConfig.spend` or `ChatPolicy.spend`. It adds durable reservation before dispatch, a guarded single-provider path and conservative unknown-outcome accounting. The legacy token breaker remains an after-answer counter; credentials and message limits alone do not reserve money.
 
 ## Testing
 

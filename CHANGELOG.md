@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.151] - 2026-12-04
+
+### Added
+- Opt-in chat monetary admission: immutable reviewed `ChatSpendRate` / `ChatSpendConfig`, one common reservation/dispatch lifecycle, a storage-neutral `SpendLedger`, and a durable PostgreSQL ready-app adapter. Finite allocations never auto-renew; outstanding obligations survive expiry, restart and chat pruning. `cfg_chat.0005_chat_spend` adds the accounting tables and immutability guards without changing existing chat columns.
+- The bounded explicit-provider path disables SDK/transport retries and model/provider fallbacks, caps physical requests and request bytes, and reserves separately reviewed billable input/output ceilings. Static local FTS knowledge and explicitly reviewed non-inference tools remain supported; unsupported side paths fail closed. After any physical request the first policy retains the full reservation until complete authoritative reconciliation; token estimates never refund it.
+
+### Fixed
+- Paid chat snapshots its accepted provider/configuration, fences duplicate dispatch readers, keeps a losing reader from closing an active producer, suppresses unreserved title calls after policy reload, and keeps accounting inside detached producer lifetime. Legacy-to-monetary reload cannot dispatch an unreserved turn.
+
 ## [2.4.150] - 2026-12-04
 
 ### Added

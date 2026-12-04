@@ -5,6 +5,8 @@ from django.db import models
 from django_cfg.modules.django_llm.agent.chat.models import AbstractAttachment, AbstractMessage, AbstractThread
 from django_cfg.modules.django_llm.agent.chat.vectors.models import AbstractChatChunk
 
+from .spend_models import ChatSpendAllocation, ChatSpendReservation  # noqa: F401 - ready-app model exports
+
 
 class Thread(AbstractThread):
     class Meta(AbstractThread.Meta):

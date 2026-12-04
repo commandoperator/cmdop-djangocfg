@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from django_cfg.models.django.chat import ChatProviderConfig
+    from django_cfg.modules.django_llm.agent.runtime.bounded_model import BoundedAttempt
 
 from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
 from pydantic_ai.models import Model
@@ -128,6 +129,7 @@ def build_chat_model(
     provider: "ChatProviderConfig | None" = None,
     provider_prefs: "ProviderPolicy | dict | None" = None,
     extra_body: dict | None = None,
+    paid_attempt: "BoundedAttempt | None" = None,
 ) -> OpenAIChatModel:
     """Build one chat model on an explicit connection or the legacy global provider.
 
@@ -137,6 +139,16 @@ def build_chat_model(
     run. Without them an agent routes wherever OpenRouter likes, which is not
     acceptable for private text.
     """
+    if paid_attempt is not None:
+        from django_cfg.modules.django_llm.agent.runtime.bounded_model import BoundedAttempt, PaidBoundaryError
+
+        if (
+            type(paid_attempt) is not BoundedAttempt or provider != paid_attempt.provider
+            or model_name != paid_attempt.config.rate.model or provider_prefs is not None or extra_body is not None
+        ):
+            raise PaidBoundaryError("Paid model factory arguments differ from the admitted snapshot.")
+        return paid_attempt.build_model()
+
     from django_cfg.modules.django_llm.routing.providers import ProviderPolicy
 
     _, api_key, base_url = resolve_provider(provider)
@@ -168,6 +180,7 @@ def build_fallback_model(
     provider: "ChatProviderConfig | None" = None,
     provider_prefs: "ProviderPolicy | dict | None" = None,
     extra_body: dict | None = None,
+    paid_attempt: "BoundedAttempt | None" = None,
 ) -> Model:
     """Compose a ``FallbackModel`` (or a plain model if nothing distinct follows).
 
@@ -177,6 +190,15 @@ def build_fallback_model(
     the chain: a privacy constraint that held only for the primary would end at
     the first fallback.
     """
+    if paid_attempt is not None:
+        if fallback_names:
+            from django_cfg.modules.django_llm.agent.runtime.bounded_model import PaidBoundaryError
+
+            raise PaidBoundaryError("Paid chat does not admit a fallback model chain.")
+        return build_chat_model(
+            primary_name, provider=provider, provider_prefs=provider_prefs,
+            extra_body=extra_body, paid_attempt=paid_attempt,
+        )
     if provider is not None:
         # Validate the whole chain first: a mismatched fallback must fail
         # before even the primary client is built.

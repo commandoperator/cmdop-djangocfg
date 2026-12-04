@@ -6,6 +6,7 @@ export default {
   'media-transport': 'Media Transport',
   'transcription': 'Transcription',
   'chat-harness': 'Chat Harness',
+  'chat-monetary-admission': 'Monetary Admission',
   'translation': 'Translation',
   'cost-tracking': 'Cost Tracking',
   'caching': 'Caching',

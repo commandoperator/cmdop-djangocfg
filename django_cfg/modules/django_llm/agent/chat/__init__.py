@@ -14,7 +14,8 @@ that never chats pays nothing):
 | `service` | `ChatService`: sessions, turns, history, daily cap, and the SSE stream of one answer | yes |
 | `api` | the HTTP half: `urls(service, ...)`, serializers, views, stream schema, problem+json (needs DRF; import it explicitly) | yes |
 | `compaction` | soft tool cap and tool-result compaction (agent hooks, from `KindLimits`) | no |
-| `limits` | `TokenBreaker`: a UTC-day site token budget in the cache | no |
+| `limits` | `TokenBreaker`: a legacy UTC-day token counter, not monetary admission | no |
+| `admission` | `MonetaryPolicy`, `SpendLedger` and immutable identity/reservation contracts | no |
 | `knowledge` | opt-in knowledge base for a kind: markdown folder, in-process FTS index, four read-only tools, `kb_check` (`ChatKind(knowledge=...)`) | no |
 | `titles` | LLM titles after the first answer (`title_thread`, `spawn`) | yes |
 | `ops` | `reap`, `prune`: what the commands `chat_reap` / `chat_prune` run | yes |
