@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.686] - 2026-12-04
+
 ### Added
 - `@djangocfg/nextjs/api-proxy` adds a method-and-path allow-list route, visitor signing and a browser asset origin check.
 
