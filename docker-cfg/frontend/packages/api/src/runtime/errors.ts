@@ -141,8 +141,8 @@ export class APIConfigurationError extends Error {
  * - `NetworkError`: the request (or the session refresh it needed) did not reach the API;
  * - `APIConfigurationError`: no API origin is configured for the request;
  * - `ZodError`: the response missed its schema, only with `validation: 'strict'`;
- * - `DOMException`: the caller's own abort (`AbortError`, or `TimeoutError` from `AbortSignal.timeout`),
- *   rethrown unchanged.
+ * - `DOMException`: caller abort/timeout rethrown unchanged, or `AbortError` when an account-bound request
+ *   outlives its admitted session.
  */
 export type ApiClientError = APIError | NetworkError | APIConfigurationError | ZodError | DOMException;
 

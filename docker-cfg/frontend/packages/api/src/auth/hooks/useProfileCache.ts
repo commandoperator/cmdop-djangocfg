@@ -1,154 +1,102 @@
-"use client"
+"use client";
 
-/**
- * Profile Cache Hook
- *
- * Provides localStorage-based caching for user profile with:
- * - TTL (Time To Live) - default 1 hour
- * - Version control for migrations
- * - Automatic invalidation on expiry
- */
-
-import type { User } from '../../';
-import { authLogger as profileLogger } from '../utils/logger';
+import { z } from 'zod';
+import { User } from '../../_api/generated/models/user.zod';
+import { auth } from '../../runtime/auth';
 import { CFG_KEYS } from '../../runtime/keys';
+import { authLogger as profileLogger } from '../utils/logger';
 import { decodeBase64, encodeBase64 } from './useBase64';
 
-// Cache configuration
 const CACHE_KEY = CFG_KEYS.profileCache.key;
-const CACHE_VERSION = 1;
-const DEFAULT_TTL = 14400000; // 4 hours in milliseconds (reduced API calls, more resilient)
+const CACHE_VERSION = 2;
+const DEFAULT_TTL = 14_400_000;
 
 export interface ProfileCacheOptions {
-  /** Time to live in milliseconds (default: 1 hour) */
+  /** Four hours by default. */
   ttl?: number;
 }
 
-interface CachedProfile {
-  version: number;
-  data: User;
-  timestamp: number;
-  ttl: number;
-}
+const CachedProfile = z.object({
+  version: z.literal(CACHE_VERSION),
+  principalId: z.string().min(1),
+  data: User,
+  timestamp: z.number().finite(),
+  ttl: z.number().finite().nonnegative(),
+});
 
-/**
- * Get cached profile from localStorage
- * @returns User profile if valid cache exists, null otherwise
- */
-export function getCachedProfile(): User | null {
+function readCache(): z.output<typeof CachedProfile> | null {
   try {
     if (typeof window === 'undefined') return null;
-
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (!cached) {
-      profileLogger.debug('No cached profile found');
-      return null;
-    }
-
-    // Decode from base64
-    const decoded = decodeBase64(cached);
-    const cachedData: CachedProfile = JSON.parse(decoded);
-
-    // Version check
-    if (cachedData.version !== CACHE_VERSION) {
-      profileLogger.warn('Cache version mismatch, clearing cache');
+    const current = auth.getSnapshot();
+    if (!current.isAuthenticated || current.principalId === null) {
       clearProfileCache();
       return null;
     }
-
-    // TTL check
-    const now = Date.now();
-    const age = now - cachedData.timestamp;
-    if (age > cachedData.ttl) {
-      profileLogger.info('Cache expired, clearing');
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = CachedProfile.safeParse(JSON.parse(decodeBase64(raw)));
+    if (!parsed.success || parsed.data.principalId !== current.principalId
+      || String(parsed.data.data.id) !== current.principalId) {
       clearProfileCache();
       return null;
     }
-
-    profileLogger.debug('Cache hit, age:', Math.round(age / 1000), 'seconds');
-    return cachedData.data;
-  } catch (error) {
-    profileLogger.error('Error reading cache:', error);
+    return parsed.data;
+  } catch {
     clearProfileCache();
     return null;
   }
 }
 
-/**
- * Save profile to localStorage cache
- * @param profile - User profile to cache
- * @param options - Cache options (TTL)
- */
+/** Only a live session with the same known principal may reuse a stored profile. */
+export function getCachedProfile(): User | null {
+  const cached = readCache();
+  if (!cached) return null;
+  if (Date.now() - cached.timestamp > cached.ttl) {
+    clearProfileCache();
+    return null;
+  }
+  return cached.data;
+}
+
+/** An opaque/custom-claim token can use a fresh profile, but cannot persist an identity binding. */
 export function setCachedProfile(profile: User, options?: ProfileCacheOptions): void {
   try {
     if (typeof window === 'undefined') return;
-
-    const cachedData: CachedProfile = {
+    const current = auth.getSnapshot();
+    if (!current.isAuthenticated || current.principalId === null || String(profile.id) !== current.principalId) return;
+    const cached: z.input<typeof CachedProfile> = {
       version: CACHE_VERSION,
+      principalId: current.principalId,
       data: profile,
       timestamp: Date.now(),
-      ttl: options?.ttl || DEFAULT_TTL,
+      ttl: options?.ttl ?? DEFAULT_TTL,
     };
-
-    // Encode to base64
-    const encoded = encodeBase64(JSON.stringify(cachedData));
-    localStorage.setItem(CACHE_KEY, encoded);
-    profileLogger.debug('Profile cached, TTL:', cachedData.ttl / 1000, 'seconds');
-  } catch (error) {
-    profileLogger.error('Error writing cache:', error);
+    localStorage.setItem(CACHE_KEY, encodeBase64(JSON.stringify(cached)));
+  } catch {
+    profileLogger.debug('Profile cache write unavailable');
   }
 }
 
-/**
- * Clear profile cache from localStorage
- */
 export function clearProfileCache(): void {
   try {
-    if (typeof window === 'undefined') return;
-    localStorage.removeItem(CACHE_KEY);
-    profileLogger.debug('Cache cleared');
-  } catch (error) {
-    profileLogger.error('Error clearing cache:', error);
+    if (typeof window !== 'undefined') localStorage.removeItem(CACHE_KEY);
+  } catch {
+    profileLogger.debug('Profile cache removal unavailable');
   }
 }
 
-/**
- * Check if cached profile is valid (exists and not expired)
- */
 export function hasValidCache(): boolean {
   return getCachedProfile() !== null;
 }
 
-/**
- * Get cache metadata (age, TTL, etc.)
- */
 export function getCacheMetadata(): {
   exists: boolean;
   age?: number;
   ttl?: number;
   expiresIn?: number;
 } | null {
-  try {
-    if (typeof window === 'undefined') return null;
-
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (!cached) return { exists: false };
-
-    // Decode from base64
-    const decoded = decodeBase64(cached);
-    const cachedData: CachedProfile = JSON.parse(decoded);
-    const now = Date.now();
-    const age = now - cachedData.timestamp;
-    const expiresIn = cachedData.ttl - age;
-
-    return {
-      exists: true,
-      age,
-      ttl: cachedData.ttl,
-      expiresIn: Math.max(0, expiresIn),
-    };
-  } catch (error) {
-    profileLogger.error('Error reading metadata:', error);
-    return null;
-  }
+  const cached = readCache();
+  if (!cached) return { exists: false };
+  const age = Date.now() - cached.timestamp;
+  return { exists: true, age, ttl: cached.ttl, expiresIn: Math.max(0, cached.ttl - age) };
 }

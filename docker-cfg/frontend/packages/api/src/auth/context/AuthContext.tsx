@@ -159,17 +159,18 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
   // synchronously from token `exp`. The only async part is the profile fetch,
   // and it re-runs automatically when a session appears later (e.g. iframe
   // token delivery via postMessage → setSession → snapshot flips).
-  const [profileSettled, setProfileSettled] = useState(false);
+  const [settledVersion, setSettledVersion] = useState<number | null>(null);
+  const profileSettled = settledVersion === session.sessionVersion;
   const hasProfile = Boolean(accounts.profile);
   const accountsHydrated = accounts.isHydrated;
-  const profileAttemptedRef = useRef(false);
+  const profileAttemptedRef = useRef<number | null>(null);
 
   useEffect(() => {
     // Wait until AccountsProvider has applied the cached profile: deciding earlier would fetch a
     // profile the cache already holds, or settle before the cache is read.
     if (!accountsHydrated) return;
     if (!isAuthenticated) {
-      profileAttemptedRef.current = false;
+      profileAttemptedRef.current = null;
       // Dead tokens may still sit in storage (access AND refresh both
       // expired). Purge so the login form shows instantly instead of the app
       // firing doomed API calls — the automated "clear localStorage and the
@@ -195,14 +196,15 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         purgeLegacyTokenStorage();
         if (accountsRef.current.profile) accountsRef.current.logout();
       }
-      setProfileSettled(true);
+      setSettledVersion(session.sessionVersion);
       return;
     }
-    if (hasProfile || profileAttemptedRef.current) {
-      setProfileSettled(true);
+    if (hasProfile) {
+      setSettledVersion(session.sessionVersion);
       return;
     }
-    profileAttemptedRef.current = true;
+    if (profileAttemptedRef.current === session.sessionVersion) return;
+    profileAttemptedRef.current = session.sessionVersion;
     authTrace('bootstrap.profile.start');
     let cancelled = false;
     accountsRef.current
@@ -217,12 +219,13 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         });
       })
       .finally(() => {
-        if (!cancelled) setProfileSettled(true);
+        if (!cancelled && auth.getSnapshot().sessionVersion === session.sessionVersion) setSettledVersion(session.sessionVersion);
       });
     return () => {
       cancelled = true;
+      if (profileAttemptedRef.current === session.sessionVersion) profileAttemptedRef.current = null;
     };
-  }, [isAuthenticated, hasProfile, accountsHydrated]);
+  }, [isAuthenticated, hasProfile, accountsHydrated, session.sessionVersion]);
 
   const isLoading = !profileSettled;
 

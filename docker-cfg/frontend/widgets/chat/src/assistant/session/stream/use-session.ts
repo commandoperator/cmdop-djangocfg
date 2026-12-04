@@ -64,11 +64,11 @@ export interface Session {
   /** The viewer's sessions, newest activity first; `null` until `refreshSessions` has answered once. */
   sessions: StoredThread[] | null;
   refreshSessions: () => void;
-  /** A turn is in flight: starting or switching a session waits for it (Stop ends it). */
+  /** A turn is in flight: starting or switching a session is refused until it ends (Stop ends it). */
   busy: boolean;
-  /** "New chat": a new empty session, shown at once. A no-op while the current one is empty. Resolves `false` when it failed (nothing changed). */
+  /** "New chat": a new empty session, shown at once. A no-op while the current one is empty. Resolves `false` while a turn runs or when creation failed. */
   startNew: () => Promise<boolean>;
-  /** Show another session. Resolves `false` when it failed (the current one stays). */
+  /** Show another session. Resolves `false` while a turn runs or when loading failed (the current one stays). */
   switchTo: (id: string) => Promise<boolean>;
   /**
    * Tell the server what became of a card (`messageId` is the answer that carried it) as a hidden turn: empty text, `context.feedback = {message_id, payload}`,
@@ -92,6 +92,16 @@ export function useSession(given: SessionDeps): Session {
   const [notice, setNotice] = useState<SessionNotice | null>(null);
   const [sessions, setSessions] = useState<StoredThread[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // Seed history does not contain live turns; callbacks also precede React's busy render.
+  const activity = useRef({ busy: false, empty: true, turn: 0 });
+  const onActive = useCallback((active: boolean) => {
+    activity.current.busy = active;
+    if (active) {
+      activity.current.empty = false;
+      activity.current.turn += 1;
+    }
+    setBusy(active);
+  }, []);
   const revision = useRef(0);
   const live = useRef<AbortController | null>(null);
   /** The shown session's id; `null` before the first send. Written with the storage, in one place. */
@@ -106,11 +116,13 @@ export function useSession(given: SessionDeps): Session {
     (conversation: StoredConversation) => {
       revision.current += 1;
       remember(conversation.id);
+      const history = fromStoredThread(conversation.messages, ref.current.copy.failedText);
+      activity.current.empty = history.length === 0;
       setThread({
         kind: 'ready',
         id: `${conversation.id ?? 'new'}:${revision.current}`,
         session: conversation.id,
-        history: fromStoredThread(conversation.messages, ref.current.copy.failedText),
+        history,
       });
     },
     [remember],
@@ -165,7 +177,7 @@ export function useSession(given: SessionDeps): Session {
         onStatus: setPhase,
         payloadKinds: kinds,
         onUnknownPayload: (kind) => ref.current.onUnknownPayload?.(kind),
-        onActive: setBusy,
+        onActive,
         onRejected: (error) => {
           // The session vanished (purged, or another account's): forget it, the next send starts a fresh one.
           if (error.code === 'not_found') remember(null);
@@ -198,7 +210,7 @@ export function useSession(given: SessionDeps): Session {
       }),
     // The transport is one per mounted chat; everything else is read through `ref`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deps.transport, kinds, Boolean(deps.api), seed, remember],
+    [deps.transport, kinds, Boolean(deps.api), seed, remember, onActive],
   );
 
   const refreshSessions = useCallback(() => {
@@ -207,12 +219,13 @@ export function useSession(given: SessionDeps): Session {
 
   const show = useCallback(
     async (read: (signal: AbortSignal) => Promise<StoredConversation>): Promise<boolean> => {
+      const turn = activity.current.turn;
       live.current?.abort();
       const controller = new AbortController();
       live.current = controller;
       try {
         const conversation = await read(controller.signal);
-        if (controller.signal.aborted) return false;
+        if (controller.signal.aborted || activity.current.turn !== turn) return false;
         setNotice(null);
         seed(conversation);
         return true;
@@ -224,17 +237,23 @@ export function useSession(given: SessionDeps): Session {
   );
 
   const startNew = useCallback(async () => {
-    if ((ref.current.api && current.current === null) || (thread.kind === 'ready' && thread.history.length === 0)) return true; // already a blank page
+    if (activity.current.busy) return false;
+    if (activity.current.empty) return true;
     const api = ref.current.api;
     if (!api) return show(async () => NO_SESSION);
     return show(async () => {
       const created = await api.create();
       return { id: created.id, messages: [] };
     });
-  }, [show, thread]);
+  }, [show]);
 
   const switchTo = useCallback(
-    async (id: string) => (id === current.current || !ref.current.api ? true : show((signal) => ref.current.api!.load(id, signal))),
+    async (id: string) => {
+      const api = ref.current.api;
+      if (id === current.current || !api) return true;
+      if (activity.current.busy) return false;
+      return show((signal) => api.load(id, signal));
+    },
     [show],
   );
 
@@ -256,7 +275,7 @@ export function useSession(given: SessionDeps): Session {
             : undefined,
           getContext: () => ref.current.getContext(),
           onStatus: setPhase,
-          onActive: setBusy,
+          onActive,
           onRejected: (error) => {
             if (error.code === 'not_found') remember(null);
             ref.current.onRejected?.(error);
@@ -272,7 +291,7 @@ export function useSession(given: SessionDeps): Session {
       const conversation = await api.load(current.current, controller.signal).catch(() => null);
       if (conversation && !controller.signal.aborted) seed(conversation);
     },
-    [seed, remember],
+    [seed, remember, onActive],
   );
 
   return { thread, adapter, statusLabel: phase ? ref.current.copy.status[phase] : null, notice, reload: load, sessions, refreshSessions, busy, startNew, switchTo, sendFeedback };

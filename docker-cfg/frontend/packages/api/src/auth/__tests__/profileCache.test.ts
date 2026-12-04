@@ -13,6 +13,10 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { USER } from '../../../smoke/harness';
+
+const principal = vi.hoisted(() => ({ id: '7' as string | null, authenticated: true }));
+vi.mock('../../runtime/auth', () => ({ auth: { getSnapshot: () => ({ principalId: principal.id, isAuthenticated: principal.authenticated }) } }));
 
 function installBrowserStorage() {
   const map = new Map<string, string>();
@@ -34,7 +38,7 @@ const CACHE_KEY = 'cfg.profile.cache';
 const NOW = 1_800_000_000_000;
 
 // Minimal User-shaped object; the cache is generic over its shape.
-const sampleUser = { id: 7, email: 'a@b.com', is_staff: false } as never;
+const sampleUser = USER;
 
 describe('profile cache', () => {
   beforeEach(() => {
@@ -42,6 +46,8 @@ describe('profile cache', () => {
     vi.resetModules();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
+    principal.id = '7';
+    principal.authenticated = true;
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -52,6 +58,54 @@ describe('profile cache', () => {
     const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
     setCachedProfile(sampleUser);
     expect(getCachedProfile()).toEqual(sampleUser);
+  });
+
+  it('rejects another account cache, including a correctly shaped legacy unbound entry', async () => {
+    const map = installBrowserStorage();
+    const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
+    const { encodeBase64 } = await import('../hooks/useBase64');
+    setCachedProfile(sampleUser);
+    principal.id = '8';
+    expect(getCachedProfile()).toBeNull();
+    expect(map.has(CACHE_KEY)).toBe(false);
+    map.set(CACHE_KEY, encodeBase64(JSON.stringify({ version: 1, data: sampleUser, timestamp: NOW, ttl: 10_000 })));
+    principal.id = '7';
+    expect(getCachedProfile()).toBeNull();
+    expect(map.has(CACHE_KEY)).toBe(false);
+  });
+
+  it('rejects unknown or ended session bindings and never persists them', async () => {
+    const map = installBrowserStorage();
+    const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
+    setCachedProfile(sampleUser);
+    principal.id = null;
+    expect(getCachedProfile()).toBeNull();
+    setCachedProfile(sampleUser);
+    expect(map.has(CACHE_KEY)).toBe(false);
+    principal.id = '7';
+    principal.authenticated = false;
+    setCachedProfile(sampleUser);
+    expect(getCachedProfile()).toBeNull();
+  });
+
+  it('does not let a stale write remove or replace the current account cache', async () => {
+    installBrowserStorage();
+    const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
+    principal.id = '8';
+    const currentUser = { ...sampleUser, id: 8 };
+    setCachedProfile(currentUser);
+    setCachedProfile(sampleUser);
+    expect(getCachedProfile()).toEqual(currentUser);
+  });
+
+  it('rejects a cache whose profile contradicts its binding', async () => {
+    const map = installBrowserStorage();
+    const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
+    const { encodeBase64 } = await import('../hooks/useBase64');
+    setCachedProfile(sampleUser);
+    map.set(CACHE_KEY, encodeBase64(JSON.stringify({ version: 2, principalId: '7', data: { ...sampleUser, id: 8 }, timestamp: NOW, ttl: 10_000 })));
+    expect(getCachedProfile()).toBeNull();
+    expect(map.has(CACHE_KEY)).toBe(false);
   });
 
   it('returns null when nothing is cached', async () => {

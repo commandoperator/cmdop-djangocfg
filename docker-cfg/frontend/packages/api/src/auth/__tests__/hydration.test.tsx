@@ -14,6 +14,7 @@
 import { act, render } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { USER } from '../../../smoke/harness';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
@@ -32,8 +33,8 @@ vi.mock('../utils/logger', () => ({
 // A live session in storage. The server snapshot is anonymous, like the real store's.
 const session = { access: 'live-access' as string | null };
 vi.mock('../../runtime/auth', () => {
-  const authed = { status: 'authenticated' };
-  const anon = { status: 'anonymous' };
+  const authed = { status: 'authenticated', isAuthenticated: true, accessToken: 'live-access', principalId: '1', sessionVersion: 1 };
+  const anon = { status: 'anonymous', isAuthenticated: false, accessToken: null, principalId: null, sessionVersion: 0 };
   return {
     auth: {
       getToken: () => session.access,
@@ -53,13 +54,13 @@ vi.mock('../../runtime/auth', () => {
   };
 });
 
-const STAFF = { id: 1, email: 'staff@example.com', is_staff: true, is_superuser: false };
+const STAFF = { ...USER, id: 1, email: 'staff@example.com', is_staff: true, is_superuser: false };
 const GUEST_HTML = '<span data-testid="who">guest|false|false</span>';
 
 async function hydrateWithCache() {
   const { setCachedProfile } = await import('../hooks/useProfileCache');
   const { AuthProvider, useAuth } = await import('../context/AuthContext');
-  setCachedProfile(STAFF as never);
+  setCachedProfile(STAFF);
 
   // What each render of the consumer showed, in order: the first entry is the hydration render.
   const renders: string[] = [];

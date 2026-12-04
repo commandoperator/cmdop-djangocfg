@@ -11,28 +11,25 @@
  * - User profile management
  * - Avatar upload
  * - Profile updates
- * - localStorage cache with TTL (1 hour)
+ * - principal-bound localStorage profile cache
  */
 
 "use client";
 
 import {
-    ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState
+    ReactNode, useCallback, useContext, useMemo
 } from 'react';
 
 import {
     cfgAccountsProfileAvatarCreate,
     cfgAccountsProfilePartialUpdate,
     cfgAccountsProfileUpdateUpdate,
-    cfgAccountsProfileRetrieve,
     cfgAccountsOtpRequestCreate,
     cfgAccountsOtpVerifyCreate,
     cfgAccountsTokenCreate,
     cfgAccountsTokenBlacklistCreate,
 } from '../../_api/endpoints';
-import { hasApiOrigin } from '../../runtime/api-origin';
 import { auth } from '../../runtime/auth';
-import { clearProfileCache, getCachedProfile, setCachedProfile } from '../hooks/useProfileCache';
 import { authLogger } from '../utils/logger';
 
 import type {
@@ -48,11 +45,9 @@ import type {
 } from '../../_api/models';
 import { authTrace } from '../trace';
 import { sharedContext } from './sharedContext';
+import { useAccountProfile } from './use-account-profile';
 
 export type { PatchedCfgUserUpdateRequest, User, CfgUserUpdateRequest as UserProfileUpdateRequest };
-
-/** `useLayoutEffect` in the browser, `useEffect` on the server (where neither runs). */
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 // ─────────────────────────────────────────────────────────────────────────
 // Context Type
@@ -88,95 +83,7 @@ interface AccountsProviderProps {
 }
 
 export function AccountsProvider({ children }: AccountsProviderProps) {
-  // The server never sees localStorage, so it always renders a guest. Reading the cache in a
-  // `useState` initializer made the FIRST client render differ from that HTML (React #418 wherever
-  // `user` / `isAdminUser` changes the markup). The cache is applied after mount instead.
-  const [profile, setProfile] = useState<User | undefined>(undefined);
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
-  const [profileError, setProfileError] = useState<Error | null>(null);
-
-  const profileRef = useRef<User | undefined>(profile);
-
-  // Layout effect: runs after the hydration commit but before paint, so a signed-in visitor does not
-  // see a guest frame. A fetch that already landed (profileRef set) wins over the cache.
-  useIsomorphicLayoutEffect(() => {
-    // A cached profile is only a head start for a live session; with no session (tokens gone after the
-    // move to cookies, or signed out elsewhere) it would render the private UI with nothing behind it.
-    if (!auth.isAuthenticated()) {
-      clearProfileCache();
-    } else if (!profileRef.current) {
-      const cached = getCachedProfile() as User | null;
-      if (cached) {
-        profileRef.current = cached;
-        setProfile(cached);
-      }
-    }
-    authTrace('accounts.hydrated', { cached: Boolean(profileRef.current) });
-    setIsHydrated(true);
-  }, []);
-  const isLoadingRef = useRef(false);
-  // Monotonic id per fetch. A forced re-read can now overlap the bootstrap
-  // one, and the slower response must not overwrite the newer profile.
-  const fetchSeqRef = useRef(0);
-
-  useEffect(() => {
-    profileRef.current = profile;
-  }, [profile]);
-
-  useEffect(() => {
-    isLoadingRef.current = isLoadingProfile;
-  }, [isLoadingProfile]);
-
-  const refreshProfile = useCallback(async (options?: { callerId?: string; force?: boolean }): Promise<User | undefined> => {
-    const { callerId, force } = options || {};
-
-    // No API origin configured → skip the request instead of letting it resolve
-    // against the current page. A relative URL on an i18n-prefixed route turns
-    // `/cfg/accounts/profile` into `/<locale>/cfg/accounts/profile` on the
-    // site's own origin — a 404 that only ever shows up in production.
-    // `hasApiOrigin` is the transport's own resolver (`runtime/api-origin.ts`), so
-    // the guard and the request agree; a same-origin proxy or a static build counts
-    // as configured.
-    if (!hasApiOrigin()) {
-      authLogger.debug(`No API origin configured, skipping profile fetch (caller: ${callerId})`);
-      return undefined;
-    }
-
-    // `force` is how a write says "I just changed the server, re-read it".
-    // Honouring the in-flight guard there would hand the caller back the
-    // pre-write profile and never fetch again, so the UI keeps showing the
-    // old value indefinitely.
-    if (isLoadingRef.current && !force) {
-      authLogger.debug(`Profile loading in progress, skipping (caller: ${callerId})`);
-      return profileRef.current;
-    }
-
-    const seq = ++fetchSeqRef.current;
-    setIsLoadingProfile(true);
-    isLoadingRef.current = true;
-    setProfileError(null);
-    try {
-      authLogger.debug(`Fetching profile from API (caller: ${callerId}, force: ${force})`);
-      const result = await cfgAccountsProfileRetrieve();
-      // A newer fetch already landed — its profile is the current one, and
-      // this older response would roll it back.
-      if (seq !== fetchSeqRef.current) return result;
-      setProfile(result);
-      profileRef.current = result;
-      setCachedProfile(result);
-      return result;
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Failed to fetch profile');
-      if (seq === fetchSeqRef.current) setProfileError(err);
-      throw err;
-    } finally {
-      if (seq === fetchSeqRef.current) {
-        setIsLoadingProfile(false);
-        isLoadingRef.current = false;
-      }
-    }
-  }, []);
+  const { profile, isHydrated, isLoadingProfile, profileError, refreshProfile, clearProfile } = useAccountProfile();
 
   // These five are `useCallback`ed because they are dependencies of the context
   // `useMemo` below. Rebuilt each render, they made that memo return a new object
@@ -184,21 +91,30 @@ export function AccountsProvider({ children }: AccountsProviderProps) {
   // render of it, and the memo bought nothing. Direct generated operations are
   // stable module functions, so the context can keep this memo narrow.
   const updateProfile = useCallback(async (data: CfgUserUpdateRequest): Promise<User> => {
+    const version = auth.getSnapshot().sessionVersion;
     await cfgAccountsProfileUpdateUpdate(data);
+    if (version !== auth.getSnapshot().sessionVersion) throw new Error('Session changed while updating profile');
     const user = await refreshProfile({ callerId: 'updateProfile', force: true });
-    return user as User;
+    if (!user) throw new Error('Profile is no longer available for this session');
+    return user;
   }, [refreshProfile]);
 
   const partialUpdateProfile = useCallback(async (data: PatchedCfgUserUpdateRequest): Promise<User> => {
+    const version = auth.getSnapshot().sessionVersion;
     await cfgAccountsProfilePartialUpdate(data);
+    if (version !== auth.getSnapshot().sessionVersion) throw new Error('Session changed while updating profile');
     const user = await refreshProfile({ callerId: 'partialUpdateProfile', force: true });
-    return user as User;
+    if (!user) throw new Error('Profile is no longer available for this session');
+    return user;
   }, [refreshProfile]);
 
   const uploadAvatar = useCallback(async (avatar: File | Blob): Promise<User> => {
+    const version = auth.getSnapshot().sessionVersion;
     await cfgAccountsProfileAvatarCreate({ avatar });
+    if (version !== auth.getSnapshot().sessionVersion) throw new Error('Session changed while updating profile');
     const user = await refreshProfile({ callerId: 'uploadAvatar', force: true });
-    return user as User;
+    if (!user) throw new Error('Profile is no longer available for this session');
+    return user;
   }, [refreshProfile]);
 
   const requestOTP = useCallback(async (data: OTPRequestRequest): Promise<OTPRequestResponse> => {
@@ -218,10 +134,7 @@ export function AccountsProvider({ children }: AccountsProviderProps) {
     }
 
     if (result.access && result.refresh) {
-      // The ONE write path — atomic pair, notifies every session subscriber.
-      // Storage is always localStorage: session length is the token lifetime
-      // the server chose. A sessionStorage switch would strand the tokens — the
-      // module reinitializes to localStorage on the next page load.
+      // The store owns the atomic token pair and notifies every session subscriber.
       authTrace('accounts.otp.session');
       auth.setSession({ access: result.access, refresh: result.refresh });
       try {
@@ -260,10 +173,8 @@ export function AccountsProvider({ children }: AccountsProviderProps) {
     }
     authTrace('accounts.logout');
     auth.clearSession();
-    setProfile(undefined);
-    setProfileError(null);
-    clearProfileCache();
-  }, []);
+    clearProfile();
+  }, [clearProfile]);
 
   const value: AccountsContextValue = useMemo(() => ({
     profile,

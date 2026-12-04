@@ -25,6 +25,14 @@ export interface SharedAuthState {
   cookieSeen: { access: string | null; refresh: string | null } | null;
   accessToken: string | null;
   refreshToken: string | null;
+  /** Kept outside the snapshot because an older bundled copy can replace that projection. */
+  sessionIdentity: {
+    authenticated: boolean;
+    principalId: string | null;
+    accessToken: string | null;
+    refreshToken: string | null;
+    version: number;
+  };
   /** Persisted API key (`setApiKeyPersist`, localStorage). */
   apiKey: string | null;
   /** In-memory API key for this page (`setApiKey`); wins over the persisted one. */
@@ -37,6 +45,8 @@ export interface SharedAuthState {
   cookieDomain: CookieDomainPolicy | undefined;
   refreshHandler: RefreshHandler | null;
   refreshInflight: Promise<string | null> | null;
+  /** Only callers admitted in this principal lifetime can share the refresh. */
+  refreshVersion: number | null;
   unauthorized: (() => void) | null;
   expiryListeners: Set<Listener>;
   listeners: Set<Listener>;
@@ -69,13 +79,14 @@ export interface ApiOriginSlot {
 const AUTH_SLOT = Symbol.for('djangocfg.api.auth');
 const ORIGIN_SLOT = Symbol.for('djangocfg.api.runtime');
 
-const ANONYMOUS: SessionSnapshot = { status: 'anonymous', isAuthenticated: false, accessToken: null };
+const ANONYMOUS: SessionSnapshot = { status: 'anonymous', isAuthenticated: false, accessToken: null, principalId: null, sessionVersion: 0 };
 
 function defaults(): SharedAuthState {
   return {
     cookieSeen: null,
     accessToken: null,
     refreshToken: null,
+    sessionIdentity: { authenticated: false, principalId: null, accessToken: null, refreshToken: null, version: 0 },
     apiKey: null,
     apiKeyOverride: null,
     locale: null,
@@ -85,6 +96,7 @@ function defaults(): SharedAuthState {
     cookieDomain: undefined,
     refreshHandler: null,
     refreshInflight: null,
+    refreshVersion: null,
     unauthorized: null,
     expiryListeners: new Set(),
     listeners: new Set(),
@@ -113,6 +125,8 @@ export function sharedAuthState(onCreate?: (state: SharedAuthState) => void): Sh
     if (!adopted.has(existing)) {
       const target = existing as Record<string, unknown>;
       for (const [key, value] of Object.entries(defaults())) if (!(key in target)) target[key] = value;
+      const server = target.serverSnapshot;
+      if (server && typeof server === 'object' && !('sessionVersion' in server)) target.serverSnapshot = { ...ANONYMOUS };
       adopted.add(existing);
     }
     return existing as SharedAuthState;

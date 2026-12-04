@@ -37,7 +37,7 @@ describe('the session snapshot', () => {
     auth.setToken('access-1');
     const signedIn = auth.getSnapshot();
     expect(signedIn).not.toBe(anonymous);
-    expect(signedIn).toEqual({ status: 'authenticated', isAuthenticated: true, accessToken: 'access-1' });
+    expect(signedIn).toEqual({ status: 'authenticated', isAuthenticated: true, accessToken: 'access-1', principalId: null, sessionVersion: 1 });
     expect(auth.getSnapshot()).toBe(signedIn);
 
     // A write that changes nothing the snapshot shows keeps the object.
@@ -46,7 +46,7 @@ describe('the session snapshot', () => {
     expect(auth.getSnapshot()).toBe(signedIn);
 
     expect(auth.getServerSnapshot()).toBe(auth.getServerSnapshot());
-    expect(auth.getServerSnapshot()).toEqual({ status: 'anonymous', isAuthenticated: false, accessToken: null });
+    expect(auth.getServerSnapshot()).toEqual({ status: 'anonymous', isAuthenticated: false, accessToken: null, principalId: null, sessionVersion: 0 });
   });
 });
 

@@ -30,6 +30,10 @@ export interface SessionSnapshot {
   status: SessionStatus;
   isAuthenticated: boolean;
   accessToken: string | null;
+  /** Default SimpleJWT user_id claim, for profile coherence only; the server still authorizes requests. */
+  principalId: string | null;
+  /** Changes on account replacement or sign-out, not on a known principal's token rotation. */
+  sessionVersion: number;
 }
 
 export interface RefreshResult {
@@ -77,17 +81,35 @@ const defaultApiKey = (): string | null => {
   }
 };
 
-/** A JWT's `exp` in ms since epoch; `null` for a token without one (it then counts as live while present). */
-const expiryOf = (token: string | null): number | null => {
+const tokenClaims = (token: string | null): Record<string, unknown> | null => {
   if (!token) return null;
   try {
     const payload = token.split('.')[1];
     if (!payload) return null;
-    const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown };
-    return typeof claims.exp === 'number' ? claims.exp * 1000 : null;
+    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return claims !== null && typeof claims === 'object' && !Array.isArray(claims)
+      ? claims as Record<string, unknown> : null;
   } catch {
     return null;
   }
+};
+/** A JWT's `exp` in ms since epoch; `null` for a token without one (it then counts as live while present). */
+const expiryOf = (token: string | null): number | null => {
+  const exp = tokenClaims(token)?.exp;
+  return typeof exp === 'number' ? exp * 1000 : null;
+};
+const principalOf = (token: string | null): string | null => {
+  const id = tokenClaims(token)?.user_id;
+  if (typeof id === 'string' && id.trim()) return id;
+  return typeof id === 'number' && Number.isSafeInteger(id) ? String(id) : null;
+};
+const sessionPrincipal = (s: SharedAuthState): string | null => {
+  const access = principalOf(s.accessToken);
+  const refresh = principalOf(s.refreshToken);
+  // A custom/opaque access token cannot borrow the identity of a different credential.
+  if (s.accessToken && access === null) return null;
+  if (access !== null && refresh !== null && access !== refresh) return null;
+  return access ?? refresh;
 };
 const isExpired = (token: string | null, now = Date.now()): boolean => {
   const exp = expiryOf(token);
@@ -138,11 +160,21 @@ const state = (): SharedAuthState => sharedAuthState(loadStored);
 function updateSnapshot(s: SharedAuthState): boolean {
   const isAuthenticated = sessionAlive(s);
   const current = s.snapshot;
-  if (current.isAuthenticated === isAuthenticated && current.accessToken === s.accessToken) return false;
+  const principalId = isAuthenticated ? sessionPrincipal(s) : null;
+  const previous = s.sessionIdentity;
+  const changed = previous.authenticated !== isAuthenticated || previous.principalId !== principalId
+    || (isAuthenticated && principalId === null
+      && (previous.accessToken !== s.accessToken || previous.refreshToken !== s.refreshToken));
+  const sessionVersion = previous.version + Number(changed);
+  s.sessionIdentity = { authenticated: isAuthenticated, principalId, accessToken: s.accessToken, refreshToken: s.refreshToken, version: sessionVersion };
+  if (current.isAuthenticated === isAuthenticated && current.principalId === principalId
+    && current.accessToken === s.accessToken && current.sessionVersion === sessionVersion) return false;
   s.snapshot = {
     status: isAuthenticated ? 'authenticated' : 'anonymous',
     isAuthenticated,
     accessToken: s.accessToken,
+    principalId,
+    sessionVersion,
   };
   return true;
 }
@@ -223,7 +255,9 @@ const syncFromCookies = (s: SharedAuthState): boolean => {
 /** The state after picking up any outside change to the token cookies. */
 const synced = (): SharedAuthState => {
   const s = state();
-  syncFromCookies(s);
+  const changed = syncFromCookies(s);
+  // Reads also settle expiry and snapshots written by an older bundled copy.
+  if (!changed && updateSnapshot(s)) queueNotify(s);
   return s;
 };
 
@@ -480,12 +514,14 @@ export const auth = {
   async refreshNow(): Promise<string | null> {
     const s = synced();
     if (!s.refreshToken) return null;
-    if (!s.refreshInflight) {
+    if (!s.refreshInflight || s.refreshVersion !== s.snapshot.sessionVersion) {
       const startedRefresh = s.refreshToken;
       const startedAccess = s.accessToken;
+      const startedVersion = s.snapshot.sessionVersion;
       storeTrace('refresh.start', { locked: webLocks() !== null });
       const run = async (): Promise<string | null> => {
         const live = synced();
+        if (live.snapshot.sessionVersion !== startedVersion) return live.accessToken;
         const current = live.refreshToken;
         if (!current) return null;
         const rotatedElsewhere = current !== startedRefresh || live.accessToken !== startedAccess;
@@ -494,12 +530,21 @@ export const auth = {
           return live.accessToken;
         }
         const result = await (live.refreshHandler ?? defaultRefresh)(current);
+        // An account change or logout while awaiting the refresh owns the newer session.
+        if (synced().snapshot.sessionVersion !== startedVersion) return auth.getToken();
         if (!result || typeof result.access !== 'string' || !result.access) {
           throw new SessionRefreshRejected('Session refresh returned no access token');
         }
         const rotated = Boolean(result.refresh && result.refresh !== current);
         checkClock(live, result.access);
-        auth.setSession({ access: result.access, refresh: result.refresh ?? current });
+        const nextRefresh = result.refresh ?? current;
+        // A refresh accepted for this exact session proves continuity even for opaque credentials. External
+        // token replacement has no such proof and still invalidates an unidentified principal's lifetime.
+        if (live.snapshot.principalId === null && principalOf(current) === null
+          && principalOf(result.access) === null && principalOf(nextRefresh) === null) {
+          live.sessionIdentity = { ...live.sessionIdentity, accessToken: result.access, refreshToken: nextRefresh };
+        }
+        auth.setSession({ access: result.access, refresh: nextRefresh });
         storeTrace('refresh', { ok: true, rotated });
         return result.access;
       };
@@ -509,13 +554,17 @@ export const auth = {
         .catch((error: unknown) => {
           const kept = isTransientRefreshError(error);
           traceRefreshFailure(error, kept);
-          if (!kept) expire(s, 'refresh-failed');
+          if (!kept && synced().snapshot.sessionVersion === startedVersion) expire(s, 'refresh-failed');
           throw error;
         })
         .finally(() => {
-          if (s.refreshInflight === inflight) s.refreshInflight = null;
+          if (s.refreshInflight === inflight) {
+            s.refreshInflight = null;
+            s.refreshVersion = null;
+          }
         });
       s.refreshInflight = inflight;
+      s.refreshVersion = startedVersion;
     }
     return s.refreshInflight;
   },

@@ -8,15 +8,29 @@ function session({ expired = false, access = 'old', refresh = 'refresh' }: { exp
   let token = access;
   let refreshToken = refresh;
   let stale = expired;
+  let version = 1;
+  let principal: string | null = 'owner';
+  vi.spyOn(auth, 'getSnapshot').mockImplementation(() => ({
+    status: token || refreshToken ? 'authenticated' : 'anonymous',
+    isAuthenticated: Boolean(token || refreshToken),
+    accessToken: token,
+    principalId: principal,
+    sessionVersion: version,
+  }));
   vi.spyOn(auth, 'getToken').mockImplementation(() => token);
   vi.spyOn(auth, 'getRefreshToken').mockImplementation(() => refreshToken);
   vi.spyOn(auth, 'needsRefresh').mockImplementation(() => stale);
   vi.spyOn(auth, 'getWithCredentials').mockReturnValue(true);
   const rotate = vi.spyOn(auth, 'refreshNow').mockImplementation(async () => { token = 'fresh'; stale = false; return token; });
-  const clear = vi.spyOn(auth, 'clearSession').mockImplementation(() => { token = null; refreshToken = null; });
+  const clear = vi.spyOn(auth, 'clearSession').mockImplementation(() => {
+    token = null; refreshToken = null; principal = null; version += 1;
+  });
   const expiredNotice = vi.spyOn(auth, 'notifySessionExpired').mockImplementation(() => {});
   const unauthorized = vi.spyOn(auth, 'notifyUnauthorized').mockImplementation(() => {});
-  return { rotate, clear, expiredNotice, unauthorized };
+  const replace = (access = 'other', owner = 'other') => {
+    token = access; refreshToken = 'refresh-' + owner; principal = owner; stale = false; version += 1;
+  };
+  return { rotate, clear, expiredNotice, unauthorized, replace };
 }
 
 const sendInit = { method: 'POST', headers: { Authorization: 'Bearer old' }, body: '{"client_id":"same"}' };
@@ -25,11 +39,11 @@ const denied = () => new Response('{}', { status: 401 });
 
 function transport(...responses: Response[]) {
   const seen: RequestInit[] = [];
-  const call = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+  const call = vi.fn<typeof fetch>(async (_input, init) => {
     seen.push(init ?? {});
     return responses.shift() ?? ok();
   });
-  return { call, seen, fetch: sessionStreamFetch(call as typeof fetch) };
+  return { call, seen, fetch: sessionStreamFetch(call) };
 }
 
 test('refreshes expired access before sending the SSE request', async () => {
@@ -86,8 +100,8 @@ test('does not replay an accepted SSE or retry a network failure', async () => {
   const t = transport(ok());
   expect((await t.fetch('https://api.test/chat', sendInit)).status).toBe(200);
   expect(s.rotate).not.toHaveBeenCalled();
-  const failed = vi.fn(async () => { throw new TypeError('network'); });
-  await expect(sessionStreamFetch(failed as typeof fetch)('https://api.test/chat', sendInit)).rejects.toThrow('network');
+  const failed = vi.fn<typeof fetch>(async () => { throw new TypeError('network'); });
+  await expect(sessionStreamFetch(failed)('https://api.test/chat', sendInit)).rejects.toThrow('network');
   expect(failed).toHaveBeenCalledTimes(1);
   expect(s.rotate).not.toHaveBeenCalled();
 });
@@ -106,4 +120,122 @@ test('an aborted request is never sent after refresh', async () => {
   const t = transport(ok());
   await expect(t.fetch('https://api.test/chat', { ...sendInit, signal: controller.signal })).rejects.toThrow();
   expect(t.call).not.toHaveBeenCalled();
+});
+
+function spyCancel(response: Response) {
+  const body = response.body;
+  if (!body) throw new Error('Expected a response body');
+  return vi.spyOn(body, 'cancel');
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => { throw new Error('Deferred not initialized'); };
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+test('a pending pre-send refresh cannot send the old body with a replacement account', async () => {
+  const s = session({ expired: true });
+  const refreshed = deferred<string>();
+  s.rotate.mockReturnValueOnce(refreshed.promise);
+  const t = transport(ok());
+  const pending = expect(t.fetch('https://api.test/chat', sendInit)).rejects.toMatchObject({ name: 'AbortError' });
+  s.replace();
+  refreshed.resolve('other');
+  await pending;
+  expect(t.call).not.toHaveBeenCalled();
+  expect(auth.getToken()).toBe('other');
+  expect(s.clear).not.toHaveBeenCalled();
+  expect(s.expiredNotice).not.toHaveBeenCalled();
+  expect(s.unauthorized).not.toHaveBeenCalled();
+});
+
+test('a pending 401 refresh cannot replay the old body after account replacement', async () => {
+  const s = session();
+  const started = deferred<void>();
+  const refreshed = deferred<string>();
+  s.rotate.mockImplementationOnce(() => { started.resolve(undefined); return refreshed.promise; });
+  const first = denied();
+  const cancel = spyCancel(first);
+  const t = transport(first, ok());
+  const pending = expect(t.fetch('https://api.test/chat', sendInit)).rejects.toMatchObject({ name: 'AbortError' });
+  await started.promise;
+  s.replace();
+  refreshed.resolve('other');
+  await pending;
+  expect(t.call).toHaveBeenCalledTimes(1);
+  expect(new Headers(t.seen[0]?.headers).get('authorization')).toBe('Bearer old');
+  expect(t.seen[0]?.body).toBe(sendInit.body);
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(s.clear).not.toHaveBeenCalled();
+  expect(s.unauthorized).not.toHaveBeenCalled();
+});
+
+test.each([200, 401])('a late %i response is cancelled without affecting the replacement account', async status => {
+  const s = session();
+  const result = deferred<Response>();
+  const response = new Response('old account response', { status });
+  const cancel = spyCancel(response);
+  const call = vi.fn<typeof fetch>(() => result.promise);
+  const pending = expect(sessionStreamFetch(call)('https://api.test/chat', sendInit)).rejects.toMatchObject({ name: 'AbortError' });
+  s.replace();
+  result.resolve(response);
+  await pending;
+  expect(call).toHaveBeenCalledTimes(1);
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(s.rotate).not.toHaveBeenCalled();
+  expect(s.clear).not.toHaveBeenCalled();
+  expect(s.expiredNotice).not.toHaveBeenCalled();
+  expect(s.unauthorized).not.toHaveBeenCalled();
+  expect(auth.getToken()).toBe('other');
+});
+
+test('account replacement while cancelling the rejected body prevents its retry', async () => {
+  const s = session();
+  const cancelling = deferred<void>();
+  const finished = deferred<void>();
+  const response = new Response(new ReadableStream<Uint8Array>({
+    cancel() { cancelling.resolve(undefined); return finished.promise; },
+  }), { status: 401 });
+  const t = transport(response, ok());
+  const pending = expect(t.fetch('https://api.test/chat', sendInit)).rejects.toMatchObject({ name: 'AbortError' });
+  await cancelling.promise;
+  s.replace();
+  finished.resolve(undefined);
+  await pending;
+  expect(s.rotate).toHaveBeenCalledTimes(1);
+  expect(t.call).toHaveBeenCalledTimes(1);
+  expect(s.clear).not.toHaveBeenCalled();
+  expect(s.expiredNotice).not.toHaveBeenCalled();
+  expect(s.unauthorized).not.toHaveBeenCalled();
+});
+
+test('returning to the same account and token does not admit a previous session lifetime', async () => {
+  const s = session();
+  const result = deferred<Response>();
+  const call = vi.fn<typeof fetch>(() => result.promise);
+  const pending = expect(sessionStreamFetch(call)('https://api.test/chat', sendInit)).rejects.toMatchObject({ name: 'AbortError' });
+  s.replace();
+  s.replace('old', 'owner');
+  result.resolve(denied());
+  await pending;
+  expect(call).toHaveBeenCalledTimes(1);
+  expect(s.rotate).not.toHaveBeenCalled();
+  expect(s.clear).not.toHaveBeenCalled();
+  expect(auth.getToken()).toBe('old');
+});
+
+test('a custom credential response remains owned by its host across shared account replacement', async () => {
+  const s = session({ expired: true });
+  const result = deferred<Response>();
+  const response = ok();
+  const call = vi.fn<typeof fetch>(() => result.promise);
+  const pending = sessionStreamFetch(call)('https://api.test/chat', {
+    ...sendInit, headers: { Authorization: 'Bearer custom' },
+  });
+  s.replace();
+  result.resolve(response);
+  expect(await pending).toBe(response);
+  expect(s.rotate).not.toHaveBeenCalled();
+  expect(s.clear).not.toHaveBeenCalled();
 });

@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.684] - 2026-12-04
+
+### Fixed
+- **@djangocfg/widget-chat**: New chat recognizes live turns without replacing the first streamed transcript. Session switching refuses during a response and ignores reads superseded by a newer turn; repeated New chat on a blank session remains a no-op. Native SSE refresh/retry stays with its admitted session and cannot expire a replacement account.
+- **@djangocfg/api**: bind account profiles, profile cache, protected request dispatch and refresh flights to the current session principal. Direct account replacement or sign-out discards old responses and cannot retry an old payload with another account's credentials. Same-principal refresh preserves the resolved profile and session lifetime; public and sign-in operations retain their existing behavior.
+
 ## [2.1.683] - 2026-12-03
 
 ### Fixed

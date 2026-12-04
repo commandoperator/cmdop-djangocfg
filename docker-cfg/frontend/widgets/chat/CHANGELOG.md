@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.69] - 2026-12-04
+
+- **Native assistant streams stay with their admitted session.** The default SSE fetch checks the API's `sessionVersion` around refresh, response and retry cancellation, so a message is never retried under a replacement account and a late 401 cannot expire it. Same-principal token rotation and explicit custom credentials retain their behavior. Requires the coordinated API release exposing `sessionVersion`.
+
+- **New chat works after the first live exchange.** `useSession` tracks live turns separately from its stored history seed, preserving the first message while it streams. Repeated New chat on a blank session still creates nothing. New chat and switching refuse during a response, even from a retained callback; a read superseded by a new turn cannot replace its transcript. Covers signed-in, restored-empty and anonymous sessions.
+
 ## Next (not published)
 
 - **The assistant panel fits any host shell** (`AssistantFrame`, `ChatDock`; type `PanelLook`). New props `header="own" | "host"`, `tone="inherit" | "light" | "dark"`, `density="comfortable" | "compact"` and `notice` (a node or the new `AssistantNotice` with `onDismiss`), on the column, the floating window and the sheet. `host` takes the header band from `--panel-header-h`, `--panel-header-bg`, `--panel-header-fg`, `--panel-header-border`; `tone` scopes ui-core's `.light` / `.dark` tokens to the panel (needs the ui-core with the `.light` scope); `compact` is 14px / 1.5 with a 2rem composer control. **Look change for every host:** the panel title (`PANEL_TITLE_CLASS`, now `.chat-panel-title` in `styles/assistant/panel.css`) takes the body family (`--chat-font`, default inherit) at `--panel-title-size` (0.875rem) instead of `font-display`, and a host's global `h2` rules no longer style it. In the assistant the jump-to-latest button sits in its own gutter above the composer instead of over the last lines. A chat code block picks its palette from the nearest `.dark` / `.light` scope. Stories `Widgets/Chat/Assistant/Host shells`. Plan: `widgets/@dev/active/the-assistant-panel-fits-any-host-shell/PLAN.md`.

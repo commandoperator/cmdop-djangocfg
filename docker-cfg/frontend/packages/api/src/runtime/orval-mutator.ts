@@ -87,6 +87,12 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
   const mayRefresh = !sessionNeutral && !requestUrl.includes('/token/refresh/');
   const headers = new Headers(requestInit.headers);
   const callerAuthorization = headers.has('Authorization');
+  const admittedVersion = sessionNeutral ? null : auth.getSnapshot().sessionVersion;
+  const assertSessionOwner = () => {
+    if (admittedVersion !== null && auth.getSnapshot().sessionVersion !== admittedVersion) {
+      throw new DOMException('Session changed while the request was in progress', 'AbortError');
+    }
+  };
 
   // Refresh first (H1.1): an access token the store knows has expired would only earn a 401, so a live refresh
   // token mints a new one before the request goes out. Not for a sign-in step (`mayRefresh` is false there): a
@@ -114,6 +120,9 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
   }
 
   const perform = async (): Promise<{ response: Response; body: unknown; json: boolean }> => {
+    // An awaited refresh must never dispatch this payload under a replacement account.
+    assertSessionOwner();
+    requestInit.signal?.throwIfAborted();
     let response: Response;
     try {
       response = await fetch(requestUrl, {
@@ -132,6 +141,7 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
   };
 
   let result = await perform();
+  assertSessionOwner();
   if (result.response.status === 401 && mayRefresh && !refreshFailed) {
     let refreshed: string | null = null;
     try {
@@ -147,10 +157,12 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     if (refreshed) {
       headers.set('Authorization', `Bearer ${refreshed}`);
       result = await perform();
+      assertSessionOwner();
     }
   }
 
   if (result.response.status === 401 && !refreshFailed) {
+    assertSessionOwner();
     if (sessionNeutral) {
       // A refusal from a sign-in step or a public operation is a credential error, not a dead session.
       storeTrace('401.passthrough', { path: tracePath(requestUrl) });

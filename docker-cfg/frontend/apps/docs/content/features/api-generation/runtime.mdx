@@ -16,8 +16,7 @@ state; the runtime holds all of it:
 - errors and validation events.
 
 The split is deliberate. A fact about one operation (it is public, it is a sign-in step, it skips the proxy) is
-written into the generated call. Anything that spans requests stays here. This page describes `@djangocfg/api`
-2.1.664.
+written into the generated call. Anything that spans requests stays here.
 
 ## API origin modes
 
@@ -99,13 +98,40 @@ live refresh token.
 - Every write bumps a localStorage signal (no token in it). Other tabs re-read the cookies on `storage`, focus,
   visibility and `cookieStore` events, so a sign-in or sign-out in one tab reaches the others.
 - With only the refresh token alive, a request refreshes first instead of earning a 401.
-- A refresh runs once per page (single flight) and, where Web Locks exist, one tab at a time
+- A refresh runs once per session lifetime on a page (single flight) and, where Web Locks exist, one tab at a time
   (`navigator.locks.request('djangocfg.api.refresh')`). Inside the lock the tokens are re-read: if another tab
   already rotated them, their access token is adopted with no second call, so a rotating refresh token is never
   presented twice.
 - Only a 400/401/403 from the refresh endpoint, or an answer without `access`, ends the session. A network error, a
   5xx or a missing origin rejects the request (`NetworkError`, `APIConfigurationError`) and keeps the user signed
   in.
+
+### Profile identity during account changes
+
+The snapshot from `useSession()` and `auth.getSnapshot()` includes `principalId` and `sessionVersion`.
+`principalId` is the default SimpleJWT `user_id` claim when available. It is a coherence hint for the client;
+the backend still authenticates every request and decides permissions. Apps should use `useAuth().user` for
+the verified profile, rather than decoding tokens or maintaining another auth store.
+
+`sessionVersion` identifies the current session lifetime within this page. It advances on account replacement
+or sign-out, including A to B to A, and stays stable across known-principal token refresh. A successful refresh
+owned by the same runtime session also preserves an opaque credential's lifetime. An external opaque token
+replacement cannot prove continuity and starts a new lifetime.
+
+When A is replaced by B without an anonymous gap, the provider immediately stops exposing A's profile and
+loads B. Profile responses use strict schema validation. Reads and mutations that finish after their owning
+session ends cannot publish a profile or update its cache. The persistent profile cache is accepted only when
+its stored principal and profile id both match the live known principal; legacy or mismatched entries are
+removed. Custom tokens without the standard claim can use a freshly fetched profile, but do not reuse a
+persistent profile cache. Hydration still begins with the anonymous server snapshot.
+
+Protected operations capture the session lifetime before any refresh. A changed lifetime cancels dispatch,
+retry, or response delivery with an `AbortError`; an old 401 cannot refresh or expire a replacement account.
+Refresh flights are scoped to their originating session, so B does not join A's pending refresh. Public
+operations and generated sign-in steps remain independent of these account-bound requests.
+
+Key private feature state to the verified account and discard it on sign-out or account replacement. Do not
+put access or refresh tokens in component keys, query keys, analytics or logs.
 
 ## Flags
 
@@ -132,7 +158,7 @@ Every operation rejects with an `ApiClientError`:
 | `NetworkError` | The request, or the refresh it needed, did not reach the API |
 | `APIConfigurationError` | No origin resolves for the request |
 | `ZodError` | The response missed its schema, only with `validation: 'strict'` |
-| `DOMException` | The caller's own abort (`AbortError`, or `TimeoutError` from `AbortSignal.timeout`), rethrown unchanged |
+| `DOMException` | Caller abort or timeout, rethrown unchanged; `AbortError` when an account-bound request loses its session lifetime |
 
 `APIError` reads DRF bodies for you:
 

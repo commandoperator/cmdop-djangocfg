@@ -35,9 +35,17 @@ vi.mock('../hooks/useCfgRouter', () => ({
 // The token store stands in for the ONE write path. Asserting on this fake is
 // how "a 401 stored nothing" and "the 2FA branch stored nothing" are proven.
 const tokens: { access: string | null; refresh: string | null } = { access: null, refresh: null };
+const sessionSnapshot = () => ({
+  status: tokens.access ? 'authenticated' : 'anonymous',
+  isAuthenticated: Boolean(tokens.access),
+  accessToken: tokens.access,
+  principalId: null,
+  sessionVersion: tokens.access ? 1 : 0,
+});
 vi.mock('../../runtime/auth', () => ({
   auth: {
     getToken: () => tokens.access,
+    getSnapshot: () => sessionSnapshot(),
     getRefreshToken: () => tokens.refresh,
     isAuthenticated: () => Boolean(tokens.access),
     setSession: ({ access, refresh }: { access: string; refresh?: string | null }) => {
@@ -59,7 +67,7 @@ vi.mock('../utils/logger', () => ({
 }));
 
 vi.mock('../hooks/useSession', () => ({
-  useSession: () => ({ status: tokens.access ? 'authenticated' : 'anonymous' }),
+  useSession: () => sessionSnapshot(),
 }));
 
 // Mirrors AccountsContext.loginWithPassword: settles the envelope through the

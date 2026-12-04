@@ -291,20 +291,22 @@ describe('one refresh at a time across tabs (Web Locks)', () => {
   });
 
   it('adopts the tokens another tab rotated while this one waited, without a second refresh call', async () => {
-    fakeLocks(() => otherTab({ access: 'access-from-b', refresh: 'refresh-from-b' }));
+    const token = (nonce: string) => `${b64url({ alg: 'none' })}.${b64url({ user_id: 7, jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+    const rotated = { access: token('rotated-access'), refresh: token('rotated-refresh') };
+    fakeLocks(() => otherTab(rotated));
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(json({ detail: 'expired' }, 401))
       .mockResolvedValueOnce(json({ ok: true }));
     vi.stubGlobal('fetch', fetchMock);
     const { auth, djangoFetch } = await load();
-    auth.setSession({ access: 'access-1', refresh: 'refresh-1' });
+    auth.setSession({ access: token('first-access'), refresh: token('first-refresh') });
 
     await expect(djangoFetch(PROFILE)).resolves.toEqual({ ok: true });
 
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(urls).toEqual([`${API}${PROFILE}`, `${API}${PROFILE}`]);
-    expect(new Headers((fetchMock.mock.calls[1]?.[1] as RequestInit).headers).get('Authorization')).toBe('Bearer access-from-b');
-    expect([auth.getToken(), auth.getRefreshToken()]).toEqual(['access-from-b', 'refresh-from-b']);
+    expect(new Headers((fetchMock.mock.calls[1]?.[1] as RequestInit).headers).get('Authorization')).toBe('Bearer ' + rotated.access);
+    expect([auth.getToken(), auth.getRefreshToken()]).toEqual([rotated.access, rotated.refresh]);
   });
 
   it('falls back to the in-page single flight without Web Locks', async () => {
@@ -325,5 +327,117 @@ describe('one refresh at a time across tabs (Web Locks)', () => {
     await Promise.all([djangoFetch('/apix/a/'), djangoFetch('/apix/b/'), djangoFetch('/apix/c/')]);
 
     expect(refreshes).toBe(1);
+  });
+});
+
+describe('principal-bound session identity', () => {
+  const pair = (userId: string | number, nonce: string) => {
+    const token = (kind: string) => `${b64url({ alg: 'none' })}.${b64url({ user_id: userId, token_type: kind, jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+    return { access: token('access'), refresh: token('refresh') };
+  };
+  function pendingRefresh() {
+    let resolve: (value: { access: string; refresh: string }) => void = () => { throw new Error('Not initialized'); };
+    let reject: (error: unknown) => void = () => { throw new Error('Not initialized'); };
+    const promise = new Promise<{ access: string; refresh: string }>((yes, no) => { resolve = yes; reject = no; });
+    return { promise, resolve, reject };
+  }
+
+  it('keeps identity across a same-user refresh while publishing the new access token', async () => {
+    const { auth } = await load();
+    auth.setSession(pair(7, 'first'));
+    const before = auth.getSnapshot();
+    auth.setRefreshHandler(async () => pair('7', 'rotated'));
+    await auth.refreshNow();
+    const after = auth.getSnapshot();
+    expect(after.principalId).toBe('7');
+    expect(after.sessionVersion).toBe(before.sessionVersion);
+    expect(after.accessToken).not.toBe(before.accessToken);
+    expect(auth.getSnapshot()).toBe(after);
+  });
+
+  it('changes identity for A to B without an anonymous snapshot and again on returning to A', async () => {
+    const { auth } = await load();
+    auth.setSession(pair(7, 'a'));
+    const before = auth.getSnapshot();
+    const unsubscribe = auth.subscribe(() => {});
+    otherTab(pair(8, 'b'));
+    const b = auth.getSnapshot();
+    expect(b.status).toBe('authenticated');
+    expect(b.principalId).toBe('8');
+    expect(b.sessionVersion).toBeGreaterThan(before.sessionVersion);
+    otherTab(pair(7, 'a-again'));
+    expect(auth.getSnapshot().sessionVersion).toBeGreaterThan(b.sessionVersion);
+    expect(auth.getSnapshot().principalId).toBe('7');
+    unsubscribe();
+  });
+
+  it('does not guess an id from sub or borrow it from conflicting token claims', async () => {
+    const { auth } = await load();
+    auth.setSession({ access: jwt('custom-subject', 300), refresh: pair(7, 'a').refresh });
+    const unknown = auth.getSnapshot();
+    expect(unknown.principalId).toBeNull();
+    auth.setSession({ access: jwt('another-subject', 300), refresh: pair(7, 'a').refresh });
+    expect(auth.getSnapshot().sessionVersion).toBeGreaterThan(unknown.sessionVersion);
+    auth.setSession({ access: pair(7, 'a').access, refresh: pair(8, 'b').refresh });
+    expect(auth.getSnapshot().principalId).toBeNull();
+  });
+
+  it('does not reset a session version when an older bundled copy replaces its snapshot', async () => {
+    const { auth } = await load();
+    const { sharedAuthState } = await import('../state');
+    auth.setSession(pair(7, 'a'));
+    auth.setSession(pair(8, 'b'));
+    const before = auth.getSnapshot();
+    Object.defineProperty(sharedAuthState(), 'snapshot', {
+      value: { status: 'authenticated', isAuthenticated: true, accessToken: before.accessToken },
+      writable: true, configurable: true,
+    });
+    const restored = auth.getSnapshot();
+    expect(restored.principalId).toBe('8');
+    expect(restored.sessionVersion).toBe(before.sessionVersion);
+    expect(auth.getSnapshot()).toBe(restored);
+  });
+
+  it('never overwrites B with an A refresh that finishes after the switch', async () => {
+    const { auth } = await load();
+    const waiting = pendingRefresh();
+    auth.setSession(pair(7, 'a'));
+    auth.setRefreshHandler(() => waiting.promise);
+    const pending = auth.refreshNow();
+    const b = pair(8, 'b');
+    auth.setSession(b);
+    const version = auth.getSnapshot().sessionVersion;
+    waiting.resolve(pair(7, 'old-a-refresh'));
+    await expect(pending).resolves.toBe(b.access);
+    expect(auth.getSnapshot()).toMatchObject({ principalId: '8', sessionVersion: version, accessToken: b.access });
+  });
+
+  it('does not resurrect a logged-out session when its refresh finishes', async () => {
+    const { auth } = await load();
+    const waiting = pendingRefresh();
+    auth.setSession(pair(7, 'a'));
+    auth.setRefreshHandler(() => waiting.promise);
+    const pending = auth.refreshNow();
+    auth.clearSession();
+    waiting.resolve(pair(7, 'old-a-refresh'));
+    await expect(pending).resolves.toBeNull();
+    expect(auth.getSnapshot()).toMatchObject({ status: 'anonymous', principalId: null, accessToken: null });
+  });
+
+  it('does not expire B because an earlier A refresh was rejected', async () => {
+    const { auth } = await load();
+    const { APIError } = await import('../errors');
+    const waiting = pendingRefresh();
+    auth.setSession(pair(7, 'a'));
+    auth.setRefreshHandler(() => waiting.promise);
+    const pending = auth.refreshNow();
+    auth.setSession(pair(8, 'b'));
+    const expired = vi.fn();
+    const unsubscribe = auth.onSessionExpired(expired);
+    waiting.reject(new APIError(401, { detail: 'Expired' }, API + REFRESH_PATH));
+    await expect(pending).rejects.toMatchObject({ statusCode: 401 });
+    expect(auth.getSnapshot()).toMatchObject({ status: 'authenticated', principalId: '8' });
+    expect(expired).not.toHaveBeenCalled();
+    unsubscribe();
   });
 });
