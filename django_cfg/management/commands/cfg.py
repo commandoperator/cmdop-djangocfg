@@ -1,8 +1,8 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from django_cfg.core.admin_access import get_admin_prefix
-from django_cfg.core.operator_exposure import PROBE_PATHS, exposure_findings
-from django_cfg.core.site import resolve_sites
+from django_cfg.core.operator_exposure import PROBE_PATHS, exposure_findings, public_registry_origins
+from django_cfg.core.site import declared_urls
 from django_cfg.core.state.registry import get_current_config
 
 
@@ -21,13 +21,11 @@ class Command(BaseCommand):
         from django_cfg.modules.django_generator.openapi.service import get_openapi_service
 
         config = get_current_config()
-        origins = options["origin"]
-        if origins is None:
-            if config is None:
-                raise CommandError("No site registry is loaded. Supply --origin for each public host.")
-            origins = [site.site_url for site in resolve_sites(config)]
-            # A closed API may have an internal Docker URL. Supply public gateways
-            # explicitly through --origin when they have separate origins.
+        origins = list(options["origin"] or ())
+        if config is not None:
+            origins.extend(public_registry_origins(declared_urls(config)))
+        if not origins:
+            raise CommandError("No public site origins are available. Supply --origin for each public host.")
         paths = [get_admin_prefix(), *PROBE_PATHS, *options["path"]]
         if config is not None:
             service = get_openapi_service()

@@ -1,0 +1,15 @@
+---
+title: "Release v2.4.153"
+description: "Private operator host controls and same-origin browser access to a closed Django API."
+---
+
+# Release v2.4.153
+
+2026-12-04.
+
+- Use `operator_access.hosts` to restrict framework operator routes and `admin_access.hosts`
+  when Django admin uses a separate private host. Audit a deployment with `cfg exposure check`.
+  See [Private operator surfaces](/deployment/private-operator-surfaces).
+- TypeScript generation can write reviewed browser operations to `browser-allow.ts`.
+  Use the allow-list with `createApiProxyRoute` in `@djangocfg/nextjs` 2.1.686.
+  See [Closing the API](/deployment/closing-the-api).

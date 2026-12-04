@@ -1,6 +1,7 @@
 """Read-only HTTP and Docker checks for operator exposure."""
 
 from dataclasses import dataclass
+from ipaddress import ip_address
 import json
 import re
 import subprocess
@@ -11,7 +12,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from .operator_access import OPERATOR_PATHS
 
 PROBE_PATHS = tuple(path for path in OPERATOR_PATHS if path != "/cfg/openapi/") + (
-    "/cfg/openapi/cfg/schema/", "/cfg/openapi/cfg/docs/", "/cfg/openapi/cfg/redoc/",
+    "/cfg/admin/dashboard/", "/django-rq/metrics/",
+    "/healthz/ready/drf/", "/cfg/openapi/cfg/schema/", "/cfg/openapi/cfg/docs/", "/cfg/openapi/cfg/redoc/",
 )
 _OPERATOR_IMAGE = re.compile(r"(?:^|[/_-])(flower|grafana|pgadmin[0-9]*|rq[-_]dashboard|traefik)(?:$|[/_-])")
 _INSPECT_FIELDS = (
@@ -49,6 +51,23 @@ def public_origin(value):
     if parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None:
         raise ValueError("Public origins must be HTTP(S) URLs without credentials")
     return f"{parts.scheme}://{parts.netloc}"
+
+
+def public_registry_origins(urls):
+    """Select public HTTP(S) registry entries, excluding internal service names."""
+    origins = []
+    for value in urls:
+        parsed = urlsplit(value)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            continue
+        host = parsed.hostname.rstrip(".")
+        try:
+            is_public = ip_address(host).is_global
+        except ValueError:
+            is_public = "." in host and not host.endswith((".local", ".internal", ".localhost", ".svc"))
+        if is_public:
+            origins.append(public_origin(value))
+    return tuple(dict.fromkeys(origins))
 
 
 def probe_operators(origins, paths, status=http_status):

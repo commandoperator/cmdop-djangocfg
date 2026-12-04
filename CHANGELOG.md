@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.154] - 2026-12-04
+
+### Fixed
+- The exposure audit probes mounted dashboard endpoints and includes public API and site origins declared in Django configuration.
+
 ## [2.4.153] - 2026-12-04
 
 ### Security
