@@ -79,8 +79,7 @@ class EnvironmentDetector:
                         return normalized
                     else:
                         raise EnvironmentError(
-                            f"Invalid environment value '{env_value}' in {env_var}",
-                            environment=env_value,
+                            f"Invalid environment value in {env_var}",
                             context={
                                 'env_var': env_var,
                                 'valid_environments': cls.VALID_ENVIRONMENTS,
@@ -106,14 +105,14 @@ class EnvironmentDetector:
         except EnvironmentError:
             raise  # Re-raise our own exceptions
         except Exception as e:
-            raise EnvironmentError(
-                f"Failed to detect environment: {e}",
-                context={'env_variables': dict(os.environ)},
-                suggestions=[
-                    "Set DJANGO_ENV environment variable explicitly",
-                    "Check environment variable syntax"
-                ]
-            ) from e
+            error_type = type(e).__name__
+        raise EnvironmentError(
+            f"Failed to detect environment ({error_type})",
+            suggestions=[
+                "Set DJANGO_ENV environment variable explicitly",
+                "Check environment variable syntax"
+            ]
+        ) from None
 
     @classmethod
     def _normalize_environment(cls, env: str) -> Optional[str]:

@@ -70,6 +70,13 @@ class ChatConfig(BaseModel):
     enabled: bool = Field(default=True, description="Install the chat app, mount its API and register its schedules")
     paused: bool = Field(default=False, description="Kill switch: sending is refused with 503 while true (reads still work). Drive it from the environment.")
 
+    # None preserves the host's existing DRF defaults. An explicit allowlist
+    # is resolved when the ready chat routes are mounted, after Django setup.
+    authentication_classes: Optional[List[str]] = Field(
+        default=None, min_length=1,
+        description="Exact DRF authentication class import paths for the ready chat; None inherits the host defaults.",
+    )
+
     # The default kind
     default_kind: str = Field(default="assistant", description="Kind name; a new chat that omits `kind` gets it")
     instructions: str = Field(default="You are a helpful, concise assistant.", description="System instructions of the default kind")

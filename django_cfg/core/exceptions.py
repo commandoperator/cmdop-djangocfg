@@ -4,7 +4,10 @@ Django-CFG Core Exceptions
 Custom exception classes for django-cfg with enhanced error context.
 """
 
+import re
 from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel
 
 
 class DjangoCfgException(Exception):
@@ -54,9 +57,60 @@ class DjangoCfgException(Exception):
         return "\n".join(parts)
 
 
+_SECRET_FIELD = re.compile(
+    r"password|passwd|secret|token|credential|api_?key|access_?key|private_?key|authorization",
+    re.IGNORECASE,
+)
+
+
+def _field_type(name: str, value: Any, *, depth: int = 0) -> Any:
+    """Describe declared fields, never serialize their values or arbitrary mappings."""
+    if _SECRET_FIELD.search(name):
+        return "[redacted]"
+    label = type(value).__name__
+    if isinstance(value, BaseModel) and depth < 2:
+        return {
+            "type": label,
+            "fields": {
+                field: _field_type(field, getattr(value, field, None), depth=depth + 1)
+                for field in type(value).model_fields
+            },
+        }
+    return label
+
+
+def _configuration_context(context: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    # Top-level keys are diagnostic field names supplied by the caller. Never
+    # inspect arbitrary mapping/list contents: those may contain secret keys,
+    # URLs, provider payloads or unrelated environment variables.
+    return {
+        name: _field_type(name, value)
+        for name, value in (context or {}).items()
+        if isinstance(name, str) and len(name) <= 80 and name.isidentifier()
+    }
+
+
 class ConfigurationError(DjangoCfgException):
-    """Raised when configuration is invalid or incomplete."""
-    pass
+    """Configuration diagnostics carry structure, not configuration values."""
+
+    def __init__(self, message: str, context=None, suggestions=None, environment=None, **kwargs):
+        super().__init__(
+            message, context=_configuration_context(context),
+            suggestions=suggestions, environment=None,
+            **_configuration_context(kwargs),
+        )
+
+
+class SettingsGenerationError(ConfigurationError):
+    """A failed generation step, without the underlying exception's data."""
+
+    def __init__(self, stage: str, error_type: str, *, config=None):
+        self.stage = stage
+        self.error_type = error_type
+        super().__init__(
+            f"Failed to generate {stage} settings ({error_type}).",
+            context={"config": config} if config is not None else None,
+        )
 
 
 class ValidationError(DjangoCfgException):
@@ -82,6 +136,7 @@ class DatabaseError(DjangoCfgException):
 __all__ = [
     "DjangoCfgException",
     "ConfigurationError",
+    "SettingsGenerationError",
     "ValidationError",
     "EnvironmentError",
     "CacheError",

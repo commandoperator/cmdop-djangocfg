@@ -66,7 +66,7 @@ class CacheSettingsGenerator:
             )
         elif self.config.redis_url:
             # Auto-create Redis cache from redis_url
-            logger.info(f"Auto-creating Redis cache from redis_url: {self.config.redis_url}")
+            logger.info("Auto-creating Redis cache from configured redis_url")
             caches["default"] = self._get_redis_cache_config()
         else:
             # Fallback to default cache backend (LocMem/FileBased depending on env)

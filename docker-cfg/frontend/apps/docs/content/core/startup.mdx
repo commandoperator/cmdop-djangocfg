@@ -117,3 +117,7 @@ With the verbose block on, FULL mode also prints hints for AI assistants about D
 class MyProjectConfig(DjangoConfig):
     show_ai_hints: bool = True    # default True; set False to hide the hints
 ```
+
+## Configuration failure diagnostics
+
+Settings-generation errors identify the failing stage and underlying exception class. Diagnostic context lists declared field types and masks credential-like fields instead of dumping configuration values or process environment variables. Redis startup diagnostics omit connection strings. Do not enable traceback-local capture or log raw configuration in your own application.

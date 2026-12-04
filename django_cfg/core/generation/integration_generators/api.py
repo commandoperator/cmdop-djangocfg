@@ -257,7 +257,7 @@ class APIFrameworksGenerator:
             return drf_settings
 
         except Exception as e:
-            logger.warning(f"Could not generate DRF config from OpenAPIClientConfig: {e}")
+            logger.warning("Could not generate DRF config from OpenAPIClientConfig (%s)", type(e).__name__)
             return {}
 
     def _apply_drf_spectacular_extensions(self) -> Dict[str, Any]:
@@ -283,7 +283,7 @@ class APIFrameworksGenerator:
                 settings.update(drf_settings)
 
         except Exception as e:
-            logger.warning(f"Could not apply DRF/Spectacular extensions from django-cfg: {e}")
+            logger.warning("Could not apply DRF/Spectacular extensions from django-cfg (%s)", type(e).__name__)
 
         return settings
 

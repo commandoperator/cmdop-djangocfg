@@ -825,7 +825,7 @@ class DjangoConfig(BaseModel):
             for origin in (site.site_url, *site.extra_origins):
                 if owner.setdefault(origin, site.key) != site.key:
                     raise ConfigurationError(
-                        f"Origin {origin} belongs to both sites {owner[origin]!r} and {site.key!r}",
+                        f"An origin belongs to both sites {owner[origin]!r} and {site.key!r}",
                         suggestions=["An origin picks one site: remove it from one of them"],
                     )
         if self.sites:
@@ -940,7 +940,7 @@ class DjangoConfig(BaseModel):
         insecure = [u for u in urls if normalize_origin(u) and not u.lower().startswith("https://")]
         if insecure:
             raise ConfigurationError(
-                f"Sites must use https outside development: {insecure}",
+                "Sites must use https outside development (site_url, api_url, extra_origins or logo_url).",
                 suggestions=["Use https:// URLs, or set env_mode='development'"],
             )
 
@@ -1023,10 +1023,18 @@ class DjangoConfig(BaseModel):
             try:
                 self._django_settings = SettingsGenerator.generate(self)
             except Exception as e:
-                raise ConfigurationError(
-                    f"Failed to generate Django settings: {e}",
-                    context={"config": self.model_dump(exclude={"_django_settings"})},
-                ) from e
+                from ..exceptions import SettingsGenerationError
+
+                stage, error_type = (
+                    (e.stage, e.error_type) if isinstance(e, SettingsGenerationError)
+                    else ("Django", type(e).__name__)
+                )
+            else:
+                stage = error_type = None
+            if stage is not None:
+                # Never interpolate the original exception or dump the config.
+                # Raise outside its handler so no raw cause is chained.
+                raise SettingsGenerationError(stage, error_type, config=self) from None
 
         # Reload DRF api_settings to pick up REST_FRAMEWORK
         # Must happen here before settings are applied to Django

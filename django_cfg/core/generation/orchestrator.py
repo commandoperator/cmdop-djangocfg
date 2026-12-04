@@ -8,7 +8,7 @@ Size: ~200 lines (orchestration logic)
 import logging
 from typing import TYPE_CHECKING, Any, Dict, List
 
-from django_cfg.core.exceptions import ConfigurationError
+from django_cfg.core.exceptions import SettingsGenerationError
 
 if TYPE_CHECKING:
     from ..base.config_model import DjangoConfig
@@ -89,8 +89,11 @@ class SettingsOrchestrator:
 
             return settings
 
+        except SettingsGenerationError:
+            raise
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("additional", error_type) from None
 
     def _generate_payments_settings(self) -> Dict[str, Any]:
         """Generate payments app settings (owner-model seam).
@@ -113,7 +116,8 @@ class SettingsOrchestrator:
             generator = CoreSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate core settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("core", error_type) from None
 
     def _generate_template_settings(self) -> Dict[str, Any]:
         """Generate template settings."""
@@ -122,7 +126,8 @@ class SettingsOrchestrator:
             generator = TemplateSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate template settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("template", error_type) from None
 
     def _generate_static_settings(self) -> Dict[str, Any]:
         """Generate static files settings."""
@@ -131,7 +136,8 @@ class SettingsOrchestrator:
             generator = StaticFilesGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate static settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("static", error_type) from None
 
     def _generate_database_settings(self) -> Dict[str, Any]:
         """Generate database settings."""
@@ -140,7 +146,8 @@ class SettingsOrchestrator:
             generator = DatabaseSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate database settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("database", error_type) from None
 
     def _generate_cache_settings(self) -> Dict[str, Any]:
         """Generate cache settings."""
@@ -149,7 +156,8 @@ class SettingsOrchestrator:
             generator = CacheSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate cache settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("cache", error_type) from None
 
     def _generate_security_settings(self) -> Dict[str, Any]:
         """Generate security settings."""
@@ -158,7 +166,8 @@ class SettingsOrchestrator:
             generator = SecuritySettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate security settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("security", error_type) from None
 
     def _generate_email_settings(self) -> Dict[str, Any]:
         """Generate email settings."""
@@ -167,7 +176,8 @@ class SettingsOrchestrator:
             generator = EmailSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate email settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("email", error_type) from None
 
     def _generate_logging_settings(self) -> Dict[str, Any]:
         """Generate logging settings."""
@@ -176,7 +186,8 @@ class SettingsOrchestrator:
             generator = LoggingSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate logging settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("logging", error_type) from None
 
     def _generate_i18n_settings(self) -> Dict[str, Any]:
         """Generate i18n settings."""
@@ -185,7 +196,8 @@ class SettingsOrchestrator:
             generator = I18nSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate i18n settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("i18n", error_type) from None
 
     def _generate_limits_settings(self) -> Dict[str, Any]:
         """Generate limits settings."""
@@ -194,7 +206,8 @@ class SettingsOrchestrator:
             generator = LimitsSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate limits settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("limits", error_type) from None
 
     def _generate_session_settings(self) -> Dict[str, Any]:
         """Generate session settings."""
@@ -203,7 +216,8 @@ class SettingsOrchestrator:
             generator = SessionSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate session settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("session", error_type) from None
 
     def _generate_testing_settings(self) -> Dict[str, Any]:
         """Generate testing settings."""
@@ -212,7 +226,8 @@ class SettingsOrchestrator:
             generator = TestingSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate testing settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("testing", error_type) from None
 
     def _generate_third_party_settings(self) -> Dict[str, Any]:
         """Generate third-party integration settings."""
@@ -221,7 +236,8 @@ class SettingsOrchestrator:
             generator = ThirdPartyIntegrationsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate third-party settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("third-party", error_type) from None
 
     def _generate_api_settings(self) -> Dict[str, Any]:
         """Generate API framework settings."""
@@ -230,7 +246,8 @@ class SettingsOrchestrator:
             generator = APIFrameworksGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate API settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("API", error_type) from None
 
     def _generate_oauth_settings(self) -> Dict[str, Any]:
         """Generate OAuth provider settings."""
@@ -239,7 +256,8 @@ class SettingsOrchestrator:
             generator = OAuthSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate OAuth settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("OAuth", error_type) from None
 
     def _generate_django_rq_settings(self) -> Dict[str, Any]:
         """Generate Django-RQ task queue and scheduler settings."""
@@ -251,7 +269,8 @@ class SettingsOrchestrator:
             generator = DjangoRQSettingsGenerator(self.config.django_rq, parent_config=self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate Django-RQ settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("Django-RQ", error_type) from None
 
 
     def _generate_tailwind_settings(self) -> Dict[str, Any]:
@@ -261,7 +280,8 @@ class SettingsOrchestrator:
             generator = TailwindSettingsGenerator(self.config)
             return generator.generate()
         except Exception as e:
-            raise ConfigurationError(f"Failed to generate Tailwind settings: {e}") from e
+            error_type = type(e).__name__
+        raise SettingsGenerationError("Tailwind", error_type) from None
 
     @staticmethod
     def _default_drf_num_proxies(settings: Dict[str, Any]) -> None:

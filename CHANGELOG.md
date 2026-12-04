@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.149] - 2026-12-04
+
+### Security
+- Settings generation errors no longer dump configuration values or chain unsanitized underlying exceptions. Diagnostics identify the failed stage, exception class and declared field types; credential-like fields are masked. Redis startup logging and environment detection errors no longer print connection strings or process environment values.
+
+### Added
+- Ready chat: `ChatConfig.authentication_classes` optionally replaces global DRF authentication with a nonempty explicit list, allowing a customer assistant to reject machine credentials while retaining session-aware JWT and thread ownership. Invalid configuration fails closed; omitted settings preserve compatibility.
+
 ## [2.4.148] - 2026-12-03
 
 ### Changed

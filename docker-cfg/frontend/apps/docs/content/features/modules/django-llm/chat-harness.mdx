@@ -58,6 +58,28 @@ return StreamingHttpResponse(service.frames(opened), content_type="text/event-st
 
 The schema enforces: seq unique per thread (taken under a row lock), a resend of a `client_id` is idempotent (a finished answer is replayed, a running one is followed from storage), a different message while one runs is refused `busy`, one running assistant message per thread. A running answer can also be followed from another tab and cancelled. The answer is flushed while streaming and finalized in a shielded task, so a dropped connection keeps what was said as `cancelled`. Stale `running` rows are closed by `begin`, by `service.reap_stale()`, and by the schedule a host adds in one line: `*schedules("app.Thread", stale_after_s=150, prune_days=180)` from `chat.schedules` in `DjangoRQConfig(schedules=[...])`. `schedules()` returns plain dicts with the `RQScheduleConfig` fields (the harness never imports its host) and `DjangoRQConfig` validates each one into an entry; import from `chat.schedules`, not `ops`, because settings run before the app registry (reaper, attachments, prune; `chat_reap` / `chat_prune` are the manual form). Sessions are many threads per user (`list_for` adds `message_count`, `last_message_at`); the only tenancy filter is `for_owner`; nothing deletes.
 
+## Ready chat: separate authentication policy
+
+The built-in `ChatConfig` mounts the ready chat API at `/cfg/chat/`.
+If the rest of your application accepts API keys or other machine credentials,
+you can limit the ready chat to the framework's session-aware JWT authenticator:
+
+```python
+from django_cfg import ChatConfig
+
+chat = ChatConfig(
+    authentication_classes=[
+        "django_cfg.middleware.authentication.JWTAuthenticationWithLastLogin",
+    ],
+)
+```
+
+An explicit nonempty list replaces the global DRF authenticator list for the
+ready chat. Omitting it preserves existing behavior. Invalid class paths fail
+at URL configuration; the chat never silently widens its authentication policy.
+Restart the application after changing this startup setting. Thread ownership
+checks and signed attachment delivery keep their existing behavior.
+
 ## Testing
 
 ```python
