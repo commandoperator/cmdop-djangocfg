@@ -13,7 +13,7 @@ general so other mirrors can join later.
 - Wiring: `connect(Model, adapter=..., route=...)`. No hand-written signals.
 - Safety: outbox table + RQ delivery + retries + sweeper. Notion down = rows wait, nothing raises.
 - Also: Telegram and admin-email copy of every lead (`notify_telegram`, `notify_email`, with the Notion link) and a plain-text acknowledgement to the lead's author (`acknowledge`), independent of Notion.
-- Checks: `manage.py notion_doctor` (read-only). Admin: *Notion outbox* with a **Retry** action.
+- Checks: `manage.py notion_doctor` (read-only schema) and `manage.py notion_outbox_health --json` (local operator metrics). Admin: *Notion outbox* with a **Retry** action.
 - Operations (permissions, live check, Hub cutover): [Operations](#operations).
 
 ## Quick start
@@ -94,6 +94,26 @@ Projects using separate aliases must keep a reconciliation path keyed by the
 original submission ID. The sweeper recovers recorded rows, not missing rows.
 The stable key, destination, notification policy and request attribution are
 unchanged; no database migration or key rewrite is required.
+
+## Outbox health
+
+Run the local operator check on the Django host:
+
+```bash
+python manage.py notion_outbox_health --json
+```
+
+It reads the outbox's write database in one aggregate query. The snapshot contains
+`pending_count`, `failed_count`, `sending_count`, `dead_count`, `backlog_count`
+(pending + failed + sending), and the ages in seconds of the oldest pending and
+oldest backlog row. Sent and dead rows are excluded from backlog age; an empty
+group has a null age. The command returns a nonzero exit status for dead rows
+(`degraded`) or unavailable metrics (`unknown`, counts and ages null). A
+`healthy` result means the query succeeded and no dead rows exist; it does not
+guarantee a timely or successful delivery. Alert on old backlog separately using
+the project's threshold. The check never reads lead payloads, row keys or error
+text, calls Notion, queues work or changes delivery state. It is not an HTTP
+endpoint or proof of CRM delivery.
 
 ## Configuration
 

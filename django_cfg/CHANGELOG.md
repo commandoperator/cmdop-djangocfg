@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.155] - 2026-12-04
+
+### Added
+- `notion_outbox_health --json`: local, read-only Notion outbox counts and oldest pending/backlog ages; dead or unavailable states exit nonzero without disclosing lead payloads or diagnostics.
+
 ## [2.4.154] - 2026-12-04
 
 ### Fixed

@@ -1,0 +1,14 @@
+---
+title: "Release v2.4.155"
+description: "Local Notion outbox health for trusted operators."
+---
+
+# Release v2.4.155
+
+2026-12-04.
+
+The new `notion_outbox_health --json` management command reports recorded
+delivery backlog and dead rows from the local write database. It fails
+nonzero when operator attention is needed or metrics are unavailable. It
+does not read lead content, call Notion or resend anything.
+See [Outbox health](/features/modules/django-notion#outbox-health).
