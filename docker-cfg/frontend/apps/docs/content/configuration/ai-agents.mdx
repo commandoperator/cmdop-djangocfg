@@ -35,6 +35,22 @@ Env works too: `AI_AGENTS__MODE=deny`, `AI_AGENTS__POLICY_URL=/ai-policy`.
 The default notice: "Automated access, including AI agents and AI browsers acting for a user, is not permitted on
 this site."
 
+## Public search and personal assistants
+
+Use `AIAgentPolicy(mode="protect-commercial", policy_url="/ai-policy")` on the backend and
+`createRobotsTxtRoute({ aiAgents: { mode: 'protect-commercial' }, disallow: ['/account/', '/api/'] })` in the public
+Next.js app. The same mode works in `createRobots`. Search crawlers and user-triggered assistants inherit the
+wildcard group's public and private path rules. Training tokens receive `Disallow: /`. The text route publishes
+`Content-Signal: search=yes, ai-input=yes, ai-train=no` and `Content-Usage: train-ai=n`.
+The backend publishes the training reservation and preserves existing indexing headers. A project can pass its
+own translated notice to the layout. The built-in policy page reads the layout context or an explicit
+`mode="protect-commercial"` prop.
+
+The preset does not grant access by User-Agent. Authentication, rate limits, private pages and existing indexing
+rules still apply. In this preset `refuse_identified` does not reject personal assistants. Publish matching package
+versions in the frontend and backend before opting in. Existing `allow` and `deny` modes retain their behavior
+and also accept the names `allow-all` and `deny-all` in Django configuration and the Next.js robots factories.
+
 ## What `deny` publishes
 
 **robots.txt** (served by Django at `/robots.txt` unless your project routes it itself; on the frontend see below):

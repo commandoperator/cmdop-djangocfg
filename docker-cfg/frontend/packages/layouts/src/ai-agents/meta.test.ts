@@ -24,6 +24,14 @@ describe('aiAgentMetadata', () => {
     expect(mergeRobotsContent('NOAI, index', ['noai', 'noimageai'])).toBe('NOAI, index, noimageai');
   });
 
+  it('keeps the commercial policy and existing indexing rules in server metadata', () => {
+    const policy = policyFromBackend({ mode: 'protect-commercial', policy_url: '/ai-policy' });
+    expect(policy.mode).toBe('protect-commercial');
+    expect(aiAgentMetadata(policy, 'noindex, nofollow')).toEqual({
+      robots: 'noindex, nofollow', other: { 'tdm-reservation': '1' },
+    });
+  });
+
   it('maps the backend JSON', () => {
     expect(policyFromBackend({ mode: 'allow' })).toEqual({ mode: 'allow' });
     expect(policyFromBackend({ mode: 'deny', policy_url: 'https://example.com/ai-policy', notice: 'x' })).toEqual({

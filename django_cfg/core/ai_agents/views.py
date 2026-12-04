@@ -39,8 +39,8 @@ def policy_view(request: HttpRequest) -> HttpResponse:
     if not policy.denies:
         return JsonResponse({"mode": "allow"})
     return JsonResponse({
-        "mode": "deny",
+        "mode": policy.mode,
         "policy_url": resolve_policy_url(policy, site_url_for(request)),
         "notice": policy.notice_text(),
-        "refuse_identified": policy.refuse_identified,
+        "refuse_identified": policy.mode == "deny" and policy.refuse_identified,
     })

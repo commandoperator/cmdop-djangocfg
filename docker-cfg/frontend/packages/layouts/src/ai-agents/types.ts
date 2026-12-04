@@ -2,7 +2,10 @@
  * The AI agent policy as the frontend sees it. The backend publishes the same object at `/cfg/ai-agents/`
  * (`DjangoConfig.ai_agents`); `policyFromBackend` maps its JSON.
  */
-export type AiAgentMode = 'allow' | 'deny';
+export type AiAgentMode = 'allow' | 'deny' | 'protect-commercial';
+
+export const COMMERCIAL_NOTICE =
+  'AI search and assistants helping a person may access public pages. AI training and bulk commercial copying are prohibited.';
 
 export interface AiAgentPolicy {
   /** `allow` (default): nothing is rendered or emitted. `deny`: notice, meta tags. */
@@ -11,7 +14,7 @@ export interface AiAgentPolicy {
   policyUrl?: string | null;
   /**
    * Override of the notice sentence. One text for people and agents; when set it is shown as is in every
-   * language (translate it yourself), otherwise the bundled translation of the default is used.
+   * language. Full-deny notices have bundled translations. The commercial preset defaults to its English notice.
    */
   notice?: string | null;
 }
@@ -25,8 +28,8 @@ export interface AiAgentPolicyJson {
 }
 
 export function policyFromBackend(json: AiAgentPolicyJson | null | undefined): AiAgentPolicy {
-  if (!json || json.mode !== 'deny') return { mode: 'allow' };
-  return { mode: 'deny', policyUrl: json.policy_url ?? null, notice: json.notice ?? null };
+  if (!json || (json.mode !== 'deny' && json.mode !== 'protect-commercial')) return { mode: 'allow' };
+  return { mode: json.mode, policyUrl: json.policy_url ?? null, notice: json.notice ?? null };
 }
 
 export function isDenied(policy: AiAgentPolicy | null | undefined): policy is AiAgentPolicy & { mode: 'deny' } {

@@ -12,11 +12,14 @@ from urllib.parse import urljoin, urlsplit
 
 from .tokens import (
     AI_AGENT_ROBOTS_TOKENS,
+    COMMERCIAL_CONTENT_SIGNAL,
+    COMMERCIAL_CONTENT_USAGE,
     CONTENT_SIGNAL,
     CONTENT_USAGE,
     IDENTIFIED_AGENT_UA_TOKENS,
     OPENAI_SIGNATURE_AGENT_HOSTS,
     ROBOTS_AI_DIRECTIVES,
+    TRAINING_ROBOTS_TOKENS,
 )
 
 if TYPE_CHECKING:
@@ -79,7 +82,7 @@ def render_robots_txt(
     *,
     policy_url: Optional[str] = None,
     sitemaps: Iterable[str] = (),
-    tokens: Iterable[str] = AI_AGENT_ROBOTS_TOKENS,
+    tokens: Iterable[str] | None = None,
 ) -> str:
     """robots.txt for deny mode: one group for the AI tokens, signals in the ``*`` group.
 
@@ -88,7 +91,14 @@ def render_robots_txt(
     """
     if not policy.denies:
         return ""
-    lines = ["# AI agent policy: automated access by AI agents is not permitted."]
+    commercial = policy.mode == "protect-commercial"
+    if tokens is None:
+        tokens = TRAINING_ROBOTS_TOKENS if commercial else AI_AGENT_ROBOTS_TOKENS
+    description = (
+        "AI search and personal assistants may read public pages. AI training is prohibited."
+        if commercial else "automated access by AI agents is not permitted."
+    )
+    lines = [f"# AI agent policy: {description}"]
     if policy_url:
         lines.append(f"# Policy: {policy_url}")
     lines.append("")
@@ -96,8 +106,8 @@ def render_robots_txt(
     lines.extend(["Disallow: /", ""])
     lines.extend([
         "User-agent: *",
-        f"Content-Signal: {CONTENT_SIGNAL}",
-        f"Content-Usage: {CONTENT_USAGE}",
+        f"Content-Signal: {COMMERCIAL_CONTENT_SIGNAL if commercial else CONTENT_SIGNAL}",
+        f"Content-Usage: {COMMERCIAL_CONTENT_USAGE if commercial else CONTENT_USAGE}",
         "Allow: /",
     ])
     sitemaps = list(sitemaps)
@@ -128,11 +138,12 @@ def merge_directives(existing: Optional[str], extra: Iterable[str]) -> str:
     return ", ".join(out)
 
 
-def apply_headers(response, policy_url: Optional[str]) -> None:
+def apply_headers(response, policy_url: Optional[str], *, commercial: bool = False) -> None:
     """Add the policy headers; an existing value is merged or kept, never replaced."""
-    response["X-Robots-Tag"] = merge_directives(response.get("X-Robots-Tag"), ROBOTS_AI_DIRECTIVES)
+    if not commercial:
+        response["X-Robots-Tag"] = merge_directives(response.get("X-Robots-Tag"), ROBOTS_AI_DIRECTIVES)
     if not response.has_header("Content-Usage"):
-        response["Content-Usage"] = CONTENT_USAGE
+        response["Content-Usage"] = COMMERCIAL_CONTENT_USAGE if commercial else CONTENT_USAGE
     if not response.has_header("tdm-reservation"):
         response["tdm-reservation"] = "1"
     if policy_url:

@@ -6,7 +6,7 @@ import { Link } from '@djangocfg/ui-core/components';
 
 import { useAiAgentPolicy } from './context';
 import { useAiAgentCopy } from './i18n';
-import type { AiAgentPolicy } from './types';
+import { COMMERCIAL_NOTICE, type AiAgentPolicy } from './types';
 
 export interface AiAgentNoticeProps {
   /** Policy to show; defaults to the one from `BaseApp` (`aiAgents`). */
@@ -23,8 +23,8 @@ export function AiAgentNotice({ policy: policyProp, className }: AiAgentNoticePr
   const fromContext = useAiAgentPolicy();
   const policy = policyProp ?? fromContext;
   const copy = useAiAgentCopy();
-  if (policy.mode !== 'deny') return null;
-  const text = policy.notice?.trim() || copy.notice;
+  if (policy.mode === 'allow') return null;
+  const text = policy.notice?.trim() || (policy.mode === 'protect-commercial' ? COMMERCIAL_NOTICE : copy.notice);
   const url = policy.policyUrl;
   const external = Boolean(url && /^https?:\/\//.test(url));
   return (

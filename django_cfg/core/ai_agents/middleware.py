@@ -51,12 +51,13 @@ class AIAgentPolicyMiddleware:
             return self.get_response(request)
         policy_url = resolve_policy_url(policy, site_url_for(request))
         if (
-            policy.refuse_identified
+            policy.mode == "deny"
+            and policy.refuse_identified
             and not is_exempt(request.path, policy)
             and identified_agent(request, policy)
         ):
             response = refusal_response(request, policy.notice_text(), policy_url)
         else:
             response = self.get_response(request)
-        apply_headers(response, policy_url)
+        apply_headers(response, policy_url, commercial=policy.mode == "protect-commercial")
         return response

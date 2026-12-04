@@ -1,6 +1,8 @@
 # AI agent policy
 
-One setting tells AI agents that a site is off-limits:
+For public product sites, `mode="protect-commercial"` reserves training and allows AI search and personal assistants to access public pages under normal access rules. See the [configuration reference](../../../../../docker-cfg/frontend/apps/docs/content/configuration/ai-agents.mdx).
+
+To reserve all automated AI use:
 
 ```python
 from django_cfg import AIAgentPolicy

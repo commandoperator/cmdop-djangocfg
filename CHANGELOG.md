@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.152] - 2026-12-04
+
+### Added
+- AI crawler policy adds the opt-in `protect-commercial` mode. It reserves AI training while search and user-triggered assistants follow ordinary site access rules. Existing allow and deny configurations retain their behavior.
+
 ## [2.4.151] - 2026-12-04
 
 ### Added

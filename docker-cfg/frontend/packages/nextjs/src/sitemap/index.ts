@@ -14,6 +14,7 @@ export { createSitemapIndex } from './index-route';
 export { createRobots } from './robots';
 export {
   AI_AGENT_ROBOTS_TOKENS,
+  TRAINING_ROBOTS_TOKENS,
   CONTENT_SIGNAL,
   CONTENT_USAGE,
   createRobotsTxtRoute,

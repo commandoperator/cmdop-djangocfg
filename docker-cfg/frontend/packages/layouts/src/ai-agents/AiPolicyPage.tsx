@@ -4,6 +4,8 @@ import React from 'react';
 
 import { LegalPage } from '../pages/legal/LegalPage';
 import type { LegalPageConfig } from '../pages/legal/types';
+import { useAiAgentPolicy } from './context';
+import { COMMERCIAL_NOTICE, type AiAgentMode } from './types';
 
 /**
  * Starting text of an `/ai-policy` page. The project replaces the contact and adds its own terms-of-service
@@ -36,11 +38,22 @@ export const aiPolicyConfig: LegalPageConfig = {
   ],
 };
 
+export const commercialAiPolicyConfig: LegalPageConfig = {
+  title: 'AI Agent Policy',
+  sections: [
+    { title: 'Search and personal assistants', content: COMMERCIAL_NOTICE },
+    { title: 'Commercial use', content: 'Contact the site owner to request a licence for training or bulk copying.' },
+  ],
+};
+
 export interface AiPolicyPageProps {
+  mode?: AiAgentMode;
   config?: LegalPageConfig;
 }
 
 /** `app/ai-policy/page.tsx`: `export default function Page() { return <AiPolicyPage config={...} />; }` */
-export function AiPolicyPage({ config }: AiPolicyPageProps = {}) {
-  return <LegalPage config={config || aiPolicyConfig} />;
+export function AiPolicyPage({ config, mode }: AiPolicyPageProps = {}) {
+  const policy = useAiAgentPolicy();
+  const preset = (mode ?? policy.mode) === 'protect-commercial' ? commercialAiPolicyConfig : aiPolicyConfig;
+  return <LegalPage config={config ?? preset} />;
 }

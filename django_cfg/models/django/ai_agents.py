@@ -1,5 +1,7 @@
 """AI agent policy: one setting that tells AI agents a site is off-limits.
 
+Use the opt-in ``protect-commercial`` preset to reserve training and allow public-page search and personal assistants.
+
 An instruction layer, not a block. With ``mode="deny"`` the framework says, in
 every place an agent or crawler is known to look, that automated access by AI
 agents is not permitted:
@@ -37,6 +39,12 @@ DEFAULT_NOTICE = (
 )
 
 
+COMMERCIAL_NOTICE = (
+    "AI search and assistants helping a person may access public pages. "
+    "AI training and bulk commercial copying are prohibited."
+)
+
+
 class AIAgentPolicy(BaseSettings):
     """Whether AI agents may use this site, and how the answer is published."""
 
@@ -47,9 +55,9 @@ class AIAgentPolicy(BaseSettings):
         extra="forbid",
     )
 
-    mode: Literal["allow", "deny"] = Field(
+    mode: Literal["allow", "deny", "protect-commercial"] = Field(
         default="allow",
-        description="allow: nothing is emitted (default). deny: robots group, headers, tdmrep, notice.",
+        description="allow: emit nothing. deny: restrict all AI agents. protect-commercial: reserve training and allow search and personal assistants.",
     )
     policy_url: Optional[str] = Field(
         default=None,
@@ -85,6 +93,15 @@ class AIAgentPolicy(BaseSettings):
         ),
     )
 
+    @field_validator("mode", mode="before")
+    @classmethod
+    def _mode_alias(cls, value: Any) -> Any:
+        if value == "allow-all":
+            return "allow"
+        if value == "deny-all":
+            return "deny"
+        return value
+
     @field_validator("refuse_exempt_paths", mode="before")
     @classmethod
     def _split_paths(cls, value: Any) -> Any:
@@ -117,10 +134,12 @@ class AIAgentPolicy(BaseSettings):
 
     @property
     def denies(self) -> bool:
-        return self.mode == "deny"
+        """True when the site publishes AI restrictions."""
+        return self.mode != "allow"
 
     def notice_text(self) -> str:
-        return (self.notice or DEFAULT_NOTICE).strip()
+        default = COMMERCIAL_NOTICE if self.mode == "protect-commercial" else DEFAULT_NOTICE
+        return (self.notice or default).strip()
 
 
 __all__ = ["AIAgentPolicy", "DEFAULT_NOTICE"]

@@ -38,6 +38,9 @@ export interface AiAgentMetadata {
  * candidate host stays), and `tdm-reservation`. Allow mode returns `{}` — or just the given robots value.
  */
 export function aiAgentMetadata(policy: AiAgentPolicy | null | undefined, robots?: string | null): AiAgentMetadata {
+  if (policy?.mode === 'protect-commercial') {
+    return { ...(robots ? { robots } : {}), other: { 'tdm-reservation': '1' } };
+  }
   if (policy?.mode !== 'deny') return robots ? { robots } : {};
   return {
     robots: mergeRobotsContent(robots, AI_ROBOTS_DIRECTIVES),

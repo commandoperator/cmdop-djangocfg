@@ -34,6 +34,22 @@ AI_AGENT_ROBOTS_TOKENS: tuple[str, ...] = (
     "CCBot",
 )
 
+# Commercial sites reserve training. Unlisted clients inherit the site-wide path rules.
+TRAINING_ROBOTS_TOKENS: tuple[str, ...] = (
+    "GPTBot",
+    "ClaudeBot",
+    "Google-Extended",
+    "Applebot-Extended",
+    "CCBot",
+    "Bytespider",
+    "meta-externalagent",
+    "cohere-ai",
+    "Diffbot",
+)
+
+COMMERCIAL_CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=no"
+COMMERCIAL_CONTENT_USAGE = "train-ai=n"
+
 # User-Agent product tokens of browser-driving agents that identify themselves.
 # Only these are refused (refuse_identified=True); a crawler token is a robots.txt
 # matter, not a refusal.

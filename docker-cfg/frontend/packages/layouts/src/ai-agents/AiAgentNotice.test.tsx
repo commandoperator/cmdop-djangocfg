@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { AiAgentNotice } from './AiAgentNotice';
+import { AiAgentMetaGuard } from './AiAgentMetaGuard';
 import { AiAgentPolicyProvider } from './context';
 import type { AiAgentPolicy } from './types';
 
@@ -53,8 +54,28 @@ describe('AiAgentNotice', () => {
     expect(link.getAttribute('rel')).toBe('terms-of-service');
   });
 
+  it('shows the training policy without excluding personal assistants', async () => {
+    const el = await render({ mode: 'protect-commercial', policyUrl: '/ai-policy' });
+    expect(el.textContent).toContain('assistants helping a person may access public pages');
+    expect(el.querySelector('a')?.getAttribute('href')).toBe('/ai-policy');
+  });
+
   it('uses the override text as is', async () => {
     const el = await render({ mode: 'deny', notice: 'No automated access.' });
     expect(el.textContent).toBe('No automated access.');
   });
+});
+
+it('adds a single training reservation and preserves the existing robots meta', () => {
+  document.head.innerHTML = '<meta name="robots" content="noindex">';
+  try {
+    const guard = AiAgentMetaGuard({ policy: { mode: 'protect-commercial' } });
+    const apply = new Function(guard!.props.dangerouslySetInnerHTML.__html);
+    apply();
+    apply();
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+    expect(document.head.querySelectorAll('meta[name="tdm-reservation"]')).toHaveLength(1);
+  } finally {
+    document.head.innerHTML = '';
+  }
 });
