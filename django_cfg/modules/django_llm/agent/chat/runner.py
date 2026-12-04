@@ -13,7 +13,10 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from django_cfg.models.django.chat import ChatProviderConfig
 
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
@@ -67,11 +70,11 @@ def tool_categories(tools: Sequence[Any]) -> dict[str, str]:
     return found
 
 
-def build_model(chain: tuple[str, ...]) -> Model:
+def build_model(chain: tuple[str, ...], *, provider: "ChatProviderConfig | None" = None) -> Model:
     """The real model for a chain of slugs: the first, with the rest as fall-over (API errors and malformed bodies)."""
     from django_cfg.modules.django_llm.agent.runtime.model_builder import build_fallback_model
 
-    return build_fallback_model(chain[0], tuple(chain[1:]))
+    return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider)
 
 
 async def kind_source(

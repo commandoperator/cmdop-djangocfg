@@ -7,10 +7,43 @@ chat tables never set it. See `modules/django_llm/agent/chat/@docs/chat-app.md`.
 
 from typing import TYPE_CHECKING, List, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 if TYPE_CHECKING:
     from django_cfg.models.django.django_rq import RQScheduleConfig
+
+
+class ChatProviderConfig(BaseModel):
+    """Explicit credential for chat inference; never inherits another provider or a global key.
+
+    Keep this value on the server. Model IDs remain ``vendor/model`` slugs;
+    an explicit OpenAI connection accepts only ``openai/`` and removes that
+    prefix when calling the direct API. OpenRouter accepts every vendor.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    name: Literal["openrouter", "openai"]
+    api_key: SecretStr = Field(repr=False)
+
+    @field_validator("api_key")
+    @classmethod
+    def nonempty_key(cls, value: SecretStr) -> SecretStr:
+        raw = value.get_secret_value()
+        if not raw or raw != raw.strip():
+            raise ValueError("Chat provider requires a nonempty credential without surrounding whitespace.")
+        return value
+
+    def model_name(self, slug: str) -> str:
+        """Validate the provider namespace before constructing an SDK client."""
+        vendor, separator, model = slug.partition("/")
+        if not separator or not vendor or not model or any(c.isspace() for c in slug):
+            raise ValueError("Explicit chat providers require a nonempty vendor/model slug.")
+        if self.name == "openai":
+            if vendor != "openai":
+                raise ValueError("An explicit OpenAI chat provider only supports openai/model slugs.")
+            return model
+        return slug
 
 
 class AttachmentsConfig(BaseModel):
@@ -65,7 +98,7 @@ class ChatConfig(BaseModel):
         ```
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     enabled: bool = Field(default=True, description="Install the chat app, mount its API and register its schedules")
     paused: bool = Field(default=False, description="Kill switch: sending is refused with 503 while true (reads still work). Drive it from the environment.")
@@ -81,6 +114,10 @@ class ChatConfig(BaseModel):
     default_kind: str = Field(default="assistant", description="Kind name; a new chat that omits `kind` gets it")
     instructions: str = Field(default="You are a helpful, concise assistant.", description="System instructions of the default kind")
     models: List[str] = Field(default_factory=lambda: ["openai/gpt-4o-mini"], min_length=1, description="Model chain, primary first (OpenRouter slugs)")
+    provider: Optional[ChatProviderConfig] = Field(
+        default=None, repr=False,
+        description="Explicit server-side chat credential; None preserves global LLM key resolution. Never falls back to global keys.",
+    )
     title_models: List[str] = Field(default_factory=list, description="Cheap chain that writes the thread title after the first answer; empty = trimmed first message")
     history_window: int = Field(default=20, ge=1, description="Messages the model sees")
     max_tokens: int = Field(default=2000, ge=1, description="Answer length bound")
@@ -108,6 +145,21 @@ class ChatConfig(BaseModel):
     # Operations (RQ scheduler; need django_rq enabled)
     reap_interval: Optional[int] = Field(default=60, ge=10, description="Seconds between closing answers stuck in `running`; None = not scheduled")
     prune_days: Optional[int] = Field(default=180, ge=1, description="Delete threads idle this many days (nightly 03:17); None = keep forever")
+
+    @model_validator(mode="after")
+    def explicit_provider_paths(self):
+        if self.provider is None:
+            return self
+        for model in self.models:
+            self.provider.model_name(model)
+        # These auxiliary paid paths still use the legacy global connection.
+        # Refuse the combination rather than silently charging another key.
+        if self.title_models or self.attachments is not None or self.vectors:
+            raise ValueError(
+                "Explicit chat providers require title_models=[], attachments=None and vectors=False; "
+                "auxiliary paid paths do not yet support isolated credentials."
+            )
+        return self
 
     def get_rq_schedules(self) -> List["RQScheduleConfig"]:
         """The reaper (interval) and the pruner (nightly)."""
@@ -160,4 +212,4 @@ class ChatConfig(BaseModel):
         )
 
 
-__all__ = ["AttachmentsConfig", "ChatConfig"]
+__all__ = ["AttachmentsConfig", "ChatConfig", "ChatProviderConfig"]

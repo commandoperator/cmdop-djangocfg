@@ -22,7 +22,7 @@ from django_cfg.modules.django_llm.agent.chat.kind import ChatKind, KindLimits, 
 register(ChatKind(
     name="support",
     prompt_version="support-1",
-    models=("openai/gpt-5-mini", "@cf-json"),      # first, then fall-over on API errors
+    models=("openai/gpt-4o-mini", "google/gemini-2.5-flash-lite"),      # first, then fall-over on API errors
     build_instructions=lambda deps: "Answer briefly.",
     build_tools=lambda deps: [lookup],
     make_deps=lambda scope: Deps(user_id=scope.user.pk, thread_id=scope.thread_id),
@@ -79,6 +79,63 @@ ready chat. Omitting it preserves existing behavior. Invalid class paths fail
 at URL configuration; the chat never silently widens its authentication policy.
 Restart the application after changing this startup setting. Thread ownership
 checks and signed attachment delivery keep their existing behavior.
+
+## Isolating chat provider credentials
+
+Use an explicit server-side connection when customer chat must use a different
+provider key from ingestion or other background AI work:
+
+```python
+from django_cfg import ChatConfig, ChatProviderConfig
+
+chat = ChatConfig(
+    provider=ChatProviderConfig(
+        name="openrouter",
+        api_key=env.platform_ai.openrouter,  # your typed server environment
+    ),
+    models=["openai/gpt-4o-mini"],
+    title_models=[],
+    attachments=None,
+    vectors=False,
+    knowledge="customer",
+)
+```
+
+The credential is a Pydantic `SecretStr`; representations and JSON dumps mask
+it. Keep it in the server's secret configuration. This connection applies to
+every model in the ready chat's fallback chain, including custom registered
+chat kinds. It never reads the global LLM keys or switches to another provider
+when this key is missing, rejected or exhausted. Omitting `provider` preserves
+the existing global-key behavior.
+
+OpenRouter accepts `vendor/model` slugs from any model vendor. An explicit
+`name="openai"` connection accepts only `openai/model` slugs and removes that
+prefix for the direct OpenAI API. A malformed slug, a mismatched direct-provider
+namespace or a blank credential is refused before a provider request. This is
+configuration validation; model availability and remote key validity are still
+reported by the provider. Explicit connections pin the official endpoint and
+ignore `OPENAI_BASE_URL`. Nonempty `OPENAI_CUSTOM_HEADERS`, `OPENAI_ORG_ID`,
+`OPENAI_PROJECT_ID` or `OPENAI_ADMIN_KEY` are refused before client construction:
+the SDK could otherwise override authentication or billing scope. Clear these
+ambient overrides from the chat process; global credential resolution is
+unchanged for hosts that do not use an explicit connection.
+
+Hosts with their own chat tables use the same connection through
+`ChatPolicy(provider=ChatProviderConfig(...))`. The normal model chain remains
+active; do not install a production `model_factory` to change credentials.
+
+LLM-generated titles, attachment inference and chat-history vectorization do
+not yet support this explicit connection. Combining them with an explicit
+ready-chat provider fails configuration; direct `ChatPolicy` also refuses LLM
+titles, and the service refuses attachment-enabled kinds. Reviewed Markdown
+knowledge remains available: its built-in search uses local FTS, independently
+of chat-history vectors. These restrictions prevent auxiliary calls from
+silently using another workload's key.
+
+Separate credentials do not by themselves reserve a monetary budget. The daily
+token breaker accounts after answers finish; it is not a hard ceiling on
+concurrent spending. Set independent provider limits or a shared admission
+budget in addition to the existing per-turn and per-user limits.
 
 ## Testing
 

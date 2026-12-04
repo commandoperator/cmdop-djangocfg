@@ -36,6 +36,10 @@ malformed-body case and nothing else.
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from django_cfg.models.django.chat import ChatProviderConfig
 
 from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
 from pydantic_ai.models import Model
@@ -67,10 +71,11 @@ def is_malformed_response(exc: Exception) -> bool:
     return False
 
 
-def resolve_provider() -> tuple[str, str, str | None]:
+def resolve_provider(provider: "ChatProviderConfig | None" = None) -> tuple[str, str, str | None]:
     """Return ``(provider_name, api_key, base_url)`` from ``django_cfg.modules.django_llm``.
 
-    Preference order matches ``ProviderManager._determine_primary_provider``:
+    An explicit connection uses its key and fixed provider endpoint exclusively.
+    Without one, preference matches ``ProviderManager._determine_primary_provider``:
     OpenRouter first, then OpenAI.
 
     ``base_url`` is ``None`` only for stock OpenAI, where the SDK's own default is
@@ -85,8 +90,23 @@ def resolve_provider() -> tuple[str, str, str | None]:
     # sync's rewrite) is the portable path, and both symbols are on its public surface.
     from django_cfg.modules.django_llm import get_api_keys, PROVIDER_BASE_URLS
 
-    keys = get_api_keys()
     urls = PROVIDER_BASE_URLS
+    if provider is not None:
+        from django_cfg.models.django.chat import ChatProviderConfig
+
+        if not isinstance(provider, ChatProviderConfig):
+            raise TypeError("provider must be ChatProviderConfig or None")
+        from django_cfg.modules.django_llm._integration import _check_explicit_provider_environment
+
+        _check_explicit_provider_environment()
+        # No lookup of ambient credentials on this branch, even when the key
+        # is rejected by the remote API. All model fallbacks use this object.
+        # A supplied key must not follow the OpenAI SDK's OPENAI_BASE_URL
+        # fallback: an ambient endpoint belongs to the legacy connection.
+        base_url = "https://api.openai.com/v1" if provider.name == "openai" else urls[provider.name]
+        return provider.name, provider.api_key.get_secret_value(), base_url
+
+    keys = get_api_keys()
 
     for name in ("openrouter", "openai"):
         key = keys.get(name)
@@ -105,10 +125,11 @@ def resolve_provider() -> tuple[str, str, str | None]:
 def build_chat_model(
     model_name: str,
     *,
+    provider: "ChatProviderConfig | None" = None,
     provider_prefs: "ProviderPolicy | dict | None" = None,
     extra_body: dict | None = None,
 ) -> OpenAIChatModel:
-    """Build one chat model on whichever provider ``django_cfg.modules.django_llm`` resolves.
+    """Build one chat model on an explicit connection or the legacy global provider.
 
     ``provider_prefs`` and ``extra_body`` mean what they mean on the transport
     router: OpenRouter's ``provider`` object (e.g. ``data_collection:
@@ -118,14 +139,15 @@ def build_chat_model(
     """
     from django_cfg.modules.django_llm.routing.providers import ProviderPolicy
 
-    _, api_key, base_url = resolve_provider()
-    provider = OpenAIProvider(base_url=base_url, api_key=api_key)
+    _, api_key, base_url = resolve_provider(provider)
+    resolved_name = provider.model_name(model_name) if provider is not None else model_name
+    model_provider = OpenAIProvider(base_url=base_url, api_key=api_key)
     body = dict(extra_body or {})
     if provider_prefs:
         prefs = provider_prefs.to_dict() if isinstance(provider_prefs, ProviderPolicy) else dict(provider_prefs)
         body["provider"] = {**body.get("provider", {}), **prefs}
     settings = {"extra_body": body} if body else None
-    return OpenAIChatModel(model_name, provider=provider, settings=settings)
+    return OpenAIChatModel(resolved_name, provider=model_provider, settings=settings)
 
 
 def parse_fallbacks(raw: str) -> tuple[str, ...]:
@@ -143,6 +165,7 @@ def build_fallback_model(
     primary_name: str,
     fallback_names: tuple[str, ...],
     *,
+    provider: "ChatProviderConfig | None" = None,
     provider_prefs: "ProviderPolicy | dict | None" = None,
     extra_body: dict | None = None,
 ) -> Model:
@@ -154,7 +177,13 @@ def build_fallback_model(
     the chain: a privacy constraint that held only for the primary would end at
     the first fallback.
     """
-    kw = {"provider_prefs": provider_prefs, "extra_body": extra_body}
+    if provider is not None:
+        # Validate the whole chain first: a mismatched fallback must fail
+        # before even the primary client is built.
+        for name in (primary_name, *fallback_names):
+            if name:
+                provider.model_name(name)
+    kw = {"provider": provider, "provider_prefs": provider_prefs, "extra_body": extra_body}
     primary = build_chat_model(primary_name, **kw)
     fallbacks = tuple(
         build_chat_model(name, **kw)

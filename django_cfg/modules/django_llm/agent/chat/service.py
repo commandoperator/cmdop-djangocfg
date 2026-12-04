@@ -20,9 +20,12 @@ import math
 import sys
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta, timezone as dt_timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from django_cfg.models.django.chat import ChatProviderConfig
 
 from django.db import transaction
 from django.utils import timezone
@@ -90,6 +93,16 @@ class ChatPolicy:
     fallback_prices: Mapping[str, PriceRow] | None = None  # {slug: {input, output}} USD per Mtok for a run the registry cannot price
     default_price: PriceRow | None = None  # the row for a slug in no table: set it to the dearest you know so a run is never free
     title_models: str | tuple[str, ...] | None = None  # cheap model chain that writes the title after the first answer; None = no LLM titles
+    provider: "ChatProviderConfig | None" = field(default=None, repr=False)  # explicit inference connection; None keeps global resolution
+
+    def __post_init__(self) -> None:
+        if self.provider is not None:
+            from django_cfg.models.django.chat import ChatProviderConfig
+
+            if not isinstance(self.provider, ChatProviderConfig):
+                raise TypeError("provider must be ChatProviderConfig or None")
+            if parse_chain(self.title_models):
+                raise ValueError("Explicit chat providers do not yet support LLM titles; leave title_models unset.")
 
 
 @dataclass(frozen=True)
@@ -356,7 +369,7 @@ class ChatService:
     def model_for(self, chat_kind: ChatKind) -> Model:
         if self.model_factory is not None:
             return self.model_factory(chat_kind)
-        return build_model(parse_chain(self.policy.models) or chat_kind.models)
+        return build_model(parse_chain(self.policy.models) or chat_kind.models, provider=self.policy.provider)
 
     def begin(
         self, owner, thread, text: str, client_id: uuid.UUID | None, turn_context: dict | None = None, *, now: datetime | None = None,
@@ -369,6 +382,12 @@ class ChatService:
             chat_kind = kinds.get(thread.kind)
         except kinds.UnknownKind as err:
             raise NotFound(str(thread.pk)) from err
+        policy = self.policy
+        if policy.provider is not None:
+            for model in parse_chain(policy.models) or chat_kind.models:
+                policy.provider.model_name(model)
+            if chat_kind.attachments is not None:
+                raise ValueError("Explicit chat providers do not yet support attachment inference.")
         constraints = chat_kind.message_constraints
         if constraints is not None:
             constraints.validate(text, turn_context)  # before the quota and before anything is stored

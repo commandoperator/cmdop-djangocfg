@@ -17,6 +17,7 @@ def policy() -> ChatPolicy:
         messages_per_day=cfg.messages_per_day,
         max_text_chars=cfg.max_text_chars,
         title_models=tuple(cfg.title_models) or None,
+        provider=cfg.provider,
         available=lambda: not chat_config().paused and breaker.available(),
     )
 

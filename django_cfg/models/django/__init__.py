@@ -5,7 +5,7 @@ Django integrations and extensions.
 """
 
 from .analytics import AnalyticsConfig
-from .chat import AttachmentsConfig, ChatConfig
+from .chat import AttachmentsConfig, ChatConfig, ChatProviderConfig
 from .axes import AxesConfig
 from .constance import ConstanceConfig, ConstanceField
 from .currency import CurrencyConfig
@@ -33,5 +33,5 @@ __all__ = [
     "AxesConfig",
     "AnalyticsConfig",
     "AttachmentsConfig",
-    "ChatConfig",
+    "ChatConfig", "ChatProviderConfig",
 ]

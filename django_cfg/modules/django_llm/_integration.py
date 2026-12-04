@@ -104,3 +104,16 @@ def get_api_keys() -> dict[str, str | None]:
             exc,
         )
     return keys
+
+
+def _check_explicit_provider_environment() -> None:
+    """Refuse SDK ambient settings that can replace a supplied key or billing scope.
+
+    The OpenAI SDK also backs OpenRouter. Its constructor merges custom
+    headers after authentication and inherits organization/project/admin
+    credentials. Do not mutate process-wide environment or leak its values.
+    """
+    forbidden = ("OPENAI_CUSTOM_HEADERS", "OPENAI_ORG_ID", "OPENAI_PROJECT_ID", "OPENAI_ADMIN_KEY")
+    present = [name for name in forbidden if os.environ.get(name)]
+    if present:
+        raise ValueError("Explicit chat provider cannot inherit ambient SDK settings: " + ", ".join(present))

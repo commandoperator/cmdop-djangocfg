@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.150] - 2026-12-04
+
+### Added
+- Ready chat and direct `ChatPolicy` accept a secret-safe `ChatProviderConfig` for OpenRouter or OpenAI. Every model fallback uses that explicit connection without consulting shared LLM keys; omitted configuration preserves existing routing. Reviewed Markdown knowledge remains available.
+
+### Security
+- Explicit chat connections pin the provider endpoint and reject ambient SDK header, organization, project and admin-key overrides that could replace authorization or billing context. Unsupported auxiliary title, attachment and chat-history embedding paths fail closed instead of charging a shared credential. Secret fields are masked in representations and validation messages.
+
 ## [2.4.149] - 2026-12-04
 
 ### Security
