@@ -1,28 +1,23 @@
 # Project agent instructions
 
-This Git repository includes a cooperative workflow for multiple development
-agents. Start with [workflow/README.md](workflow/README.md) and
-[workflow/PARALLEL.md](workflow/PARALLEL.md).
+Start with [the shared practice](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/AGENTS.md)
+and the [three-worktree lifecycle](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/multi-agent-lanes.md).
+Use the project's owning plan and one writer claim, at most three active
+checkouts including the primary. Prefer linked Git worktrees on the
+trusted canonical repository; reuse an eligible lane before opening one.
+The integration owner controls shared services, migrations and publication.
 
-One integration lead owns the real Git main checkout, live services, migrations,
-shared dependencies, integration tests and authorized publication. Each writing
-agent must register a task with an exact base SHA and non-overlapping paths,
-use the separate local checkout created by workflow/lanes.py, and submit its
-exact commit and evidence for review. Never override another agent's claim.
+[workflow/README.md](workflow/README.md) explains the optional portable
+workflow tools. Its older credential-isolated clone workflow is an
+explicit isolation exception, not the default way to create a task lane.
+Do not weaken a credential boundary to convert an isolated task to a
+shared worktree. No tool launches an agent or grants deployment authority.
 
-The workflow is coordination, not a security sandbox or an autonomous agent.
-CMDOP is an optional transport to the machine, not the agent council.
-No local lane inherits the canonical repository's Git remotes or credentials.
-The owner controls code review, protected branches, secrets and deployment.
+The practice lives at `@agents`, a submodule on a release tag. Start
+with `git submodule update --init @agents`, then the project's generated
+`@workflow/INDEX.md` and current practice status. Keep custom project facts
+in the custom layer, not in the shared copy.
 
-## The practice (how products on Django-CFG are developed)
-
-The shared workflow, design flow and rules live in their own repository,
-[cmdop-djangocfg-agents](https://github.com/commandoperator/cmdop-djangocfg-agents).
-Start with its [AGENTS.md](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/AGENTS.md)
-and [agent brief](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/brief.md).
-A project built on Django-CFG carries it as a git submodule at
-`@agents` (after cloning: `git submodule update --init
-@agents`) and reads its generated `@workflow/INDEX.md`. The
-`workflow/base/` folder in this repository is the copy shipped with this
-release.
+Outside the framework's canonical development environment, use the
+[public Issues/PR contribution path](CONTRIBUTING.md) for Python, npm and
+practice improvements. No private infrastructure is needed.
