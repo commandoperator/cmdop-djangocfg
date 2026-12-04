@@ -22,7 +22,7 @@ The first policy supports one explicit provider connection, one reviewed model,
 streamed text, reviewed local function tools and the framework's static local
 knowledge base. It disables SDK retries, transport retries, redirects, model
 fallbacks and OpenRouter provider fallbacks. OpenRouter requests are restricted
-to the configured provider endpoint and maximum reviewed prices.
+by the configured provider selector and maximum reviewed prices.
 
 It refuses attachment inference, vectorization, LLM titles, server-managed
 tools, custom capabilities, unreviewed tools and unsupported extra request
@@ -34,7 +34,7 @@ provider error never triggers an automatic paid fallback.
 | --- | --- |
 | Workload money | Allocation row lock; committed spend plus outstanding holds must fit the ceiling |
 | One assistant attempt | Unique answer ID and an atomic dispatch claim |
-| Provider and model | Explicit credential, fixed API origin, exact model and reviewed endpoint |
+| Provider and model | Explicit credential, fixed API origin, exact model and reviewed provider selector |
 | Physical requests | Finite counter at the final HTTP transport boundary |
 | Request content | Text/function-only request, bounded serialized bytes, no managed inference features |
 | Requested output | Enforced maximum output parameter on every physical request |
@@ -64,6 +64,21 @@ completion usage exceeds the requested output cap. Review the actual provider
 contract instead of using the request parameter as an exact billing ceiling.
 See [reasoning tokens](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)
 and [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection).
+
+For OpenRouter, `provider_endpoint` is the value sent in `provider.only`.
+OpenRouter treats a base provider slug as a prefix, so a value such as
+`openai` does not by itself prove that one immutable endpoint is selected.
+Qualify every account-eligible route matched by that selector, including any
+BYOK or private endpoint. The recorded rates and billable ceilings must cover
+that whole eligible set; unknown routes remain unadmitted.
+
+The transport preserves the configured `zdr` and `data_collection` flags.
+Their presence is not independent proof of a provider account's effective
+retention policy: OpenRouter's `zdr: true` follows the account/guardrail choice
+about Safety Retention. Verify that choice against the host's privacy contract;
+do not relax it to make a model available. See
+[ZDR policy](https://openrouter.ai/docs/guides/features/zdr) and
+[BYOK routing](https://openrouter.ai/docs/guides/overview/auth/byok).
 
 Prices accept decimal strings, integers or `Decimal`, and reject floats,
 negative/nonfinite values and overflow. Currency is USD. Unknown billing shapes
