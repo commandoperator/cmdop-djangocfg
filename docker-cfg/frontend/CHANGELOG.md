@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.685] - 2026-12-04
+
 ### Added
 - **@djangocfg/nextjs and layouts** add an opt-in `protect-commercial` robots route, metadata and visible policy notice. Search and personal assistants inherit the site’s existing path restrictions. The training group is denied.
 

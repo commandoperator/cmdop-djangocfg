@@ -10,6 +10,7 @@ export default {
   'ai-mcp': 'AI and MCP',
   'multi-database': 'Multi-Database',
   'production-config': 'Production Config',
+  'seo': 'SEO with Django-CFG',
   'migration-guide': 'Migration Guide',
   'django-configuration-problems-solved': 'Django Configuration Problems Solved',
   'docker': { display: 'hidden' },

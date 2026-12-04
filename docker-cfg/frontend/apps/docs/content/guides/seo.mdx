@@ -1,0 +1,129 @@
+---
+title: SEO with Django-CFG
+description: How the SEO pieces of Django-CFG fit together — site origin, metadata and share cards, JSON-LD, sitemaps from Django, robots.txt and AI crawler tiers, IndexNow, status codes, analytics and protection — and the traps each one avoids.
+---
+
+import { Callout } from 'nextra/components';
+
+# SEO with Django-CFG
+
+A public site built on Django-CFG gets its search plumbing from a handful of modules. This page is the map: what each
+piece does, how they connect, and the traps that the framework's defaults exist to prevent. The rules a site must
+keep true, each with its check, are in the shared practice:
+[SEO and indexing](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/frontend/general/seo-and-indexing.md);
+the release gate and Search Console triage are in
+[SEO: release gate and upkeep](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/seo.md).
+
+| Piece | Where | Reference |
+|---|---|---|
+| One public origin | `NEXT_PUBLIC_SITE_URL` (build time) | below |
+| Metadata, canonical, `hreflang`, OpenGraph | `@djangocfg/nextjs/og-image`: `makeMetadataFactory` / `createMetadata` | package README |
+| Share cards | `opengraph-image.tsx` routes | below |
+| JSON-LD | `@djangocfg/layouts`: `JsonLd` | below |
+| Sitemaps from Django | `django_cfg.modules.django_sitemap` + `@djangocfg/nextjs/sitemap` (`createDjangoSitemap`, `createSitemapIndex`) | [Sitemap & IndexNow](/frontend/recipes/sitemap-and-indexnow), [Sitemap module](/features/modules/django-sitemap) |
+| IndexNow | `IndexNowConfig` | [IndexNow](/features/modules/django-sitemap/indexnow) |
+| robots.txt and AI crawlers | `createRobots`, `createRobotsTxtRoute`; `DjangoConfig.ai_agents` | [AI agents](/configuration/ai-agents) |
+| Analytics | GA4 + first-party analytics and server events | [Analytics](/features/tools/analytics/configuration) |
+| Bot check | `@djangocfg/nextjs/human-check` | [Human check gate](/frontend/recipes/human-check) |
+| Docs sites (Nextra) | `@nextra/seo-engine`: `check`, `sitemap`, `external`, `fix` | package README |
+
+## One origin owns everything the site says about itself
+
+`NEXT_PUBLIC_SITE_URL` is the single source for canonical links, OpenGraph URLs, the sitemap, `robots.txt` and the
+crawl decision. Validate it as a bare HTTP(S) origin (no credentials, path, query or fragment) and derive every
+absolute URL from it.
+
+It is **inlined at build time**: a compose build argument beats `.env.production`, and changing one alone publishes
+canonical links and share images for the other host. Change both and rebuild; a container recreate does nothing.
+
+<Callout type="warning">
+Without it, `metadataBase` falls back to the container's own origin and production ships
+`og:image=http://localhost:…`: no shared link renders a preview anywhere.
+</Callout>
+
+## Crawling is derived, never set by hand
+
+`robots.txt` decides indexability from the site origin alone: a real public origin is indexable; localhost, `.local`,
+loopback, link-local and private-network origins get `Disallow: /`. Do not add a separate "deploy environment" flag
+for the same question: two sources for one fact is how a preview becomes indexable. A release candidate on
+`new.<domain>` is closed with an edge `X-Robots-Tag: noindex` header by hostname, never inside the build.
+
+Disallow pages that carry private state in the query string (lead forms, checkout steps).
+
+## AI crawler tiers
+
+`createRobotsTxtRoute` and `DjangoConfig.ai_agents` write the AI groups. The recommended default is three tiers:
+training crawlers disallowed, AI search crawlers and user-triggered assistants allowed, and
+`Content-Signal: search=yes, ai-input=yes, ai-train=no` under `*`. The `deny` mode of the AI agent policy closes every
+AI agent, including AI search and assistants, so the site disappears from AI answers; use it only when the owner
+decides exactly that.
+
+## The sitemap comes from Django
+
+Django owns the URL space that changes (items, categories, regions); register sources in `sitemap_sources.py`, served
+over a keyset-cursor feed. Hand-listed marketing routes go in `staticRoutes`. Why:
+
+- **Offset pagination over live inventory is broken by construction**: rows inserted mid-crawl shift every later
+  page, so URLs are skipped and repeated. The feed walks a stable key (`(updated_at, id)` or `id`).
+- `lastmod` is the field search engines use; `changefreq` and `priority` are largely ignored.
+- The fetches never throw: a Django outage degrades to the static routes instead of failing `next build`.
+- Keep sitemaps **bounded**: hubs in full, items as a ranked subset, and only canonical URLs that answer 200.
+
+### `/sitemap.xml` cannot be a route
+
+Once `generateSitemaps()` is exported, Next reserves `/sitemap.xml` and refuses a route there, yet it emits no index
+for the chunks. Use:
+
+| URL | Served by |
+|---|---|
+| `/sitemap/<id>.xml` | `app/sitemap.ts` chunks |
+| `/sitemap_index.xml` | a route built with `createSitemapIndex` |
+| `/sitemap.xml` | a rewrite in `next.config.ts` to the index |
+
+Advertise `/sitemap.xml` in `robots.txt` (a URL taught to crawlers is kept forever) and keep `host` and `apiUrl` the
+same in the chunks and the index, or the index advertises shards that do not exist.
+
+## Status codes are part of SEO
+
+`notFound()` inside a dynamically served route renders the 404 body but can leave the status at **200**, and a
+crawler indexes a page that does not exist. Fix the status in the proxy (middleware) only for identifiers it can
+resolve without I/O; for routes whose identity lives in Django, use `notFound()` plus `robots: noindex`.
+
+- Retired subtrees answer **410 Gone** from the proxy (`redirects()` emits only 3xx); never a blanket redirect to the
+  home page, which reads as a soft 404 and keeps crawlers coming back.
+- Legacy item URLs with no successor can go to a relevant search page instead of the home page.
+- `www` redirects to the apex at the edge or in Traefik: two hosts with the same content are duplicates.
+- A response schema looser than the data turns into 500s once the generated client validates responses: fix the
+  serializer, regenerate.
+
+## Share cards are drawn, not served
+
+Draw cards with `opengraph-image.tsx`: one at the root for routes without their own, one per detail route.
+**Do not set `images` in the root `metadata`**: an explicit entry wins over the file convention and suppresses every
+drawn card. A route that sets its own `openGraph` replaces the root block rather than merging, so restate what it
+still needs.
+
+## JSON-LD
+
+Render structured data with the `JsonLd` component from `@djangocfg/layouts`, one builder per page type
+(`Organization` and `WebSite` on the home page, `BreadcrumbList` on hubs, the item's schema on item pages,
+`Article` on content), with only the fields the record has. Validate with the Rich Results test.
+
+## Images have an origin allow-list
+
+The API origin is an image source only below `/media/**`, never a generic fetch target. DRF's `FileField` returns an
+**absolute** URL built from the request, so behind an internal network it can carry the compose hostname
+(`<project>-django:8000`) to the browser: resolve media URLs to the public media origin before rendering.
+
+## The API is not on the internet
+
+Server rendering calls Django on the internal network, the browser calls the site's own origin, and only a gateway
+with an allow-list is public. This also matters for search: crawlers and assistants see the site, not an API host,
+and the API can tell visitors apart. Rule:
+[security and tenancy](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/django/general/security-and-tenancy.md#the-api-is-not-on-the-internet).
+
+## Docs sites
+
+Nextra docs apps use `@nextra/seo-engine`: `check` (pages, anchors, images; exit 1 on a break), `sitemap`
+(sitemap.xml and robots.txt), `external` (outbound links) and `fix`. Run `check` and `sitemap` before every static
+build.

@@ -11,7 +11,8 @@ Django decides which URLs exist. Next.js writes the XML on the public host,
 and IndexNow tells Bing, Yandex and the others when something changed. This
 recipe wires all three. The module reference is at
 [Sitemap Module](/features/modules/django-sitemap) and
-[IndexNow](/features/modules/django-sitemap/indexnow).
+[IndexNow](/features/modules/django-sitemap/indexnow). How the sitemap fits with metadata, robots,
+AI tiers and status codes: [SEO with Django-CFG](/guides/seo).
 
 ```
 Django  sitemap_sources.py ──► /cfg/sitemap/index/ + /feed/ ──► Next.js /sitemap/<id>.xml
