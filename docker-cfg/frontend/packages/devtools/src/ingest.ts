@@ -35,6 +35,7 @@
  * Same trap, same fix, as @djangocfg/analytics. Verified in Chrome 149.
  */
 
+import { auth, configureAuthCookies, getAuthCookiesConfig } from '@djangocfg/api'
 import { CFG_KEYS, cfgStorage } from '@djangocfg/api/storage'
 
 import { INGEST_PATH } from './internal'
@@ -43,13 +44,14 @@ import type { DevtoolsEvent } from './types'
 /**
  * The access token the `@djangocfg/api` client sends, or null.
  *
- * Read from the same registry key (`cfg.auth.access_token`) in the order the client
- * can have stored it: the shared cookie (default), then localStorage, then
- * sessionStorage (hosts that called `setStorageMode`). Browser only; the Node
- * `server` entry has no token and sends none.
+ * Isolated pages read only their SDK session. The legacy telemetry path retains its
+ * compatibility with older cookie/local/session stores. Server-side ingest sends no token.
  */
 export function readAccessToken(): string | null {
   if (typeof window === 'undefined') return null
+  const policy = getAuthCookiesConfig()
+  configureAuthCookies(policy) // Consuming a token selects the policy even before the first API request.
+  if (policy.mode === 'isolated') return auth.getToken()
   for (const store of ['cookie', 'local', 'session'] as const) {
     try {
       const value = cfgStorage.read(CFG_KEYS.accessToken.key, store)
@@ -92,7 +94,7 @@ export async function sendBatch(
     method: 'POST',
     headers,
     body: JSON.stringify({ events }),
-    credentials: 'include',
+    credentials: auth.getRequestCredentials('include'),
     ...(useBeacon ? { keepalive: true } : {}),
   })
   if (!res.ok) throw new Error(`ingest ${res.status}`)

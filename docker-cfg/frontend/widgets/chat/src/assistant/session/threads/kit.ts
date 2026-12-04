@@ -3,7 +3,7 @@ import type { AttachmentKind, AttachmentsCapability } from '../../../chat/core';
 import type { StoredAttachment, StoredConversation, StoredMessage, StoredStatus, StoredThread } from '../../wire/stored';
 import { createTransport, ThreadNotFoundError, type ChatTransport, type SendInput, type TransportConfig } from '../../wire/transport';
 import type { ThreadApi } from './sessions';
-import { sessionStreamFetch } from './session-stream-fetch';
+import { sessionStreamFetch, streamFetchWithPageCookies } from './session-stream-fetch';
 
 /**
  * The chat API kit's thread shapes (django-cfg `django_llm.agent.chat.api`), as the generated client names them (`ChatThread`, `ChatThreadListItem`,
@@ -118,7 +118,7 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
   const transport = createTransport({
     baseUrl, streamUrl, getToken: config.getToken ?? auth.getToken, contextHeaders,
     buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs,
-    streamFetch: config.streamFetch ?? (config.getToken ? undefined : sessionStreamFetch()),
+    streamFetch: config.streamFetch ?? (config.getToken ? streamFetchWithPageCookies : sessionStreamFetch()),
   });
   const api: ThreadApi = {
     async list(signal) {

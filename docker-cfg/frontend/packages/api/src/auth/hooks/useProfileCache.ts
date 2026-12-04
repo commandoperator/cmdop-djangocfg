@@ -3,11 +3,10 @@
 import { z } from 'zod';
 import { User } from '../../_api/generated/models/user.zod';
 import { auth } from '../../runtime/auth';
-import { CFG_KEYS } from '../../runtime/keys';
+import { authCookieKeys } from '../../runtime/keys';
 import { authLogger as profileLogger } from '../utils/logger';
 import { decodeBase64, encodeBase64 } from './useBase64';
 
-const CACHE_KEY = CFG_KEYS.profileCache.key;
 const CACHE_VERSION = 2;
 const DEFAULT_TTL = 14_400_000;
 
@@ -32,7 +31,7 @@ function readCache(): z.output<typeof CachedProfile> | null {
       clearProfileCache();
       return null;
     }
-    const raw = localStorage.getItem(CACHE_KEY);
+    const raw = localStorage.getItem(authCookieKeys().profileCache);
     if (!raw) return null;
     const parsed = CachedProfile.safeParse(JSON.parse(decodeBase64(raw)));
     if (!parsed.success || parsed.data.principalId !== current.principalId
@@ -71,7 +70,7 @@ export function setCachedProfile(profile: User, options?: ProfileCacheOptions): 
       timestamp: Date.now(),
       ttl: options?.ttl ?? DEFAULT_TTL,
     };
-    localStorage.setItem(CACHE_KEY, encodeBase64(JSON.stringify(cached)));
+    localStorage.setItem(authCookieKeys().profileCache, encodeBase64(JSON.stringify(cached)));
   } catch {
     profileLogger.debug('Profile cache write unavailable');
   }
@@ -79,7 +78,7 @@ export function setCachedProfile(profile: User, options?: ProfileCacheOptions): 
 
 export function clearProfileCache(): void {
   try {
-    if (typeof window !== 'undefined') localStorage.removeItem(CACHE_KEY);
+    if (typeof window !== 'undefined') localStorage.removeItem(authCookieKeys().profileCache);
   } catch {
     profileLogger.debug('Profile cache removal unavailable');
   }

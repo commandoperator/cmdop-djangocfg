@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { auth } from '../../runtime/auth';
+import { readTimezonePreference, writeTimezonePreference } from '../../runtime/keys';
 
 /**
  * Time zone preference. The choice lives on the device (localStorage) and is
@@ -10,32 +11,10 @@ import { auth } from '../../runtime/auth';
  * request; Django's TimezoneMiddleware then activates it and mirrors it onto
  * the profile. `null` = automatic (follow the browser).
  */
-const STORAGE_KEY = 'djangocfg.timezone';
-
 const listeners = new Set<() => void>();
 
-function read(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY) || null;
-  } catch {
-    return null;
-  }
-}
-
-/** Apply the stored choice to the transport before any request goes out. */
-function hydrate(): void {
-  if (typeof window === 'undefined') return;
-  auth.setTimezone(read());
-}
-hydrate();
-
 function write(timezone: string | null): void {
-  try {
-    if (timezone) localStorage.setItem(STORAGE_KEY, timezone);
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* storage unavailable — the choice then lasts for this page only */
-  }
+  writeTimezonePreference(timezone);
   auth.setTimezone(timezone);
   listeners.forEach((l) => l());
 }
@@ -56,7 +35,7 @@ export interface UseTimezoneReturn {
 }
 
 export function useTimezone(): UseTimezoneReturn {
-  const preference = useSyncExternalStore(subscribe, read, () => null);
+  const preference = useSyncExternalStore(subscribe, readTimezonePreference, () => null);
   const setTimezone = useCallback((tz: string | null) => write(tz), []);
   return {
     timezone: preference ?? auth.getTimezone(),

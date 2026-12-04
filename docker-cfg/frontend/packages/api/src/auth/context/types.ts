@@ -12,9 +12,15 @@ import type {
 export type UserProfile = User;
 
 import type { SsoConfig, SsoState } from '../utils/sso';
+import type { AuthCookiesConfig } from '../../cookies';
 
 // Auth configuration
 export interface AuthConfig {
+  /**
+   * Selects the browser-page session before AccountsProvider reads it. Isolated mode uses host-only
+   * namespaced tokens and omits ambient request credentials. Cannot be combined with SSO or changed in-page.
+   */
+  cookies?: AuthCookiesConfig;
   /**
    * Django API origin used by all generated operations and refresh: an absolute URL, or a same-origin prefix such
    * as `/apix`. Applied with `configureApi` during render, so an invalid value is ignored with a warning, and an

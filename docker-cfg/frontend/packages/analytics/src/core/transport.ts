@@ -51,6 +51,8 @@ export interface BeaconOptions {
 
   /** Send cookies, so the server can attribute events to a signed-in user. */
   credentials?: RequestCredentials
+  /** Evaluated at each flush, after the host has selected its session policy. */
+  getRequestCredentials?: () => RequestCredentials
 }
 
 export class BeaconTransport {
@@ -58,13 +60,13 @@ export class BeaconTransport {
   private readonly url: string
   private readonly serialize: (events: unknown[]) => string
   private readonly batchSize: number
-  private readonly credentials: RequestCredentials
+  private readonly getRequestCredentials: () => RequestCredentials
 
   constructor(options: BeaconOptions) {
     this.url = options.url
     this.serialize = options.serialize
     this.batchSize = options.batchSize ?? 25
-    this.credentials = options.credentials ?? 'include'
+    this.getRequestCredentials = options.getRequestCredentials ?? (() => options.credentials ?? 'include')
   }
 
   /** Queue an event, flushing automatically once the batch is full. */
@@ -84,12 +86,13 @@ export class BeaconTransport {
     if (this.queue.length === 0) return
 
     const events = this.queue.splice(0, this.batchSize)
+    const credentials = this.getRequestCredentials()
     const body = this.serialize(events)
 
     if (final) {
       // A raw string (not a typed Blob) sends as text/plain, which is
       // CORS-safelisted — so no preflight, and it actually leaves the browser.
-      if (body.length < KEEPALIVE_LIMIT && navigator.sendBeacon?.(this.url, body)) {
+      if (credentials === 'include' && body.length < KEEPALIVE_LIMIT && navigator.sendBeacon?.(this.url, body)) {
         return
       }
       // sendBeacon refused: over quota, or unavailable. keepalive is the
@@ -99,7 +102,7 @@ export class BeaconTransport {
         headers: { 'Content-Type': 'text/plain' },
         body,
         keepalive: true,
-        credentials: this.credentials,
+        credentials,
       }).catch(() => {
         // The page is dying. There is nothing useful left to do.
       })
@@ -111,7 +114,7 @@ export class BeaconTransport {
       // Not an unload flush, so the honest content type is fine.
       headers: { 'Content-Type': 'application/json' },
       body,
-      credentials: this.credentials,
+      credentials,
     }).catch(() => {
       // Telemetry must never surface an error into the app it is measuring.
     })

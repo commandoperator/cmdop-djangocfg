@@ -1,8 +1,13 @@
-import { CFG_KEYS, cfgStorage } from './keys';
+import { authCookieKeys, CFG_KEYS, cfgStorage, readTimezonePreference, tokenCookieName, tokenStorage } from './keys';
+import { configureAuthCookies, getAuthCookiesConfig } from '../cookies';
 import { getApiOrigin, resolveApiUrl, setApiOrigin } from './api-origin';
 import { APIError, NetworkError, isTransientRefreshError } from './errors';
 import { sharedAuthState, type Listener, type RefreshHandler, type SharedAuthState } from './state';
+
 import { storeTrace } from './store-trace';
+
+export { configureAuthCookies, getAuthCookiesConfig } from '../cookies';
+export type { AuthCookiesConfig } from '../cookies';
 
 export type RealtimeCidProvider = () => string | null;
 
@@ -42,8 +47,6 @@ export interface RefreshResult {
 }
 
 const REFRESH_PATH = '/cfg/accounts/token/refresh/';
-/** Web Locks name: one refresh at a time across every tab and copy of the origin (H1.2). */
-const REFRESH_LOCK = 'djangocfg.api.refresh';
 /** The expiry timer fires this long after `exp`, so the token is really dead when the snapshot flips. */
 const EXPIRY_GRACE_MS = 250;
 const MAX_TIMEOUT_MS = 0x7fffffff;
@@ -126,7 +129,7 @@ const sessionAlive = (s: SharedAuthState): boolean => isLive(s, s.accessToken) |
  */
 const readTokenCookie = (key: string): string | null => {
   try {
-    const encoded = `${encodeURIComponent(key)}=`;
+    const encoded = `${encodeURIComponent(tokenCookieName(key))}=`;
     const part = document.cookie.split('; ').find((entry) => entry.startsWith(encoded));
     return part ? decodeURIComponent(part.slice(encoded.length)) : null;
   } catch {
@@ -134,22 +137,24 @@ const readTokenCookie = (key: string): string | null => {
   }
 };
 const readTokenCookies = () => ({
-  access: readTokenCookie(CFG_KEYS.accessToken.key),
-  refresh: readTokenCookie(CFG_KEYS.refreshToken.key),
+  access: readTokenCookie(authCookieKeys().accessToken),
+  refresh: readTokenCookie(authCookieKeys().refreshToken),
 });
 
 /** Runs once per page, for the copy that creates the shared slot. */
 const loadStored = (state: SharedAuthState): void => {
   if (!hasWindow()) return;
+  if (getAuthCookiesConfig().mode === 'isolated') state.clearIsolatedSession = () => auth.clearSession();
   if (hasDocument()) {
     const cookies = readTokenCookies();
     state.cookieSeen = cookies;
     state.accessToken = cookies.access;
     state.refreshToken = cookies.refresh;
   } else {
-    state.accessToken = cfgStorage.read(CFG_KEYS.accessToken.key, 'cookie');
-    state.refreshToken = cfgStorage.read(CFG_KEYS.refreshToken.key, 'cookie');
+    state.accessToken = tokenStorage().read(authCookieKeys().accessToken, 'cookie');
+    state.refreshToken = tokenStorage().read(authCookieKeys().refreshToken, 'cookie');
   }
+  state.timezone = readTimezonePreference();
   state.apiKey = cfgStorage.read(CFG_KEYS.apiKey.key, 'local');
   updateSnapshot(state);
 };
@@ -222,7 +227,7 @@ const armExpiryTimer = (s: SharedAuthState): void => {
 /** Tell other tabs to re-read the cookies: a localStorage write raises `storage` there. Carries no token. */
 const signalOtherTabs = (): void => {
   if (!hasWindow()) return;
-  cfgStorage.write(CFG_KEYS.sessionSignal.key, `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`, 'local');
+  cfgStorage.write(authCookieKeys().sessionSignal, `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`, 'local');
 };
 
 /** After a write by this store: new snapshot, listeners, timer, other tabs. */
@@ -273,7 +278,7 @@ const installSync = (s: SharedAuthState): void => {
   const resync = (source: string) => {
     if (syncFromCookies(state())) storeTrace('store.sync', { source });
   };
-  const watched = new Set<string>([CFG_KEYS.sessionSignal.key, CFG_KEYS.accessToken.key, CFG_KEYS.refreshToken.key]);
+  const watched = new Set<string>([authCookieKeys().sessionSignal, authCookieKeys().accessToken, authCookieKeys().refreshToken]);
   try {
     window.addEventListener('storage', (event) => {
       if (event.key === null || watched.has(event.key)) resync('storage');
@@ -290,9 +295,10 @@ const installSync = (s: SharedAuthState): void => {
 
 /** Write or remove one token cookie under the page-wide cookie-domain policy. */
 const persistToken = (s: SharedAuthState, key: string, value: string | null): void => {
-  if (s.cookieDomain !== undefined) cfgStorage.setCookieDomain(s.cookieDomain);
-  if (value) cfgStorage.write(key, value, 'cookie');
-  else cfgStorage.remove(key, 'cookie');
+  const storage = tokenStorage();
+  if (getAuthCookiesConfig().mode === 'legacy' && s.cookieDomain !== undefined) storage.setCookieDomain(s.cookieDomain);
+  if (value) storage.write(key, value, 'cookie');
+  else storage.remove(key, 'cookie');
 };
 /** Record what the cookies hold after this store wrote them. */
 const markCookiesSeen = (s: SharedAuthState): void => {
@@ -339,7 +345,7 @@ const defaultRefresh: RefreshHandler = async (refresh) => {
   try {
     response = await fetch(url, {
       method: 'POST',
-      credentials: state().withCredentials ? 'include' : 'same-origin',
+      credentials: auth.getRequestCredentials(),
       headers: {
         ...auth.clientHeaders(),
         'Content-Type': 'application/json',
@@ -406,7 +412,7 @@ export const auth = {
     const s = state();
     storeTrace('store.setToken', { present: token !== null });
     s.accessToken = token;
-    persistToken(s, CFG_KEYS.accessToken.key, token);
+    persistToken(s, authCookieKeys().accessToken, token);
     markCookiesSeen(s);
     emit(s);
   },
@@ -414,7 +420,7 @@ export const auth = {
     const s = state();
     storeTrace('store.setRefreshToken', { present: token !== null });
     s.refreshToken = token;
-    persistToken(s, CFG_KEYS.refreshToken.key, token);
+    persistToken(s, authCookieKeys().refreshToken, token);
     markCookiesSeen(s);
     emit(s);
   },
@@ -428,10 +434,10 @@ export const auth = {
       refresh: session.refresh === undefined ? 'kept' : session.refresh === null ? 'dropped' : 'set',
     });
     s.accessToken = session.access;
-    persistToken(s, CFG_KEYS.accessToken.key, s.accessToken);
+    persistToken(s, authCookieKeys().accessToken, s.accessToken);
     if (session.refresh !== undefined) {
       s.refreshToken = session.refresh;
-      persistToken(s, CFG_KEYS.refreshToken.key, session.refresh);
+      persistToken(s, authCookieKeys().refreshToken, session.refresh);
     }
     markCookiesSeen(s);
     emit(s);
@@ -441,8 +447,8 @@ export const auth = {
     storeTrace('store.clear');
     s.accessToken = null;
     s.refreshToken = null;
-    persistToken(s, CFG_KEYS.accessToken.key, null);
-    persistToken(s, CFG_KEYS.refreshToken.key, null);
+    persistToken(s, authCookieKeys().accessToken, null);
+    persistToken(s, authCookieKeys().refreshToken, null);
     markCookiesSeen(s);
     emit(s);
   },
@@ -476,11 +482,16 @@ export const auth = {
     warnOnce(state(), `storage-mode:${String(mode)}`, `setStorageMode(${JSON.stringify(mode)}) is not supported: session tokens are kept in cookies only.`);
   },
   setCookieDomain(domain: 'auto' | string | false) {
+    if (getAuthCookiesConfig().mode === 'isolated' && domain !== false) {
+      throw new Error('Isolated auth cookies must remain host-only.');
+    }
+    if (getAuthCookiesConfig().mode === 'isolated') return;
     state().cookieDomain = domain;
     cfgStorage.setCookieDomain(domain);
   },
   /** The `Domain` token cookies are written with; `null` = host-only. */
   getCookieDomain: (): string | null => {
+    if (getAuthCookiesConfig().mode === 'isolated') return null;
     const s = state();
     if (s.cookieDomain !== undefined) cfgStorage.setCookieDomain(s.cookieDomain);
     return cfgStorage.cookieDomain();
@@ -493,7 +504,16 @@ export const auth = {
     if (value) cfgStorage.write(CFG_KEYS.clientId.key, value, 'local');
     else cfgStorage.remove(CFG_KEYS.clientId.key, 'local');
   },
-  getWithCredentials: () => state().withCredentials,
+  getWithCredentials: () => getAuthCookiesConfig().mode === 'isolated' ? false : state().withCredentials,
+  /** Isolated sessions cannot fall back to ambient parent cookies, including on same-origin API calls. */
+  getRequestCredentials(requested?: RequestCredentials): RequestCredentials {
+    const policy = getAuthCookiesConfig();
+    // Actual dispatch fixes the page policy even when an explicit credential option
+    // means no identity-store read is needed. On a server this retains no policy.
+    configureAuthCookies(policy);
+    return policy.mode === 'isolated' ? 'omit'
+      : requested ?? (state().withCredentials ? 'include' : 'same-origin');
+  },
   setWithCredentials(value: boolean) { state().withCredentials = value; },
   getBaseUrl: () => getApiOrigin() ?? '',
   /** Alias of `setApiOrigin`: an invalid value warns once and is ignored, `null` or `''` clears. Returns the result. */
@@ -549,7 +569,7 @@ export const auth = {
         return result.access;
       };
       const locks = webLocks();
-      const serialized = async (): Promise<string | null> => (locks ? await locks.request(REFRESH_LOCK, run) : run());
+      const serialized = async (): Promise<string | null> => (locks ? await locks.request(authCookieKeys().refreshLock, run) : run());
       const inflight = serialized()
         .catch((error: unknown) => {
           const kept = isTransientRefreshError(error);

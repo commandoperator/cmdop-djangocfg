@@ -95,6 +95,15 @@ interface BaseAppProps {
 }
 ```
 
+### Non-SSO sibling sessions
+
+On a separate HTTPS release candidate, set
+`auth={{ apiUrl, cookies: { mode: 'isolated', namespace: 'release_candidate' } }}`.
+BaseApp forwards this to the SDK before auth hydration and binds it to its first-party analytics transport.
+Do not set `sso` or `NEXT_PUBLIC_AUTH_HOST` on this host. Code that reads the SDK before BaseApp mounts
+must configure the same cookie policy at application bootstrap.
+[API session behavior and server limitations](../../../../api/@docs/AUTH_CHAINS.md#isolated-sibling-bootstrap).
+
 ## React Query and realtime refresh
 
 `BaseApp` owns the page's one QueryClient (`query/AppQueryProvider.tsx`):

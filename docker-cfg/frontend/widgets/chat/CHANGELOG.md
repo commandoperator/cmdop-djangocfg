@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.72] - 2026-12-04
+
+- First-party assistant streaming honors the isolated browser session's credential policy, including requests with a host-supplied token. Pair with the synchronized core release that adds isolated authentication cookies.
+
 ## [0.1.71] - 2026-12-04
 
 - A closed phone sheet no longer sends a delayed Back that cancels the next link. Sheet dismissal and controlled unmount release immediately, including when the browser refuses history writes.

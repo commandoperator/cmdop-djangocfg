@@ -1,3 +1,6 @@
+import { getAuthCookiesConfig } from '../cookies';
+import { clearLoadedIsolatedSession } from './state';
+
 export type KeyStore = 'local' | 'session' | 'cookie';
 
 export interface KeySpec {
@@ -82,6 +85,21 @@ const nativeStorage = (store: 'local' | 'session'): Storage | null => {
   }
 };
 
+const TIMEZONE_PREFERENCE = 'djangocfg.timezone';
+
+export function readTimezonePreference(): string | null {
+  try { return nativeStorage('local')?.getItem(TIMEZONE_PREFERENCE) || null; }
+  catch { return null; }
+}
+
+export function writeTimezonePreference(value: string | null): void {
+  try {
+    const storage = nativeStorage('local');
+    if (value) storage?.setItem(TIMEZONE_PREFERENCE, value);
+    else storage?.removeItem(TIMEZONE_PREFERENCE);
+  } catch { /* A blocked preference store still permits an in-memory choice. */ }
+}
+
 export function normalizeSegment(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
 }
@@ -94,6 +112,10 @@ const readCookie = (key: string): string | null => {
 };
 
 export function createStorage(owner: string, options: StorageOptions = {}): GuardedStorage {
+  return makeStorage(owner, options);
+}
+
+function makeStorage(owner: string, options: StorageOptions, wireCookieName = (key: string) => key): GuardedStorage {
   if (!/^[a-z][a-z0-9_]*$/.test(owner)) throw new TypeError(`invalid storage owner: ${owner}`);
   const prefix = `${owner}.`;
   const pattern = owner === 'cfg' ? /^cfg(\.[a-z0-9_]+)+$/ : new RegExp(`^(cfg|${owner})(\\.[a-z0-9_]+)+$`);
@@ -116,7 +138,7 @@ export function createStorage(owner: string, options: StorageOptions = {}): Guar
   const read = (key: string, requested?: KeyStore): string | null => {
     assertValid(key);
     const store = storeFor(key, requested);
-    if (store === 'cookie') return readCookie(key) ?? memory.get(`${store}:${key}`) ?? null;
+    if (store === 'cookie') return readCookie(wireCookieName(key)) ?? memory.get(`${store}:${key}`) ?? null;
     try {
       return nativeStorage(store)?.getItem(key) ?? memory.get(`${store}:${key}`) ?? null;
     } catch {
@@ -131,11 +153,11 @@ export function createStorage(owner: string, options: StorageOptions = {}): Guar
       if (store === 'cookie') {
         const domain = resolveCookieDomain();
         const maxAge = writeOptions?.maxAgeSeconds ?? options.cookieMaxAgeSeconds ?? 2_592_000;
-        document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}${cookieAttributes(maxAge, domain)}`;
+        document.cookie = `${encodeURIComponent(wireCookieName(key))}=${encodeURIComponent(value)}${cookieAttributes(maxAge, domain)}`;
         if (domain) {
-          document.cookie = `${encodeURIComponent(key)}=${cookieAttributes(0)}`;
+          document.cookie = `${encodeURIComponent(wireCookieName(key))}=${cookieAttributes(0)}`;
         }
-        if (readCookie(key) !== value) throw new Error('cookie write was rejected');
+        if (readCookie(wireCookieName(key)) !== value) throw new Error('cookie write was rejected');
       } else {
         const storage = nativeStorage(store);
         if (!storage) throw new Error('storage unavailable');
@@ -155,9 +177,9 @@ export function createStorage(owner: string, options: StorageOptions = {}): Guar
     try {
       if (!hasWindow()) return;
       if (store === 'cookie') {
-        document.cookie = `${encodeURIComponent(key)}=${cookieAttributes(0)}`;
+        document.cookie = `${encodeURIComponent(wireCookieName(key))}=${cookieAttributes(0)}`;
         const domain = resolveCookieDomain();
-        if (domain) document.cookie = `${encodeURIComponent(key)}=${cookieAttributes(0, domain)}`;
+        if (domain) document.cookie = `${encodeURIComponent(wireCookieName(key))}=${cookieAttributes(0, domain)}`;
       } else nativeStorage(store)?.removeItem(key);
     } catch {
       /* Storage can be unavailable in private/SSR contexts. */
@@ -272,5 +294,51 @@ export const CFG_FAMILIES = {
   agentEndpointDraft: { prefix: 'cfg.agent.endpoint_draft.', store: 'local', personal: false },
 } as const satisfies Record<string, FamilySpec>;
 
-export const cfgStorage = createStorage('cfg', { keys: CFG_KEYS, families: CFG_FAMILIES });
+/** Internal names for this session only; legacy names are never fallback candidates. */
+export function authCookieKeys() {
+  const config = getAuthCookiesConfig();
+  if (config.mode === 'legacy') return {
+    accessToken: CFG_KEYS.accessToken.key,
+    refreshToken: CFG_KEYS.refreshToken.key,
+    sessionSignal: CFG_KEYS.sessionSignal.key,
+    profileCache: CFG_KEYS.profileCache.key,
+    refreshLock: 'djangocfg.api.refresh',
+  };
+  const prefix = `cfg.auth.isolated.${config.namespace}`;
+  return {
+    accessToken: `${prefix}.access_token`,
+    refreshToken: `${prefix}.refresh_token`,
+    sessionSignal: `${prefix}.session_signal`,
+    profileCache: `${prefix}.profile_cache`,
+    refreshLock: `djangocfg.api.refresh.${config.namespace}`,
+  };
+}
+
+const frameworkStorage = createStorage('cfg', { keys: CFG_KEYS, families: CFG_FAMILIES });
+/** A separate host-only writer never changes the generic storage domain used by other framework cookies. */
+const hostTokenName = (key: string): string => `__Host-${key}`;
+const isolatedTokenStorage = makeStorage('cfg', { cookieDomain: false }, hostTokenName);
+
+export function tokenCookieName(key: string): string {
+  return getAuthCookiesConfig().mode === 'isolated' ? hostTokenName(key) : key;
+}
+
+export function tokenStorage(): GuardedStorage {
+  return getAuthCookiesConfig().mode === 'isolated' ? isolatedTokenStorage : frameworkStorage;
+}
+
+export const cfgStorage: GuardedStorage = {
+  ...frameworkStorage,
+  clearAll(options) {
+    if (getAuthCookiesConfig().mode !== 'isolated') return frameworkStorage.clearAll(options);
+    // A broad cfg.* sweep on a sibling could expire inherited cookies. Only the selected session is ours.
+    const keys = authCookieKeys();
+    if (!clearLoadedIsolatedSession()) {
+      isolatedTokenStorage.remove(keys.accessToken, 'cookie');
+      isolatedTokenStorage.remove(keys.refreshToken, 'cookie');
+    }
+    frameworkStorage.remove(keys.profileCache, 'local');
+    frameworkStorage.remove(keys.sessionSignal, 'local');
+  },
+};
 

@@ -88,7 +88,7 @@ export function resetPage(): void {
   if (typeof document !== 'undefined') {
     for (const cookie of document.cookie.split(';')) {
       const name = cookie.split('=')[0]?.trim();
-      if (name) document.cookie = `${name}=; Max-Age=0; Path=/`;
+      if (name) document.cookie = `${name}=; Max-Age=0; Path=/${location.protocol === 'https:' ? '; Secure' : ''}`;
     }
     window.localStorage.clear();
     window.sessionStorage.clear();

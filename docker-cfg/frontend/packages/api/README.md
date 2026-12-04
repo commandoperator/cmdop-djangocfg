@@ -158,6 +158,18 @@ valid, so the auth form cannot fix it, and redirecting would loop on the saved
 URL. Render a distinct "not authorised" state instead. `resolveGuardIsLoading`
 returns `false` once forbidden, so the preloader never spins on it.
 
+### Isolate a non-SSO sibling
+
+Use `auth={{ cookies: { mode: 'isolated', namespace: 'release_candidate' } }}` on `BaseApp`, or the same
+`cookies` field on `AuthProvider.config`. If code accesses the store or sends a request before React mounts,
+call `configureAuthCookies({ mode: 'isolated', namespace: 'release_candidate' })` from `@djangocfg/api`
+at browser bootstrap first. Repeating that choice is safe. A late or conflicting choice throws; reload before changing it.
+
+Isolation requires HTTPS, an environment-specific lowercase namespace and no `sso` or `NEXT_PUBLIC_AUTH_HOST`.
+The selected pair uses browser-enforced `__Host-` names, without migration or fallback. Generated requests
+and refresh use explicit Bearer/body credentials and omit browser cookies. Ordinary navigation, SSR/middleware,
+custom requests and independent API keys are outside this contract. See [the auth chains](@docs/AUTH_CHAINS.md#isolated-sibling-bootstrap).
+
 ## Single sign-in host
 
 `<AuthProvider config={{ sso: true }}>` (or `BaseApp auth={{ sso: true }}`) makes `auth.<apex>` the only sign-in page for
@@ -176,7 +188,7 @@ Every browser-storage key is `cfg.<area>.<name>` (framework) or
 import { CFG_KEYS, cfgStorage, createStorage } from '@djangocfg/api/storage';
 
 cfgStorage.read(CFG_KEYS.email.key);
-cfgStorage.clearAll(); // sign-out: removes personal keys
+cfgStorage.clearAll(); // legacy: personal keys; isolated: only the selected session
 
 const storage = createStorage('kino');
 storage.writeJSON(storage.key('player', 'volume'), 0.4);
@@ -189,7 +201,7 @@ Old key names are not migrated. Full rules, the key list and cross-tab behavior:
 
 The tokens live in one `auth` store per page. Its state sits on
 `globalThis[Symbol.for('djangocfg.api.auth')]`, so the root, `/auth`, `/clients` and `/hooks` entries, ESM and CJS
-copies, share one session. The tokens are kept in cookies only (`cfg.auth.access_token`, `cfg.auth.refresh_token`;
+copies, share one session. The tokens are kept in cookies only (legacy defaults: `cfg.auth.access_token`, `cfg.auth.refresh_token`;
 not `HttpOnly`, see [`@docs/SECURITY.md`](./@docs/SECURITY.md)).
 
 ```ts

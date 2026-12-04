@@ -128,7 +128,7 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
       response = await fetch(requestUrl, {
         ...requestInit,
         headers,
-        credentials: requestInit.credentials ?? (auth.getWithCredentials() ? 'include' : 'same-origin'),
+        credentials: auth.getRequestCredentials(requestInit.credentials),
       });
       const { body, json } = await parseBody(response);
       return { response, body, json };

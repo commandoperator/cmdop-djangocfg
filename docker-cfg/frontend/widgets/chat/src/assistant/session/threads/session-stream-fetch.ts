@@ -1,5 +1,15 @@
 import { auth, isTransientRefreshError } from '@djangocfg/api';
 
+/**
+ * A host token does not participate in SDK refresh. Its framework-owned fetch still
+ * honors the page credential policy; the legacy request is forwarded unchanged.
+ */
+export function streamFetchWithPageCookies(input: RequestInfo | URL, init?: RequestInit, call: typeof fetch = fetch): Promise<Response> {
+  const requested = init?.credentials ?? (input instanceof Request ? input.credentials : 'same-origin');
+  const credentials = auth.getRequestCredentials(requested);
+  return credentials === requested ? call(input, init) : call(input, { ...init, credentials });
+}
+
 /** Keep the framework session's refresh policy without consuming an SSE response as JSON. */
 export function sessionStreamFetch(call: typeof fetch = fetch): typeof fetch {
   return async (input, init) => {
@@ -8,7 +18,9 @@ export function sessionStreamFetch(call: typeof fetch = fetch): typeof fetch {
     const initial = admitted.accessToken;
     const supplied = baseHeaders.get('Authorization');
     // Explicit host credentials belong to that host, never to the shared refresh flow.
-    if (supplied && supplied !== `Bearer ${initial}`) return call(input, init);
+    if (supplied && supplied !== `Bearer ${initial}`) {
+      return streamFetchWithPageCookies(input, init, call);
+    }
 
     const signal = init?.signal;
     const assertSessionOwner = (response?: Response) => {
@@ -16,7 +28,7 @@ export function sessionStreamFetch(call: typeof fetch = fetch): typeof fetch {
       void response?.body?.cancel().catch(() => undefined);
       throw new DOMException('Session changed while the stream request was in progress', 'AbortError');
     };
-    const credentials = init?.credentials ?? (auth.getWithCredentials() ? 'include' : 'same-origin');
+    const credentials = auth.getRequestCredentials(init?.credentials);
     const send = (token: string | null) => {
       assertSessionOwner();
       signal?.throwIfAborted();

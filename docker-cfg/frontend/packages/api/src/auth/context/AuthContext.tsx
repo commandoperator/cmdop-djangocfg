@@ -27,7 +27,8 @@ import React, {
   useState,
 } from 'react';
 
-import { auth } from '../../runtime/auth';
+import { auth, configureAuthCookies } from '../../runtime/auth';
+import { getAuthCookiesConfig } from '../../cookies';
 import { configureApi } from '../../runtime/api-origin';
 import { APIError } from '../../runtime/errors';
 import { CFG_KEYS } from '../../runtime/keys';
@@ -721,6 +722,13 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
  */
 function AuthProviderRaw({ children, config, enabled = true }: AuthProviderProps) {
   if (!enabled) return <>{children}</>;
+
+  // A later effect would already have adopted inherited cookies through AccountsProvider/useSession.
+  const cookies = config?.cookies ?? getAuthCookiesConfig();
+  if (cookies.mode === 'isolated' && (config?.sso || process.env.NEXT_PUBLIC_AUTH_HOST)) {
+    throw new Error('Isolated auth cookies cannot be combined with SSO or NEXT_PUBLIC_AUTH_HOST.');
+  }
+  if (config?.cookies) configureAuthCookies(config.cookies);
 
   // Configure synchronously, before AccountsProvider effects or any child can
   // issue a generated operation. This is deliberately not an effect: the

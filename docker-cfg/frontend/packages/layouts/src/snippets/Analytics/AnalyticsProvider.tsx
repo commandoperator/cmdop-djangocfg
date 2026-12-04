@@ -74,7 +74,7 @@ export function AnalyticsProvider({
 
   const transports = useMemo<AnalyticsTransport[]>(() => {
     const list: AnalyticsTransport[] = [
-      djangocfg({ getAuthToken: () => authStore.getToken() }),
+      djangocfg({ getAuthToken: () => authStore.getToken(), getRequestCredentials: () => authStore.getRequestCredentials('include') }),
     ];
     if (trackingId) list.push(ga4({ trackingId, privacy: googlePrivacy }));
     return list;

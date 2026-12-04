@@ -239,3 +239,13 @@ test('a custom credential response remains owned by its host across shared accou
   expect(s.rotate).not.toHaveBeenCalled();
   expect(s.clear).not.toHaveBeenCalled();
 });
+
+test('omits ambient credentials for isolated standard and explicit-bearer streams', async () => {
+  session();
+  vi.spyOn(auth, 'getRequestCredentials').mockReturnValue('omit');
+  const t = transport(ok(), ok());
+  await t.fetch('https://api.test/chat', { ...sendInit, credentials: 'include' });
+  await t.fetch('https://api.test/chat', { ...sendInit, headers: { Authorization: 'Bearer custom' }, credentials: 'include' });
+  expect(t.seen.map(init => init.credentials)).toEqual(['omit', 'omit']);
+  expect(t.seen.map(init => new Headers(init.headers).get('authorization'))).toEqual(['Bearer old', 'Bearer custom']);
+});

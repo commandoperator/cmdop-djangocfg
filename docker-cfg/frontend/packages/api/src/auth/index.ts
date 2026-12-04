@@ -24,6 +24,9 @@
  * ```
  */
 
+export { configureAuthCookies } from '../runtime/auth';
+export type { AuthCookiesConfig } from '../runtime/auth';
+
 // Constants
 export * from './constants';
 

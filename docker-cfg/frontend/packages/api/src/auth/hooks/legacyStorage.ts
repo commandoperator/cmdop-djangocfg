@@ -6,6 +6,8 @@
  * to keep the UI looking signed in without any token (empty private pages). Cookies are untouched.
  */
 
+import { getAuthCookiesConfig } from '../../cookies';
+
 const LEGACY_TOKEN_KEYS = [
   'cfg.auth.access_token',
   'cfg.auth.refresh_token',
@@ -17,6 +19,7 @@ const LEGACY_TOKEN_KEYS = [
 /** Removes the old `localStorage` token entries. Safe on the server and with blocked storage. */
 export function purgeLegacyTokenStorage(): string[] {
   const removed: string[] = [];
+  if (getAuthCookiesConfig().mode === 'isolated') return removed;
   try {
     if (typeof window === 'undefined') return removed;
     for (const key of LEGACY_TOKEN_KEYS) {

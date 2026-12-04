@@ -6,7 +6,7 @@
  * own session, handlers and origin: a sign-in through `@djangocfg/api/auth` would never reach the root
  * `djangoFetch`. Each slot is created once, by whichever copy runs first, and reused by every other copy.
  *
- * Two slots, both defined here:
+ * The token policy is chosen before the auth slot exists (see `../cookies.ts`). This module owns:
  * - `djangocfg.api.auth`: session, transport overrides, handlers, refresh single-flight;
  * - `djangocfg.api.runtime`: the API origin set by `configureApi` / `setApiOrigin` (kept under its existing
  *   name, so a copy that already writes it stays in step).
@@ -15,12 +15,15 @@
  */
 
 import type { RefreshResult, SessionSnapshot } from './auth';
+import { AUTH_SLOT } from '../cookies';
 
 export type RefreshHandler = (refreshToken: string) => Promise<RefreshResult>;
 export type Listener = () => void;
 export type CookieDomainPolicy = 'auto' | string | false;
 
 export interface SharedAuthState {
+  /** Present only after an isolated browser session store initialized. Used by storage-only entry points. */
+  clearIsolatedSession?: () => void;
   /** Raw token cookie values as this page last saw them; `null` until the first browser read. */
   cookieSeen: { access: string | null; refresh: string | null } | null;
   accessToken: string | null;
@@ -76,9 +79,7 @@ export interface ApiOriginSlot {
   warned?: string[];
 }
 
-const AUTH_SLOT = Symbol.for('djangocfg.api.auth');
 const ORIGIN_SLOT = Symbol.for('djangocfg.api.runtime');
-
 const ANONYMOUS: SessionSnapshot = { status: 'anonymous', isAuthenticated: false, accessToken: null, principalId: null, sessionVersion: 0 };
 
 function defaults(): SharedAuthState {
@@ -111,6 +112,15 @@ function defaults(): SharedAuthState {
 }
 
 const slots = () => globalThis as unknown as Record<symbol, unknown>;
+
+/** Clear a loaded isolated session without initializing auth from the lightweight storage entry. */
+export function clearLoadedIsolatedSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  const existing = slots()[AUTH_SLOT] as Partial<SharedAuthState> | undefined;
+  if (!existing?.clearIsolatedSession) return false;
+  existing.clearIsolatedSession();
+  return true;
+}
 /** Slot objects this copy has already checked, so the shape check runs once per copy and slot. */
 const adopted = new WeakSet<object>();
 

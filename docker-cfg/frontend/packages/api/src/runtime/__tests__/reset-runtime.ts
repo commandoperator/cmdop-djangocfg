@@ -7,5 +7,5 @@
  */
 export function resetRuntimeSlots(): void {
   const holder = globalThis as unknown as Record<symbol, unknown>;
-  for (const name of ['djangocfg.api.auth', 'djangocfg.api.runtime']) delete holder[Symbol.for(name)];
+  for (const name of ['djangocfg.api.auth', 'djangocfg.api.runtime', 'djangocfg.api.auth.cookies']) delete holder[Symbol.for(name)];
 }

@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.688] - 2026-12-04
+
+### Added
+- **@djangocfg/api, layouts, analytics, devtools, widget-chat**: browser apps can select an isolated HTTPS cookie namespace before their first session read. Isolated sign-in, refresh, and sign-out preserve the parent session. Explicit SSO retains shared sessions.
+
 ## [2.1.687] - 2026-12-04
 
 ### Fixed

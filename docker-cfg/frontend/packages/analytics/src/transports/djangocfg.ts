@@ -34,6 +34,9 @@ export interface DjangoCfgTransportOptions {
    */
   getAuthToken?: () => string | null | undefined
 
+  /** On an isolated host pass the SDK credential resolver; unload then uses credential-free keepalive fetch. */
+  getRequestCredentials?: () => RequestCredentials
+
   /** Max events per request. The server caps at 25. */
   batchSize?: number
 }
@@ -51,6 +54,7 @@ export function djangocfg(options: DjangoCfgTransportOptions = {}): AnalyticsTra
     // credentials:'include' is what lets the server resolve request.user and
     // attribute the event to a signed-in account — the differentiator.
     credentials: 'include',
+    getRequestCredentials: options.getRequestCredentials,
     serialize: (events) => {
       let auth = ''
       try {

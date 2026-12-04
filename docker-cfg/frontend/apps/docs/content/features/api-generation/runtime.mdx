@@ -95,6 +95,42 @@ Tokens are kept in cookies. `useSession()` from `@djangocfg/api/auth` subscribes
 referentially stable snapshot). `auth.isAuthenticated()` respects `exp`: signed in means a live access token or a
 live refresh token.
 
+### Isolated cookies on a sibling HTTPS environment
+
+A release candidate can have its own user session even when production has a cookie on the parent domain:
+
+```tsx
+<BaseApp auth={{ apiUrl, cookies: { mode: 'isolated', namespace: 'release_candidate' } }}>
+  {children}
+</BaseApp>
+```
+
+The same option is available on `AuthProvider.config`. If an SDK operation can run before React mounts,
+initialize the browser runtime first:
+
+```ts
+import { configureAuthCookies } from '@djangocfg/api';
+
+configureAuthCookies({ mode: 'isolated', namespace: 'release_candidate' });
+```
+
+Use a stable deployment name: 1–48 lowercase letters, digits or underscores, starting with a letter.
+The browser must use HTTPS. Choose the policy before any auth-store access. Every compatible package copy
+on the page shares it; repeating the same selection is safe, and switching a live page throws.
+SSR validates configuration without storing it across requests. Explicit SSO (including
+`NEXT_PUBLIC_AUTH_HOST`) is incompatible. Without this option, the existing legacy/SSO behavior is unchanged.
+
+The SDK reads and writes only its selected `__Host-` pair, with Secure, SameSite=Lax, Path=/ and no Domain.
+It never migrates or expires a production token. Generated API requests, token refresh, the built-in chat
+stream and devtools omit ambient browser credentials; the selected user token is supplied explicitly.
+BaseApp also binds first-party analytics. A standalone analytics sender must pass
+`getRequestCredentials: () => auth.getRequestCredentials('include')` and obtain any optional user token
+from `auth.getToken()`. Credential-restricted unload delivery uses keepalive fetch.
+
+The browser can still send parent cookies on ordinary page loads. Independently configured API keys,
+custom fetches, raw proxies, and SSR are outside this policy. The existing Next.js server auth helpers
+read legacy names: do not use them as an isolated guard. Use a separate test backend and signing scope.
+
 ### Cross-tab sync and refresh
 
 - Every write bumps a localStorage signal (no token in it). Other tabs re-read the cookies on `storage`, focus,
