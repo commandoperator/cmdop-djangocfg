@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [widget-chat 0.1.70] - 2026-12-04
+
+### Fixed
+- **@djangocfg/widget-chat**: dispose owned chat streams and queues on unmount; cancel the accepted SSE reader and fence session callbacks, reads and remembered-history writes by their original lifetime, including effect replay and account replacement. Closing a still-mounted panel preserves its conversation and draft; caller-supplied stores retain caller ownership.
+
 ## [2.1.684] - 2026-12-04
 
 ### Fixed

@@ -44,10 +44,14 @@ const withIdle = <T,>(read: Promise<T>, idleMs: number): Promise<T> =>
  */
 export async function* parseSSE(body: ReadableStream<Uint8Array>, options: { idleMs: number; signal?: AbortSignal }): AsyncGenerator<unknown> {
   const reader = body.getReader();
+  const cancel = () => { void reader.cancel().catch(() => undefined); };
+  options.signal?.addEventListener('abort', cancel, { once: true });
+  if (options.signal?.aborted) cancel();
   const decoder = new TextDecoder();
   let buffer = '';
   try {
     for (;;) {
+      if (options.signal?.aborted) return;
       let chunk: ReadableStreamReadResult<Uint8Array>;
       try {
         chunk = await withIdle(reader.read(), options.idleMs);
@@ -55,22 +59,27 @@ export async function* parseSSE(body: ReadableStream<Uint8Array>, options: { idl
         if (options.signal?.aborted) return;
         throw error instanceof StreamLostError ? error : new StreamLostError('network');
       }
+      if (options.signal?.aborted) return;
       if (chunk.done) break;
       buffer += decoder.decode(chunk.value, { stream: true }).replace(/\r\n?/g, '\n');
       let cut = buffer.indexOf('\n\n');
       while (cut !== -1) {
+        if (options.signal?.aborted) return;
         const payload = payloadOf(buffer.slice(0, cut));
         buffer = buffer.slice(cut + 2);
         if (payload !== undefined) yield payload;
         cut = buffer.indexOf('\n\n');
       }
     }
+    if (options.signal?.aborted) return;
     buffer += decoder.decode().replace(/\r\n?/g, '\n');
     if (buffer.trim()) {
       const payload = payloadOf(buffer);
       if (payload !== undefined) yield payload;
     }
   } finally {
-    reader.cancel().catch(() => undefined);
+    options.signal?.removeEventListener('abort', cancel);
+    cancel();
+    reader.releaseLock();
   }
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import type { ChatAdapter } from "../core/conversation/adapter";
 import type { ChatCapabilities } from "../core/capabilities";
@@ -14,7 +14,7 @@ export interface ChatProviderProps {
   readonly capabilities?: ChatCapabilities;
   /**
    * Bring your own store to seed history or drive it from outside. Omit and one
-   * is created — the common path needs no lifecycle awareness at all.
+   * is created and disposed on unmount. A supplied store remains caller-owned.
    */
   readonly store?: ChatStore;
   readonly children: ReactNode;
@@ -74,6 +74,12 @@ export function ChatProvider({
       now: () => Date.now(),
     });
   }
+
+  useEffect(() => {
+    if (store !== undefined) return;
+    const owned = ownStore.current;
+    return () => owned?.leaveRoom();
+  }, [store]);
 
   // Per chat, and by ref for the same reason as the store: a listener that
   // outlived a re-created bus would hold a subscription nothing ever emits to —

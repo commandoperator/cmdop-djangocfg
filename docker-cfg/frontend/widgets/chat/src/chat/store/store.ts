@@ -245,6 +245,7 @@ export function createChatStore(options: StoreOptions): ChatStore {
     },
 
     leaveRoom() {
+      releaseAfterAbort = false;
       // Both effects are synchronous and independent: `abort()` only signals,
       // and the turn's `finally` runs a microtask later, by which time the queue
       // is already empty. The drain is refused there anyway — `releaseAfterAbort`

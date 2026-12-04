@@ -24,17 +24,24 @@ export const NO_SESSION: StoredConversation = { id: null, messages: [] };
  * A remembered id that is gone (another account on this browser, a purged session) is forgotten and the newest takes over.
  */
 export async function restoreSession({ api, storage, signal }: { api: ThreadApi; storage?: SessionStorage; signal: AbortSignal }): Promise<StoredConversation> {
+  signal.throwIfAborted();
   const remembered = storage?.read() ?? null;
   if (remembered) {
     try {
-      return await api.load(remembered, signal);
+      const conversation = await api.load(remembered, signal);
+      signal.throwIfAborted();
+      return conversation;
     } catch (error) {
+      signal.throwIfAborted();
       if (!(error instanceof ThreadNotFoundError)) throw error;
       storage?.write(null);
     }
   }
   const [newest] = await api.list(signal);
-  return newest ? api.load(newest.id, signal) : NO_SESSION;
+  signal.throwIfAborted();
+  const conversation = newest ? await api.load(newest.id, signal) : NO_SESSION;
+  signal.throwIfAborted();
+  return conversation;
 }
 
 const STEPS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [

@@ -104,18 +104,22 @@ export function useSession(given: SessionDeps): Session {
   }, []);
   const revision = useRef(0);
   const live = useRef<AbortController | null>(null);
+  const lifetime = useRef<AbortController | null>(null);
+  const getLifetimeSignal = useCallback(() => lifetime.current?.signal ?? AbortSignal.abort(), []);
   /** The shown session's id; `null` before the first send. Written with the storage, in one place. */
   const current = useRef<string | null>(null);
 
-  const remember = useCallback((id: string | null) => {
+  const remember = useCallback((id: string | null, signal: AbortSignal) => {
+    if (signal.aborted) return;
     current.current = id;
     ref.current.storage?.write(id);
   }, []);
 
   const seed = useCallback(
-    (conversation: StoredConversation) => {
+    (conversation: StoredConversation, signal: AbortSignal) => {
+      if (signal.aborted) return;
       revision.current += 1;
-      remember(conversation.id);
+      remember(conversation.id, signal);
       const history = fromStoredThread(conversation.messages, ref.current.copy.failedText);
       activity.current.empty = history.length === 0;
       setThread({
@@ -129,31 +133,57 @@ export function useSession(given: SessionDeps): Session {
   );
 
   const load = useCallback(() => {
+    const owner = getLifetimeSignal();
+    if (owner.aborted) return;
     live.current?.abort();
     const controller = new AbortController();
     live.current = controller;
+    const signal = AbortSignal.any([owner, controller.signal]);
     setThread({ kind: 'loading' });
     setNotice(null);
     const { api, storage } = ref.current;
-    if (!api) return seed(NO_SESSION);
-    const restore = () => restoreSession({ api, storage, signal: controller.signal });
+    if (!api) return seed(NO_SESSION, signal);
+    const restore = () => restoreSession({ api, storage, signal });
     const read = current.current
-      ? api.load(current.current, controller.signal).catch((error: unknown) => {
+      ? api.load(current.current, signal).catch((error: unknown) => {
+          signal.throwIfAborted();
           if (!(error instanceof ThreadNotFoundError)) throw error;
-          remember(null); // the shown session is gone: fall back to the newest
+          remember(null, signal); // the shown session is gone: fall back to the newest
           return restore();
         })
       : restore();
     read.then(
-      (conversation) => !controller.signal.aborted && seed(conversation),
-      () => !controller.signal.aborted && setThread({ kind: 'error' }),
+      (conversation) => seed(conversation, signal),
+      () => !signal.aborted && setThread({ kind: 'error' }),
     );
-  }, [seed, remember]);
+  }, [seed, remember, getLifetimeSignal]);
 
   useEffect(() => {
+    // Each effect setup owns a different signal: replay cannot revive earlier callbacks.
+    const owner = new AbortController();
+    lifetime.current = owner;
+    activity.current.busy = false;
+    setBusy(false);
+    setPhase(null);
     load();
-    return () => live.current?.abort();
+    return () => {
+      owner.abort();
+      live.current?.abort();
+      live.current = null;
+      if (lifetime.current === owner) lifetime.current = null;
+    };
   }, [load]);
+
+  const threadFor = useCallback(async (signal: AbortSignal) => {
+    signal.throwIfAborted();
+    if (current.current) return current.current;
+    const api = ref.current.api;
+    if (!api) throw new Error('Thread API is unavailable');
+    const created = await api.create();
+    signal.throwIfAborted();
+    remember(created.id, signal);
+    return created.id;
+  }, [remember]);
 
   // Derived from the renderers, so a new array per render: keyed by content, or the adapter would be rebuilt on every render.
   const wanted = payloadKindsOf(deps);
@@ -164,15 +194,9 @@ export function useSession(given: SessionDeps): Session {
     () =>
       createStreamAdapter({
         transport: deps.transport,
-        // The first send of a viewer with no session creates one; the shown transcript is not reseeded (that would drop the live message).
-        threadFor: ref.current.api
-          ? async () => {
-              if (current.current) return current.current;
-              const created = await ref.current.api!.create();
-              remember(created.id);
-              return created.id;
-            }
-          : undefined,
+        // First send creates a session without reseeding away its live message.
+        threadFor: ref.current.api ? threadFor : undefined,
+        getLifetimeSignal,
         getContext: () => ref.current.getContext(),
         onStatus: setPhase,
         payloadKinds: kinds,
@@ -180,7 +204,7 @@ export function useSession(given: SessionDeps): Session {
         onActive,
         onRejected: (error) => {
           // The session vanished (purged, or another account's): forget it, the next send starts a fresh one.
-          if (error.code === 'not_found') remember(null);
+          if (error.code === 'not_found') remember(null, getLifetimeSignal());
           ref.current.onRejected?.(error);
         },
         onNetworkFailure: () => ref.current.onNetworkFailure?.(),
@@ -192,52 +216,64 @@ export function useSession(given: SessionDeps): Session {
           },
         },
         onInterrupted: () => {
+          const owner = getLifetimeSignal();
+          if (owner.aborted) return;
           const api = ref.current.api;
           if (!api) return setNotice('stalled');
           setNotice('reconnecting');
+          live.current?.abort();
           const controller = new AbortController();
           live.current = controller;
-          reconcile({ fetchConversation: (signal) => api.load(current.current ?? '', signal), signal: controller.signal }).then(
+          const signal = AbortSignal.any([owner, controller.signal]);
+          reconcile({ fetchConversation: (readSignal) => api.load(current.current ?? '', readSignal), signal }).then(
             (result) => {
-              if (controller.signal.aborted) return;
+              if (signal.aborted) return;
               if (result.outcome === 'timeout') return setNotice('stalled');
               setNotice(null);
-              seed(result.conversation);
+              seed(result.conversation, signal);
             },
-            () => !controller.signal.aborted && setNotice('stalled'),
+            () => !signal.aborted && setNotice('stalled'),
           );
         },
       }),
     // The transport is one per mounted chat; everything else is read through `ref`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deps.transport, kinds, Boolean(deps.api), seed, remember, onActive],
+    [deps.transport, kinds, Boolean(deps.api), seed, remember, onActive, threadFor, getLifetimeSignal],
   );
 
   const refreshSessions = useCallback(() => {
-    ref.current.api?.list(new AbortController().signal).then(setSessions, () => undefined);
-  }, []);
+    const signal = getLifetimeSignal();
+    if (signal.aborted) return;
+    ref.current.api?.list(signal).then(
+      (rows) => { if (!signal.aborted) setSessions(rows); },
+      () => undefined,
+    );
+  }, [getLifetimeSignal]);
 
   const show = useCallback(
     async (read: (signal: AbortSignal) => Promise<StoredConversation>): Promise<boolean> => {
+      const owner = getLifetimeSignal();
+      if (owner.aborted) return false;
       const turn = activity.current.turn;
       live.current?.abort();
       const controller = new AbortController();
       live.current = controller;
+      const signal = AbortSignal.any([owner, controller.signal]);
       try {
-        const conversation = await read(controller.signal);
-        if (controller.signal.aborted || activity.current.turn !== turn) return false;
+        const conversation = await read(signal);
+        if (signal.aborted || activity.current.turn !== turn) return false;
         setNotice(null);
-        seed(conversation);
+        seed(conversation, signal);
         return true;
       } catch {
         return false;
       }
     },
-    [seed],
+    [seed, getLifetimeSignal],
   );
 
   const startNew = useCallback(async () => {
-    if (activity.current.busy) return false;
+    if (getLifetimeSignal().aborted || activity.current.busy) return false;
     if (activity.current.empty) return true;
     const api = ref.current.api;
     if (!api) return show(async () => NO_SESSION);
@@ -245,53 +281,51 @@ export function useSession(given: SessionDeps): Session {
       const created = await api.create();
       return { id: created.id, messages: [] };
     });
-  }, [show]);
+  }, [show, getLifetimeSignal]);
 
   const switchTo = useCallback(
     async (id: string) => {
+      if (getLifetimeSignal().aborted) return false;
       const api = ref.current.api;
       if (id === current.current || !api) return true;
       if (activity.current.busy) return false;
       return show((signal) => api.load(id, signal));
     },
-    [show],
+    [show, getLifetimeSignal],
   );
 
   const sendFeedback = useCallback(
     async (messageId: string, payload: unknown) => {
+      const owner = getLifetimeSignal();
+      owner.throwIfAborted();
       const controller = new AbortController();
       live.current?.abort();
       live.current = controller;
+      const signal = AbortSignal.any([owner, controller.signal]);
       await sendFeedbackTurn(
         {
           transport: ref.current.transport,
-          threadFor: ref.current.api
-            ? async () => {
-                if (current.current) return current.current;
-                const created = await ref.current.api!.create();
-                remember(created.id);
-                return created.id;
-              }
-            : undefined,
+          threadFor: ref.current.api ? threadFor : undefined,
+          getLifetimeSignal,
           getContext: () => ref.current.getContext(),
           onStatus: setPhase,
           onActive,
           onRejected: (error) => {
-            if (error.code === 'not_found') remember(null);
+            if (error.code === 'not_found') remember(null, getLifetimeSignal());
             ref.current.onRejected?.(error);
           },
           onNetworkFailure: () => ref.current.onNetworkFailure?.(),
         },
         messageId,
         payload,
-        controller.signal,
+        signal,
       );
       const api = ref.current.api;
-      if (!api || controller.signal.aborted || !current.current) return;
-      const conversation = await api.load(current.current, controller.signal).catch(() => null);
-      if (conversation && !controller.signal.aborted) seed(conversation);
+      if (!api || signal.aborted || !current.current) return;
+      const conversation = await api.load(current.current, signal).catch(() => null);
+      if (conversation) seed(conversation, signal);
     },
-    [seed, remember, onActive],
+    [seed, remember, onActive, threadFor, getLifetimeSignal],
   );
 
   return { thread, adapter, statusLabel: phase ? ref.current.copy.status[phase] : null, notice, reload: load, sessions, refreshSessions, busy, startNew, switchTo, sendFeedback };

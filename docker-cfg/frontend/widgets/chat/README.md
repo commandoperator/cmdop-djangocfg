@@ -20,6 +20,8 @@ A chat needs an adapter and a renderer per part type it draws: [getting started]
 
 Every capability is optional and absent means absent, never stubbed. `<Chat>` has seven props, and a new feature is a capability, a part type or a slot, never a prop ([concepts](@docs/concepts.md)). A file belongs in this package when a second product would have to write it again, unchanged.
 
+The chat owns the store it creates: unmounting stops its active turn and drops queued prompts. A store supplied to `ChatProvider` remains caller-owned. The assistant session also cancels its reads and fences late callbacks; keep its subtree mounted for close/reopen and use a separate account/session lifetime key for sign-out or account replacement. See [session lifetime](@docs/assistant-session.md#lifetime-and-account-identity).
+
 ## Docs
 
 [`@docs/`](@docs/README.md) is organised by the reader's question:

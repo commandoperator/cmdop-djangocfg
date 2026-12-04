@@ -19,11 +19,14 @@ export interface ReconcileDeps {
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => {
+    const finish = () => {
       clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
       resolve();
-    }, { once: true });
+    };
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener('abort', finish, { once: true });
+    if (signal.aborted) finish();
   });
 
 const lastAssistant = (messages: StoredMessage[]): StoredMessage | undefined => [...messages].reverse().find((m) => m.role === 'assistant');
@@ -35,11 +38,13 @@ const lastAssistant = (messages: StoredMessage[]): StoredMessage | undefined => 
 export async function reconcile({ fetchConversation, signal, sleep = wait, now = Date.now, pollMs = 2000, budgetMs = 60_000 }: ReconcileDeps): Promise<Reconciled> {
   const deadline = now() + budgetMs;
   for (;;) {
+    signal.throwIfAborted();
     const conversation = await fetchConversation(signal);
+    signal.throwIfAborted();
     const last = lastAssistant(conversation.messages);
     if (!last) return { outcome: 'lost', conversation };
     if (last.status !== 'running') return { outcome: last.status, conversation };
-    if (now() + pollMs > deadline || signal.aborted) return { outcome: 'timeout', conversation };
+    if (now() + pollMs > deadline) return { outcome: 'timeout', conversation };
     await sleep(pollMs, signal);
   }
 }

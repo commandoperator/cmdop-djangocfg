@@ -8,7 +8,9 @@ import { ChatHttpError, ChatNetworkError, type ChatTransport } from '../../wire/
 export interface AdapterDeps {
   transport: ChatTransport;
   /** The session this message goes to: the current one, or a new one created now (the first send of a user who has none). A rejection ends the turn as a failed message. Absent: no session (an anonymous host). */
-  threadFor?: () => Promise<string>;
+  threadFor?: (signal: AbortSignal) => Promise<string>;
+  /** Captured once per turn; disposing this owner stops work without reviving it on effect replay. */
+  getLifetimeSignal?: () => AbortSignal;
   /** Scope of this turn, read at send time (the page the user is on). */
   getContext: () => ChatContext | undefined;
   /** Ephemeral progress for the live label above the composer; `null` when the run ends. Never enters the transcript. */
@@ -43,27 +45,35 @@ const defaultId = () => globalThis.crypto.randomUUID();
  * (409 `already_given`, 409 `busy`, 429 ...) reaches `onRejected` and is thrown as the `ChatHttpError`, so the caller can branch on `error.code`.
  */
 export async function sendFeedbackTurn(
-  deps: Pick<AdapterDeps, 'transport' | 'threadFor' | 'getContext' | 'onStatus' | 'onRejected' | 'onActive' | 'onNetworkFailure' | 'newId'>,
+  deps: Pick<AdapterDeps, 'transport' | 'threadFor' | 'getContext' | 'onStatus' | 'onRejected' | 'onActive' | 'onNetworkFailure' | 'newId' | 'getLifetimeSignal'>,
   messageId: string,
   payload: unknown,
-  signal: AbortSignal,
+  parentSignal: AbortSignal,
 ): Promise<void> {
+  const lifetime = deps.getLifetimeSignal?.();
+  const signal = lifetime ? AbortSignal.any([parentSignal, lifetime]) : parentSignal;
+  signal.throwIfAborted();
   const clientId = (deps.newId ?? defaultId)();
   deps.onActive?.(true);
   try {
-    const threadId = deps.threadFor ? await deps.threadFor() : undefined;
+    const threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
+    signal.throwIfAborted();
     const context = { ...deps.getContext(), feedback: { message_id: messageId, payload } };
     for await (const frame of deps.transport.open({ threadId, text: '', clientId, context, signal })) {
+      if (signal.aborted) break;
       if (frame.type === 'status') deps.onStatus(frame.phase);
       if (frame.type === 'done' || frame.type === 'error') break;
     }
   } catch (error) {
+    if (signal.aborted) throw signal.reason;
     if (error instanceof ChatHttpError) deps.onRejected?.(error);
     else if (error instanceof ChatNetworkError) deps.onNetworkFailure?.();
     throw error;
   } finally {
-    deps.onStatus(null);
-    deps.onActive?.(false);
+    if (!lifetime?.aborted) {
+      deps.onStatus(null);
+      deps.onActive?.(false);
+    }
   }
 }
 
@@ -77,11 +87,26 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
   const coalesceMs = deps.coalesceMs ?? 33;
   /** The last attempt that never reached `run`: resending the same text reuses its `client_id` (nothing ran, so the resend is idempotent). */
   let unsent: { text: string; clientId: string } | null = null;
+  let lastLifetime: AbortSignal | undefined;
 
   return {
-    async sendMessage({ text, attachments, model, signal }) {
+    async sendMessage({ text, attachments, model, signal: parentSignal }) {
+      const lifetime = deps.getLifetimeSignal?.();
+      const cancellation = new AbortController();
+      const signal = AbortSignal.any([parentSignal, cancellation.signal, ...(lifetime ? [lifetime] : [])]);
+      signal.throwIfAborted();
+      if (lifetime !== lastLifetime) {
+        unsent = null;
+        lastLifetime = lifetime;
+      }
       const clientId = unsent?.text === text ? unsent.clientId : newId();
       unsent = { text, clientId };
+      let cancelled = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const clearTimer = () => {
+        if (timer) clearTimeout(timer);
+        timer = null;
+      };
 
       return new ReadableStream<StreamChunk>({
         async start(controller) {
@@ -95,19 +120,21 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           let pending = '';
           /** The part `pending` belongs to, with the chunk that carries it. */
           let pendingKind: 'text-delta' | 'reasoning-delta' = 'text-delta';
-          let timer: ReturnType<typeof setTimeout> | null = null;
           let terminal = false;
           deps.onActive?.(true);
+          signal.addEventListener('abort', clearTimer, { once: true });
+          const enqueue = (chunk: StreamChunk) => {
+            if (!cancelled && !signal.aborted) controller.enqueue(chunk);
+          };
 
           const open = (id: string) => {
             messageId = id;
-            controller.enqueue({ type: 'message-start', messageId: id, createdAt: Date.now() });
+            enqueue({ type: 'message-start', messageId: id, createdAt: Date.now() });
           };
           const flush = () => {
-            if (timer) clearTimeout(timer);
-            timer = null;
+            clearTimer();
             const target = pendingKind === 'text-delta' ? textPart : thoughtPart;
-            if (pending && target) controller.enqueue({ type: pendingKind, partId: target, delta: pending });
+            if (pending && target) enqueue({ type: pendingKind, partId: target, delta: pending });
             pending = '';
           };
           const queue = (kind: 'text-delta' | 'reasoning-delta', delta: string) => {
@@ -120,14 +147,14 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           const endThought = (elapsedMs?: number, tokens?: number) => {
             if (!thoughtPart) return;
             flush();
-            controller.enqueue({ type: 'reasoning-end', partId: thoughtPart, ...(elapsedMs === undefined ? {} : { elapsedMs }), ...(tokens === undefined ? {} : { tokens }) });
+            enqueue({ type: 'reasoning-end', partId: thoughtPart, ...(elapsedMs === undefined ? {} : { elapsedMs }), ...(tokens === undefined ? {} : { tokens }) });
             thoughtPart = null;
           };
           const fail = (message: string) => {
             endThought();
             flush();
             if (!messageId) open(`local-${clientId}`);
-            controller.enqueue({ type: 'error', message });
+            enqueue({ type: 'error', message });
             terminal = true;
           };
           const handle = (frame: Frame) => {
@@ -144,7 +171,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
                 endThought();
                 if (!textPart) {
                   textPart = `${messageId}:t${parts++}`;
-                  controller.enqueue({ type: 'text-start', partId: textPart });
+                  enqueue({ type: 'text-start', partId: textPart });
                 }
                 queue('text-delta', frame.delta);
                 break;
@@ -154,7 +181,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
                   flush();
                   textPart = null;
                   thoughtPart = `${messageId}:r${parts++}`;
-                  controller.enqueue({ type: 'reasoning-start', partId: thoughtPart });
+                  enqueue({ type: 'reasoning-start', partId: thoughtPart });
                 }
                 queue('reasoning-delta', frame.delta);
                 break;
@@ -170,7 +197,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
                   flush();
                   textPart = null;
                 }
-                controller.enqueue({ type: 'step', part: stepPart(messageId, frame.step) });
+                enqueue({ type: 'step', part: stepPart(messageId, frame.step) });
                 break;
               }
               case 'ui_payload':
@@ -182,12 +209,12 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
                 endThought();
                 flush();
                 textPart = null;
-                controller.enqueue({ type: 'data', part: { type: 'data', id: `${messageId}:w${parts++}`, kind: frame.kind, data: frame.data } });
+                enqueue({ type: 'data', part: { type: 'data', id: `${messageId}:w${parts++}`, kind: frame.kind, data: frame.data } });
                 break;
               case 'done':
                 endThought();
                 flush();
-                controller.enqueue({ type: 'finish' });
+                enqueue({ type: 'finish' });
                 terminal = true;
                 break;
               case 'error':
@@ -197,8 +224,10 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           };
 
           try {
-            const threadId = deps.threadFor ? await deps.threadFor() : undefined;
+            const threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
+            signal.throwIfAborted();
             for await (const frame of deps.transport.open({ threadId, text, clientId, context: deps.getContext(), ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal })) {
+              if (signal.aborted) break;
               handle(frame);
               if (terminal) break;
             }
@@ -206,11 +235,12 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
               endThought();
               flush();
               if (!signal.aborted) {
-                controller.enqueue({ type: 'interrupted' });
+                enqueue({ type: 'interrupted' });
                 deps.onInterrupted?.();
               }
             }
           } catch (error) {
+            if (signal.aborted) return;
             if (error instanceof ChatHttpError) {
               deps.onRejected?.(error);
               fail(deps.messages.rejected(error));
@@ -220,17 +250,25 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
             } else if (error instanceof StreamLostError) {
               endThought();
               flush();
-              controller.enqueue({ type: 'interrupted' });
+              enqueue({ type: 'interrupted' });
               deps.onInterrupted?.();
             } else {
               fail(deps.messages.failed);
             }
           } finally {
-            if (timer) clearTimeout(timer);
-            deps.onStatus(null);
-            deps.onActive?.(false);
-            controller.close();
+            clearTimer();
+            signal.removeEventListener('abort', clearTimer);
+            if (!lifetime?.aborted) {
+              deps.onStatus(null);
+              deps.onActive?.(false);
+            }
+            if (!cancelled) controller.close();
           }
+        },
+        cancel() {
+          cancelled = true;
+          clearTimer();
+          cancellation.abort();
         },
       });
     },
