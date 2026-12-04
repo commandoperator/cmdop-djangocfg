@@ -29,6 +29,8 @@ operations took ``RequestInit``, hooks had no ``request`` and ``TError`` was
 
 from __future__ import annotations
 
+from .browser_allow import browser_operations, render_browser_allow
+
 import json
 import shutil
 import subprocess
@@ -396,6 +398,7 @@ def generate(
     runtime: RuntimeImport | None = None,
     auth_mode: str = "default",
     direct_origin_tags: tuple[str, ...] | list[str] = (),
+    browser_tags: tuple[str, ...] | list[str] = (),
     infinite: bool = False,
     profile: str = "web",
 ) -> OrvalResult:
@@ -411,8 +414,8 @@ def generate(
     """
     if profile not in ("web", "cli"):
         raise ValueError(f"Unknown TypeScript profile: {profile!r}; choose web or cli")
-    if profile == "cli" and (runtime is not None or infinite or direct_origin_tags):
-        raise ValueError("CLI profile uses its standalone transport and explicit baseUrl, without runtime/infinite/direct_origin_tags")
+    if profile == "cli" and (runtime is not None or infinite or direct_origin_tags or browser_tags):
+        raise ValueError("CLI profile uses its standalone transport and explicit baseUrl, without runtime/infinite/direct_origin_tags/browser_tags")
     if auth_mode not in AUTH_MODES:
         raise ValueError(f"auth_mode must be one of {', '.join(AUTH_MODES)}")
     problem = check()
@@ -429,6 +432,7 @@ def generate(
     document = json.loads(Path(spec_path).read_text(encoding="utf-8"))
     # Before anything is written: a bad x-cfg-auth or direct_origin_tags stops here, named, not inside Orval.
     request_overrides = request_option_overrides(document, direct_origin_tags=direct_origin_tags)
+    browser_allow = browser_operations(document, browser_tags=browser_tags) if profile == "web" else []
     try:
         realtime_queries = invalidating_queries(document) if profile == "web" else {}
     except RealtimeInvalidationError as exc:
@@ -544,6 +548,8 @@ def generate(
     # the generated REST tree, importing the Zod models Orval just produced.
     if profile == "web":
         generate_realtime(document.get("x-realtime"), out_dir)
+        if browser_allow:
+            (out_dir / "browser-allow.ts").write_text(render_browser_allow(browser_allow), encoding="utf-8")
     (out_dir / "runtime").mkdir(exist_ok=True)
     (out_dir / "runtime" / "cfg.ts").write_text(render_cfg_ts(document.get("info") or {}), encoding="utf-8")
 

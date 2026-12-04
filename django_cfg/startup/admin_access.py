@@ -19,6 +19,7 @@ from django.core.checks import Tags, Warning, register
 from django.urls import get_script_prefix
 
 from django_cfg.core.admin_access import get_admin_access, get_mounted_admin_prefix
+from django_cfg.core.operator_access import operator_hosts, use_host_guard
 from django_cfg.models.django.admin_access import DEFAULT_ADMIN_PATH
 
 _WIRING_HINT = (
@@ -56,6 +57,16 @@ def check_admin_access(app_configs, **kwargs):
                 id="django_cfg.W011",
             )
         )
+
+    if (
+        access.enabled and use_host_guard(config)
+        and not (access.hosts or access.allowed_networks or operator_hosts(config))
+    ):
+        problems.append(Warning(
+            "The Django admin has no private host or network allowlist in production.",
+            hint="Set admin_access.hosts, operator_access.hosts or admin_access.allowed_networks.",
+            id="django_cfg.W013",
+        ))
 
     # Only an explicit request counts: the default config leaves a hand-mounted
     # admin alone, so existing projects see no new noise.

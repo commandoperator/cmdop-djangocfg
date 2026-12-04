@@ -23,6 +23,10 @@ from typing import Callable, Optional
 from django.http import Http404, HttpRequest, HttpResponse
 
 from django_cfg.core.admin_access import get_admin_access, is_guarded_path
+from django_cfg.core.operator_access import (
+    allows_host, is_operator_path, operator_hosts, operator_not_found, use_host_guard,
+)
+from django_cfg.core.state.registry import get_current_config
 
 
 def client_ip(request: HttpRequest):
@@ -44,6 +48,15 @@ class AdminAccessMiddleware:
         if (not access.enabled or access.allowed_networks) and is_guarded_path(request.path):
             if not access.enabled or not self._allowed(request, access.networks):
                 raise Http404
+        config = get_current_config()
+        if use_host_guard(config):
+            hosts = operator_hosts(config)
+            if is_guarded_path(request.path):
+                hosts = access.hosts or hosts
+            elif not is_operator_path(request.path):
+                hosts = ()
+            if not allows_host(request, hosts):
+                return operator_not_found()
         return self.get_response(request)
 
     @staticmethod

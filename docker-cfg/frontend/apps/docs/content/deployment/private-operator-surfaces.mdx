@@ -1,0 +1,47 @@
+---
+title: Private operator surfaces
+description: Restrict Django admin, API docs and team dashboards to private preview hosts.
+---
+
+# Private operator surfaces
+
+Set the shared host list for staff dashboards, job queues, metrics, realtime administration
+and the OpenAPI schema and docs. A project can set an explicit admin host list when the
+Django admin uses a different tunnel. Existing staff login and network restrictions still apply.
+
+```python
+from django_cfg import AdminAccessConfig, OperatorAccessConfig
+
+operator_access = OperatorAccessConfig(hosts=["team-metrics.private.example", "django"])
+admin_access = AdminAccessConfig(hosts=["admin.private.example"])
+```
+
+Choose private names outside the public site's CORS and CSRF domain family. Use the
+original Host through the private proxy. Public ingress should validate the Host
+and expose only the application routes its callers need.
+
+For a private CMDOP preview, bind the operator container to loopback and keep its
+normal sign-in. This example makes the port available to the machine-local tunnel.
+
+```yaml
+services:
+  team-metrics:
+    image: grafana/grafana:12.3.0
+    labels:
+      cmdop.preview.name: team-metrics
+      cmdop.preview.port: "3000"
+    ports:
+      - "127.0.0.1:33000:3000"
+```
+
+Apply `@operator_only` from `django_cfg.core.operator_access` to project-owned
+operator views. On the build host, run the check with every public site and gateway
+origin and the operator paths that deployment uses.
+
+```bash
+cfg exposure check --origin https://www.example.com --origin https://gateway.example.com \
+  --admin-path /staff/ --docker-project example --path /cfg/openapi/main/schema/
+```
+
+Use `python manage.py cfg exposure check` to use the Django site registry and
+OpenAPI groups. Add any separate public gateways with `--origin`.

@@ -25,6 +25,7 @@ from django_cfg.modules.django_notion.__cfg__ import NotionConfig  # noqa: F401
 from ...models import (
     AccountEmailsConfig,
     AdminAccessConfig,
+    OperatorAccessConfig,
     AIAgentPolicy,
     EdgeConfig,
     RealtimeConfig,
@@ -332,6 +333,11 @@ class DjangoConfig(BaseModel):
     admin_access: AdminAccessConfig = Field(
         default_factory=AdminAccessConfig,
         description="Django admin availability, URL prefix and optional CIDR allowlist",
+    )
+
+    operator_access: OperatorAccessConfig = Field(
+        default_factory=OperatorAccessConfig,
+        description="Private hosts for framework operator routes",
     )
 
     # An instance, not None: env (AI_AGENTS__*) must work for a project that never mentions it.

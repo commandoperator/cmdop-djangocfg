@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.153] - 2026-12-04
+
+### Security
+- Guard Django admin and framework operator routes by private host, and audit public reachability with `cfg exposure check`.
+
+### Added
+- Generate a reviewed same-origin proxy allow-list in web TypeScript targets through `browser_tags` and `x-cfg-browser`.
+
 ## [2.4.152] - 2026-12-04
 
 ### Added

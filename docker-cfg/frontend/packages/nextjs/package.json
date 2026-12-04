@@ -37,6 +37,11 @@
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
+    "./api-proxy": {
+      "types": "./dist/api-proxy/index.d.mts",
+      "import": "./dist/api-proxy/index.mjs",
+      "default": "./dist/api-proxy/index.mjs"
+    },
     "./sitemap": {
       "types": "./dist/sitemap/index.d.mts",
       "import": "./dist/sitemap/index.mjs",
@@ -165,7 +170,8 @@
     "LICENSE"
   ],
   "bin": {
-    "djangocfg-docs": "./dist/ai/cli.mjs"
+    "djangocfg-docs": "./dist/ai/cli.mjs",
+    "djangocfg-check-static-origin": "./dist/api-proxy/check-cli.mjs"
   },
   "scripts": {
     "build": "tsup",

@@ -1,0 +1,57 @@
+---
+title: Closing the API
+description: Call private Django endpoints from Next.js through a reviewed same-origin route.
+---
+
+# Closing the API
+
+Keep Django on the internal network. Server components use its internal HTTP(S)
+origin. Browser requests go through a method and path allow-list on the public
+site. Each entry should correspond to an interaction a screen needs.
+
+Mark an OpenAPI operation with `x-cfg-browser: true` or set
+`browser_tags=["items"]` on a web TypeScript generation target. Generation writes
+`browser-allow.ts` beside the client when the slice has browser operations.
+An unknown tag fails generation. Review every operation under an opted-in tag.
+
+Set `DJANGO_INTERNAL_URL=http://django:8000` on the Next.js server. In the browser
+build, set `NEXT_PUBLIC_API_PROXY_URL=/api`. Existing generated URLs such as
+`/cfg/items/` then become `/api/cfg/items/` in the browser. Set up server-side client
+configuration with `configureApi({ apiUrl: process.env.DJANGO_INTERNAL_URL })` in
+server-only instrumentation.
+
+In `app/api/[...path]/route.ts`:
+
+```ts
+import { createApiProxyRoute } from '@djangocfg/nextjs/api-proxy';
+import { browserAllow } from '@/api/generated/browser-allow';
+import { resolveVisitorAtIngress } from '@/server/visitor';
+
+export const runtime = 'nodejs';
+export const { GET, POST, PUT, PATCH, DELETE } = createApiProxyRoute({
+  allow: browserAllow,
+  visitorHeader: {
+    secret: process.env.CFG_VISITOR_SECRET!,
+    resolve: resolveVisitorAtIngress,
+  },
+});
+```
+
+The resolver is project-specific. Obtain the IP and verified-agent claim from
+the trusted ingress, with direct access to Next.js disabled. Return an optional
+server-verified session identifier. Return `null` if no trusted identity is
+available. Use a shared secret of at least 32 bytes, stored only on the servers.
+The route forwards a Bearer token and signs the visitor for Django. Cookies,
+forwarding headers and caller-supplied identity stay at the site. Unsafe methods
+need the site's exact Origin. The default API response policy is
+`private, no-store`. Only put anonymous, visitor-independent GET operations in
+`publicEntries` and configure their public cache policy in Django.
+
+A static export has no Next.js server. Route each necessary API path at the
+gateway. Large uploads, long streams and realtime use reviewed gateway paths
+too. Realtime uses a short-lived token from the server.
+
+After each build, run `pnpm exec djangocfg-check-static-origin` with the server's
+`DJANGO_INTERNAL_URL`. From outside the network, check that an unlisted API path,
+the admin and the OpenAPI schema return 404. Exercise one allowed browser call
+with its usual credentials and check that Django retains the caller's authorization.

@@ -49,7 +49,9 @@ For `GET /cfg/accounts/profile/`, with `NEXT_PUBLIC_API_URL=https://api.example.
 | URL set, `PROXY_URL=/apix` | `/apix/cfg/…` | `https://api.example.com/cfg/…` | `https://api.example.com/cfg/…` |
 | URL set, `STATIC_BUILD=true` (wins over a proxy) | `/cfg/…` | `https://api.example.com/cfg/…` | `https://api.example.com/cfg/…` |
 | `STATIC_BUILD=true`, no URL | `/cfg/…` | `APIConfigurationError` | `APIConfigurationError` |
+| Closed API, `PROXY_URL=/api`, server configured from `DJANGO_INTERNAL_URL` | `/api/cfg/…` | `http://django:8000/cfg/…` | `APIConfigurationError` |
 | Nothing set | `APIConfigurationError` | `APIConfigurationError` | `APIConfigurationError` |
+| Closed API, `PROXY_URL=/api`, server configured from `DJANGO_INTERNAL_URL` | `/api/cfg/…` | `http://django:8000/cfg/…` | `APIConfigurationError` |
 | Nothing set, `allowRelative: true` | `/cfg/…` | `APIConfigurationError` | `APIConfigurationError` |
 | `configureApi({ apiUrl: 'https://api.other.com' })` | `https://api.other.com/cfg/…` (wins over everything) | `https://api.other.com/cfg/…` | `https://api.other.com/cfg/…` |
 | `configureApi({ apiUrl: '/apix' })`, URL set | `/apix/cfg/…` | `https://api.example.com/cfg/…` | `https://api.example.com/cfg/…` |

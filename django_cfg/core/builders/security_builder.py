@@ -171,7 +171,11 @@ class SecurityBuilder:
         Raises:
             ConfigurationError: If no host is declared
         """
-        if not access.domains:
+        private_host_names = [
+            host.removeprefix("*") for host in
+            (*self.config.admin_access.hosts, *self.config.operator_access.hosts)
+        ]
+        if not access.domains and not private_host_names:
             from ..exceptions import ConfigurationError
             raise ConfigurationError(
                 "No hosts declared in production!",
@@ -207,7 +211,7 @@ class SecurityBuilder:
 
             # === ALLOWED_HOSTS: registry hosts + Docker patterns ===
             # Need to allow internal health checks, but safely
-            'ALLOWED_HOSTS': self._get_prod_allowed_hosts(list(access.allowed_hosts)),
+            'ALLOWED_HOSTS': self._get_prod_allowed_hosts(list(dict.fromkeys([*access.allowed_hosts, *private_host_names]))),
 
             # === CSRF: Only registry origins ===
             'CSRF_TRUSTED_ORIGINS': list(access.csrf_origins) + (

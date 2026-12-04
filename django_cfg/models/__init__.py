@@ -41,6 +41,7 @@ from .django.constance import ConstanceConfig, ConstanceField
 from .django.currency import CurrencyConfig
 from .django.payments import PaymentsConfig
 from .django.admin_access import AdminAccessConfig
+from .django.operator_access import OperatorAccessConfig
 from .django.ai_agents import AIAgentPolicy
 from .django.edge import EdgeConfig
 from .django.visitor_geo import GeoOverride, VisitorGeoConfig
@@ -95,6 +96,7 @@ __all__ = [
     "CurrencyConfig",
     "PaymentsConfig",
     "AdminAccessConfig",
+    "OperatorAccessConfig",
     "AIAgentPolicy",
     "EdgeConfig",
     "GeoOverride",

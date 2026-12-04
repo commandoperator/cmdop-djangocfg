@@ -2,6 +2,8 @@ import { defineConfig } from 'tsup';
 
 const entries = {
     index: 'src/index.ts',
+    'api-proxy/index': 'src/api-proxy/index.ts',
+    'api-proxy/check-cli': 'src/api-proxy/check-cli.ts',
     'sitemap/index': 'src/sitemap/index.ts',
     'health/index': 'src/health/index.ts',
     'human-check/index': 'src/human-check/index.ts',
@@ -44,7 +46,7 @@ export default defineConfig({
   format: ['esm'],
   // The executable has no public TypeScript export. Avoid traversing the
   // Node-only MCP SDK type graph while emitting application declarations.
-  dts: { entry: Object.fromEntries(Object.entries(entries).filter(([key]) => key !== 'ai/cli')) },
+  dts: { entry: Object.fromEntries(Object.entries(entries).filter(([key]) => !['ai/cli', 'api-proxy/check-cli'].includes(key))) },
   splitting: false,
   sourcemap: true,
   clean: true,

@@ -24,7 +24,9 @@ from functools import lru_cache
 from typing import Annotated, Any, List, Tuple, Union
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from pydantic_settings import NoDecode, SettingsConfigDict
+
+from .operator_access import OperatorAccessConfig
 
 DEFAULT_ADMIN_PATH = "admin/"
 
@@ -41,7 +43,7 @@ def parse_networks(networks: Tuple[str, ...]) -> Tuple[IPNetwork, ...]:
     return tuple(ipaddress.ip_network(n, strict=False) for n in networks)
 
 
-class AdminAccessConfig(BaseSettings):
+class AdminAccessConfig(OperatorAccessConfig):
     """Availability, location and network allowlist of the Django admin."""
 
     model_config = SettingsConfigDict(
