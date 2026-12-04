@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Enable-2FA flow (QR, confirmation code, backup codes). It calls the real setup endpoint, so without a session the story stays on the loading state.',
+          'Enable-2FA flow (QR, confirmation code, backup codes). It calls the real setup endpoint, and shows the returned error with a Retry action if enrollment cannot start.',
       },
     },
   },

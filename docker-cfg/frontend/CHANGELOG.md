@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.687] - 2026-12-04
+
+### Fixed
+- The two-factor enrollment dialog starts one request per opening. A rejected attempt stays visible and can be retried explicitly.
+
 ## [2.1.686] - 2026-12-04
 
 ### Added

@@ -59,11 +59,14 @@ function TwoFactorSetupRaw({ onComplete, onSkip }: TwoFactorSetupProps) {
   const [confirmCode, setConfirmCode] = useState('');
 
   const { isLoading, error, setupData, backupCodes, backupCodesWarning, setupStep, startSetup, confirmSetup } =
-    useTwoFactorSetup({ onError: () => {} });
+    useTwoFactorSetup();
 
+  const startedOnOpen = useRef(false);
   useEffect(() => {
-    if (setupStep === 'idle') void startSetup();
-  }, [setupStep, startSetup]);
+    if (startedOnOpen.current) return;
+    startedOnOpen.current = true;
+    void startSetup();
+  }, [startSetup]);
 
   const content = useMemo(
     () => ({
@@ -124,6 +127,19 @@ function TwoFactorSetupRaw({ onComplete, onSkip }: TwoFactorSetupProps) {
         </Button>
         <Button type="button" className="w-full" onClick={() => onComplete?.()}>
           {content.done.button}
+        </Button>
+      </div>
+    );
+  }
+
+  if (!setupData && error) {
+    return (
+      <div className="w-full max-w-sm space-y-4">
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+        <Button type="button" className="w-full" onClick={() => void startSetup()} disabled={isLoading}>
+          {t('ui.actions.retry')}
         </Button>
       </div>
     );

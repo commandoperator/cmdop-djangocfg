@@ -71,6 +71,8 @@ A `session_id` is single-use: once `verify/` or `verify/backup/` succeeds, any f
 
 ## Setup Flow
 
+Opening the two-factor settings dialog starts enrollment once. If the request fails, the dialog shows the error and a **Retry** button. After a successful retry, scan the QR code, confirm the authenticator code, and save the backup codes before closing.
+
 ```mermaid
 sequenceDiagram
     participant U as User
