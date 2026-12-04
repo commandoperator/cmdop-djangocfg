@@ -95,7 +95,6 @@ function lock(on: boolean, options: UseLayerOptions) {
  * phone's Back closing it. Escape is the dialog's own.
  */
 export function useLayer(isOpen: boolean, close: () => void, options: UseLayerOptions = {}): void {
-  const id = useRef(`layer-${Math.random().toString(36).slice(2)}`);
   const closeRef = useRef(close);
   closeRef.current = close;
   const optionsRef = useRef(options);
@@ -104,7 +103,7 @@ export function useLayer(isOpen: boolean, close: () => void, options: UseLayerOp
     if (!isOpen) return;
     const opts = optionsRef.current;
     lock(true, opts);
-    const release = opts.back === false ? () => {} : registerLayer(id.current, () => closeRef.current());
+    const release = opts.back === false ? () => {} : registerLayer(() => closeRef.current());
     return () => {
       release();
       lock(false, opts);

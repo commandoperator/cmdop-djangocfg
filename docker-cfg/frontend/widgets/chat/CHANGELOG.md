@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.71] - 2026-12-04
+
+- A closed phone sheet no longer sends a delayed Back that cancels the next link. Sheet dismissal and controlled unmount release immediately, including when the browser refuses history writes.
+
 ## [0.1.69] - 2026-12-04
 
 - **Native assistant streams stay with their admitted session.** The default SSE fetch checks the API's `sessionVersion` around refresh, response and retry cancellation, so a message is never retried under a replacement account and a late 401 cannot expire it. Same-principal token rotation and explicit custom credentials retain their behavior. Requires the coordinated API release exposing `sessionVersion`.

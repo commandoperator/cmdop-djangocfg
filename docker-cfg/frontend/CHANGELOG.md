@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [widget-chat 0.1.71] - 2026-12-04
+
+### Fixed
+
+- **@djangocfg/widget-chat**: closing a phone sheet now leaves an in-flight page navigation alone. Browser Back still dismisses an open sheet, including nested sheets, and skips closed same-page history entries on traversal.
+
 ## [2.1.685] - 2026-12-04
 
 ### Added
