@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.162] - 2026-12-05
+
+### Fixed
+- Require Django REST framework 3.18.3+ (<4.0) with the Django 6.1.4 baseline. Older DRF releases import a removed Django cache helper and fail at startup; 3.18.2 contains Django 6.1 support and security fixes, and 3.18.3 includes the subsequent compatibility correction.
+
 ## [2.4.161] - 2026-12-05
 
 ### Changed

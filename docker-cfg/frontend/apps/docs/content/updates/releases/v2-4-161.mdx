@@ -1,0 +1,41 @@
+---
+title: "Release v2.4.161"
+description: Required Django 6.1.4 baseline and native ORM, realtime and RQ compatibility corrections.
+---
+
+# Release v2.4.161
+
+2026-12-05.
+
+## Required Django baseline
+
+Django-CFG now requires Django `>=6.1.4,<6.2` on Python 3.12 or
+3.13. The canonical development lock selects 6.1.4. Earlier Django
+lines and the old django52 extra are no longer supported by this
+release. The December 2 [Django security release](https://docs.djangoproject.com/en/6.1/releases/6.1.4/)
+is the minimum.
+
+## Compatibility fixes
+
+- Preserve the ORM's native field fetch mode in CustomUser.from_db.
+- Preserve the existing realtime connection-ID signature algorithm.
+- Use Pydantic 2 configuration and serialization for RQ job and
+  worker DTOs without changing their established JSON representation.
+
+## Upgrade
+
+Reconcile any older direct Django requirement, resolve and freeze the
+new dependency set, and verify the installed Django and Django-CFG
+versions inside the actual application runtime. Use Django 6.1
+MAILERS configuration and the normal system, migration, application
+and rollback checks.
+
+This release introduces no new database migration. When upgrading
+from an older framework version, qualify the cumulative migration
+graph. A previously accepted application image may not be compatible
+with a newer database schema; use a verified compatible rollback
+artifact rather than assuming that additive migrations are reversible
+by replacing the image alone. Optional staff Admin MFA remains off by
+default.
+
+[Installation](/getting-started/installation) · [Email configuration](/configuration/email)

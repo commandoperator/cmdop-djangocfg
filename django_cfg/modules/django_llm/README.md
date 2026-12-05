@@ -3,7 +3,7 @@
 The LLM engine shipped in `django-cfg`. Import it from
 `django_cfg.modules.django_llm`; there is no separately maintained
 product source mirror. The published package version and engine version
-are independent (2.4.159 / 1.16.0 as of 2026-12-05).
+are independent (2.4.161 / 1.16.0 as of 2026-12-05).
 
 ## Choose the existing entry point
 

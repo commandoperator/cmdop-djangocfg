@@ -555,3 +555,17 @@ except AttributeError:
 - [Builder Pattern](./builder-pattern) - How components are built
 - [Architecture](../core/architecture) - Overall system architecture
 - [Configuration](../configuration) - Configuration models
+
+
+## Schema annotation timing
+
+Configure the intended drf-spectacular default schema before importing
+views decorated with its `extend_schema`. The decorator captures the
+base schema class at decoration time. A later settings override can
+update DRF settings but cannot change a class already created by a
+decorator. If a host imports a method under a deliberately disabled
+generator configuration, it can explicitly assign the supported schema
+to that method before applying `extend_schema`; assigning only the
+view class schema afterward does not rewrite existing method annotations.
+Keep this configuration in the host and verify the actual generated
+OpenAPI document. Do not globally re-decorate imported application views.
