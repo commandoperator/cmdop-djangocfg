@@ -21,6 +21,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.auth.decorators import login_not_required
 from django.urls import NoReverseMatch, reverse
 from django.utils.module_loading import import_string
 
@@ -155,6 +156,46 @@ class CfgAdminSite(admin.AdminSite):
     @login_form.setter
     def login_form(self, value) -> None:
         self.__dict__["_login_form"] = value
+
+    def has_permission(self, request):
+        from django_cfg.core.admin_access import get_admin_access
+
+        if not super().has_permission(request):
+            return False
+        # A manually overridden middleware list must not silently disable
+        # native Admin protection. The checked request flag is server-only.
+        if get_admin_access().require_staff_mfa:
+            return getattr(request, "_cfg_staff_admin_verified", False) is True
+        return True
+
+    @login_not_required
+    def login(self, request, extra_context=None):
+        """Keep the stock password form; stamp only its successful login."""
+        from django.utils import timezone
+        from django_cfg.core.admin_access import get_admin_access
+
+        # LoginView calls django.contrib.auth.login only on valid credentials.
+        # Its login signal is the reliable success boundary, not a 302 alone.
+        from django.contrib.auth.signals import user_logged_in
+
+        def stamp(sender, user, request=None, **kwargs):
+            if request is original and get_admin_access().require_staff_mfa and getattr(request, "_cfg_staff_admin_gate_checked", False):
+                if user.is_active and user.is_staff and not getattr(user, "is_test_account", False):
+                    request.session["_cfg_admin_primary_at"] = timezone.now().isoformat()
+                    request.session["_cfg_admin_primary_generation"] = str(user.staff_mfa_generation)
+
+        original = request
+        user_logged_in.connect(stamp, weak=False)
+        try:
+            return super().login(request, extra_context)
+        finally:
+            user_logged_in.disconnect(stamp)
+
+    def get_urls(self):
+        from django.urls import path
+        from .staff_mfa import staff_mfa_challenge
+
+        return [path("staff-mfa/", staff_mfa_challenge, name="staff_mfa"), *super().get_urls()]
 
     # ---- navigation -------------------------------------------------------
 

@@ -38,7 +38,7 @@ class MyConfig(DjangoConfig):
 | `admin_only` | Only staff/superusers require 2FA |
 
 <Callout type="warning">
-When using `required`, set `grace_period_days` to give existing users time to enroll before being blocked.
+The enforcement setting belongs to account/API login policy. It is not a proof of required MFA for a Django Admin browser session. For a strict staff Admin policy, see [Required staff session MFA](/features/modules/admin-site#required-staff-session-mfa).
 </Callout>
 
 ---
@@ -63,7 +63,7 @@ sequenceDiagram
     TS-->>C: 200 {access, refresh, user}
 ```
 
-`session_id` is a short-lived UUID in cache — bridges OTP and TOTP steps without issuing tokens prematurely.
+`session_id` identifies a short-lived database verification session — bridges OTP and TOTP steps without issuing tokens prematurely.
 
 A `session_id` is single-use: once `verify/` or `verify/backup/` succeeds, any further call with it answers 400 `SESSION_ALREADY_USED` and issues no tokens; the client signs in again. An expired session answers 400 `SESSION_EXPIRED`, and a session locked after too many wrong codes answers 403 `MAX_ATTEMPTS_EXCEEDED` on both endpoints.
 
@@ -155,7 +155,7 @@ stateDiagram-v2
 
 ## Admin Runtime Configuration
 
-2FA settings can be changed at runtime via Django Admin (`TwoFactorSettings` model) without redeploying:
+`TwoFactorSettings` is a reader of the current typed `DjangoConfig.two_factor`, not a separately writable Django model:
 
 ```python
 from django_cfg.apps.system.accounts.models import TwoFactorSettings
@@ -167,7 +167,7 @@ requires = settings.user_requires_2fa(user)
 should_prompt = settings.user_should_prompt_2fa(user)
 ```
 
-Admin can change: enable/disable globally, enforcement policy, session timeout, lockout settings, allowed methods.
+Change the typed configuration through your normal configuration deployment. Admin can manage devices and recovery/session records; it does not independently change that policy. For native Admin browser access use the separate [staff session policy](/features/modules/admin-site#required-staff-session-mfa).
 
 ---
 

@@ -15,12 +15,22 @@ so the same methods are available on the manager:
     User.objects.regular_users()
 """
 
+import uuid
+
 from django.db import models
 from django.db.models import Q
 
 
+STAFF_MFA_FIELDS = frozenset({"is_staff", "is_superuser", "is_active", "is_test_account", "password", "deleted_at"})
+
+
 class UserQuerySet(models.QuerySet):
     """Queryset extensions for ``CustomUser``."""
+
+    def update(self, **kwargs):
+        if STAFF_MFA_FIELDS.intersection(kwargs):
+            kwargs["staff_mfa_generation"] = uuid.uuid4()
+        return super().update(**kwargs)
 
     # ── Privilege filters ────────────────────────────────────────────
 

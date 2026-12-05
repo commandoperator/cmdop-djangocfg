@@ -152,6 +152,77 @@ admin_site = AdminSiteConfig(
 Never use `dev_autofill_force=True` on a site with real user data. The credentials are in your source code: use a dedicated demo account only.
 </Callout>
 
+## Required staff session MFA
+
+The optional strict Admin policy is separate from the account API's
+`TwoFactorConfig.enforcement`. Enable it explicitly on AdminAccessConfig
+after pre-enrolling each operator's confirmed primary authenticator and
+qualifying a recovery route.
+
+```python
+from django_cfg import AdminAccessConfig, DjangoConfig, TwoFactorConfig
+
+class MyConfig(DjangoConfig):
+    admin_access = AdminAccessConfig(
+        path="operators/",
+        hosts=["operators.example.com"],
+        require_staff_mfa=True,
+        staff_mfa_lifetime_minutes=30,
+    )
+    two_factor = TwoFactorConfig(enabled=True, allow_totp=True)
+```
+
+Environment overrides: `ADMIN_ACCESS__REQUIRE_STAFF_MFA` and
+`ADMIN_ACCESS__STAFF_MFA_LIFETIME_MINUTES` (1–60 minutes).
+The default is off. Apply the package's accounts and TOTP migrations
+before restarting all application workers. Mixed old/new workers are
+not a qualified strict-MFA rollout.
+
+The stock Django Admin password login remains the first step. The
+native `staff-mfa/` page asks for the enrolled authenticator or an
+existing recovery code when enabled. There is no self-enrollment from
+a password-only Admin session: a staff user without a confirmed
+primary device receives no Admin data and must contact an authorized
+operator. Pre-enroll through the existing authenticated account setup before enabling
+the policy, or the organization's trusted operator enrollment/recovery
+process. Once enabled, staff device setup/confirmation, removal, disable
+and backup-code regeneration are operator-managed: ordinary account
+API credentials cannot change those factors. Read-only status remains
+available. Non-staff account setup is unchanged.
+Keep recovery codes securely offline; the operator must verify the
+person's identity independently before resetting a device.
+
+Use HTTPS, server-side Django sessions, the canonical CfgAdminSite
+(including its challenge route) and the existing AdminAccess, session,
+authentication and CSRF middleware. The framework builder installs the
+guard for this policy. Do not use the generic account
+`TwoFactorMiddleware` as an Admin substitute; remove the Admin path
+from its protected-path list when adopting the strict policy. Keep the
+private Host/network policy, authorization and outer gateway protections.
+Signed-cookie session backends and static test-account login are not
+eligible. Existing sessions created before enabling the policy must
+sign out and sign in again.
+
+Each verified proof is bound to the authenticated server session,
+the current principal and primary device generation. Successful MFA
+rotates the session key. Another browser, API JWT, customer verification,
+a forged visitor header or an old session proof cannot grant Admin
+access. The account-wide recent-attribution helper is not an Admin
+permission check. Expiry, explicit credential cutoff, session rotation,
+logout, device change and staff privilege changes invalidate the proof.
+Full staff-user/device writes and security-field ORM updates rotate
+their respective generations conservatively; partial ordinary activity
+updates do not. Existing Django model permissions still apply.
+Concurrent code consumption uses the existing database transaction
+and a monotonic device time-step fence. Attempts are bounded across
+password sessions for the configured verification window.
+
+Before enabling this policy in production, test genuine password plus
+TOTP with an enrolled operator, no-device and lost-device recovery,
+wrong/old/replayed codes, separate browser sessions, logout/revoke,
+CSRF, public Host 404 and the existing private ingress/rollback.
+A library installation does not enable or approve a consumer deployment.
+
 ## Migrating from Unfold (2.4.0)
 
 The Unfold-named API was renamed with no aliases. An old name is an `ImportError` or a pydantic "extra fields not permitted" error at start.

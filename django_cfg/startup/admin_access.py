@@ -15,7 +15,9 @@ error in a later release.
 
 from __future__ import annotations
 
-from django.core.checks import Tags, Warning, register
+from django.core.checks import Error, Tags, Warning, register
+from django.conf import settings
+from django.urls import NoReverseMatch, reverse
 from django.urls import get_script_prefix
 
 from django_cfg.core.admin_access import get_admin_access, get_mounted_admin_prefix
@@ -40,6 +42,40 @@ def check_admin_access(app_configs, **kwargs):
     mounted = get_mounted_admin_prefix()
     mounted_path = mounted[len(get_script_prefix()):] if mounted else None
     problems = []
+
+    if access.enabled and access.require_staff_mfa:
+        policy = getattr(config, "two_factor", None)
+        if not policy or not policy.enabled or not policy.allow_totp:
+            problems.append(Error(
+                "Strict staff Admin MFA needs enabled TOTP configuration.",
+                id="django_cfg.E014",
+            ))
+        required = (
+            "django_cfg.middleware.admin_access.AdminAccessMiddleware",
+            "django.contrib.sessions.middleware.SessionMiddleware",
+            "django.contrib.auth.middleware.AuthenticationMiddleware",
+            "django.middleware.csrf.CsrfViewMiddleware",
+        )
+        if not all(name in settings.MIDDLEWARE for name in required):
+            problems.append(Error(
+                "Strict staff Admin MFA needs the standard AdminAccess, session, authentication and CSRF middleware.",
+                id="django_cfg.E015",
+            ))
+        if settings.SESSION_ENGINE not in {
+            "django.contrib.sessions.backends.db", "django.contrib.sessions.backends.cached_db",
+            "django.contrib.sessions.backends.cache", "django.contrib.sessions.backends.file",
+        }:
+            problems.append(Error(
+                "Strict staff Admin MFA requires server-side Django sessions.",
+                id="django_cfg.E016",
+            ))
+        try:
+            reverse("admin:staff_mfa")
+        except NoReverseMatch:
+            problems.append(Error(
+                "Mount the Django-CFG AdminSite with its staff-mfa challenge.",
+                id="django_cfg.E017",
+            ))
 
     # What actually answers requests wins over what the config says. A disabled
     # admin is 404ed by AdminAccessMiddleware even if a route is still mounted.

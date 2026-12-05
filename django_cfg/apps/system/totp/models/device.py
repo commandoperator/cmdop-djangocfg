@@ -11,6 +11,16 @@ from .choices import DeviceStatus
 User = get_user_model()
 
 
+_ADMIN_DEVICE_FIELDS = frozenset({"status", "secret", "is_primary", "confirmed_at", "user", "user_id"})
+
+
+class TOTPDeviceQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        if _ADMIN_DEVICE_FIELDS.intersection(kwargs):
+            kwargs["admin_generation"] = uuid.uuid4()
+        return super().update(**kwargs)
+
+
 class TOTPDevice(models.Model):
     """
     TOTP authenticator device linked to a user.
@@ -75,10 +85,30 @@ class TOTPDevice(models.Model):
         help_text="Last verified code to prevent reuse",
     )
 
+    last_verified_step = models.BigIntegerField(
+        null=True, blank=True,
+        help_text="Highest consumed TOTP time step; prevents replay across challenges.",
+    )
+
     failed_attempts = models.PositiveIntegerField(
         default=0,
         help_text="Consecutive failed verification attempts",
     )
+
+    admin_generation = models.UUIDField(
+        default=uuid.uuid4, editable=False,
+        help_text="Revocation generation for strict staff Admin session proofs.",
+    )
+
+    objects = TOTPDeviceQuerySet.as_manager()
+
+    def save(self, *args, **kwargs):
+        fields = kwargs.get("update_fields")
+        if not self._state.adding and (fields is None or _ADMIN_DEVICE_FIELDS.intersection(fields)):
+            self.admin_generation = uuid.uuid4()
+            if fields is not None:
+                kwargs["update_fields"] = [*fields, "admin_generation"]
+        return super().save(*args, **kwargs)
 
     class Meta:
         app_label = "django_cfg_totp"

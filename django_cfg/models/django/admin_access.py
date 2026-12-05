@@ -81,6 +81,16 @@ class AdminAccessConfig(OperatorAccessConfig):
         ),
     )
 
+    require_staff_mfa: bool = Field(
+        default=False,
+        description="Require a separate session-bound second factor for Django Admin staff.",
+    )
+
+    staff_mfa_lifetime_minutes: int = Field(
+        default=30, ge=1, le=60,
+        description="Maximum lifetime of a verified Django Admin second-factor session.",
+    )
+
     @field_validator("path")
     @classmethod
     def _validate_path(cls, value: str) -> str:

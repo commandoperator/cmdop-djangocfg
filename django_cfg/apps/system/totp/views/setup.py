@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 
+from ..permissions import ManagedStaffFactors
 from ..models import DeviceStatus, TOTPDevice
 from ..serializers.setup import (
     ConfirmSetupResponseSerializer,
@@ -47,7 +48,7 @@ class SetupViewSet(viewsets.GenericViewSet):
     2. Confirm setup - verify first code and generate backup codes
     """
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, ManagedStaffFactors]
     serializer_class = SetupSerializer
 
     def get_serializer_class(self):

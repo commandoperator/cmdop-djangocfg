@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.158] - 2026-12-05
+
+### Security
+- Optional strict staff Django Admin MFA in AdminAccessConfig: native password login plus confirmed primary TOTP or an admitted one-time recovery code, session-bound proof, private-host/CSRF checks, expiry and revocation. No password-only enrollment or customer JWT promotion; default account/Admin behavior remains opt-in.
+- Serialize TOTP device verification and consume monotonically increasing time steps across account and Admin challenges, preventing replay through independent challenges. Add accounts and TOTP migrations; apply before replacing application workers.
+
 ## [2.4.157] - 2026-12-05
 
 ### Added

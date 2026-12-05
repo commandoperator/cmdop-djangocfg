@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 
+from ..permissions import ManagedStaffFactors
 from ..models import DeviceStatus, TOTPDevice
 from ..serializers.device import (
     DeviceDeleteSerializer,
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 class DeviceViewSet(viewsets.GenericViewSet):
     """ViewSet for managing TOTP devices."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, ManagedStaffFactors]
     serializer_class = DeviceListSerializer
     pagination_class = None
 

@@ -31,6 +31,11 @@ class TwoFactorSession(models.Model):
         related_name="two_factor_sessions",
     )
 
+    # Admin challenges must never become account JWT challenges or vice versa.
+    purpose = models.CharField(max_length=16, default="account", db_index=True)
+    admin_binding = models.CharField(max_length=64, blank=True, default="")
+    admin_device_fingerprint = models.CharField(max_length=64, blank=True, default="")
+
     status = models.CharField(
         max_length=20,
         choices=SessionStatus.choices,
@@ -78,6 +83,7 @@ class TwoFactorSession(models.Model):
         indexes = [
             models.Index(fields=["user", "status"]),
             models.Index(fields=["expires_at"]),
+            models.Index(fields=["user", "purpose", "admin_binding"], name="totp_admin_binding_idx"),
         ]
 
     def __str__(self) -> str:

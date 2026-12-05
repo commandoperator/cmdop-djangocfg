@@ -2,6 +2,7 @@
 User model and related functionality.
 """
 
+import uuid
 from typing import List, Optional
 
 from django.contrib.auth.models import AbstractUser
@@ -12,6 +13,7 @@ from django.utils import timezone
 from django_cfg.modules.django_cleanup import delete_file
 
 from ..managers.user_manager import UserManager
+from ..managers.user_queryset import STAFF_MFA_FIELDS
 from .base import user_avatar_path
 
 _UNSET = object()
@@ -56,6 +58,11 @@ class CustomUser(AbstractUser):
         blank=True,
         editable=False,
         help_text="Access tokens issued before this time are rejected.",
+    )
+
+    staff_mfa_generation = models.UUIDField(
+        default=uuid.uuid4, editable=False,
+        help_text="Revocation generation for strict staff Admin session proofs.",
     )
 
     # Test account for App Store review, API testing, etc.
@@ -130,6 +137,12 @@ class CustomUser(AbstractUser):
         if update_fields is not None and 'email' in update_fields and 'email_key' not in update_fields:
             kwargs['update_fields'] = [*update_fields, 'email_key']
         adding = self._state.adding
+        # A stale full-model save must never restore a former proof generation.
+        # Partial non-security updates (last_login, activity, profile) retain it.
+        if not adding and (update_fields is None or STAFF_MFA_FIELDS.intersection(update_fields)):
+            self.staff_mfa_generation = uuid.uuid4()
+            if update_fields is not None:
+                kwargs["update_fields"] = [*kwargs["update_fields"], "staff_mfa_generation"]
         before = self.__dict__.get('_tokens_valid_after_loaded', _UNSET)
         super().save(*args, **kwargs)
         after = self.tokens_valid_after

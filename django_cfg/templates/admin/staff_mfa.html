@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin verification</title>
+</head>
+<body>
+  <main>
+    <h1>Verify your admin sign-in</h1>
+    {% if unavailable %}
+    <p>Admin verification is unavailable. Contact an authorized operator to enroll or recover a confirmed authenticator, then sign in again.</p>
+    {% else %}
+    <p>Use your enrolled authenticator. Your password alone does not grant admin access.</p>
+    {% if invalid %}<p role="alert">Verification failed or the attempt limit was reached. Try again after the verification window, or contact an authorized operator.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label for="id_code">Verification code</label>
+      <input id="id_code" name="code" autocomplete="one-time-code" maxlength="32" required autofocus>
+      {% if backup_allowed %}
+      <label for="id_method">Method</label>
+      <select id="id_method" name="method"><option value="totp">Authenticator</option><option value="backup">Recovery code</option></select>
+      {% endif %}
+      <button type="submit">Verify</button>
+    </form>
+    {% endif %}
+    {% if logout_url %}
+    <form method="post" action="{{ logout_url }}">
+      {% csrf_token %}
+      <button type="submit">Sign out</button>
+    </form>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -75,7 +75,7 @@ class MiddlewareBuilder:
         # that does work for a request that will 404. Only when it can act, so a
         # default project's MIDDLEWARE is unchanged.
         access = self.config.admin_access
-        if not access.enabled or access.allowed_networks or (
+        if not access.enabled or access.allowed_networks or access.require_staff_mfa or (
             self.config.is_production and (access.hosts or self.config.operator_access.hosts)
         ):
             middleware.append(ADMIN_ACCESS_MIDDLEWARE)

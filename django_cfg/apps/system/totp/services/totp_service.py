@@ -1,5 +1,6 @@
 """TOTP service for code generation and verification."""
 import logging
+import hmac
 
 import io
 from typing import Optional
@@ -78,7 +79,8 @@ class TOTPService:
             device.secret = secret
             device.failed_attempts = 0
             device.last_verified_code = ""
-            device.save(update_fields=["name", "secret", "failed_attempts", "last_verified_code"])
+            device.last_verified_step = None
+            device.save(update_fields=["name", "secret", "failed_attempts", "last_verified_code", "last_verified_step"])
             logger.info(f"Reused pending TOTP device '{name}' for user {user.email}")
         else:
             device = TOTPDevice.objects.create(
@@ -185,36 +187,48 @@ class TOTPService:
         Returns:
             True if code is valid
         """
-        cleaned_code = code.strip()
-
-        # Check if code was already used (replay protection)
-        if device.last_verified_code == cleaned_code:
-            logger.warning(
-                f"Code reuse attempt for device {device.id} (user {device.user.email})"
-            )
-            device.record_failure()
+        # Reload the device under a row lock: independent account/admin
+        # challenges must not consume the same time step concurrently.
+        locked = TOTPDevice.objects.select_for_update().filter(pk=device.pk).first()
+        if locked is None or locked.secret != device.secret or locked.status != device.status:
+            return False
+        if locked.status not in (DeviceStatus.PENDING, DeviceStatus.ACTIVE):
             return False
 
-        # Verify code with pyotp
-        totp = pyotp.TOTP(device.secret)
-        is_valid = totp.verify(cleaned_code, valid_window=cls.VALID_WINDOW)
-        # Never log the submitted code, the expected code (totp.now()), or the secret —
-        # a log reader could replay the live OTP within the window (TOTP-001).
-        logger.info(f"TOTP verify: device={device.id}, is_valid={is_valid}")
+        cleaned_code = code.strip()
+        totp = pyotp.TOTP(locked.secret)
+        step = totp.timecode(timezone.now())
+        matched = None
+        if len(cleaned_code) == cls.DIGITS and cleaned_code.isascii() and cleaned_code.isdigit():
+            for candidate in range(step - cls.VALID_WINDOW, step + cls.VALID_WINDOW + 1):
+                if candidate >= 0 and hmac.compare_digest(totp.generate_otp(candidate), cleaned_code):
+                    matched = candidate
+        if (
+            matched is None or locked.last_verified_code == cleaned_code
+            or (locked.last_verified_step is not None and matched <= locked.last_verified_step)
+        ):
+            locked.record_failure()
+            device.failed_attempts = locked.failed_attempts
+            return False
 
-        if is_valid:
-            if save_on_success:
-                device.record_success(cleaned_code)
-            logger.info(
-                f"Successful TOTP verification for device {device.id} (user {device.user.email})"
+        if save_on_success:
+            # Conditional consumption also protects against stale writes on
+            # backends without SELECT FOR UPDATE support.
+            from django.db.models import Q
+            used_at = timezone.now()
+            changed = TOTPDevice.objects.filter(pk=locked.pk, secret=locked.secret, status=locked.status).filter(
+                Q(last_verified_step__isnull=True) | Q(last_verified_step__lt=matched)
+            ).exclude(last_verified_code=cleaned_code).update(
+                last_verified_step=matched, last_verified_code=cleaned_code,
+                last_used_at=used_at, failed_attempts=0,
             )
-            return True
-
-        device.record_failure()
-        logger.warning(
-            f"Failed TOTP verification for device {device.id} (user {device.user.email})"
-        )
-        return False
+            if changed != 1:
+                return False
+            device.last_verified_step = matched
+            device.last_verified_code = cleaned_code
+            device.last_used_at = used_at
+            device.failed_attempts = 0
+        return True
 
     @classmethod
     @transaction.atomic
@@ -237,9 +251,8 @@ class TOTPService:
             )
             return False
 
-        if cls.verify_code(device, code, save_on_success=False):
+        if cls.verify_code(device, code):
             device.confirm()
-            device.record_success(code)
             logger.info(f"Confirmed TOTP device {device.id} for user {device.user.email}")
             return True
 

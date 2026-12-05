@@ -1,16 +1,19 @@
 """Two-factor authentication session service."""
 import logging
+import json
 
 from datetime import timedelta
 from typing import Optional
 
-from django.contrib.auth import get_user_model
+from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY, get_user_model
 from django.db import transaction
+from django.conf import settings
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.http import HttpRequest
 from django.utils import timezone
 
 
-from ..models import SessionStatus, TwoFactorSession
+from ..models import DeviceStatus, SessionStatus, TOTPDevice, TwoFactorSession
 from .backup_service import BackupCodeService
 from .totp_service import TOTPService
 
@@ -95,7 +98,7 @@ class TwoFactorSessionService:
             True if verification successful
         """
         try:
-            locked = TwoFactorSession.objects.select_for_update().get(pk=session.pk)
+            locked = TwoFactorSession.objects.select_for_update().get(pk=session.pk, purpose="account")
         except TwoFactorSession.DoesNotExist:
             logger.warning(f"Attempted verification of missing session {session.pk}")
             return False
@@ -191,7 +194,7 @@ class TwoFactorSessionService:
             TwoFactorSession instance or None
         """
         try:
-            return TwoFactorSession.objects.get(id=session_id)
+            return TwoFactorSession.objects.get(id=session_id, purpose="account")
         except TwoFactorSession.DoesNotExist:
             return None
 
@@ -225,6 +228,7 @@ class TwoFactorSessionService:
 
         return TwoFactorSession.objects.filter(
             user=user,
+            purpose="account",
             status=SessionStatus.VERIFIED,
             verified_at__gte=cutoff,
         ).exists()
@@ -255,9 +259,157 @@ class TwoFactorSessionService:
 
         return TwoFactorSession.objects.filter(
             user=user,
+            purpose="account",
             status=SessionStatus.VERIFIED,
             verified_at__gte=cutoff,
         ).exists()
+
+    @staticmethod
+    def _admin_binding(request, user=None):
+        """Only a real server-side authenticated Django session is eligible."""
+        if settings.SESSION_ENGINE not in {
+            "django.contrib.sessions.backends.db",
+            "django.contrib.sessions.backends.cached_db",
+            "django.contrib.sessions.backends.cache",
+            "django.contrib.sessions.backends.file",
+        }:
+            return None
+        user = user if user is not None else getattr(request, "user", None)
+        session = getattr(request, "session", None)
+        if not user or not user.is_authenticated or not user.is_active or not user.is_staff or getattr(user, "is_test_account", False):
+            return None
+        if session is None or not session.session_key:
+            return None
+        if str(session.get(SESSION_KEY)) != str(user.pk):
+            return None
+        primary_at = session.get("_cfg_admin_primary_at")
+        if not isinstance(primary_at, str):
+            return None
+        try:
+            from datetime import datetime
+            authenticated_at = datetime.fromisoformat(primary_at)
+        except (ValueError, TypeError):
+            return None
+        if timezone.is_naive(authenticated_at) or authenticated_at > timezone.now():
+            return None
+        cutoff = getattr(user, "tokens_valid_after", None)
+        if cutoff is not None and authenticated_at <= cutoff:
+            return None
+        auth_hash = session.get(HASH_SESSION_KEY)
+        backend = session.get(BACKEND_SESSION_KEY)
+        if not isinstance(auth_hash, str) or not backend or not constant_time_compare(auth_hash, user.get_session_auth_hash()):
+            return None
+        generation = getattr(user, "staff_mfa_generation", None)
+        if generation is None or session.get("_cfg_admin_primary_generation") != str(generation):
+            return None
+        value = json.dumps([session.session_key, str(user.pk), backend, auth_hash, str(generation), primary_at])
+        return salted_hmac("django_cfg.admin_mfa.binding", value, algorithm="sha256").hexdigest()
+
+    @staticmethod
+    def _admin_device_fingerprint(device):
+        value = json.dumps([str(device.pk), device.secret, device.confirmed_at.isoformat(), str(device.admin_generation)])
+        return salted_hmac("django_cfg.admin_mfa.device", value, algorithm="sha256").hexdigest()
+
+    @classmethod
+    def _admin_device(cls, user, *, lock=False):
+        qs = TOTPDevice.objects.filter(
+            user=user, status=DeviceStatus.ACTIVE, is_primary=True,
+            confirmed_at__isnull=False,
+        )
+        return (qs.select_for_update() if lock else qs).first()
+
+    @staticmethod
+    def admin_mfa_enabled():
+        from django_cfg.apps.system.accounts.models.settings import TwoFactorSettings
+
+        policy = TwoFactorSettings.get_settings()
+        return policy.enabled and policy.allow_totp
+
+    @classmethod
+    def is_admin_verified(cls, request):
+        """No account JWT, user-wide verification or optional-device bypass."""
+        binding = cls._admin_binding(request)
+        if not binding or not request.is_secure() or not cls.admin_mfa_enabled():
+            return False
+        device = cls._admin_device(request.user)
+        if device is None:
+            return False
+        from django_cfg.core.admin_access import get_admin_access
+        max_age = timedelta(minutes=get_admin_access().staff_mfa_lifetime_minutes)
+        qs = TwoFactorSession.objects.filter(
+            user=request.user, purpose="admin", admin_binding=binding,
+            admin_device_fingerprint=cls._admin_device_fingerprint(device),
+            status=SessionStatus.VERIFIED, expires_at__gt=timezone.now(),
+            verified_at__gte=timezone.now()-max_age,
+        )
+        cutoff = getattr(request.user, "tokens_valid_after", None)
+        if cutoff is not None:
+            qs = qs.filter(verified_at__gt=cutoff)
+        return qs.exists()
+
+    @classmethod
+    @transaction.atomic
+    def verify_admin(cls, request, code, *, is_backup_code=False, lifetime_minutes=30):
+        """Verify and consume a factor for this staff session, not an API login.
+
+        Serialize per staff user, with a bounded attempt window shared across
+        new password sessions. No public pending challenge ID is created.
+        """
+        binding = cls._admin_binding(request)
+        if not binding or not request.is_secure() or not cls.admin_mfa_enabled():
+            return False
+        user = User.objects.select_for_update().filter(pk=request.user.pk, is_active=True, is_staff=True).first()
+        if (
+            user is None or getattr(user, "is_test_account", False)
+            or cls._admin_binding(request, user=user) != binding
+        ):
+            return False
+        device = cls._admin_device(user, lock=True)
+        if device is None:
+            return False
+        now = timezone.now()
+        from django_cfg.apps.system.accounts.models.settings import TwoFactorSettings
+
+        policy = TwoFactorSettings.get_settings()
+        max_attempts = policy.max_failed_attempts
+        window = timedelta(minutes=policy.session_lifetime_minutes)
+        # Count every recent attempt, across all browser sessions, so logging
+        # out or obtaining another password session does not reset the budget.
+        if TwoFactorSession.objects.filter(
+            user=user, purpose="admin", created_at__gte=now-window,
+        ).count() >= max_attempts:
+            return False
+        attempt = TwoFactorSession.objects.create(
+            user=user, purpose="admin", admin_binding=binding,
+            admin_device_fingerprint=cls._admin_device_fingerprint(device),
+            expires_at=now+window, max_attempts=max_attempts,
+            ip_address=TwoFactorSession._get_client_ip(request) or None,
+            user_agent=request.META.get("HTTP_USER_AGENT", "")[:500],
+        )
+        valid = False
+        if isinstance(code, str) and 0 < len(code) <= 32:
+            if is_backup_code:
+                if policy.allow_backup_codes:
+                    valid = BackupCodeService.verify_code(user, code)
+            else:
+                valid = TOTPService.verify_code(device, code)
+        if not valid:
+            attempt.record_attempt()
+            attempt.mark_failed()
+            return False
+
+        # Elevation rotates the actual server-side session; other browser
+        # sessions and later key rotations cannot inherit the proof.
+        request.session.cycle_key()
+        new_binding = cls._admin_binding(request, user=user)
+        if not new_binding or new_binding == binding:
+            attempt.mark_failed()
+            return False
+        attempt.admin_binding = new_binding
+        attempt.expires_at = timezone.now() + timedelta(minutes=min(max(lifetime_minutes, 1), 60))
+        attempt.save(update_fields=["admin_binding", "expires_at"])
+        attempt.mark_verified()
+        return True
 
     @classmethod
     @transaction.atomic
@@ -303,7 +455,7 @@ class TwoFactorSessionService:
         Returns:
             QuerySet of TwoFactorSession instances
         """
-        qs = TwoFactorSession.objects.filter(user=user)
+        qs = TwoFactorSession.objects.filter(user=user, purpose="account")
         if status:
             qs = qs.filter(status=status)
         return qs.order_by("-created_at")

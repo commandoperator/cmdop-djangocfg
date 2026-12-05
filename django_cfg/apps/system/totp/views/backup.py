@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 
+from ..permissions import ManagedStaffFactors
 from ..serializers.backup import (
     BackupCodesRegenerateResponseSerializer,
     BackupCodesRegenerateSerializer,
@@ -35,7 +36,7 @@ logger = logging.getLogger(__name__)
 class BackupViewSet(viewsets.GenericViewSet):
     """ViewSet for managing backup recovery codes."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, ManagedStaffFactors]
     serializer_class = BackupCodesStatusSerializer
 
     @action(detail=False, methods=["get"], url_path="status", url_name="status")
