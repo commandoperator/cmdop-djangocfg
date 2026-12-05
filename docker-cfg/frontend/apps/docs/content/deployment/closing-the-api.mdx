@@ -1,13 +1,23 @@
 ---
-title: Closing the API
+title: Optional browser API proxy
 description: Call private Django endpoints from Next.js through a reviewed same-origin route.
 ---
 
 # Closing the API
 
-Keep Django on the internal network. Server components use its internal HTTP(S)
-origin. Browser requests go through a method and path allow-list on the public
-site. Each entry should correspond to an interaction a screen needs.
+A direct, intentionally exposed Django API is supported. A same-origin
+Next.js browser proxy is optional, for products that benefit from it.
+Choose transport separately from authentication and operation permissions.
+Keep explicitly authorized direct REST, native/SDK clients, signed webhooks,
+and callbacks on their reviewed routes. A browser operation allowlist
+is not the global API policy. Cloudflare is optional; any trusted ingress
+must establish actual peer provenance. The private staff operator
+boundary is independent.
+
+When using the private-backend browser topology described below, keep
+Django on the internal network and let server components use its internal
+HTTP(S) origin. Browser requests go through a method and path allow-list
+on the public site. Each entry should correspond to an interaction a screen needs.
 
 Mark an OpenAPI operation with `x-cfg-browser: true` or set
 `browser_tags=["items"]` on a web TypeScript generation target. Generation writes
@@ -52,8 +62,9 @@ gateway. Large uploads, long streams and realtime use reviewed gateway paths
 too. Realtime uses a short-lived token from the server.
 
 After each build, run `pnpm exec djangocfg-check-static-origin` with the server's
-`DJANGO_INTERNAL_URL`. From outside the network, check that an unlisted API path,
-the admin and the OpenAPI schema return 404. Exercise one allowed browser call
+`DJANGO_INTERNAL_URL`. From outside the network, verify that unlisted browser-proxy operations and
+private operator/schema routes are denied. Test separately admitted direct
+API operations against their own authorization and routing policy. Exercise one allowed browser call
 with its usual credentials and check that Django retains the caller's authorization.
 
 

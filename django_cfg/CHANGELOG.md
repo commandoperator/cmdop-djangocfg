@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.163] - 2026-12-05
+
+### Security
+- Public API CORS no longer grants credentials to arbitrary origins on matching paths. Explicit trusted origins retain the existing configured policy; public preflight uses a static header list and allowed methods. Authentication and CSRF remain independent.
+- Require Pillow 13.0.0 or a later supported 13.x patch. This adopts the upstream October 16 security release in the shared image processing stack; the verified canonical lock changes only Pillow and its own dependency metadata.
+
 ## [2.4.162] - 2026-12-05
 
 ### Fixed

@@ -189,7 +189,7 @@ MIDDLEWARE = [
 ]
 ```
 
-django-cfg inserts all three; the order matters. `CorsRequestHeadersMiddleware` edits the answer `corsheaders` produced, so it sits before it, and after `PublicAPICORSMiddleware`, which answers its own paths with any origin and never reaches it. Public paths keep their fixed header list; see [CORS decorators and public paths](/core/cors).
+django-cfg inserts all three; the order matters. `CorsRequestHeadersMiddleware` edits the answer `corsheaders` produced, so it sits before it, and after `PublicAPICORSMiddleware`, which gives unlisted origins credential-free wildcard CORS and delegates explicitly trusted origins. Open public preflights keep their fixed header list; see [CORS decorators and public paths](/core/cors).
 
 ### Reading an opaque CORS error
 

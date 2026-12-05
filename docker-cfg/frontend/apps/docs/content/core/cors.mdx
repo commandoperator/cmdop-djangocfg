@@ -25,7 +25,7 @@ graph LR
 
 **Key components:**
 - `PublicAPICORSMiddleware` - Handles CORS for public API paths (e.g., `/cfg/leads/`)
-- `CorsRequestHeadersMiddleware` - On a preflight from an already-trusted origin, adds the requested headers to `Access-Control-Allow-Headers` (see [Custom request headers](/configuration/security#custom-request-headers)). Public paths never reach it: they keep the fixed header list below
+- `CorsRequestHeadersMiddleware` - On a preflight from an already-trusted origin, adds the requested headers to `Access-Control-Allow-Headers` (see [Custom request headers](/configuration/security#custom-request-headers)). Unlisted origins on public paths keep the fixed header list; explicitly trusted origins use the ordinary stack
 - `CorsMiddleware` (django-cors-headers) - Handles CORS for other paths: origins derived from sites, `api_url` and `security_domains` ([details](/configuration/security#cors-configuration))
 - `PublicAPIMixin` - Removes authentication for public endpoints
 - Decorators - For custom CORS on function-based views
@@ -34,21 +34,34 @@ graph LR
 
 ### Public API Endpoint (Recommended)
 
-Public endpoints like lead submission work automatically:
+For an intentionally anonymous submission operation (with product-owned validation and abuse limits):
 
 ```python
 from django_cfg.mixins import PublicAPIMixin
 from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
-class LeadViewSet(PublicAPIMixin, viewsets.ModelViewSet):
-    """Public API - no auth required, CORS handled by middleware."""
-    queryset = Lead.objects.all()
-    serializer_class = LeadSerializer
+class ContactViewSet(PublicAPIMixin, viewsets.GenericViewSet):
+    """Public submission only; no anonymous list or detail operation."""
+    serializer_class = ContactSerializer
+
+    @action(detail=False, methods=["post"])
+    def submit(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"received": True}, status=201)
 ```
 
-CORS is handled automatically by `PublicAPICORSMiddleware` for paths matching `PUBLIC_API_CORS_PATHS`.
+CORS applies to selected paths. It neither grants permission nor limits a view to the intended operation. Configure authentication, object permissions and rate limits separately.
 
 ### Function-Based Views
+
+The legacy `cors_allow_all` decorator exempts its view from CSRF. Use it
+only for independently reviewed non-cookie authentication or genuinely
+anonymous endpoints; do not use it to fix browser errors on an authenticated
+view. The middleware does not exempt CSRF.
 
 ```python
 from django_cfg.core.decorators import cors_allow_all
@@ -69,7 +82,6 @@ Configure which paths have open CORS in `settings.py`:
 # Default: ['/cfg/leads/']
 PUBLIC_API_CORS_PATHS = [
     '/cfg/leads/',      # Lead submission API
-    '/api/webhooks/',   # Webhook handlers
     '/api/public/',     # Other public endpoints
 ]
 ```
@@ -79,19 +91,32 @@ PUBLIC_API_CORS_PATHS = [
 For complex path matching:
 
 ```python
-PUBLIC_API_CORS_REGEX = r'^/(cfg/leads|api/webhooks|api/public)/'
+PUBLIC_API_CORS_REGEX = r'^/(cfg/leads|api/public)/'
 ```
 
 ### CORS Headers Added
 
-For matching paths, middleware adds:
+For unlisted origins on matching public paths, the response is credential-free. Ordinary authenticated API responses retain their normal authorization. On a valid preflight, the middleware adds:
 
 ```http
 Access-Control-Allow-Origin: *
 Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
 Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin
 Access-Control-Max-Age: 86400
+Vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers
 ```
+
+The example shows the default public method set, constrained by the actual
+`CORS_ALLOW_METHODS`. An unsupported preflight method receives no CORS
+grant. An explicit trusted origin (exact configured origin or fully matching
+configured origin regex) can use the normal `django-cors-headers` response,
+including credentials if enabled. A global allow-all flag or merely matching
+a public prefix never grants arbitrary-origin credentials on that prefix.
+Do not use catch-all credentialed origin patterns. Existing response cache
+policy is retained; public preflights are marked private, no-store.
+Open CORS uses a static header list, not arbitrary request-header reflection.
+A non-browser client does not need CORS. Signed inbound webhooks do not
+normally need open browser CORS either.
 
 ## PublicAPIMixin
 
@@ -332,7 +357,7 @@ config = DjangoConfig(
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
-    'django_cfg.core.middleware.PublicAPICORSMiddleware',       # answers public paths, any origin
+    'django_cfg.core.middleware.PublicAPICORSMiddleware',       # credential-free open paths; trusted origins delegated
     'django_cfg.core.middleware.CorsRequestHeadersMiddleware',  # reflects requested headers (trusted origins)
     'corsheaders.middleware.CorsMiddleware',
     # ...

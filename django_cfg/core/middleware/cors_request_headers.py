@@ -23,7 +23,7 @@ Why this is safe:
 Starlette (allow_headers=["*"]), Envoy and Spring reflect request headers the same way.
 
 Order in MIDDLEWARE: after PublicAPICORSMiddleware (it answers its public paths with
-any origin and never reaches this middleware) and before CorsMiddleware.
+unlisted origins without credentials and delegates explicit trusted origins) and before CorsMiddleware.
 
 Settings:
 - CORS_REFLECT_REQUEST_HEADERS (default True): False = strict, static list only.

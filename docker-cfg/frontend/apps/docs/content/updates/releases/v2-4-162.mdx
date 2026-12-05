@@ -1,0 +1,30 @@
+---
+title: "Release v2.4.162"
+description: Qualified Django 6.1-compatible REST framework minimum and continuous security maintenance.
+---
+
+# Release v2.4.162
+
+2026-12-05.
+
+## Compatible REST framework
+
+Django-CFG requires Django 6.1.4 or a later qualified 6.1 patch
+and Django REST framework 3.18.3 or a later supported 3.x release.
+The previous dependency range could retain an incompatible DRF
+version when upgrading Django. The new minimum excludes that
+combination. See the [DRF release notes](https://www.django-rest-framework.org/community/release-notes/).
+
+## Upgrade
+
+Resolve the existing frozen dependency set and verify the actual
+installed Django, DRF and Django-CFG versions in the application.
+Retain compatible rollback and normal system, migration and
+application checks. This release introduces no new database
+migration or mandatory feature activation.
+
+Practice 3.4.93 adds continuous security maintenance: daily advisory
+review and at least weekly complete dependency, runtime, base-image
+and host review. Security fixes receive priority through the normal
+verified update process. Do not confuse a lock, a successful static
+scan or a published package with a patched installed runtime.

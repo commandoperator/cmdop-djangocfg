@@ -1,49 +1,27 @@
-"""
-Public API CORS Middleware.
+"""Credential-free CORS for selected public paths, before corsheaders.
 
-Handles CORS for public API endpoints BEFORE django-cors-headers middleware.
-This allows truly public endpoints (like lead submission) to accept requests
-from any origin while keeping the rest of the app secured.
-
-IMPORTANT: This middleware MUST be placed BEFORE 'corsheaders.middleware.CorsMiddleware'
-in MIDDLEWARE settings for it to work correctly.
+The host owns route permissions, CSRF, authentication and abuse limits.
+Matching a public prefix does not admit a credentialed browser origin.
+Explicitly trusted origins continue through the existing CORS stack.
 """
 
 import re
-from typing import Callable, List, Optional
+from typing import Callable
 
+from corsheaders.conf import conf
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
+from django.utils.cache import patch_cache_control, patch_vary_headers
 
 
 class PublicAPICORSMiddleware:
-    """
-    Middleware that handles CORS for public API endpoints.
+    """Open CORS on PUBLIC_API_CORS_PATHS / PUBLIC_API_CORS_REGEX.
 
-    Public API endpoints can be configured via:
-    - PUBLIC_API_CORS_PATHS: List of path prefixes (e.g., ['/cfg/leads/', '/api/public/'])
-    - PUBLIC_API_CORS_REGEX: Regex pattern for matching paths
-
-    All matching paths will have open CORS (Access-Control-Allow-Origin: *).
-
-    Example settings.py:
-        PUBLIC_API_CORS_PATHS = [
-            '/cfg/leads/',
-            '/api/webhooks/',
-        ]
-
-    Or using regex:
-        PUBLIC_API_CORS_REGEX = r'^/(cfg/leads|api/webhooks)/'
-
-    Usage in MIDDLEWARE (must be BEFORE corsheaders):
-        MIDDLEWARE = [
-            'django_cfg.core.middleware.PublicAPICORSMiddleware',  # FIRST!
-            'corsheaders.middleware.CorsMiddleware',
-            ...
-        ]
+    Unlisted origins receive wildcard, credential-free CORS. An explicit
+    trusted origin may retain the ordinary corsheaders credential policy.
+    The fixed public header list is not a trusted ingress or auth policy.
     """
 
-    # Default CORS headers for public APIs
     CORS_HEADERS = {
         "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": (
@@ -56,77 +34,77 @@ class PublicAPICORSMiddleware:
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]):
         self.get_response = get_response
+        self.public_paths = getattr(settings, "PUBLIC_API_CORS_PATHS", ["/cfg/leads/"])
+        self.public_regex = getattr(settings, "PUBLIC_API_CORS_REGEX", None)
+        self._compiled_regex = re.compile(self.public_regex) if self.public_regex else None
 
-        # Get configuration from settings
-        self.public_paths: List[str] = getattr(
-            settings, "PUBLIC_API_CORS_PATHS", ["/cfg/leads/"]
-        )
-        self.public_regex: Optional[str] = getattr(
-            settings, "PUBLIC_API_CORS_REGEX", None
-        )
+    @staticmethod
+    def _trusted_origin(origin: str) -> bool:
+        # Deliberately not the global allow-all flag or a path-based CORS
+        # signal. A public path cannot confer cookie access to arbitrary sites.
+        return bool(origin and (
+            origin in conf.CORS_ALLOWED_ORIGINS
+            or any(re.fullmatch(pattern, origin) for pattern in conf.CORS_ALLOWED_ORIGIN_REGEXES)
+        ))
 
-        # Compile regex if provided
-        self._compiled_regex = None
-        if self.public_regex:
-            self._compiled_regex = re.compile(self.public_regex)
+    @staticmethod
+    def _clear_cors_headers(response: HttpResponse) -> None:
+        for name in list(response.headers):
+            if name.lower().startswith("access-control-"):
+                del response[name]
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        """Process request and add CORS headers for public API paths."""
-
-        # Check if this is a public API path
         if not self._is_public_api_path(request.path):
             return self.get_response(request)
 
-        # Handle OPTIONS preflight request
-        if request.method == "OPTIONS":
+        origin = request.headers.get("Origin", "")
+        requested_method = request.headers.get("Access-Control-Request-Method")
+        preflight = request.method == "OPTIONS" and bool(origin and requested_method)
+        trusted = self._trusted_origin(origin)
+        configured_methods = tuple(conf.CORS_ALLOW_METHODS)
+        # Preserve the existing fixed public-method contract, constrained by
+        # the host's CORS method policy. The actual view still owns HTTP 405.
+        public_methods = [
+            method.strip()
+            for method in self.CORS_HEADERS["Access-Control-Allow-Methods"].split(",")
+            if method.strip() in configured_methods
+        ]
+        admitted_method = requested_method in (configured_methods if trusted else public_methods)
+
+        if preflight and not admitted_method:
             response = HttpResponse(status=200)
-            self._add_cors_headers(response, request)
+        elif preflight and (
+            not trusted or not re.match(conf.CORS_URLS_REGEX, request.path_info)
+        ):
+            response = HttpResponse(status=200)
+        else:
+            response = self.get_response(request)
+
+        patch_vary_headers(response, ["Origin"])
+        if preflight:
+            patch_vary_headers(response, ["Access-Control-Request-Method", "Access-Control-Request-Headers"])
+            patch_cache_control(response, no_store=True, private=True)
+
+        if preflight and not admitted_method:
+            self._clear_cors_headers(response)
             return response
 
-        # Process request and add CORS headers to response
-        response = self.get_response(request)
-        self._add_cors_headers(response, request)
+        if trusted and response.get("Access-Control-Allow-Origin") == origin:
+            if not conf.CORS_ALLOW_CREDENTIALS:
+                response.headers.pop("Access-Control-Allow-Credentials", None)
+            return response
 
+        # Strip any downstream reflection/credential/private-network policy.
+        # A wildcard does not permit a browser to read credentialed responses.
+        self._clear_cors_headers(response)
+        response["Access-Control-Allow-Origin"] = "*"
+        if preflight:
+            response["Access-Control-Allow-Methods"] = ", ".join(public_methods)
+            response["Access-Control-Allow-Headers"] = self.CORS_HEADERS["Access-Control-Allow-Headers"]
+            response["Access-Control-Max-Age"] = self.CORS_HEADERS["Access-Control-Max-Age"]
         return response
 
     def _is_public_api_path(self, path: str) -> bool:
-        """
-        Check if the request path is a public API endpoint.
-
-        Args:
-            path: Request path (e.g., '/cfg/leads/submit/')
-
-        Returns:
-            True if path matches public API configuration
-        """
-        # Check path prefixes
-        for public_path in self.public_paths:
-            if path.startswith(public_path):
-                return True
-
-        # Check regex pattern
-        if self._compiled_regex and self._compiled_regex.match(path):
+        if any(path.startswith(prefix) for prefix in self.public_paths):
             return True
-
-        return False
-
-    def _add_cors_headers(self, response: HttpResponse, request: HttpRequest) -> None:
-        """
-        Add CORS headers to response.
-        
-        For public APIs we allow ANY origin without restrictions.
-        Always echo back the Origin header if present, or use * as fallback.
-        """
-        # Get origin from request, default to * for universal access
-        origin = request.META.get("HTTP_ORIGIN", "*")
-
-        # Always allow the requesting origin
-        response["Access-Control-Allow-Origin"] = origin
-        response["Access-Control-Allow-Methods"] = self.CORS_HEADERS["Access-Control-Allow-Methods"]
-        response["Access-Control-Allow-Headers"] = self.CORS_HEADERS["Access-Control-Allow-Headers"]
-        response["Access-Control-Max-Age"] = self.CORS_HEADERS["Access-Control-Max-Age"]
-        
-        # Only set credentials when we have specific origin (not wildcard)
-        # This is required by CORS spec: can't use credentials with '*'
-        if origin != "*":
-            response["Access-Control-Allow-Credentials"] = "true"
+        return bool(self._compiled_regex and self._compiled_regex.match(path))
