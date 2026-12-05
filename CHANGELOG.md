@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.164] - 2026-12-06
+
+### Security
+- Require patched PyJWT, aiohttp, urllib3, multidict and sqlparse versions for the common authentication, HTTP and Django database stack. Resolve compatible yarl and replace the yanked Mako artifact in the canonical lock. No new authentication or provider policy.
+
 ## [2.4.163] - 2026-12-05
 
 ### Security

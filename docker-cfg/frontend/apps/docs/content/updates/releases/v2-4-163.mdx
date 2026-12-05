@@ -1,0 +1,33 @@
+---
+title: "Release v2.4.163"
+description: Pillow security update and credential-free public CORS correction.
+---
+
+# Release v2.4.163
+
+2026-12-05.
+
+## Security corrections
+
+- Require Pillow 13.0.0 or a later supported 13.x patch, including
+  the upstream image decoder and storage security corrections.
+- On configured public API paths, unlisted origins receive
+  credential-free wildcard CORS rather than arbitrary credential
+  reflection. Explicit trusted origins retain the configured
+  credential policy through the existing CORS stack. Public
+  preflight uses the static header list and permitted methods.
+
+CORS is not authentication or authorization. Direct authenticated
+REST, native clients, signed callbacks and optional same-origin
+browser proxy remain supported. Application permissions, CSRF and
+abuse limits remain independent.
+
+## Upgrade
+
+Use the normal frozen update and verify installed Django 6.1.4+,
+DRF 3.18.3+ and Pillow 13.x within the supported dependency ranges.
+Test actual image processing, trusted and untrusted browser
+preflight, and application permissions in the existing runtime.
+No new database migration is introduced.
+
+[Public CORS](/core/cors) · [Browser proxy](/deployment/closing-the-api)
