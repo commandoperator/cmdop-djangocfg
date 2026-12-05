@@ -13,6 +13,8 @@ as a runtime switch an app sets by hand. A target that sets none keeps exactly t
 | `typescript_profile` | `"web" \| "cli"`, `"web"` | `"cli"`: standalone Fetch operations and Zod models without frontend hooks, session runtime or mocks. Supply the API origin explicitly per call. |
 | `auth_mode` | `"default" \| "public"`, `"default"` | `"public"`: the generated mutator sends every request with `auth: 'none'`, after the caller's options, so no call of this client can carry the session. For a client of public endpoints only. |
 | `direct_origin_tags` | `list[str]`, `[]` | Raw OpenAPI tags whose operations get `origin: 'direct'`: they go to the API host, never through a same-origin proxy or a static-build relative URL. A tag that no operation of the target carries stops generation. |
+| `browser_tags` | `list[str]`, `[]` | Select explicit OpenAPI operations for the generated browser allow-list, alongside `x-cfg-browser: true`. Missing configured tags fail generation. |
+| `browser_reviewed` | `bool`, `False` | Emit `browser-reviewed.ts` with exact typed candidate operations for independent review. Requires the web profile; unsupported parameter constraints fail generation. |
 | `infinite` | `bool`, `False` | Adds `use<Op>Infinite`, `get<Op>InfiniteQueryOptions` and `get<Op>InfiniteQueryKey` to every GET with a `page` (else `cursor`) query parameter. Other GETs and all other files are unchanged. |
 
 In the default web profile, two more settings are on for a `Target` and are not fields of it:
@@ -51,6 +53,29 @@ For an app whose browser requests normally go through a same-origin proxy (`NEXT
 groups must reach the API host directly. On the server every request goes to the API host anyway. How the origin is
 resolved: [API origin modes](./runtime#api-origin-modes).
 
+## Reviewed browser operations
+
+Available in django-cfg 2.4.157 and @djangocfg/nextjs 2.1.689.
+Choose the required operations through explicit browser tags or the
+`x-cfg-browser: true` operation extension and enable
+`browser_reviewed=True` on the web target.
+
+The generator emits `browser-allow.ts` for the existing method/path
+allow-list and `browser-reviewed.ts` for the typed candidate. The latter
+supports UUID (including the exact equivalent DRF UUID pattern), bounded
+integer and string-enum parameters. Unsupported or ambiguous metadata
+fails generation instead of being replaced with a wildcard. Generation
+does not approve an operation, grant access, or compute an approval from
+the same unreviewed manifest. Review the selected application and
+explicit framework operations together and pin their semantic digest
+independently. The existing handler, not the generated SDK, applies
+admission to the observed canonical request.
+
+Use [Closing the API](/deployment/closing-the-api) for the route
+handler, internal/public origins, shared verified visitor metadata and
+consumer qualification. SSR, realtime and other dedicated transports
+retain their existing contracts.
+
 ## `infinite`
 
 Orval does not write `initialPageParam` or `getNextPageParam`. Spread the runtime's helper into `query`:
@@ -83,7 +108,7 @@ The profile retains generated operation paths, DTOs, Zod schemas and contract st
 
 Success responses are JSON, or empty for 204/HEAD. HTTP, network, invalid-JSON, schema-validation and configuration failures use the generated `ApiClientError`; no refresh or retry occurs. Public operations default to anonymous request metadata; an explicitly public whole target strips Authorization/Cookie even if supplied. Keep the default auth mode for mixed protected/public groups and configure protected headers deliberately.
 
-`infinite` and `direct_origin_tags` are refused for CLI targets. Realtime adapters and mocks are omitted. Generation still uses the pinned Orval/TypeScript workspace; runtime consumers need only a Fetch-capable environment and their generated Zod model dependency. Generate/package the shared contract once per revision and reuse it across tools. No Django service or frontend library is needed by the generated client at runtime.
+`infinite`, `direct_origin_tags`, `browser_tags` and `browser_reviewed` are refused for CLI targets. Realtime adapters and mocks are omitted. Generation still uses the pinned Orval/TypeScript workspace; runtime consumers need only a Fetch-capable environment and their generated Zod model dependency. Generate/package the shared contract once per revision and reuse it across tools. No Django service or frontend library is needed by the generated client at runtime.
 
 ## `rust_crate` (Rust)
 

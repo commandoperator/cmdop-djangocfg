@@ -155,6 +155,10 @@ Rate strings follow the format `limit/period`:
     custom_key: Optional[str] = None,
     block: bool = True,
     on_exceed: Optional[Callable] = None,
+    *,
+    strict: bool = False,
+    methods: tuple[str, ...] | None = None,
+    verified_visitor: bool = False,
 )
 ```
 
@@ -167,6 +171,9 @@ Rate strings follow the format `limit/period`:
 | `custom_key` | `str` | `None` | Custom key (required if `key="custom"`) |
 | `block` | `bool` | `True` | Block request when exceeded |
 | `on_exceed` | `Callable` | `None` | Callback on rate limit exceeded |
+| `strict` | `bool` | `False` | Atomic Redis admission; refuse work if the backend cannot establish admission |
+| `methods` | `tuple[str, ...] \| None` | `None` | Charge only the listed HTTP methods |
+| `verified_visitor` | `bool` | `False` | Prefer the verified signed visitor for IP-based keys |
 
 ### Key Types
 
@@ -200,6 +207,45 @@ X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 99
 X-RateLimit-Reset: 3600
 ```
+
+## Strict atomic admission
+
+Available since Django-CFG 2.4.157. Opt in for protected actions whose
+admission must be consistent across workers.
+
+```python
+from django_cfg.core.decorators import rate_limit
+
+@rate_limit(
+    key="user_or_ip",
+    rate="10/minute",
+    strict=True,
+    methods=("POST",),
+    verified_visitor=True,
+)
+def create_item(request):
+    ...
+```
+
+Strict mode atomically checks and records an allowed request using the
+configured Redis and its server clock. Denials do not add quota entries
+or extend the counter lifetime. A synchronous HTTP view returns 503 on
+backend uncertainty; async and lower-level callers handle
+`RateLimitUnavailable` without performing the protected action.
+An exceeded limit still returns 429 or raises the applicable exception.
+There is no in-memory fallback in strict mode.
+
+Method selection controls charging, not permission to call a method.
+Keep your view/router authorization and method restrictions. Authenticated
+user keys are unchanged. Verified visitor IPs require the explicitly
+configured signed-peer receiver; when no claim is verified, the existing
+edge IP fallback applies. See [Closing the API](/deployment/closing-the-api)
+for trust configuration.
+
+Strict mode uses a separate counter namespace. Plan the transition and
+rollback before mixing old and new workers. Applications that already own
+an atomic quota policy may instead use the shared `get_visitor_ip(request)`
+accessor, without implementing another signature verifier.
 
 ## Usage Patterns
 
@@ -365,7 +411,7 @@ Django-CFG uses a sliding window algorithm with Redis sorted sets:
 4. Set key expiration
 ```
 
-This provides accurate rate limiting without the burst issues of fixed windows.
+The existing sliding-window implementation remains available. The opt-in strict admission above performs the decision and insertion in one Redis operation.
 
 ## Troubleshooting
 
@@ -396,7 +442,7 @@ If you see:
 WARNING: Redis not available for rate limiting. Using in-memory fallback.
 ```
 
-This means Redis is not configured. In-memory fallback:
+This describes legacy mode only. Strict admission refuses protected work if Redis is unavailable. The legacy in-memory fallback:
 - Does NOT work across multiple workers
 - Does NOT persist across restarts
 - Only suitable for single-worker development

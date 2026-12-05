@@ -106,6 +106,17 @@ Elsewhere, read the client with `django_cfg.core.edge.get_client_ip(request)`. T
 Up to django-cfg 2.4.100 the middleware took `CF-Connecting-IP`, then `X-Forwarded-For[0]`, then `X-Real-IP`, from any sender. If your own proxy sits on a **public** address, add it to `edge.trusted_proxies` (`EDGE__TRUSTED_PROXIES`); otherwise every request appears to come from that proxy.
 </Callout>
 
+### Signed visitor context
+
+The optional shared frontend receiver (2.4.157+) verifies `X-Client-Key`
+with its own HMAC secret and explicit socket-peer CIDRs. It binds verified
+metadata to the request and removes the header when configured; it does not
+replace the ordinary edge identity or HTTP Origin. Use the explicit
+`get_verified_visitor`, `get_visitor_ip` and
+`get_verified_visitor_origin` accessors in code that needs attribution.
+See [Closing the API](/deployment/closing-the-api) for the matching
+Next.js signer and rollout order.
+
 **DRF throttling.** DRF ignores `REMOTE_ADDR` whenever `X-Forwarded-For` is present unless `NUM_PROXIES` is set, and then keys every throttle on the whole header. Django-CFG therefore sets `REST_FRAMEWORK["NUM_PROXIES"] = 0` by default, so throttles use the address this middleware found. A value you set yourself is kept.
 
 ---

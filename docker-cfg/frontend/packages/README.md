@@ -49,13 +49,10 @@ Advanced React tools with lazy loading support:
 
 ## Publishing
 
-From the monorepo root (`frontend/`), not from here — one publisher covers
-`packages/*` (one synced version) and `widgets/*` (independent versions):
+Use the frontend workspace's `make list`, `make plan BUMP=patch` and
+`make bump` for source preparation, or `make pack` for local artifacts.
+Uploads are CI-only. The maintainer runs `make npm-release BUMP=patch`
+from the canonical Django-CFG repository root on the designated maintainer build host under the mirror lock.
+Core versions move together; widgets version independently.
 
-```bash
-make list                 # local vs npm
-make plan BUMP=auto       # what would happen — touches nothing
-make publish BUMP=patch   # bump, build, publish everything
-```
-
-Details: `scripts/publish/cli.mjs --help` and `PACKAGES_STRATEGY.md`.
+See `../scripts/README.md` and `PACKAGES_STRATEGY.md`.

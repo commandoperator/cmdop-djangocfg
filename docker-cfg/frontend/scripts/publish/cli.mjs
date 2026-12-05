@@ -1,45 +1,9 @@
 #!/usr/bin/env node
 /**
- * Publish `@djangocfg/*` to npm.
- *
- * The whole job in one sentence: work out each package's version, copy it to a
- * stage, build it, publish, and verify registry visibility after acceptance.
- *
- * Two policies, from publish.config.mjs:
- *   synced       packages/*  — one version for the set; every member moves together
- *   independent  widgets/*   — own version; only published when its content changed
- *
- *   list     local vs npm
- *   plan     what publish would do — writes nothing
- *   bump     write versions only
- *   publish  bump, stage, build, publish
- *   pack     build tarballs into ~/.djangocfg-local for local consumers
- *   clean    remove the stage
- *
- *   --bump patch|minor|major|auto   --packages <kind>  --widgets <kind>
- *   --only a,b  --skip a,b  --group <name>  --tag <t>
- *   --all        publish widgets even when identical to npm
- *   --only-missing  publish exactly the committed versions npm lacks (CI)
- *   --oidc       npm Trusted Publishing: no `npm whoami`, no OTP (implied in GitHub Actions)
- *   --yes  --dry-run  --no-build  --keep-tmp  --otp <code>  --no-registry
- *
- * Three things this script exists to get right, each learned from a release
- * that went wrong:
- *
- *   1. An OTP is single-use. Sending one code with every package in a parallel
- *      run authenticates the first and fails the rest with EOTP — and npm still
- *      prints `+ name@version` and exits 0, so they looked published and were
- *      not. The code is only asked for when the account actually requires it
- *      (2FA mode `auth-and-writes`), and publishing is serial when one is used.
- *   2. npm's exit code is not the verdict. `publishOne` reads the output too.
- *   3. A dependant must name a version that EXISTS. For a skipped widget that
- *      is its published version, not the bumped local one.
- *   4. Source gates (lib/gates.mjs) run before `bump` and `publish`, dry run
- *      included. Tailwind 3's `-[--x]` compiles to an invalid declaration the
- *      browser drops; it shipped in ui-core 2.1.562 because nothing on this
- *      path looked at source.
+ * One publisher, two versioning groups. Maintainers plan and commit versions;
+ * the immutable public CI tag builds and publishes only missing versions.
+ * Local pack and dry-run never upload. No token, OTP or bump-during-upload path.
  */
-
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -47,44 +11,14 @@ import { fileURLToPath } from 'node:url';
 
 import config from '../../publish.config.mjs';
 import { runGates } from './lib/gates.mjs';
-import { isPublished, latestVersion, publishedVersions, VISIBILITY_TIMEOUT_MS, waitForRegistryVisibility, whoami } from './lib/registry.mjs';
+import { isPublished, publishedVersions, VISIBILITY_TIMEOUT_MS, waitForRegistryVisibility } from './lib/registry.mjs';
 import { BUMPS, bump as bumpVersion, compare } from './lib/semver.mjs';
 import { build, publishOne, stage, stageDir } from './lib/stage.mjs';
-import { keepMissing } from './lib/missing.mjs';
-import { ask, c, log, mapLimit, run, table } from './lib/ui.mjs';
-import { loadWorkspace, restoreVersionFiles, select, snapshotVersionFiles, writeVersion } from './lib/workspace.mjs';
+import { checkMissing, assertPublishContext } from './lib/missing.mjs';
+import { c, log, mapLimit, run, table } from './lib/ui.mjs';
+import { loadWorkspace, select, writeVersion } from './lib/workspace.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-/**
- * npm Trusted Publishing: the registry trusts the CI's OIDC token, so there is
- * no login to check and no one-time password to ask for. GitHub Actions exposes
- * ACTIONS_ID_TOKEN_REQUEST_URL only to a job with `id-token: write`.
- */
-function usesOidc(opts) {
-  return opts.oidc || Boolean(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
-}
-
-
-// ── npm one-time password ────────────────────────────────────────────────────
-
-const AUTH_ERROR = /EOTP|one-time password|E401|ENEEDAUTH|Unable to authenticate|two-factor authentication/i;
-
-/** Get the owner's attention: a system sound and a notification (macOS), the terminal bell elsewhere. Never throws. */
-function callOwner(message) {
-  process.stdout.write('\x07');
-  if (process.platform !== 'darwin') return;
-  run('afplay', ['/System/Library/Sounds/Glass.aiff'], { timeout: 5_000 });
-  run('osascript', ['-e', `display notification "${message.replace(/"/g, "'")}" with title "npm publish: enter your OTP"`], { timeout: 5_000 });
-}
-
-/** Sound, then ask for the code. Empty answer = no code (a login that needs none). */
-async function askOtp(why) {
-  callOwner(why);
-  log.warn(why);
-  const otp = await ask('npm OTP (a code lasts ~30 s; Enter to skip): ');
-  return otp || undefined;
-}
 
 // ── plan ─────────────────────────────────────────────────────────────────────
 
@@ -100,6 +34,17 @@ function bumpKindFor(group, opts) {
  */
 async function makePlan(ws, opts) {
   const selected = new Set(select(ws, opts));
+  if (opts.onlyMissing) {
+    for (const group of ws.groups) {
+      if (group.versioning === 'synced' && group.members.some(m => m.version !== group.masterMember.version)) {
+        throw new Error(`Unsynchronized committed versions in ${group.name}`);
+      }
+    }
+    return checkMissing(ws.members.map(member => ({
+      member, from: member.version, to: member.version,
+      publish: selected.has(member), onNpm: null,
+    })));
+  }
   const rows = [];
 
   for (const g of ws.groups) {
@@ -122,7 +67,6 @@ async function makePlan(ws, opts) {
       rows.push({ member: m, from: m.version, to: target, publish: isSelected, onNpm });
     }
   }
-  if (opts.onlyMissing) return keepMissing(rows);
   if (opts.contentCheck ?? (opts.registry && !opts.all)) await skipUnchanged(rows, opts);
   return rows;
 }
@@ -212,138 +156,65 @@ async function cmdBump(ws, opts) {
 }
 
 async function cmdPublish(ws, opts) {
-  // Before anything is written or staged, so a failed gate leaves the tree
-  // untouched. A dry run is gated too — it is the rehearsal.
+  // Authorization and immutable manifest identity precede even registry reads.
+  // The actual npm OIDC exchange remains the authority for the upload.
+  assertPublishContext(ws, opts, process.env);
+  if (!opts.dryRun) {
+    const dirty = await run('git', ['status', '--porcelain', '--untracked-files=all', '--', '.'], { cwd: ROOT });
+    if (dirty.code !== 0 || dirty.out.trim()) throw new Error('Publish requires a clean tagged source tree');
+  }
   runGates(ROOT);
+  log.ok(opts.dryRun ? 'Local package rehearsal — no uploads' : 'npm Trusted Publishing (OIDC)');
 
-  const oidc = usesOidc(opts);
-  if (oidc) {
-    log.ok('npm: Trusted Publishing (OIDC) — no login, no OTP');
-  } else {
-    const user = await whoami();
-    if (!user && !opts.dryRun) throw new Error('Not logged in to npm — run `npm login` (or use --dry-run)');
-    log.ok(user ? `npm: ${user}` : 'npm: not logged in (dry-run continues without it)');
-  }
-
-  const dirty = (await run('git', ['status', '--porcelain', '--', '.'], { cwd: ROOT })).out.trim();
-  if (dirty && !opts.onlyMissing) log.warn('Working tree has uncommitted changes — the version bump will land on top of them');
-
-  const plan = await makePlan(ws, opts);
-
-  const toPublish = plan.filter((r) => r.publish);
-  if (!toPublish.length) {
-    if (opts.onlyMissing) { printPlan(plan, opts); log.ok('Every committed version is already on npm'); return; }
-    throw new Error('Nothing to publish');
-  }
-
-  log.head(`Plan${opts.dryRun ? ' (dry-run)' : ''}`);
+  const planStarted = performance.now();
+  const plan = await makePlan(ws, { ...opts, onlyMissing: true });
+  log.info(`Release phase plan: ${Math.round(performance.now() - planStarted)} ms`);
+  const members = plan.filter(r => r.publish).map(r => r.member);
   printPlan(plan, opts);
+  if (!members.length) { log.ok('Every committed version is already on npm'); return; }
 
-  const blocked = toPublish.filter((r) => r.onNpm === true);
-  if (blocked.length && !opts.dryRun) {
-    throw new Error(`${blocked.length} version(s) already on npm: ${blocked.map((r) => `${r.member.name}@${r.to}`).join(', ')} — pass --bump patch (or auto)`);
+  const resolved = new Map(plan.map(r => [r.member.name, r.to]));
+  const stageStarted = performance.now();
+  stage(ws, members, resolved);
+  log.info(`Release phase stage: ${Math.round(performance.now() - stageStarted)} ms`);
+  const buildStarted = performance.now();
+  const buildFailed = await build(ws, members);
+  log.info(`Release phase build: ${Math.round(performance.now() - buildStarted)} ms`);
+  if (buildFailed.length) throw new Error(`Build failed: ${buildFailed.join(', ')}`);
+
+  const uploadStarted = performance.now();
+  const results = await mapLimit(members, 4, async member => {
+    const started = performance.now();
+    const result = await publishOne(ws, member, { dryRun: opts.dryRun });
+    log.info(`Release phase ${opts.dryRun ? 'pack' : 'upload'} ${member.name}: ${Math.round(performance.now() - started)} ms`);
+    if (result.ok) log.ok(`${member.name}@${member.version}`);
+    else log.err(`${member.name}@${member.version} (${result.log})`);
+    return result;
+  });
+  log.info(`Release phase ${opts.dryRun ? 'packs' : 'uploads'}: ${Math.round(performance.now() - uploadStarted)} ms`);
+  const failed = results.filter(r => !r.ok);
+  if (failed.length) {
+    for (const result of failed) {
+      console.log(c.red(`\n=== ${result.member.name} ===`));
+      console.log(result.out.trim().split('\n').slice(-12).join('\n'));
+    }
+    log.warn(`Stage kept at ${ws.config.tmpDir}; reconcile exact versions before any retry`);
+    throw new Error(`${failed.length} of ${results.length} failed`);
   }
 
-  console.log('');
-  // No y/N question: you ran publish, so you want it. A short countdown is the way out (Ctrl+C).
-  if (!opts.yes) {
-    const what = `${toPublish.length} package(s)${opts.dryRun ? ' [dry-run]' : ''}`;
-    for (let left = 3; left > 0; left--) {
-      process.stdout.write(`\rPublishing ${what} in ${left}s... (Ctrl+C to cancel) `);
-      await new Promise((res) => setTimeout(res, 1000));
+  if (!opts.dryRun) {
+    const { pending, elapsedMs } = await waitForRegistryVisibility(members, {
+      onProgress: ({ confirmed, pending }) => log.info(`Registry visible: ${confirmed}/${members.length}; pending ${pending}`),
+    });
+    log.info(`Release phase visibility: ${Math.round(elapsedMs)} ms`);
+    if (pending.length) {
+      log.warn(`Accepted uploads not yet visible after ${Math.round(elapsedMs / 1000)}s (budget ${VISIBILITY_TIMEOUT_MS / 60_000} min): ${pending.map(m => `${m.name}@${m.version}`).join(', ')}`);
+      log.warn('Do NOT re-publish or move the tag. Resume exact registry verification.');
+      throw new Error(`REGISTRY_VISIBILITY_PENDING: ${pending.length} of ${members.length} accepted uploads not yet verified`);
     }
-    process.stdout.write('\r' + ' '.repeat(70) + '\r');
   }
-
-  // What a dependant must ask for: the version that will be on the registry.
-  const resolved = new Map();
-  // Under --only-missing every committed version is on npm or published now.
-  for (const r of plan) {
-    resolved.set(r.member.name, r.publish || opts.onlyMissing ? r.to : (await latestVersion(r.member.name)) ?? r.from);
-  }
-
-  const versionChanges = plan.filter((x) => x.from !== x.to);
-  const dryRunSnapshot = opts.dryRun ? snapshotVersionFiles(versionChanges.map((r) => r.member)) : null;
-
-  // The staged copy needs the target versions, so the existing release path
-  // rewrites working-tree manifests before staging. A dry-run must leave those
-  // manifests byte-for-byte unchanged even when build or npm --dry-run fails.
-  try {
-    for (const r of versionChanges) writeVersion(r.member, r.to);
-
-    const members = toPublish.map((r) => r.member);
-    stage(ws, members, resolved);
-    log.ok(`Staged ${members.length} package(s)`);
-
-    if (opts.build) {
-      const failed = await build(ws, members);
-      if (failed.length) throw new Error(`Build failed: ${failed.join(', ')}`);
-    } else {
-      log.warn('--no-build: publishing whatever dist/ is already there');
-    }
-
-  // One OTP covers the whole parallel run (it is checked once per request window, not burnt by the first package).
-  // It is asked for right after the build, with a sound, so you can walk away during the build. If npm rejects the
-  // code (expired, mistyped), you are asked again and ONLY the failed packages are retried: no rebuild.
-    const canAsk = !opts.dryRun && !oidc && process.stdin.isTTY;
-    let otp = oidc ? undefined : opts.otp;
-    if (!otp && canAsk) otp = await askOtp('Build finished: enter your npm one-time password to publish.');
-
-    const byName = new Map();
-    let pending = members;
-    for (let round = 0; pending.length; round++) {
-      const batch = await mapLimit(pending, 4, async (m) => {
-        const r = await publishOne(ws, m, { otp, dryRun: opts.dryRun, tag: opts.tag, provenance: oidc });
-        if (r.ok) log.ok(`${m.name}@${m.version}`);
-        else log.err(`${m.name}@${m.version}  (${r.log})`);
-        return r;
-      });
-      for (const r of batch) byName.set(r.member.name, r);
-      const authFailed = batch.filter((r) => !r.ok && AUTH_ERROR.test(r.out));
-      if (!authFailed.length || !canAsk || round >= 2) break;
-      log.warn(`npm wants authentication for ${authFailed.length} package(s). Only those are retried.`);
-      otp = await askOtp('npm rejected the code (expired or mistyped): enter a fresh one.');
-      pending = authFailed.map((r) => r.member);
-    }
-    const results = members.map((m) => byName.get(m.name));
-
-    const failed = results.filter((r) => !r.ok);
-    if (failed.length) {
-      if (failed.some((r) => /EOTP|one-time password/i.test(r.out))) {
-        log.err('npm rejected these for a missing or expired one-time password.');
-        log.warn('A code expires in ~30s — re-run and enter it when asked, or pass a fresh --otp.');
-      }
-      for (const r of failed) {
-        console.log(c.red(`\n=== ${r.member.name} ===`));
-        console.log(r.out.trim().split('\n').slice(-12).join('\n'));
-      }
-      log.warn(`Stage kept at ${ws.config.tmpDir} for inspection`);
-      throw new Error(`${failed.length} of ${results.length} failed`);
-    }
-
-    // The acceptance gate above stays strict. A delayed registry read is not
-    // a rejected upload (2.1.678 nextjs became visible after the six-minute gate).
-    // Allow a longer bounded indexing window, without republishing or silently
-    // certifying a version that a consumer still cannot install.
-    if (!opts.dryRun && opts.registry) {
-      const { pending, elapsedMs } = await waitForRegistryVisibility(members, {
-        onProgress: ({ confirmed, pending }) => log.info(`Registry visible: ${confirmed}/${members.length}; pending ${pending}`),
-      });
-      if (pending.length) {
-        log.warn(`Accepted by npm; registry verification PENDING after ${Math.round(elapsedMs / 1000)}s (budget ${VISIBILITY_TIMEOUT_MS / 60_000} min): ${pending.map((m) => `${m.name}@${m.version}`).join(', ')}`);
-        log.warn('Do NOT re-publish or move the tag. Verify these exact versions using read-only registry queries:');
-        for (const m of pending) log.warn(`  npm view ${m.name}@${m.version} version --prefer-online`);
-        log.warn(`Stage kept at ${ws.config.tmpDir} for inspection`);
-        throw new Error(`REGISTRY_VISIBILITY_PENDING: ${pending.length} of ${members.length} accepted uploads not yet verified`);
-      }
-      log.ok('All versions confirmed on the registry');
-    }
-
-    log.ok(`Published ${results.length} package(s)`);
-    if (!opts.keepTmp) rmSync(join(ROOT, ws.config.tmpDir), { recursive: true, force: true });
-  } finally {
-    if (dryRunSnapshot) restoreVersionFiles(dryRunSnapshot);
-  }
+  log.ok(opts.dryRun ? `Rehearsed ${results.length} package(s); nothing uploaded` : `Published and verified ${results.length} package(s)`);
+  if (!opts.keepTmp) rmSync(join(ROOT, ws.config.tmpDir), { recursive: true, force: true });
 }
 
 /**
@@ -389,12 +260,13 @@ async function cmdPack(ws, opts) {
 // ── args ─────────────────────────────────────────────────────────────────────
 
 function parseArgs(argv) {
-  const opts = { only: [], skip: [], bump: 'none', build: true, registry: true, keepTmp: false, dryRun: false, yes: false, all: false, onlyMissing: false, oidc: false };
+  const opts = { only: [], skip: [], bump: 'none', build: true, registry: true, keepTmp: false, dryRun: false, all: false, onlyMissing: false };
   const list = (v) => v.split(',').map((s) => s.trim()).filter(Boolean);
   let command;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => { const v = argv[++i]; if (v === undefined) throw new Error(`${a} needs a value`); return v; };
+    if (a === '-h') { command = 'help'; continue; }
     if (!a.startsWith('--')) { if (command) throw new Error(`Unexpected argument "${a}"`); command = a; continue; }
     switch (a) {
       case '--bump': opts.bump = next(); break;
@@ -403,12 +275,8 @@ function parseArgs(argv) {
       case '--only': opts.only.push(...list(next())); break;
       case '--skip': opts.skip.push(...list(next())); break;
       case '--group': opts.group = next(); break;
-      case '--otp': opts.otp = next(); break;
-      case '--tag': opts.tag = next(); break;
       case '--all': opts.all = true; break;
       case '--only-missing': opts.onlyMissing = true; break;
-      case '--oidc': opts.oidc = true; break;
-      case '--yes': case '-y': opts.yes = true; break;
       case '--dry-run': opts.dryRun = true; break;
       case '--no-build': opts.build = false; break;
       case '--no-registry': opts.registry = false; break;
@@ -427,23 +295,22 @@ function parseArgs(argv) {
 
 function help() {
   console.log(`
-  publish  — @djangocfg/* to npm
+  list       local vs npm
+  plan       read-only version plan; --only-missing checks committed versions
+  bump       write versions only (prepare and review the commit)
+  publish    CI tag only: build and upload missing committed versions
+             --dry-run rehearses packaging without uploading
+  pack       local test tarballs, never upload
+  clean      remove the generated stage
 
-  list     local vs npm            plan     what publish would do
-  bump     write versions only     publish  bump, stage, build, publish
-  pack     build tarballs into ~/.djangocfg-local (no npm, for local testing)
-  clean    remove the stage
+  Source preparation: --bump patch|minor|major|auto
+    --packages <kind> --widgets <kind> --only a,b --skip a,b --group <name>
+    --all (include unchanged widgets) --no-registry
+  Local packaging: --no-build (pack only), --keep-tmp
 
-  --bump patch|minor|major|auto    --packages <kind>   --widgets <kind>
-  --only a,b   --skip a,b   --group <name>   --tag <t>
-  --all        publish widgets even when identical to npm
-  --only-missing  publish exactly the committed versions npm lacks (CI, no bump)
-  --oidc       Trusted Publishing: no npm login/OTP (implied in GitHub Actions)
-  --yes  --dry-run  --no-build  --keep-tmp  --otp <code>  --no-registry
-
-  Widgets are versioned independently; plan, bump and publish leave a widget
-  whose content matches npm at its published version. Packages share one
-  version and always move together.
+  Maintainers release from the canonical repository root:
+    make npm-release BUMP=patch
+  Never bump versions inside a publish or use local login/OTP to upload.
 `);
 }
 

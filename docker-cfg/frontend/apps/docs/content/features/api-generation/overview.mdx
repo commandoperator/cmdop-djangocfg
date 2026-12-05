@@ -20,6 +20,8 @@ Six steps, each with one owner:
    - a view that accepts no credentials (`security: [{}]`) becomes `auth: 'none'`;
    - a view marked `extend_schema(extensions=SIGN_IN_STEP)` becomes `skipAuthRefresh: true`;
    - a GET marked `@invalidated_by("topic")` carries its realtime topics.
+   - explicitly selected browser operations can produce an allow-list, and an optional reviewed typed candidate
+     for the same-origin handler. Review its semantic identity separately from generation; it is not an authorization grant.
 3. **Orval 8.48** (pinned in the frontend workspace) writes the tree: operation functions, React Query v5 hooks and
    query keys, Zod schemas, MSW handlers, and a banner on every file. The generator adds the mutator shim, `CFG`,
    the realtime topic builders, and formats the tree with your frontend's prettier config.
@@ -93,7 +95,7 @@ config = Config(
 )
 ```
 
-TypeScript targets take a few more options: [Target options](./target-options).
+TypeScript targets take a few more options: [Target options](./target-options). For an internal-only Django API and Next.js browser handler, see [Closing the API](/deployment/closing-the-api).
 
 ### 3. Generate
 

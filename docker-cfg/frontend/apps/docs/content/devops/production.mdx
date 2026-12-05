@@ -12,15 +12,31 @@ The published Docker runtime is for development. Do not expose reload servers, d
 
 ~~~mermaid
 graph TB
-  U["Users"] --> P["TLS reverse proxy"]
-  P --> F["Frontend production build"]
-  P --> A["Django ASGI service"]
+  U["Browser"] --> E["Optional CDN / Cloudflare"]
+  E --> P["TLS ingress / Traefik"]
+  P --> F["Next.js production server"]
+  P --> G["Explicitly allow-listed gateway routes"]
+  F -->|"SSR / reviewed browser API"| A["Internal Django ASGI"]
+  G -->|"Only admitted operations"| A
   A --> D["Private PostgreSQL"]
   A --> R["Private Redis"]
   W["Optional RQ workers"] --> D
   W --> R
   S["One rqcron per enabled project"] --> R
 ~~~
+
+Keep Django, its databases, workers and operator surfaces off public ingress.
+The Next.js server calls the fixed internal API origin; browser API requests
+use the site's reviewed method/path/query handler. For a static export or a
+separate public webhook, paid API or realtime transport, admit only the
+explicitly required operations at the existing gateway. A broad prefix
+rewrite to Django is not a closed API.
+
+Traefik is the reference Docker ingress. Cloudflare is optional; use its
+trusted edge configuration only when deployed. Keep public host routing,
+trusted peer identity, Origin, authorization, quotas and cache policy
+independent. See [Closing the API](/deployment/closing-the-api) and
+[Private operator surfaces](/deployment/private-operator-surfaces).
 
 Choose managed services or private networks appropriate to your environment. Build immutable application images from the reviewed commit and lockfiles. Use a non-root runtime with necessary write access only. Do not share development state, credentials or database volumes with production.
 

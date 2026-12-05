@@ -9,8 +9,7 @@ import { join } from 'node:path';
  * has to remember to run is not a gate. Each is a fast standalone script (no
  * build, no registry) and a non-zero exit stops the publish.
  *
- * `--no-build` does NOT skip them: the defect they catch is in source, which
- * every tarball carries whether or not it was rebuilt.
+ * Source preparation and local packing run these too. Publish always builds.
  */
 const GATES = [
   ['tailwind-var-syntax', 'scripts/check-tailwind-var-syntax.mjs'],

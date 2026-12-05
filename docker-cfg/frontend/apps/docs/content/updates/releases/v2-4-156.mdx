@@ -1,0 +1,29 @@
+---
+title: "Release v2.4.156"
+description: "Optional database knowledge base with scoped document retrieval and revision citations."
+---
+
+# Release v2.4.156
+
+2026-12-05.
+
+This release adds an optional PostgreSQL and pgvector knowledge application.
+It complements the existing file knowledge mode; you do not need another
+search service.
+
+- Native Django group grants select collections, with immutable document
+  revisions, private administration and bounded imports.
+- Existing Harness tools browse, search, outline and read the admitted
+  documents with exact revision citations. Access is checked again on read.
+- Local lexical retrieval remains available without an external embedding
+  connection. External embeddings require an explicitly admitted route and
+  finite allocation; background indexing uses the existing RQ infrastructure.
+- Direct knowledge tools in the existing authenticated MCP connector are
+  independent, default-off options. Paid Harness integrations are restricted
+  to the supported reviewed binding.
+
+Start with [Knowledge Base](/features/built-in-apps/knowledge-base) and
+[Chat Harness](/features/modules/django-llm/chat-harness). Install the
+required dependencies and run the applicable migrations in your own
+environment. Installing the package alone does not activate knowledge,
+external provider calls or paid inference.

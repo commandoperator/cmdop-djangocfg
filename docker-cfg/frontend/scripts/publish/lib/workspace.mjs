@@ -70,23 +70,6 @@ export function writeVersion(member, version) {
 }
 
 /**
- * Capture package manifests before a command temporarily rewrites versions.
- * Keeping the original bytes matters because package.json files may contain
- * formatting or ordering that should not be normalised by a dry-run.
- */
-export function snapshotVersionFiles(members) {
-  return members.map((member) => {
-    const file = join(member.dir, 'package.json');
-    return { file, raw: readFileSync(file, 'utf8') };
-  });
-}
-
-/** Restore manifests captured by snapshotVersionFiles. */
-export function restoreVersionFiles(snapshot) {
-  for (const { file, raw } of snapshot) writeFileSync(file, raw);
-}
-
-/**
  * Resolves `--only` / `--skip` selectors. A selector matches a member's
  * directory name, full package name, or package name without scope (with or
  * without a `widget-` prefix); `group:<name>` matches a whole group.

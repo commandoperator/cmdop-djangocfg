@@ -4,142 +4,65 @@ Utility scripts for the frontend monorepo. Run from `frontend/`.
 
 ## Publisher (`publish/`)
 
-`node scripts/publish/cli.mjs <list|plan|bump|publish|clean>`, behind the root
-`Makefile`. Groups and their versioning policy are in `publish.config.mjs`.
+One publisher for synchronized core packages and independent widgets.
+The maintainer's release entrypoint is the canonical Django-CFG repository
+root on the designated maintainer build host: `make npm-release BUMP=patch` under the existing mirror lock.
+See the maintainer release runbook in `devops/DEVELOPMENT-AND-RELEASE.md`.
+
+From the frontend workspace, preparation and local testing are separate
+from registry uploads:
 
 ```bash
-make list                 # local vs npm
-make plan BUMP=auto       # what publish would do — writes nothing
-make publish BUMP=patch   # bump, stage, build, publish
+make list
+make plan BUMP=patch GROUP=packages
+make bump BUMP=patch ONLY=widget-ogimage
+make publish-dry
+make pack ONLY=api
 ```
 
-### Two versioning policies
+- `packages/*`: a synchronized version for every public core member.
+- `widgets/*`: independent versions; unchanged content does not need a bump.
+- `plan` reads, `bump` prepares source manifests, and `pack` produces local
+  artifacts. `publish-dry` rehearses missing committed versions using
+  `npm pack --dry-run`, never uploading.
 
-- **`packages/*` — synced.** One version for the whole set; every member moves
-  together so a consumer pins one number for the framework.
-- **`widgets/*` — independent.** Each has its own version and is **published
-  only when its content changed**. The publisher packs the local package and
-  the published tarball and compares them file by file, ignoring `version` and
-  `@djangocfg/*` ranges (the publisher rewrites both itself). `--all` forces a
-  republish.
+### Immutable CI release
 
-### How a release runs
+The canonical maintainer prepares and commits versions, mirrors the source,
+and submits one immutable `npm-v<version>` tag. The public mirror's
+`npm-publish.yml` invokes `node scripts/publish/cli.mjs publish`. The command
+requires the complete committed workspace, a clean tagged source tree, and
+the canonical GitHub Actions tag workflow with OIDC. It does not bump
+versions, select arbitrary members, accept a local login/OTP, or skip builds.
 
-1. Decide every target version (`plan` shows this and writes nothing). An
-   unchanged widget keeps its published version, so `bump` writes exactly what
-   `publish` would publish.
-2. Skip unchanged widgets.
-3. Copy each member to `.tmp/publish/` — never publish from the working tree,
-   which keeps `workspace:*` throughout.
-4. Rewrite `workspace:*` to `^<version>` — **the version that will be on the
-   registry**: the one this run publishes, or for a skipped widget the one
-   already there. Naming the bumped local version of a skipped package is what
-   made it uninstallable for everything depending on it.
-5. Build in the original directory (monorepo deps resolve there), copy `dist/`.
-6. `npm publish` from the stage.
+The publisher checks exact registry versions concurrently (eight reads).
+Only HTTP 404 means absent; unknown or malformed answers block the release.
+It stages missing members, excluding internal dot/@ directories and stale
+build trees before copying, rewrites workspace dependencies to the committed
+public versions, builds once through Turbo, and uploads at most four packages
+concurrently with mandatory provenance. It logs measured plan, stage, build,
+upload and registry visibility durations.
 
-After all uploads are accepted, verify exact versions with uncached reads for
-up to 15 minutes (plus the last bounded probe), polling only unresolved entries.
-The 2.1.678 release showed that six minutes can be too short: all uploads were
-accepted, but `nextjs` became visible after the job's check timed out. Real
-publish rejections still fail before polling. An unresolved timeout is
-`REGISTRY_VISIBILITY_PENDING`, not permission to re-publish: keep the stage,
-check exact versions read-only, and adopt only when the entire required set is
-visible. Do not mark missing or unknown registry results as a consumer pass.
-
-Run it as `make update [patch|minor|major]` from the django-cfg repo root or from `projects/solution/frontend` (default patch); it is `publish --bump <kind>`. Anywhere else there is no `update` target.
-
-`publish` does not ask "publish? y/N": it prints a 3 second countdown (Ctrl+C cancels), or none with `--yes`. A failed gate or build stops it before anything is published.
-
-### The one-time password
-
-Direct publishing with a token that bypasses 2FA is being retired by npm (account
-changes since 31 Jul 2026, publishing targeted for Jan 2027; and in practice a
-saved bypass token still got `EOTP` on 6 Nov 2026). So the publisher uses your
-login plus an OTP and makes that cheap:
-
-- The code is asked for **right after the build**, with a system sound
-  (`afplay` Glass) and a macOS notification, so you can walk away during the
-  build and are called back when it is time. Elsewhere it rings the terminal bell.
-- One code covers the whole parallel run. Type it at once: it lasts ~30 s.
-- If npm rejects it (expired, mistyped), you are called again and **only the
-  failed packages** are retried, with no rebuild.
-- `--otp <code>` skips the prompt. Empty answer = no code.
-- `npm whoami` must work (`npm login`, or a token in `~/.npmrc`): the OTP is
-  paired with that login. Revoking old tokens needs an OTP too
-  (`npm token revoke <id> --otp=<code>`).
-- Releases move to Trusted Publishing from CI (below), which needs neither.
-
-### Trusted Publishing (release by tag)
-
-The public repository's `.github/workflows/npm-publish.yml` publishes with npm
-Trusted Publishing (OIDC): no token, no OTP, provenance attached by npm.
-
-1. Versions are bumped and committed first (`make bump BUMP=patch`).
-2. A tag `npm-v<version>` on the public repository starts the workflow. It runs
-   `cli.mjs publish --only-missing --oidc --yes`: exactly the committed versions
-   npm lacks, nothing bumped. Do not re-run an accepted batch while visibility
-   is unresolved; after all exact versions are verified, a re-run is a no-op.
-   `workflow_dispatch` with `dry_run` rehearses it (the `npm` environment allows
-   only `npm-v*` tags, so dispatch it on such a tag).
-3. Under OIDC (`--oidc`, or `ACTIONS_ID_TOKEN_REQUEST_URL` set) the publisher
-   skips `npm whoami`, never asks for a code and passes `--provenance`.
-
-Once, by a package owner with 2FA and npm >= 11.15 (`npm install -g npm@11`):
-
-```bash
-make npm-trust DRY=1        # print the commands
-make npm-trust              # npm trust github <pkg> ... for every package, 2 s apart
-make npm-trust FROM=<pkg>   # continue after a stop
-```
-
-Run it right before the first tag: a trust nobody uses expires. A package
-that was never published needs one manual publish before it can be trusted.
-After a release from the workflow has succeeded:
-
-```bash
-make npm-trust-lock         # npm access set mfa=publish <pkg>: require 2FA, disallow tokens
-```
-
-then check one package on npmjs.com (Settings → Publishing access) and revoke
-the old publish tokens.
-
-Rollback: never `npm unpublish`. `npm deprecate <pkg>@<bad> "<why>"`, point
-`latest` back with `npm dist-tag add <pkg>@<good> latest`, then publish a fixed
-patch.
-
-### Three failures this design exists to prevent
-
-- **An OTP is single-use.** One code sent with every package in a parallel run
-  authenticates the first and fails the rest with `EOTP`. Avoid codes: use a
-  token that bypasses 2FA (see Credentials). `npm profile` reports 2FA mode
-  `auth-only` while npm still answers `EOTP` on publish, so the mode is no guide.
-- **npm's exit code is not the verdict.** It prints `+ name@version` and exits
-  0 for a publish it rejected with `EOTP`, so `publishOne` checks the output
-  too. Trusting the code is how a release reported eleven successes and landed
-  eight.
-- **`files` is a recursive whitelist.** `.npmignore` is ignored inside a
-  whitelisted directory, so `.claude/`, `@dev/` and `@sources/` shipped to npm
-  until v2.1.294. The stage deletes every `.*` and `@*` path before packing.
+After acceptance, verify every exact tagged version and registry integrity.
+An unresolved bounded visibility timeout is pending, not permission to
+republish. Resume verification with the canonical release finalizer; never
+move the immutable tag. If a genuine CI failure leaves missing versions,
+reconcile the exact registry state before rerunning the same workflow.
+The owner alone configures Trusted Publishing for a new package, using
+`make npm-trust` and `make npm-trust-lock`. Rollback uses deprecation and
+dist-tags, not unpublish.
 
 ### Layout
 
-| File | Holds |
+| File | Responsibility |
 |---|---|
-| `cli.mjs` | commands, the plan, arg parsing |
-| `lib/missing.mjs` | `--only-missing`: which committed versions npm lacks |
-| `npm-trust.mjs` | one-time `npm trust` / `npm access set mfa=publish` for every package |
-| `fix-repository.mjs` | `repository.directory` → `docker-cfg/frontend/...` |
-| `lib/workspace.mjs` | discovers members from `publish.config.mjs` |
-| `lib/stage.mjs` | staging, dependency rewriting, build, `npm publish` |
-| `lib/content.mjs` | has this package changed since its last release |
-| `lib/registry.mjs` | reads npm — versions, whoami, bounded post-acceptance visibility |
-| `lib/semver.mjs`, `lib/ui.mjs` | version maths; logging, tables, process running |
-
-## NPM cleanup (`npm-cleanup.js`)
-
-Interactive removal or deprecation of old versions on npm. Discovers the
-package list the same way the publisher does. `make cleanup-npm`.
+| `cli.mjs` | Local preparation, packaging, immutable CI publishing |
+| `lib/missing.mjs` | Exact missing-version plan and publish admission |
+| `lib/registry.mjs` | Registry identity, integrity, bounded visibility |
+| `lib/workspace.mjs` | Package discovery and source preparation |
+| `lib/stage.mjs` | Filtered staging, dependency rewriting, build, upload |
+| `lib/content.mjs` | Independent widget content comparison |
+| `npm-trust.mjs` | One-time owner setup and publishing lock |
 
 ## Use Client Manager
 

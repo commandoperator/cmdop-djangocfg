@@ -1,7 +1,7 @@
 /**
  * What npm knows about a package. Registry reads and bounded visibility polling.
  *
- * Plan reads are cached; post-publish visibility reads are not. Only poll
+ * General version-history reads are cached; exact tagged plan and post-publish visibility reads are not. Only poll
  * after publish has accepted the batch, never between individual publishes.
  */
 
@@ -42,21 +42,32 @@ export async function isPublished(name, version) {
  * `publishedVersions`: that one is for planning, this one is for checking a
  * result. `null` means no answer, not "missing".
  */
-export async function isOnRegistry(name, version) {
-  const { code, out } = await run('npm', ['view', `${name}@${version}`, 'version', '--prefer-online'], { timeout: 20_000 });
-  if (code === 0) return out.trim() === version;
-  return /E404|404 Not Found|No match found/i.test(out) ? false : null;
-}
-
-export async function latestVersion(name) {
-  const versions = await publishedVersions(name);
-  return versions?.length ? versions[versions.length - 1] : null;
-}
-
-/** npm account name, or null when not logged in. */
-export async function whoami() {
-  const { code, out } = await run('npm', ['whoami'], { timeout: 15_000 });
-  return code === 0 ? out.trim() : null;
+export async function isOnRegistry(name, version, { fetchImpl = fetch } = {}) {
+  // The immutable public release and its host finalizer use npmjs.org.
+  // Read one exact version rather than spawn npm and download its full history.
+  // Only an explicit 404 at that endpoint proves absence; all other failures
+  // and identity mismatches are unknown, never permission to upload.
+  if (!/^@djangocfg\/[a-z0-9-]+$/.test(name)
+    || !/^[0-9][0-9A-Za-z.+-]{0,127}$/.test(version)) return null;
+  try {
+    const response = await fetchImpl(
+      `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`,
+      {
+        redirect: 'error',
+        cache: 'no-store',
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (response.status === 404) return false;
+    if (response.status !== 200) return null;
+    const doc = await response.json();
+    return doc?.name === name && doc?.version === version
+      && typeof doc?.dist?.integrity === 'string' && doc.dist.integrity.length > 0
+      ? true : null;
+  } catch {
+    return null;
+  }
 }
 
 export const VISIBILITY_TIMEOUT_MS = 15 * 60_000;
@@ -81,7 +92,7 @@ export async function waitForRegistryVisibility(members, {
   let attempts = 0;
   while (pending.length) {
     attempts++;
-    const checked = await mapLimit(pending, 4, async (member) => ({
+    const checked = await mapLimit(pending, 8, async (member) => ({
       member,
       visible: await check(member.name, member.version),
     }));

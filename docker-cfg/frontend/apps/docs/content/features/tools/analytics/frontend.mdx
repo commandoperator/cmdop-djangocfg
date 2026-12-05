@@ -23,6 +23,27 @@ The GA4 id is **optional** — omit it to run first-party only. The ID-only
 integration is the legacy behavior; it does not establish consent. New
 integrations should use the explicit privacy policy below.
 
+### First-party same-origin ingestion
+
+In a reviewed Next.js deployment with frontend core 2.1.689 and
+Django-CFG 2.4.157 or newer, set the existing layouts provider's ingest
+path to the admitted analytics endpoint:
+
+```tsx
+<BaseApp analytics={{ ingestPath: '/api/cfg/analytics/collect/' }}>
+  {children}
+</BaseApp>
+```
+
+The default direct transport is unchanged if this option is omitted.
+Keep the current authentication and credential resolver. The reviewed
+route must admit the analytics POST explicitly and use the configured
+public origin and shared signed visitor context. Django can attribute
+JSON and beacon-media events to the same verified visitor and site.
+An attributed visitor is not an authenticated user. Test normal and
+actual unload delivery, consent, site attribution and persisted events.
+See [Closing the API](/deployment/closing-the-api).
+
 ### Consent-gated GA4
 
 ```tsx

@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process';
-import { createInterface } from 'node:readline/promises';
 
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code) => (s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : String(s));
@@ -34,20 +33,6 @@ export function table(rows, headers) {
     console.log(c.dim(widths.map((w) => '─'.repeat(w)).join('  ')));
   }
   for (const row of rows) console.log(line(row));
-}
-
-export async function ask(question, { silent = false } = {}) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return (await rl.question(question)).trim();
-  } finally {
-    rl.close();
-  }
-}
-
-export async function confirm(question) {
-  const a = (await ask(`${question} (y/N) `)).toLowerCase();
-  return a === 'y' || a === 'yes';
 }
 
 /** Runs a command, capturing output. Resolves `{ code, out }`; never throws on non-zero. */

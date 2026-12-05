@@ -56,7 +56,7 @@ The canonical sample contains Django, the frontend, PostgreSQL, Redis, a loopbac
 - Python 3.12+
 - PostgreSQL 15+
 - Redis 7+
-- Nginx/Apache (reverse proxy)
+- A TLS ingress; Traefik is the reference for Docker deployments
 
 **Basic setup**:
 ```bash
@@ -104,9 +104,11 @@ All deployment methods require:
 [Django-RQ Integration →](/features/modules/django-rq)
 
 ### Reverse Proxy
-- **Nginx** - Recommended
-- **Apache** - Alternative
-- **Traefik** - For Docker deployments (included)
+- **Traefik**: the reference production ingress for Docker, with exact-host routing to the frontend and only explicitly admitted gateway operations.
+- **Cloudflare**: an optional edge in front of the ingress. Configure trusted peers and host-specific cache rules if used.
+- Other ingress implementations may be used when they preserve the same private-network, operation-admission and authorization boundaries.
+
+Do not expose Django through a blanket public API prefix or add another reverse proxy just to duplicate existing routing. See [Closing the API](/deployment/closing-the-api) and [Production](/devops/production).
 
 ---
 

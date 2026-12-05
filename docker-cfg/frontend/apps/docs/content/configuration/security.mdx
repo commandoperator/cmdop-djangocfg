@@ -521,6 +521,18 @@ Env: `EDGE__TRUST`, `EDGE__TRUSTED_PROXIES` (comma-separated or JSON), `EDGE__SE
 
 The hop walk, `request.edge`, `get_client_ip()` and the Cloudflare zone setup are on [Visitor Geo](/features/modules/django-visitor-geo#edge-trust).
 
+### Signed metadata from a frontend server
+
+For a private Django API behind a reviewed Next.js route, configure
+`EdgeConfig.visitor_secret` and `visitor_sources` together (default off).
+These are a separate secret and explicit CIDRs of the actual signer peers,
+not the general trusted-proxy set. Environment variables:
+`EDGE__VISITOR_SECRET` and `EDGE__VISITOR_SOURCES`.
+The ordinary client IP and real socket peer remain unchanged. An invalid
+claim is not treated as verified identity. Use the verified accessors
+explicitly for attribution; do not use a visitor claim as user, tenant or
+CSRF authority. See [Closing the API](/deployment/closing-the-api).
+
 ## Django-Axes: Brute-Force Protection
 
 Automatic brute-force protection with environment-aware defaults. No configuration required.

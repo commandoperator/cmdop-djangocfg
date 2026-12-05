@@ -4,20 +4,9 @@
 # versions). The logic is scripts/publish/cli.mjs; this file is the short
 # spelling. Group policy lives in publish.config.mjs.
 #
-#   make list                          local vs npm, every publishable member
-#   make plan BUMP=auto                what publish would do — touches nothing
-#   make publish BUMP=patch            bump, build, publish everything
-#   make publish BUMP=auto SKIP=ui-tools,ogimage
-#   make publish ONLY=ogimage WIDGETS=patch
-#   make publish-dry BUMP=patch        npm publish --dry-run
-#   make bump BUMP=minor               versions only
-#   make publish-missing               publish the committed versions npm lacks (CI)
-#   make npm-trust [DRY=1] [FROM=pkg]  owner, once: trust the mirror's npm-publish.yml
-#   make npm-trust-lock                owner, after a CI release: require 2FA, disallow tokens
-#   make fix-repository                repository.directory → docker-cfg/frontend/...
-#
-# Variables: BUMP PACKAGES WIDGETS ONLY SKIP GROUP OTP TAG  (DRY=1 KEEP=1 NOBUILD=1 MISSING=1)
-
+# Local plan/bump/pack; uploads only from the immutable CI tag.
+# Maintainers: canonical repo root, make npm-release BUMP=patch.
+# Owner-only setup: make npm-trust, npm-trust-lock.
 PUBLISH := node scripts/publish/cli.mjs
 
 ARGS :=
@@ -39,12 +28,6 @@ endif
 ifneq ($(GROUP),)
   ARGS += --group $(GROUP)
 endif
-ifneq ($(OTP),)
-  ARGS += --otp $(OTP)
-endif
-ifneq ($(TAG),)
-  ARGS += --tag $(TAG)
-endif
 ifneq ($(DRY),)
   ARGS += --dry-run
 endif
@@ -53,12 +36,6 @@ ifneq ($(KEEP),)
 endif
 ifneq ($(NOBUILD),)
   ARGS += --no-build
-endif
-ifneq ($(YES),)
-  ARGS += --yes
-endif
-ifneq ($(MISSING),)
-  ARGS += --only-missing
 endif
 
 TRUST_ARGS :=
@@ -75,29 +52,31 @@ endif
 help:
 	@$(PUBLISH) --help
 	@echo "  make list | plan | bump | publish | publish-dry | clean"
-	@echo "  make publish-patch | publish-minor | publish-major   (compat: BUMP=<kind>)"
-	@echo "  make publish-missing publish committed versions npm lacks (CI mode)"
+	@echo "  make publish        immutable CI tag only; local use: publish-dry or pack"
 	@echo "  make npm-trust | npm-trust-lock   owner, once (DRY=1, FROM=<pkg>)"
 	@echo "  make fix-repository  repository.directory → docker-cfg/frontend/..."
-	@echo "  make check           source gates + npm login status"
+	@echo "  make check           source gates"
 	@echo "  make check-source    source gates only (also run inside publish)"
 	@echo "  make use-client ACTION=scan|add|remove [DIR=packages/ui-core/src]"
-	@echo "  make cleanup-npm     interactive cleanup of old npm versions"
 	@echo ""
 
-.PHONY: list plan bump publish publish-dry publish-missing clean
+.PHONY: list plan bump publish publish-dry pack clean
 list:
 	@$(PUBLISH) list $(ARGS)
 plan:
 	@$(PUBLISH) plan $(ARGS)
-bump: check-source
+bump:
+	@node scripts/check-node.mjs
 	@$(PUBLISH) bump $(ARGS)
-publish: check-source
+publish:
+	@node scripts/check-node.mjs
 	@$(PUBLISH) publish $(ARGS)
-publish-dry: check-source
+publish-dry:
+	@node scripts/check-node.mjs
 	@$(PUBLISH) publish --dry-run $(ARGS)
-publish-missing: check-source
-	@$(PUBLISH) publish --only-missing $(ARGS)
+pack:
+	@node scripts/check-node.mjs
+	@$(PUBLISH) pack $(ARGS)
 clean:
 	@$(PUBLISH) clean
 
@@ -111,23 +90,6 @@ npm-trust-lock:
 fix-repository:
 	@node scripts/publish/fix-repository.mjs $(if $(DRY),--check,)
 
-# Compatibility with the old packages/Makefile spelling.
-.PHONY: publish-patch publish-minor publish-major
-publish-patch: check-source
-	@$(PUBLISH) publish --bump patch $(ARGS)
-publish-minor: check-source
-	@$(PUBLISH) publish --bump minor $(ARGS)
-publish-major: check-source
-	@$(PUBLISH) publish --bump major $(ARGS)
-
-# `make update [patch|minor|major]`: publish every changed @djangocfg/* package (default: patch).
-# Same as publish-<kind>; exists because it is what the owner types.
-.PHONY: update patch minor major
-update: check-source
-	@$(PUBLISH) publish --bump $(or $(filter patch minor major,$(MAKECMDGOALS)),patch) $(ARGS)
-patch minor major:
-	@:
-
 # Source gates that must hold before anything reaches npm. Fast, no build.
 # These run inside the publisher too (scripts/publish/lib/gates.mjs) — a make
 # target is not a gate if `node scripts/publish/cli.mjs publish` bypasses it.
@@ -139,13 +101,8 @@ check-source:
 
 .PHONY: check
 check: check-source
-	@npm whoami >/dev/null 2>&1 && echo "✓ npm: $$(npm whoami)" || (echo "✗ Not logged in to npm. Run: npm login" && exit 1)
 
 .PHONY: use-client
 use-client:
 	@if [ -z "$(ACTION)" ]; then echo "Usage: make use-client ACTION=scan|add|remove [DIR=path]"; exit 1; fi
 	@node scripts/use-client-manager.js $(ACTION) $(DIR)
-
-.PHONY: cleanup-npm
-cleanup-npm: check
-	@node scripts/npm-cleanup.js

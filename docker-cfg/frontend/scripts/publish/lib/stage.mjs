@@ -2,7 +2,7 @@
  * Publishing happens from a staged copy, never from the working tree:
  *
  *   1. copy each member to `<tmp>/<group>/<short>` (no node_modules/dist/.turbo)
- *   2. delete every `.*` and `@*` path inside the copy — `files` in package.json
+ *   2. exclude every `.*` and `@*` path during copy — `files` in package.json
  *      is a recursive whitelist and `.npmignore` is ignored inside whitelisted
  *      dirs, so `.claude/`, `@dev/`, `@sources/` would otherwise ship (they did,
  *      up to v2.1.294)
@@ -12,8 +12,8 @@
  * The working tree keeps `workspace:*` throughout.
  */
 
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, relative } from 'node:path';
 
 import { log, run, runLive } from './ui.mjs';
 
@@ -41,21 +41,17 @@ export function stage(ws, members, resolved) {
     const dest = stageDir(ws, m);
     cpSync(m.dir, dest, {
       recursive: true,
-      filter: (src) => src === m.dir || !['node_modules', 'dist', '.turbo'].includes(src.split('/').pop()),
+      filter: (src) => src === m.dir || publicSourceName(basename(src)),
     });
-    stripInternal(dest);
     rewriteDeps(dest, resolved);
   }
   return tmp;
 }
 
-/** `files` is a recursive whitelist, so internal directories must be deleted. */
-function stripInternal(dir) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.name.startsWith('.') || entry.name.startsWith('@')) rmSync(full, { recursive: true, force: true });
-    else if (entry.isDirectory()) stripInternal(full);
-  }
+// Exactly the previous stripInternal exclusions, before the filesystem copy.
+function publicSourceName(name) {
+  return !name.startsWith('.') && !name.startsWith('@')
+    && name !== 'node_modules' && name !== 'dist';
 }
 
 function rewriteDeps(dir, resolved) {
@@ -117,21 +113,17 @@ export async function build(ws, members) {
  * trusting the code is what let a release report eleven successes and land
  * eight.
  */
-export async function publishOne(ws, member, { otp, dryRun, tag, provenance }) {
-  const args = ['publish', '--access', 'public'];
-  // Trusted Publishing attaches provenance by itself; saying it keeps a stray
-  // `provenance=false` in some npmrc from silently turning it off.
-  if (provenance) args.push('--provenance');
-  if (otp) args.push(`--otp=${otp}`);
-  if (dryRun) args.push('--dry-run');
-  if (tag) args.push('--tag', tag);
-
+export async function publishOne(ws, member, { dryRun }) {
+  // Local rehearsal has no upload command at all. Real CI publishes the
+  // staged manifest via npm's OIDC exchange; there is no credential fallback.
+  const args = dryRun
+    ? ['pack', '--dry-run', '--json']
+    : ['publish', '--access', 'public', '--provenance', '--registry=https://registry.npmjs.org/'];
   const { code, out } = await run('npm', args, { cwd: stageDir(ws, member), timeout: 180_000 });
   const logDir = join(ws.rootDir, ws.config.tmpDir, 'logs');
   mkdirSync(logDir, { recursive: true });
   const logFile = join(logDir, `${member.short}.log`);
   writeFileSync(logFile, out);
-
   const rejected = /npm error code (EOTP|E4\d\d|EPUBLISHCONFLICT)/.test(out);
   return { member, ok: code === 0 && !rejected, log: relative(ws.rootDir, logFile), out };
 }

@@ -4,7 +4,7 @@ name: npm publish
 # token, no one-time password, provenance attached by npm.
 #
 # A tag `npm-v<version>` publishes exactly the committed versions that npm does
-# not have yet (`--only-missing`); re-running the same tag is a no-op. Versions
+# not have yet; re-running the same tag is a no-op. Versions
 # are decided and committed before the tag by the publisher's `bump`.
 #
 # The `npm` environment should allow only `npm-v*` tags, so a manual dry run is
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'npm publish --dry-run (publishes nothing)'
+        description: 'Build and pack missing versions without uploading'
         type: boolean
         default: true
 
@@ -52,7 +52,7 @@ jobs:
         with:
           node-version-file: docker-cfg/frontend/.nvmrc
           # No registry-url: it writes an npmrc with a placeholder token that
-          # the publisher's read-only `npm view` calls would send. npm's default
+          # a registry request could send. npm's default
           # registry is npmjs.org and `npm publish` exchanges the OIDC token itself.
 
       # Trusted Publishing needs npm >= 11.5.1; Node 22 ships npm 10.
@@ -78,6 +78,6 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          args="publish --only-missing --oidc --yes"
+          args="publish"
           if [ "$DRY_RUN" = "true" ]; then args="$args --dry-run"; fi
           node scripts/publish/cli.mjs $args

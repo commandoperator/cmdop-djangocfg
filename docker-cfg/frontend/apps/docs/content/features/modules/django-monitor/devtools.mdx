@@ -58,6 +58,16 @@ logs one console warning naming the fix, and `window.devtools.status()` shows
 
 Precedence: `devtools.baseUrl`, then `apiUrl`, then `auth.apiUrl`, then `NEXT_PUBLIC_API_URL`.
 
+For a reviewed same-origin Next.js route, set `devtools.baseUrl` to
+`/api` (so the POST goes to `/api/cfg/monitor/ingest/`). Admit that POST
+explicitly and configure the server-owned public origin. With compatible
+2.4.157 / 2.1.689 versions and the signed receiver enabled, the existing
+ingest code uses verified visitor IP and site origin, with its existing
+fallback when the claim is absent or invalid. This does not change the
+anonymous nature of unload events without a user token. Test actual
+normal and unload delivery and inspect the resulting log records.
+See [Closing the API](/deployment/closing-the-api).
+
 ---
 
 ## Imperative API

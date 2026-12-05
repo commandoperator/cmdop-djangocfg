@@ -1,0 +1,52 @@
+---
+title: "Release v2.4.157"
+description: "Reviewed browser operations, signed visitor attribution and atomic request limits with the compatible Next.js packages."
+---
+
+# Release v2.4.157
+
+2026-12-05. Compatible synchronized frontend core: 2.1.689.
+
+## One private Django API, one browser contract
+
+The web generator can emit a reviewed typed browser operation candidate.
+Review and pin the selected application and framework operations separately
+from generation. The existing Next.js route checks the canonical request
+it actually receives, then forwards the admitted method, path and query
+to the fixed internal Django origin. It does not promise original-wire
+URL spelling verification through a normalizing ingress.
+
+Existing direct clients and explicit method/path allow-lists remain
+available. The reviewed mode is optional.
+
+## Shared visitor and request admission
+
+The shared Python edge verifier accepts a signed visitor from an explicitly
+configured socket peer. An optional signed public origin identifies the
+site for analytics and monitoring; it is not an authentication, CSRF or
+tenant grant. Existing edge trust and peer identity remain separate.
+
+The existing rate-limit decorator adds optional atomic Redis admission,
+method-scoped charging and verified visitor attribution. The strict mode
+refuses protected work on backend uncertainty rather than using local
+fallback counters.
+
+The frontend layouts accept a first-party analytics ingest path; the
+compatible Next.js handler carries signed visitor context and checked
+telemetry metadata. Ordinary authentication and credentials remain
+unchanged.
+
+## Upgrade
+
+Install compatible Python and frontend versions using your project's
+normal frozen dependency update. Configure the Python receiver before
+enabling the expanded signer, regenerate only affected web targets, and
+independently review the resulting policy. Validate the actual built
+frontend, ingress and Django service before closing a compatibility
+route. Publishing packages does not activate a deployment.
+
+- [Production topology](/devops/production)
+- [Closing the API](/deployment/closing-the-api)
+- [Generator target options](/features/api-generation/target-options)
+- [Rate limiting](/core/rate-limiting)
+- [Analytics frontend](/features/tools/analytics/frontend)

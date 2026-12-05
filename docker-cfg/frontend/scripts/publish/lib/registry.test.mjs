@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { VISIBILITY_TIMEOUT_MS, waitForRegistryVisibility } from './registry.mjs';
+import { VISIBILITY_TIMEOUT_MS, waitForRegistryVisibility, isOnRegistry } from './registry.mjs';
 
 const member = (name) => ({ name, version: '2.1.678' });
 function clock() {
@@ -58,4 +58,34 @@ test('already visible and empty batches do not wait', async () => {
   assert.equal(result.attempts, 1);
   const empty = await waitForRegistryVisibility([], { ...time, check: async () => { throw new Error('unexpected probe'); } });
   assert.equal(empty.attempts, 0);
+});
+
+
+test('exact public registry read checks name, version and artifact integrity', async () => {
+  const name = '@djangocfg/api';
+  const version = '2.1.689';
+  const doc = { name, version, dist: { integrity: 'sha512-synthetic' } };
+  const read = async (body, status = 200) => isOnRegistry(name, version, {
+    fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://registry.npmjs.org/%40djangocfg%2Fapi/2.1.689');
+      assert.equal(options.redirect, 'error');
+      return new Response(JSON.stringify(body), { status });
+    },
+  });
+  assert.equal(await read(doc), true);
+  assert.equal(await read({}, 404), false);
+  assert.equal(await read({}, 429), null);
+  assert.equal(await read({}, 503), null);
+  assert.equal(await read({ ...doc, name: '@djangocfg/wrong' }), null);
+  assert.equal(await read({ ...doc, version: '2.1.688' }), null);
+  assert.equal(await read({ ...doc, dist: {} }), null);
+  assert.equal(await isOnRegistry(name, version, {
+    fetchImpl: async () => { throw new Error('offline'); },
+  }), null);
+  assert.equal(await isOnRegistry(name, version, {
+    fetchImpl: async () => new Response('not JSON'),
+  }), null);
+  assert.equal(await isOnRegistry('https://other.example', version, {
+    fetchImpl: async () => { throw new Error('must not fetch'); },
+  }), null);
 });
