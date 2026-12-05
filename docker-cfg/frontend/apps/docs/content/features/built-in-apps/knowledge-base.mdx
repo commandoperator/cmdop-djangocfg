@@ -1,0 +1,149 @@
+---
+title: Knowledge Base
+description: Optional database-backed document knowledge, Django group scopes, revision history and integration with Django LLM Chat Harness.
+---
+
+# Knowledge Base
+
+<Callout type="info">
+Requires Django-CFG 2.4.156 or newer with the AI dependencies installed.
+The existing file knowledge mode remains available. Database knowledge
+and direct MCP access are opt-in. Paid indexing/search requires a
+separately qualified provider account, route and finite allocation.
+</Callout>
+
+Django-CFG provides an optional PostgreSQL-backed document knowledge
+application. It uses the existing [Chat Harness](/features/modules/django-llm/chat-harness)
+and pgvector rather than a separate search service.
+
+## Configuration
+
+```python
+from django_cfg import ChatConfig, KnowledgeBindingConfig, KnowledgeConfig
+
+knowledge_base = KnowledgeConfig()
+chat = ChatConfig(
+    knowledge=KnowledgeBindingConfig(
+        group_collections={
+            "Customer": ["customer"],
+            "Broker": ["customer", "broker"],
+        },
+    ),
+)
+```
+
+Use existing Django groups and
+collection keys. The framework resolves current membership on the server.
+Groups grant a union of collections; no group grants no documents unless
+an explicit common authenticated collection is configured. A host with
+organization-specific rules can supply its trusted resolver instead.
+
+## Documents and history
+
+A document is visible only inside its admitted collection. Set
+`is_public=False` to exclude it from all agent reads, including direct
+citation lookups. Public here means available to admitted agents, not
+anonymous internet access. Ordinary save creates and publishes an
+immutable revision; projects that require review can choose
+`KnowledgeConfig(require_review=True)`. Previous revisions retain their
+authors and source history, without duplicating the Markdown in a second
+history table.
+
+## Integration
+
+A custom ChatKind uses the same `KnowledgeBindingConfig` through
+`django_cfg.apps.tools.knowledge.service.database_knowledge(binding)`.
+The server's deps contain the current authenticated user ID. For local
+operator/workflow calls, `KnowledgeService` exposes the same domain
+operations. Editing uses scoped Django permissions, and the planned
+private admin must use those services rather than exposing raw ORM CRUD.
+
+The existing tools browse, find, outline, and read documents:
+`kb_tree`, `kb_search`, `kb_outline` and `kb_read`. Search results carry
+revision-bound paths and snippets; read results carry exact line ranges
+and a continuation marker. Agents cite only what they actually read.
+
+## Private Django admin
+
+The app registers a Knowledge Base sidebar with
+Collections, Documents and Revisions on the existing Django admin.
+Active staff with the relevant native view permissions can see the
+whole library, including hidden documents and immutable history.
+This administrative visibility does not grant chat or MCP access.
+
+Normal Save creates and publishes a revision when the editor has
+author and publisher permissions. Use `require_review=True` for a
+candidate-first workflow. Editors choose visibility; publishers may
+approve, withdraw or request one index rebuild. Historical text and
+derived vectors are not editable through raw admin fields.
+
+For a genuinely tenant-scoped staff deployment, optionally configure
+`KnowledgeConfig(admin_binding=KnowledgeBindingConfig(...))`.
+Do not duplicate chat/MCP bindings just to enable normal staff
+administration. All actions use the existing service lifecycle and
+the normal private administrative access.
+
+## Import and index health
+
+Use `KnowledgeService.import_documents(collection_id=..., documents={"guide.md": "# Guide"})`
+from trusted project code. A batch of up to 50 documents (2 MB total)
+is create-only, atomic and candidate-first. Explicit `publish=True`
+requires publishing permissions. No automatic filesystem scan.
+Use the ordinary editor/service to update an existing document.
+
+`python manage.py knowledge_index_health --json` reports local counts,
+pending age, stale index claims and finite allocation evidence in the
+authorized operator shell. It does not expose content or contact a
+provider. Local-only status is expected without an embedding connection.
+Degraded/unknown exit nonzero. The command is not an MCP tool.
+
+## Embedding lifecycle
+
+The framework chooses the multilingual embedding
+profile in Django LLM, not in each project's settings. New public revisions
+commit a durable index request; existing RQ workers process bounded
+sequential batches. Hidden or superseded revisions cannot rank. Lexical
+search remains available during indexing. Provider dispatch requires
+explicit finite allocation and a qualified route; storage configuration
+does not authorize spending. The app can prepare one approved query
+vector at Harness ingress and reuse it in local search. The concrete
+native Django Groups binding supports the existing monetary Harness
+boundary; chat and embedding requests use separate
+approved finite allocations. Custom tenant resolver callbacks are not
+yet admitted for paid Harness. Tool results are not replayed across
+turns, and private KB trace details omit query text and document paths.
+Previously delivered text cannot be recalled. Real provider-route/account qualification is an operator activation
+gate. Synthetic fixtures verify the mechanics, not actual external
+semantic quality or provider billing/privacy enforcement.
+
+## MCP connector
+
+Direct knowledge access is disabled by default, even when the existing
+[Django MCP connector](/features/modules/django-mcp) is enabled.
+
+```python
+knowledge_base = KnowledgeConfig(
+    mcp_access="staff",
+    mcp_binding=KnowledgeBindingConfig(
+        group_collections={"Knowledge staff": ["customer", "broker"]},
+    ),
+)
+```
+
+Use `staff` for active staff or `users` for explicitly permitted active
+users. Both require the native `cfg_knowledge.access_mcp_knowledge`
+permission, admitted collections and a profile that permits the tools.
+A customer can retain their ordinary MCP connector without direct
+knowledge tools. Internal chat bindings are independent. The connector
+supports local browsing, search, outlines and bounded reads, with no
+writer. For an explicitly approved embedding connection and finite
+allocation allowing queries, set `mcp_semantic_profiles=("operator",)`
+using the actual authorized MCP profile name. The same `kb_search` in
+auto mode may prepare one paid vector; `mode="lexical"` always stays
+local. The tool reports actual hybrid or lexical retrieval and advertises
+the potential external/debit effect to the connector. No index, admission
+or budget means local fallback. Provider-route qualification remains a
+release gate. See
+[MCP tools](/features/modules/django-mcp/tools) and
+[MCP configuration](/features/modules/django-mcp/configuration).
+The adapter requires version 2.4.156 or newer.

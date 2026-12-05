@@ -1,5 +1,6 @@
 export default {
   'index': { display: 'hidden' },
   'overview': 'Overview',
-  'user-management': 'User Management'
+  'user-management': 'User Management',
+  'knowledge-base': 'Knowledge Base'
 }

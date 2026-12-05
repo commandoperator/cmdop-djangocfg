@@ -156,3 +156,7 @@ class TestChatConformance(conformance.ServiceConformance):
 It checks the signatures the kit's views call, a send through the routes, attachments, the trace frames, the `on_turn` hook (once per new turn, never on a resend), follow, cancel and resend, tenancy and problem+json refusals, the OpenAPI operation ids and that the host's migrations cover the abstract models' columns (a missing `trace` migration fails here, not in production). A subclass of `ChatService` that drops a parameter of `begin`, `frames`, `attach`, `cancel` or `after_answer` fails at import with `ChatServiceContractError`; prefer a `ChatKind` hook to a subclass.
 
 `@pytest.mark.live` tests call a real model: enable them with the `chat.pytest_plugin` plugin; they are deselected by default and skipped without `ASSISTANT_LIVE=1` and a key. `price_run(..., offline=True, fallback_prices=...)` prices without a network.
+
+## Database document knowledge (preview)
+
+The optional [Knowledge Base](/features/built-in-apps/knowledge-base) (2.4.156+) reuses the existing knowledge tools for versioned database documents and group-scoped retrieval. The published file-based configuration remains unchanged.

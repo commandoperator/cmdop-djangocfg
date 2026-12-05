@@ -146,11 +146,15 @@ and exits 0, because nothing else runs it; `PRACTICE_STRICT=1` makes it fail
 
 ## Disk on the host
 
+Use [multi-agent lanes](multi-agent-lanes.md) for the default three-worktree
+cap, admission checks, and read-only hourly/weekly evidence triage.
+
 - Gates and builds refuse when free space on the data disk is below the floor
   the project's custom layer names; free space first, then run.
-- Cleaning follows the owner's retention through the platform's own command
-  (old release builds keep their receipts; lanes merged into main and old
-  merged pass clones go). Heavy artifacts live in the project's own data
+- Cleaning follows the owner's retention through the platform's own command.
+  For checkouts, the [lane lifecycle](multi-agent-lanes.md) requires reviewed
+  unique refs, ignored receipts and ownership before retirement; merged or
+  idle alone is insufficient. Heavy artifacts live in the project's own data
   location.
 - An agent never cleans another project's data, and never prunes Docker,
   volumes or temp folders wholesale.
@@ -186,3 +190,8 @@ image tags (a rollback tag per deploy, qa, pilot and experiment tags), 170 stopp
 
 Exposing a port, widening the access policy, tokens, deploys, releases and
 pushes.
+
+For projects that rely on metered providers, use the optional
+[quota and cost-warning practice](external-service-usage-alerts.md) in
+the existing operator review. Provider alerts are distinct from Git,
+disk and Docker capacity; do not launch a separate per-app monitor.

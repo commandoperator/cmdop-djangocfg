@@ -15,6 +15,7 @@ from django_cfg.modules.admin_site.navigation.sections import (
     build_currency_section,
     build_dashboard_section,
     build_geo_section,
+    build_knowledge_section,
     build_mailer_section,
     build_payments_section,
     build_totp_section,
@@ -66,6 +67,12 @@ class NavigationManager(BaseCfgModule):
         # Same rule as the dashboard tab (apps/tools/analytics/dashboard.py).
         if self.is_analytics_enabled() and self._has_analytics_data():
             sections.append(build_analytics_section())
+
+        knowledge = getattr(self.config, "knowledge_base", None)
+        if knowledge and knowledge.enabled:
+            from django.apps import apps
+            if apps.is_installed("django_cfg.apps.tools.knowledge"):
+                sections.append(build_knowledge_section())
 
         sections.append(build_accounts_section(
             is_oauth_enabled=self.is_oauth_provider_enabled("github") or self.is_oauth_provider_enabled("google")

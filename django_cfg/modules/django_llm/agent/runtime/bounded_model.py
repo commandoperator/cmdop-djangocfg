@@ -124,6 +124,22 @@ def validate_paid_kind(
     if type(kind.limits.max_tokens) is not int or kind.limits.max_tokens < 1:
         _fail()
     _privacy_settings(kind.limits.model_settings, provider=provider.name)
+    # Native database KB is a specific immutable framework binding, not
+    # an arbitrary local-looking protocol implementation or host resolver.
+    # Old tool outputs must never bypass current collection membership.
+    from django.apps import apps
+
+    if apps.ready and apps.is_installed("django_cfg.apps.tools.knowledge"):
+        from django_cfg.apps.tools.knowledge.service import NativeGroupKnowledgeBinding
+        from django_cfg.apps.tools.knowledge import settings as kb_settings
+        from django_cfg.modules.django_llm.agent.chat.knowledge import Caps
+
+        if type(kind.knowledge) is NativeGroupKnowledgeBinding:
+            if (kind.limits.replay_tool_calls_of != 0
+                or kind.knowledge.caps != Caps()
+                or not kb_settings.knowledge_config().enabled):
+                _fail()
+            return
     _local_knowledge(kind.knowledge)
 
 

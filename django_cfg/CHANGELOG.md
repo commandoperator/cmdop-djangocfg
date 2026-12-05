@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.156] - 2026-12-05
+
+### Added
+- Optional PostgreSQL/pgvector document Knowledge Base: native Django collection grants, immutable Markdown revisions and private admin, bounded import, index health, and the existing Harness browse/search/outline/read tools with exact revision citations.
+- Automatic pending-index recovery through the existing RQ/cron infrastructure and a single framework-owned multilingual OpenRouter embedding profile. External embedding requests require an explicitly approved finite allocation; no configured connection means local lexical retrieval.
+- Independent, default-off knowledge tools in the existing authenticated MCP connector; optional explicitly admitted hybrid search. Native Django Groups binding supports the guarded monetary Harness path; custom tenant callbacks are not admitted to paid Harness.
+
+### Security
+- Database knowledge rechecks current collection/visibility grants, refuses historical tool-result replay in paid native bindings, protects internal models and operator metrics from generic MCP reads, and omits private retrieval query/path details from traces.
+
 ## [2.4.155] - 2026-12-04
 
 ### Added

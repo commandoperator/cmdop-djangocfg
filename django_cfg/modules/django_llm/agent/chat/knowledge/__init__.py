@@ -31,14 +31,14 @@ from django_cfg.modules.django_llm.agent.chat.knowledge.base import (
 from django_cfg.modules.django_llm.agent.chat.knowledge.index import Hit
 from django_cfg.modules.django_llm.agent.chat.knowledge.check import Report, check, check_dir
 from django_cfg.modules.django_llm.agent.chat.knowledge.settings import disk_base, knowledge_dir, knowledge_language, warn_missing, warn_once
-from django_cfg.modules.django_llm.agent.chat.knowledge.tools import Caps, KbSession, guard_note, make_tools, prompt_block
+from django_cfg.modules.django_llm.agent.chat.knowledge.tools import Caps, KbSession, ReadSpan, guard_note, make_tools, prompt_block
 from django_cfg.modules.django_llm.agent.chat.knowledge.tree import render_tree
 
 log = logging.getLogger(__name__)
 
 __all__ = [
     "Caps", "DiskKnowledgeBase", "Report", "check", "check_dir", "Entry", "Hit", "KbError", "KbNotFound", "KbPathError", "KbSession", "Knowledge", "KnowledgeBase",
-    "KnowledgeRuntime", "Page", "ScopedKnowledgeBase", "StubKnowledgeBase", "render_tree", "resolve", "runtime",
+    "KnowledgeRuntime", "Page", "ReadSpan", "ScopedKnowledgeBase", "StubKnowledgeBase", "render_tree", "resolve", "runtime",
 ]
 
 
@@ -52,6 +52,8 @@ class Knowledge:
     caps: Caps = field(default_factory=Caps)
     guard: bool = True  # append a note when the answer cites a file this answer never opened
     tool_prefix: str = "kb_"  # tool names are `<prefix>tree|search|outline|read`; set it when a host tool already uses `kb_search` ...
+    precise_citations: bool = False  # database revisions require exact read spans, not just a path
+    original_query: str | None = None  # an already-prepared current question, never an embedding callback
 
 
 Spec = Any  # None | bool | str | Path | KnowledgeBase | Knowledge | Callable[[deps], Spec]
@@ -78,6 +80,16 @@ class KnowledgeRuntime:
 
         p = self.prefix
         shared = {"role": ToolRole.RETRIEVER}
+        if self.session.precise_citations:
+            # Private revision scopes can change. Retain safe labels and
+            # outcomes only; never persist query or scoped document refs
+            # as trace details. Existing file-KB trace contract unchanged.
+            return {
+                f"{p}tree": ToolTrace("Browsing the library", **shared),
+                f"{p}search": ToolTrace("Searching the library", **shared),
+                f"{p}outline": ToolTrace("Reading an outline", **shared),
+                f"{p}read": ToolTrace("Reading a document", **shared),
+            }
         return {
             f"{p}tree": ToolTrace("Browsing the library", args=("path", "depth"), **shared),
             f"{p}search": ToolTrace("Searching the library", args=("query", "path_prefix"), query_arg="query", **shared),
@@ -129,7 +141,7 @@ def resolve(spec: Spec, deps: Any) -> tuple[KnowledgeBase, Knowledge] | None:
     return (base, knowledge) if base is not None else None
 
 
-def runtime(spec: Spec, deps: Any) -> KnowledgeRuntime | None:
+def runtime(spec: Spec, deps: Any, *, question: str | None = None, tool_result_chars: int | None = None) -> KnowledgeRuntime | None:
     """Everything one answer needs: the prompt block, the tools bound to a fresh budget, the guard. `None` when off or empty.
     A knowledge base that fails here is logged and the chat goes on without it."""
     try:
@@ -142,8 +154,28 @@ def runtime(spec: Spec, deps: Any) -> KnowledgeRuntime | None:
         base, knowledge = found
         prefix = knowledge.tool_prefix
         language = knowledge.language or knowledge_language()
-        session = KbSession(base, knowledge.caps, language=language, prefix=prefix)
-        return KnowledgeRuntime(session, prompt_block(base, language, knowledge.caps, prefix), make_tools(session), knowledge.guard, prefix)
+        original = knowledge.original_query if knowledge.original_query == question else None
+        # The optional app is imported only when installed. Its exact
+        # database implementation can prepare one admitted question here;
+        # arbitrary protocol backends and tool callbacks cannot dispatch.
+        from django.apps import apps
+
+        if apps.ready and apps.is_installed("django_cfg.apps.tools.knowledge"):
+            from django_cfg.apps.tools.knowledge.backend import DatabaseKnowledgeBase
+
+            if type(base) is DatabaseKnowledgeBase:
+                base = base.for_question(question)
+                original = base.prepared_question
+        session = KbSession(
+            base, knowledge.caps, language=language, prefix=prefix,
+            precise_citations=knowledge.precise_citations, original_query=original,
+            result_chars=tool_result_chars,
+        )
+        return KnowledgeRuntime(
+            session,
+            prompt_block(base, language, knowledge.caps, prefix, precise=knowledge.precise_citations, semantic=original is not None),
+            make_tools(session), knowledge.guard, prefix,
+        )
     except Exception:  # noqa: BLE001 - a broken knowledge base must not stop the chat
         log.exception("chat: knowledge base unavailable, answering without it")
         return None

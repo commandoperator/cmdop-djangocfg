@@ -775,6 +775,8 @@ class DjangoMCPModuleConfig(BaseModel):
 
     def is_model_exposed(self, app_label: str, model_name: str) -> bool:
         """Check if a specific model is exposed to MCP."""
+        if app_label.lower() == "cfg_knowledge":
+            return False  # use the scoped knowledge domain tools, never raw rows
         app_config = self.exposed_apps.get(app_label)
         if not app_config or not app_config.enabled:
             return False
@@ -783,6 +785,8 @@ class DjangoMCPModuleConfig(BaseModel):
 
     def get_model_config(self, app_label: str, model_name: str) -> Optional[ModelMCPConfig]:
         """Get configuration for a specific model."""
+        if app_label.lower() == "cfg_knowledge":
+            return None
         app_config = self.exposed_apps.get(app_label)
         if not app_config:
             return None
@@ -790,6 +794,8 @@ class DjangoMCPModuleConfig(BaseModel):
 
     def is_command_allowed(self, command_name: str) -> bool:
         """Check if a management command is whitelisted."""
+        if command_name == "knowledge_index_health":
+            return False  # global operator metrics are not scoped MCP reads
         return (
             self.commands.enabled
             and command_name in self.commands.allowed_commands

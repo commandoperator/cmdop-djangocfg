@@ -552,6 +552,10 @@ class DjangoRQConfig(BaseModel):
             except Exception:
                 pass
 
+        # Optional document knowledge: durable pending-index recovery.
+        if getattr(config, 'knowledge_base', None):
+            schedules.extend(config.knowledge_base.get_rq_schedules())
+
         # IndexNow submissions, when configured
         if getattr(config, 'indexnow', None):
             try:

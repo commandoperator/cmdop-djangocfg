@@ -69,23 +69,28 @@ class MCPInfoView(APIView):
         except Exception:
             return None
 
-    def _authorized(self, request, mcp_config) -> bool:
+    def _authenticated_user(self, request, mcp_config):
         """Same credential check as the JSON-RPC path; never raises."""
         try:
             profile = self._get_profile(mcp_config)
             if profile is None and (self.profile is not None or getattr(mcp_config, "profiles", None)):
-                return False
+                return None
             credentials = profile or mcp_config
         except Exception:
-            return False
-        return authenticate(presented_credential(request), credentials, config=mcp_config) is not None
+            return None
+        return authenticate(presented_credential(request), credentials, config=mcp_config)
+
+    def _authorized(self, request, mcp_config) -> bool:
+        """Compatibility for existing callers; listing retains the identity."""
+        return self._authenticated_user(request, mcp_config) is not None
 
     def get(self, request):
         from django_cfg.core.state import get_current_config
         config = get_current_config()
         mcp_config = config.mcp if config and config.mcp else None
 
-        if not self._authorized(request, mcp_config):
+        user = self._authenticated_user(request, mcp_config)
+        if user is None:
             response = JsonResponse(
                 {
                     "detail": (
@@ -130,7 +135,10 @@ class MCPInfoView(APIView):
             server_info["authentication"] = "access-key"
 
         tools = []
-        for tool in tool_registry.get_all_tools(None, profile=profile):
+        from django_cfg.modules.django_mcp.services.context import MCPContext
+
+        context = MCPContext(user=user, request=request, session_key="info", config=mcp_config, profile=profile)
+        for tool in tool_registry.get_all_tools(context, profile=profile):
             tools.append({
                 "name": tool.name,
                 "description": tool.description,
@@ -140,7 +148,7 @@ class MCPInfoView(APIView):
                 "input_schema": tool.schema_for(profile) if profile else tool.input_schema,
             })
 
-        return JsonResponse({
+        response = JsonResponse({
             "server": server_info,
             "instructions": resolve_instructions(mcp_config, profile) or "",
             "tools": tools,
@@ -154,3 +162,6 @@ class MCPInfoView(APIView):
             ],
             "total_tools": len(tools),
         })
+        response["Cache-Control"] = "private, no-store"
+        response["Vary"] = "X-MCP-Access-Key, Authorization"
+        return response

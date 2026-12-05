@@ -36,6 +36,8 @@ from ...models import (
     AxesConfig,
     CacheConfig,
     ChatConfig,
+    KnowledgeConfig,
+    KnowledgeBindingConfig,
     CurrencyConfig,
     DatabaseConfig,
     DjangoRQConfig,
@@ -574,6 +576,11 @@ class DjangoConfig(BaseModel):
         description="Ready assistant chat: Thread/Message tables, API at /cfg/chat/, admin, schedules, client group (one line: ChatConfig())",
     )
 
+    knowledge_base: Optional[KnowledgeConfig] = Field(
+        default=None,
+        description="Optional database document knowledge app; no provider calls or public API by default",
+    )
+
     simple_history: Optional[SimpleHistoryConfig] = Field(
         default=None,
         description="django-simple-history audit log: field-level diff tracking with admin integration",
@@ -777,6 +784,38 @@ class DjangoConfig(BaseModel):
                 context={"available_databases": list(self.databases.keys())},
                 suggestions=["Add a database with alias 'default'"],
             )
+
+        if (
+            self.chat is not None and self.chat.enabled
+            and isinstance(self.chat.knowledge, KnowledgeBindingConfig)
+            and not (self.knowledge_base and self.knowledge_base.enabled)
+        ):
+            raise ConfigurationError(
+                "Database chat knowledge requires KnowledgeConfig(enabled=True).",
+                suggestions=["Enable DjangoConfig.knowledge_base or use the file knowledge source."],
+            )
+
+        if (
+            self.knowledge_base and self.knowledge_base.enabled
+            and self.knowledge_base.auto_index and self.knowledge_base.embedding is not None
+            and not (self.django_rq and self.django_rq.enabled
+                     and any(q.queue == "default" for q in self.django_rq.queues))
+        ):
+            raise ConfigurationError(
+                "Automatic knowledge indexing requires the existing Django RQ default queue.",
+                suggestions=["Enable DjangoRQConfig with your project's own Redis database and default queue."],
+            )
+
+        if self.knowledge_base and self.knowledge_base.enabled and self.knowledge_base.mcp_semantic_profiles:
+            profiles = self.mcp.profiles if self.mcp and self.mcp.enabled else {}
+            if any(
+                name not in profiles or profiles[name].restricted_reads or not profiles[name].serves("kb_search")
+                for name in self.knowledge_base.mcp_semantic_profiles
+            ):
+                raise ConfigurationError(
+                    "Semantic knowledge MCP profiles must be enabled and explicitly permit kb_search.",
+                    suggestions=["Configure an authorized MCP profile and the knowledge collection binding."],
+                )
 
         # Validate database routing consistency
         referenced_databases = set()

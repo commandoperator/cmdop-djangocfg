@@ -92,6 +92,8 @@ class ListAppsTool(MCPTool):
         result = []
 
         for app_config in apps.get_app_configs():
+            if app_config.label == "cfg_knowledge":
+                continue
             if getattr(getattr(context, "profile", None), "restricted_reads", False) and not any(grant.enabled for grant in getattr(context.config.exposed_apps.get(app_config.label), "models", {}).values()):
                 continue
             app_info = {

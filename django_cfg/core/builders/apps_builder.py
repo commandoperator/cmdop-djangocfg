@@ -141,6 +141,10 @@ class InstalledAppsBuilder:
         if self.config.chat and self.config.chat.enabled:
             apps.append("django_cfg.apps.tools.chat")
 
+        # Optional document knowledge (independent of ready chat and file KB).
+        if self.config.knowledge_base and self.config.knowledge_base.enabled:
+            apps.append("django_cfg.apps.tools.knowledge.apps.KnowledgeAppConfig")
+
         # Payments engine (checkout, webhooks, refunds — Stripe-first)
         if self.config.payments and self.config.payments.enabled:
             apps.append("django_cfg.apps.payments")

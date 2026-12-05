@@ -9,6 +9,7 @@ from pathlib import Path
 
 from django_cfg.apps.tools.chat.settings import chat_config
 from django_cfg.models.django.chat import ChatConfig
+from django_cfg.models.django.knowledge import KnowledgeBindingConfig
 from django_cfg.modules.django_llm.agent.chat import kind as kinds
 
 
@@ -23,6 +24,11 @@ def _knowledge(cfg: ChatConfig):
     from django.conf import settings
 
     from django_cfg.modules.django_llm.agent.chat.knowledge import Knowledge
+
+    if isinstance(cfg.knowledge, KnowledgeBindingConfig):
+        from django_cfg.apps.tools.knowledge.service import database_knowledge
+
+        return database_knowledge(cfg.knowledge, language=cfg.knowledge_language)
 
     if cfg.knowledge_dir:
         path = Path(cfg.knowledge_dir)
@@ -42,7 +48,10 @@ def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
         build_instructions=lambda deps: deps.instructions,
         build_tools=lambda deps: [],
         make_deps=lambda scope: Deps(scope.user.pk, scope.thread_id, cfg.instructions),
-        limits=kinds.KindLimits(max_tokens=cfg.max_tokens),
+        limits=kinds.KindLimits(
+            max_tokens=cfg.max_tokens,
+            replay_tool_calls_of=0 if isinstance(cfg.knowledge, KnowledgeBindingConfig) else kinds.KindLimits().replay_tool_calls_of,
+        ),
         history_window=cfg.history_window,
         knowledge=_knowledge(cfg),
         attachments=cfg.attachments.policy() if cfg.attachments is not None else None,

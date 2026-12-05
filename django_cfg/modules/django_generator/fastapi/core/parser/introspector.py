@@ -57,7 +57,7 @@ class DjangoModelParser:
         Returns:
             List of parsed models
         """
-        exclude_apps = set(exclude_apps or [])
+        exclude_apps = set(exclude_apps or []) | {"cfg_knowledge"}  # domain-owned history, chunks and spend ledger
         parsed_models: list[ParsedModel] = []
 
         # Get app configs
@@ -115,6 +115,8 @@ class DjangoModelParser:
         """
         try:
             meta = model._meta
+            if meta.app_label == "cfg_knowledge":
+                return None
 
             # Extract fields
             fields: list[ParsedField] = []

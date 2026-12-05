@@ -397,3 +397,25 @@ Caller filters use approved fields and bounded scalar lookups (`exact`, `iexact`
 Projected reads return at most 25 rows, with the lower model `max_results` taking precedence; offsets are 0–1000. Strings are bounded to 4096 characters, and request/response JSON to 128 KiB. An oversized page or invalid value refuses the whole result. Errors carry static policy advice, not raw record values or ORM exceptions. Neither the MCP `readOnlyHint` nor this profile replaces a read-only database role where the deployment requires one.
 
 For existing explicit profiles that relied on global `expose` calls, move each intended grant onto that profile. A framework release does not update running product images: verify the deployed version and profile/model/field/tenant restrictions before enabling a consuming gateway.
+
+## Optional Knowledge Base (2.4.156+)
+
+The [Knowledge Base](/features/built-in-apps/knowledge-base) supports independently opted-in direct knowledge tools. Default
+`KnowledgeConfig.mcp_access="disabled"` preserves normal customer MCP
+without exposing documents. Enable `staff` or `users` with an explicit
+`mcp_binding` and grant `cfg_knowledge.access_mcp_knowledge` within the
+user's allowed collections. Existing MCP profile tool allowlists still
+apply. Staff status, OAuth sign-in or a shared machine key alone is not
+a document grant. The four document tools are `kb_tree`,
+`kb_search`, `kb_outline` and `kb_read`. Generic model reads cannot
+expose the KB's internal tables. Internal chat retrieval remains
+independent. Search is local by default. An explicit
+`mcp_semantic_profiles` allowlist and approved finite query allocation
+enable the same `kb_search` auto mode to use hybrid retrieval. Use
+`mode="lexical"` to force local search. A semantic-capable profile
+advertises external, non-read-only/non-idempotent effects; no writer is
+enabled. Requires Django-CFG 2.4.156 or newer. Paid activation requires independently qualified provider/account and budget.
+Private Django administration is a separate authority. A staff member
+who can view the complete library in the admin still needs the
+connector's independent opt-in, native connector permission, allowed
+tool names and admitted collections to read it through MCP.

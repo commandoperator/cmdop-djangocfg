@@ -108,9 +108,13 @@ class MCPSkillView(_DistributionView):
         config = skill.effective_skill(mcp, profile)
 
         tools = instructions = None
-        credentialed = authenticate(presented_credential(request), profile or mcp, config=mcp) is not None
+        user = authenticate(presented_credential(request), profile or mcp, config=mcp)
+        credentialed = user is not None
         if credentialed:
-            tools = tool_registry.get_all_tools(None, profile=profile)
+            from django_cfg.modules.django_mcp.services.context import MCPContext
+
+            context = MCPContext(user=user, request=request, session_key="skill", config=mcp, profile=profile)
+            tools = tool_registry.get_all_tools(context, profile=profile)
             instructions = resolve_instructions(mcp, profile)
 
         body = skill.render_skill(

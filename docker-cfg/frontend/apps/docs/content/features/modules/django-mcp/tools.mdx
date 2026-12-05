@@ -332,3 +332,25 @@ A model with `read_policy` uses the same bounded projected reader in the base an
 The wire arguments remain app label, model name, filters, ordering, limit and offset. Projection comes from server configuration; callers cannot add arbitrary `fields`, relations, aggregation or raw SQL. Successful query output remains `count`, `model` and `results`; count is the returned page length. Policy refusals use the MCP tool error flag with a bounded explanation and no partial data.
 
 See [Restricted model-read profiles](./configuration#restricted-model-read-profiles) for the configuration, limits, dedicated credentials and deployment prerequisites.
+
+## Optional Knowledge Base (2.4.156+)
+
+The [Knowledge Base](/features/built-in-apps/knowledge-base) supports independently opted-in direct knowledge tools. Default
+`KnowledgeConfig.mcp_access="disabled"` preserves normal customer MCP
+without exposing documents. Enable `staff` or `users` with an explicit
+`mcp_binding` and grant `cfg_knowledge.access_mcp_knowledge` within the
+user's allowed collections. Existing MCP profile tool allowlists still
+apply. Staff status, OAuth sign-in or a shared machine key alone is not
+a document grant. The four document tools are `kb_tree`,
+`kb_search`, `kb_outline` and `kb_read`. Generic model reads cannot
+expose the KB's internal tables. Internal chat retrieval remains
+independent. Search is local by default. An explicit
+`mcp_semantic_profiles` allowlist and approved finite query allocation
+enable the same `kb_search` auto mode to use hybrid retrieval. Use
+`mode="lexical"` to force local search. A semantic-capable profile
+advertises external, non-read-only/non-idempotent effects; no writer is
+enabled. Requires Django-CFG 2.4.156 or newer. Paid activation requires independently qualified provider/account and budget.
+Private Django administration is a separate authority. A staff member
+who can view the complete library in the admin still needs the
+connector's independent opt-in, native connector permission, allowed
+tool names and admitted collections to read it through MCP.

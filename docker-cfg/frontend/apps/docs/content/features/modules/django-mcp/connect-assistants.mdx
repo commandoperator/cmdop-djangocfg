@@ -178,3 +178,25 @@ A local server was driven with Claude Code 2.1 and Codex 0.146. Their registrati
 - Codex: `redirect_uris: ["http://127.0.0.1:<port>/callback/<id>"]`, `application_type: "native"`. It completed the whole sign-in.
 
 The authorization-server metadata does **not** advertise `authorization_response_iss_parameter_supported`. The `iss` parameter is still sent on every redirect, but Codex insists on `iss` when told it is supported and then drops it from its own callback ("response missing required issuer"). Advertising the flag would only lock it out.
+
+## Optional Knowledge Base (2.4.156+)
+
+The [Knowledge Base](/features/built-in-apps/knowledge-base) supports independently opted-in direct knowledge tools. Default
+`KnowledgeConfig.mcp_access="disabled"` preserves normal customer MCP
+without exposing documents. Enable `staff` or `users` with an explicit
+`mcp_binding` and grant `cfg_knowledge.access_mcp_knowledge` within the
+user's allowed collections. Existing MCP profile tool allowlists still
+apply. Staff status, OAuth sign-in or a shared machine key alone is not
+a document grant. The four document tools are `kb_tree`,
+`kb_search`, `kb_outline` and `kb_read`. Generic model reads cannot
+expose the KB's internal tables. Internal chat retrieval remains
+independent. Search is local by default. An explicit
+`mcp_semantic_profiles` allowlist and approved finite query allocation
+enable the same `kb_search` auto mode to use hybrid retrieval. Use
+`mode="lexical"` to force local search. A semantic-capable profile
+advertises external, non-read-only/non-idempotent effects; no writer is
+enabled. Requires Django-CFG 2.4.156 or newer. Paid activation requires independently qualified provider/account and budget.
+Private Django administration is a separate authority. A staff member
+who can view the complete library in the admin still needs the
+connector's independent opt-in, native connector permission, allowed
+tool names and admitted collections to read it through MCP.

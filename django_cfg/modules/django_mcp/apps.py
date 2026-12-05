@@ -64,6 +64,10 @@ class DjangoMCPConfig(AppConfig):
         # Step 2: Auto-discover and register project tools
         self._discover_project_tools()
 
+        # Register the optional document tools after project discovery so a
+        # reserved-name conflict fails closed instead of replacing a tool.
+        self._register_knowledge_tools()
+
         # Step 3: Register connection signal for resource limits
         self._register_connection_signal()
 
@@ -95,6 +99,17 @@ class DjangoMCPConfig(AppConfig):
                 register()
         except Exception as e:
             logger.warning(f"⚠️ Failed to register frontend_errors MCP tools: {e}")
+
+    def _register_knowledge_tools(self):
+        from django.apps import apps
+        from django_cfg.core.state import get_current_config
+
+        config = get_current_config()
+        cfg = getattr(config, "knowledge_base", None)
+        if cfg and cfg.enabled and cfg.mcp_access != "disabled" and apps.is_installed("django_cfg.apps.tools.knowledge"):
+            from django_cfg.apps.tools.knowledge.mcp_tools import register
+
+            register()
 
     def _discover_project_tools(self) -> int:
         """
