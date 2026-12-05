@@ -65,11 +65,19 @@ def peer_address(request) -> str:
 def client_ip(request) -> str:
     """Address to key limits and logs on.
 
-    With ``MONITOR_CLIENT_IP_HEADER`` set, that header is read from the right
+    A configured, verified server-issued visitor takes precedence. Otherwise,
+    with ``MONITOR_CLIENT_IP_HEADER`` set, that header is read from the right
     (``MONITOR_CLIENT_IP_HOPS``), so a value the visitor put in front of what the
     proxy appended is ignored. A missing, short or non-IP header falls back to the
     socket peer. Never the first ``X-Forwarded-For`` entry, which any client chooses.
     """
+    # Explicit signed-peer configuration is shared with analytics. Preserve
+    # the existing monitor-specific fallback for deployments without a claim.
+    from django_cfg.core.edge import get_verified_visitor
+
+    visitor = get_verified_visitor(request)
+    if visitor is not None:
+        return str(visitor.ip)
     header = _setting("MONITOR_CLIENT_IP_HEADER")
     if header:
         raw = request.META.get("HTTP_" + str(header).upper().replace("-", "_"), "")

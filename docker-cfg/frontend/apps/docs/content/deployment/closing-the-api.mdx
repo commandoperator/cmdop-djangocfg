@@ -55,3 +55,136 @@ After each build, run `pnpm exec djangocfg-check-static-origin` with the server'
 `DJANGO_INTERNAL_URL`. From outside the network, check that an unlisted API path,
 the admin and the OpenAPI schema return 404. Exercise one allowed browser call
 with its usual credentials and check that Django retains the caller's authorization.
+
+
+## Reviewed browser operations
+
+The opt-in reviewed policy uses the same route handler. Set
+`browser_reviewed=True` on a web TypeScript generation target to emit
+`browser-reviewed.ts` alongside the existing allow-list. The generator
+projects only explicitly selected operations and supported typed parameters
+(UUID, bounded integer, enum); an unsupported schema is a generation error,
+not an unconstrained wildcard. Review the generated operations together
+with explicitly needed framework operations and independently pin their
+semantic digest using `reviewedOperationDigest`.
+
+```ts
+import { createApiProxyRoute } from '@djangocfg/nextjs/api-proxy';
+import { reviewedBrowserOperations } from '@/api/generated/browser-reviewed';
+import { approvedBrowserPolicySha256 } from '@/server/browser-review';
+import { resolveVisitorAtIngress } from '@/server/visitor';
+
+export const runtime = 'nodejs';
+export const { GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS } = createApiProxyRoute({
+  publicOrigin: 'https://site.example',
+  reviewed: {
+    operations: reviewedBrowserOperations,
+    approvedSha256: approvedBrowserPolicySha256,
+  },
+  visitorHeader: {
+    secret: process.env.CFG_VISITOR_SECRET!,
+    resolve: resolveVisitorAtIngress,
+  },
+});
+```
+
+Use the existing exact-host trusted ingress and a server-owned
+`publicOrigin` (Next can construct its request URL using an internal host).
+Do not derive that value from browser forwarding headers. The policy
+authorizes the method and canonical operation **actually observed by the
+handler**, including its complete typed parameters and query. It forwards
+only the admitted target to the fixed internal Django origin. Duplicate
+singleton keys, unsupported query, ambiguous or unlisted operations
+are refused; HEAD and OPTIONS above are local refusals.
+
+A CDN, Traefik or Next can normalize a URL before this boundary. The final
+canonical operation is authoritative; the handler cannot promise to
+detect or reject an original spelling that has already been lost, even
+when it appeared to name another operation. Do not disable sanitization
+or trust original-URI headers to reconstruct it. Any feature requiring
+a signature over original target bytes needs its separately proven
+earlier boundary (or must fail closed). Django still enforces the selected
+operation's own authentication, tenant/object scope and limits. No custom
+Node server is required. Existing `allow` remains available.
+
+Before adoption, prove the actual built runtime and gateway use identical
+admitted method/path/query semantics, including normalization and duplicate
+query negatives, no upstream fetch for unauthorized operations, independent
+visitor quotas, Origin/body, auth/tenant, no-store and rollback. Export
+the explicit local HEAD/OPTIONS handlers, rather than relying on Next's
+automatic method mapping. Keep existing deployment compatibility until
+the consuming project has passed its own gates.
+
+### Signed visitor and strict request budgets
+
+The common edge receiver is independent of catalogue exposure.
+It uses the existing version-1 signed visitor format. The
+opt-in configuration requires both a separate HMAC secret and explicit
+CIDRs of the server that actually connects to Django. No trust is inferred
+from browser headers, a forwarded IP, or the ordinary trusted-proxy list.
+
+```python
+from django_cfg import EdgeConfig
+from django_cfg.core.edge import get_verified_visitor, get_visitor_ip, get_verified_visitor_origin
+
+edge = EdgeConfig(
+    visitor_secret=visitor_secret_from_environment,
+    visitor_sources=["10.77.0.5/32"],
+)
+```
+
+The corresponding environment fields are `EDGE__VISITOR_SECRET` and
+`EDGE__VISITOR_SOURCES`. Use a dedicated secret of at least 32 bytes.
+Preserve the real socket peer at the ASGI/WSGI boundary; do not let
+an earlier server replace it from untrusted forwarding headers.
+
+`get_verified_visitor(request)` returns the authenticated server claim or
+None. `get_visitor_ip(request)` explicitly chooses its IP or the existing
+edge-resolved client fallback. `get_verified_visitor_origin(request)`
+returns the optional authenticated public site origin from the same
+envelope. The receiver accepts existing version-1 claims without that
+field. It does not rewrite HTTP Origin or grant CSRF/tenant authority.
+Install the common receiver before configuring the expanded signer.
+`get_client_ip`, `REMOTE_ADDR`, original
+peer, and Cloudflare trust remain unchanged. A verified visitor is not
+an authenticated user, tenant, entitlement or authorization grant.
+
+The existing rate-limit decorator has an optional strict Redis
+mode with explicit method selection and signed-visitor IP attribution.
+For an independently authorized POST action:
+
+```python
+from django_cfg.core.decorators import rate_limit
+
+@rate_limit(
+    key="user_or_ip", rate="10/minute",
+    strict=True, methods=("POST",), verified_visitor=True,
+)
+def create_item(request):
+    ...
+```
+
+The router or view still enforces HTTP methods and permissions. Strict
+admission uses a separate quota namespace and refuses protected work
+when Redis is unavailable; it does not fall back to process-local
+counters. Denied requests do not add quota entries. Review the migration
+and rollback of counters before enabling it. Package installation does not activate these opt-in policies. Qualify
+the consuming deployment before switching its protected traffic.
+
+
+### First-party telemetry through the proxy
+
+Configure the same exact server-owned `publicOrigin` for the existing
+handler. The signed visitor envelope carries that origin; Django analytics
+and monitor use the shared verified accessor. The handler forwards the
+checked Origin and bounded User-Agent only for admitted telemetry POSTs.
+This does not add any allowed operation, forward cookies or
+arbitrary headers, or make a visitor an authenticated user.
+
+For the mounted layouts provider, set `analytics.ingestPath` to
+`/api/cfg/analytics/collect/`. Configure `devtools.baseUrl` as `/api`
+only when its monitor POST is separately admitted. Omit these options
+to retain the existing direct transports. Test normal and unload
+delivery, consent and credential behavior, site attribution and
+persisted events, not just an HTTP 202. Use compatible Python and npm versions. A package release is not a
+consumer cutover or a reason to close an existing compatibility path.

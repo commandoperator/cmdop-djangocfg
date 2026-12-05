@@ -76,7 +76,9 @@ def claimed_domain(request, fallback: str = "") -> str:
     falls back to the body — which is fine, because the domain must still be in
     ``security_domains`` to resolve at all.
     """
-    origin = request.META.get("HTTP_ORIGIN", "")
+    from django_cfg.core.edge import get_verified_visitor_origin
+
+    origin = get_verified_visitor_origin(request) or request.META.get("HTTP_ORIGIN", "")
     referer = request.META.get("HTTP_REFERER", "")
 
     for raw in (origin, referer):

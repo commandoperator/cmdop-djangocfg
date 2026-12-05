@@ -53,3 +53,16 @@ history and parent pins. Docker services may consume multiple source
 projects; shared container/image/volume usage is not exclusive ownership.
 Use the shared read-only doctor and the existing deployment receipts,
 never a directory name, age or Compose label as deletion authority.
+
+## Adopt a framework release
+
+Follow the [shared framework update practice](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/framework-updates.md).
+Use the published registry and the actual pinned practice; record
+locks, immutable image identity, installed dependency readback and
+stage acceptance separately. Rebuild affected images without cache
+when updating and refresh the actual dependency mounts from the
+frozen locks. A stopped Integration stage can be qualified by a
+disposable image-only check, but this does not authorize startup or
+prove its mounted runtime. The existing development-stage mapping
+owns the selected services. Do not delete data volumes or make an
+optional application/provider active just because a package shipped.

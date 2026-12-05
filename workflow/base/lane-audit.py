@@ -19,7 +19,7 @@ BUDGET = 3
 FIELDS = ("owner", "plan", "stage", "created_at", "last_verified_at", "expires_at", "disposition")
 
 
-def git(path, *args):
+def git(path, *args, input_bytes=None):
     # Explicit trusted repository roots; do not inherit a caller's Git
     # directory/index/object overrides or implicitly fetch missing objects.
     env = {k: v for k, v in os.environ.items() if k not in (
@@ -32,7 +32,7 @@ def git(path, *args):
         ["git", "-C", str(path), "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never",
          *([] if args[0] == "ls-remote" else ["-c", "protocol.allow=never"]), *args],
         env=env,
-        capture_output=True, timeout=30, check=True,
+        input=input_bytes, capture_output=True, timeout=30, check=True,
     )
     return result.stdout.decode("utf-8", errors="surrogateescape")
 
@@ -70,6 +70,50 @@ def utc_value(value):
     return None
 
 
+def native_removal_gate(path, metadata, store):
+    """Classify the native Git submodule removal restriction, never authorize.
+
+    A deinitialized child may leave an empty modules directory. Git can
+    refuse ordinary worktree removal for that directory alone. A missing
+    directory does not establish cleanliness or a complete consumer census.
+    """
+    path, metadata, store = map(Path, (path, metadata, store))
+    if metadata == store:
+        return "primary_or_independent"
+    if metadata.parent != store / "worktrees" or metadata.is_symlink():
+        return "unknown_metadata"
+    modules = metadata / "modules"
+    if modules.is_symlink():
+        return "unknown_metadata"
+    try:
+        modules.stat()
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return "unknown_metadata"
+    else:
+        return "per_worktree_modules_metadata" if modules.is_dir() else "unknown_metadata"
+    for item in git(path, "ls-files", "--stage", "-z").split("\x00"):
+        if not item.startswith("160000 "):
+            continue
+        meta, sep, name = item.partition("\t")
+        rel = Path(name)
+        if not sep or not name or rel.is_absolute() or ".." in rel.parts or meta.split()[-1] != "0":
+            return "unknown_gitlink"
+        child = path / rel
+        if any(path.joinpath(*rel.parts[:i]).is_symlink() for i in range(1, len(rel.parts)+1)):
+            return "unknown_gitlink"
+        # lstat detects broken metadata symlinks as well.
+        try:
+            marker = (child / ".git").lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return "unknown_gitlink"
+        return "initialized_gitlink"
+    return "no_submodule_blocker_observed"
+
+
 def describe(raw, kind, claim, primary, detail, now):
     path = Path(raw["worktree"]).resolve()
     result = {
@@ -78,6 +122,7 @@ def describe(raw, kind, claim, primary, detail, now):
         "prunable": "prunable" in raw, "bare": "bare" in raw,
         "claim": "primary" if path == primary else "missing",
         "freshness": "unknown", "disposition": "review_required",
+        "native_remove_gate": "unknown_metadata",
     }
     if path != primary and isinstance(claim, dict):
         dates = {k: utc_value(claim.get(k)) for k in FIELDS[3:6]}
@@ -98,6 +143,7 @@ def describe(raw, kind, claim, primary, detail, now):
             return result
         metadata = Path(git(path, "rev-parse", "--absolute-git-dir").strip())
         result["common_dir"] = str(common(path))
+        result["native_remove_gate"] = native_removal_gate(path, metadata, Path(result["common_dir"]))
         result["device"] = path.stat().st_dev
         result["free_bytes"] = shutil.disk_usage(path).free
         mtimes = [p.stat().st_mtime for p in (metadata / "HEAD", metadata / "index", metadata / "logs/HEAD") if p.is_file()]
@@ -176,7 +222,7 @@ def normalize_remote(value, checkout):
                 return None
             if parsed.scheme == "file" and parsed.netloc in ("", "localhost"):
                 path = Path(unquote(parsed.path))
-                return ("local", str(path.resolve())) if path.is_absolute() else None
+                return ("local", os.path.abspath(path)) if path.is_absolute() and _no_symlink_path(path) else None
             if parsed.scheme not in ("ssh", "http", "https", "git") or not parsed.hostname:
                 return None
             port = parsed.port
@@ -201,12 +247,13 @@ def normalize_remote(value, checkout):
                 return None
             return ("network", host.lower(), path)
     try:
-        return ("local", str((Path(checkout) / value).resolve()))
+        path = Path(checkout) / value
+        return ("local", os.path.abspath(path)) if _no_symlink_path(path) else None
     except (OSError, ValueError):
         return None
 
 
-def configured_identities(checkout):
+def configured_identities(checkout, *, strict_credentials=False):
     """Read fetch URL metadata only; do not log or return raw remote URLs."""
     identities = set()
     unknown = False
@@ -222,12 +269,162 @@ def configured_identities(checkout):
             unknown = True
             continue
         for value in urls:
+            if strict_credentials and "://" in value:
+                try:
+                    parsed = urlsplit(value)
+                    # SSH user names identify accounts, but passwords
+                    # and HTTP userinfo can contain access credentials.
+                    if parsed.password is not None or (
+                        parsed.scheme in ("http", "https") and parsed.username is not None
+                    ):
+                        unknown = True
+                        continue
+                except ValueError:
+                    unknown = True
+                    continue
             identity = normalize_remote(value, checkout)
             if identity is None:
                 unknown = True
             else:
                 identities.add(identity)
     return identities, unknown
+
+
+MAX_LOCAL_CHAIN_DEPTH = 8
+MAX_LOCAL_CHAIN_NODES = 32
+
+
+def _no_symlink_path(path):
+    """Do not resolve away a symlink on a local source-chain hop."""
+    return not any(item.is_symlink() for item in (path, *path.parents))
+
+
+def _chain_snapshot(path, trusted):
+    """Current local Git identity, not proof of remote backup/ownership."""
+    path = Path(path)
+    if path not in trusted or not _no_symlink_path(path) or not path.is_dir():
+        raise ValueError("unadmitted local source path")
+    dotgit = path / ".git"
+    if not dotgit.exists() or dotgit.is_symlink():
+        raise ValueError("unavailable local source metadata")
+    if Path(git(path, "rev-parse", "--show-toplevel").strip()) != path:
+        raise ValueError("not the declared Git root")
+    metadata = Path(git(path, "rev-parse", "--absolute-git-dir").strip())
+    store = common(path)
+    if not _no_symlink_path(metadata) or not any(
+        metadata.is_relative_to(root / ".git") and store.is_relative_to(root / ".git")
+        for root in trusted
+    ):
+        raise ValueError("unadmitted local source metadata")
+    head = git(path, "rev-parse", "--verify", "HEAD^{commit}").strip()
+    if not OID.fullmatch(head):
+        raise ValueError("unavailable local source revision")
+    ids, unknown = configured_identities(path, strict_credentials=True)
+    st = path.stat()
+    return store, head, frozenset(ids), unknown, (st.st_dev, st.st_ino)
+
+
+def _shared_local_history(left, left_head, right, right_head):
+    """Bounded object-only ancestry evidence across a clone hop.
+
+    Either store may be behind or have diverged. Never fetch missing
+    objects, compare file names or treat a configured URL as history.
+    """
+    for path in (left, right):
+        try:
+            base = git(path, "merge-base", left_head, right_head).strip()
+            if OID.fullmatch(base):
+                return True
+        except subprocess.CalledProcessError:
+            pass
+    # Diverged independent clones may not contain one another's current
+    # tips. Look at at most 16 recent reachable commits on each side.
+    left_refs = git(left, "rev-list", "--max-count=16", left_head).splitlines()
+    right_refs = git(right, "rev-list", "--max-count=16", right_head).splitlines()
+    if set(left_refs).intersection(right_refs):
+        return True
+    for source, tip, possible in ((left, left_head, right_refs), (right, right_head, left_refs)):
+        for oid in possible:
+            if OID.fullmatch(oid) and exit_code(source, "merge-base", "--is-ancestor", oid, tip) == 0:
+                return True
+    return False
+
+
+def local_chain_identities(checkout, trusted, accepted):
+    """Resolve a bounded local-origin chain only inside the declared census.
+
+    No network or config rewriting, no credential strings in results.
+    A failed hop, mixed/unknown identity, missing history, race or loop
+    remains unknown. The terminal source URL alone cannot prove a hop.
+    """
+    snapshots = {}
+    visited = [0]
+
+    def walk(path, active, depth):
+        if depth > MAX_LOCAL_CHAIN_DEPTH or visited[0] >= MAX_LOCAL_CHAIN_NODES or path in active:
+            raise ValueError("local source chain bound or cycle")
+        visited[0] += 1
+        snap = _chain_snapshot(path, trusted)
+        if path in snapshots and snapshots[path] != snap:
+            raise ValueError("local source changed during identity read")
+        snapshots[path] = snap
+        store, head, identities, unknown, _ = snap
+        if unknown:
+            raise ValueError("local source identity unknown")
+        if store in {value[0] for value in active.values()}:
+            raise ValueError("local source store cycle")
+        if not identities and ("local", str(path)) not in accepted:
+            raise ValueError("local source has no identity")
+        active = {**active, path: snap}
+        terminal = set()
+        for identity in sorted(identities):
+            if identity[0] != "local":
+                terminal.add(identity)
+                continue
+            target = Path(identity[1])
+            # A declared canonical bare remote is a terminal local
+            # identity, never an arbitrary unobserved checkout.
+            if identity in accepted and target not in trusted:
+                if not _no_symlink_path(target) or not target.is_dir():
+                    raise ValueError("accepted local endpoint unavailable")
+                if git(target, "rev-parse", "--is-bare-repository").strip() != "true":
+                    raise ValueError("unobserved local checkout")
+                target_head = git(target, "rev-parse", "--verify", "HEAD^{commit}").strip()
+                if not OID.fullmatch(target_head) or not _shared_local_history(path, head, target, target_head):
+                    raise ValueError("local endpoint history not established")
+                terminal.add(identity)
+                continue
+            target_snap = _chain_snapshot(target, trusted)
+            if target_snap[3] or not _shared_local_history(path, head, target, target_snap[1]):
+                raise ValueError("local source history or identity not established")
+            # Recurse even when the intermediate has a matching remote:
+            # an additional unknown origin or cycle must not disappear.
+            if target in snapshots and snapshots[target] != target_snap:
+                raise ValueError("local source changed during identity read")
+            snapshots[target] = target_snap
+            if identity in accepted and not target_snap[2]:
+                terminal.add(identity)  # exact declared canonical root
+            else:
+                terminal.update(walk(target, active, depth+1))
+                if identity in accepted:
+                    terminal.add(identity)
+        if not terminal:
+            raise ValueError("local source identity not established")
+        return terminal
+
+    try:
+        identities = walk(checkout, {}, 0)
+        # Only a complete observation with consistent terminal source
+        # identities is a match or foreign exclusion.
+        if any(identity in accepted for identity in identities) and any(
+            identity not in accepted for identity in identities
+        ):
+            return set(), True
+        if any(_chain_snapshot(path, trusted) != snap for path, snap in snapshots.items()):
+            return set(), True
+        return identities, False
+    except (OSError, subprocess.SubprocessError, ValueError, RuntimeError):
+        return set(), True
 
 
 def _absolute_path(value):
@@ -367,6 +564,8 @@ def inventory(project, copies=(), scan_roots=(), claims=None, detail=False, min_
     accepted.add(("local", str(project)))
     if declaration:
         accepted.update(declaration.get("remote_aliases", ()))
+    trusted = {Path(os.path.abspath(path)) for path in explicit | discovered | {project}}
+    trusted.update(Path(os.path.abspath(row["worktree"])) for row in raw)
     excluded_stores = set()
     unknown_stores = set()
     matched_stores = set()
@@ -391,6 +590,14 @@ def inventory(project, copies=(), scan_roots=(), claims=None, detail=False, min_
                 attested_stores.add(store)
             else:
                 identities, unresolved = configured_identities(copy)
+                # Local clone chains used to appear as foreign because
+                # the immediate origin is a different physical checkout.
+                # Follow only exact observed roots, not arbitrary paths.
+                if any(identity[0] == "local" and identity not in accepted for identity in identities):
+                    identities, chain_unknown = local_chain_identities(
+                        Path(os.path.abspath(copy)), trusted, accepted,
+                    )
+                    unresolved = unresolved or chain_unknown
                 if identities & accepted:
                     matched_stores.add(store)
                     if unresolved:
@@ -441,11 +648,13 @@ def inventory(project, copies=(), scan_roots=(), claims=None, detail=False, min_
         "local_capacity_candidate": local_candidate,
         "admit_another": False, "inventory_incomplete": incomplete,
         "remote_status": "not_verified",
+        "native_remove_gate_is_not_retirement_admission": True,
         "claim_gaps": claim_gaps, "free_bytes": free, "issues": issues,
         "detail": detail, "remote_tracking_refs_are_not_live_proof": True,
         "deletion_authorized": False,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "discovery": "local worktrees and explicitly declared copies only",
+        "native_remove_gate_counts": dict(sorted(Counter(item["native_remove_gate"] for item in items).items())),
         "worktrees": items,
     }
 
@@ -520,11 +729,40 @@ def local_refs(path, head):
     return refs
 
 
-def relation(canonical, main, oid, cache, patch_equivalence=False):
+def batch_commit_presence(canonical, oids, cache):
+    """Check exact commit expressions in one bounded process, preserving tag peeling.
+
+    Missing/non-commit objects remain unavailable; malformed or incomplete
+    responses fail closed. This is local object evidence, not remote backup.
+    """
+    pending = sorted(set(oids) - cache.keys())
+    if not pending:
+        return
+    if len(pending) > MAX_REFS + MAX_REFLOG + 1 or any(not OID.fullmatch(oid) for oid in pending):
+        raise ValueError("invalid or excessive batch object queries")
+    queries = [oid + "^{commit}" for oid in pending]
+    lines = git(canonical, "cat-file", "--batch-check=%(objectname) %(objecttype)",
+                input_bytes=("\n".join(queries) + "\n").encode("ascii")).splitlines()
+    if len(lines) != len(pending):
+        raise ValueError("incomplete batch object response")
+    verified = {}
+    for oid, query, line in zip(pending, queries, lines):
+        if line == query + " missing":
+            verified[oid] = False
+        else:
+            fields = line.split(" ")
+            if len(fields) != 2 or not OID.fullmatch(fields[0]) or fields[1] != "commit":
+                raise ValueError("invalid batch object response")
+            verified[oid] = True
+    cache.update(verified)
+
+
+def relation(canonical, main, oid, cache, patch_equivalence=False, *, presence=None):
     if oid in cache:
         return cache[oid]
-    exists = exit_code(canonical, "cat-file", "-e", oid + "^{commit}")
-    if exists != 0:
+    exists = (presence[oid] if presence is not None
+              else exit_code(canonical, "cat-file", "-e", oid + "^{commit}") == 0)
+    if not exists:
         result = "object_unavailable_in_canonical"
     else:
         merged = exit_code(canonical, "merge-base", "--is-ancestor", oid, main)
@@ -748,6 +986,7 @@ def doctor(result, canonical, *, remote="origin", branch="main", verify_remote=F
                         "remote_ref_count": len(snapshot["refs"]), "docker_coverage": docker_state,
                         "process_handles_checked": False, "deletion_authorized": False}
     refs_cache = {}
+    presence = {}
     refs_by_store = {}
     tipset = {oid for ref, oid in snapshot["refs"].items() if ref.startswith("refs/heads/")}
     for row in result["worktrees"]:
@@ -778,17 +1017,27 @@ def doctor(result, canonical, *, remote="origin", branch="main", verify_remote=F
             row["submodule_review_required"] = bool(
                 row["submodules"]["gitlinks"] or row["submodules"]["superproject_checkout"]
                 or row["submodules"]["coverage_incomplete"] or row["nested_repository_boundaries"]
+                or row["native_remove_gate"] not in ("primary_or_independent", "no_submodule_blocker_observed")
             )
             if not snapshot["main"]:
                 continue  # local topology still reported; source proof unavailable
             if str(common_dir) not in refs_by_store:
                 refs_by_store[str(common_dir)] = [v for v in local_refs(path, row["head"]) if v[0] != "HEAD"]
             refs = refs_by_store[str(common_dir)] + [("HEAD", row["head"])]
+            # One bounded batch per row, with shared canonical-object
+            # evidence reused across rows. Ancestry remains a separate gate.
+            logs = git(path, "reflog", "--all", "--format=%H", f"--max-count={MAX_REFLOG+1}").splitlines()
+            row["reflog_coverage_bounded"] = len(logs) > MAX_REFLOG
+            known = {oid for _, oid in refs}
+            unknown = sorted(set(logs[:MAX_REFLOG]) - known)
+            batch_commit_presence(canonical,
+                                  [oid for name, oid in refs if name.startswith("refs/heads/") or name == "HEAD"]
+                                  + unknown, presence)
             findings = []
             for name, oid in refs:
                 exact = snapshot["verified"] and snapshot["refs"].get(name) == oid
                 if name.startswith("refs/heads/") or name == "HEAD":
-                    state = relation(canonical, snapshot["main"], oid, refs_cache, patch_equivalence)
+                    state = relation(canonical, snapshot["main"], oid, refs_cache, patch_equivalence, presence=presence)
                     backed = snapshot["verified"] and oid in tipset
                 elif name.startswith("refs/tags/"):
                     state = "tag_exact_remote" if exact else "tag_unverified_or_divergent"
@@ -802,13 +1051,9 @@ def doctor(result, canonical, *, remote="origin", branch="main", verify_remote=F
             row["ref_counts"] = counts
             # Reflogs can contain the only copy of a commit. Bounded scan;
             # missing/truncated coverage is never proof of safety.
-            logs = git(path, "reflog", "--all", "--format=%H", f"--max-count={MAX_REFLOG+1}").splitlines()
-            row["reflog_coverage_bounded"] = len(logs) > MAX_REFLOG
-            known = {f["oid"] for f in findings}
-            unknown = sorted(set(logs[:MAX_REFLOG]) - known)
             row["reflog_risk_oids"] = [
                 oid for oid in unknown if OID.fullmatch(oid)
-                and relation(canonical, snapshot["main"], oid, refs_cache) != "in_main"
+                and relation(canonical, snapshot["main"], oid, refs_cache, presence=presence) != "in_main"
             ]
             row["reflog_unmerged_or_unavailable"] = len(row["reflog_risk_oids"])
             if row["owner_keep_explicit"] or row["claim"] in ("primary", "recorded") or row["locked"] or row["git_operation_signals"] or row["mounts"]["direct_running"]:

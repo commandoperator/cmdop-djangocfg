@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, Optional, Tuple, Union
 
 from .edge_ranges import CLOUDFLARE_IPV4, CLOUDFLARE_IPV6
+from .visitor import VerifiedVisitor, verify_visitor
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -33,6 +34,7 @@ IPNetwork = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 #: META key where RealIPMiddleware keeps the address that really connected.
 PEER_META = "DJANGO_CFG_PEER_ADDR"
 _CACHE_ATTR = "_cfg_edge"
+_VISITOR_CACHE_ATTR = "_cfg_verified_visitor"
 RANGES_FILE = "cloudflare-ips.txt"
 
 
@@ -179,6 +181,38 @@ def get_client_ip(request) -> str:
     return get_edge(request).client_ip
 
 
+def get_verified_visitor(request) -> VerifiedVisitor | None:
+    """Return only an authenticated server visitor claim, never a fallback.
+
+    The visitor is not the connecting peer and does not confer authorization.
+    Supports Django and DRF requests; the result is bound once per request.
+    """
+    inner = getattr(request, "_request", None)
+    if inner is not None and hasattr(inner, "META"):
+        request = inner
+    if not hasattr(request, "META"):
+        return None
+    if not hasattr(request, _VISITOR_CACHE_ATTR):
+        setattr(request, _VISITOR_CACHE_ATTR, verify_visitor(request.META, get_edge_config()))
+    return getattr(request, _VISITOR_CACHE_ATTR)
+
+
+def get_visitor_ip(request) -> str:
+    """Explicit opt-in attribution: signed visitor IP or the legacy edge client."""
+    visitor = get_verified_visitor(request)
+    return str(visitor.ip) if visitor is not None else get_client_ip(request)
+
+
+def get_verified_visitor_origin(request) -> str | None:
+    """Public site attribution from the same verified visitor envelope.
+
+    Not a CSRF check or a grant of site/tenant access. Consumers still apply
+    their own site and authorization rules. Old version-1 claims have no origin.
+    """
+    visitor = get_verified_visitor(request)
+    return visitor.origin if visitor is not None else None
+
+
 def strip_secret_header(meta, config: Optional["EdgeConfig"] = None) -> None:
     """Remove the edge secret so views, logs and error reports never see it."""
     config = config or get_edge_config()
@@ -192,7 +226,11 @@ def bind_edge(request: "HttpRequest") -> Edge:
     """
     request.META.setdefault(PEER_META, request.META.get("REMOTE_ADDR", ""))
     edge = get_edge(request)
-    strip_secret_header(request.META)
+    config = get_edge_config()
+    if config.visitor_secret is not None:
+        get_verified_visitor(request)
+        request.META.pop("HTTP_X_CLIENT_KEY", None)
+    strip_secret_header(request.META, config)
     request.edge = edge
     if edge.client_ip:
         request.META["REMOTE_ADDR"] = edge.client_ip
@@ -237,5 +275,5 @@ def meta_from_scope(scope) -> dict:
 
 __all__ = [
     "Edge", "PEER_META", "bind_edge", "cloudflare_networks", "get_client_ip", "get_edge", "meta_from_scope",
-    "parse_ip", "resolve_edge",
+    "parse_ip", "resolve_edge", "VerifiedVisitor", "get_verified_visitor", "get_visitor_ip", "get_verified_visitor_origin",
 ]

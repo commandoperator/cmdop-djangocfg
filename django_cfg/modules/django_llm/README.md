@@ -57,7 +57,7 @@ from modules.llm_router import (
 ```
 django_llm/
   __init__.py          # public API + __all__ — single source of truth
-  CLAUDE.md            # contributor rules — read before editing
+  AGENTS.md            # contributor rules — read before editing
   README.md            # this file
   _integration.py      # host seam: api_keys, telegram, config
   catalog/             # model registry + role taxonomy
@@ -113,7 +113,7 @@ incident write-ups, and architecture diagrams are in:
 
 ## Contributing
 
-Read [`CLAUDE.md`](./CLAUDE.md) first. The one hard rule: **any new
+Read [`AGENTS.md`](./AGENTS.md) first. The one hard rule: **any new
 public symbol must be added to `__init__.py` + `__all__`**. The host
 shim is dynamic and reads `__all__`; if you forget, the symbol is
 invisible to apps and the shim has no way to find it.

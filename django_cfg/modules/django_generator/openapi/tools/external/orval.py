@@ -29,7 +29,9 @@ operations took ``RequestInit``, hooks had no ``request`` and ``TError`` was
 
 from __future__ import annotations
 
-from .browser_allow import browser_operations, render_browser_allow
+from .browser_allow import (
+    browser_operations, render_browser_allow, reviewed_browser_operations, render_reviewed_browser_operations,
+)
 
 import json
 import shutil
@@ -399,6 +401,7 @@ def generate(
     auth_mode: str = "default",
     direct_origin_tags: tuple[str, ...] | list[str] = (),
     browser_tags: tuple[str, ...] | list[str] = (),
+    browser_reviewed: bool = False,
     infinite: bool = False,
     profile: str = "web",
 ) -> OrvalResult:
@@ -414,8 +417,8 @@ def generate(
     """
     if profile not in ("web", "cli"):
         raise ValueError(f"Unknown TypeScript profile: {profile!r}; choose web or cli")
-    if profile == "cli" and (runtime is not None or infinite or direct_origin_tags or browser_tags):
-        raise ValueError("CLI profile uses its standalone transport and explicit baseUrl, without runtime/infinite/direct_origin_tags/browser_tags")
+    if profile == "cli" and (runtime is not None or infinite or direct_origin_tags or browser_tags or browser_reviewed):
+        raise ValueError("CLI profile uses its standalone transport and explicit baseUrl, without runtime/infinite/direct_origin_tags/browser_tags/browser_reviewed")
     if auth_mode not in AUTH_MODES:
         raise ValueError(f"auth_mode must be one of {', '.join(AUTH_MODES)}")
     problem = check()
@@ -433,6 +436,7 @@ def generate(
     # Before anything is written: a bad x-cfg-auth or direct_origin_tags stops here, named, not inside Orval.
     request_overrides = request_option_overrides(document, direct_origin_tags=direct_origin_tags)
     browser_allow = browser_operations(document, browser_tags=browser_tags) if profile == "web" else []
+    reviewed_browser = reviewed_browser_operations(document, browser_tags=browser_tags) if browser_reviewed else None
     try:
         realtime_queries = invalidating_queries(document) if profile == "web" else {}
     except RealtimeInvalidationError as exc:
@@ -550,6 +554,8 @@ def generate(
         generate_realtime(document.get("x-realtime"), out_dir)
         if browser_allow:
             (out_dir / "browser-allow.ts").write_text(render_browser_allow(browser_allow), encoding="utf-8")
+        if reviewed_browser is not None:
+            (out_dir / "browser-reviewed.ts").write_text(render_reviewed_browser_operations(reviewed_browser), encoding="utf-8")
     (out_dir / "runtime").mkdir(exist_ok=True)
     (out_dir / "runtime" / "cfg.ts").write_text(render_cfg_ts(document.get("info") or {}), encoding="utf-8")
 

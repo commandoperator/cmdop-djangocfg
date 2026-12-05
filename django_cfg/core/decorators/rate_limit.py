@@ -30,6 +30,7 @@ import inspect
 import logging
 import time
 from functools import wraps
+from uuid import uuid4
 from typing import Any, Callable, Literal, Optional, TypeVar, Union
 
 from django.conf import settings
@@ -57,6 +58,10 @@ class RateLimitExceeded(Exception):
         self.limit = limit
         self.remaining = remaining
         self.reset_in = reset_in
+
+
+class RateLimitUnavailable(Exception):
+    """A strict limit cannot admit an operation without its atomic backend."""
 
 
 def _parse_rate(rate: str) -> tuple[int, int]:
@@ -109,6 +114,7 @@ def _get_cache_key(
     request_or_conn: Any,
     method_name: str,
     custom_key: Optional[str] = None,
+    *, verified_visitor: bool = False,
 ) -> str:
     """
     Generate cache key for rate limiting.
@@ -131,20 +137,20 @@ def _get_cache_key(
         identifier = custom_key
 
     elif key_type == "ip":
-        identifier = _get_client_ip(request_or_conn)
+        identifier = _get_client_ip(request_or_conn, verified_visitor=verified_visitor)
 
     elif key_type == "user":
         identifier = _get_user_id(request_or_conn)
         if not identifier:
             # Fall back to IP if user not authenticated
-            identifier = f"anon:{_get_client_ip(request_or_conn)}"
+            identifier = f"anon:{_get_client_ip(request_or_conn, verified_visitor=verified_visitor)}"
 
     elif key_type == "user_or_ip":
         user_id = _get_user_id(request_or_conn)
         if user_id:
             identifier = f"user:{user_id}"
         else:
-            identifier = f"ip:{_get_client_ip(request_or_conn)}"
+            identifier = f"ip:{_get_client_ip(request_or_conn, verified_visitor=verified_visitor)}"
     else:
         identifier = "unknown"
 
@@ -155,13 +161,14 @@ def _get_cache_key(
     return f"{prefix}:{method_hash}:{identifier}"
 
 
-def _get_client_ip(request_or_conn: Any) -> str:
+def _get_client_ip(request_or_conn: Any, *, verified_visitor: bool = False) -> str:
     """Extract client IP from request or connection."""
     # Django HttpRequest
     if hasattr(request_or_conn, 'META'):
-        from django_cfg.core.edge import get_client_ip
+        from django_cfg.core.edge import get_client_ip, get_visitor_ip
 
-        return get_client_ip(request_or_conn) or 'unknown'
+        accessor = get_visitor_ip if verified_visitor else get_client_ip
+        return accessor(request_or_conn) or 'unknown'
 
     # Connection-like object
     if hasattr(request_or_conn, 'client_ip'):
@@ -169,7 +176,7 @@ def _get_client_ip(request_or_conn: Any) -> str:
 
     # DRF request
     if hasattr(request_or_conn, '_request'):
-        return _get_client_ip(request_or_conn._request)
+        return _get_client_ip(request_or_conn._request, verified_visitor=verified_visitor)
 
     return 'unknown'
 
@@ -260,6 +267,59 @@ def _check_rate_limit_redis(
     return True, remaining, reset_in
 
 
+# Integer microseconds fit exactly in the Redis/Lua double for current Unix
+# epochs. Use server time, one unique admitted event, and a single atomic
+# decision; denied requests never add members or refresh the key lifetime.
+_ATOMIC_ADMISSION = """
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000000 + tonumber(t[2])
+local window = tonumber(ARGV[2]) * 1000000
+local limit = tonumber(ARGV[1])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - window)
+local count = redis.call('ZCARD', KEYS[1])
+local allowed = 0
+if redis.call('ZSCORE', KEYS[1], ARGV[3]) then
+    -- A transport-level retry of the same EVAL must not charge twice or
+    -- extend the original admission. An application retry has a new ID.
+    allowed = 1
+elseif count < limit then
+    redis.call('ZADD', KEYS[1], 'NX', now, ARGV[3])
+    redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]) * 1000)
+    count = count + 1
+    allowed = 1
+end
+local oldest = redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')
+local retry = math.max(1, math.ceil((tonumber(oldest[2]) + window - now) / 1000000))
+return {allowed, math.max(0, limit - count), retry}
+"""
+
+
+def check_atomic_rate_limit(key: str, limit: int, window: int) -> tuple[bool, int, int]:
+    """Opt-in hard admission using the configured Redis, never a local fallback.
+
+    Use a dedicated stable key for this policy, not a legacy sliding-window
+    key. Returns allowed, remaining, seconds until the oldest admission expires.
+    Raise RateLimitUnavailable when the result is unknown/unavailable; callers
+    must not perform the protected effect or retry an ambiguous admission.
+    """
+    from redis.exceptions import RedisError
+
+    if not isinstance(key, str) or not key or type(limit) is not int or limit < 1 or type(window) is not int or window < 1:
+        raise ValueError("Atomic rate limit requires a key and positive integer limit/window")
+    try:
+        client = _get_redis_client()
+        if client is None:
+            raise RateLimitUnavailable("Atomic rate limit backend unavailable")
+        allowed, remaining, reset_in = client.eval(
+            _ATOMIC_ADMISSION, 1, key, limit, window, uuid4().hex,
+        )
+        if allowed not in (0, 1) or not 0 <= remaining < limit or not 1 <= reset_in <= window:
+            raise RateLimitUnavailable("Invalid atomic admission receipt")
+        return bool(allowed), int(remaining), int(reset_in)
+    except (RedisError, OSError, ValueError, TypeError) as exc:
+        raise RateLimitUnavailable("Atomic rate limit backend unavailable") from exc
+
+
 def _check_rate_limit_memory(
     key: str,
     limit: int,
@@ -345,12 +405,21 @@ def _make_rate_limit_response(
     return response
 
 
+def _make_unavailable_response() -> JsonResponse:
+    response = JsonResponse({"error": "Rate limit unavailable"}, status=503)
+    response["Cache-Control"] = "private, no-store"
+    response["Retry-After"] = "1"
+    return response
+
+
 def rate_limit(
     key: KeyType = "user_or_ip",
     rate: str = "100/hour",
     custom_key: Optional[str] = None,
     block: bool = True,
     on_exceed: Optional[Callable] = None,
+    *, strict: bool = False, methods: tuple[str, ...] | None = None,
+    verified_visitor: bool = False,
 ) -> Callable[[F], F]:
     """
     Universal rate limiting decorator.
@@ -373,6 +442,12 @@ def rate_limit(
                If False, set request.rate_limited = True and continue.
         on_exceed: Optional callback when limit exceeded.
                    Called with (request_or_conn, limit, remaining, reset_in)
+        strict: Atomically admit via Redis; deny on backend uncertainty. Uses a
+                separate explicit rollout key namespace, not legacy counters.
+        methods: Charge only these HTTP methods. The view/router must still
+                 reject unsupported methods; this is not method authorization.
+        verified_visitor: Use the explicitly configured signed visitor IP for
+                          IP/anonymous keys; authenticated user keys are unchanged.
 
     Returns:
         Decorated function
@@ -387,6 +462,27 @@ def rate_limit(
             ...
     """
     limit, window = _parse_rate(rate)
+    if strict and (not block or limit < 1):
+        raise ValueError("Strict rate limits require blocking and a positive limit")
+    if methods is not None:
+        if not methods or any(m not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"} for m in methods):
+            raise ValueError("Rate limit methods must be explicit HTTP methods")
+        methods = tuple(methods)
+
+    def applies(request):
+        if methods is None:
+            return True
+        method = getattr(request, "method", None)
+        if not isinstance(method, str):
+            raise TypeError("Method-scoped rate limits require an HTTP request")
+        return method in methods
+
+    def check(cache_key):
+        if strict:
+            # Explicit rollout namespace: never mix second-based legacy
+            # entries and microsecond-based atomic entries.
+            return check_atomic_rate_limit("atomic:v1:" + cache_key, limit, window)
+        return _check_rate_limit(cache_key, limit, window)
 
     def decorator(func: F) -> F:
         # Determine if function is async
@@ -409,18 +505,22 @@ def rate_limit(
                         request_or_conn = args[1] if len(args) > 1 else None
 
                 if request_or_conn is None:
-                    # Can't rate limit without request/conn
+                    if strict:
+                        raise RateLimitUnavailable("Missing strict rate limit identity context")
+                    return await func(*args, **kwargs)
+                if not applies(request_or_conn):
                     return await func(*args, **kwargs)
 
                 # Generate cache key
                 cache_key = _get_cache_key(
-                    key, request_or_conn, func_name, custom_key
+                    key, request_or_conn, func_name, custom_key, verified_visitor=verified_visitor
                 )
 
                 # Check rate limit
-                allowed, remaining, reset_in = _check_rate_limit(
-                    cache_key, limit, window
-                )
+                if strict:
+                    allowed, remaining, reset_in = await asyncio.to_thread(check, cache_key)
+                else:
+                    allowed, remaining, reset_in = check(cache_key)
 
                 if not allowed:
                     logger.warning(
@@ -465,18 +565,22 @@ def rate_limit(
                         request = args[1] if len(args) > 1 else None
 
                 if request is None:
-                    # Can't rate limit without request
+                    if strict:
+                        return _make_unavailable_response()
+                    return func(*args, **kwargs)
+                if not applies(request):
                     return func(*args, **kwargs)
 
                 # Generate cache key
                 cache_key = _get_cache_key(
-                    key, request, func_name, custom_key
+                    key, request, func_name, custom_key, verified_visitor=verified_visitor
                 )
 
                 # Check rate limit
-                allowed, remaining, reset_in = _check_rate_limit(
-                    cache_key, limit, window
-                )
+                try:
+                    allowed, remaining, reset_in = check(cache_key)
+                except RateLimitUnavailable:
+                    return _make_unavailable_response()
 
                 if not allowed:
                     logger.warning(
@@ -488,7 +592,10 @@ def rate_limit(
                         on_exceed(request, limit, remaining, reset_in)
 
                     if block:
-                        return _make_rate_limit_response(limit, remaining, reset_in)
+                        response = _make_rate_limit_response(limit, remaining, reset_in)
+                        if strict:
+                            response["Cache-Control"] = "private, no-store"
+                        return response
                     else:
                         # Mark as rate limited but continue
                         request.rate_limited = True
@@ -523,4 +630,6 @@ __all__ = [
     "ip_rate_limit",
     "user_rate_limit",
     "RateLimitExceeded",
+    "RateLimitUnavailable",
+    "check_atomic_rate_limit",
 ]

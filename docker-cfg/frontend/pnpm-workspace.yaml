@@ -1,7 +1,7 @@
 packages:
   - 'apps/*'
   # Self-contained product blocks. A widget may depend on a package; a package
-  # may not depend on a widget. See widgets/CLAUDE.md.
+  # may not depend on a widget. See widgets/AGENTS.md.
   - 'widgets/*'
   - 'packages/*'
   # Historical frontend packages now live in repository-root @archive/frontend.

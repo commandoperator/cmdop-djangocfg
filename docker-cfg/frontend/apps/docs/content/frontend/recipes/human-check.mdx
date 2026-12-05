@@ -18,15 +18,34 @@ stop on page text**, and this has not been confirmed by a live test yet. The enf
 the server-verified Turnstile cookie.
 </Callout>
 
+## Protect actions, not the public website
+
+<Callout type="warning">
+Do not enable the existing document gate across indexable public pages.
+Search engines and user-triggered AI assistants need the original SSR
+content and its metadata. Use bounded public reads and independently
+authorized protected operations. A slider, a successful client widget
+callback or a claimed bot User-Agent is not authorization. The
+per-operation verification UI is a planned extension, not an existing
+package export.
+</Callout>
+
+The current opt-in gate is intended for deliberately selected browser
+document routes. It is not a replacement for backend authentication,
+atomic API budgets, tenant authorization or the reviewed browser API
+proxy. Do not include API mutation routes, MCP, paid API, webhooks or
+public crawl infrastructure in the gate. An API must return its typed
+error or challenge response rather than redirecting to HTML.
+
 ## Edge or Next.js?
 
 | Situation | Use |
 |---|---|
-| Site is behind Cloudflare | The edge rule (Managed Challenge, `not cf.client.bot`). Set the proxy gate `enabled: false` for that host. **Never both**: two gates on one host means two challenges. |
-| No Cloudflare, or a cabinet/app host you want gated while the marketing host stays open | `@djangocfg/nextjs/human-check` with `scope: { kind: 'hosts', ... }` |
+| Site is behind Cloudflare | Review actual plan capabilities and narrowly scoped edge controls; keep public SSR and approved automated reads accessible. Do not stack two equivalent document challenges. |
+| Deliberately protected browser-only documents | Explicit host and route scope in `@djangocfg/nextjs/human-check`; qualify the trusted ingress and clearance contract first. |
 | Per-action protection (a form, login) | A Turnstile widget on that form, not this gate |
 
-Bot Fight Mode cannot honour an allowlist; keep it off on a zone that uses the edge rule.
+Free Bot Fight Mode does not support WAF Skip exceptions. Pro Super Bot Fight Mode supports skipping its own phase through a custom WAF rule. Other security phases remain active. Review stale configuration after upgrading, the actual Tunnel/SSR/API path, verified bot and AI access settings, and search/crawl evidence before enforcement. See [Cloudflare SBFM](https://developers.cloudflare.com/bots/get-started/super-bot-fight-mode/). Do not assume Enterprise bot score or fingerprint counting is available on Pro.
 
 ## Setup (Next.js)
 
@@ -36,7 +55,7 @@ import { createHumanCheck, withHumanCheck } from '@djangocfg/nextjs/human-check'
 
 const humanCheck = createHumanCheck({
   enabled: true,
-  scope: { kind: 'hosts', hosts: { 'app.example.com': 'site' } }, // unlisted hosts stay open
+  scope: { kind: 'hosts', hosts: { 'app.example.com': { include: ['/restricted-document/*'] } } }, // browser documents only
 });
 
 export default withHumanCheck(humanCheck, intlProxy);
@@ -67,7 +86,7 @@ disabled → development skip → always-open paths (robots, sitemaps, `/.well-k
 
 ### Crawlers
 
-Googlebot and Bingbot are matched by **published IP ranges**, not by User-Agent. A fake Googlebot UA from another IP is gated. If no list has ever loaded, a UA that claims to be a crawler passes (`onListUnavailable: 'allow-claimed'`) so an outage cannot de-index the site. A failed refresh keeps the last good list and logs when it is older than 7 days. Behind Cloudflare, set `trustCloudflareIp: true` only if the origin accepts Cloudflare traffic only.
+Googlebot and Bingbot are matched by **published IP ranges**, not by User-Agent. A fake Googlebot UA from another IP is gated. The legacy default `onListUnavailable: 'allow-claimed'` also passes a claimed UA if no list has loaded. This is not verified identity and must never grant access to a protected resource or strict quota bypass. Use an explicitly reviewed policy for protected document routes; keep public indexed documents outside the gate instead of relying on this fallback. A failed refresh keeps the last good list and logs when it is older than 7 days. Trust edge/forwarded identity only through verified ingress and a reviewed header-stripping/provenance contract. Do not trust arbitrary forwarded headers or a preview UA as private authorization.
 
 ### CDN and caches
 

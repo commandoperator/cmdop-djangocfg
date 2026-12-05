@@ -34,7 +34,7 @@ The chat owns the store it creates: unmounting stops its active turn and drops q
 | let the chat see the page | [page tooling](@docs/page-tooling.md) |
 | restyle, translate, test | [styling](@docs/styling.md), [i18n](@docs/i18n.md), [testing](@docs/testing.md) |
 
-[`CLAUDE.md`](CLAUDE.md) answers a different question: what is easy to break.
+[`AGENTS.md`](AGENTS.md) answers a different question: what is easy to break.
 
 ## Verify
 

@@ -55,8 +55,8 @@ A custom ChatKind uses the same `KnowledgeBindingConfig` through
 `django_cfg.apps.tools.knowledge.service.database_knowledge(binding)`.
 The server's deps contain the current authenticated user ID. For local
 operator/workflow calls, `KnowledgeService` exposes the same domain
-operations. Editing uses scoped Django permissions, and the planned
-private admin must use those services rather than exposing raw ORM CRUD.
+operations. Editing uses scoped Django permissions, and the
+private admin uses those services rather than exposing raw ORM CRUD.
 
 The existing tools browse, find, outline, and read documents:
 `kb_tree`, `kb_search`, `kb_outline` and `kb_read`. Search results carry
@@ -143,7 +143,7 @@ auto mode may prepare one paid vector; `mode="lexical"` always stays
 local. The tool reports actual hybrid or lexical retrieval and advertises
 the potential external/debit effect to the connector. No index, admission
 or budget means local fallback. Provider-route qualification remains a
-release gate. See
+paid-activation gate. See
 [MCP tools](/features/modules/django-mcp/tools) and
 [MCP configuration](/features/modules/django-mcp/configuration).
 The adapter requires version 2.4.156 or newer.

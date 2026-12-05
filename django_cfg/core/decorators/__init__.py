@@ -13,6 +13,8 @@ from .rate_limit import (
     ip_rate_limit,
     user_rate_limit,
     RateLimitExceeded,
+    RateLimitUnavailable,
+    check_atomic_rate_limit,
 )
 
 __all__ = [
@@ -25,4 +27,6 @@ __all__ = [
     "ip_rate_limit",
     "user_rate_limit",
     "RateLimitExceeded",
+    "RateLimitUnavailable",
+    "check_atomic_rate_limit",
 ]

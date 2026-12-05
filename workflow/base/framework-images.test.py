@@ -79,7 +79,7 @@ class RuntimeTests(unittest.TestCase):
         self.mapping['compose']=['docker','compose','-p','fixture-dev','-f','compose.dev.yaml'];self.mapping['build']=['api']
         with self.assertRaisesRegex(ValueError,'rebuilt image'):self.execute()
         self.mapping['build']=['api','site'];self.mapping['verify'].pop()
-        with self.assertRaisesRegex(ValueError,'every restarted'):self.execute()
+        with self.assertRaisesRegex(ValueError,'every selected'):self.execute()
         self.assertEqual(self.calls,[])
 
     def test_read_actual_uv_lock_and_frontend_member_pins(self):
@@ -120,6 +120,244 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(subprocess.check_output(args,env=env,text=True).strip(),'django-cfg 2.4.140')
             (folder/'direct_url.json').write_text('{"dir_info":{"editable":true}}')
             self.assertNotEqual(subprocess.run(args,env=env,capture_output=True).returncode,0)
+
+
+    def test_stopped_restart_is_refused_before_build(self):
+        self.running.remove("api")
+        with self.assertRaisesRegex(ValueError, "stopped service"):
+            self.execute()
+        self.assertEqual(self.calls, [])
+
+    def test_active_refresh_cannot_mount_data_or_inactive_deps(self):
+        self.config["services"]["deps"]["volumes"].append(mount("database", "/data"))
+        with self.assertRaisesRegex(ValueError, "non-dependency volumes"):
+            self.execute()
+        self.config["services"]["deps"]["volumes"].pop()
+        self.mapping["restart"].remove("api")
+        self.mapping["image_only"] = ["api"]
+        self.running.remove("api")
+        self.config["services"]["site"]["volumes"].append(mount("python-deps", "/opt/venv", True))
+        with self.assertRaisesRegex(ValueError, "shares a dependency volume"):
+            self.execute()
+        self.assertEqual(self.calls, [])
+
+    def split_stages(self):
+        import copy
+        integration = copy.deepcopy(self.mapping)
+        integration.update(stage="integration", build=["api"], restart=[], image_only=["api"], refresh=[],
+                           verify=[{"service":"api","python":"/opt/venv/bin/python"}])
+        story = copy.deepcopy(self.mapping)
+        story.update(stage="story", build=["site"], restart=["site"],
+                     verify=[{"service":"site","frontend":"/workspace/frontend"}])
+        integration["compose"][3] = "fixture-integration"
+        iconfig = copy.deepcopy(self.config)
+        iconfig["name"] = "fixture-integration"
+        iconfig["volumes"] = {n: {"name":"fixture-integration_"+n} for n in iconfig["volumes"]}
+        sconfig = copy.deepcopy(self.config)
+        sconfig["services"]["deps"]["volumes"] = [v for v in sconfig["services"]["deps"]["volumes"] if v["source"] != "python-deps"]
+        return {"stages":[story,integration]}, {"fixture-dev":(sconfig,["site"]), "fixture-integration":(iconfig,[])}
+
+    def test_stopped_stage_verified_from_image_and_story_only_restarts(self):
+        doc, configs = self.split_stages()
+        ident = "sha256:"+"a"*64
+        f.execute_stages(doc, lambda m: configs[m["compose"][3]], self.python, self.npm, self.calls.append,
+                         inspect_image=lambda _:ident, automatic_python={"openrouter":"1.3.244"})
+        self.assertEqual(self.calls[0][-4:], ["build","--no-cache","--pull","api"])
+        self.assertEqual(self.calls[1][:4], ["docker","run","--rm","--pull=never"])
+        self.assertIn(ident,self.calls[1])
+        self.assertIn("none", self.calls[1])
+        self.assertIn("--read-only", self.calls[1])
+        self.assertNotIn("--volume", self.calls[1])
+        self.assertEqual(json.loads(self.calls[1][-1]), {"openrouter":"1.3.244"})
+        self.assertEqual([c[6] for c in self.calls if c[:2]==["docker","compose"] and len(c)>6 and c[6] in ("stop","up")], ["stop","up"])
+        self.assertTrue(all("api" not in c[6:] for c in self.calls if c[:2]==["docker","compose"] and c[3]=="fixture-dev"))
+        self.assertEqual(len([c for c in self.calls if c[:2]==["docker","compose"] and c[3]=="fixture-integration"]),1)
+
+    def test_all_stage_preflight_before_mutation(self):
+        doc, configs = self.split_stages()
+        configs["fixture-integration"][1].append("api")
+        with self.assertRaisesRegex(ValueError, "image-only service is running"):
+            f.execute_stages(doc, lambda m: configs[m["compose"][3]], self.python, self.npm, self.calls.append, inspect_image=lambda _: "sha256:"+"a"*64)
+        self.assertEqual(self.calls, [])
+
+    def test_bad_inactive_image_leaves_story_running(self):
+        doc, configs = self.split_stages()
+        def run(c):
+            self.calls.append(c)
+            if c[:2]==["docker","run"]:
+                raise subprocess.CalledProcessError(1,c)
+        with self.assertRaises(subprocess.CalledProcessError):
+            f.execute_stages(doc, lambda m:configs[m["compose"][3]], self.python,self.npm,run,inspect_image=lambda _:"sha256:"+"a"*64)
+        self.assertEqual(len(self.calls),2)
+        self.assertFalse(any(c[:2]==["docker","compose"] and c[3]=="fixture-dev" for c in self.calls))
+
+    def test_missing_aggregate_python_coverage(self):
+        doc, configs = self.split_stages()
+        doc["stages"].pop()
+        with self.assertRaisesRegex(ValueError, "missing installed Python verification across"):
+            f.execute_stages(doc,lambda m:configs[m["compose"][3]],self.python,self.npm,self.calls.append)
+        self.assertEqual(self.calls, [])
+
+    def test_global_dependency_mount_consumer_fence(self):
+        ident = "b"*64
+        used = [{"Type":"volume","Name":"fixture-dev_python-deps"}]
+        row = lambda project, service: "\t".join(map(json.dumps,(project,service,used)))
+        def read_other(cmd):
+            return ident if cmd[1]=="ps" else row("other-project","worker")
+        with self.assertRaisesRegex(ValueError,"outside the refresh claim"):
+            f.guard_dependency_consumers(self.mapping,self.config,read_other,allow_selected=True)
+        def read_own(cmd):
+            return ident if cmd[1]=="ps" else row("fixture-dev","api")
+        f.guard_dependency_consumers(self.mapping,self.config,read_own,allow_selected=True)
+        with self.assertRaisesRegex(ValueError,"outside the refresh claim"):
+            f.guard_dependency_consumers(self.mapping,self.config,read_own,allow_selected=False)
+        f.guard_dependency_consumers(self.mapping,self.config,lambda _: "",allow_selected=False)
+
+    def test_native_sdk_pin_required_for_selected_full_extra_not_optional_lock_presence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            lock = root/"uv.lock"
+            fixture = """version = 1
+[[package]]
+name = "project"
+version = "1.0.0"
+source = { editable = "." }
+dependencies = [{ name = "django-cfg", extra = ["full"] }]
+[[package]]
+name = "django-cfg"
+version = "2.4.156"
+[[package]]
+name = "openrouter"
+version = "1.3.244"
+[[package]]
+name = "jsonpath-python"
+version = "1.1.6"
+"""
+            lock.write_text(fixture)
+            automatic,pins = f.python_lock_checks(root,".",[self.mapping])
+            self.assertEqual(automatic, {"openrouter":"1.3.244","jsonpath-python":"1.1.6"})
+            self.assertEqual(pins,automatic)
+            lock.write_text(fixture.replace('extra = ["full"]','extra = ["rq"]'))
+            self.assertEqual(f.python_lock_checks(root,".",[self.mapping]),({},{}))
+            self.mapping["verify"][0]["python_packages"]=["openrouter"]
+            automatic,pins=f.python_lock_checks(root,".",[self.mapping])
+            self.assertEqual(automatic,{})
+            self.assertEqual(pins,{"openrouter":"1.3.244","jsonpath-python":"1.1.6"})
+            lock.write_text(fixture.split('[[package]]\nname = "openrouter"')[0])
+            with self.assertRaisesRegex(ValueError,"missing or ambiguous locked Python package"):
+                f.python_lock_checks(root,".",[self.mapping])
+
+    def test_installed_native_sdk_check_rejects_missing_stale_and_shadowed(self):
+        import os,sys
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            cfg=root/"django_cfg-2.4.156.dist-info";cfg.mkdir()
+            (cfg/"METADATA").write_text("Name: django-cfg\nVersion: 2.4.156\n")
+            sdk=root/"openrouter-1.3.244.dist-info";sdk.mkdir()
+            meta=sdk/"METADATA";meta.write_text("Name: openrouter\nVersion: 1.3.243\n")
+            args=[sys.executable,"-c",f.PY_CHECK,"2.4.156",json.dumps({"openrouter":"1.3.244"})]
+            env={**os.environ,"PYTHONPATH":d}
+            self.assertNotEqual(subprocess.run(args,env=env,capture_output=True).returncode,0)
+            meta.write_text("Name: openrouter\nVersion: 1.3.244\n")
+            self.assertNotEqual(subprocess.run(args,env=env,capture_output=True).returncode,0)
+            pkg=root/"openrouter";pkg.mkdir();(pkg/"__init__.py").write_text("")
+            self.assertIn("openrouter 1.3.244",subprocess.check_output(args,env=env,text=True))
+            shadow=root/"shadow";shadow.mkdir();(shadow/"openrouter.py").write_text("")
+            self.assertNotEqual(subprocess.run(args,env={**env,"PYTHONPATH":str(shadow)+os.pathsep+d},capture_output=True).returncode,0)
+
+
+    def probe_reader(self, *, drift=False, changed=False, unavailable=False):
+        counters={}
+        ids={"api":["a"*64,"b"*64],"site":["c"*64]}
+        by_id={ident:service for service,items in ids.items() for ident in items}
+        def read(cmd):
+            self.calls.append(cmd)
+            if cmd[:2]==["docker","compose"]:
+                self.assertIn("ps",cmd)
+                service=cmd[-1]
+                return "\n".join(ids[service])
+            if cmd[:2]==["docker","inspect"]:
+                rows=[]
+                for ident in cmd[4:]:
+                    service=by_id[ident]
+                    n=counters.get(ident,0)
+                    counters[ident]=n+1
+                    started="2026-12-05T02:00:00Z" if not changed or n==0 else "2026-12-05T02:01:00Z"
+                    rows.append("\t".join(map(json.dumps,(ident,"sha256:"+"d"*64,"running",started,"fixture-dev",service))))
+                return "\n".join(rows)
+            if cmd[:2]==["docker","exec"]:
+                if unavailable:raise subprocess.CalledProcessError(1,cmd)
+                ident=cmd[2]
+                if by_id[ident]=="api":
+                    return json.dumps([{"package":"django-cfg","expected":self.python,
+                        "actual":"2.4.139" if drift and ident=="b"*64 else self.python,
+                        "status":"DRIFT" if drift and ident=="b"*64 else "MATCH"}])
+                return json.dumps([{"member":p,"package":n,"expected":v,"actual":v,"status":"MATCH"} for p,n,v in self.npm])
+            self.fail("unexpected command "+repr(cmd))
+        return read
+
+    def test_drift_check_all_running_replicas_no_mutation(self):
+        report=f.check_running_stages(self.mapping,lambda _:(self.config,self.running),
+            self.python,self.npm,self.probe_reader(drift=True))
+        self.assertEqual(report["status"],"DRIFT")
+        self.assertFalse(report["mutation"])
+        self.assertFalse(report["stage_acceptance"])
+        self.assertEqual(len(report["services"][0]["containers"]),2)
+        self.assertEqual(report["services"][0]["containers"][1]["packages"][0]["actual"],"2.4.139")
+        self.assertEqual(sum(c[:2]==["docker","exec"] for c in self.calls),3)
+        self.assertTrue(all(c[1] in ("compose","inspect","exec") for c in self.calls))
+
+    def test_drift_check_restart_or_missing_probe_is_unknown(self):
+        for kwargs in ({"changed":True},{"unavailable":True}):
+            result=f.check_running_stages(self.mapping,lambda _:(self.config,self.running),
+                self.python,self.npm,self.probe_reader(**kwargs))
+            self.assertEqual(result["status"],"UNKNOWN")
+            self.assertTrue(all(r["status"]=="UNKNOWN" and not r["containers"] for r in result["services"]))
+
+    def test_drift_check_stopped_stage_not_probed_or_green(self):
+        doc, configs = self.split_stages()
+        report=f.check_running_stages(doc,lambda m:configs[m["compose"][3]], self.python,self.npm,self.probe_reader())
+        self.assertEqual(report["status"],"PARTIAL")
+        self.assertEqual({r["service"]:r["status"] for r in report["services"]},{"site":"MATCH","api":"NOT_CHECKED"})
+        self.assertEqual(sum(c[:2]==["docker","exec"] for c in self.calls),1)
+        self.assertTrue(all("fixture-integration" not in c for c in self.calls))
+
+    def test_invalid_probe_results_are_not_green(self):
+        expected=[{"package":"django-cfg","expected":self.python}]
+        for row in (
+            {"package":"django-cfg","expected":self.python,"actual":"2.4.139","status":"MATCH"},
+            {"package":"django-cfg","expected":self.python,"actual":"private metadata","status":"DRIFT"},
+            {"package":"django-cfg","expected":self.python,"actual":self.python,"status":"MATCH","other":"private"},
+        ):
+            with self.subTest(row=row["status"]),self.assertRaises(ValueError):
+                f.validated_probe(json.dumps([row]),expected)
+
+    def test_python_report_actual_metadata_drift_and_missing(self):
+        import os,sys
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); cfg=root/"django_cfg-2.4.150.dist-info"; cfg.mkdir()
+            (cfg/"METADATA").write_text("Name: django-cfg\nVersion: 2.4.150\n")
+            args=[sys.executable,"-B","-c",f.PY_CHECK,"2.4.156",json.dumps({"openrouter":"1.3.244"}),"--report"]
+            rows=json.loads(subprocess.check_output(args,env={**os.environ,"PYTHONPATH":d},text=True))
+            self.assertEqual(rows[0],{"package":"django-cfg","expected":"2.4.156","actual":"2.4.150","status":"DRIFT"})
+            self.assertEqual(rows[1]["status"],"DRIFT")
+
+
+    def test_observation_hashes_declared_mapping_locks_and_member_manifests(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            (root/"django").mkdir()
+            (root/"frontend/apps/site").mkdir(parents=True)
+            config=root/"mapping.json"
+            files={config:"{}",root/"django/uv.lock":"lock",
+                root/"frontend/package.json":"{}",
+                root/"frontend/apps/site/package.json":"{}",
+                root/"frontend/pnpm-lock.yaml":"lock"}
+            for path,content in files.items():path.write_text(content)
+            before=f.observation_inputs(root,config,"django","frontend")
+            self.assertEqual(set(before),{str(path.relative_to(root)) for path in files})
+            (root/"frontend/apps/site/package.json").write_text('{"version":"1.0.1"}')
+            self.assertNotEqual(before,f.observation_inputs(root,config,"django","frontend"))
 
 
 if __name__=='__main__':unittest.main()

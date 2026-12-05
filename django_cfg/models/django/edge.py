@@ -19,7 +19,7 @@ from __future__ import annotations
 import ipaddress
 from typing import Annotated, Any, List, Literal, Optional
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Loopback, RFC 1918, carrier-grade NAT (Tailscale), link-local, IPv6 ULA: where our own proxies live.
@@ -43,6 +43,7 @@ class EdgeConfig(BaseSettings):
         validate_assignment=True,
         validate_default=True,
         extra="forbid",
+        hide_input_in_errors=True,
     )
 
     trust: EdgeTrust = Field(
@@ -68,7 +69,27 @@ class EdgeConfig(BaseSettings):
         description="Header that carries the secret for trust='secret'",
     )
 
-    @field_validator("trusted_proxies", mode="before")
+    visitor_secret: Optional[SecretStr] = Field(
+        default=None,
+        description="Separate HMAC secret for the optional server-issued X-Client-Key visitor claim",
+    )
+
+    visitor_sources: Annotated[List[str], NoDecode] = Field(
+        default_factory=list,
+        description="Explicit socket-peer CIDRs permitted to sign visitors; no default trust",
+    )
+
+    @model_validator(mode="after")
+    def _visitor_pair(self):
+        if (self.visitor_secret is not None) != bool(self.visitor_sources):
+            raise ValueError("edge signed visitors require both secret and source CIDRs")
+        if self.visitor_secret is not None and len(self.visitor_secret.get_secret_value().encode()) < 32:
+            raise ValueError("edge visitor secret needs at least 32 bytes")
+        if any(ipaddress.ip_network(c, strict=False).prefixlen == 0 for c in self.visitor_sources):
+            raise ValueError("edge visitor sources must not trust every address")
+        return self
+
+    @field_validator("trusted_proxies", "visitor_sources", mode="before")
     @classmethod
     def _split(cls, value: Any) -> Any:
         if isinstance(value, str):
@@ -80,14 +101,14 @@ class EdgeConfig(BaseSettings):
             return [part.strip() for part in text.split(",") if part.strip()]
         return value
 
-    @field_validator("trusted_proxies")
+    @field_validator("trusted_proxies", "visitor_sources")
     @classmethod
     def _validate(cls, value: List[str]) -> List[str]:
         for item in value:
             try:
                 ipaddress.ip_network(item, strict=False)
             except ValueError as exc:
-                raise ValueError(f"edge.trusted_proxies: {item!r} is not a CIDR ({exc})") from exc
+                raise ValueError(f"edge proxy/visitor source is not a CIDR ({exc})") from exc
         return value
 
     @field_validator("secret_header")

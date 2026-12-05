@@ -127,4 +127,4 @@ it is not "shown once". A host with its own keys does not get this section.
   and `Widgets/Mcp/Consent` (ready, sends-to, long client name, invalid link, checking).
 - The server side, and what each assistant does after Allow:
   [`connect-assistants`](../../../../django-cfg/src/django_cfg/modules/django_mcp/@docs/connect-assistants.md).
-- [`CLAUDE.md`](CLAUDE.md) lists what is easy to break.
+- [`AGENTS.md`](AGENTS.md) lists what is easy to break.

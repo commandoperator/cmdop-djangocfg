@@ -2,6 +2,9 @@
 from pathlib import Path
 import importlib.util
 import json
+import hashlib
+import os
+import tarfile
 import subprocess
 import tempfile
 import unittest
@@ -51,6 +54,33 @@ class LaneTests(unittest.TestCase):
     def declaration(self, *, copies=(), roots=(), minimum=1):
         return {"canonical": self.root, "copies": list(copies), "roots": list(roots),
                 "known_minimum": minimum, "owner": "fixture"}
+
+    def test_batch_commit_presence_matches_single_queries(self):
+        git(self.root, "tag", "-a", "test-tag", "-m", "tag", self.head)
+        tag = git(self.root, "rev-parse", "test-tag")
+        blob = git(self.root, "rev-parse", "HEAD:source.txt")
+        missing = "f" * len(self.head)
+        values = [self.head, tag, blob, missing, self.head]
+        expected = {oid: audit.exit_code(self.root, "cat-file", "-e", oid + "^{commit}") == 0
+                    for oid in values}
+        observed = {}
+        with patch.object(audit, "git", wraps=audit.git) as run:
+            audit.batch_commit_presence(self.root, values, observed)
+            audit.batch_commit_presence(self.root, values, observed)
+            self.assertEqual(run.call_count, 1)
+        self.assertEqual(observed, expected)
+        self.assertEqual(audit.relation(self.root, self.head, missing, {}, presence=observed),
+                         "object_unavailable_in_canonical")
+
+    def test_batch_commit_presence_rejects_incomplete_or_invalid_results(self):
+        for answer in ("", self.head + " blob\n", self.head + " commit\nextra\n"):
+            with self.subTest(answer=answer), patch.object(audit, "git", return_value=answer):
+                cache = {}
+                with self.assertRaises(ValueError):
+                    audit.batch_commit_presence(self.root, [self.head], cache)
+                self.assertEqual(cache, {})
+        with self.assertRaises(ValueError):
+            audit.batch_commit_presence(self.root, ["bad"], {})
 
     def test_budget_includes_primary_and_missing_claim(self):
         undeclared = audit.inventory(self.root)
@@ -419,6 +449,171 @@ class LaneTests(unittest.TestCase):
         self.assertEqual(result["identity_coverage"]["unknown_stores"], 0)
         self.assertFalse(result["inventory_incomplete"])
 
+    def test_native_remove_gate_detects_deinitialized_metadata_in_one_census(self):
+        module = self.root.parent / "native-gate-child"
+        module.mkdir()
+        git(module, "init", "--initial-branch=main")
+        git(module, "config", "user.name", "Fixture")
+        git(module, "config", "user.email", "fixture@example.invalid")
+        git(module, "commit", "--allow-empty", "-m", "child")
+        git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", str(module), "child")
+        git(self.root, "commit", "-m", "gitlink")
+        self.head = git(self.root, "rev-parse", "HEAD")
+        active = self.lane("populated")
+        vacant = self.lane("never-initialized")
+        git(active, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
+        before = audit.inventory(self.root, declaration=self.declaration())
+        self.assertEqual(self.row(before, active)["native_remove_gate"], "per_worktree_modules_metadata")
+        self.assertEqual(self.row(before, vacant)["native_remove_gate"], "no_submodule_blocker_observed")
+        git(active, "submodule", "deinit", "--", "child")
+        admin = Path(git(active, "rev-parse", "--absolute-git-dir"))
+        self.assertTrue((admin / "modules").is_dir())
+        refused = subprocess.run(["git", "-C", str(self.root), "worktree", "remove", str(active)],
+                                 capture_output=True, text=True)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("submodules", refused.stderr)
+        after = audit.inventory(self.root, declaration=self.declaration())
+        self.assertEqual(self.row(after, active)["native_remove_gate"], "per_worktree_modules_metadata")
+        self.assertEqual(after["native_remove_gate_counts"]["per_worktree_modules_metadata"], 1)
+        self.assertFalse(self.row(after, active)["deletion_authorized"])
+        self.assertTrue(active.exists())
+
+    def test_native_single_force_is_recoverable_only_in_disposable_fixture(self):
+        # This is deliberately NOT a retirement command or permission for real
+        # checkouts. All repositories here were created inside TemporaryDirectory.
+        module = self.root.parent / "archive-child"
+        module.mkdir()
+        git(module, "init", "--initial-branch=main")
+        git(module, "config", "user.name", "Fixture")
+        git(module, "config", "user.email", "fixture@example.invalid")
+        git(module, "commit", "--allow-empty", "-m", "child")
+        git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", str(module), "child")
+        git(self.root, "commit", "-m", "gitlink")
+        self.head = git(self.root, "rev-parse", "HEAD")
+        target, keep = self.lane("retire"), self.lane("keep")
+        for checkout in (target, keep):
+            git(checkout, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
+        child = target / "child"
+        pin = git(child, "rev-parse", "HEAD")
+        git(child, "config", "user.name", "Fixture")
+        git(child, "config", "user.email", "fixture@example.invalid")
+        git(child, "switch", "-c", "private")
+        git(child, "commit", "--allow-empty", "-m", "reflog-only child commit")
+        unique = git(child, "rev-parse", "HEAD")
+        git(child, "switch", "--detach", pin)
+        git(child, "branch", "-D", "private")
+        blob = subprocess.check_output(["git", "-C", str(child), "hash-object", "-w", "--stdin"],
+                                       input=b"synthetic unreachable blob").decode().strip()
+        admin = Path(git(target, "rev-parse", "--absolute-git-dir"))
+        child_admin = Path(git(child, "rev-parse", "--absolute-git-dir"))
+        (child_admin / "info").mkdir(exist_ok=True)
+        (child_admin / "info/exclude").write_text("private.bin\n")
+        (child / "private.bin").write_bytes(b"synthetic private receipt")
+        self.assertEqual(git(target, "status", "--porcelain", "--ignore-submodules=none"), "")
+        self.assertEqual(git(child, "status", "--porcelain"), "")
+        common = self.root / ".git"
+        self.assertEqual(admin, common / "worktrees/retire")
+        self.assertEqual(child_admin, admin / "modules/child")
+
+        def snapshot(path):
+            result = {}
+            for item in path.rglob("*"):
+                key = str(item.relative_to(path))
+                mode = item.lstat().st_mode
+                if item.is_symlink():
+                    result[key] = (mode, os.readlink(item))
+                elif item.is_file():
+                    result[key] = (mode, hashlib.sha256(item.read_bytes()).hexdigest())
+                else:
+                    self.assertTrue(item.is_dir())
+                    result[key] = (mode, None)
+            return result
+
+        archive = self.root.parent / "fixture.tar.gz"
+        before = (snapshot(common), snapshot(target))
+        with tarfile.open(archive, "w:gz") as stream:
+            stream.add(common, arcname="primary/.git")
+            stream.add(target, arcname="retire")
+        archive.chmod(0o600)
+        restored = self.root.parent / "restored"
+        restored.mkdir()
+        with tarfile.open(archive) as stream:
+            for member in stream.getmembers():
+                path = Path(member.name)
+                self.assertFalse(path.is_absolute() or ".." in path.parts)
+                self.assertIn(path.parts[0], ("primary", "retire"))
+                self.assertTrue(member.isdir() or member.isfile() or member.islnk())
+                if member.islnk():
+                    link = Path(member.linkname)
+                    self.assertFalse(link.is_absolute() or ".." in link.parts)
+                    self.assertIn(link.parts[0], ("primary", "retire"))
+            # Only the exact self-generated fixture is extracted. Preserve Git
+            # object modes; the data filter changes read-only objects to 0644.
+            stream.extractall(restored, filter="fully_trusted")
+        restored_common = restored / "primary/.git"
+        restored_target = restored / "retire"
+        self.assertEqual((snapshot(restored_common), snapshot(restored_target)), before)
+        restored_admin = restored_common / "worktrees/retire"
+        (restored_target / ".git").write_text(f"gitdir: {restored_admin}\n")
+        (restored_admin / "gitdir").write_text(str(restored_target / ".git") + "\n")
+        restored_child = restored_target / "child"
+        self.assertEqual(Path(git(restored_target, "rev-parse", "--absolute-git-dir")), restored_admin)
+        self.assertEqual(Path(git(restored_child, "rev-parse", "--absolute-git-dir")),
+                         restored_admin / "modules/child")
+        self.assertEqual(Path(git(restored_child, "rev-parse", "--show-toplevel")), restored_child)
+        self.assertEqual(git(restored_target, "rev-parse", "HEAD"), self.head)
+        self.assertEqual(git(restored_target, "status", "--porcelain", "--ignore-submodules=none"), "")
+        for args in (("rev-parse", "HEAD"), ("for-each-ref", "--format=%(refname) %(objectname)"),
+                     ("reflog", "show", "--all", "--format=%H")):
+            self.assertEqual(git(restored_child, *args), git(child, *args))
+        self.assertEqual(git(restored_child, "cat-file", "-t", unique), "commit")
+        self.assertEqual(git(restored_child, "cat-file", "-t", blob), "blob")
+        self.assertEqual(sorted(git(restored_child, "fsck", "--full", "--no-reflogs", "--unreachable").splitlines()),
+                         sorted(git(child, "fsck", "--full", "--no-reflogs", "--unreachable").splitlines()))
+        self.assertEqual((restored_child / "private.bin").read_bytes(), (child / "private.bin").read_bytes())
+
+        keep_admin = Path(git(keep, "rev-parse", "--absolute-git-dir"))
+        def protected():
+            return ((common / "config").read_bytes(), git(self.root, "for-each-ref", "--format=%(refname) %(objectname)"),
+                    snapshot(keep), snapshot(keep_admin), git(self.root, "rev-parse", "HEAD"))
+        pinned = protected()
+        refusal = subprocess.run(["git", "-C", str(self.root), "worktree", "remove", str(target)],
+                                 text=True, capture_output=True)
+        self.assertNotEqual(refusal.returncode, 0)
+        self.assertIn("submodules", refusal.stderr)
+        self.assertFalse((admin / "locked").exists())
+        self.assertEqual(git(target, "status", "--porcelain", "--ignore-submodules=none"), "")
+        git(self.root, "worktree", "remove", "--force", str(target))
+        self.assertFalse(target.exists())
+        self.assertFalse(admin.exists())
+        self.assertEqual(protected(), pinned)
+        self.assertEqual(git(restored_child, "cat-file", "-t", unique), "commit")
+
+    def test_directory_only_ignore_after_generated_retirement(self):
+        target = self.root / "receipt"
+        target.mkdir()
+        (target / "index.html").write_text("generated")
+        self.assertEqual(git(self.root, "check-ignore", "receipt"), "receipt")
+        self.assertEqual(git(self.root, "ls-files", "--", "receipt"), "")
+        (target / "index.html").unlink()
+        target.rmdir()
+        self.assertFalse(target.exists())
+        self.assertEqual(git(self.root, "check-ignore", "--no-index", "receipt/index.html"), "receipt/index.html")
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+
+    def test_native_gate_is_not_a_cleanliness_or_removal_grant(self):
+        lane = self.lane("dirty")
+        (lane / "source.txt").write_text("changed")
+        result = audit.inventory(self.root, declaration=self.declaration(), detail=True)
+        row = self.row(result, lane)
+        self.assertEqual(row["native_remove_gate"], "no_submodule_blocker_observed")
+        self.assertGreater(row["dirty_or_untracked"], 0)
+        self.assertFalse(row["deletion_authorized"])
+        git(self.root, "worktree", "lock", str(lane))
+        result = audit.inventory(self.root, declaration=self.declaration())
+        self.assertTrue(self.row(result, lane)["locked"])
+        self.assertFalse(self.row(result, lane)["deletion_authorized"])
+
     def test_git_submodule_and_shared_container_are_separate_project_scopes(self):
         parent_remote = self.remote()
         module = self.root.parent / "module-source"
@@ -506,13 +701,114 @@ class LaneTests(unittest.TestCase):
             roots=[(self.root, [["untracked-module"], ["child"], ["child", "nested"]])],
         ))
         self.assertEqual(result["count"], 1)
-        self.assertEqual(result["identity_coverage"]["foreign_stores_excluded"], 3)
+        # The two child origins are local sources outside the owner
+        # census. Their topology is a separate Git project relation,
+        # but their source identity cannot be excluded as verified foreign.
+        self.assertEqual(result["identity_coverage"]["foreign_stores_excluded"], 1)
+        self.assertEqual(result["identity_coverage"]["unknown_stores"], 2)
+        self.assertTrue(result["inventory_incomplete"])
         result = audit.doctor(result, self.root, verify_remote=True)
         row = self.row(result, self.root)
         self.assertTrue(any(v["path"] == str(other) and v["scope"] == "foreign"
                             for v in row["nested_repository_boundaries"]))
         self.assertTrue(row["submodule_review_required"])
         self.assertFalse(row["deletion_authorized"])
+
+
+    def test_two_hop_local_clone_chain_and_foreign_history(self):
+        git(self.root, "remote", "add", "origin", "git@example.invalid:team/source.git")
+        root = self.root.parent / "chain"
+        root.mkdir()
+        middle = root / "middle"
+        leaf = root / "leaf"
+        git(root, "clone", "--no-hardlinks", str(self.root), str(middle))
+        git(middle, "remote", "set-url", "origin", "https://example.invalid/team/source.git")
+        git(root, "clone", "--no-hardlinks", str(middle), str(leaf))
+        foreign_source = root / "foreign-source"
+        foreign_source.mkdir()
+        git(foreign_source, "init", "--initial-branch=main")
+        git(foreign_source, "config", "user.name", "Fixture")
+        git(foreign_source, "config", "user.email", "fixture@example.invalid")
+        git(foreign_source, "commit", "--allow-empty", "-m", "unrelated root")
+        git(foreign_source, "remote", "add", "origin", "https://example.invalid/team/unrelated.git")
+        foreign_clone = root / "foreign-clone"
+        git(root, "clone", "--no-hardlinks", str(foreign_source), str(foreign_clone))
+        result = audit.inventory(self.root, declaration=self.declaration(roots=[(root, [["*"]])]))
+        self.assertEqual(result["count"], 3)
+        self.assertEqual(result["identity_coverage"]["remote_matched_stores"], 2)
+        self.assertEqual(result["identity_coverage"]["foreign_stores_excluded"], 2)
+        self.assertFalse(result["inventory_incomplete"])
+        self.assertFalse(result["admit_another"])
+        self.assertNotIn("example.invalid", json.dumps(result))
+
+    def test_chain_requires_declared_target_and_shared_history(self):
+        git(self.root, "remote", "add", "origin", "https://example.invalid/team/source.git")
+        root = self.root.parent / "chain"
+        root.mkdir()
+        source = self.root.parent / "unlisted"
+        git(root, "clone", "--no-hardlinks", str(self.root), str(source))
+        git(source, "remote", "set-url", "origin", "https://example.invalid/team/source.git")
+        leaf = root / "leaf"
+        git(root, "clone", "--no-hardlinks", str(source), str(leaf))
+        result = audit.inventory(self.root, declaration=self.declaration(roots=[(root, [["*"]])]))
+        self.assertEqual(result["identity_coverage"]["unknown_stores"], 1)
+        self.assertFalse(result["admit_another"])
+        # Replace the source with a different history that happens to
+        # name the same remote. This cannot establish the local hop.
+        old = self.root.parent / "previous-source"
+        source.rename(old)
+        source.mkdir()
+        git(source, "init", "--initial-branch=main")
+        git(source, "config", "user.name", "Fixture")
+        git(source, "config", "user.email", "fixture@example.invalid")
+        git(source, "commit", "--allow-empty", "-m", "different root")
+        git(source, "remote", "add", "origin", "https://example.invalid/team/source.git")
+        result = audit.inventory(self.root, declaration=self.declaration(
+            roots=[(root, [["*"]]), (self.root.parent, [["unlisted"]])],
+        ))
+        boundary = next(x for x in result["source_boundaries"] if x["path"] == str(leaf))
+        self.assertEqual(boundary["scope"], "unknown")
+        self.assertTrue(result["inventory_incomplete"])
+
+    def test_chain_cycles_missing_symlinks_and_credentialed_source_are_unknown(self):
+        git(self.root, "remote", "add", "origin", "https://example.invalid/team/source.git")
+        root = self.root.parent / "chain"
+        root.mkdir()
+        middle = root / "middle"
+        leaf = root / "leaf"
+        git(root, "clone", "--no-hardlinks", str(self.root), str(middle))
+        git(root, "clone", "--no-hardlinks", str(middle), str(leaf))
+        decl = self.declaration(roots=[(root, [["*"]])])
+        for url in (str(leaf), str(root/"missing"), "https://fixture:secret@example.invalid/team/source.git"):
+            with self.subTest(url=url.split(":")[0]):
+                git(middle, "remote", "set-url", "origin", url)
+                result = audit.inventory(self.root, declaration=decl)
+                self.assertEqual(next(x["scope"] for x in result["source_boundaries"] if x["path"] == str(leaf)), "unknown")
+                self.assertFalse(result["admit_another"])
+                self.assertNotIn("fixture:secret", json.dumps(result))
+        git(middle, "remote", "set-url", "origin", "https://example.invalid/team/source.git")
+        link = root / "alias"
+        link.symlink_to(middle, target_is_directory=True)
+        git(leaf, "remote", "set-url", "origin", str(link))
+        result = audit.inventory(self.root, declaration=decl)
+        self.assertEqual(next(x["scope"] for x in result["source_boundaries"] if x["path"] == str(leaf)), "unknown")
+        self.assertFalse(result["admit_another"])
+
+    def test_chain_broken_gitfile_keeps_both_candidates_unknown(self):
+        root = self.root.parent / "chain"
+        root.mkdir()
+        leaf = root / "leaf"
+        git(root, "clone", "--no-hardlinks", str(self.root), str(leaf))
+        broken = root / "broken"
+        broken.mkdir()
+        (broken/".git").write_text("gitdir: missing/worktrees/stale\n")
+        git(leaf, "remote", "set-url", "origin", str(broken))
+        result = audit.inventory(self.root, declaration=self.declaration(roots=[(root, [["*"]])]))
+        self.assertEqual(result["count"], 1)
+        self.assertEqual({x["scope"] for x in result["source_boundaries"]}, {"unknown"})
+        self.assertTrue(result["inventory_incomplete"])
+        self.assertFalse(result["admit_another"])
+        self.assertFalse(result["deletion_authorized"])
 
 
 if __name__ == "__main__":

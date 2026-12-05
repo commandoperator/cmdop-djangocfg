@@ -58,9 +58,9 @@ class PlainTextJSONParser(JSONParser):
 def _client_ip(request) -> str:
     """Client address as resolved by the edge rules (core/edge.py). Used solely as hash input for the visitor id and
     never stored. Before 2.4.x it was X-Forwarded-For[0], which behind Traefik was the Cloudflare edge."""
-    from django_cfg.core.edge import get_client_ip
+    from django_cfg.core.edge import get_visitor_ip
 
-    return get_client_ip(request)
+    return get_visitor_ip(request)
 
 
 def _resolve_user_id(request, token: str) -> int | None:

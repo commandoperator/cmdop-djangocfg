@@ -1,5 +1,6 @@
-import { internalDjangoOrigin } from './origin';
+import { internalDjangoOrigin, validatePublicOrigin } from './origin';
 import { signProxyVisitor, type ProxyVisitor } from './visitor';
+import { compileReviewedBrowserPolicy, type ReviewedOperation } from './reviewed-policy';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 type Method = typeof METHODS[number];
@@ -8,6 +9,9 @@ const LITERAL = /^[A-Za-z0-9._~-]+$/;
 const REQUEST_HEADERS = ['authorization', 'content-type', 'accept', 'accept-language', 'if-none-match'];
 const RESPONSE_HEADERS = ['content-type', 'content-language', 'etag', 'retry-after', 'vary'];
 const PRIVATE = 'private, no-store';
+// Only these existing ingestion endpoints need browser attribution headers.
+// Never make this an arbitrary request-header forwarding mechanism.
+const TELEMETRY_POST_PATHS = new Set(['/cfg/analytics/collect/', '/cfg/monitor/ingest/']);
 
 export interface ApiProxyEntry {
   readonly method: Method;
@@ -20,9 +24,25 @@ export interface ApiProxyOptions {
   publicEntries?: readonly ApiProxyEntry[];
   maxBody?: number;
   timeoutMs?: number;
+  /** Server-owned public origin for this deployment's exact-host gateway.
+   * Required for reviewed routes: Next's Request.url may use an internal host.
+   * Never derive this from browser-controlled forwarding headers.
+   */
+  publicOrigin?: string;
   visitorHeader: {
     secret: string;
     resolve: (request: Request) => ProxyVisitor | null | Promise<ProxyVisitor | null>;
+  };
+}
+
+/** Strict mode is opt-in and has no public caching or fallback to legacy allow. */
+export interface ReviewedApiProxyOptions extends Omit<ApiProxyOptions, 'allow' | 'publicEntries'> {
+  readonly allow?: never;
+  readonly publicEntries?: never;
+  readonly publicOrigin: string;
+  readonly reviewed: {
+    readonly operations: readonly ReviewedOperation[];
+    readonly approvedSha256: string;
   };
 }
 
@@ -59,7 +79,7 @@ function decodedPath(path: string): string | null {
 async function readBody(request: Request, limit: number, signal: AbortSignal) {
   const contentLength = request.headers.get('content-length');
   if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > limit)) return null;
-  if (!request.body) return undefined;
+  if (!request.body) return contentLength !== null && Number(contentLength) !== 0 ? null : undefined;
   const reader = request.body.getReader();
   const abort = () => { void reader.cancel().catch(() => undefined); };
   const chunks: Uint8Array[] = [];
@@ -78,6 +98,7 @@ async function readBody(request: Request, limit: number, signal: AbortSignal) {
       chunks.push(value);
     }
     signal.throwIfAborted();
+    if (contentLength !== null && length !== Number(contentLength)) return null;
     return Buffer.concat(chunks, length);
   } finally {
     signal.removeEventListener('abort', abort);
@@ -86,15 +107,23 @@ async function readBody(request: Request, limit: number, signal: AbortSignal) {
 }
 
 /** Route handlers for app/api/[...path]/route.ts on the Node runtime. */
-export function createApiProxyRoute(options: ApiProxyOptions): Record<Method, (request: Request) => Promise<Response>> {
+export function createApiProxyRoute(options: ApiProxyOptions | ReviewedApiProxyOptions): Record<Method | 'HEAD' | 'OPTIONS', (request: Request) => Promise<Response>> {
   const origin = internalDjangoOrigin(options.internalOrigin);
   const { maxBody = 256 * 1024, timeoutMs = 5000, visitorHeader } = options;
   if (!Number.isSafeInteger(maxBody) || maxBody < 0 || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
     throw new TypeError('Invalid API proxy bounds');
   }
   if (Buffer.byteLength(visitorHeader.secret) < 32) throw new TypeError('Visitor signing requires a 32-byte secret');
+  const publicOrigin = options.publicOrigin;
+  if (publicOrigin !== undefined) validatePublicOrigin(publicOrigin);
+  const strict = 'reviewed' in options;
+  if (strict && publicOrigin === undefined) throw new TypeError('Reviewed proxy requires a configured publicOrigin');
+  if (strict && (options.allow !== undefined || options.publicEntries !== undefined)) {
+    throw new TypeError('Reviewed proxy cannot also use legacy allow or public caching');
+  }
+  const reviewed = strict ? compileReviewedBrowserPolicy(options.reviewed.operations, options.reviewed.approvedSha256) : null;
   const publicEntries = new Set(options.publicEntries?.map(entry => `${entry.method} ${entry.path}`));
-  const entries = options.allow.map(entry => {
+  const entries = (strict ? [] : options.allow).map(entry => {
     if (!METHODS.includes(entry.method)) throw new TypeError('Unsupported proxy method');
     return {
       method: entry.method,
@@ -107,17 +136,38 @@ export function createApiProxyRoute(options: ApiProxyOptions): Record<Method, (r
   async function handle(request: Request): Promise<Response> {
     const browser = new URL(request.url);
     if (!browser.pathname.startsWith('/api/')) return respond(404, 'Not found');
-    const upstreamPath = browser.pathname.slice(4);
-    const path = decodedPath(upstreamPath);
-    if (!path) return respond(404, 'Not found');
-    const matches = entries.filter(entry => entry.path.test(path));
-    if (!matches.length) return respond(404, 'Not found');
+    let upstreamPath = browser.pathname.slice(4);
+    let admittedPath = upstreamPath;
+    let upstreamSearch = browser.search;
     const method = request.method;
-    const admitted = matches.filter(entry => entry.method === method);
-    if (!admitted.length) {
-      return respond(405, 'Method not allowed', { allow: [...new Set(matches.map(entry => entry.method))].join(', ') });
+    let explicitlyPublic = false;
+    if (reviewed) {
+      // This is the actual target presented to the handler after the deployed
+      // ingress/runtime's normalization. Never use caller-supplied raw-URI
+      // headers or a second parser to select the upstream operation.
+      if (browser.hash || browser.username || browser.password) return respond(404, 'Not found');
+      const admission = reviewed.admit(method, browser.pathname + browser.search);
+      if (!admission) return respond(404, 'Not found');
+      upstreamPath = admission.upstreamPath;
+      upstreamSearch = admission.search;
+      admittedPath = upstreamPath;
+    } else {
+      const path = decodedPath(upstreamPath);
+      if (!path) return respond(404, 'Not found');
+      admittedPath = path;
+      const matches = entries.filter(entry => entry.path.test(path));
+      if (!matches.length) return respond(404, 'Not found');
+      const admitted = matches.filter(entry => entry.method === method);
+      if (!admitted.length) {
+        return respond(405, 'Method not allowed', { allow: [...new Set(matches.map(entry => entry.method))].join(', ') });
+      }
+      explicitlyPublic = admitted.every(entry => entry.isPublic);
     }
-    if (method !== 'GET' && request.headers.get('origin') !== browser.origin) return respond(403, 'Forbidden');
+    const expectedOrigin = publicOrigin ?? browser.origin;
+    if (method !== 'GET' && request.headers.get('origin') !== expectedOrigin) return respond(403, 'Forbidden');
+    const telemetry = publicOrigin !== undefined
+      && method === 'POST' && TELEMETRY_POST_PATHS.has(admittedPath);
+    if (telemetry && (upstreamPath !== admittedPath || browser.search)) return respond(404, 'Not found');
 
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
     try {
@@ -125,14 +175,23 @@ export function createApiProxyRoute(options: ApiProxyOptions): Record<Method, (r
       if (body === null) return respond(413, 'Payload too large');
       const target = new URL(origin);
       target.pathname = upstreamPath;
-      target.search = browser.search;
+      target.search = upstreamSearch;
+      if (reviewed && (target.pathname !== upstreamPath || target.search !== upstreamSearch
+        || target.origin !== origin.origin)) return respond(404, 'Not found');
       const headers = new Headers();
       for (const name of REQUEST_HEADERS) {
         const value = request.headers.get(name);
         if (value !== null) headers.set(name, value);
       }
+      if (telemetry) {
+        // The checked, explicitly configured site origin wins over body hints.
+        // UA is only a classification signal, never proof of identity.
+        headers.set('origin', expectedOrigin);
+        const ua = request.headers.get('user-agent') ?? '';
+        headers.set('user-agent', /^[\x20-\x7e]{0,1024}$/.test(ua) ? ua : '');
+      }
       const visitor = await visitorHeader.resolve(request);
-      if (visitor) headers.set('x-client-key', signProxyVisitor(visitor, visitorHeader.secret));
+      if (visitor) headers.set('x-client-key', signProxyVisitor(visitor, visitorHeader.secret, publicOrigin));
       const upstream = await fetch(target, { method, headers, body, redirect: 'manual', cache: 'no-store', signal });
       if (upstream.status >= 300 && upstream.status < 400 && upstream.status !== 304) {
         void upstream.body?.cancel().catch(() => undefined);
@@ -144,7 +203,7 @@ export function createApiProxyRoute(options: ApiProxyOptions): Record<Method, (r
         if (value !== null) result.set(name, value);
       }
       const cache = upstream.headers.get('cache-control');
-      const canCache = method === 'GET' && admitted.every(entry => entry.isPublic) && upstream.ok
+      const canCache = method === 'GET' && explicitlyPublic && upstream.ok
         && !headers.has('authorization') && !upstream.headers.has('set-cookie')
         && !!cache && /(?:^|,)\s*public\s*(?:,|$)/i.test(cache);
       result.set('cache-control', canCache ? cache! : PRIVATE);
@@ -154,5 +213,6 @@ export function createApiProxyRoute(options: ApiProxyOptions): Record<Method, (r
     }
   }
 
-  return { GET: handle, POST: handle, PUT: handle, PATCH: handle, DELETE: handle };
+  const deny = async () => respond(404, 'Not found');
+  return { GET: handle, POST: handle, PUT: handle, PATCH: handle, DELETE: handle, HEAD: deny, OPTIONS: deny };
 }

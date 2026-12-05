@@ -95,3 +95,57 @@ test('explicit public entries retain upstream public caching only for anonymous 
   assert.equal((await handler.GET(request('/cfg/public/', { headers: { Authorization: 'Bearer x' } })))
     .headers.get('cache-control'), 'private, no-store');
 });
+
+
+test('telemetry forwards only checked site origin and bounded UA for explicitly admitted POSTs', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url: RequestInfo | URL, _init?: RequestInit) => new Response('{}', { status: 202 }));
+  const paths = ['/cfg/analytics/collect/', '/cfg/monitor/ingest/'] as const;
+  const handler = route({
+    allow: [...allow, ...paths.map(path => ({ method: 'POST', path }))],
+    publicOrigin: 'https://site.example',
+    maxBody: 100,
+  });
+  const headers = { Origin: 'https://site.example', 'User-Agent': 'Chrome fixture',
+    Cookie: 'private=1', Referer: 'https://site.example/private?secret=1',
+    'X-Client-Key': 'forged', 'X-Forwarded-For': '192.0.2.9' };
+  for (const path of paths) {
+    for (const contentType of ['application/json', 'text/plain']) {
+      const result = await handler.POST(request(path, { method: 'POST',
+        headers: { ...headers, 'Content-Type': contentType }, body: '{}' }));
+      assert.equal(result.status, 202);
+      assert.equal(result.headers.get('cache-control'), 'private, no-store');
+      const init = fetch.mock.calls.at(-1)!.arguments[1] as RequestInit;
+      const sent = new Headers(init.headers);
+      assert.equal(sent.get('origin'), 'https://site.example');
+      assert.equal(sent.get('user-agent'), 'Chrome fixture');
+      assert.equal(sent.get('content-type'), contentType);
+      assert.notEqual(sent.get('x-client-key'), 'forged');
+      const claims = JSON.parse(Buffer.from(sent.get('x-client-key')!.split('.')[0]!, 'base64url').toString());
+      assert.equal(claims.origin, 'https://site.example');
+      for (const name of ['referer', 'cookie', 'x-forwarded-for']) assert.equal(sent.has(name), false);
+    }
+  }
+  const rejected = await handler.POST(new Request('https://other.example/api' + paths[0], {
+    method: 'POST', headers: { Origin: 'https://other.example' }, body: '{}',
+  }));
+  assert.equal(rejected.status, 403);
+  for (const path of ['/cfg/%61nalytics/collect/', '/cfg/analytics/collect/?site=other']) {
+    assert.equal((await handler.POST(request(path, { method: 'POST', headers, body: '{}' }))).status, 404);
+  }
+  assert.equal(fetch.mock.callCount(), 4);
+  const ordinary = await handler.POST(request('/cfg/items/', { method: 'POST', headers, body: '{}' }));
+  assert.equal(ordinary.status, 202);
+  const ordinaryHeaders = new Headers((fetch.mock.calls.at(-1)!.arguments[1] as RequestInit).headers);
+  assert.equal(ordinaryHeaders.has('origin'), false);
+  assert.equal(ordinaryHeaders.has('user-agent'), false);
+  const longUa = await handler.POST(request(paths[0], { method: 'POST',
+    headers: { ...headers, 'User-Agent': 'x'.repeat(1025) }, body: '{}' }));
+  assert.equal(longUa.status, 202);
+  assert.equal(new Headers((fetch.mock.calls.at(-1)!.arguments[1] as RequestInit).headers).get('user-agent'), '');
+  assert.equal((await route({ publicOrigin: 'https://site.example' }).POST(request(paths[0], {
+    method: 'POST', headers, body: '{}',
+  }))).status, 404);
+  for (const origin of ['https://site.example/', 'https://site.example/path', 'https://user@site.example', 'file:///tmp']) {
+    assert.throws(() => route({ publicOrigin: origin }), /exact HTTP/);
+  }
+});

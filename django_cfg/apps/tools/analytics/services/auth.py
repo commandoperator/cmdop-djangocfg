@@ -29,9 +29,9 @@ def record_successful_login(*, user: Any, request: Any) -> int:
     if site is None:
         return 0
 
-    from django_cfg.core.edge import get_client_ip
+    from django_cfg.core.edge import get_visitor_ip
 
-    ip = get_client_ip(request)
+    ip = get_visitor_ip(request)
 
     return ingest_batch(
         site=site,

@@ -176,12 +176,13 @@ class MonitorIngestViewSet(viewsets.GenericViewSet):
                 return Response(status=status.HTTP_429_TOO_MANY_REQUESTS)
 
         from django_cfg.modules.django_monitor.services import ingest_frontend_events
+        from django_cfg.core.edge import get_verified_visitor_origin
 
         ingest_frontend_events(
             events,
             ip_address=ip_address,
             user_id=user_id,
-            origin=request.META.get("HTTP_ORIGIN", ""),
+            origin=get_verified_visitor_origin(request) or request.META.get("HTTP_ORIGIN", ""),
         )
 
         return Response(status=status.HTTP_202_ACCEPTED)

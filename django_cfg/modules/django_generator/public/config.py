@@ -93,6 +93,8 @@ class Target(BaseModel):
     direct_origin_tags: list[str] = []
     #: Raw OpenAPI tags whose selected operations may use the same-origin API handler.
     browser_tags: list[str] = []
+    #: Emit a strict typed browser-operation candidate manifest for independent owner review.
+    browser_reviewed: bool = False
     #: Also generate `use<Op>Infinite` for every GET that takes a `page` or `cursor` query parameter.
     infinite: bool = False
     #: "cli": standalone Fetch operations/Zod, without frontend hooks, session runtime or mocks.
@@ -107,8 +109,8 @@ class Target(BaseModel):
 
     @model_validator(mode="after")
     def _typescript_options_only_on_typescript(self) -> "Target":
-        if self.typescript_profile == "cli" and (self.infinite or self.direct_origin_tags or self.browser_tags):
-            raise ValueError("typescript_profile='cli' does not support infinite, direct_origin_tags or browser_tags; pass an explicit baseUrl per call")
+        if self.typescript_profile == "cli" and (self.infinite or self.direct_origin_tags or self.browser_tags or self.browser_reviewed):
+            raise ValueError("typescript_profile='cli' does not support infinite, direct_origin_tags, browser_tags or browser_reviewed; pass an explicit baseUrl per call")
         if self.lang != Language.TYPESCRIPT:
             set_options = sorted(self.typescript_options())
             if set_options:
@@ -141,6 +143,8 @@ class Target(BaseModel):
             options["direct_origin_tags"] = list(self.direct_origin_tags)
         if self.browser_tags:
             options["browser_tags"] = list(self.browser_tags)
+        if self.browser_reviewed:
+            options["browser_reviewed"] = True
         if self.infinite:
             options["infinite"] = True
         return options

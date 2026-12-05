@@ -159,6 +159,51 @@ cap, admission checks, and read-only hourly/weekly evidence triage.
 - An agent never cleans another project's data, and never prunes Docker,
   volumes or temp folders wholesale.
 
+## Read-only host footprint and storage preflight
+
+The host operator can use the shared `host-footprint.py` companion to
+lane-audit. It observes local filesystem counters and optionally Docker
+metadata; it never authorizes removal, runs a build or grants a Docker
+socket. The project supplies the actual data and Docker storage paths,
+reviewed percentage floor and expected write reserve. Use the operator's
+declared local Docker endpoint, not an application's container.
+
+```bash
+make host-status
+python3 @workflow/base/host-footprint.py --root /data --root /var
+python3 @workflow/base/host-footprint.py --capacity-only \
+  --reserve /data 10.5 4294967296 --reserve /var 10.5 5368709120
+```
+
+The numbers above are illustrative (4 and 5 GiB transaction writes);
+they are not a new universal capacity policy. Use the project's
+existing floor, actual Docker storage filesystem and reviewed expected
+write demand. For an exact floor gate set `HOST_CAPACITY_ARGS` in the
+custom layer or invoke the command with explicit `--reserve` values;
+`make host-capacity` fails without them. Multiple declared roots on
+one filesystem share the same free space. The tool groups by device,
+uses the highest declared floor and sums distinct planned writes.
+It uses non-root available bytes, rounds the retained percentage floor
+up to whole bytes, and blocks observed inode exhaustion. Exit 0 for
+capacity_ok, 1 for blocked, 2 for unavailable/invalid requirements.
+A passing snapshot is not a reservation or build authorization:
+other processes can consume capacity immediately. Hold the existing
+build/stage admission and recheck just before writing.
+
+Host status reports container states, image rows versus unique image
+IDs and named volume count; it does not print full inspect data,
+environment, command lines or logs. Unavailable/invalid observations
+remain UNKNOWN. For an optional deeper review use `make host-audit`
+or explicitly request `--cache --builder <approved-builder>` and
+the desired roots. BuildKit logical reclaimable-record sums can
+double-count shared layers and are not measured physical savings.
+No docker system df on the routine path, no automatic prune, source
+attribution or eligibility claim. Use existing project/host monitors
+only; do not add a timer or another agent for this script. Keep
+`--output` receipts private (create-only, mode 0600); never publish
+private path or resource identity evidence. Non-Unix filesystems
+without statvfs are UNKNOWN, not a zero free-space guess.
+
 ## Docker during development: clean as you go
 
 Owner rule (2026-12-03), after a shared build host's Docker disk fell to 7 % free in one day: about 80 GB of unused
@@ -186,6 +231,81 @@ image tags (a rollback tag per deploy, qa, pilot and experiment tags), 170 stopp
 - **Never** `docker system prune -a`, `docker volume prune`, another project's images, containers or volumes, a
   database volume, or anything a live or rollback container uses.
 
+## Fast, bounded retirement batches
+
+Reuse the [lane lifecycle](multi-agent-lanes.md#lifecycle-and-retirement)
+for source and claim evidence. Take one fresh inventory for a cohort, not
+one expensive full-host scan per candidate. Include stopped as well as
+running containers and exact image, volume, mount, builder and rollback
+identities. Rank eligible resources by likely exclusive bytes and proof
+cost, and group independent candidates by owning project and resource
+class. An ambiguous image, worktree or volume stays protected while other
+qualified work advances. Recheck the affected identities, usage and
+ownership immediately before each native removal; serialize conflicting
+operations under existing host/owner admission. Do not run parallel heavy
+scans or create new builds merely to benchmark cleanup.
+
+### Classify before retiring: no archive for disposable generated waste
+
+- **Regenerable/disposable:** completed QA/test/pilot image tags, generated
+  dependency/build directories or volumes, registry caches and qualified
+  BuildKit records. Bind the exact resource to its owner, completed task,
+  retained source commit, recipe and frozen dependency identity (or retained
+  accepted output), prove it has no unique data or evidence and no active
+  or stopped consumer, build/process/mount or publisher dependency. Keep
+  the current image and one required rollback per component. Then remove
+  the exact obsolete resource with the native non-force operation. **No
+  archive, Docker save, tar, full restore exercise or duplicate rebuild is
+  required for a proven disposable generated resource.** Rebuilding from
+  retained inputs is sufficient; do not archive garbage by default.
+  Retain only the compact identity, proof and measured before/after receipt.
+- **Protected or unique:** current/required rollback, immutable published
+  asset, last evidence copy, uncommitted or unmerged source, database,
+  media, secrets, unproven input or unknown consumer: keep by default.
+  Archive/restore only for an explicitly authorized unique-data
+  disposition. An archive does not convert unknown ownership into
+  retirement authority. Do not retroactively purge existing backups.
+- **Git source:** use the separate lane lifecycle and its stricter
+  exceptional Gitlink cohort. A disposable dependency inside a checkout
+  is not permission to remove the checkout or its Git admin store.
+
+The read-only `host-footprint.py` retention classifier can express a
+completed evidence review; it does not discover or grant deletion
+authority. Unknown facts remain a hold. One bounded cohort inventory,
+immediate exact identity rechecks, and one final source/runtime review
+are enough for qualified generated resources; do not repeat full restore
+rituals per candidate.
+
+- Generated dependency/build trees: require the exact frozen source/lock,
+  retained artifacts and private receipts, and no current consumer or
+  unresolved mount. For allocated bytes, walk metadata once per cohort,
+  deduplicate by device/inode and account for external hardlinks. Trim
+  only proven generated paths, retaining unique files and package/build
+  evidence. Content-addressed cache duplicates require a complete retained
+  keeper, byte-level identity, unchanged exact paths and no active consumer;
+  a matching basename or shared hash index is not enough.
+- BuildKit: shared cache is a host-operator resource. An optional
+  owner-authorized retirement may target an exact cache ID on the approved
+  builder only after a fresh bounded inventory proves source/step ownership,
+  reclaimability, non-shared state, dependencies and no active build or
+  protected runtime/rollback use. Use the builder's native exact-ID filter,
+  one ID at a time, in dependency-safe leaf-first order. Recheck before
+  removal, verify absence and preserved runtime identities afterward.
+  Multiple IDs in one filter are not assumed supported. Shared/ambiguous
+  records stay protected. A zero-byte/no-op removal is not success.
+- Report actual work in one compact private receipt: inventory, candidates
+  and holds, exact before/after identities, preservation/rebuild references (actual recovery proof only when required),
+  monotonic phase durations, retired counts, exclusive allocated bytes,
+  retained archives, tool-reported cache bytes and separately observed
+  filesystem deltas. Compare like-for-like full passes before claiming
+  throughput improvements. Concurrent writers and shared layers mean
+  logical reclaimable bytes are not necessarily physical savings.
+
+Do not add a global prune command, timer, daemon or application Docker
+socket to accelerate this procedure. Continue using the existing host
+retention policy, exact ordinary retirement commands and live service
+protections.
+
 ## What stays with the owner
 
 Exposing a port, widening the access policy, tokens, deploys, releases and
@@ -195,3 +315,15 @@ For projects that rely on metered providers, use the optional
 [quota and cost-warning practice](external-service-usage-alerts.md) in
 the existing operator review. Provider alerts are distinct from Git,
 disk and Docker capacity; do not launch a separate per-app monitor.
+
+### Generated directory aftercare
+
+For an already admitted generated directory, verify exact absence after
+native removal. A directory-only ignore rule may no longer match the
+absent directory itself. Check the preserved ignore rule against an exact
+former child path with `git check-ignore --no-index`; independently verify
+no tracked paths were removed and the source/index/lock and retained
+evidence are unchanged. `--no-index` is not proof of untracked status.
+Reuse the immutable before receipt rather than rerunning a preflight
+that requires the retired directory to exist. Full doctor requirements
+remain unchanged until incremental aftercare is independently qualified.

@@ -6,6 +6,8 @@ These tests verify the rate limiting functionality without Django setup.
 
 import pytest
 from unittest.mock import Mock, patch
+from types import SimpleNamespace
+from django.test import RequestFactory
 import time
 
 from .rate_limit import (
@@ -52,26 +54,22 @@ class TestGetCacheKey:
     """Test cache key generation."""
 
     def test_ip_key(self):
-        request = Mock()
-        request.META = {"REMOTE_ADDR": "192.168.1.1"}
+        request = RequestFactory().get("/", REMOTE_ADDR="192.168.1.1")
 
         key = _get_cache_key("ip", request, "test.method")
         assert "ratelimit:" in key
         assert "192.168.1.1" in key
 
     def test_user_key(self):
-        request = Mock()
-        request.user = Mock()
-        request.user.is_authenticated = True
-        request.user.pk = 123
+        request = RequestFactory().get("/")
+        request.user = SimpleNamespace(is_authenticated=True, pk=123)
 
         key = _get_cache_key("user", request, "test.method")
         assert "ratelimit:" in key
         assert "123" in key
 
     def test_user_falls_back_to_ip(self):
-        request = Mock()
-        request.META = {"REMOTE_ADDR": "192.168.1.1"}
+        request = RequestFactory().get("/", REMOTE_ADDR="192.168.1.1")
         request.user = Mock()
         request.user.is_authenticated = False
 
@@ -79,9 +77,7 @@ class TestGetCacheKey:
         assert "anon:" in key
 
     def test_websocket_connection(self):
-        conn = Mock()
-        conn.user_id = "user-123"
-        conn.client_ip = "10.0.0.1"
+        conn = SimpleNamespace(user_id="user-123", client_ip="10.0.0.1")
 
         # User key
         key = _get_cache_key("user", conn, "ws.method")
@@ -105,7 +101,7 @@ class TestGetCacheKey:
 class TestMemoryRateLimit:
     """Test in-memory rate limiting."""
 
-    @patch('django_cfg.core.decorators.rate_limit.cache')
+    @patch('django.core.cache.cache')
     def test_allows_under_limit(self, mock_cache):
         mock_cache.get.return_value = {'requests': [], 'window_start': time.time()}
         mock_cache.set = Mock()
@@ -117,7 +113,7 @@ class TestMemoryRateLimit:
         assert allowed is True
         assert remaining > 0
 
-    @patch('django_cfg.core.decorators.rate_limit.cache')
+    @patch('django.core.cache.cache')
     def test_blocks_over_limit(self, mock_cache):
         # Simulate 10 requests in the last minute
         now = time.time()

@@ -4,6 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **@djangocfg/nextjs**: opt-in typed reviewed browser operation policy in the existing API proxy, independently pinned semantic digest, fixed internal origin, explicit public origin and local HEAD/OPTIONS refusal. The observed canonical request is authoritative; this is not an original-wire-byte guarantee. Existing allow-list remains available.
+- **@djangocfg/layouts**: explicit first-party analytics ingest path; existing authentication/credential resolver and direct default retained.
+
+### Fixed
+- The proxy checks actual bounded body length, forwards the admitted target exactly, and supports signed public-origin visitor context and scoped telemetry attribution with the compatible Python receiver.
+
 ## [2.1.688] - 2026-12-04
 
 ### Added

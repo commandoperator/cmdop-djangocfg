@@ -39,6 +39,7 @@ interface AnalyticsProviderProps {
   /** GA4 measurement ID. Omit to run first-party only. */
   trackingId?: string;
   googlePrivacy?: Ga4PrivacyOptions;
+  ingestPath?: string;
   /**
    * Templated route (`/[locale]/blog/[slug]`). Next does not expose it to client
    * components, so an app can pass it for exact grouping. Optional: without it
@@ -52,6 +53,7 @@ export function AnalyticsProvider({
   children,
   trackingId,
   googlePrivacy,
+  ingestPath,
   route,
 }: AnalyticsProviderProps) {
   const { user } = useAuth();
@@ -74,11 +76,11 @@ export function AnalyticsProvider({
 
   const transports = useMemo<AnalyticsTransport[]>(() => {
     const list: AnalyticsTransport[] = [
-      djangocfg({ getAuthToken: () => authStore.getToken(), getRequestCredentials: () => authStore.getRequestCredentials('include') }),
+      djangocfg({ ingestPath, getAuthToken: () => authStore.getToken(), getRequestCredentials: () => authStore.getRequestCredentials('include') }),
     ];
     if (trackingId) list.push(ga4({ trackingId, privacy: googlePrivacy }));
     return list;
-  }, [trackingId, googlePrivacy]);
+  }, [trackingId, googlePrivacy, ingestPath]);
 
   return (
     <BaseAnalyticsProvider

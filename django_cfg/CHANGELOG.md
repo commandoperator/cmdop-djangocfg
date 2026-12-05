@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.157] - 2026-12-05
+
+### Added
+- Optional shared signed visitor verification from explicitly configured socket peers, with visitor IP and public site origin accessors; existing edge, REMOTE_ADDR and authorization behavior retained.
+- Opt-in strict atomic Redis request admission, explicit method charging and verified-visitor attribution, separate from legacy counters.
+- Web TypeScript generator can emit reviewed typed browser operation candidates from OpenAPI, including the exact DRF UUID regex equivalent; unsupported constraints fail generation without granting permission.
+
+### Fixed
+- First-party analytics and monitor attribution can use the verified visitor context behind a shared frontend peer while preserving their direct-mode fallbacks.
+
 ## [2.4.156] - 2026-12-05
 
 ### Added

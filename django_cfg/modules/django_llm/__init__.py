@@ -19,7 +19,7 @@ Extracted as a standalone package with a single configuration seam:
 3. Add the name to ``__all__``.
 4. Done — ``from django_cfg.modules.django_llm import YourThing`` works.
 
-See ``CLAUDE.md`` next to this file for the full contract.
+See ``AGENTS.md`` next to this file for the full contract.
 """
 
 from typing import TYPE_CHECKING
