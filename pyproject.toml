@@ -11,7 +11,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.160"
+version = "2.4.161"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -36,8 +36,6 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Framework :: Django",
-    "Framework :: Django :: 5.2",
-    "Framework :: Django :: 6.0",
     "Framework :: Django :: 6.1",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
@@ -88,7 +86,7 @@ dependencies = [
 
     # Django itself: every module imports it, so the base install names the range
     # (the extras repeat it for projects that pick Django through an extra).
-    "django>=5.2.14,<6.2",  # 5.2.14 floor covers 2026 SQLi/DoS/session-fixation CVEs; raise to <6.3 at 6.2 final
+    "django>=6.1.4,<6.2",  # Required Django line; December 2, 2026 security fixes.
 
     # Database
     "psycopg[binary,pool]>=3.2.0,<4.0",
@@ -209,10 +207,6 @@ gen = [
     "asyncpg>=0.29,<1.0",  # async PG driver for generated FastAPI repositories
 ]
 
-django52 = [
-    "django>=5.2.14,<6.2",  # 5.2.14 floor covers 2026 SQLi/DoS/session-fixation CVEs; raise to <6.3 at 6.2 final
-]
-
 ai = [
     "openrouter==1.3.244",  # native SDK wire-qualified for admitted document embeddings
     # [openai] pulls openai>=2.45 + tiktoken>=0.12 — the floors the
@@ -292,7 +286,7 @@ docs = [
 ]
 
 test = [
-    "django>=5.2.14,<6.2",  # 5.2.14 floor covers 2026 SQLi/DoS/session-fixation CVEs; raise to <6.3 at 6.2 final
+    "django>=6.1.4,<6.2",  # Required Django line; December 2, 2026 security fixes.
     "pglast>=7.0,<9.0",  # django_mcp/sql/tests skip themselves without it
     "pytest>=7.0",
     "pytest-django>=4.5",
@@ -305,7 +299,7 @@ test = [
 ]
 
 dev = [
-    "django>=5.2.14,<6.2",  # 5.2.14 floor covers 2026 SQLi/DoS/session-fixation CVEs; raise to <6.3 at 6.2 final
+    "django>=6.1.4,<6.2",  # Required Django line; December 2, 2026 security fixes.
     "pytest>=7.0",
     "pytest-django>=4.5",
     "pytest-cov>=4.0",
@@ -339,7 +333,7 @@ dev = [
 # helpers (apps/payments/testing, django_llm/agent/chat/pytest_plugin.py).
 full = [
     "openrouter==1.3.244",  # native SDK wire-qualified for admitted document embeddings
-    "django>=5.2.14,<6.2",  # 5.2.14 floor covers 2026 SQLi/DoS/session-fixation CVEs; raise to <6.3 at 6.2 final
+    "django>=6.1.4,<6.2",  # Required Django line; December 2, 2026 security fixes.
     "pytest>=7.0",
     "pytest-django>=4.5",
     "pytest-mock>=3.0",

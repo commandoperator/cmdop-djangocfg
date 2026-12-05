@@ -67,7 +67,8 @@ def cid_subject(is_authenticated: bool, user_id: Any, client_ip: str) -> str:
 def _cid_mac(nonce: str, subject: str) -> str:
     from django.utils.crypto import salted_hmac
 
-    return salted_hmac("django_cfg.realtime.cid", f"{nonce}|{subject}").hexdigest()[:16]
+    # Preserve existing issued IDs across workers and Django upgrades.
+    return salted_hmac("django_cfg.realtime.cid", f"{nonce}|{subject}", algorithm="sha1").hexdigest()[:16]
 
 
 def issue_cid(identity: Identity) -> str:

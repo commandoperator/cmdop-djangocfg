@@ -175,8 +175,10 @@ use the [configuration reference](https://djangocfg.cmdop.ai/configuration/).
 
 ## Install the framework
 
-Requires **Python 3.12 or 3.13** and supports **Django 5.2.14+, 6.0 and 6.1**
-within the package's declared dependency range.
+Requires **Python 3.12 or 3.13** and **Django 6.1.4+ within the 6.1 series**
+(`django>=6.1.4,<6.2`). The canonical lock selects 6.1.4. Earlier Django
+lines are not supported by the current release; upgrade the host before
+installing it.
 
 ~~~bash
 python -m pip install django-cfg

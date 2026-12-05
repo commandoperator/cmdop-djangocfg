@@ -23,7 +23,7 @@ class MyConfig(DjangoConfig):
 **Time to read**: 12 minutes | **Implementation time**: 15 minutes | **ROI**: Immediate
 
 TAGS: type-safety, configuration, pydantic, django, validation, ide-autocomplete, startup-validation
-DEPENDS_ON: [django>=5.2, pydantic>=2.0, python>=3.12]
+DEPENDS_ON: [django>=6.1.4, pydantic>=2.0, python>=3.12]
 USED_BY: [enterprise-django, saas-applications, production-django]
 
 ---
@@ -749,7 +749,7 @@ Then gradually move custom settings into config class.
 
 ### Which Django and Python versions are supported?
 
-Django 5.2 LTS, 6.0 and 6.1 (`>=5.2.14,<6.2`) and Python 3.12 or 3.13. Django is a base dependency of django-cfg, so `pip install django-cfg` installs a supported version. On Django 6.1, email is emitted as `MAILERS`: see [Email](/configuration/email).
+Django 6.1.4+ (`>=6.1.4,<6.2`) and Python 3.12 or 3.13. Django is a base dependency of django-cfg, so `pip install django-cfg` installs a supported version. On Django 6.1, email is emitted as `MAILERS`: see [Email](/configuration/email).
 
 ---
 

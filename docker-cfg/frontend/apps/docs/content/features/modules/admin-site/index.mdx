@@ -5,7 +5,7 @@ description: The django-cfg admin site — the stock Django admin with typed bra
 
 # Admin Site
 
-Since 2.4.0 the django-cfg admin is the **stock Django admin** (5.2 and 6.1). django-cfg adds branding, a sidebar built from the enabled modules, header links, a dev login form and its own stylesheet. django-unfold is no longer a dependency.
+Since 2.4.0 the django-cfg admin is the **stock Django admin** (Django 6.1.4+). django-cfg adds branding, a sidebar built from the enabled modules, header links, a dev login form and its own stylesheet. django-unfold is no longer a dependency.
 
 The module is `django_cfg.modules.admin_site`. You configure it with `DjangoConfig.admin_site = AdminSiteConfig(...)`; django-cfg turns that into the `CFG_ADMIN_SITE` setting, which `CfgAdminSite` reads. Model admins are still written with [`PydanticAdmin` / `AdminConfig`](/features/modules/django-admin).
 

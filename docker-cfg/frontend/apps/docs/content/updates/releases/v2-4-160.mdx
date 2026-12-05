@@ -1,0 +1,27 @@
+---
+title: "Release v2.4.160"
+description: Correct DRF bootstrap cache invalidation and preservation of the configured authentication policy.
+---
+
+# Release v2.4.160
+
+2026-12-05.
+
+## DRF settings lifecycle
+
+The existing bootstrap integration invalidates cached DRF settings
+through DRF's own reload API. Generating a candidate Django configuration
+after startup no longer replaces the running DRF policy. Ordinary
+Django settings overrides retain their normal cache invalidation.
+
+This restores the configured session-authentication path for realtime
+connections without introducing another authenticator or changing the
+default authentication classes.
+
+## Upgrade
+
+Use the normal frozen Django-CFG dependency update and verify the
+installed application. No new database migration or mandatory
+configuration change is introduced by this release.
+
+[Realtime](/features/modules/django-realtime)

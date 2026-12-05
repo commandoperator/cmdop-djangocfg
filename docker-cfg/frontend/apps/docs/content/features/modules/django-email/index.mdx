@@ -150,7 +150,7 @@ class MyConfig(DjangoConfig):
     admin_emails = ["ops@example.com", "alerts@example.com"]
 ```
 
-See [Configuration Reference](/features/modules/django-email/configuration) for all `EmailConfig` fields and provider examples. On Django 6.1+ the config is emitted as `MAILERS`, on 5.2 as `EMAIL_*`; on 6.1 remove any `EMAIL_BACKEND` from your own settings ([Django 5.2 and 6.1](/configuration/email#django-52-and-61-email_-or-mailers)).
+See [Configuration Reference](/features/modules/django-email/configuration) for all `EmailConfig` fields and provider examples. The current framework emits `MAILERS`; remove legacy `EMAIL_BACKEND` and other connection settings from your own configuration ([Email settings](/configuration/email#django-61-mailers)).
 
 ## Public API
 
@@ -191,7 +191,7 @@ service = DjangoEmailService()
 `get_admin_emails()` resolves addresses in priority order:
 
 1. `config.admin_emails` (list on `DjangoConfig`)
-2. Django `ADMINS` setting (`(name, email)` pairs, or address strings as on Django 6.0+)
+2. Django `ADMINS` setting (address strings; the helper also reads existing name/address pairs)
 3. Empty list (no warning sent)
 
 ## Error Handling

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.161] - 2026-12-05
+
+### Changed
+- Django 6.1.4 is now the minimum supported Django version; support for the 5.2 and 6.0 lines and the old django52 extra is withdrawn. The canonical development lock and CI target the 6.1 series. Upgrade consuming projects through their existing frozen dependency and runtime gates.
+
+### Fixed
+- Preserve Django 6.1 native model fetch modes in CustomUser.from_db while keeping the existing session-cutoff snapshot and older supported loading contract.
+- Pin the existing realtime CID HMAC algorithm explicitly, preserving issued identifiers across Django upgrades.
+- Use Pydantic 2 configuration and field serialization for the internal RQ job/worker models without changing their flat JSON wire.
+
 ## [2.4.160] - 2026-12-05
 
 ### Fixed

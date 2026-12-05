@@ -119,8 +119,8 @@ class CustomUser(AbstractUser):
         return self.email
 
     @classmethod
-    def from_db(cls, db, field_names, values):
-        instance = super().from_db(db, field_names, values)
+    def from_db(cls, db, field_names, values, *, fetch_mode=None):
+        instance = super().from_db(db, field_names, values, fetch_mode=fetch_mode)
         instance._tokens_valid_after_loaded = instance.__dict__.get('tokens_valid_after', _UNSET)
         return instance
 

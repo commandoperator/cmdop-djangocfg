@@ -43,24 +43,19 @@ Type-safe email service configuration.
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `to_django_settings()` | `dict` | Django email settings: `MAILERS` on Django 6.1+, `EMAIL_*` on 5.2 (see below) |
+| `to_django_settings()` | `dict` | Django email settings using `MAILERS` |
 | `to_mailer()` | `dict` | One `MAILERS` entry, `{"BACKEND": ..., "OPTIONS": {...}}` |
 | `backend_path()` | `str` | Dotted path of the backend class for `backend` |
 | `backend_options()` | `dict` | The backend's constructor options under Django's `MAILERS` names |
 
-## Django 5.2 and 6.1: `EMAIL_*` or `MAILERS`
+## Django 6.1: MAILERS
 
-Django 6.1 deprecates `EMAIL_BACKEND` and the other `EMAIL_*` connection settings
-(removed in Django 2028) in favour of `MAILERS`, and refuses both at once. `EmailConfig`
-emits what the running Django expects:
-
-| Django | Generated settings |
-|--------|--------------------|
-| 5.2 | `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, ... (and `EMAIL_GATEWAY_URL` / `EMAIL_GATEWAY_SECRET` for the gateway) |
-| 6.1+ | `MAILERS = {"default": EmailConfig.to_mailer()}` |
-
-Both lines also get `DEFAULT_FROM_EMAIL` (when `default_from` is set) and
-`EMAIL_SUBSCRIBE_URL` (when `subscribe_url` is set); those are not connection settings.
+The current framework requires Django 6.1.4 or a later supported 6.1 patch.
+Django 6.1 replaces the legacy `EMAIL_*` connection settings with
+`MAILERS`; mixing the two settings styles is not supported.
+`EmailConfig.to_django_settings()` generates
+`MAILERS = {"default": EmailConfig.to_mailer()}`, together with
+`DEFAULT_FROM_EMAIL` and `EMAIL_SUBSCRIBE_URL` when configured.
 
 `MAILERS["default"]["OPTIONS"]` uses Django's names: `host`, `port`, `username`,
 `password`, `use_tls`, `use_ssl`, `timeout` for `smtp`; `file_path` for `file`;
@@ -86,13 +81,9 @@ MAILERS = {
 }
 ```
 
-On Django 5.2 the same gate is `EMAIL_BACKEND = "django_cfg.core.backends.suppression.SuppressionGateBackend"`
-with `EMAIL_GATE_INNER_BACKEND` naming the transport class.
-
-To read the configured mailer on either line, use `django_cfg.core.backends.mailers`:
-`default_mailer_config()` (`{"BACKEND", "OPTIONS"}` in one shape), `default_backend_path()`,
-`default_connection()` and `HAS_MAILERS`. Under `MAILERS`, `settings.EMAIL_BACKEND` raises,
-and `getattr(settings, "EMAIL_BACKEND", "")` quietly returns `""`.
+Use `django_cfg.core.backends.mailers.default_mailer_config()`,
+`default_backend_path()` and `default_connection()` to read the configured
+mailer. Do not read the deprecated `settings.EMAIL_BACKEND` directly.
 
 ### Backend Comparison
 
@@ -124,10 +115,6 @@ class MyConfig(DjangoConfig):
 
 **Generated Django settings:**
 ```python
-# Django 5.2
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-
-# Django 6.1+
 MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
 ```
 
@@ -181,18 +168,6 @@ class MyConfig(DjangoConfig):
 
 **Generated Django settings:**
 ```python
-# Django 5.2
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_HOST_USER = 'your-email@gmail.com'
-EMAIL_HOST_PASSWORD = 'your-app-password'
-EMAIL_USE_TLS = True
-EMAIL_USE_SSL = False
-DEFAULT_FROM_EMAIL = 'noreply@myapp.com'
-EMAIL_TIMEOUT = 30
-
-# Django 6.1+
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
@@ -238,14 +213,6 @@ class MyConfig(DjangoConfig):
 
 **Generated Django settings:**
 ```python
-# Django 5.2
-EMAIL_BACKEND = 'django_cfg.core.backends.gateway.GatewayEmailBackend'
-EMAIL_GATEWAY_URL = 'https://email-api.example.com/send'
-EMAIL_GATEWAY_SECRET = 'your-shared-secret'
-EMAIL_TIMEOUT = 30
-DEFAULT_FROM_EMAIL = 'noreply@myapp.com'
-
-# Django 6.1+ (no EMAIL_GATEWAY_*)
 MAILERS = {
     'default': {
         'BACKEND': 'django_cfg.core.backends.gateway.GatewayEmailBackend',

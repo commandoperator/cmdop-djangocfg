@@ -9,7 +9,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 
 class WorkerState(str, Enum):
@@ -97,10 +97,9 @@ class RQWorkerModel(BaseModel):
             return 0.0
         return (self.successful_job_count / total) * 100
 
-    class Config:
-        """Pydantic config."""
+    model_config = ConfigDict(use_enum_values=True)
 
-        use_enum_values = True
-        json_encoders = {
-            datetime: lambda v: v.isoformat() if v else None
-        }
+    @field_serializer("birth", "last_heartbeat", when_used="json")
+    def serialize_timestamp(self, value: datetime) -> str:
+        # Keep the established ISO wire form, including +00:00 for UTC.
+        return value.isoformat()
