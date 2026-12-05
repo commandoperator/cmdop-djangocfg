@@ -1,124 +1,56 @@
-# django_llm
+# Django LLM
 
-The universal LLM transport for a host Django app. Every model call
-in the project — chat, structured extraction, vision, image
-generation, image edit, embeddings, translation — funnels through
-here. Apps stay thin: import a typed client, get an answer back.
+The LLM engine shipped in `django-cfg`. Import it from
+`django_cfg.modules.django_llm`; there is no separately maintained
+product source mirror. The published package version and engine version
+are independent (2.4.159 / 1.16.0 as of 2026-12-05).
 
-## TL;DR
-
-```python
-# Host shim (modules/llm_router.py) re-exports everything in this
-# package's __all__. Always import from the shim, never from
-# modules.django_llm directly:
-from modules.llm_router import (
-    LLMClient, LLMRouter,           # chat + cascade
-    ImageEditClient,                # image-in, image-out (Nano Banana)
-    sanitize_edit_prompt,           # provider-policy safety
-    compress_image,                 # transport-boundary downscale
-    aextract, extract_many,         # async + fan-out structured output
-)
-```
-
-## What you get
+## Choose the existing entry point
 
 | Need | Use |
 |---|---|
-| Chat completion (sync) | `LLMClient().chat_completion(...)` |
-| Strict structured output | `LLMRouter().parse(schema=MyModel, ...)` |
-| Bounded async fan-out | `extract_many(MyModel, [text1, text2, ...])` |
-| Image edit (Nano Banana) | `ImageEditClient().edit(ImageEditRequest(...))` |
-| Bounded image-edit fan-out | `await edit_many([req1, req2, ...], max_at_once=4)` |
-| Vision / OCR | `LLMClient().chat_completion(messages=[image+text])` |
-| Translation | `DjangoTranslator().translate(text, target_language)` |
-| Provider-policy scrub | `sanitize_edit_prompt(prompt)` |
-| Image downscale at transport | `compress_image(bytes, mime, max_side=...)` |
+| Structured extraction, classification, writing, translation, OCR, embeddings, transcription | `tasks` facade; [task methods](@docs/task-methods.md) |
+| Explicit text completion or a reviewed model chain | `LLMClient` or `LLMRouter` |
+| Image analysis, generation/edit, video or media delivery | Existing typed clients in `features/` and `media/` |
+| Persisted streaming chat and multi-step tools | [Chat Harness](agent/chat/@docs/README.md); optional ready app |
+| Local document retrieval | [Knowledge integration](agent/chat/@docs/chat-knowledge.md); optional native database app |
+| Finite paid chat allocation | [Monetary admission](agent/chat/@docs/monetary-admission.md) |
 
-## Conventions (the short version)
+```python
+from django_cfg.modules.django_llm import get_task_models, tasks
 
-* **Costs everywhere.** Every response carries `cost_usd`. Don't
-  recompute downstream.
-* **Structured output is the default.** Pass a Pydantic model as
-  `response_format`; strict json_schema + parse-and-repair + bounded
-  re-ask happen for you.
-* **One safety scrubber.** Provider-policy phrase rewrites
-  (Gemini brand-protection refusal patterns) live in
-  `features/image_edit/prompt_safety.py`. Wire as a Pydantic
-  `field_validator` AND on free-form operator paths.
-* **Compress at the transport boundary, not before.** `VISION_MAX_SIDE
-  = 768` (one Gemini tile), `EDIT_MAX_SIDE_BY_QUALITY` selects per
-  Nano Banana SKU. `ImageEditClient.edit` auto-compresses; vision
-  paths call `compress_image` themselves.
-* **No keys in code.** `_integration.get_api_keys()` is the only
-  reader. Pass an explicit `api_key=` only in tests.
+# Read configured model selection without inference.
+models = get_task_models("extract")
 
-## Layout
-
-```
-django_llm/
-  __init__.py          # public API + __all__ — single source of truth
-  AGENTS.md            # contributor rules — read before editing
-  README.md            # this file
-  _integration.py      # host seam: api_keys, telegram, config
-  catalog/             # model registry + role taxonomy
-  client/              # LLMClient (sync chat, OpenAI SDK under the hood)
-  core/                # primitives: errors, image_io, job_status, tokenizer
-  embeddings/
-  features/
-    image_edit/        # multimodal in/out (Nano Banana family)
-    image_gen/         # text → image
-    translator/
-    vision/            # multimodal in / text out
-  monitoring/
-  pipeline/            # retry, circuit-breaker, cost, ratelimit, ModelRouter
-  providers/           # provider abstraction (OpenAI / OpenRouter / …)
-  registry/            # live model metadata fetched from OpenRouter
-  routing/             # LLMRouter cascade + sync/async presets
-  storage/             # L1 cache wrappers
-  structured/          # response_format + parse-and-repair ladder
-  tests/
-  @docs/               # the long-form documents — start here for depth
+# With a separately configured and authorized provider:
+# result = tasks.extract(MySchema, text)
+# result.value, result.model, result.usage
 ```
 
-## Depth lives in `@docs/`
+Prefer naming the task to hard-coding a model in a business service.
+The task table owns model-selection policy; explicit model chains remain
+available where the actual API supports them. `tasks.chat` is a text
+completion, not a persisted agent loop.
 
-This README is the front page. The actual decisions, derivations,
-incident write-ups, and architecture diagrams are in:
+## Architecture and ownership
 
-* [`@docs/task-methods.md`](./@docs/task-methods.md) — `tasks.*`:
-  name the job (`extract`, `write`, `translate` ...), never the model.
-* [`@docs/model-choice.md`](./@docs/model-choice.md) — which model
-  each task runs on, why, measured numbers, when to re-bench.
-* [`@docs/architecture.md`](./@docs/architecture.md) — how the
-  layers wire together (catalog → routing → features → client →
-  providers).
-* [`@docs/roadmap.md`](./@docs/roadmap.md) — what's shipped vs
-  what's deferred, with the reasoning.
-* [`@docs/insights/`](./@docs/insights/) — narrowly-scoped notes
-  per failure class:
-  * [`structured-output.md`](./@docs/insights/structured-output.md)
-  * [`reliability.md`](./@docs/insights/reliability.md)
-  * [`cost-and-caching.md`](./@docs/insights/cost-and-caching.md)
-  * [`tool-calling-models.md`](./@docs/insights/tool-calling-models.md)
-  * [`routing.md`](./@docs/insights/routing.md)
-  * [`reference-implementations.md`](./@docs/insights/reference-implementations.md)
-  * [`image-edit/`](./@docs/insights/image-edit/) — Nano Banana
-    pricing, prompt language, length budget, quirks, the
-    [`input-resolution.md`](./@docs/insights/image-edit/input-resolution.md)
-    derivation (Gemini tile math + Banana output ceilings).
-* [`@docs/research/`](./@docs/research/) — provider notes and
-  benchmarks that informed the catalog.
-* [`@docs/best-practices/`](./@docs/best-practices/) — repeatable
-  patterns (do-this-not-that snippets).
+The transport and agent planes share one engine. The root facade does
+not eagerly import the agent runtime. Generic execution, storage
+contracts, provider boundaries and typed events belong here. Product
+entities, conversation associations, business grants, tools, knowledge
+selection, prompts, actions and UI belong to the host. Reuse existing
+hooks; a consumer feature is not automatically a framework feature.
 
-## Contributing
+Read the [engineering index](@docs/README.md) for current architecture,
+the provider/configuration seams and test evidence. [AGENTS.md](AGENTS.md)
+is the mandatory contributor entrypoint. Historical audits and model
+experiments are explicitly indexed as such, not required reading.
 
-Read [`AGENTS.md`](./AGENTS.md) first. The one hard rule: **any new
-public symbol must be added to `__init__.py` + `__all__`**. The host
-shim is dynamic and reads `__all__`; if you forget, the symbol is
-invisible to apps and the shim has no way to find it.
+## Release and operation
 
-When you change behaviour (cost, retry, safety), restart the host's
-django + RQ workers — the module is volume-mounted but class imports
-cache at process startup. Pricing / catalog changes don't need a
-restart; the registry pulls live from OpenRouter.
+Develop in the canonical package and use its normal release procedure.
+Consumers install the verified wheel, refresh the actual runtime and
+run their own gates. Do not copy source into a product, assume a changed
+configuration has reached every worker, or enable a paid model path from
+a catalogue entry alone. See the root repository entrypoint for release
+ownership and the public docs for supported configuration.

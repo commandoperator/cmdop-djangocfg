@@ -25,8 +25,7 @@ knowledge_base = KnowledgeConfig()
 chat = ChatConfig(
     knowledge=KnowledgeBindingConfig(
         group_collections={
-            "Customer": ["customer"],
-            "Broker": ["customer", "broker"],
+            "Readers": ["handbook"],
         },
     ),
 )
@@ -35,8 +34,11 @@ chat = ChatConfig(
 Use existing Django groups and
 collection keys. The framework resolves current membership on the server.
 Groups grant a union of collections; no group grants no documents unless
-an explicit common authenticated collection is configured. A host with
-organization-specific rules can supply its trusted resolver instead.
+an explicit common authenticated collection is configured. For a host with additional organization or resource rules, the product
+owns the actual collection grants. The supported custom resolver in the
+ordinary local path is not automatically admitted to paid Harness.
+Do not use a union of groups as a substitute for current business scope,
+or assume a kind changes those grants.
 
 ## Documents and history
 

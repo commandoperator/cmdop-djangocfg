@@ -2,33 +2,31 @@
 
 
 def reload_drf_api_settings(rest_framework_settings: dict) -> None:
-    """Reload DRF api_settings to pick up new REST_FRAMEWORK settings.
+    """Preload generated settings during Django's settings-module bootstrap.
 
-    DRF's api_settings is a singleton that caches settings on first access.
-    If DRF is imported before django_cfg generates settings, it will cache
-    wrong defaults. This resets the cache so DRF picks up correct settings.
+    DRF may have cached defaults before the settings module has completed.
+    Invalidate through DRF's own reload API before preloading the generated
+    settings. Never discard its cached-attribute bookkeeping.
 
-    This MUST be called during get_all_settings() before settings are returned,
-    because view classes get their schema attribute set when they're imported,
-    and that happens during Django app loading which occurs after settings
-    are applied via locals().update().
-
-    Args:
-        rest_framework_settings: The REST_FRAMEWORK dict to apply
+    After Django's settings are configured, generating a candidate config
+    is not authority to apply it to the live DRF process. Normal Django
+    setting changes already notify DRF through setting_changed.
     """
     if not rest_framework_settings:
         return
 
+    from django.conf import settings
+
+    if settings.configured:
+        return
+
     try:
-        from rest_framework import settings as rf_settings
-
-        # Reset the cached settings and apply our new ones
-        rf_settings.api_settings._user_settings = rest_framework_settings
-        rf_settings.api_settings._cached_attrs = set()
-
+        from rest_framework.settings import api_settings
     except ImportError:
-        # DRF not installed
-        pass
-    except Exception:
-        # Any error - silently skip
-        pass
+        # DRF is optional for non-API deployments.
+        return
+
+    api_settings.reload()
+    # The settings module has not yet published REST_FRAMEWORK.
+    # Retain the existing bootstrap preload, not a second settings cache.
+    api_settings._user_settings = rest_framework_settings

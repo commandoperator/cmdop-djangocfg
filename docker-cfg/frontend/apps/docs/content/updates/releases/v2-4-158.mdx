@@ -1,0 +1,31 @@
+---
+title: "Release v2.4.158"
+description: Optional staff Admin second-factor verification and shared TOTP replay protection.
+---
+
+# Release v2.4.158
+
+2026-12-05.
+
+## Optional Admin verification
+
+`AdminAccessConfig.require_staff_mfa` is an optional, default-off policy.
+When explicitly enabled, a staff password login requires a separately
+verified session-bound authenticator or an admitted recovery code before
+Admin access. The policy does not replace ordinary Django permissions or
+private operator transport.
+
+For an Admin deployment verified to be reachable only through authenticated
+private transport, additional application-level MFA is optional. Existing
+protections remain until the actual private boundary and public/direct-origin
+denial have been qualified.
+
+## Upgrade
+
+The release also adds a monotonic TOTP replay fence across independent
+challenges. Apply the additive accounts and TOTP migrations through your
+normal migration procedure before replacing application workers. No
+mandatory staff enrollment or consumer feature activation follows from
+installing the package.
+
+[Admin Site](/features/modules/admin-site) · [Private operator surfaces](/deployment/private-operator-surfaces)

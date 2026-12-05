@@ -1,0 +1,25 @@
+---
+title: "Release v2.4.159"
+description: Explicit single-model tool-chat profiles in Django LLM engine 1.16.0.
+---
+
+# Release v2.4.159
+
+2026-12-05. Django LLM engine 1.16.0.
+
+## Explicit tool-chat profiles
+
+Three optional task configuration slots join the existing catalogue:
+`tool_chat_light`, `tool_chat_balanced` and `tool_chat_strong`.
+Each requires exactly one explicitly configured concrete model. An
+unconfigured profile or a multi-model list is refused. The established
+coding-oriented chat completion ladder is unchanged.
+
+Resolve the selected profile using `get_task_models` and pass it to the
+existing ChatConfig or ChatKind. There is no new runtime, database migration
+or automatic paid escalation. A paid turn still requires the exact
+reviewed provider/model, rate, scope, finite allocation and request bounds.
+The profile itself is not evidence of model competence or a production
+authorization grant.
+
+[Chat Harness](/features/modules/django-llm/chat-harness) · [Chat Monetary Admission](/features/modules/django-llm/chat-monetary-admission)

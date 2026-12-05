@@ -1081,8 +1081,8 @@ class DjangoConfig(BaseModel):
                 # Raise outside its handler so no raw cause is chained.
                 raise SettingsGenerationError(stage, error_type, config=self) from None
 
-        # Reload DRF api_settings to pick up REST_FRAMEWORK
-        # Must happen here before settings are applied to Django
+        # Preload DRF only while the settings module is being constructed.
+        # Generating a candidate after startup must not reseed live DRF.
         from ..integration.drf import reload_drf_api_settings
         reload_drf_api_settings(self._django_settings.get('REST_FRAMEWORK', {}))
 

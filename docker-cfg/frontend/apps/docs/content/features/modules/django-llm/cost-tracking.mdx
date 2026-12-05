@@ -1,6 +1,6 @@
 ---
-title: Cost Tracking
-description: Automatic cost calculation and monitoring for LLM API calls.
+title: Django LLM Cost Tracking
+description: Provider usage, catalogue price units, client statistics and the distinction between estimated costs and finite paid admission.
 sidebar_label: Cost Tracking
 keywords:
   - cost tracking
@@ -11,257 +11,164 @@ keywords:
 
 # Cost Tracking
 
-Automatic cost calculation and monitoring for all LLM operations.
+Django LLM exposes cost information from model responses and the
+provider catalogue. Cost estimates, process-local counters, and
+durable monetary admission have different meanings. None should be
+substituted for the provider's authoritative billing evidence.
 
 ## Quick Start
 
-All clients automatically track costs:
-
 ```python
-from django_cfg.modules.django_llm.features.vision import VisionClient
+from django_cfg.modules.django_llm import tasks
 
-client = VisionClient()
-response = client.analyze(
-    image_source="https://example.com/image.jpg",
-    query="Describe"
-)
-
-print(f"Cost: ${response.cost_usd:.6f}")
-print(f"Input tokens: {response.tokens_input}")
-print(f"Output tokens: {response.tokens_output}")
+# With an authorized provider configured:
+result = tasks.classify("Delivery is delayed.", labels=["delivery", "billing"])
+print(result.model, result.usage, result.cost_usd)
 ```
+
+Typed chat completions expose `usage`, `tokens_used` and `cost_usd`.
+Embedding responses expose `tokens` and `cost`. Feature clients
+have their own typed response contracts. Use the actual fields of the
+selected client rather than assuming every response has the same shape.
 
 ## Cost Calculation
 
 ### Chat Completions
 
-```python
-from django_cfg.modules.django_llm.registry import calculate_chat_cost
+The registry's chat calculator takes the usage dictionary, not separate
+input/output keyword arguments.
 
-cost = calculate_chat_cost(
+```python
+from django_cfg.modules.django_llm.registry.pricing import CostCalculator
+
+# Provide the application's actual ModelsCache for a catalogue estimate.
+calculator = CostCalculator(models_cache)
+cost = calculator.calculate_chat_cost(
+    {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150},
     model="openai/gpt-4o-mini",
-    input_tokens=100,
-    output_tokens=50,
-    models_cache=models_cache
 )
-print(f"Cost: ${cost:.6f}")
 ```
+
+An absent price or cache may yield zero with a warning. That is an
+unknown estimate, not confirmation of a zero charge.
 
 ### Pre-estimation
 
-Estimate cost before making a request:
-
 ```python
-from django_cfg.modules.django_llm.core import Tokenizer
+from django_cfg.modules.django_llm import LLMClient, get_task_models
 
-tokenizer = Tokenizer()
-
-messages = [{"role": "user", "content": "What is AI?"}]
-input_tokens = tokenizer.count_messages_tokens(messages, "gpt-4o-mini")
-
-# Estimate with expected output
-estimated_cost = calculate_chat_cost(
-    model="openai/gpt-4o-mini",
-    input_tokens=input_tokens,
-    output_tokens=100  # Expected
+client = LLMClient()
+model = get_task_models("chat")[0]
+messages = [{"role": "user", "content": "Explain AI."}]
+estimated = client.estimate_cost(
+    model=model,
+    input_tokens=client.count_messages_tokens(messages, model),
+    output_tokens=100,
 )
-print(f"Estimated: ${estimated_cost:.6f}")
 ```
+
+This estimate uses the catalogue and estimated token counts. It is
+not a provider-enforced maximum or a monetary reservation.
 
 ## Vision Token Costs
 
-Image tokens depend on size and detail mode:
-
-| Detail | Tokens | Formula |
-|--------|--------|---------|
-| `low` | 85 | Fixed |
-| `high` | 85 + 170×tiles | 512×512 tiles |
-
-```python
-from django_cfg.modules.django_llm.features.vision import estimate_image_tokens
-
-# Low detail - always 85
-tokens = estimate_image_tokens(2000, 2000, "low")  # 85
-
-# High detail - varies by size
-tokens = estimate_image_tokens(1024, 1024, "high")  # 765
-```
+Image token accounting depends on the model, dimensions, detail
+setting and provider. The local vision estimates describe a model
+family's tokenization; they are not universal billing formulas.
 
 ### Auto-Resize Savings
 
-Pre-resizing saves 90% on image tokens:
-
-```python
-from django_cfg.modules.django_llm.features.vision import ImageResizer
-
-savings = ImageResizer.estimate_savings(4000, 3000, "low")
-print(f"Original: {savings['original_tokens']} tokens")
-print(f"Resized: {savings['resized_tokens']} tokens")
-print(f"Saved: {savings['savings_percent']}%")
-# Typical: 88-90% savings
-```
-
-**Cost comparison (15,000 images/day):**
-- Without resize: ~$1.72/day
-- With resize (low): ~$0.19/day
+The existing vision and image clients can resize inputs. Qualify the
+actual image quality, token usage and cost for the selected model and
+workload. Do not assume a fixed percentage of savings, or add a second
+image fee to usage that already includes those tokens.
 
 ## Model Pricing
 
-Pricing is fetched from OpenRouter API:
+The registry stores `ModelPricing.prompt_price` and
+`completion_price` in USD per **million** tokens. Use its existing
+cost method, not a second unit conversion.
 
 ```python
-from django_cfg.modules.django_llm.features.vision import VisionModelsRegistry
+from django_cfg.modules.django_llm.registry.models import ModelPricing
 
-registry = VisionModelsRegistry()
-await registry.fetch()
-
-model = registry.get("openai/gpt-4o")
-print(f"Input: ${model.pricing.prompt}/token")
-print(f"Output: ${model.pricing.completion}/token")
+# Synthetic prices for arithmetic only, not a current provider quote.
+price = ModelPricing(prompt_price=1.0, completion_price=2.0)
+assert price.cost(tokens_input=1000, tokens_output=500) == 0.002
 ```
 
 ### Cheapest Models
 
-```python
-# Get cheapest paid models (excludes free with rate limits)
-cheapest = registry.get_cheapest_paid(limit=5)
-for model in cheapest:
-    print(f"{model.id}: ${model.pricing.prompt}")
-```
+Use the existing `LLMClient.get_models_by_price` or
+`get_budget_models` catalogue helpers when metadata is available.
+A cheap or free-looking catalogue entry is not proof of availability,
+acceptable output quality, provider privacy or a zero bill.
 
 ## Usage Monitoring
 
 ### Basic Tracker
 
 ```python
-class CostTracker:
-    def __init__(self):
-        self.total_cost = 0
-        self.usage_log = []
-
-    def track(self, model, input_tokens, output_tokens, cost):
-        self.total_cost += cost
-        self.usage_log.append({
-            'timestamp': datetime.now(),
-            'model': model,
-            'input_tokens': input_tokens,
-            'output_tokens': output_tokens,
-            'cost': cost
-        })
-
-    def get_daily_report(self, date=None):
-        if date is None:
-            date = datetime.now().date()
-
-        daily = [e for e in self.usage_log
-                 if e['timestamp'].date() == date]
-
-        return {
-            'total_cost': sum(e['cost'] for e in daily),
-            'total_tokens': sum(e['input_tokens'] + e['output_tokens']
-                               for e in daily),
-            'requests': len(daily)
-        }
+stats = client.get_stats()
+print(stats["total_tokens_used"], stats["total_cost_usd"])
+print(stats["cache_hits"], stats["cache_misses"])
 ```
+
+These are client-instance counters, not durable cross-worker accounting.
+Cache hits, retries and incomplete runs need different interpretation.
+Keep provider settlement and actual workload attribution in the
+authorized application accounting.
 
 ### Per-Model Analytics
 
-```python
-class TokenAnalytics:
-    def __init__(self):
-        self.stats = {}
-
-    def track(self, model, input_tokens, output_tokens, cost):
-        if model not in self.stats:
-            self.stats[model] = {
-                'input': 0, 'output': 0,
-                'cost': 0, 'count': 0
-            }
-
-        s = self.stats[model]
-        s['input'] += input_tokens
-        s['output'] += output_tokens
-        s['cost'] += cost
-        s['count'] += 1
-
-    def get_efficiency(self, model):
-        s = self.stats.get(model)
-        if not s:
-            return None
-
-        total = s['input'] + s['output']
-        return {
-            'cost_per_token': s['cost'] / total if total else 0,
-            'avg_tokens': total / s['count'],
-            'avg_cost': s['cost'] / s['count']
-        }
-```
+The same stats dictionary contains `model_usage` and
+`provider_usage` counters. Use those observations for diagnostics,
+not as independent financial receipts. The existing agent trace records
+the admitted run's events; its estimates do not settle the allocation.
 
 ## Budget Management
 
 ### Token Budget
 
-```python
-def check_budget(messages, max_tokens, model):
-    tokenizer = Tokenizer()
-    current = tokenizer.count_messages_tokens(messages, model)
-
-    if current > max_tokens:
-        # Truncate old messages
-        while current > max_tokens and len(messages) > 1:
-            messages.pop(1)
-            current = tokenizer.count_messages_tokens(messages, model)
-
-    return messages, current
-```
+Chat history windows, request count and requested output limits are
+separate controls. Tokenizer estimates and ordinary daily token counters
+do not prove a provider's billable ceiling, especially with reasoning
+tokens or multiple tool requests.
 
 ### Cost Budget
 
-```python
-def cost_guard(estimated_cost, max_cost=0.10):
-    """Raise if estimated cost exceeds budget."""
-    if estimated_cost > max_cost:
-        raise ValueError(
-            f"Estimated cost ${estimated_cost:.4f} "
-            f"exceeds budget ${max_cost:.4f}"
-        )
-```
+Use [Chat Monetary Admission](/features/modules/django-llm/chat-monetary-admission)
+for a guarded paid Harness workload: exact reviewed provider/model and
+rate, billable input/output ceilings, physical request bounds, and a
+durable finite allocation reserved before dispatch. Unsupported side
+paths fail closed. A timeout or an incomplete billing receipt cannot
+release a retained obligation. Ordinary cost estimation does not
+activate that policy.
 
 ## Best Practices
 
 ### Model Selection
 
-| Need | Model | Cost |
-|------|-------|------|
-| Quick tasks | gpt-4o-mini | Cheapest |
-| Quality | gpt-4o | ~20x more |
-| Vision (volume) | + low detail | 90% savings |
+Evaluate the complete task and provider route. Choose a model through
+the existing task catalogue or explicitly configured agentic profile.
+Compare quality and total billed work, not only unit token price.
 
 ### Caching
 
-Enable caching to avoid duplicate costs:
-
-```python
-client = LLMClient(
-    cache_dir=Path("cache/llm"),
-    cache_ttl=3600
-)
-```
+Review the actual cache scope, retention and privacy boundaries before
+using cached outputs across requests. See
+[Caching](/features/modules/django-llm/caching).
 
 ### Batch Processing
 
-Batch similar requests to reduce overhead:
-
-```python
-# Instead of 100 individual calls
-texts = [...]
-embeddings = client.generate_embeddings_batch(texts)
-```
+The existing `generate_embeddings` batch method shares the explicit
+client's provider and cache policy. Batching can reduce transport
+overhead; its pricing and token use still depend on the provider.
 
 ## Related
 
-- [Vision & OCR](./vision) - Image token optimization
-- [Caching](./caching) - Reduce duplicate costs
-- [Balance Monitoring](./balance-monitoring)
-
-TAGS: cost-tracking, pricing, tokens, budget
+- [Chat Monetary Admission](/features/modules/django-llm/chat-monetary-admission)
+- [Text Client](/features/modules/django-llm/text-client)
+- [Vision & OCR](/features/modules/django-llm/vision)
+- [Caching](/features/modules/django-llm/caching)
+- [Balance Monitoring](/features/modules/django-llm/balance-monitoring)

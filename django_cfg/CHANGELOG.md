@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.160] - 2026-12-05
+
+### Fixed
+- DRF bootstrap invalidates cached settings through its own reload API. Generating a candidate Django configuration after startup no longer reseeds live DRF settings. Normal settings overrides retain their cache invalidation behavior.
+
 ## [2.4.159] - 2026-12-05
 
 ### Added
