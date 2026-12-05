@@ -37,6 +37,48 @@ Every tool call is wrapped: it has a time limit (`KindLimits.tool_timeout_s`, 30
 
 A tool returns `ToolReturn(return_value=..., metadata=UiPayload("note", {"text": "..."}))`. Any `kind` string and JSON data; kinds not declared in `payload_kinds` are dropped. Tools never get a scope from the model: `make_deps` builds it on the server.
 
+## Explicit tool-chat model profiles
+
+Django-CFG 2.4.159 adds three vendor-neutral task configuration slots
+for agentic chat, independently of the existing coding-oriented
+`chat` task:
+
+| Profile | Intended workload |
+|---|---|
+| `tool_chat_light` | Bounded simple multi-step tools |
+| `tool_chat_balanced` | Typical customer and partner tool workflows |
+| `tool_chat_strong` | Explicitly selected complex workflows |
+
+Each requires one concrete reviewed model configured through
+`DJANGO_LLM_TASKS` or its existing per-task environment override,
+for example `DJANGO_LLM_TASK_TOOL_CHAT_BALANCED`. An unconfigured
+profile, multiple candidates or a provider-routing alias is refused.
+The names do not assign an automatically selected model or certify
+its quality.
+
+```python
+from django_cfg.modules.django_llm import get_task_models
+
+models = get_task_models("tool_chat_balanced")
+# ChatConfig(models=models, ...) for the ready app, or
+# ChatKind(models=tuple(models), ...) for an explicitly registered kind.
+```
+
+Resolve in trusted configuration, not from an arbitrary browser
+selection. If Django settings are not installed yet, use the per-task
+environment override. Use `ChatKind.build_tools` and `make_deps` for
+actual multi-round execution; `tasks.chat` and the legacy text preset
+are not tool loops. A customer and a partner workspace may use the same
+model profile with separate tools, histories and knowledge grants.
+The default ready app remains owner-scoped; additional organization
+authorization is a separate integration requirement.
+
+For paid turns, `ChatConfig.models` must equal the single model in
+the reviewed `ChatSpendConfig.rate`. Preserve the same provider,
+endpoint, privacy scope, hard bounds and finite allocation. No automatic
+fallback, escalation or new spend authority. Qualify the actual
+tool chain and model quality before a production selection.
+
 ## Tables and service
 
 ```python

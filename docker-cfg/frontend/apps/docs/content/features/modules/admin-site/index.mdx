@@ -152,12 +152,15 @@ admin_site = AdminSiteConfig(
 Never use `dev_autofill_force=True` on a site with real user data. The credentials are in your source code: use a dedicated demo account only.
 </Callout>
 
-## Required staff session MFA
+## Optional staff session MFA
 
-The optional strict Admin policy is separate from the account API's
-`TwoFactorConfig.enforcement`. Enable it explicitly on AdminAccessConfig
-after pre-enrolling each operator's confirmed primary authenticator and
-qualifying a recovery route.
+The recommended operator boundary is the authenticated private tunnel described
+in [Private operator surfaces](/deployment/private-operator-surfaces), together
+with ordinary Django staff sign-in, permissions and CSRF. Additional Admin MFA
+is not required for a verified tunnel-only deployment. The optional strict
+Admin policy is separate from the account API's `TwoFactorConfig.enforcement`.
+Use it only when the deployment independently requires that additional factor,
+after pre-enrollment and a qualified recovery route.
 
 ```python
 from django_cfg import AdminAccessConfig, DjangoConfig, TwoFactorConfig

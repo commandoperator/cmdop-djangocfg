@@ -39,6 +39,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -81,7 +82,7 @@ class TaskSpec:
     """One row of the table."""
 
     name: str
-    kind: str                                  # structured | text | embedding | vision | audio
+    kind: str                                  # structured | text | embedding | vision | audio | agentic
     doc: str
     role: ModelRole | None = None              # ladder lives in catalog/models.py
     models: tuple[str, ...] = ()               # plane tasks: the chain itself
@@ -90,6 +91,10 @@ class TaskSpec:
     params: Mapping[str, object] = field(default_factory=dict)
 
     def default_models(self) -> list[str]:
+        # These are explicit server-owned agent profiles, not another fallback
+        # ladder or an endorsement of a model that has not been qualified.
+        if self.kind == "agentic":
+            raise ValueError(f"Configure exactly one reviewed model for DJANGO_LLM_TASKS[{self.name!r}]")
         if self.role is not None:
             return recommend(self.role)
         return list(self.models)
@@ -111,6 +116,15 @@ TASKS: Final[Mapping[str, TaskSpec]] = MappingProxyType({
                  doc="Catalogue copy: localized prose (descriptions, SEO title, meta) written from facts into a schema."),
         TaskSpec(name="chat", kind="text", role=ModelRole.TOOL_CHAT, max_tokens=4096,
                  doc="General assistant turn / multi-tool chat."),
+        # Unlike the existing chat task/TOOL_CHAT role (coding-oriented
+        # default), these slots select one concrete model for a ChatKind.
+        # No role entry here: preserve TASK_FOR_ROLE and legacy routing.
+        TaskSpec(name="tool_chat_light", kind="agentic",
+                 doc="Explicit model for bounded, simple multi-step tool workflows."),
+        TaskSpec(name="tool_chat_balanced", kind="agentic",
+                 doc="Explicit model for typical customer/partner multi-step tool workflows."),
+        TaskSpec(name="tool_chat_strong", kind="agentic",
+                 doc="Explicit complex-case opt-in; never automatic escalation."),
         TaskSpec(name="escalate", kind="text", role=ModelRole.ESCALATION, max_tokens=4096,
                  doc="Quality-over-cost completion for hard or customer-facing turns."),
         TaskSpec(name="reply", kind="text", role=ModelRole.REPLY, max_tokens=4096,
@@ -157,6 +171,11 @@ def _normalize(task: str, value: object) -> list[str]:
                 f"DJANGO_LLM_TASKS[{task!r}]: {slug!r} is not an OpenRouter slug "
                 f"('vendor/model'); the @cf-* aliases were retired 2026-11-10"
             )
+    if TASKS[task].kind == "agentic":
+        # Preserve the monetary boundary's concrete vendor/model contract.
+        # Do not deduplicate a multi-entry override into an apparent singleton.
+        if len(chain) != 1 or not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", chain[0]) or chain[0].startswith("openrouter/"):
+            raise ValueError(f"DJANGO_LLM_TASKS[{task!r}] requires exactly one concrete reviewed vendor/model slug")
     return list(dict.fromkeys(chain))
 
 

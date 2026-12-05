@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.159] - 2026-12-05
+
+### Added
+- Django LLM engine 1.16.0: opt-in vendor-neutral tool_chat_light, tool_chat_balanced and tool_chat_strong task profiles resolve exactly one explicitly reviewed model through existing task configuration. No default candidate, automatic escalation or change to the coding ladder. Use the existing ChatConfig/ChatKind and immutable monetary binding; no new runtime or database migration.
+
 ## [2.4.158] - 2026-12-05
 
 ### Security

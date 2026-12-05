@@ -21,7 +21,14 @@ original Host through the private proxy. Public ingress should validate the Host
 and expose only the application routes its callers need.
 
 For a private CMDOP preview, bind the operator container to loopback and keep its
-normal sign-in. This example makes the port available to the machine-local tunnel.
+normal sign-in. Require authenticated workspace access, an explicitly scoped
+preview and revocation. Once the operator surface is verified to be reachable
+only through this private transport, an additional Admin-specific MFA challenge
+is optional; ordinary staff permissions and CSRF still apply. A public
+BasicAuth route is not equivalent to a private tunnel. Keep existing protection
+until the private route and external/direct-origin denial are verified.
+
+This example makes the port available to the machine-local tunnel.
 
 ```yaml
 services:

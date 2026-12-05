@@ -19,8 +19,8 @@ reservation before the model runs. Omitting `spend` preserves existing behavior.
 ## What is covered
 
 The first policy supports one explicit provider connection, one reviewed model,
-streamed text, reviewed local function tools and the framework's static local
-knowledge base. It disables SDK retries, transport retries, redirects, model
+streamed text, reviewed local function tools and the framework's local file/FTS
+knowledge base and explicitly admitted native database knowledge binding. It disables SDK retries, transport retries, redirects, model
 fallbacks and OpenRouter provider fallbacks. OpenRouter requests are restricted
 by the configured provider selector and maximum reviewed prices.
 
@@ -119,11 +119,23 @@ A tool entry identifies a reviewed ordinary function by `module:qualname`.
 Its implementation must perform no independent inference. This is an explicit
 host-code review contract, not a sandbox for arbitrary Python. The framework's
 own static disk/scoped knowledge tools use local files and FTS and need no
-entry. Custom/callable knowledge backends are refused by this initial policy.
+entry. The native group-scoped database binding can use its local retrieval
+with current grants and no historical tool replay. Custom/callable knowledge
+backends remain refused; vector inference needs separate admission.
 
 Keep Platform and Ingestion allocations and credential scopes separate. A
 paused workload does not dispatch. This feature adds no parser, scheduler,
 daemon, provider account purchase or automatic allocation.
+
+### Selecting an agentic profile
+
+The optional [tool-chat profiles](/features/modules/django-llm/chat-harness#explicit-tool-chat-model-profiles)
+resolve a single explicitly configured model before creating the admission
+snapshot. Use the resolved list for the existing ChatConfig or ChatKind.
+It must match the reviewed rate's concrete model exactly; do not overwrite
+the rate automatically when an override changes. A model profile is not
+a monetary allocation, provider credential or authorization grant.
+Each new concrete binding requires its own reviewed evidence.
 
 ## Reservation arithmetic
 
