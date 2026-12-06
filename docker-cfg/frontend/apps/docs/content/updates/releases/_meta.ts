@@ -15,6 +15,7 @@ export default {
   'v2-4-173': { title: 'v2.4.173', theme: { typesetting: 'article' } },
   'v2-4-172': { title: 'v2.4.172', theme: { typesetting: 'article' } },
   'v2-4-171': { title: 'v2.4.171', theme: { typesetting: 'article' } },
+  'frontend-v2-1-691': { title: 'Frontend core 2.1.691', theme: { typesetting: 'article' } },
   'frontend-v2-1-690': { title: 'Frontend core 2.1.690', theme: { typesetting: 'article' } },
   'v2-4-170': { title: 'v2.4.170', theme: { typesetting: 'article' } },
   'v2-4-169': { title: 'v2.4.169', theme: { typesetting: 'article' } },

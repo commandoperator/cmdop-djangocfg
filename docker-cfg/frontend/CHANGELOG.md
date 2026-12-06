@@ -9,6 +9,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.691] - 2026-12-06
+
+### Fixed
+- **@djangocfg/ui-core** moves keyboard focus into the mobile Sidebar when it opens. Tab and Shift+Tab stay inside the drawer, and Escape restores focus to the trigger when it is still on the page.
+
 ## [2.1.690] - 2026-12-06
 
 ### Added

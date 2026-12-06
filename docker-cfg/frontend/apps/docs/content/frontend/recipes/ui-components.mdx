@@ -110,6 +110,8 @@ const { page, pageSize, setPage, setPageSize, paginationInfo } = useDRFPaginatio
 
 ## Sidebar System
 
+Use `SidebarTrigger` inside the same `SidebarProvider` as the navigation. On mobile, pressing Enter on the trigger opens the drawer and moves keyboard focus into it. Tab and Shift+Tab cycle through its controls. Escape closes the drawer and returns focus to the trigger if it is still on the page.
+
 Full sidebar with 17 exports for building navigation:
 
 ```typescript

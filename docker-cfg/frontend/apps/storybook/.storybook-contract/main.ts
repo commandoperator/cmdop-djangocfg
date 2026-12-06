@@ -33,6 +33,7 @@ const CONTRACT_STORIES = [
   '../../../packages/ui-core/src/components/navigation/breadcrumb/Breadcrumb.stories.tsx',
   '../../../widgets/kit/src/pretty-code/pretty-code.stories.tsx',
   '../../../packages/ui-core/src/components/navigation/disclosure/Disclosure.stories.tsx',
+  '../../../packages/ui-core/src/components/navigation/sidebar/Sidebar.stories.tsx',
   '../../../packages/ui-core/src/components/overlay/dialog/Dialog.stories.tsx',
   '../../../packages/layouts/src/layouts/AuthLayout/AuthFlow.stories.tsx',
   '../../../packages/payments/src/components/PaymentStatusBadge.stories.tsx',

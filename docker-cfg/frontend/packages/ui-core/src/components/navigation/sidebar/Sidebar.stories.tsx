@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { FileText, Home, Settings, Users } from 'lucide-react';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -14,6 +20,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from '@djangocfg/ui-core/components';
 
 const meta = {
@@ -175,4 +182,65 @@ export const WithGroups: Story = {
       </SidebarProvider>
     </div>
   ),
+};
+
+function MobileNavigation() {
+  const { setOpenMobile } = useSidebar();
+  return (
+    <>
+      <Sidebar>
+        <SidebarContent>
+          <Dialog>
+            <DialogTrigger>Account details</DialogTrigger>
+            <DialogContent>
+              <DialogTitle>Account details</DialogTitle>
+              <DialogDescription>Details for the active account.</DialogDescription>
+            </DialogContent>
+          </Dialog>
+          <SidebarMenuButton tooltip="Close navigation" onClick={() => setOpenMobile(false)}>
+            Close navigation
+          </SidebarMenuButton>
+        </SidebarContent>
+      </Sidebar>
+      <main id="main-content">
+        <SidebarTrigger />
+        <a href="#main-content">Main content</a>
+      </main>
+    </>
+  );
+}
+
+export const MobileKeyboard: Story = {
+  tags: ['contract'],
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+  render: () => <SidebarProvider><MobileNavigation /></SidebarProvider>,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const opener = await within(canvasElement).findByRole('button', { name: 'Open menu' });
+    opener.focus();
+    await userEvent.keyboard('{Enter}');
+    const drawer = await page.findByRole('dialog', { name: 'Sidebar' });
+    const expectFocusInside = () => expect(drawer.contains(canvasElement.ownerDocument.activeElement)).toBe(true);
+    await waitFor(expectFocusInside);
+    for (const shift of [false, false, false, true, true, true]) {
+      await userEvent.tab({ shift });
+      await expectFocusInside();
+    }
+
+    const details = within(drawer).getByRole('button', { name: 'Account details' });
+    await userEvent.click(details);
+    const nested = await page.findByRole('dialog', { name: 'Account details' });
+    await waitFor(() => expect(nested.contains(canvasElement.ownerDocument.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(details).toHaveFocus());
+    await userEvent.tab();
+    await expect(within(drawer).getByRole('button', { name: 'Close navigation' })).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+    await userEvent.click(opener);
+    const reopened = await page.findByRole('dialog', { name: 'Sidebar' });
+    await userEvent.click(within(reopened).getByRole('button', { name: 'Close navigation' }));
+    await waitFor(() => expect(opener).toHaveFocus());
+  },
 };

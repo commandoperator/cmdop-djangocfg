@@ -186,6 +186,7 @@ const Sidebar = React.forwardRef<
       return (
         <div ref={ref} className={cn("contents", className)} {...props}>
           <Drawer
+            autoFocus
             open={openMobile}
             onOpenChange={setOpenMobile}
             direction={drawerSide}
@@ -681,6 +682,11 @@ const SidebarMenuButton = React.forwardRef<
 
     const tooltipContentProps: React.ComponentProps<typeof TooltipContent> =
       typeof tooltip === "string" ? { children: tooltip } : { ...tooltip }
+
+    // A hidden tooltip still mounts a dismissable layer and consumes the drawer's Escape.
+    if (isMobile && tooltipContentProps.hidden !== false) {
+      return buttonContent
+    }
 
     return (
       <Tooltip>
