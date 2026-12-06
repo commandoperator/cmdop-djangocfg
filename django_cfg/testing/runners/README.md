@@ -28,11 +28,13 @@ python manage.py test --testrunner=django_cfg.testing.runners.SmartTestRunner
 
 **What it does automatically:**
 1. Destroys psycopg3 connection pools before test DB setup (prevents stale connections to wrong DB)
-2. Drops old test databases without confirmation (fixes `EOFError` in CI)
+2. Uses Django’s test name for each selected database. With the default PostgreSQL settings, `ledger` becomes `test_ledger` and `test_ledger` becomes `test_test_ledger`. An explicit `TEST.NAME` supplies the exact target. A normal run replaces a stale target without prompting.
 3. Installs PostgreSQL extensions (`pgvector`, `pg_trgm`, `unaccent`) right after `CREATE DATABASE`, before `migrate`
 4. Patches `MigrationLoader.check_consistent_history` to tolerate `InconsistentMigrationHistory`
 5. Suppresses `StateApps` lazy-reference "isn't installed" errors during migration state snapshots
-6. Terminates remaining PostgreSQL sessions before `DROP DATABASE` on teardown
+6. Terminates remaining PostgreSQL sessions on each test database Django drops. With `--keepdb`, Django preserves the database and its existing sessions.
+
+If setup fails during migration, the runner restores the connection names and pool settings. A subsequent ordinary run can replace the partially migrated test database.
 
 ### FastTestRunner (unit tests without PostgreSQL features)
 

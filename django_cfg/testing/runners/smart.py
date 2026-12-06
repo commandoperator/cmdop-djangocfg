@@ -3,18 +3,84 @@ SmartTestRunner — production-grade test runner for django-cfg PostgreSQL proje
 """
 
 import sys
+from contextlib import ExitStack, closing, contextmanager
+from functools import partial
+from unittest.mock import patch
 
-from django.db import connections
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from django.db import DatabaseError, connections
 from django.test.runner import DiscoverRunner
 
-from .utils import (
-    cleanup_old_test_databases,
-    close_all_connections,
-    close_all_pools,
-    install_all_extensions,
-    install_extensions_on,
-    terminate_sessions_on_test_dbs,
-)
+from .utils import install_extensions_on
+
+
+@contextmanager
+def _test_connection(connection, selected):
+    """Keep the entry settings until Django has finished with this alias."""
+    config = connection.settings_dict
+    configured = settings.DATABASES[connection.alias]
+    original_name, configured_name = config["NAME"], configured["NAME"]
+    options = config["OPTIONS"]
+    pool = options.get("pool")
+    try:
+        if selected:
+            connection.close()
+            if pool and hasattr(connection, "close_pool"):
+                connection.close_pool()
+                del options["pool"]
+        yield
+    finally:
+        try:
+            if selected or config["NAME"] != original_name:
+                connection.close()
+        finally:
+            config["NAME"], configured["NAME"] = original_name, configured_name
+            if selected and pool:
+                options["pool"] = pool
+
+
+def _terminate_sessions(creation, name, verbosity):
+    try:
+        with creation._nodb_cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                "WHERE datname = %s AND pid <> pg_backend_pid()", [name]
+            )
+    except DatabaseError as exc:
+        if verbosity >= 2:
+            sys.stderr.write(f"Could not terminate sessions on {name}: {exc}\n")
+
+
+def _check_target(name, source_names):
+    if name in source_names:
+        raise ImproperlyConfigured(f"Test database {name!r} is a configured source database.")
+
+
+def _create_with_extensions(creation, create, source_names, verbosity, autoclobber, keepdb=False):
+    name = creation._get_test_db_name()
+    _check_target(name, source_names)
+    if not keepdb:
+        _terminate_sessions(creation, name, verbosity)
+    # Django owns the live connection's switch to the target and the migration.
+    # Its physical create hook also handles reuse of a database with --keepdb.
+    name = create(verbosity, True, keepdb)
+    with closing(creation.connection.copy()) as target:
+        target.settings_dict["NAME"] = name
+        install_extensions_on(target, verbosity=verbosity)
+    return name
+
+
+def _clone_test_database(creation, clone, source_names, suffix, verbosity, keepdb=False):
+    _check_target(creation.get_test_db_clone_settings(suffix)["NAME"], source_names)
+    return clone(suffix, verbosity, keepdb)
+
+
+def _destroy_with_sessions(creation, destroy, source_names, test_database_name, verbosity):
+    # Django supplies the actual database being dropped, including parallel clones.
+    _check_target(test_database_name, source_names)
+    _terminate_sessions(creation, test_database_name, verbosity)
+    return destroy(test_database_name, verbosity)
 
 
 class SmartTestRunner(DiscoverRunner):
@@ -41,29 +107,6 @@ class SmartTestRunner(DiscoverRunner):
         Returns:
             Old database configuration for teardown
         """
-
-        # CRITICAL: Disable connection pooling for the entire test run.
-        # psycopg3 connection pools keep physical connections alive and reuse them even
-        # after close() is called. During test DB setup, the pool may return a connection
-        # to 'postgres' (used during cleanup) or to the old 'test_sdkrouter', causing
-        # MigrationLoader to read django_migrations from the wrong database, and causing
-        # TestCase._enter_atomics() to open a transaction on the wrong database.
-        # Disabling the pool forces a fresh TCP connection on every cursor() call,
-        # ensuring settings_dict['NAME'] is always honoured.
-        close_all_pools(verbosity=self.verbosity)
-
-        # STEP 1: Remove old test databases (if conflicts exist)
-        cleanup_old_test_databases(verbosity=self.verbosity)
-
-        # CRITICAL: Force-close all connections after cleanup.
-        # _cleanup_old_test_databases() manipulates connection.settings_dict["NAME"]
-        # and may leave a physical connection open to the wrong database (e.g. 'postgres').
-        # Django's DatabaseWrapper is lazy — it reuses existing connections and only
-        # reconnects on the next cursor() call. If we don't close now, MigrationLoader
-        # inside the 'migrate' management command will read django_migrations from the
-        # wrong database (still connected to 'postgres' or the old test DB), see all
-        # migrations as "applied", and return an empty migration plan → no tables created.
-        close_all_connections()
 
         # STEP 2: Patch migration consistency check and lazy references
         from django.db.migrations import loader as migrations_loader
@@ -109,101 +152,55 @@ class SmartTestRunner(DiscoverRunner):
                 )
             return filtered
 
-        model_checks_module._check_lazy_references = patched_check_lazy_references
-        migrations_loader.MigrationLoader.check_consistent_history = patched_check
+        aliases = kwargs.get("aliases")
+        selected = set(connections if aliases is None else aliases)
+        sources = {}
+        for connection in connections.all():
+            if connection.vendor == "postgresql":
+                config = connection.settings_dict
+                sources.setdefault((config["HOST"], config["PORT"]), set()).add(config["NAME"])
 
-        # STEP 3: Patch DatabaseCreation.create_test_db to install extensions
-        # AFTER the empty DB is created (_create_test_db) but BEFORE migrate is called.
-        from django.db.backends.base.creation import BaseDatabaseCreation
-        original_create_test_db = BaseDatabaseCreation.create_test_db
-
-        runner_self = self
-
-        # `serialize` is forwarded only when the caller passed it. Django 5.2's
-        # setup_databases() passes serialize=False and serializes every database
-        # itself once all of them (and their mirrors) exist; Django 6.0+ passes
-        # nothing, because the argument is deprecated (RemovedInDjango2028Warning,
-        # 6.0 release notes: use serialize_db_to_string()). A default of True here
-        # sent serialize=True on 6.x: the warning on every run, and each database
-        # serialized twice, the first time before the mirrors were configured.
-        # Same positional order as Django's signature (serialize third).
-        unset = object()
-
-        def patched_create_test_db(creation_self, verbosity=1, autoclobber=False, serialize=unset, keepdb=False):
-            serialize_kw = {} if serialize is unset else {"serialize": serialize}
-
-            # Step 1: create the empty DB (no migrations yet).
-            # autoclobber=True: always drop any leftover test DB from a
-            # previous interrupted run — no interactive prompt in CI.
-            test_db_name = creation_self._create_test_db(verbosity, True, keepdb)
-            creation_self.connection.settings_dict['NAME'] = test_db_name
-            creation_self.connection.close()
-
-            # Step 2: install extensions while DB is empty.
-            try:
-                install_extensions_on(creation_self.connection, verbosity=runner_self.verbosity)
-            except Exception as e:
-                if verbosity >= 2:
-                    sys.stderr.write(f"⚠️  Could not install extensions on {test_db_name}: {e}\n")
-
-            creation_self.connection.settings_dict['NAME'] = test_db_name
-            creation_self.connection.close()
-
-            # Step 3: run the original create_test_db so migrations run
-            # normally. _create_test_db already executed above — replace
-            # it with a no-op lambda so original_create_test_db skips
-            # DB re-creation but still applies migrations on the fresh
-            # DB. We MUST honour the caller's keepdb flag (do not force
-            # keepdb=True): forcing keepdb makes Django skip migrations
-            # when the DB already exists, leaving the test DB schema
-            # frozen at whatever the previous (possibly stale) run
-            # left behind. This was the root cause of "duplicate key"
-            # IntegrityError in test runs that worked under pytest but
-            # not under manage.py test — see pytest_plugin.py for the
-            # original pattern this mirrors.
-            original_inner = creation_self._create_test_db
-            creation_self._create_test_db = lambda *_, **__: test_db_name
-            try:
-                return original_create_test_db(
-                    creation_self,
-                    verbosity=verbosity,
-                    autoclobber=autoclobber,
-                    keepdb=keepdb,
-                    **serialize_kw,
-                )
-            finally:
-                creation_self._create_test_db = original_inner
-
-        BaseDatabaseCreation.create_test_db = patched_create_test_db
-
-        try:
-            old_config = super().setup_databases(autoclobber=True, **kwargs)
-        finally:
-            migrations_loader.MigrationLoader.check_consistent_history = original_check
-            model_checks_module._check_lazy_references = original_check_lazy_references
-            BaseDatabaseCreation.create_test_db = original_create_test_db
-
-        # Legacy call kept for any connections that skipped the patch
-        install_all_extensions(verbosity=self.verbosity)
-
-        # CRITICAL: Force-close connections after extension installation.
-        close_all_connections()
-
+        with ExitStack() as state, ExitStack() as hooks:
+            hooks.enter_context(patch.object(model_checks_module, "_check_lazy_references", patched_check_lazy_references))
+            hooks.enter_context(patch.object(migrations_loader.MigrationLoader, "check_consistent_history", patched_check))
+            for connection in connections.all():
+                config = connection.settings_dict
+                mirror = config["TEST"]["MIRROR"]
+                participating = connection.alias in selected or mirror in selected
+                if not participating and not mirror:
+                    continue
+                state.enter_context(_test_connection(connection, participating))
+                if connection.alias in selected and connection.vendor == "postgresql":
+                    creation = connection.creation
+                    source_names = sources[config["HOST"], config["PORT"]]
+                    hooks.enter_context(patch.object(
+                        creation, "_create_test_db",
+                        partial(_create_with_extensions, creation, creation._create_test_db, source_names),
+                    ))
+                    if self.parallel > 1:
+                        hooks.enter_context(patch.object(
+                            creation, "_clone_test_db",
+                            partial(_clone_test_database, creation, creation._clone_test_db, source_names),
+                        ))
+            old_config = super().setup_databases(**kwargs)
+            self._postgresql_sources = sources
+            self._restore_test_connections = state.pop_all()
         return old_config
 
     def teardown_databases(self, old_config, **kwargs):
-        """
-        Override to close connection pools before dropping test databases.
-
-        psycopg3 connection pools keep physical connections alive even after
-        test run completes. Django's _destroy_test_db tries to DROP DATABASE
-        but fails with "database is being accessed by other users" because the
-        pool still holds open connections. We must destroy all pools first,
-        then forcibly terminate any remaining backend sessions.
-        """
-        close_all_pools(verbosity=self.verbosity)
-        terminate_sessions_on_test_dbs()
-        super().teardown_databases(old_config, **kwargs)
+        with getattr(self, "_restore_test_connections", ExitStack()), ExitStack() as hooks:
+            for connection, old_name, destroy in old_config:
+                if destroy and connection.vendor == "postgresql" and not self.keepdb:
+                    creation = connection.creation
+                    config = connection.settings_dict
+                    sources = getattr(self, "_postgresql_sources", {})
+                    source_names = {old_name, *sources.get((config["HOST"], config["PORT"]), ())}
+                    _check_target(config["NAME"], source_names)
+                    hooks.enter_context(patch.object(
+                        creation, "_destroy_test_db",
+                        partial(_destroy_with_sessions, creation, creation._destroy_test_db, source_names),
+                    ))
+            super().teardown_databases(old_config, **kwargs)
 
     def log(self, message: str, level=None):
         """Log messages to stderr (doesn't interfere with test output)."""

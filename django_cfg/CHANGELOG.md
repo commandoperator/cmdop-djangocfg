@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.180] - 2026-12-06
+
+### Fixed
+- `SmartTestRunner` uses Django’s PostgreSQL test database name through migration and teardown. `--keepdb` preserves existing data, and a failed setup restores the connection settings for a retry.
+
 ## [2.4.179] - 2026-12-06
 
 ### Fixed
