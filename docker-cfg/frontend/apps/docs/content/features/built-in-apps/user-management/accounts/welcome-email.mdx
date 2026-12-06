@@ -7,24 +7,16 @@ import { Callout } from 'nextra/components'
 
 # Welcome Email
 
-A one-time welcome letter sent the moment a user's email is first proven —
-whether that happens through OTP verify or an OAuth login.
+The accounts app sends a welcome letter once an OTP or OAuth email verification commits.
 
 ---
 
 ## Trigger
 
 The accounts app fires [`user_email_verified`](/features/built-in-apps/user-management/accounts#extension-signals) on
-every successful email verification, on both auth paths. A dedicated receiver,
-`handle_welcome_email` in `accounts/signals.py`, calls
-`services/welcome.py::send_welcome_email(user)` on that signal:
+every successful email verification. The welcome receiver waits for the outermost transaction on the account’s database to commit. In autocommit mode it runs immediately. Rolling back the transaction or the savepoint that registered the welcome discards the callback.
 
-```python
-@receiver(user_email_verified, dispatch_uid="django_cfg.accounts.welcome_email")
-def handle_welcome_email(sender, user, **kwargs):
-    from .services.welcome import send_welcome_email
-    send_welcome_email(user)
-```
+After commit, the receiver checks that the account still has the verified address, then calls `services.welcome.send_welcome_email()`. Other receivers of `user_email_verified` keep their existing timing.
 
 The trigger is deliberately **verification**, not user creation:
 

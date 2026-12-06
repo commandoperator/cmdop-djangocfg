@@ -27,6 +27,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from django.db import router
 from django.utils import timezone
 
 from django_cfg.core.site import Site, site_for
@@ -107,7 +108,9 @@ def send_welcome_email(user: CustomUser, accept_language: str = "", site=None) -
 
     # Claim the send atomically. A read-then-write would let two concurrent
     # verifications both pass the check and mail the user twice.
-    claimed = CustomUser.objects.filter(
+    using = router.db_for_write(CustomUser, instance=user)
+    accounts = CustomUser.objects.using(using)
+    claimed = accounts.filter(
         pk=user.pk, welcome_email_sent_at__isnull=True
     ).update(welcome_email_sent_at=timezone.now())
     if not claimed:
@@ -129,7 +132,7 @@ def send_welcome_email(user: CustomUser, accept_language: str = "", site=None) -
         # threaded and fails asynchronously, so this only catches a synchronous
         # failure to *queue* — but leaving the stamp would silently cost the
         # user their only welcome.
-        CustomUser.objects.filter(pk=user.pk).update(welcome_email_sent_at=None)
+        accounts.filter(pk=user.pk).update(welcome_email_sent_at=None)
         logger.exception("Welcome email failed to queue for %s", user.email)
         raise
 

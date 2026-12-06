@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.174"
+description: How account verification transactions and database routing affect welcome email.
+---
+
+# Release v2.4.174
+
+2026-12-06.
+
+Django-CFG sends the welcome letter after the account database commits a successful OTP or OAuth verification. If the registration transaction or its nested savepoint rolls back, the recipient receives no letter. In autocommit mode, sending starts immediately.
+
+In a multi-database installation, the framework records the one-time send on the database that owns the verified account. Repeated verification of that account still produces a single welcome. [Welcome email](/features/built-in-apps/user-management/accounts/welcome-email#trigger)

@@ -5,6 +5,7 @@ Django signals for automatic email notifications on user account changes.
 import logging
 
 from django.contrib.auth import get_user_model
+from django.db import router, transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import Signal, receiver
 from django.utils import timezone
@@ -224,14 +225,21 @@ def handle_welcome_email(sender, user, **kwargs):
     signal fires on every verification, so the service dedupes — see
     ``services/welcome.py``.
     """
-    try:
+    using = router.db_for_write(sender, instance=user)
+    user_id, address = user.pk, user.email
+
+    def send_after_commit():
         from .services.welcome import send_welcome_email
-        send_welcome_email(user)
-    except Exception as e:
-        # Never let a welcome letter break a login.
-        logger.error(
-            f"Failed to send welcome email for {getattr(user, 'email', '?')}: {e}"
-        )
+
+        # Read the committed account. A later change in this transaction may
+        # have replaced the verified address or removed the account.
+        verified = sender._default_manager.using(using).filter(
+            pk=user_id, email=address, is_email_verified=True
+        ).first()
+        if verified is not None:
+            send_welcome_email(verified)
+
+    transaction.on_commit(send_after_commit, using=using, robust=True)
 
 
 # Helper function to notify about failed OTP attempts

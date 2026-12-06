@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.174] - 2026-12-06
+
+### Fixed
+- The welcome letter now follows the commit of its OTP or OAuth verification. An account transaction or savepoint that rolls back sends no welcome.
+
 ## [2.4.173] - 2026-12-06
 
 ### Added
