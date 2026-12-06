@@ -2,10 +2,17 @@
 
 Release notes for the synchronized `@djangocfg/*` frontend core. Independent widgets retain their own versions. The Python package changelog is separate.
 
-## [Unreleased]
+## Pending independent widget releases
 
 ### Security
 - **@djangocfg/widget-diagram**: enforce strict Mermaid rendering with plain-text labels and protect trust-related initialization settings from diagram directives.
+
+## [Unreleased]
+
+## [2.1.690] - 2026-12-06
+
+### Added
+- **@djangocfg/api**: generated operations accept `headerPolicy: 'explicit'` to use operation and caller headers and `expectedStatus` to require a particular successful HTTP status. Status mismatches preserve the actual status and response body in `APIError`.
 
 ## [2.1.689] - 2026-12-05
 

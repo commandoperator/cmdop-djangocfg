@@ -27,6 +27,10 @@ export type DjangoRequestInit = RequestInit & {
    * expires the session. An `Authorization` header passed in `headers` is still sent.
    */
   auth?: 'none';
+  /** Send only generated and caller-supplied headers. Skip session handling and default credentials to `omit`. */
+  headerPolicy?: 'explicit';
+  /** A successful response must have this exact status. The operation still resolves to its typed body. */
+  expectedStatus?: number;
   /** `'direct'`: send to the API host (`NEXT_PUBLIC_API_URL` or the explicit origin), never the proxy or static mode. */
   origin?: 'direct';
   /**
@@ -75,6 +79,8 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     schema,
     skipAuthRefresh,
     auth: authMode,
+    headerPolicy,
+    expectedStatus,
     origin,
     validation,
     ...requestInit
@@ -82,7 +88,8 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
   // The operation's own flags decide first (H1.3): a public operation or a sign-in step neither refreshes nor
   // expires the session. The URL is not read for this; the generator marks the operations.
   const isPublic = authMode === 'none';
-  const sessionNeutral = isPublic || skipAuthRefresh === true;
+  const explicitHeaders = headerPolicy === 'explicit';
+  const sessionNeutral = explicitHeaders || isPublic || skipAuthRefresh === true;
   const requestUrl = resolveApiUrl(url, { origin });
   const mayRefresh = !sessionNeutral && !requestUrl.includes('/token/refresh/');
   const headers = new Headers(requestInit.headers);
@@ -108,15 +115,16 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     }
   }
 
-  const transportHeaders = auth.clientHeaders();
-  for (const [key, value] of Object.entries(transportHeaders)) {
-    if (isPublic && key === 'Authorization') continue;
-    if (!headers.has(key)) headers.set(key, value);
-  }
   const method = (requestInit.method ?? 'GET').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !headers.has('X-Realtime-Cid')) {
-    const cid = getRealtimeCid();
-    if (cid) headers.set('X-Realtime-Cid', cid);
+  if (!explicitHeaders) {
+    for (const [key, value] of Object.entries(auth.clientHeaders())) {
+      if (isPublic && key === 'Authorization') continue;
+      if (!headers.has(key)) headers.set(key, value);
+    }
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !headers.has('X-Realtime-Cid')) {
+      const cid = getRealtimeCid();
+      if (cid) headers.set('X-Realtime-Cid', cid);
+    }
   }
 
   const perform = async (): Promise<{ response: Response; body: unknown; json: boolean }> => {
@@ -128,7 +136,7 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
       response = await fetch(requestUrl, {
         ...requestInit,
         headers,
-        credentials: auth.getRequestCredentials(requestInit.credentials),
+        credentials: auth.getRequestCredentials(requestInit.credentials ?? (explicitHeaders ? 'omit' : undefined)),
       });
       const { body, json } = await parseBody(response);
       return { response, body, json };
@@ -182,7 +190,16 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     throw new APIError(result.response.status, result.body, requestUrl, undefined, result.response.statusText);
   }
 
-  if (schema && result.body !== undefined) {
+  if (expectedStatus !== undefined && result.response.status !== expectedStatus) {
+    throw new APIError(
+      result.response.status, result.body, requestUrl,
+      `Expected HTTP ${expectedStatus} from ${method} ${pathOf(requestUrl)}, received ${result.response.status}`,
+      result.response.statusText,
+    );
+  }
+
+  const checkEmptyBody = expectedStatus !== undefined && validation === 'strict';
+  if (schema && (result.body !== undefined || checkEmptyBody)) {
     const parsed = schema.safeParse(result.body);
     if (parsed.success) return parsed.data as T;
 

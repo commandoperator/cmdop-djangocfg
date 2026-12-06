@@ -109,6 +109,15 @@ describe('isolated session cookies', () => {
     legacyUnchanged();
   });
 
+  it('keeps the isolated credential policy on explicit-header requests', async () => {
+    const { configureAuthCookies, djangoFetch } = await runtime();
+    configureAuthCookies(isolated);
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({}));
+    vi.stubGlobal('fetch', fetchMock);
+    await djangoFetch('/fixture', { headerPolicy: 'explicit', credentials: 'include' });
+    expect(fetchMock.mock.calls[0]?.[1]?.credentials).toBe('omit');
+  });
+
   it('leaves a legacy-only session anonymous when an explicit generated operation gets a 401', async () => {
     seedLegacy();
     const { auth, configureAuthCookies, djangoFetch } = await runtime();

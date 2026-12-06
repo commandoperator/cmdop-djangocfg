@@ -78,6 +78,71 @@ describe('generated client in the browser: what every request carries', () => {
   });
 });
 
+describe('generated writes with a call-scoped transport policy', () => {
+  it('sends only operation and caller headers while another generated write uses its configured identity', async () => {
+    const accepted = { message: 'Fixture accepted' };
+    const fetchMock = stubFetch(json(accepted, 202), json(USER));
+    const { auth, cfgAccountsProfilePartialUpdate, setRealtimeCidProvider } = await loadClient();
+    auth.setSession({ access: 'fixture-access', refresh: 'fixture-refresh' });
+    auth.setApiKeyPersist('fixture-api-key');
+    setRealtimeCidProvider(() => 'fixture-connection');
+    const signal = new AbortController().signal;
+
+    const { cfgAccountsOtpRequestCreate } = await import('../src/_api/generated/endpoints/cfg-accounts-otp/cfg-accounts-otp');
+    const explicit = cfgAccountsOtpRequestCreate({ identifier: 'fixture@example.test' }, {
+      origin: 'direct', headerPolicy: 'explicit', expectedStatus: 202, validation: 'strict',
+      headers: { 'Idempotency-Key': 'fixture-request' }, signal,
+    });
+    const session = cfgAccountsProfilePartialUpdate({});
+    await expect(Promise.all([explicit, session])).resolves.toEqual([accepted, USER]);
+
+    expect(Object.fromEntries(requestHeaders(fetchMock, 0))).toEqual({
+      'content-type': 'application/json', 'idempotency-key': 'fixture-request',
+    });
+    expect(requestUrl(fetchMock, 0)).toBe(`${ENV_ORIGIN}/cfg/accounts/otp/request/`);
+    expect(requestInit(fetchMock, 0)).toMatchObject({ method: 'POST', credentials: 'omit', signal });
+    expect(requestInit(fetchMock, 0)).not.toHaveProperty('headerPolicy');
+    expect(requestInit(fetchMock, 0)).not.toHaveProperty('expectedStatus');
+    const control = requestHeaders(fetchMock, 1);
+    expect(control.get('Authorization')).toBe('Bearer fixture-access');
+    expect(control.get('X-API-Key')).toBe('fixture-api-key');
+    expect(control.get('X-Realtime-Cid')).toBe('fixture-connection');
+    expect(requestInit(fetchMock, 1).credentials).toBe('include');
+  });
+
+  it.each([200, 201])('rejects a valid body at HTTP %i when 202 was required', async status => {
+    const accepted = { message: 'Fixture accepted' };
+    stubFetch(json(accepted, status));
+    const { cfgAccountsOtpRequestCreate } = await import('../src/_api/generated/endpoints/cfg-accounts-otp/cfg-accounts-otp');
+    await expect(cfgAccountsOtpRequestCreate({ identifier: 'fixture@example.test' }, { expectedStatus: 202, validation: 'strict' }))
+      .rejects.toMatchObject({ name: 'APIError', statusCode: status, response: accepted });
+  });
+
+  it.each([400, 401, 409, 413, 429, 503])('preserves the server response for HTTP %i', async status => {
+    const body = { detail: 'Fixture refusal', field: ['Fixture field message'] };
+    const fetchMock = stubFetch(json(body, status));
+    const { auth, cfgAccountsProfilePartialUpdate } = await loadClient();
+    auth.setSession({ access: 'fixture-access', refresh: 'fixture-refresh' });
+
+    await expect(cfgAccountsProfilePartialUpdate({}, { headerPolicy: 'explicit', expectedStatus: 202 }))
+      .rejects.toMatchObject({ name: 'APIError', statusCode: status, response: body, fieldErrors: { field: body.field } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(auth.getToken()).toBe('fixture-access');
+  });
+
+  it('rejects empty or malformed accepted responses when the generated schema requires a body', async () => {
+    stubFetch(new Response(null, { status: 202 }), new Response('{', {
+      status: 202, headers: { 'Content-Type': 'application/json' },
+    }), json(USER_OFF_CONTRACT, 202));
+    const { cfgAccountsProfilePartialUpdate } = await loadClient();
+    const call = () => cfgAccountsProfilePartialUpdate({}, { headerPolicy: 'explicit', expectedStatus: 202, validation: 'strict' });
+
+    await expect(call()).rejects.toMatchObject({ name: 'APIError', statusCode: 202, response: undefined });
+    await expect(call()).rejects.toMatchObject({ name: 'APIError', statusCode: 202, response: '{' });
+    await expect(call()).rejects.toMatchObject({ name: 'ZodError' });
+  });
+});
+
 describe('generated client in the browser: an expired access token', () => {
   it('answers a 401 with one refresh and one retry that carries the new token', async () => {
     const fetchMock = stubFetch(

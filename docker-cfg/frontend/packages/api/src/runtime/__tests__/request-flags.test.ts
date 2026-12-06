@@ -124,7 +124,17 @@ describe('a request the caller aborts', () => {
     expect((failure as Error).name).toBe('AbortError');
   });
 
-  it('rethrows the abort reason unchanged when the caller passes one', async () => {
+  it('does not dispatch a pre-aborted explicit call', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { djangoFetch } = await load();
+    const reason = new Error('fixture deadline');
+    const signal = AbortSignal.abort(reason);
+    await expect(djangoFetch(PATH, { headerPolicy: 'explicit', expectedStatus: 202, signal })).rejects.toBe(reason);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, { headerPolicy: 'explicit', expectedStatus: 202 }] as const)('rethrows the caller abort reason with %j', async options => {
     const reason = new Error('route changed');
     vi.stubGlobal('fetch', vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -134,23 +144,31 @@ describe('a request the caller aborts', () => {
     const { djangoFetch } = await load();
     const controller = new AbortController();
 
-    const pending = djangoFetch(PATH, { signal: controller.signal });
+    const pending = djangoFetch(PATH, { ...options, signal: controller.signal });
     controller.abort(reason);
 
     await expect(pending).rejects.toBe(reason);
   });
 
-  it('still wraps a real transport failure as NetworkError', async () => {
+  it.each([{}, { headerPolicy: 'explicit', expectedStatus: 202 }] as const)('wraps a transport failure as NetworkError with %j', async options => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
     const { NetworkError, djangoFetch } = await load();
 
-    await expect(djangoFetch(PATH)).rejects.toBeInstanceOf(NetworkError);
+    await expect(djangoFetch(PATH, options)).rejects.toBeInstanceOf(NetworkError);
   });
 });
 
 describe('setWithCredentials', () => {
   const credentialsOf = (fetchMock: ReturnType<typeof vi.fn>) =>
     fetchMock.mock.calls.map(([, init]) => (init as RequestInit).credentials);
+
+  it('accepts caller credentials on an explicit request within the namespace policy', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { djangoFetch } = await load();
+    await djangoFetch(PATH, { headerPolicy: 'explicit', credentials: 'include' });
+    expect(credentialsOf(fetchMock)).toEqual(['include']);
+  });
 
   it("is honoured by djangoFetch: 'include' by default, 'same-origin' when switched off, a caller's value wins", async () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));

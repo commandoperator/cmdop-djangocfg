@@ -1,0 +1,17 @@
+---
+title: Frontend core 2.1.690
+description: Set the headers and expected success status for one generated web client operation.
+---
+
+# Frontend core 2.1.690
+
+A generated web client can now call a public endpoint using just its operation
+headers and those supplied by the caller. Pass `headerPolicy: 'explicit'` on
+that call. Other calls on the same page keep their normal session behavior.
+
+Use `expectedStatus: 202` when the server must explicitly accept an operation.
+A different successful status raises `APIError` with its actual HTTP status
+and parsed body. The generated operation still resolves to its normal response
+type when the status matches.
+
+[Client runtime options](/features/api-generation/runtime#flags)

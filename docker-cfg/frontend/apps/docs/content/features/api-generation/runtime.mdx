@@ -173,8 +173,8 @@ put access or refresh tokens in component keys, query keys, analytics or logs.
 
 ## Flags
 
-The generator sets these per operation; a caller may pass them in any operation's options or a hook's `request`
-(`DjangoRequestInit`):
+Pass these flags in a generated operation's options or in a hook's `request` options.
+The generator supplies defaults for operations that require them.
 
 | Flag | Effect |
 |---|---|
@@ -182,6 +182,29 @@ The generator sets these per operation; a caller may pass them in any operation'
 | `skipAuthRefresh: true` | No refresh before or after the request, and a 401 never expires the session: it is a refused credential. |
 | `origin: 'direct'` | The API host (explicit absolute origin or `NEXT_PUBLIC_API_URL`), never the proxy or a relative URL. |
 | `validation: 'strict'` | A schema miss rejects with the `ZodError`. The default, `'report'`, dispatches an event and returns the data. |
+| `headerPolicy: 'explicit'` | Send the generated operation's headers and the headers supplied by the caller. The runtime skips session refresh, app credentials, client metadata and realtime header injection. Fetch credentials default to `'omit'`. An explicit credential setting remains subject to the configured cookie namespace. |
+| `expectedStatus: 202` | Require HTTP 202 for success. A different 2xx raises `APIError` with the actual status and response body. Set the number to the success status documented by your endpoint. |
+
+For a public form that returns a receipt at HTTP 202, pass these options to
+the generated write. Its JSON content type and your idempotency key are sent
+together. The resolved value keeps the generated response type. With a required
+response schema and strict validation, an empty 202 body also rejects.
+
+```ts
+import type { DjangoRequestInit } from '@djangocfg/api'
+
+const options = (idempotencyKey: string, signal: AbortSignal): DjangoRequestInit => ({
+  headerPolicy: 'explicit',
+  expectedStatus: 202,
+  validation: 'strict',
+  credentials: 'omit',
+  origin: 'direct',
+  headers: { 'Idempotency-Key': idempotencyKey },
+  signal,
+})
+```
+
+Both options are available in `@djangocfg/api` 2.1.690.
 
 The runtime never matches URLs to decide any of this. A request you write by hand to a sign-in endpoint must pass
 `skipAuthRefresh: true` itself; see [Pitfalls](./pitfalls#hand-written-sign-in-calls-need-skipauthrefresh).
@@ -192,7 +215,7 @@ Every operation rejects with an `ApiClientError`:
 
 | Class | When |
 |---|---|
-| `APIError` | The API answered with a non-2xx status, or a 2xx body that is not JSON where a schema expects it |
+| `APIError` | The API returned an HTTP error, a success status different from `expectedStatus`, or a non-JSON body where a schema expects JSON |
 | `NetworkError` | The request, or the refresh it needed, did not reach the API |
 | `APIConfigurationError` | No origin resolves for the request |
 | `ZodError` | The response missed its schema, only with `validation: 'strict'` |
