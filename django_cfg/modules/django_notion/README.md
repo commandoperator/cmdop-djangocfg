@@ -179,6 +179,9 @@ paragraph; a broken template falls back to itself, never breaks the send. The 24
   cleared; a Notion retry never repeats an announcement. A failed channel is retried by the sweeper with backoff (30 s doubling to
   `max_backoff_seconds`) and the `max_attempts` cap, only for the channel that failed (`notify_attempts`, `notify_error`).
   Rows that existed before the migrations are marked settled, so an upgrade announces nothing old.
+  A worker keeps the outbox row on its original database writer. If another worker takes over the notification
+  lease, the first worker stops before starting the next channel. The new owner records the outcome.
+  A channel already in flight when the lease expires can still accept a duplicate.
 - **Limits.** Telegram and email are handed to their own queue / thread, so "sent" means accepted for sending; a later
   provider error is in their logs, not in the outbox. A lead is still captured only for a configured Notion target (the outbox row
   belongs to one), so a project that wants only Telegram and email still sets `notion.enabled` and one target. A crash between

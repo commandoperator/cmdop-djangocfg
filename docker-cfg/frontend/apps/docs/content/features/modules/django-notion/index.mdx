@@ -215,10 +215,11 @@ paragraph; a broken template falls back to itself, never breaks the send. The 24
 
 - **Independent.** Own RQ job (`tasks.notify_outbox`), queued next to the delivery job. A Notion failure, a missing Notion
   token or Notion being down does not stop any channel, and a failing channel never stops the others or the lead save.
-- **Once.** `telegram_notified_at`, `email_notified_at`, `ack_notified_at` settle a channel (sent, or skipped on purpose) and are never
+- **Retries.** `telegram_notified_at`, `email_notified_at`, `ack_notified_at` settle a channel (sent, or skipped on purpose) and are never
   cleared; a Notion retry never repeats an announcement. A failed channel is retried by the sweeper with backoff (30 s doubling to
   `max_backoff_seconds`) and the `max_attempts` cap, only for the channel that failed (`notify_attempts`, `notify_error`).
   Rows that existed before the migrations are marked settled, so an upgrade announces nothing old.
+  The sweeper and worker use the outbox writer. If another worker takes over an expired notification attempt, the old worker stops before starting its next channel. Only the worker that holds the claim can record a channel result or schedule a retry. A send already in progress at takeover can still reach its provider twice.
 - **Limits.** Telegram and email are handed to their own queue / thread, so "sent" means accepted for sending; a later
   provider error is in their logs, not in the outbox. A lead is still captured only for a configured Notion target (the outbox row
   belongs to one), so a project that wants only Telegram and email still sets `notion.enabled` and one target. A crash between

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.178] - 2026-12-06
+
+### Fixed
+- Lead notifications keep channel results and retries on the outbox writer. An expired worker stops before sending another channel after a successor takes over.
+
 ## [2.4.177] - 2026-12-06
 
 ### Fixed

@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.178"
+description: How lead notifications recover when a second worker takes over an expired attempt.
+---
+
+# Release v2.4.178
+
+2026-12-06.
+
+When a worker takes over an expired lead notification, the earlier worker stops before starting the next channel. A late Telegram or email response leaves the successor’s timestamps and retry decision intact. The sweep finds pending notifications on the outbox writer even when a read replica lags.
+
+A provider can still receive an in-flight message twice if the worker loses its claim before recording the result. [Lead notifications and retries](/features/modules/django-notion#telegram-admin-email-and-the-authors-acknowledgement)

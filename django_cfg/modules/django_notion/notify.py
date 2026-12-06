@@ -19,7 +19,8 @@ from typing import Callable, List, Optional, Tuple
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import F, Q
+from django.db import router
+from django.db.models import Q
 from django.utils import timezone
 
 from . import conf, keys, notify_texts
@@ -215,7 +216,9 @@ def send_ack(project: str, lead: NotionLead, row: NotionOutbox, link: str = "") 
         return SKIPPED
     if address in _own_addresses():
         return SKIPPED
-    recent = NotionOutbox.objects.filter(ack_email=address, ack_notified_at__gte=timezone.now() - ACK_WINDOW).exclude(pk=row.pk)
+    recent = NotionOutbox.objects.using(row._state.db).filter(
+        ack_email=address, ack_notified_at__gte=timezone.now() - ACK_WINDOW
+    ).exclude(pk=row.pk)
     if recent.exists():
         return SKIPPED  # one letter per address per 24 h
     subj, body = ack_texts(project, lead, conf.get_notion_config())
@@ -224,10 +227,7 @@ def send_ack(project: str, lead: NotionLead, row: NotionOutbox, link: str = "") 
         subject=subj, html_message="", text_message=body, recipient_list=[address], text_only=True,
         reply_to=admins[:1] or None, fail_silently=False,
     )
-    if not ok:
-        return FAILED
-    NotionOutbox.objects.filter(pk=row.pk).update(ack_email=address)
-    return SENT
+    return SENT if ok else FAILED
 
 
 def _pending_q(cfg) -> Q:
@@ -239,14 +239,6 @@ def _pending_q(cfg) -> Q:
     if cfg.acknowledge:
         q |= Q(ack_notified_at__isnull=True)
     return q
-
-
-def _claim(row_id: int, cfg) -> bool:
-    now = timezone.now()
-    n = NotionOutbox.objects.filter(_pending_q(cfg), pk=row_id, notify_next_at__lte=now, notify_attempts__lt=cfg.max_attempts).update(
-        notify_attempts=F("notify_attempts") + 1, notify_next_at=now + timedelta(seconds=LEASE_SECONDS)
-    )
-    return n == 1
 
 
 def _any_channel(cfg) -> bool:
@@ -281,17 +273,30 @@ def notify(row_id: int) -> str:
         cfg = conf.get_notion_config()
         if not _any_channel(cfg):
             return "skipped"
-        row = NotionOutbox.objects.filter(pk=row_id).first()
+        rows = NotionOutbox.objects.using(router.db_for_write(NotionOutbox)).filter(pk=row_id)
+        row = rows.first()
         if row is None:
             return "skipped"
         announce_open = (cfg.notify_telegram and not row.telegram_notified_at) or (cfg.notify_email and not row.email_notified_at)
         until = _grace_until(row, cfg) if announce_open and row.notify_attempts == 0 else None
-        if until is not None:  # Notion is expected to deliver soon: hold the announcement for the link, up to the grace
-            NotionOutbox.objects.filter(pk=row.pk, notify_attempts=0).update(notify_next_at=until)
-            return "waiting"
-        if not _claim(row_id, cfg):
+        if until is not None:
+            # Delivery may already have woken this row while we calculated the grace.
+            waiting = rows.filter(_pending_q(cfg), notify_attempts=0, notify_next_at=row.notify_next_at).exclude(
+                status__in=(NotionOutbox.Status.SENT, NotionOutbox.Status.DEAD)
+            )
+            if waiting.update(notify_next_at=until):
+                return "waiting"
+
+        now = timezone.now()
+        attempt = row.notify_attempts + 1
+        expires = now + timedelta(seconds=LEASE_SECONDS)
+        due = rows.filter(_pending_q(cfg), notify_attempts=row.notify_attempts, notify_next_at__lte=now)
+        if attempt > cfg.max_attempts or not due.update(notify_attempts=attempt, notify_next_at=expires):
             return "skipped"
-        row = NotionOutbox.objects.get(pk=row_id)
+        owned = rows.filter(notify_attempts=attempt, notify_next_at=expires)
+        row = owned.first()
+        if row is None:
+            return "skipped"
         link = notion_url(row)
         lead = NotionLead(**row.payload)
         project = conf.project_name(cfg)
@@ -300,10 +305,12 @@ def notify(row_id: int) -> str:
             ("email", cfg.notify_email, send_email, row.email_notified_at),
             ("ack", cfg.acknowledge, send_ack, row.ack_notified_at),
         ]
-        errors, now = [], timezone.now()
+        errors = []
         for name, enabled, send, done_at in channels:
             if not enabled or done_at:
                 continue
+            if not owned.exists():
+                return "skipped"
             try:
                 result = send(project, lead, row, link)
             except Exception as exc:  # one channel must not stop the other
@@ -314,15 +321,18 @@ def notify(row_id: int) -> str:
                 errors.append(f"{name}: {detail}"[:500])
                 logger.warning("django_notion: %s notification failed for %s (%s)", name, row.key, detail)
             else:
-                NotionOutbox.objects.filter(pk=row.pk).update(**{f"{name}_notified_at": timezone.now()})
+                updates = {f"{name}_notified_at": timezone.now()}
+                if name == "ack" and result == SENT:
+                    updates["ack_email"] = _clean(lead.email).lower()
+                if not owned.update(**updates):
+                    return "skipped"
         if not errors:
-            NotionOutbox.objects.filter(pk=row.pk).update(notify_error="")
-            return "done"
-        backoff = min(30 * 2 ** max(row.notify_attempts, 0), cfg.max_backoff_seconds)  # row.notify_attempts is pre-claim
-        NotionOutbox.objects.filter(pk=row.pk).update(
+            return "done" if owned.update(notify_error="") else "skipped"
+        backoff = min(30 * 2 ** attempt, cfg.max_backoff_seconds)
+        updated = owned.update(
             notify_error="; ".join(errors)[:2000], notify_next_at=now + timedelta(seconds=backoff)
         )
-        return "retry"
+        return "retry" if updated else "skipped"
     except Exception:
         logger.exception("django_notion: notify failed for outbox row %s", row_id)
         return "skipped"
@@ -333,6 +343,7 @@ def due_ids(cfg, limit: int = 200) -> List[int]:
     if not _any_channel(cfg):
         return []
     return list(
-        NotionOutbox.objects.filter(_pending_q(cfg), notify_next_at__lte=timezone.now(), notify_attempts__lt=cfg.max_attempts)
+        NotionOutbox.objects.using(router.db_for_write(NotionOutbox))
+        .filter(_pending_q(cfg), notify_next_at__lte=timezone.now(), notify_attempts__lt=cfg.max_attempts)
         .order_by("notify_next_at").values_list("pk", flat=True)[:limit]
     )

@@ -6,6 +6,7 @@ export default {
       typesetting: 'article'
     }
   },
+  'v2-4-178': { title: 'v2.4.178', theme: { typesetting: 'article' } },
   'v2-4-177': { title: 'v2.4.177', theme: { typesetting: 'article' } },
   'v2-4-176': { title: 'v2.4.176', theme: { typesetting: 'article' } },
   'v2-4-175': { title: 'v2.4.175', theme: { typesetting: 'article' } },
