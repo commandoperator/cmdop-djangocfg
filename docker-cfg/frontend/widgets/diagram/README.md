@@ -24,6 +24,15 @@ pnpm add @djangocfg/widget-diagram @djangocfg/ui-core
 
 Do not import both into one app.
 
+## Rendering trust boundary
+
+The full Mermaid renderer uses strict security and plain-text labels. Diagram
+frontmatter and inline directives cannot loosen the renderer's security level,
+enable HTML labels, or replace its sanitizer configuration or theme CSS.
+Formatting that previously depended on raw HTML labels is intentionally not
+supported. Hosts must still keep their actual Mermaid and sanitizer dependency
+graph security-qualified; this policy does not replace dependency updates.
+
 ## Builders without a renderer
 
 ```ts

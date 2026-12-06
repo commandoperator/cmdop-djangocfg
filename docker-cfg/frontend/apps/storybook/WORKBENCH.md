@@ -24,6 +24,20 @@ byte-identical helpers in the practice `storybook/` folder.
 The reference mirror, the import-boundary gate and the Design panel stay product
 patterns; this page describes them.
 
+## One canonical workbench per project
+
+Follow the normative
+[one-project Storybook rule](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/storybook-first.md#one-project-one-running-storybook).
+Keep one running Storybook, one integrated main-backed story catalog and
+one private preview for the product, not one per repository, frontend,
+agent or lane. The stage table names its actual owner and launch source.
+Merge accepted story, fixture, reference and harness changes before
+refreshing it. Check the mounted source, index, static assets and
+preview; stop superseded owned Storybook services and retire their
+startup/preview definitions without losing unique work or archived
+evidence. Do not confuse an integration app using the toolbox with a
+second Storybook. No new persistent preview for comparisons or tests.
+
 ## 1. What you get
 
 - **Dev server with hot reload** in a container on the build host, reviewed in
@@ -42,9 +56,18 @@ patterns; this page describes them.
 
 ## 2. The dev container
 
-Build a small image on top of the workspace toolbox with Playwright Chromium
-(`apps/storybook/docker/Dockerfile`; keep its `PLAYWRIGHT_VERSION` equal to the
-`playwright` pin in `apps/storybook/package.json`):
+For automated browser tests, MCP test-run and reference pairs, use the
+existing workspace toolbox plus its pinned Playwright Chromium
+(`apps/storybook/docker/Dockerfile`; keep `PLAYWRIGHT_VERSION` equal to the
+`playwright` pin in `apps/storybook/package.json`). Interactive review is
+performed in the reviewer's browser through the private preview; the
+Storybook HTTP server does not require a local Chromium process. Do not
+start a persistent browser service. Reuse the workbench's installed
+browser or an already approved compatible runner, and close bounded
+one-shot browsers on success, failure and cancellation. Do not skip the
+required automated suite or axe just because a remote review worked.
+
+For an admitted image update:
 
 ```bash
 docker build --build-arg BASE_IMAGE=<your toolbox image> -t storybook-dev:local apps/storybook/docker
@@ -82,8 +105,12 @@ Run Storybook in it as a long-lived service:
   at start with TS6053 and the container restart-loops.
 - A small script fails when the image's `PLAYWRIGHT_VERSION` and the package's
   `playwright` pin differ.
-- A one-off run in a fresh container needs its own `node_modules` volumes, and
-  the whole repository mounted when `staticDirs` points outside the app.
+- One-shot tests should reuse the existing workbench and approved runner,
+  not install a second persistent dependency set or start a competing
+  Storybook. A standalone Storybook listener needed by a test must be
+  serialized with the canonical server; restore and verify the same
+  preview afterward. Keep temporary outputs bounded and the whole
+  reference tree accessible when `staticDirs` points outside the app.
 
 **Check:** the index alone is not proof that images are served. After the
 index is ready, the supervisor runs the static probe against the actual
@@ -135,7 +162,10 @@ Keep the project-specific asset map in its own `main.ts`.
 `pnpm test:workbench` exercises failed/mismatched asset responses and stale
 configuration. `pnpm test:workbench:restart` runs an isolated real dev server
 and proves that moving a static directory and changing main.ts restarts the
-child while an ordinary story edit does not. HMR can also be proven without a
+child while an ordinary story edit does not. Serialize this listener test
+with the canonical workbench; stop the existing server for the bounded test,
+then restore its same source, port and private preview. Do not run both
+Storybooks concurrently. HMR can also be proven without a
 person: open a story, append a temporary story export, wait for the new index
 entry, then restore the file.
 
@@ -281,8 +311,8 @@ a private preview address, not a forwarded SSH port. With CMDOP on the host:
   (an agent never opens a port by itself). The name is 1 to 20 characters of
   `a-z` and `0-9`: no hyphen, underscore or capital. It prints
   `https://<name>-<workspace address>.cmdop.page`. One preview per dev server
-  and port: `cmdop expose --list` before adding one, `--stop <name>` when review
-  ends.
+  and port: `cmdop expose --list` before adding one, `--stop <name>` when a superseded service or temporary preview is retired.
+  Keep the canonical shared Storybook preview stable across review batches.
 - The preview is private: the reviewer presses "Sign in with CMDOP" (their
   workspace session is handed over, nothing is pasted). A share link for a
   guest lasts 1 hour, 1 day or 7 days and opens that preview only. A public

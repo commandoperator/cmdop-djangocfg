@@ -1,0 +1,37 @@
+---
+title: "Release v2.4.165"
+description: Native Harness security upgrade, bounded CodeMode and typed tool outcome handling.
+---
+
+# Release v2.4.165
+
+2026-12-06.
+
+## Django LLM engine 2.0.0
+
+The shared agent SDK now uses Harness 0.79, Pydantic AI 2.79,
+Monty 1.7 and OpenAI SDK 3.50, with the patched async-runtime
+dependency floor. Native CodeMode replaces the old private REPL
+override.
+
+- Supply an explicit host-owned read allowlist for CodeMode.
+  Write, external, deferred and approval-gated tools remain native.
+- Native time, memory, host-interaction and nested-call budgets
+  complement the existing run-wide limits.
+- Failed, retried, denied and interrupted returns cannot establish
+  successful action evidence or invoke successful-return callbacks.
+  Existing execution trace records partial execution when enabled.
+
+Monty 1.x removes the older allocation-count parameter; the new
+supported resource limits are not identical allocation accounting.
+Existing paid capability restrictions and provider boundaries are
+unchanged. No new database migration.
+
+## Upgrade
+
+Use the existing frozen update, inspect any custom agent capabilities
+and direct SDK constraints, and verify the installed SDK and Monty
+runtime, real tool/stream behavior and application rollback gates.
+No new provider activation or real paid request is required for
+offline qualification. Published package validation is separate from
+consumer and production admission.

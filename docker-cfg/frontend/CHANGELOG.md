@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Security
+- **@djangocfg/widget-diagram**: enforce strict Mermaid rendering with plain-text labels and protect trust-related initialization settings from diagram directives.
+
 ## [2.1.689] - 2026-12-05
 
 ### Added

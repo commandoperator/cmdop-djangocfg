@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.166] - 2026-12-06
+
+### Added
+- Opt-in `rqworker_groups` command for one dedicated worker container with independently reserved native RQ processes, group-aware readiness and bounded shutdown. Existing worker and cron commands remain compatible.
+
 ## [2.4.165] - 2026-12-06
 
 ### Security

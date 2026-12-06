@@ -6,7 +6,7 @@
  * would just add a second waterfall for no win.
  */
 
-import mermaid from 'mermaid';
+import mermaid, { type MermaidConfig } from 'mermaid';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -197,6 +197,24 @@ function buildThemeVariables(theme: string, fontSize: string) {
     };
 }
 
+export function initializeMermaid(themeVariables: MermaidConfig['themeVariables']): void {
+    mermaid.initialize({
+        startOnLoad: false,
+        theme: 'base',
+        securityLevel: 'strict',
+        htmlLabels: false,
+        // Diagram source cannot change the renderer's trust policy.
+        secure: [
+            ...(mermaid.mermaidAPI.defaultConfig.secure ?? []),
+            'htmlLabels', 'dompurifyConfig', 'themeCSS',
+        ],
+        suppressErrorRendering: true,
+        fontFamily: 'Inter, system-ui, sans-serif',
+        flowchart: { useMaxWidth: true, curve: 'basis' },
+        themeVariables,
+    });
+}
+
 export function useMermaidRenderer({
     chart,
     theme,
@@ -245,15 +263,7 @@ export function useMermaidRenderer({
             // `mermaid.initialize` is global + idempotent; re-running it
             // per render keeps `themeVariables` in sync with the live
             // light/dark tokens (cheap, no library reload).
-            mermaid.initialize({
-                startOnLoad: false,
-                theme: 'base',
-                securityLevel: 'loose',
-                suppressErrorRendering: true,
-                fontFamily: 'Inter, system-ui, sans-serif',
-                flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
-                themeVariables: buildThemeVariables(theme, fontSize),
-            });
+            initializeMermaid(buildThemeVariables(theme, fontSize));
 
             const id = `mermaid-${Math.random().toString(36).slice(2, 9)}`;
 

@@ -106,6 +106,72 @@ one-off `scheduled_time` entries) for every queue in `RQ_QUEUES`. It takes no
 
 ## Docker Compose Deployment
 
+### One worker container with reserved groups
+
+Use `rqworker_groups` when independently reserved queue workers can safely
+share one container and its aggregate resource budget. For example, one fast
+worker and four heavy workers retain five concurrent worker slots without
+starting five containers. The queue names and counts are deployment choices,
+not framework defaults.
+
+```yaml
+services:
+  rq-worker:
+    image: your-registry/django-app:latest
+    entrypoint: []
+    init: false
+    command:
+      - python
+      - manage.py
+      - rqworker_groups
+      - --group
+      - fast:1:high,default
+      - --group
+      - heavy:4:low,knowledge
+      - --drain-seconds
+      - "60"
+    restart: "on-failure:3"
+    cpus: 4
+    mem_limit: 4g
+    stop_grace_period: 75s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; p='/tmp/rqworker-groups.alive'; sys.exit(not (os.path.isfile(p) and time.time()-os.stat(p).st_mtime < 15))"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 75s
+```
+
+Reuse the application's private data network, environment and prebuilt
+image. Run migrations and other required initialization through the existing
+deployment procedure before starting this dedicated service. The controller
+must be PID 1, not a child of a shell or container init wrapper. It uses
+the existing fork-safe Django-CFG worker command with its configured native
+defaults; deployments that require different worker classes, serializer
+flags, security boundaries or independent resource limits need separate
+qualification and may retain separate containers.
+
+The repeated `--group NAME:COUNT:QUEUE[,QUEUE...]` options reserve independent
+workers, up to 64 in total. They reject unknown/duplicate queues and accidental
+overlap; `--allow-overlap` deliberately admits overlap. All groups use one
+compatible Redis queue namespace. The readiness marker requires every
+child's matching native worker registration and positive Redis TTL; an
+idle worker's heartbeat need not be newer than 90 seconds.
+
+Keep the scheduler in a separate `rqcron` service. Set CPU and memory from
+measured aggregate demand, and choose a warm drain deadline that fits the
+jobs' execution limits; the container stop grace must exceed the drain
+deadline plus the bounded cold-stop escalation (at least seven additional
+seconds, with operational margin). A missing group or expired drain
+returns a nonzero exit code. This does not change RQ's retry semantics.
+
+Before replacing existing workers, compare real queue wait, throughput,
+memory, CPU, health, drain and rollback using the same reserved counts in an
+isolated integration environment. Do not remove existing worker services
+until that product's replacement is qualified. The older individual worker
+and pool deployment examples remain valid when independent container
+boundaries are needed.
+
 ### Production Setup
 
 Complete docker-compose configuration for production:
