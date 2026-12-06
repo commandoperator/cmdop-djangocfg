@@ -127,19 +127,24 @@ const sessionAlive = (s: SharedAuthState): boolean => isLive(s, s.accessToken) |
  * The token cookie exactly as the browser holds it, without `cfgStorage`'s in-memory fallback: that fallback
  * belongs to one copy of the module, so another copy would read a rejected write as "signed out".
  */
-const readTokenCookie = (key: string): string | null => {
+const readTokenCookie = (entries: string[], key: string): string | null => {
   try {
-    const encoded = `${encodeURIComponent(tokenCookieName(key))}=`;
-    const part = document.cookie.split('; ').find((entry) => entry.startsWith(encoded));
-    return part ? decodeURIComponent(part.slice(encoded.length)) : null;
+    const prefix = `${encodeURIComponent(tokenCookieName(key))}=`;
+    const part = entries.find((entry) => entry.startsWith(prefix));
+    return part ? decodeURIComponent(part.slice(prefix.length)) : null;
   } catch {
     return null;
   }
 };
-const readTokenCookies = () => ({
-  access: readTokenCookie(authCookieKeys().accessToken),
-  refresh: readTokenCookie(authCookieKeys().refreshToken),
-});
+const readTokenCookies = () => {
+  try {
+    const entries = document.cookie.split('; ');
+    const { accessToken, refreshToken } = authCookieKeys();
+    return { access: readTokenCookie(entries, accessToken), refresh: readTokenCookie(entries, refreshToken) };
+  } catch {
+    return { access: null, refresh: null };
+  }
+};
 
 /** Runs once per page, for the copy that creates the shared slot. */
 const loadStored = (state: SharedAuthState): void => {

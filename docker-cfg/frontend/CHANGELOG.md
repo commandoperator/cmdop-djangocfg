@@ -9,6 +9,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.693] - 2026-12-06
+
+### Changed
+- **@djangocfg/api** reads the browser cookie once per access and refresh token check during startup and subsequent session checks.
+
 ## [2.1.692] - 2026-12-06
 
 ### Fixed

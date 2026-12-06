@@ -69,6 +69,29 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('reading the token cookie pair', () => {
+  it('uses one fresh browser read per snapshot and decodes the two tokens independently', async () => {
+    const { auth } = await load();
+    auth.getSnapshot();
+    const cookie = vi.spyOn(document, 'cookie', 'get');
+    try {
+      cookie.mockReturnValue(`${ACCESS}=first%2Faccess; ${ACCESS}=shadow; ${REFRESH}=%`);
+      expect(auth.getSnapshot().accessToken).toBe('first/access');
+      expect(cookie).toHaveBeenCalledTimes(1);
+
+      expect(auth.getRefreshToken()).toBeNull();
+      cookie.mockClear();
+      cookie.mockReturnValue(`${ACCESS}=%; ${REFRESH}=next%2Frefresh`);
+      expect(auth.getSnapshot().accessToken).toBeNull();
+      expect(cookie).toHaveBeenCalledTimes(1);
+      expect(auth.getRefreshToken()).toBe('next/refresh');
+      expect(cookie).toHaveBeenCalledTimes(2);
+    } finally {
+      cookie.mockRestore();
+    }
+  });
+});
+
 describe('isAuthenticated respects exp', () => {
   it.each<[string, () => { access: string | null; refresh: string | null }, boolean, boolean]>([
     ['live access, no refresh', () => ({ access: jwt('a', 300), refresh: null }), true, false],
