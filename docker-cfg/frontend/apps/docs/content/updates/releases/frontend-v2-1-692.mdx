@@ -1,0 +1,12 @@
+---
+title: Frontend core 2.1.692
+description: Load built-in and custom dictionaries in Next.js server requests.
+---
+
+# Frontend core 2.1.692
+
+Next.js App Router applications can load their request translations through `@djangocfg/nextjs/i18n/request`. The built-in dictionaries and merge helper now load through a compiled, server-safe entry. This fixes an HTTP 500 during server rendering when the request imported React's client translation context.
+
+Applications that compose their own messages can import `en`, `ru`, `ko` and `mergeTranslations` from `@djangocfg/i18n/server`. Use the client provider in the layout as usual.
+
+[Configure request translations](/frontend/recipes/i18n)

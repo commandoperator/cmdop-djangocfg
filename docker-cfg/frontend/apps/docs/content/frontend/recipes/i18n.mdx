@@ -57,13 +57,22 @@ Base and app translations never overlap — they are merged under separate keys.
 
 ## Setup: i18n/request.ts
 
-The single merge point for all translations per locale:
+In an App Router application, `i18n/request.ts` can use the framework's built-in English, Russian and Korean dictionaries directly.
+
+```typescript
+import { createRequestConfig } from '@djangocfg/nextjs/i18n/request';
+
+export default createRequestConfig();
+```
+
+Pass `loadMessages` to supply per-request messages or `extensions` to add a namespace to the built-in dictionaries. For an application that composes its dictionaries itself, the compiled `@djangocfg/i18n/server` entry exports the three base dictionaries and `mergeTranslations`.
 
 ```typescript
 // i18n/request.ts
-import { en as baseEn, ru as baseRu, ko as baseKo } from '@djangocfg/i18n/locales';
-import { mergeTranslations } from '@djangocfg/i18n/utils';
-import { en as appEn, ru as appRu, ko as appKo, ja as appJa } from './locales';
+import { getRequestConfig } from 'next-intl/server';
+import { en as baseEn, ru as baseRu, ko as baseKo, mergeTranslations } from '@djangocfg/i18n/server';
+import { en as appEn, ru as appRu, ko as appKo, ja as appJa, de as appDe } from './locales';
+import type { AppTranslations } from './locales/en';
 
 type AppMessages = { app: AppTranslations };
 

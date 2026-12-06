@@ -3,6 +3,7 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
+    server: 'src/server.ts',
     'cli/index': 'src/cli/index.ts',
     // Built with `index` so both share ONE context chunk: `createCopy` reads the
     // provider the host mounts from the root entry.

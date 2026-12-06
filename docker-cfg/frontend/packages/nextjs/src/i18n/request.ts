@@ -6,8 +6,8 @@
  * @example
  * ```ts
  * // i18n/request.ts in your app
- * import { createRequestConfig } from '@djangocfg/nextjs/i18n';
- * import { en, ru, ko } from '@djangocfg/i18n';
+ * import { createRequestConfig } from '@djangocfg/nextjs/i18n/request';
+ * import { en, ru, ko } from '@djangocfg/i18n/server';
  *
  * export default createRequestConfig({
  *   locales: { en, ru, ko },
@@ -17,7 +17,7 @@
 
 import { getRequestConfig } from 'next-intl/server';
 
-import { en, ko, mergeTranslations, ru } from '@djangocfg/i18n';
+import { en, ko, mergeTranslations, ru } from '@djangocfg/i18n/server';
 
 import { routing } from './routing';
 
@@ -98,7 +98,7 @@ function loadMessages(
  * @example
  * ```ts
  * // i18n/request.ts
- * import { createRequestConfig } from '@djangocfg/nextjs/i18n';
+ * import { createRequestConfig } from '@djangocfg/nextjs/i18n/request';
  *
  * // `extensions` merges extra namespaced translation bundles, each shaped
  * // as `{ namespace: string, locales: Record<LocaleCode, Messages> }`.

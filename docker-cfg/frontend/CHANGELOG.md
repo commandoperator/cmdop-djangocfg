@@ -9,6 +9,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.692] - 2026-12-06
+
+### Fixed
+- **@djangocfg/nextjs** loads request dictionaries through the compiled `@djangocfg/i18n/server` module so Next.js can render translated routes under React Server Components.
+
 ## [2.1.691] - 2026-12-06
 
 ### Fixed
