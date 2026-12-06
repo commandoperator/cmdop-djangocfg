@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.175"
+description: How Mailer records background delivery outcomes and isolates optional logging failures on routed databases.
+---
+
+# Release v2.4.175
+
+2026-12-06.
+
+Mailer now records a background send’s outcome on the database where it opened the recipient’s queued log entry. This matters when a Django database router uses request or tenant context that is unavailable in the sending thread.
+
+Mail delivery can continue if Mailer cannot write its optional log. If an account lookup fails, Mailer can still record the attempt with an empty `user_id`. Both operations isolate database errors on the connection they use, so an open application transaction can continue. [Mailer log database routing](/features/modules/django-email/content-management#database-routing)

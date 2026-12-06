@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from django.db.models import QuerySet
 from django.test import TestCase
 
 from django_cfg.apps.system.mailer.models import EmailContent, EmailLog
@@ -130,7 +131,7 @@ class SendLogTests(TestCase):
     def test_a_logging_failure_is_swallowed(self):
         """Losing a diagnostic row must never lose the mail."""
         with patch.object(
-            EmailLog.objects, "bulk_create", side_effect=RuntimeError("db gone")
+            QuerySet, "bulk_create", side_effect=RuntimeError("db gone")
         ):
             _record_send("welcome", ["a@x.test"], "S", "en", "sent", "")  # must not raise
         self.assertEqual(EmailLog.objects.count(), 0)
@@ -456,7 +457,7 @@ class LogWriteIsolationTests(TestCase):
             EmailLog.objects.create(recipient=None, status=None)
 
         with transaction.atomic():
-            with patch.object(EmailLog.objects, "bulk_create", side_effect=_bad_insert):
+            with patch.object(QuerySet, "bulk_create", side_effect=_bad_insert):
                 self.assertEqual(_open_send("welcome", ["a@x.test"], "S", "en"), [])
             # The caller's work must still be possible.
             EmailContent.objects.create(key="probe", locale="en", subject="S")
@@ -483,6 +484,26 @@ class LogWriteIsolationTests(TestCase):
             EmailContent.objects.create(key="probe", locale="en", subject="S")
 
         self.assertTrue(EmailContent.objects.filter(key="probe").exists())
+
+    def test_completion_keeps_the_original_writer_when_thread_routing_changes(self):
+        from django.db import router
+        from django_cfg.modules.django_email.service import _close_send, _open_send
+
+        ids = _open_send("welcome", ["a@x.test"], "S", "en")
+        row = EmailLog.objects.get(pk__in=ids)
+        with patch.object(router, "db_for_write", return_value="unavailable_worker_alias"):
+            _close_send(ids, "sent", "")
+        row.refresh_from_db()
+        self.assertEqual(row.status, EmailLog.Status.SENT)
+        self.assertIsNotNone(row.sent_at)
+
+    def test_plain_row_ids_still_use_the_current_writer(self):
+        from django_cfg.modules.django_email.service import _close_send
+
+        row = EmailLog.objects.create(recipient="a@x.test", status="queued")
+        _close_send([row.pk], "failed", "test transport")
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.error), ("failed", "test transport"))
 
     def test_no_intent_means_no_invented_outcome_row(self):
         """`_open_send` returning [] means the intent was never recorded; writing

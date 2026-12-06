@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.175] - 2026-12-06
+
+### Fixed
+- Mailer keeps delivery outcomes on the database that recorded the attempt. Optional logging and account lookups isolate failures on the routed connection so the caller can finish its transaction.
+
 ## [2.4.174] - 2026-12-06
 
 ### Fixed

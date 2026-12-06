@@ -77,6 +77,12 @@ The transport opens a `queued` row before sending and records the outcome on tha
 
 `EmailLogAdmin` is fully read-only (`has_add_permission`/`has_change_permission` return `False`), with `status` shown as a badge (`queued` → info, `sent` → success, `failed` → danger), filterable by `status`, `key`, and a date range on `created_at`.
 
+### Database routing
+
+Mailer asks Django’s database router where to write `EmailLog` when it opens the queued entries. A background send carries that database alias with the row IDs. Look on the original writer for the final `sent` or `failed` status, even if the sending thread runs outside the request or tenant context that selected it.
+
+The user lookup follows the account model’s read route. An unknown address or a failed lookup leaves `user_id` empty. Mailer isolates lookup errors on the account connection and log-write errors on the Mailer connection, including when either has an open transaction. If an optional log write fails, the transport can still send. A missing row or a row still marked `queued` after a logging error cannot confirm whether the transport accepted the message.
+
 ### Permanent bounces
 
 django-cfg doesn't keep a suppression list — that's a project concern with its own schema and admin. When the HTTP gateway backend reports addresses as permanently bounced, it fires a signal instead:
