@@ -62,14 +62,15 @@ flowchart TB
 Data is downloaded on demand from GitHub (not bundled with package).
 
 ```bash
-python manage.py geo_populate                      # full dataset (250 countries)
+python manage.py geo_populate                      # use GeoConfig.countries
 python manage.py geo_populate --countries BB,BS,KY # only selected markets
 ```
 
-Most projects care about a handful of countries. Set an allow-list to keep the
-tables small — `GeoConfig(countries=["BB", "BS", "KY"])`, or the `--countries`
-flag for a one-off run. States and cities cascade to the selected countries. See
-[Data Population](/features/tools/geo/models#data-population) for the full `GeoConfig` reference.
+Set `GeoConfig(countries=["BB", "BS", "KY"])` to import Barbados, the Bahamas
+and the Cayman Islands with their states and cities. The first automatic import
+and the management command both use this list. An empty list imports every
+country. For a one-off selection, pass `--countries` to the command.
+[Data population and GeoConfig](/features/tools/geo/models#data-population)
 
 ### 2. Use LocationField in Models
 

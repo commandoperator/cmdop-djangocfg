@@ -1,0 +1,18 @@
+---
+title: "Release v2.4.170"
+description: Country selection for Geo startup and manual imports.
+---
+
+# Release v2.4.170
+
+2026-12-06.
+
+The Geo app now respects `GeoConfig.countries` when it populates an empty
+country table at startup. For example, `countries=["BB", "BS"]` loads Barbados
+and the Bahamas along with their states and cities. The default empty list
+loads the full dataset.
+
+Running `manage.py geo_populate` gives the command sole control of the import
+in that process. Use `--countries` for a one-off selection.
+
+[Geo data population](/features/tools/geo/models#data-population)

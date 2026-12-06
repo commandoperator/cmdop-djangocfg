@@ -212,12 +212,16 @@ python manage.py geo_populate --force
 python manage.py geo_populate --clear-cache
 ```
 
-`--countries` takes a comma-separated list of ISO2 codes and restricts the
-import to those countries (states and cities are filtered to match). It
-overrides `GeoConfig.countries` for that run; omit it to fall back to the
-configured allow-list, or to the full dataset when none is set. An unknown or
-malformed code fails loudly rather than silently importing nothing — see
-[`GeoConfig`](#geoconfig).
+Running `manage.py geo_populate` gives the command control of that process’s
+import. Its `--countries` option accepts comma-separated ISO2 codes and takes
+precedence over [`GeoConfig.countries`](#geoconfig). Both the command and the
+automatic startup import select the states and cities belonging to those
+countries. An empty configured list selects the full dataset.
+
+The startup import runs in the background when `auto_populate=True` and the
+country table is empty. A command run on a populated database requires
+`--force` to import again. The importer updates or creates selected rows and
+retains existing rows outside the selection.
 
 ### GeoConfig
 
@@ -232,13 +236,13 @@ geo = GeoConfig(countries=["BB", "BS", "KY", "LC", "TC"])   # keep tables small
 | `enabled` | `True` | Enable the geo app. |
 | `database` | `"default"` | Database alias the geo tables live in. |
 | `countries` | `[]` | ISO2 allow-list. Empty = the whole dataset (250 countries, ~5k states, ~150k cities). |
-| `auto_populate` | `True` | Populate the geo data on startup when the tables are empty. |
+| `auto_populate` | `True` | Start a background import when the country table is empty. |
 | `use_postgis` | `False` | Use PostGIS for spatial queries (needs the PostGIS extension). |
 
-`countries` is validated: codes are upper-cased and de-duplicated, and anything
-that isn't exactly two alpha characters (e.g. `"Barbados"`, `"bb "`) raises a
-`ValueError` at config time — so a typo can't produce an empty database that
-looks populated.
+`GeoConfig` strips whitespace, converts codes to uppercase and removes
+duplicates. For example, `["bb ", "BB"]` becomes `["BB"]`. A country name
+such as `"Barbados"` raises a configuration error. The importer also checks
+that the requested codes exist in the source dataset.
 
 ### Data Source
 

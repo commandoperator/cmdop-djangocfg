@@ -63,12 +63,7 @@ class GeoConfig(BaseModel):
     @field_validator("countries")
     @classmethod
     def _validate_countries(cls, value: List[str]) -> List[str]:
-        """Normalize to upper-case ISO2 and reject anything malformed.
-
-        Failing here beats silently importing nothing: a typo like 'Barbados'
-        or 'bb ' would otherwise produce an empty database that looks like a
-        download problem.
-        """
+        """Trim whitespace, uppercase two-letter codes and preserve their first occurrence."""
         normalized: List[str] = []
         for raw in value:
             code = str(raw).strip().upper()
