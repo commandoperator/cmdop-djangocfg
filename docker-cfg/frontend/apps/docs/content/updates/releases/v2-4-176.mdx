@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.176"
+description: How the Notion outbox handles late worker responses after it recovers a stuck delivery.
+---
+
+# Release v2.4.176
+
+2026-12-06.
+
+If a Notion worker finishes after the sweeper has recovered its delivery attempt, the outbox ignores its late result. A timeout or rate-limit response from the old worker can no longer reopen a row that a later worker marked `sent`. A late success leaves the recorded page ID in place and skips the announcement wake. [Recovering a stuck delivery](/features/modules/django-notion#recovering-a-stuck-delivery)
+
+A page creation request can reach Notion even when the worker receives no response. If two requests created pages, search the target’s `Hub run id` column for the outbox key. [Duplicate pages](/features/modules/django-notion#duplicates)

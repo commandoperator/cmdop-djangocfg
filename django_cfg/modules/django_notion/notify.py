@@ -269,9 +269,10 @@ def _grace_until(row: NotionOutbox, cfg):
     return until if until > timezone.now() else None
 
 
-def wake(row_id: int) -> None:
+def wake(row_id: int, *, using: str | None = None) -> None:
     """Called when Notion delivery succeeded: let a waiting announcement go now (only before its first real attempt)."""
-    NotionOutbox.objects.filter(pk=row_id, notify_attempts=0, notify_next_at__gt=timezone.now()).update(notify_next_at=timezone.now())
+    now = timezone.now()
+    NotionOutbox.objects.using(using).filter(pk=row_id, notify_attempts=0, notify_next_at__gt=now).update(notify_next_at=now)
 
 
 def notify(row_id: int) -> str:

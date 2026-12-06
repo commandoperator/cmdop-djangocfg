@@ -86,7 +86,7 @@ column's value moves into Details (into the page body when Details itself is off
 5. The sweeper (RQ schedule added automatically, every `sweep_interval_seconds`) queues due rows, recovers rows stuck in
    `sending`, and purges sent rows older than `retention_days`. If Redis is down when the lead is saved, the sweeper still delivers it.
 
-A page that has a `notion_page_id` is never created again.
+When the outbox already holds a `notion_page_id`, the delivery job reuses the stored ID.
 
 Separate databases do not share an atomic transaction. A process failure or outbox
 write failure after the source commits can leave a saved lead without an outbox.
@@ -94,6 +94,12 @@ Projects using separate aliases must keep a reconciliation path keyed by the
 original submission ID. The sweeper recovers recorded rows, not missing rows.
 The stable key, destination, notification policy and request attribution are
 unchanged; no database migration or key rewrite is required.
+
+### Recovering a stuck delivery
+
+When a row has been `sending` longer than `stuck_after_seconds`, the next sweep can release that worker’s claim and queue another attempt. A late response from the old worker leaves the current attempt and any completed result intact. It cannot overwrite the stored page ID, lower the retry count or wake an announcement for the stale response.
+
+The earlier request may already have created a page in Notion. If the outbox has no page ID yet, a retry can create a duplicate. When investigating, search the target’s `Hub run id` column for the row’s key. [Duplicate lookup before retry](#duplicates)
 
 ## Outbox health
 

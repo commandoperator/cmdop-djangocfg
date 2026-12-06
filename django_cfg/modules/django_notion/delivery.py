@@ -48,12 +48,16 @@ def _safe_message(exc: Exception) -> str:
     return f"{type(exc).__name__}: {text}"[:2000]
 
 
-def _claim(row_id: int) -> bool:
+def _claim(row_id: int) -> NotionOutbox | None:
     now = timezone.now()
-    n = NotionOutbox.objects.filter(
+    rows = NotionOutbox.objects.using(router.db_for_write(NotionOutbox))
+    updated = rows.filter(
         pk=row_id, status__in=[Status.PENDING, Status.FAILED], next_attempt_at__lte=now
     ).update(status=Status.SENDING, locked_at=now, attempts=F("attempts") + 1)
-    return n == 1
+    if not updated:
+        return None
+    # A sweeper may have released this lease between the update and the read.
+    return rows.filter(pk=row_id, status=Status.SENDING, locked_at=now).first()
 
 
 def _find_existing(client, data_source_id: str, column: Optional[str], key: str) -> Optional[str]:
@@ -71,9 +75,9 @@ def _find_existing(client, data_source_id: str, column: Optional[str], key: str)
 
 def deliver(row_id: int) -> str:
     """Deliver one row. Returns the row's final status for this attempt (or 'skipped')."""
-    if not _claim(row_id):
+    row = _claim(row_id)
+    if row is None:
         return "skipped"
-    row = NotionOutbox.objects.get(pk=row_id)
     try:
         if row.notion_page_id:  # created earlier, only the bookkeeping was lost
             return _mark_sent(row, row.notion_page_id)
@@ -125,20 +129,28 @@ def _backoff_cap() -> int:
         return 3600
 
 
+def _leased_rows(row: NotionOutbox):
+    return NotionOutbox.objects.using(row._state.db).filter(
+        pk=row.pk, status=Status.SENDING, locked_at=row.locked_at, attempts=row.attempts
+    )
+
+
 def _mark_sent(row: NotionOutbox, page_id: str) -> str:
-    NotionOutbox.objects.filter(pk=row.pk).update(
+    updated = _leased_rows(row).update(
         status=Status.SENT, notion_page_id=page_id, sent_at=timezone.now(), last_error="", maybe_created=False, locked_at=None
     )
-    _wake_announcement(row.pk)
+    if not updated:
+        return "skipped"
+    _wake_announcement(row.pk, using=row._state.db)
     return Status.SENT
 
 
-def _wake_announcement(row_id: int) -> None:
+def _wake_announcement(row_id: int, *, using: str) -> None:
     """The page exists: release a Telegram/email announcement that waits for its link. Never raises."""
     try:
         from . import notify, outbox
 
-        notify.wake(row_id)
+        notify.wake(row_id, using=using)
         outbox.enqueue_notify(row_id)
     except Exception:
         logger.exception("django_notion: could not wake the announcement of row %s", row_id)
@@ -158,10 +170,7 @@ def _mark_failed(row: NotionOutbox, exc: Exception, *, cfg_max: int, backoff_cap
     else:
         status = Status.FAILED
         delay = min(30 * 2 ** max(attempts - 1, 0), backoff_cap)
-    alias = router.db_for_write(NotionOutbox)
-    rows = NotionOutbox.objects.using(alias).filter(pk=row.pk)
-    if status == Status.DEAD:
-        rows = rows.filter(status=Status.SENDING, locked_at=row.locked_at)
+    rows = _leased_rows(row)
     updated = rows.update(
         status=status, attempts=attempts, last_error=message, next_attempt_at=now + timedelta(seconds=delay),
         locked_at=None, maybe_created=ambiguous or (row.maybe_created and kind == "rate"),
@@ -170,6 +179,7 @@ def _mark_failed(row: NotionOutbox, exc: Exception, *, cfg_max: int, backoff_cap
         return "skipped"
     logger.warning("django_notion: row %s %s after attempt %s: %s", row.key, status, row.attempts, message)
     if status == Status.DEAD:
+        alias = rows.db
         transaction.on_commit(
             partial(notion_outbox_dead.send_robust, sender=NotionOutbox, row_id=row.pk, using=alias),
             using=alias,

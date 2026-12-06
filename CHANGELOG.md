@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.176] - 2026-12-06
+
+### Fixed
+- The Notion outbox ignores a late result after another worker takes over a delivery. The accepted page, retry state and pending announcement stay with the worker that holds the claim.
+
 ## [2.4.175] - 2026-12-06
 
 ### Fixed
