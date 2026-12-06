@@ -16,7 +16,12 @@ export async function generateMetadata(props: {
   return {
     ...pageMetadata,
     alternates: { ...pageMetadata.alternates, canonical },
-    openGraph: { ...pageMetadata.openGraph, url: canonical, siteName: settings.app.brand },
+    openGraph: {
+      ...pageMetadata.openGraph,
+      url: canonical,
+      siteName: settings.app.brand,
+      images: pageMetadata.openGraph?.images ?? settings.app.socialImage,
+    },
   };
 }
 

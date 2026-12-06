@@ -22,6 +22,13 @@ export const settings = {
       'Django CFG by CMDOP: typed Django configuration, API generation and a complete application development workspace.',
     /** This docs site. */
     docsUrl: DOCS_URL,
+    socialImage: {
+      url: new URL('/static/ogimage.png', DOCS_URL).href,
+      type: 'image/png',
+      width: 1770,
+      height: 1194,
+      alt: 'Django-CFG logo with a lightning bolt on a blue background',
+    },
     /** The documentation site is also the framework homepage. */
     siteUrl: DOCS_URL,
   },

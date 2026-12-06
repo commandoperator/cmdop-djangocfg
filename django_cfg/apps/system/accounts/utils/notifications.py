@@ -177,7 +177,7 @@ class AccountNotifications:
 
     @staticmethod
     def send_welcome_email(
-        user, locale=None, send_email=True, send_telegram=True, text_only=True, site=None
+        user, locale=None, send_email=True, send_telegram=True, text_only=True, site=None, *, to_email=None
     ):
         """Send welcome email and telegram notification for new user.
 
@@ -189,12 +189,14 @@ class AccountNotifications:
 
         Prefer ``services.welcome.send_welcome_email``, which resolves the
         locale and guarantees one send per user. Calling this directly sends
-        unconditionally.
+        unconditionally. A preview can supply a separate delivery address with
+        ``to_email``; the account still provides the name, site and template context.
         """
         if send_email:
             site = _site(site, user)
             AccountNotifications._send_email(
                 user=user,
+                to_email=to_email,
                 site=site,
                 subject=_("Welcome to %(project_name)s"),
                 main_text=f"Welcome {user.username}! Your account has been successfully created.",
@@ -210,7 +212,7 @@ class AccountNotifications:
                 # message reads as marketing however carefully it is styled.
                 text_only=text_only,
             )
-            logger.info(f"Welcome email sent to {user.email}")
+            logger.info("Welcome email sent to %s", to_email or user.email)
 
         if send_telegram:
             DjangoTelegram.send_success(

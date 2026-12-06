@@ -9,9 +9,9 @@ display name, both survived review.
 
 So this deliberately routes through ``AccountNotifications.send_welcome_email``
 (hence the real ``DjangoEmailService``, the real from-name, the real Reply-To and
-the real per-locale template resolution) and differs from a production send in
-exactly one way: it does not touch ``welcome_email_sent_at``, so the same address
-can be previewed repeatedly without deleting the user first.
+the real per-locale template resolution) and sends to the explicit preview
+address. It does not touch ``welcome_email_sent_at``, so the same address can be
+previewed repeatedly without deleting the user first.
 
 Not a preview of *whether* a user would get mail — that is
 ``services.welcome.send_welcome_email`` and its one-per-user guard.
@@ -27,7 +27,11 @@ from .welcome import DEFAULT_LOCALE, SUPPORTED_LOCALES, resolve_locale
 logger = logging.getLogger(__name__)
 
 
-class UnsupportedLocale(ValueError):
+class WelcomePreviewError(ValueError):
+    """Invalid input to a welcome preview."""
+
+
+class UnsupportedLocale(WelcomePreviewError):
     """Raised for a locale the platform ships no letter for."""
 
 
@@ -49,6 +53,9 @@ def send_welcome_preview(
     typo in a locale tag would otherwise look like "the translation is missing",
     and someone would go looking for a file that is right there.
     """
+    if not email or not email.strip():
+        raise WelcomePreviewError("A welcome preview requires a recipient address")
+
     if locale:
         if locale not in SUPPORTED_LOCALES:
             raise UnsupportedLocale(
@@ -72,7 +79,7 @@ def send_welcome_preview(
     from ..utils.notifications import AccountNotifications
 
     AccountNotifications.send_welcome_email(
-        user=user, locale=resolved, send_email=True, send_telegram=False
+        user=user, locale=resolved, send_email=True, send_telegram=False, to_email=email
     )
     logger.info("Welcome preview queued for %s (locale=%s)", email, resolved)
     return resolved

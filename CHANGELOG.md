@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.179] - 2026-12-06
+
+### Fixed
+- The welcome email preview delivers to the address supplied on the command line when another account supplies the name and language through `--as-user`. The Mailer log records that delivery address.
+
 ## [2.4.178] - 2026-12-06
 
 ### Fixed

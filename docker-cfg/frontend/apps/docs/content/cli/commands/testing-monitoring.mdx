@@ -470,6 +470,8 @@ python manage.py send_welcome_email you@example.com --all-locales
 python manage.py send_welcome_email you@example.com --as-user someone@example.com
 ```
 
+In the fourth example, the message goes to `you@example.com`. The account at `someone@example.com` supplies the name and language. Mailer records `you@example.com` as the destination.
+
 <Callout type="info">
 The command waits up to 30 seconds for Django-CFG email attempts in this process.
 A timeout exits with an error. When Mailer logging is enabled, check the

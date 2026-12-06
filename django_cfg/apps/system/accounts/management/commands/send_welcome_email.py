@@ -40,7 +40,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         from django_cfg.apps.system.accounts.services.welcome import SUPPORTED_LOCALES
         from django_cfg.apps.system.accounts.services.welcome_preview import (
-            UnsupportedLocale,
+            WelcomePreviewError,
             send_welcome_preview,
         )
 
@@ -64,7 +64,7 @@ class Command(BaseCommand):
         for tag in locales:
             try:
                 used = send_welcome_preview(email, locale=tag, user=user)
-            except UnsupportedLocale as exc:
+            except WelcomePreviewError as exc:
                 raise CommandError(str(exc)) from exc
             self.stdout.write(self.style.SUCCESS(f"  queued {used} -> {email}"))
 

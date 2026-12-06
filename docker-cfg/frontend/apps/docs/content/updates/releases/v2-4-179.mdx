@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.179"
+description: Send welcome email previews to the reviewer's address while rendering them with an existing account's name and language.
+---
+
+# Release v2.4.179
+
+2026-12-06.
+
+A welcome email preview now goes to the address you enter on the command line when you use `--as-user`. For example, `send_welcome_email reviewer@example.com --as-user member@example.com` sends the message to the reviewer using the member’s name and stored language. With Mailer logging enabled, the completed log records the reviewer’s address.
+
+Use `--locale` to review a particular translation, or `--all-locales` to send every supported translation to the same review address. Previewing leaves the account’s one-time welcome marker intact. [Welcome preview command](/cli/commands/testing-monitoring#send_welcome_email)
