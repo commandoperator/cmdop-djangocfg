@@ -181,6 +181,16 @@ result = service.geocode("Seoul, South Korea")
 # )
 ```
 
+Pass an ISO2 `country_code` to limit a forward lookup. If the provider reports a different country, the service returns the coordinates with `validation_status="suspect"` and a `validation_reason` naming both codes. Unusable coordinates take precedence and receive `invalid`. Use `is_suspect` to skip either result when saving a location.
+
+```python
+result = service.geocode("Denpasar", country_code="ID")
+if result and not result.is_suspect:
+    coordinates = result.coordinates
+```
+
+A conflicting response stays out of the 30-day cache. A lookup encountering an older cached answer for the wrong country retries immediately. When the provider omits its country code, the service checks the point against the requested country’s reference cities. Without a country filter it uses the country reported by the provider. Sparse reference data can yield `unverified`.
+
 ### reverse_geocode(lat, lng)
 
 Convert coordinates to address.

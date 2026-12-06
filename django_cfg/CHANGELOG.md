@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.177] - 2026-12-06
+
+### Fixed
+- Forward geocoding flags a provider result whose country conflicts with the requested ISO2 code. Lookups retry older conflicting cache entries and can cache a corrected result.
+
 ## [2.4.176] - 2026-12-06
 
 ### Fixed

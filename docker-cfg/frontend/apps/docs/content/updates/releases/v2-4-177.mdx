@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.177"
+description: How forward geocoding handles a provider response or a cached result that conflicts with a requested country.
+---
+
+# Release v2.4.177
+
+2026-12-06.
+
+A forward geocode request with a country filter now reports `suspect` when the provider returns usable coordinates for a different country. The response includes the coordinates and a reason naming both countries. An unusable coordinate pair still reports `invalid`.
+
+The next lookup retries an older conflicting cache entry immediately. A corrected answer can then enter the normal 30-day cache. [Forward geocoding](/features/tools/geo/services#geocodeaddress)

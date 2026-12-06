@@ -42,13 +42,18 @@ class ValidationStatus(str, Enum):
     """Outcome of validating a geocoded point against reference geography."""
 
     VALID = "valid"          # point sits near known reference geography
-    SUSPECT = "suspect"      # inside the country but far from anything known
+    SUSPECT = "suspect"      # contradicts the country filter or lies far from known places
     INVALID = "invalid"      # coordinates unusable (out of domain, NaN, null island)
     UNVERIFIED = "unverified"  # no usable reference data — abstained
 
 
 #: Statuses a caller should treat as "do not trust this point".
 FLAGGED_STATUSES = frozenset({ValidationStatus.SUSPECT, ValidationStatus.INVALID})
+
+
+def country_codes_conflict(requested: Optional[str], resolved: Optional[str]) -> bool:
+    """Only two known, different ISO2 codes contradict the requested filter."""
+    return bool(requested and resolved and requested.casefold() != resolved.casefold())
 
 
 def is_finite_number(value) -> bool:
@@ -152,6 +157,8 @@ class GeocodeValidator:
         longitude,
         country_code: Optional[str] = None,
         state_name: Optional[str] = None,
+        *,
+        requested_country_code: Optional[str] = None,
     ) -> GeocodeValidation:
         """
         Check a point. Never raises — bad input becomes an INVALID verdict.
@@ -171,7 +178,14 @@ class GeocodeValidator:
         if is_null_island(latitude, longitude):
             return GeocodeValidation(ValidationStatus.INVALID, "null island (0,0)")
 
-        # 2. Reference check. No country to check against -> nothing to say.
+        if country_codes_conflict(requested_country_code, country_code):
+            return GeocodeValidation(
+                ValidationStatus.SUSPECT,
+                f"provider returned country {country_code.upper()} for requested {requested_country_code.upper()}",
+            )
+
+        # A missing provider code leaves the requested country as the reference scope.
+        country_code = country_code or requested_country_code
         if not country_code:
             return GeocodeValidation(ValidationStatus.UNVERIFIED, "no country code supplied")
 

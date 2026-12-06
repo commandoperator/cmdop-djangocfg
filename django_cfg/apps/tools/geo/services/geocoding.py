@@ -21,6 +21,7 @@ from .schemas import (
     GeocodingResult,
     ReverseGeocodingResult,
 )
+from .validation import country_codes_conflict
 
 logger = logging.getLogger(__name__)
 
@@ -120,8 +121,11 @@ class GeocodingService:
         # Check cache
         cached = cache.get(cache_key)
         if cached:
-            logger.debug(f"Geocode cache hit: {address}")
-            return GeocodingResult(**cached, source="cache")
+            previous = GeocodingResult(**cached, source="cache")
+            if not country_codes_conflict(country_code, previous.address.country_code):
+                logger.debug(f"Geocode cache hit: {address}")
+                return previous
+            # Bypass the old answer. Deleting it could erase a concurrent correction.
 
         # Try local database first
         local_result = self._geocode_local(address, country_code)
@@ -424,7 +428,7 @@ class GeocodingService:
                     city=addr.get("city") or addr.get("town") or addr.get("village"),
                     state=addr.get("state") or addr.get("province"),
                     country=addr.get("country"),
-                    country_code=addr.get("country_code", "").upper() or None,
+                    country_code=(addr.get("country_code") or "").upper() or None,
                     postal_code=addr.get("postcode"),
                 ),
                 confidence=1.0,
@@ -487,13 +491,13 @@ class GeocodingService:
         """Attach a validation verdict. Never raises; on error the result passes through."""
         from .validation import get_geocode_validator
 
-        # Prefer the country the provider actually resolved over the requested filter.
-        cc = result.address.country_code or country_code
-        state = result.address.state
-
         try:
             verdict = get_geocode_validator().validate(
-                result.latitude, result.longitude, country_code=cc, state_name=state
+                result.latitude,
+                result.longitude,
+                country_code=result.address.country_code,
+                state_name=result.address.state,
+                requested_country_code=country_code,
             )
         except Exception as e:  # validation must never break geocoding
             logger.warning(f"Geocode validation error: {e}")
