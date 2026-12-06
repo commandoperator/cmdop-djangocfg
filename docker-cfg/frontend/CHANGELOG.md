@@ -9,6 +9,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Documentation
+- **@djangocfg/nextjs** documents how to preserve route-specific indexing directives on built HTML and JSON responses with the existing configuration factory.
+
 ## [2.1.693] - 2026-12-06
 
 ### Changed

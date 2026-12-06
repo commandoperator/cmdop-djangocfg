@@ -396,6 +396,46 @@ See [`src/sitemap/README.md`](./src/sitemap/README.md) for the full
 backend ↔ frontend integration guide, including the Django source
 registration, cache layers, and deployment notes.
 
+### Route-specific robots headers
+
+When a catch-all header and a route handler both set `X-Robots-Tag`, Next can send only the catch-all value. A health endpoint can consequently lose its `noindex, nofollow` directives. Compose the complete value in the config for each route with its own indexing policy. Put its exact rule after the general rule. The example uses the factory's default `trailingSlash: true`.
+
+```js
+// next.config.mjs
+import { createBaseNextConfig } from '@djangocfg/nextjs/config';
+import { CONTENT_USAGE } from '@djangocfg/nextjs/sitemap';
+import { aiPolicy } from './site-policy.mjs'; // the same mode used by robots.txt and the HTML layout
+
+const base = createBaseNextConfig();
+const deny = aiPolicy.mode === 'deny';
+const reserveTraining = aiPolicy.mode === 'protect-commercial';
+const tag = (value) => ({ key: 'X-Robots-Tag', value });
+const policyHeaders = [];
+if (deny) policyHeaders.push(tag('noai, noimageai'));
+if (deny || reserveTraining) {
+  policyHeaders.push(
+    { key: 'Content-Usage', value: deny ? CONTENT_USAGE : 'train-ai=n' },
+    { key: 'tdm-reservation', value: '1' },
+  );
+}
+const restricted = deny ? 'noindex, nofollow, noai, noimageai' : 'noindex, nofollow';
+
+export default {
+  ...base,
+  async headers() {
+    return [
+      ...(await base.headers()),
+      ...(policyHeaders.length ? [{ source: '/:path*', headers: policyHeaders }] : []),
+      ...['/private/', '/api/health/'].map(source => ({ source, headers: [tag(restricted)] })),
+    ];
+  },
+};
+```
+
+Choose exact paths and directives from your application. Include any other route-specific directives in the final value. Use `createRobotsTxtRoute({ aiAgents: aiPolicy, ... })` from `@djangocfg/nextjs/sitemap` for the crawler text. In the server layout or page, use `aiAgentMetadata(aiPolicy, existingRobots)` from `@djangocfg/layouts/ai-agents/meta`. Its companion `mergeRobotsContent(existing, extra)` removes case-insensitive duplicates when assembling a robots directive list. The commercial preset reserves training and keeps search and user-assisted access available. Apply a preview-wide `noindex` at the edge by hostname so the same build can serve the public origin.
+
+Verify the effective headers with a GET against the production build for a public page, a restricted page, a public JSON response and a health response. Check the server-rendered HTML and the canonical `/robots.txt` as well. Next's trailing-slash redirect operates on the pathname. A custom redirect that changes a slash should preserve the URL's query and fragment.
+
 ### Health Check Endpoint
 
 Create a health monitoring endpoint:
