@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext, override
 from django.utils.translation import gettext_noop as _
 
-from django_cfg.apps.system.mailer.templatetags.email_content import fill_placeholders
+from django_cfg.apps.system.mailer.services.copy_rendering import fill_placeholders
 from django_cfg.core.site import Site, site_for
 from django_cfg.modules.django_email import DjangoEmailService
 from django_cfg.modules.django_email.service import text_direction

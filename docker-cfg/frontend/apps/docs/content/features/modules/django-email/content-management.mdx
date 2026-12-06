@@ -45,7 +45,15 @@ Inactive rows are skipped at every step. If nothing matches, it returns `None` �
 
 ### Substitution in stored copy
 
-Stored copy can reference exactly six placeholders — `{{ project_name }}`, `{{ site_name }}`, `{{ site_url }}`, `{{ support_email }}`, `{{ logo_url }}` and `{{ otp_code }}` — interpolated by the `render_copy` template tag. Nothing else is substituted: stored text can never reach the rest of the template context (no `{{ user.email }}`, no tags), which is a deliberate injection guard since this text is editable from the admin.
+Stored subjects and message bodies support six placeholders, `{{ project_name }}`, `{{ site_name }}`, `{{ site_url }}`, `{{ support_email }}`, `{{ logo_url }}` and `{{ otp_code }}`. Unknown placeholders stay visible as written. In a Django template, use the `render_copy` tag. In Python, use the same Mailer renderer to get plain text.
+
+```python
+from django_cfg.apps.system.mailer.services.copy_rendering import fill_placeholders
+
+subject = fill_placeholders("Welcome to {{ project_name }}", {"project_name": "Example"})
+```
+
+With template autoescaping enabled, a project name such as `A & B` appears as `A &amp; B` in HTML and as `A & B` in the plain-text subject.
 
 ### Admin
 

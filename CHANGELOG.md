@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.171] - 2026-12-06
+
+### Changed
+- Mailer exposes `fill_placeholders` in `django_cfg.apps.system.mailer.services.copy_rendering` for stored letter subjects and bodies. The template tag and its Python imports remain compatible.
+
 ## [2.4.170] - 2026-12-06
 
 ### Fixed

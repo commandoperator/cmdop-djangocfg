@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.171"
+description: Render stored email subjects and message bodies with the shared Mailer service.
+---
+
+# Release v2.4.171
+
+2026-12-06.
+
+Import `fill_placeholders` from `django_cfg.apps.system.mailer.services.copy_rendering` to format a stored subject in Python. The `render_copy` template tag uses the same six placeholders for the message body and respects template autoescaping. Existing templates and Python imports from the template-tag module continue to work.
+
+[Substitution in stored copy](/features/modules/django-email/content-management#substitution-in-stored-copy)
