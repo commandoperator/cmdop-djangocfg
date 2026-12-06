@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.172] - 2026-12-06
+
+### Changed
+- Geo imports its pinned country, state and city data from installed package resources. Both startup and `geo_populate` work offline and with read-only installations.
+- Mailer owns the delivery-log writes for early send intents and previously completed attempts. The transport and log schema remain compatible.
+
+### Fixed
+- Currency conversion reuses a fresh stored rate after either a single lookup or a bulk cache warm-up. Lookups preserve provider metadata and respect database routing and transaction boundaries.
+
 ## [2.4.171] - 2026-12-06
 
 ### Changed

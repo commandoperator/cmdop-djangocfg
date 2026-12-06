@@ -199,17 +199,15 @@ for result in nearby:
 ### Management Command
 
 ```bash
-# First-time population (downloads from GitHub)
+# Load the installed snapshot into an empty database
 python manage.py geo_populate
 
 # Only selected markets (ISO2 codes) — states & cities cascade to them
 python manage.py geo_populate --countries BB,BS,KY
 
-# Force re-download
+# Reapply the installed data to the selected rows
 python manage.py geo_populate --force
 
-# Clear cached files
-python manage.py geo_populate --clear-cache
 ```
 
 Running `manage.py geo_populate` gives the command control of that process’s
@@ -223,6 +221,8 @@ country table is empty. A command run on a populated database requires
 `--force` to import again. The importer updates or creates selected rows and
 retains existing rows outside the selection.
 
+Older installations may already contain loose `countries.json`, `states.json` or `cities.json` files in the Geo cache directory. A normal import uses each available file and reads the remaining tables from the installed snapshot. Use `geo_populate --force --countries BB,BS` to bypass the loose files. `--clear-cache` removes those three legacy files where present. Use it only when you intend to discard the local copies.
+
 ### GeoConfig
 
 ```python
@@ -235,7 +235,7 @@ geo = GeoConfig(countries=["BB", "BS", "KY", "LC", "TC"])   # keep tables small
 |-------|---------|---------|
 | `enabled` | `True` | Enable the geo app. |
 | `database` | `"default"` | Database alias the geo tables live in. |
-| `countries` | `[]` | ISO2 allow-list. Empty = the whole dataset (250 countries, ~5k states, ~150k cities). |
+| `countries` | `[]` | ISO2 allow-list. Empty selects every country in the installed snapshot. |
 | `auto_populate` | `True` | Start a background import when the country table is empty. |
 | `use_postgis` | `False` | Use PostGIS for spatial queries (needs the PostGIS extension). |
 
@@ -246,15 +246,17 @@ that the requested codes exist in the source dataset.
 
 ### Data Source
 
-Data from [dr5hn/countries-states-cities-database](https://github.com/dr5hn/countries-states-cities-database):
+A standard Django-CFG installation includes `countrystatecity-countries==3.1.0`. Its 9.35 MB wheel contains upstream export `v5.2.0-export.1`. Both startup and `geo_populate` read the installed files. A container can populate a fresh database with networking disabled and read-only Python packages. For an air-gapped installation, include Django-CFG and its locked dependencies in the wheelhouse.
 
-| File | Size | Records |
-|------|------|---------|
-| countries.json | ~330 KB | 250 |
-| states.json | ~4.4 MB | 5,000+ |
-| cities.json | ~133 MB | 150,000+ |
+| Table | Records in this version |
+| --- | ---: |
+| Countries | 250 |
+| States and administrative regions | 5,327 |
+| Cities | 156,169 |
 
-Files are downloaded on demand, not bundled with package.
+Django-CFG preserves the upstream numeric IDs and foreign keys. Three cities in Western Sahara have no state. The package supplies the country nationality labels omitted from the data wheel. To update the reference data, upgrade Django-CFG and its locked dependencies together, then run `geo_populate --force` for the markets you want to refresh. Installing a new version alone leaves populated tables as they are.
+
+The reference data comes from the Countries States Cities Database, licensed under ODbL 1.0. The data distribution carries the attribution notices. [Pinned data distribution](https://pypi.org/project/countrystatecity-countries/3.1.0/) · [Upstream export](https://github.com/dr5hn/countries-states-cities-database/releases/tag/v5.2.0-export.1) · [Database license](https://opendatacommons.org/licenses/odbl/1-0/)
 
 ---
 

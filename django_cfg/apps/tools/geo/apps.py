@@ -9,6 +9,7 @@ import sys
 import threading
 
 from django.apps import AppConfig
+from django.db import router
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +65,7 @@ class GeoAppConfig(AppConfig):
             from .services.loader import GeoDataLoader
 
             # Check if data already exists
-            if Country.objects.exists():
+            if Country.objects.db_manager(router.db_for_write(Country)).exists():
                 logger.debug("Geo data already populated")
                 return
 

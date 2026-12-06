@@ -61,19 +61,19 @@ With template autoescaping enabled, a project name such as `A & B` appears as `A
 
 ## EmailLog
 
-`EmailLog` is a read-only record of send **attempts**, not delivery. A provider accepting a message is not proof it reached an inbox — bounces and spam placement happen later and are the provider's story to tell, so the status vocabulary intentionally stops at `sent`:
+`EmailLog` records each recipient’s send attempt. A `sent` row means the configured transport accepted the message. Permanent refusals reported by the gateway are described under [Permanent bounces](#permanent-bounces).
 
 | Field | Description |
 | --- | --- |
 | `key` | Which letter, blank for ad-hoc mail. |
 | `recipient`, `subject`, `locale` | What was sent, and in which language. |
 | `status` | `queued`, `sent` (handed to the transport), or `failed`. |
-| `error` | Transport error, kept verbatim. |
+| `error` | Transport error. When a queued attempt fails, Mailer retains up to 2,000 characters. |
 | `user_id` | Plain integer, not a FK — the record outlives the account being deleted. |
 | `dedup_key` | `event:recipient:locale` — identifies the letter, not the row, so a retry path can tell "never attempted" from "attempted twice". |
 | `created_at`, `sent_at` | `sent_at` is `NULL` on a `queued` row that never resolved. |
 
-The row is written **before** the send attempt, not after — so a `queued` row with no `sent_at` is the signature of a process that died mid-send, not a normal transient state. The `is_abandoned` property (`status == "queued" and sent_at is None`) is the structural check for that; age/staleness policy is left to the caller.
+The transport opens a `queued` row before sending and records the outcome on that row. A send in progress and a process interrupted during the send can both leave `sent_at` empty. `is_abandoned` checks for a queued row with an empty `sent_at`. Use the row’s age when deciding whether to investigate or retry. A caller that first learns of an attempt at completion can record the outcome directly.
 
 `EmailLogAdmin` is fully read-only (`has_add_permission`/`has_change_permission` return `False`), with `status` shown as a badge (`queued` → info, `sent` → success, `failed` → danger), filterable by `status`, `key`, and a date range on `created_at`.
 

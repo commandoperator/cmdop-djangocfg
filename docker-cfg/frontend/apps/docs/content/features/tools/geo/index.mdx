@@ -59,7 +59,7 @@ flowchart TB
 
 ### 1. Populate Database
 
-Data is downloaded on demand from GitHub (not bundled with package).
+Install Django-CFG normally, then run the command against your database. The geographic data installs with Django-CFG. Populating the tables works offline, including in a read-only container.
 
 ```bash
 python manage.py geo_populate                      # use GeoConfig.countries

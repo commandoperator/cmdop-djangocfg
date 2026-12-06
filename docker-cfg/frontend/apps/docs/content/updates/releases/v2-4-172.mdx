@@ -1,0 +1,14 @@
+---
+title: "Release v2.4.172"
+description: Populate Geo offline, reuse stored conversion rates and inspect email send attempts.
+---
+
+# Release v2.4.172
+
+2026-12-06.
+
+**Geo.** A standard installation includes a pinned geographic dataset. Run `python manage.py geo_populate` on an empty database, or add `--countries BB,BS,KY` for selected markets. The import works offline with read-only Python packages. [Data source and updates](/features/tools/geo/models#data-source)
+
+**Currency.** `get_rate()` and `convert()` can reuse a stored rate and its provider metadata after a single lookup or a bulk cache warm-up. A same-currency lookup returns a rate of one. [CurrencyConverter](/features/modules/django-currency/api-reference#currencyconverter-service)
+
+**Mailer.** The email transport uses one Mailer service to record attempts and outcomes. Existing projects can continue to use their sending API and inspect the same log rows. [EmailLog](/features/modules/django-email/content-management#emaillog)

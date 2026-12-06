@@ -3,7 +3,7 @@ Management command to populate geo database.
 
 Usage:
     python manage.py geo_populate
-    python manage.py geo_populate --force              # Re-download and repopulate
+    python manage.py geo_populate --force              # Reapply the installed snapshot
     python manage.py geo_populate --countries BB,BS,KY # Only these markets
 
 Without a filter this imports the full dr5hn dataset (250 countries, ~5,000
@@ -13,21 +13,22 @@ their actual coverage.
 """
 
 from django.core.management.base import BaseCommand
+from django.db import router
 
 
 class Command(BaseCommand):
-    help = "Populate geo database from dr5hn repository"
+    help = "Populate Geo from the installed reference dataset"
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--force",
             action="store_true",
-            help="Force repopulate even if data exists"
+            help="Reapply the installed snapshot even when Geo rows exist"
         )
         parser.add_argument(
             "--clear-cache",
             action="store_true",
-            help="Clear cached JSON files before downloading"
+            help="Remove loose legacy JSON cache files before populating"
         )
         parser.add_argument(
             "--countries",
@@ -76,8 +77,9 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS("Cache cleared"))
 
         # Check if data exists
-        if not options["force"] and Country.objects.exists():
-            count = Country.objects.count()
+        existing = Country.objects.db_manager(router.db_for_write(Country))
+        if not options["force"] and existing.exists():
+            count = existing.count()
             self.stdout.write(
                 self.style.WARNING(
                     f"Geo data already exists ({count} countries). "

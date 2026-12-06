@@ -11,8 +11,8 @@ class GeoConfig(BaseModel):
     """
     Geo app configuration for geographic data (countries, states, cities).
 
-    Uses PostgreSQL with Django ORM. Data from dr5hn dataset
-    (250+ countries, 5000+ states, 150,000+ cities).
+    The Django ORM imports the installed Countries States Cities Database
+    snapshot. Both the startup hook and management command work offline.
 
     Example:
         ```python

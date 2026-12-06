@@ -73,6 +73,37 @@ class AsContextTests(TestCase):
 
 
 class SendLogTests(TestCase):
+    def test_intent_and_known_outcome_preserve_their_distinct_fields(self):
+        from django_cfg.apps.system.mailer.services import delivery_log
+        from django_cfg.modules.django_email import service
+
+        self.assertIs(service._open_send, delivery_log.open_send)
+        self.assertIs(service._close_send, delivery_log.close_send)
+        self.assertIs(service._record_send, delivery_log.record_send)
+        self.assertIs(service.dedup_key_for, delivery_log.dedup_key_for)
+
+        recipients = ["", "Mixed@x.test"]
+        detail = "x" * 2003
+        ids = service._open_send("event", recipients, "subject", "en")
+        self.assertEqual(len(ids), 1)
+        queued = EmailLog.objects.get(pk=ids[0])
+        self.assertEqual(queued.status, EmailLog.Status.QUEUED)
+        self.assertIsNone(queued.sent_at)
+        self.assertEqual(queued.recipient, recipients[1])
+
+        service._close_send(ids, EmailLog.Status.FAILED, detail)
+        queued.refresh_from_db()
+        self.assertEqual(queued.error, detail[:2000])
+        self.assertIsNone(queued.sent_at)
+
+        service._record_send("event", recipients, "subject", "en", EmailLog.Status.FAILED, detail)
+        outcomes = EmailLog.objects.exclude(pk=queued.pk)
+        self.assertTrue(outcomes.filter(recipient="").exists())
+        late = outcomes.get(recipient=recipients[1])
+        self.assertEqual(late.error, detail)
+        self.assertEqual(late.dedup_key, queued.dedup_key)
+        self.assertEqual(late.dedup_key, "event:mixed@x.test:en")
+
     def test_one_row_per_recipient(self):
         _record_send("welcome", ["a@x.test", "b@x.test"], "Subj", "ru", "sent", "")
         self.assertEqual(EmailLog.objects.count(), 2)

@@ -23,8 +23,7 @@ per :data:`CACHE_TTL_SECONDS`, and every DB hit is wrapped in
 to pgbouncer immediately.
 
 Rates change roughly once per day; 5-minute staleness is acceptable.
-Call :func:`clear_rate_cache` after the rate-update task to refresh
-sooner — without this hook the worst-case staleness is just the TTL.
+Rate writes through CurrencyRate.set_rate invalidate the process cache on commit.
 """
 from __future__ import annotations
 
@@ -53,35 +52,28 @@ class CachedRate:
 
     rate: Decimal
     updated_at: Any = None
+    provider: str = "internal"
 
 
-# Cache shape: { (base_upper, quote_upper): (CachedRate | None, expires_at_monotonic) }
+# Cache shape: { (read_alias, base_upper, quote_upper): (CachedRate | None, expires_at_monotonic) }
 # ``None`` is cached as well — a negative result that costs the same as a
 # hit and protects against pathological misses (e.g. an exotic currency
 # the rates updater hasn't seen).
-_cache: Dict[Tuple[str, str], Tuple[Optional[CachedRate], float]] = {}
+_cache: Dict[Tuple[str, str, str], Tuple[Optional[CachedRate], float]] = {}
 _cache_lock = threading.Lock()
 
 
-def _key(base: str, quote: str) -> Tuple[str, str]:
-    return (base.upper(), quote.upper())
-
-
-def _load_one(base: str, quote: str) -> Optional[CachedRate]:
+def _load_one(base: str, quote: str, rate_db: str) -> Optional[CachedRate]:
     """Single rate SELECT, wrapped so the backend conn commits promptly."""
-    try:
-        from django.db import transaction
-        from django_cfg.apps.tools.currency.models import CurrencyRate
-    except ImportError:
-        return None
+    from django.db import transaction
+    from django_cfg.apps.tools.currency.models import CurrencyRate
 
-    rate_db = CurrencyRate.objects.db or 'default'
     try:
         with transaction.atomic(using=rate_db):
             obj = (
                 CurrencyRate.objects.using(rate_db)
                 .filter(base_currency=base, quote_currency=quote)
-                .only('rate', 'updated_at')
+                .only('rate', 'updated_at', 'provider')
                 .first()
             )
     except Exception:
@@ -90,7 +82,22 @@ def _load_one(base: str, quote: str) -> Optional[CachedRate]:
 
     if obj is None:
         return None
-    return CachedRate(rate=obj.rate, updated_at=getattr(obj, 'updated_at', None))
+    return CachedRate(rate=obj.rate, updated_at=obj.updated_at, provider=obj.provider)
+
+
+def _warm_after_read(cache, entries, rate_db: str) -> None:
+    """Publish a query result only after the reading transaction commits."""
+    from django.db import transaction
+
+    def publish():
+        with _cache_lock:
+            cache.update(entries)
+
+    connection = transaction.get_connection(rate_db)
+    if connection.in_atomic_block:
+        transaction.on_commit(publish, using=rate_db)
+    elif connection.get_autocommit():
+        publish()
 
 
 def get_cached_rate(base: str, quote: str) -> Optional[CachedRate]:
@@ -100,6 +107,10 @@ def get_cached_rate(base: str, quote: str) -> Optional[CachedRate]:
     DB round-trip. Misses are cached as ``None`` for the TTL so a missing
     rate doesn't trigger a SELECT on every property access.
     """
+    return _read_rate(base, quote, transaction_view=False)
+
+
+def _read_rate(base: str, quote: str, *, transaction_view: bool) -> Optional[CachedRate]:
     base_u = base.upper() if base else ''
     quote_u = quote.upper() if quote else ''
     if not base_u or not quote_u:
@@ -107,17 +118,29 @@ def get_cached_rate(base: str, quote: str) -> Optional[CachedRate]:
     if base_u == quote_u:
         return CachedRate(rate=Decimal('1'))
 
-    key = (base_u, quote_u)
+    try:
+        from django.db import transaction
+        from django_cfg.apps.tools.currency.models import CurrencyRate
+    except ImportError:
+        return None
+    rate_db = CurrencyRate.objects.db or 'default'
+    if transaction_view:
+        connection = transaction.get_connection(rate_db)
+        if connection.in_atomic_block or not connection.get_autocommit():
+            # The converter needs its own writes; scalar display reads use committed cache entries.
+            return _load_one(base_u, quote_u, rate_db)
+
+    key = (rate_db, base_u, quote_u)
     now = time.monotonic()
 
     with _cache_lock:
-        entry = _cache.get(key)
+        cache = _cache
+        entry = cache.get(key)
         if entry is not None and entry[1] > now:
             return entry[0]
 
-    cached = _load_one(base_u, quote_u)
-    with _cache_lock:
-        _cache[key] = (cached, now + CACHE_TTL_SECONDS)
+    cached = _load_one(base_u, quote_u, rate_db)
+    _warm_after_read(cache, {key: (cached, now + CACHE_TTL_SECONDS)}, rate_db)
     return cached
 
 
@@ -138,36 +161,42 @@ def get_cached_rates_to(quote: str) -> Dict[str, CachedRate]:
     out: Dict[str, CachedRate] = {}
     rate_db = CurrencyRate.objects.db or 'default'
     now = time.monotonic()
+    with _cache_lock:
+        cache = _cache
 
     try:
         with transaction.atomic(using=rate_db):
             qs = (
                 CurrencyRate.objects.using(rate_db)
                 .filter(quote_currency=quote_u)
-                .only('base_currency', 'rate', 'updated_at')
+                .only('base_currency', 'rate', 'updated_at', 'provider')
             )
             for obj in qs:
-                cached = CachedRate(rate=obj.rate, updated_at=getattr(obj, 'updated_at', None))
+                cached = CachedRate(rate=obj.rate, updated_at=obj.updated_at, provider=obj.provider)
                 out[obj.base_currency] = cached
     except Exception:
         logger.debug("CurrencyRate bulk lookup failed for quote=%s", quote_u, exc_info=True)
         return out
 
-    with _cache_lock:
-        for base_u, cached in out.items():
-            _cache[(base_u, quote_u)] = (cached, now + CACHE_TTL_SECONDS)
+    entries = {
+        (rate_db, base_u, quote_u): (cached, now + CACHE_TTL_SECONDS)
+        for base_u, cached in out.items()
+    }
+    _warm_after_read(cache, entries, rate_db)
     return out
 
 
 def clear_rate_cache() -> None:
     """Drop all cached rates.
 
-    Call from the rate-updater task after a successful refresh so MoneyField
-    descriptors and admin widgets pick up new rates without waiting for the
-    TTL to expire.
+    CurrencyRate.set_rate schedules invalidation on the actual write connection,
+    so committed writes are visible to this process before the TTL expires.
     """
+    # A SELECT already in flight may finish after a writer invalidates the cache.
+    # Give subsequent readers a fresh dictionary, independent of that SELECT.
+    global _cache
     with _cache_lock:
-        _cache.clear()
+        _cache = {}
 
 
 __all__ = [

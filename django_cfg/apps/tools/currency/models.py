@@ -1,13 +1,14 @@
 """Currency models."""
 
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from django.db import models
+from django.db import models, transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
-# Database alias for currency tables (always use main DB)
+# Default database for currency tables. An explicit alias takes precedence.
 CURRENCY_DB = "default"
 
 
@@ -16,14 +17,14 @@ class CurrencyQuerySet(QuerySet):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._db = CURRENCY_DB
+        self._db = self._db or CURRENCY_DB
 
 
 class CurrencyManager(models.Manager):
     """Manager that always uses the correct database."""
 
     def get_queryset(self) -> QuerySet:
-        return CurrencyQuerySet(self.model, using=CURRENCY_DB)
+        return CurrencyQuerySet(self.model, using=self._db or CURRENCY_DB, hints=self._hints)
 
 
 class CurrencyRate(models.Model):
@@ -81,8 +82,12 @@ class CurrencyRate(models.Model):
     @property
     def is_expired(self) -> bool:
         """Check if rate is older than update interval."""
-        age = (timezone.now() - self.updated_at).total_seconds()
-        return age > self._get_update_interval()
+        return self._is_expired_at(self.updated_at)
+
+    @classmethod
+    def _is_expired_at(cls, updated_at: datetime) -> bool:
+        age = (timezone.now() - updated_at).total_seconds()
+        return age > cls._get_update_interval()
 
     @staticmethod
     def _get_update_interval() -> int:
@@ -164,6 +169,8 @@ class CurrencyRate(models.Model):
         Returns:
             Created or updated CurrencyRate instance
         """
+        from django_cfg.modules.django_currency._rate_cache import clear_rate_cache
+
         obj, _ = cls.objects.update_or_create(
             base_currency=base.upper(),
             quote_currency=quote.upper(),
@@ -173,6 +180,12 @@ class CurrencyRate(models.Model):
                 "is_stale": False,
             }
         )
+        connection = transaction.get_connection(obj._state.db)
+        if connection.in_atomic_block or connection.get_autocommit():
+            transaction.on_commit(clear_rate_cache, using=obj._state.db)
+        else:
+            # A manually managed transaction cannot register Django commit hooks.
+            clear_rate_cache()
         return obj
 
     @classmethod

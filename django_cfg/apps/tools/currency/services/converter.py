@@ -1,7 +1,7 @@
 """
 Currency converter with database-backed rate storage.
 
-No separate cache - CurrencyRate model IS the cache.
+Persisted rates are read through the process-local Currency rate cache.
 """
 
 import logging
@@ -12,6 +12,7 @@ from .exceptions import ConversionError, CurrencyNotFoundError
 from .schemas import ConversionRequest, ConversionResult, Rate
 
 if TYPE_CHECKING:
+    from django_cfg.modules.django_currency._rate_cache import CachedRate
     from ..models import CurrencyRate
 
 logger = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ class CurrencyConverter:
     """
     Currency converter with intelligent routing.
 
-    Uses CurrencyRate model for storage (no separate cache).
+    Uses stored rates and falls back to the configured providers when they expire.
     """
 
     def __init__(self):
@@ -65,20 +66,6 @@ class CurrencyConverter:
                 from_currency=from_currency.upper(),
                 to_currency=to_currency.upper()
             )
-
-            # Same currency check
-            if request.from_currency == request.to_currency:
-                rate = Rate(
-                    source="internal",
-                    base_currency=request.from_currency,
-                    quote_currency=request.to_currency,
-                    rate=1.0
-                )
-                return ConversionResult(
-                    request=request,
-                    result=float(amount),
-                    rate=rate
-                )
 
             # Get exchange rate
             rate = self.get_rate(request.from_currency, request.to_currency)
@@ -118,17 +105,22 @@ class CurrencyConverter:
         """
         base, quote = base.upper(), quote.upper()
 
-        # Check database first
+        if base == quote:
+            return Rate(source="internal", base_currency=base, quote_currency=quote, rate=1.0)
+
         db_rate = self._get_db_rate(base, quote)
-        if db_rate and not db_rate.is_expired:
-            logger.debug(f"Using DB rate for {base}/{quote}")
-            return Rate(
-                source=db_rate.provider,
-                base_currency=db_rate.base_currency,
-                quote_currency=db_rate.quote_currency,
-                rate=float(db_rate.rate),
-                timestamp=db_rate.updated_at
-            )
+        if db_rate is not None:
+            from ..models import CurrencyRate
+
+            if not CurrencyRate._is_expired_at(db_rate.updated_at):
+                logger.debug(f"Using DB rate for {base}/{quote}")
+                return Rate(
+                    source=db_rate.provider,
+                    base_currency=base,
+                    quote_currency=quote,
+                    rate=float(db_rate.rate),
+                    timestamp=db_rate.updated_at
+                )
 
         # Fetch from provider
         rate = self._fetch_rate(base, quote)
@@ -154,18 +146,10 @@ class CurrencyConverter:
         self._save_rate(rate)
         return rate
 
-    def _get_db_rate(self, base: str, quote: str) -> "CurrencyRate | None":
-        """Get rate from CurrencyRate model — TTL-cached, transaction-safe.
-
-        Routes through django_currency._rate_cache so this hot path doesn't
-        leak idle-in-transaction sessions onto pgbouncer when called from
-        inside an outer atomic() on another DB.
-
-        Returns a lightweight cached value object that quacks like a
-        CurrencyRate (`.rate` attr) — converter callers only read .rate.
-        """
+    def _get_db_rate(self, base: str, quote: str) -> "CachedRate | CurrencyRate | None":
+        """Read the transaction-scoped rate metadata or an unexpired cache entry."""
         try:
-            from django_cfg.modules.django_currency._rate_cache import get_cached_rate
+            from django_cfg.modules.django_currency._rate_cache import _read_rate
         except ImportError:
             try:
                 from ..models import CurrencyRate
@@ -174,7 +158,7 @@ class CurrencyConverter:
                 logger.debug(f"DB lookup failed: {e}")
                 return None
         try:
-            return get_cached_rate(base, quote)
+            return _read_rate(base, quote, transaction_view=True)
         except Exception as e:
             logger.debug(f"DB lookup failed: {e}")
             return None

@@ -324,9 +324,8 @@ converter = get_converter()
 
 # Convert amount
 result = converter.convert(50_000_000, "KRW", "USD")
-# result.result: Decimal("33900")
-# result.rate.rate: Decimal("0.000678")
-# result.rate.source: "hybrid"
+# For a stored rate of 0.000678, result.result is 33900.0.
+# result.rate.source identifies the provider that supplied that rate.
 
 # Get rate (from DB or fetch if expired)
 rate = converter.get_rate("KRW", "USD")
@@ -334,6 +333,8 @@ rate = converter.get_rate("KRW", "USD")
 # Force refresh from provider
 fresh_rate = converter.refresh_rate("KRW", "USD")
 ```
+
+`get_rate()` and `convert()` reuse a fresh stored rate, including its provider and update time. A lookup for the same currency returns `1.0` with the source `internal`. An absent or expired pair uses the configured provider path. The converter returns floating-point amounts and rates. `CurrencyRate.rate` stores a decimal in the database.
 
 ---
 
