@@ -25,7 +25,11 @@ def _no_read(exc: Exception) -> bool:
     return getattr(exc, "status", None) in (403, 404) or getattr(exc, "code", "") in ("restricted_resource", "object_not_found")
 
 
-def check_target(client, name: str, target: NotionTarget, project_keys: Optional[Dict[str, str]] = None) -> List[Finding]:
+def check_target(
+    client, name: str, target: NotionTarget, project_keys: Optional[Dict[str, str]] = None, *,
+    require_read: bool = False,
+) -> List[Finding]:
+    unreadable_level = ERROR if require_read else WARN
     out: List[Finding] = []
     try:
         ds_id = client_mod.resolve_data_source(client, target)
@@ -33,14 +37,14 @@ def check_target(client, name: str, target: NotionTarget, project_keys: Optional
         return [Finding(ERROR, name, str(exc))]
     except Exception as exc:
         if _no_read(exc):
-            return [Finding(WARN, name, "cannot read the database (the token may be Insert-only or the database is not shared "
+            return [Finding(unreadable_level, name, "cannot read the database (the token may be Insert-only or the database is not shared "
                             "with the integration); set data_source_id and test with a staging lead")]
         return [Finding(ERROR, name, f"database lookup failed: {type(exc).__name__}: {getattr(exc, 'message', exc)}")]
     try:
         ds: Any = client.data_sources.retrieve(ds_id)
     except Exception as exc:
         if _no_read(exc):
-            out = [Finding(WARN, name, "cannot read the data source schema (Insert-only token?): columns not verified")]
+            out = [Finding(unreadable_level, name, "cannot read the data source schema (Insert-only token?): columns not verified")]
             if project_keys:
                 out.append(Finding(WARN, name, "the Brand option is matched from the live schema: with no Read content every "
                                    "lead goes with Brand empty; give the integration Read content"))
@@ -113,7 +117,7 @@ def check_keys(cfg) -> List[Finding]:
     return out
 
 
-def run() -> List[Finding]:
+def run(*, require_read: bool = False) -> List[Finding]:
     try:
         cfg = conf.get_notion_config()
     except NotionConfigError as exc:
@@ -133,7 +137,7 @@ def run() -> List[Finding]:
         except Exception as exc:
             findings.append(Finding(ERROR, name, f"Notion rejected the token: {type(exc).__name__}: {getattr(exc, 'message', '')}"))
             continue
-        findings.extend(check_target(client, name, target, cfg.project_keys))
+        findings.extend(check_target(client, name, target, cfg.project_keys, require_read=require_read))
     matched = {f.project_key for f in findings if f.project_key}
     for key in sorted(set(cfg.project_keys.values()) - matched):
         findings.append(Finding(WARN, "project_keys", f"project key {key!r} matches no Brand option on any readable target: "

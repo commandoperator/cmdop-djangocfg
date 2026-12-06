@@ -471,11 +471,9 @@ python manage.py send_welcome_email you@example.com --as-user someone@example.co
 ```
 
 <Callout type="info">
-The command blocks until the email service's background daemon threads
-finish sending (30s timeout). This is deliberate: the transport sends on a
-daemon thread, and a management command's process exits the instant `handle()`
-returns — without the wait, the process would kill the send mid-flight and
-still print a false "queued" with no log row to show for it.
+The command waits up to 30 seconds for Django-CFG email attempts in this process.
+A timeout exits with an error. When Mailer logging is enabled, check the
+[EmailLog](/features/modules/django-email/content-management#emaillog) for the transport outcome before retrying.
 </Callout>
 
 It never writes `welcome_email_sent_at`, so it never touches the one-send

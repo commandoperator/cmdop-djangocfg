@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.173] - 2026-12-06
+
+### Added
+- `notion_doctor --require-read` exits with an error when the integration cannot read a configured target schema. The default check continues to support insert-only integrations.
+
+### Fixed
+- Accounts can render welcome mail on a clean installation from its packaged HTML and text templates. Existing product overrides keep precedence.
+- `send_welcome_email` waits for the framework’s email attempts and exits with an error if the 30-second wait expires. Concurrent waiters now count senders that are still starting.
+
 ## [2.4.172] - 2026-12-06
 
 ### Changed

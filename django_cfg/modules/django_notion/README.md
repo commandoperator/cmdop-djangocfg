@@ -191,7 +191,7 @@ paragraph; a broken template falls back to itself, never breaks the send. The 24
 2. Create a separate Notion integration with **Insert content**, plus **Read content** when `project_keys` is set (the Brand
    option is matched from the live schema; without read access Brand stays empty), share the Leads database with it, set
    `NOTION__TOKEN`. `notion_doctor` says so when it cannot read the schema.
-3. Check on staging (see [`@docs/operations.md`](@docs/operations.md)), then `python manage.py notion_doctor`.
+3. Check on staging (see [`@docs/operations.md`](@docs/operations.md)), then run `python manage.py notion_doctor --require-read` to verify every target schema.
 4. Mention in the privacy policy that contact details (email, phone, message) are processed in Notion.
 
 ## Tests

@@ -115,8 +115,9 @@ template context var.
 
 The letter renders `emails/welcome` (`WELCOME_TEMPLATE`). Override it
 per-locale in your own project at `templates/emails/welcome/<locale>.html`
-(e.g. `emails/welcome/ru.html`); the framework's own template is only the
-fallback.
+(e.g. `emails/welcome/ru.html`). If none of the project's HTML candidates exists,
+Django-CFG uses the packaged `emails/welcome_email.html` and its plain-text companion.
+A project that supplies only HTML keeps its own wording in the plain-text message.
 
 <Callout type="info">
 Default `text_only=True` on the real signal path — this letter is written in

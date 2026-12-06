@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from django.conf import settings
 from django.core.mail import EmailMessage, EmailMultiAlternatives, send_mail
-from django.template.loader import render_to_string
+from django.template.loader import render_to_string, select_template
 from django.utils.html import strip_tags
 
 from ...apps.system.mailer.services.delivery_log import (
@@ -105,35 +105,14 @@ def _notify_telegram_on_email_error(error_msg: str, context: dict = None):
 
 
 # Live sending threads, so a caller that is about to exit can wait for them.
-_SEND_THREADS: List[threading.Thread] = []
-_SEND_THREADS_LOCK = threading.Lock()
+_SEND_THREADS: set[threading.Thread] = set()
+_SEND_COMPLETED = threading.Condition()
 
 
 def wait_for_sends(timeout: float = 30.0) -> bool:
-    """Block until queued sends finish. True if all completed.
-
-    Sending happens on daemon threads, which Python kills at interpreter exit —
-    fine for a web process that keeps running, fatal for a management command
-    that returns immediately. Anything short-lived must call this, or it reports
-    success for a letter that never left.
-    """
-    with _SEND_THREADS_LOCK:
-        threads = [t for t in _SEND_THREADS if t.is_alive()]
-    deadline = None
-    for thread in threads:
-        if deadline is None:
-            import time as _time
-
-            deadline = _time.monotonic() + timeout
-        import time as _time
-
-        remaining = deadline - _time.monotonic()
-        if remaining <= 0:
-            break
-        thread.join(remaining)
-    with _SEND_THREADS_LOCK:
-        _SEND_THREADS[:] = [t for t in _SEND_THREADS if t.is_alive()]
-        return not _SEND_THREADS
+    """Wait for registered email attempts to finish within the time budget."""
+    with _SEND_COMPLETED:
+        return _SEND_COMPLETED.wait_for(lambda: not _SEND_THREADS, timeout)
 
 
 class DjangoEmailService(BaseCfgModule):
@@ -199,22 +178,21 @@ class DjangoEmailService(BaseCfgModule):
                     'function': func.__name__ if hasattr(func, '__name__') else 'unknown',
                 })
             finally:
-                # Drop itself from the registry. Only `wait_for_sends` pruned the
-                # list, and a long-running server never calls it, so the list grew
-                # by one Thread per email sent for the life of the process.
-                current = threading.current_thread()
-                with _SEND_THREADS_LOCK:
-                    try:
-                        _SEND_THREADS.remove(current)
-                    except ValueError:
-                        pass
+                with _SEND_COMPLETED:
+                    _SEND_THREADS.discard(threading.current_thread())
+                    _SEND_COMPLETED.notify_all()
 
         thread = threading.Thread(target=_wrapper, daemon=True, name="django-cfg-email")
-        # Registered before start, so a thread that finishes immediately cannot
-        # try to remove itself before it is in the list.
-        with _SEND_THREADS_LOCK:
-            _SEND_THREADS.append(thread)
-        thread.start()
+        # A waiter must see the attempt even while the OS thread is starting.
+        with _SEND_COMPLETED:
+            _SEND_THREADS.add(thread)
+        try:
+            thread.start()
+        except Exception:
+            with _SEND_COMPLETED:
+                _SEND_THREADS.discard(thread)
+                _SEND_COMPLETED.notify_all()
+            raise
 
     def _handle_email_sending(self, email_func, *args, fail_silently=False, **kwargs):
         """
@@ -538,11 +516,13 @@ class DjangoEmailService(BaseCfgModule):
         text_only: bool = False,
         site: SiteArg = None,
         sensitive_subject: bool = False,
+        fallback_template_name: Optional[str] = None,
     ) -> bool:
         """
         Send an email using a Django template in background thread (non-blocking).
 
         Args:
+            fallback_template_name: Final template pair when the primary HTML is missing.
             subject: Email subject
             template_name: Template name (without .html extension)
             context: Template context variables
@@ -569,10 +549,15 @@ class DjangoEmailService(BaseCfgModule):
         if locale:
             context.setdefault("locale", locale)
 
-        # Render HTML template
-        html_message = render_to_string(
-            self._template_candidates(template_name, "html", locale), context
-        )
+        html_candidates = self._template_candidates(template_name, "html", locale)
+        text_candidates = self._template_candidates(template_name, "txt", locale)
+        if fallback_template_name:
+            html_candidates.append(f"{fallback_template_name}.html")
+        template = select_template(html_candidates)
+        html_message = template.render(context)
+        # A project with an HTML-only override gets its own words in plain text.
+        if fallback_template_name and template.origin.template_name == f"{fallback_template_name}.html":
+            text_candidates.append(f"{fallback_template_name}.txt")
 
         # Try to render plain text template. The locale-specific .txt is
         # optional even when a locale-specific .html exists — a translator who
@@ -583,11 +568,7 @@ class DjangoEmailService(BaseCfgModule):
             # browser but shown raw in a text/plain part, which is the only
             # part a text_only letter has; the HTML fallback below already
             # unescapes, so only this branch was wrong.
-            text_message = unescape(
-                render_to_string(
-                    self._template_candidates(template_name, "txt", locale), context
-                )
-            )
+            text_message = unescape(render_to_string(text_candidates, context))
         except Exception:
             text_message = html_to_text(html_message)
 

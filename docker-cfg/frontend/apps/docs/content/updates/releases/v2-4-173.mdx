@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.173"
+description: Check Notion schema access before deployment and read welcome email preview timeouts.
+---
+
+# Release v2.4.173
+
+2026-12-06.
+
+**Notion.** Run `python manage.py notion_doctor --require-read` when a deployment requires schema verification for every configured target. The command exits with an error if any target schema is unreadable. Projects that grant only insert access can continue using the default diagnostic. [Notion integration](/features/modules/django-notion)
+
+**Welcome email.** Clean installations use the packaged welcome letter. Product templates keep precedence, including HTML-only overrides. The preview command waits up to 30 seconds for Django-CFG email attempts in the current process. A timeout exits with an error. Check the Mailer log for the transport outcome before retrying. [Welcome email command](/cli/commands/testing-monitoring#send_welcome_email)

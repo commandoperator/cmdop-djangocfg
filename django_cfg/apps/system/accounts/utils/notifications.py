@@ -111,6 +111,7 @@ class AccountNotifications:
         subject_ensure: str = "",
         use_stored_subject: bool = True,
         subject_prefix: str = "",
+        fallback_template_name: str | None = None,
     ):
         """Private method for sending templated emails.
 
@@ -169,6 +170,7 @@ class AccountNotifications:
             text_only=text_only,
             site=site,
             **({"sensitive_subject": True} if subject_prefix else {}),
+            **({"fallback_template_name": fallback_template_name} if fallback_template_name else {}),
         )
 
     # === EMAIL NOTIFICATIONS ===
@@ -201,6 +203,7 @@ class AccountNotifications:
                 button_text=f"Go to {site.name}",
                 button_url=site.site_url,
                 template_name="emails/welcome",
+                fallback_template_name="emails/welcome_email",
                 locale=locale,
                 # Plain text by default: this letter is written in the first
                 # person and asks for a reply, and an HTML page imitating a typed

@@ -245,6 +245,9 @@ capabilities page ties **Read content** to Retrieve a database. So:
   copy the data source id, or fetch `collection://<id>` through the Notion MCP).
 - `notion_doctor` reads the schema (Read content). With an Insert-only token it reports a **warning** ("cannot verify") and
   checks only that the token is accepted. Give it Read content temporarily on staging if you want the column check.
+- For a deployment preflight, run `python manage.py notion_doctor --require-read` once before starting the service.
+  It exits nonzero if any target schema cannot be read or a configured column is missing or has the wrong type.
+  Other warnings, such as a missing suggested select option, remain advisory. The deployment chooses when to run the command.
 - `lookup_before_retry=True` also needs Read content.
 - `project_keys` needs Read content for the Brand option match (`data_sources.retrieve`, cached 5 minutes). Without it the
   page is still created, with Brand empty, and `notion_doctor` warns.
@@ -265,7 +268,7 @@ Nothing was run against a real Notion workspace. Before the first project goes l
 
 1. Duplicate the Leads database into a staging page; create a new integration (Insert content, plus Read content for the first doctor run); share the staging database with it.
 2. `NOTION__TOKEN=<staging token>`, a target with the staging database's `data_source_id`.
-3. `python manage.py notion_doctor` -> no `[ERROR]`.
+3. Run `python manage.py notion_doctor --require-read`. Continue after it exits successfully.
 4. In a shell create one test lead through the connected model; run `python manage.py rqworker` (or call `tasks.deliver_outbox(<id>)`).
 5. Expect: one page, Status New, Source Website, Hub run id = key, Details lines as in the rules. Admin outbox row `sent` with a page id.
 6. Revoke Read content, repeat with a new lead: the page must still be created (confirms the Insert-only claim).
