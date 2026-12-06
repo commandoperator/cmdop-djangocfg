@@ -22,6 +22,31 @@ Every capability is optional and absent means absent, never stubbed. `<Chat>` ha
 
 The chat owns the store it creates: unmounting stops its active turn and drops queued prompts. A store supplied to `ChatProvider` remains caller-owned. The assistant session also cancels its reads and fences late callbacks; keep its subtree mounted for close/reopen and use a separate account/session lifetime key for sign-out or account replacement. See [session lifetime](@docs/assistant-session.md#lifetime-and-account-identity).
 
+## Fit the assistant panel to a host
+
+Pass the panel look to the `AssistantFrame` that already owns the open state, labels and width. The same props reach the desktop column, floating window and phone sheet.
+
+```tsx
+import { AssistantFrame, type PanelLook } from '@djangocfg/widget-chat/assistant';
+
+const panelLook = { header: 'host', tone: 'dark', density: 'compact' } satisfies PanelLook;
+
+<AssistantFrame {...frameProps} {...panelLook}>{children}</AssistantFrame>
+```
+
+With `header="host"`, use the same height, background, text and border tokens as the site header. Define them on the document root for a single site-wide theme. A phone sheet renders under `body`. To theme one assistant separately, put the tokens on its actual panel using a host-specific heading or another hook that also reaches the sheet.
+
+```css
+:root {
+  --panel-header-h: var(--site-header-height);
+  --panel-header-bg: var(--site-header-background);
+  --panel-header-fg: var(--site-header-foreground);
+  --panel-header-border: var(--site-header-border);
+}
+```
+
+The host supplies the four `--site-header-*` values above. `tone` accepts `inherit`, `light` or `dark`. The compact density uses 14 px transcript text with 21 px line height. The defaults are `header="own"`, `tone="inherit"` and `density="comfortable"`. [Panel look options](src/assistant/shell/panel/panel-look.ts)
+
 ## Docs
 
 [`@docs/`](@docs/README.md) is organised by the reader's question:
@@ -32,6 +57,7 @@ The chat owns the store it creates: unmounting stops its active turn and drops q
 | change how it behaves | [composer](@docs/composer.md), [attachments](@docs/attachments.md), [blocks](@docs/blocks.md), [media](@docs/media.md), [run block](@docs/run-block.md), [room](@docs/room.md), [phones](@docs/phones.md) |
 | add a site assistant | [assistant](@docs/assistant.md) |
 | let the chat see the page | [page tooling](@docs/page-tooling.md) |
+| fit the assistant to a host | [Header, tone and density](#fit-the-assistant-panel-to-a-host) |
 | restyle, translate, test | [styling](@docs/styling.md), [i18n](@docs/i18n.md), [testing](@docs/testing.md) |
 
 [`AGENTS.md`](AGENTS.md) answers a different question: what is easy to break.
