@@ -1,0 +1,15 @@
+---
+title: "Release v2.4.167"
+description: Committed Notion outbox notifications and export pagination checks.
+---
+
+# Release v2.4.167
+
+2026-12-06.
+
+Projects can subscribe to `notion_outbox_dead` to receive an alert after a
+worker commits a dead-row transition. The signal includes the outbox row ID
+and database alias. The export command also checks query completion and
+pagination cursors before it writes any rows.
+
+[Notion integration](/features/modules/django-notion) · [Model export](/features/modules/django-notion/export)

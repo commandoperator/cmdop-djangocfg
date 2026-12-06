@@ -4,11 +4,12 @@ One way (Django to Notion), dry run unless ``--apply``, safe to re-run. See the 
 """
 
 from .mapping import Exclusion, ExportConfigError, ExportField, ExportMapping, secret_reason
+from .reader import read_data_source_rows
 from .registry import get_export, register_export, user_export
 from .runner import Plan, Report, build_plan, execute, mask
 from .throttle import Throttle
 
 __all__ = [
     "Exclusion", "ExportConfigError", "ExportField", "ExportMapping", "Plan", "Report", "Throttle",
-    "build_plan", "execute", "get_export", "mask", "register_export", "secret_reason", "user_export",
+    "build_plan", "execute", "get_export", "mask", "read_data_source_rows", "register_export", "secret_reason", "user_export",
 ]

@@ -94,3 +94,25 @@ refused when the mapping is built. A project that really means it names the attr
 | `column 'Email' is rich_text, the mapping writes email` | wrong column type; fix it in Notion |
 | `data source not readable (object_not_found)` | the data source is not shared with the integration, or it lacks Read content |
 | `key_not_stored` | the key column type does not hold the key; nothing more was written |
+
+## Read pages for reconciliation
+
+Use `read_data_source_rows` when different pages can share the same email,
+external reference or other business key. Pass the SDK client, a throttle,
+the data source ID and the property names.
+
+```python
+from django_cfg.modules.django_notion.export import Throttle, read_data_source_rows
+
+rows = read_data_source_rows(client, Throttle(), data_source_id, ["Reference", "Email"])
+for page_id, fields in rows.items():
+    reconcile(page_id, fields["Reference"], fields["Email"])
+```
+
+The result maps each page ID to its selected text values. Supported
+properties are title, rich text, email, phone number and URL. Missing or
+unsupported properties yield an empty string. The reader preserves case
+and whitespace. It returns the mapping after the final page succeeds.
+An incomplete query, invalid cursor, malformed row or repeated page ID
+raises `IncompleteDataSourceRead` from `django_cfg.modules.django_notion.exceptions`.
+SDK errors propagate to the caller.

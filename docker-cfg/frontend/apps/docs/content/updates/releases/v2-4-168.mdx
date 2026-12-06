@@ -1,0 +1,15 @@
+---
+title: "Release v2.4.168"
+description: Read selected Notion properties for every page in a data source.
+---
+
+# Release v2.4.168
+
+2026-12-06.
+
+Use `read_data_source_rows` to reconcile text fields by Notion page ID.
+Different pages with the same field value remain available separately.
+Process the returned mapping after pagination completes. The model export
+command continues to match the first page for each normalized export key.
+
+[Reading pages for reconciliation](/features/modules/django-notion/export#read-pages-for-reconciliation)

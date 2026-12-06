@@ -1,0 +1,16 @@
+---
+title: "Release v2.4.166"
+description: Reserved RQ worker groups in one worker container.
+---
+
+# Release v2.4.166
+
+2026-12-06.
+
+The `rqworker_groups` management command starts a configured number of native
+workers for each queue group. This lets a project reserve workers for short
+jobs while longer jobs occupy another group. Run the scheduler separately.
+Confirm worker registration, shutdown and recovery on the project's queues
+before switching a deployment.
+
+[Worker group deployment](/features/modules/django-rq/deployment)

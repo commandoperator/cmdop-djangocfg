@@ -200,7 +200,7 @@ paragraph; a broken template falls back to itself, never breaks the send. The 24
 
 ## Export
 
-`export/` holds the generic core (`throttle.py`, `mapping.py`, `runner.py`, `registry.py`) and `management/commands/notion_export.py`
+`export/` holds the generic core (`reader.py`, `throttle.py`, `mapping.py`, `runner.py`, `registry.py`) and `management/commands/notion_export.py`
 is its command. Public guide: `apps/docs/content/features/modules/django-notion/export.mdx`.
 
 - Layers: `build_plan` (ORM, select only) -> `scan` (key column of the data source) -> `execute` (`pages.create` through a client object, so
@@ -210,8 +210,9 @@ is its command. Public guide: `apps/docs/content/features/modules/django-notion/
 - Guards (each from a production backfill): the join key is always written and read back from the create response (a key not stored
   stops the run); rich text is cut at 2000 UTF-16 units; a secret-looking field cannot be mapped without `allow_secret`;
   report and manifest carry counts, primary keys and page ids only. A source named like an action (`delete`, `save`) or a method with `alters_data` is refused; an exclusion rule that raises leaves the row out and the plan goes on; the manifest is appended row by row (`execute(..., manifest_path=)`), so an interrupted run keeps it.
+- `read_data_source_rows(client, throttle, data_source, columns)` reads the selected text fields by page ID. It returns after all pages have been checked. Distinct pages can have the same business key.
 - Origin: extracted from a production project's lead import, generalised for every project.
-  (`@dev/planned/notion-model-export/PLAN.md`, step N2).
+  (`@dev/active/notion-model-export/PLAN.md`, step N2).
 
 ## Dead rows
 

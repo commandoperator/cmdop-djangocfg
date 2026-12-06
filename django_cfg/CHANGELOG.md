@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.168] - 2026-12-06
+
+### Added
+- Read selected Notion text properties by page ID with `read_data_source_rows`. Reconciliation preserves distinct pages that share a key and receives a result only after complete pagination.
+
 ## [2.4.167] - 2026-12-06
 
 ### Added
