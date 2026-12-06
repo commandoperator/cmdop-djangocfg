@@ -52,6 +52,7 @@ class EmailConfig(BaseConfig):
 
     password: Optional[str] = Field(
         default=None,
+        repr=False,
         description="SMTP password"
     )
 

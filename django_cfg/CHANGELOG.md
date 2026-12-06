@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.181] - 2026-12-06
+
+### Fixed
+- `EmailConfig.password` is excluded from Pydantic model displays while remaining available to the SMTP backend.
+
 ## [2.4.180] - 2026-12-06
 
 ### Fixed
