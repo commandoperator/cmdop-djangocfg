@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.167] - 2026-12-06
+
+### Added
+- Emit `notion_outbox_dead` after a committed worker dead-row transition so projects can route alerts without including lead data.
+
+### Fixed
+- Stop Notion model export before any writes when a remote query is incomplete or pagination is invalid.
+
 ## [2.4.166] - 2026-12-06
 
 ### Added

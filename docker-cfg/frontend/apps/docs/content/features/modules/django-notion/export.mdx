@@ -83,7 +83,8 @@ refused when the mapping is built. A project that really means it names the attr
   (a column of the wrong type), the run stops, because every further row would attach to nobody and be created again next time.
 - Text is cut at 2000 **UTF-16 units** per element (an emoji counts two), the way Notion counts.
 - `--limit N` creates at most N new rows. Use `--limit 3` first against a scratch data source.
-- `--apply` always reads Notion first; there is no way to apply blind.
+- Before applying, the command reads all result pages from Notion. An incomplete response or a missing or repeated
+  pagination cursor stops the run before any page changes.
 
 ## Troubleshooting
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -22,6 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from django.utils import timezone
 
 from .. import keys as keymod
+from ..exceptions import NotionError
 from .mapping import (
     ExportConfigError,
     ExportMapping,
@@ -119,6 +121,10 @@ def build_plan(mapping: ExportMapping, model, *, now: Optional[datetime] = None)
 # ─── notion io ───────────────────────────────────────────────────────────────
 
 
+class _IncompleteScan(NotionError):
+    """The remote read could not establish which keys already exist."""
+
+
 def scan(client, throttle: Throttle, data_source: str, mapping: ExportMapping,
          tags: Optional[Dict[str, List[str]]] = None) -> Dict[str, str]:
     """Normalized key -> page id for every row of the data source, one paginated read. Read only.
@@ -127,21 +133,38 @@ def scan(client, throttle: Throttle, data_source: str, mapping: ExportMapping,
     """
     column, kind = mapping.key.column, mapping.key.kind
     rows: Dict[str, str] = {}
+    scanned_tags: Dict[str, List[str]] = {}
+    seen_cursors: set[str] = set()
     cursor = None
     while True:
         kwargs: Dict[str, Any] = {"page_size": 100}
-        if cursor:
+        if cursor is not None:
             kwargs["start_cursor"] = cursor
         res = throttle.call(client.data_sources.query, data_source, **kwargs)
-        for page in res.get("results", []):
+        if (
+            not isinstance(res, Mapping)
+            or not isinstance(res.get("results"), list)
+            or not isinstance(res.get("has_more"), bool)
+        ):
+            raise _IncompleteScan("Notion returned an invalid data source page.")
+        status = res.get("request_status")
+        if status is not None and (not isinstance(status, Mapping) or status.get("type") != "complete"):
+            raise _IncompleteScan("Notion returned an incomplete data source query.")
+
+        for page in res["results"]:
             text = normalize_key(kind, plain(page.get("properties", {}).get(column, {})))
             if text and text not in rows:
                 rows[text] = page["id"]
                 if tags is not None and mapping.projects_column:
-                    tags[text] = multi_select_names(page.get("properties", {}).get(mapping.projects_column, {}))
-        if not res.get("has_more"):
+                    scanned_tags[text] = multi_select_names(page.get("properties", {}).get(mapping.projects_column, {}))
+        if not res["has_more"]:
+            if tags is not None:
+                tags.update(scanned_tags)
             return rows
         cursor = res.get("next_cursor")
+        if not isinstance(cursor, str) or not cursor.strip() or cursor in seen_cursors:
+            raise _IncompleteScan("Notion returned a missing or repeated pagination cursor.")
+        seen_cursors.add(cursor)
 
 
 def schema_problems(client, throttle: Throttle, data_source: str, mapping: ExportMapping) -> List[str]:
@@ -218,6 +241,9 @@ def execute(
             rep.blockers += [f"data source: {p}" for p in schema_problems(client, th, data_source, mapping)]
             if mapping.projects_column:
                 options = th.call(keymod.options, client, data_source, mapping.projects_column)
+        except _IncompleteScan as exc:
+            rep.blockers.append(str(exc))
+            return rep
         except Exception as exc:
             rep.blockers.append(f"data source not readable ({_code(exc)})")
     elif apply:

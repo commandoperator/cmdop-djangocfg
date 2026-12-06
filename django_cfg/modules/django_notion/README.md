@@ -212,3 +212,12 @@ is its command. Public guide: `apps/docs/content/features/modules/django-notion/
   report and manifest carry counts, primary keys and page ids only. A source named like an action (`delete`, `save`) or a method with `alters_data` is refused; an exclusion rule that raises leaves the row out and the plan goes on; the manifest is appended row by row (`execute(..., manifest_path=)`), so an interrupted run keeps it.
 - Origin: extracted from a production project's lead import, generalised for every project.
   (`@dev/planned/notion-model-export/PLAN.md`, step N2).
+
+## Dead rows
+
+Subscribe to `django_cfg.modules.django_notion.signals.notion_outbox_dead`
+from the project's existing alert integration. The signal is emitted after
+the worker commits a transition to `dead`. It uses `NotionOutbox` as its
+sender and supplies `row_id` and the write database alias `using`. Route
+alerts through the project's own alert policy. Use the periodic health
+snapshot to detect any dead rows that an alert receiver missed.

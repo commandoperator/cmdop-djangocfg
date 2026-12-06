@@ -115,6 +115,13 @@ the project's threshold. The check never reads lead payloads, row keys or error
 text, calls Notion, queues work or changes delivery state. It is not an HTTP
 endpoint or proof of CRM delivery.
 
+Subscribe to `django_cfg.modules.django_notion.signals.notion_outbox_dead`
+from the project's existing alert integration. The signal is emitted after
+the worker commits a transition to `dead`. It uses `NotionOutbox` as its
+sender and supplies `row_id` and the write database alias `using`. Route
+alerts through the project's own alert policy. Use the periodic health
+snapshot to detect any dead rows that an alert receiver missed.
+
 ## Configuration
 
 ```python

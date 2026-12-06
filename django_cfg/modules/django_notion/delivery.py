@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from functools import partial
 from typing import Any, Optional, Tuple
 
+from django.db import router, transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -15,6 +17,7 @@ from .exceptions import NotionConfigError
 from .lead import NotionLead
 from .models import NotionOutbox
 from .properties import _build, details_children
+from .signals import notion_outbox_dead
 
 logger = logging.getLogger("django_cfg.modules.django_notion")
 
@@ -155,9 +158,20 @@ def _mark_failed(row: NotionOutbox, exc: Exception, *, cfg_max: int, backoff_cap
     else:
         status = Status.FAILED
         delay = min(30 * 2 ** max(attempts - 1, 0), backoff_cap)
-    logger.warning("django_notion: row %s %s after attempt %s: %s", row.key, status, row.attempts, message)
-    NotionOutbox.objects.filter(pk=row.pk).update(
+    alias = router.db_for_write(NotionOutbox)
+    rows = NotionOutbox.objects.using(alias).filter(pk=row.pk)
+    if status == Status.DEAD:
+        rows = rows.filter(status=Status.SENDING, locked_at=row.locked_at)
+    updated = rows.update(
         status=status, attempts=attempts, last_error=message, next_attempt_at=now + timedelta(seconds=delay),
         locked_at=None, maybe_created=ambiguous or (row.maybe_created and kind == "rate"),
     )
+    if not updated:
+        return "skipped"
+    logger.warning("django_notion: row %s %s after attempt %s: %s", row.key, status, row.attempts, message)
+    if status == Status.DEAD:
+        transaction.on_commit(
+            partial(notion_outbox_dead.send_robust, sender=NotionOutbox, row_id=row.pk, using=alias),
+            using=alias,
+        )
     return status
