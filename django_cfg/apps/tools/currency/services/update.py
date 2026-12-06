@@ -32,6 +32,15 @@ def get_currency_config():
     return None
 
 
+def mark_stale_rates(max_age_hours: int = 24) -> dict[str, Any]:
+    """Mark fresh rows last updated strictly before the age cutoff."""
+    from ..models import CurrencyRate
+
+    cutoff = timezone.now() - timedelta(hours=max_age_hours)
+    count = CurrencyRate.objects.filter(updated_at__lt=cutoff, is_stale=False).update(is_stale=True)
+    return {"marked_stale": count, "cutoff": cutoff.isoformat()}
+
+
 def should_update_rates() -> bool:
     """
     Check if rates need updating based on config and last update time.

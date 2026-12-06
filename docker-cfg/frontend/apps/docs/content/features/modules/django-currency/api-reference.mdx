@@ -280,7 +280,7 @@ CurrencyConfig(
     enabled=True,               # Enable currency app
     target_currency="USD",      # Default conversion target
     update_interval=3600,       # Rate update interval (seconds)
-    update_on_startup=True,     # Update stale rates on startup
+    update_on_startup=True,     # Allow update_rates_if_needed() to refresh stale rates
     auto_update_enabled=True,   # Enable RQ scheduled task
 )
 ```
@@ -290,7 +290,7 @@ CurrencyConfig(
 | `enabled` | `bool` | `True` | Enable currency app |
 | `target_currency` | `str` | `"USD"` | Default target currency |
 | `update_interval` | `int` | `3600` | Rate refresh interval (seconds) |
-| `update_on_startup` | `bool` | `True` | Refresh stale rates on startup |
+| `update_on_startup` | `bool` | `True` | Allow an explicit call to `update_rates_if_needed()` to refresh stale rates |
 | `auto_update_enabled` | `bool` | `True` | Enable automatic RQ task |
 
 ### Methods
@@ -538,7 +538,7 @@ from django_cfg.apps.tools.currency.tasks import (
 
 ### sync_all()
 
-Main scheduled task. Syncs currencies if needed + updates rates if needed.
+Synchronizes currency metadata and updates rates according to the requested options.
 
 ```python
 result = sync_all()
@@ -548,7 +548,7 @@ result = sync_all(force_currencies=True, force_rates=True)
 
 ### update_all_rates()
 
-Updates all rates from providers (legacy, use `sync_all` instead).
+With currency and automatic updates enabled, RQ schedules this task on the `default` queue every `CurrencyConfig.update_interval` seconds (3,600 by default). It fetches rates for the selected currencies.
 
 ```python
 result = update_all_rates()
@@ -582,13 +582,13 @@ result = refresh_rate("KRW", "USD")
 
 ### mark_stale_rates(max_age_hours)
 
-Mark old rates as stale.
+The default age is 24 hours. The task sets `is_stale=True` on previously unmarked rows whose `updated_at` is strictly earlier than the cutoff. It returns the number of rows changed and the ISO 8601 cutoff string. A row exactly at the cutoff is eligible on a later run once the cutoff passes its timestamp.
 
 ```python
 result = mark_stale_rates(max_age_hours=24)
 # Returns: {
 #     "marked_stale": 5,
-#     "cutoff": "2025-01-17T12:00:00Z"
+#     "cutoff": "2025-01-17T12:00:00+00:00"  # UTC with USE_TZ=True
 # }
 ```
 

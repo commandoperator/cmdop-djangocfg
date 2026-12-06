@@ -97,7 +97,7 @@ With 1M records × 3 fields = massive storage and expensive hourly updates.
 
 ### "Configure Once, Works Everywhere"
 
-Enable currency in your config, and everything auto-registers:
+Enable Currency in your Django configuration:
 
 ```python
 from django_cfg import DjangoConfig, CurrencyConfig
@@ -117,8 +117,7 @@ class MyConfig(DjangoConfig):
 **What happens automatically:**
 - `django_cfg.apps.tools.currency` added to `INSTALLED_APPS`
 - `CurrencyRate` admin registered
-- `update_all_rates` task added to RQ scheduler
-- Stale rates updated on Django startup
+- `update_all_rates` added to the RQ schedule when automatic updates are enabled
 
 ### "Display vs Storage Separation"
 
@@ -251,42 +250,15 @@ Multi-source provider with fallbacks:
 
 ## Rate Update Flow
 
-```mermaid
-%%{init: {'theme': 'neutral'}}%%
-flowchart TD
-    A[RQ Scheduler] -->|Every hour| B[update_all_rates task]
-    B --> C[CurrencyConverter]
-    C --> D{Currency type?}
-    D -->|Fiat| E[HybridClient]
-    D -->|Crypto| F[CoinPaprikaClient]
-    E --> G[Fetch rates]
-    F --> G
-    G --> H[Save to CurrencyRate]
-    H --> I[Rates available for MoneyField]
-```
-
-**Update triggers:**
-1. **Scheduled:** RQ task `sync_all` runs based on `update_interval`
-2. **On startup:** Background thread syncs currencies (if needed) + rates (if stale)
-3. **Manual:** Management command or admin button
+The RQ scheduler enqueues `update_all_rates` on the `default` queue at the
+configured interval. The worker fetches a batch of rates and saves the
+available rates for the selected currencies in `CurrencyRate`.
 
 ### Startup Behavior
 
-When Django starts, a background thread runs `sync_all()`:
-
-```
-Django startup
-    ↓
-Background thread spawned (non-blocking)
-    ↓
-sync_currencies_if_needed() → adds missing currencies
-    ↓
-update_rates_if_needed() → updates stale rates
-```
-
-<Callout type="info">
-**Non-blocking:** Django continues serving requests immediately. Currency sync runs in background.
-</Callout>
+The Currency app registers its models at startup. A project that explicitly
+calls `update_rates_if_needed()` can use `update_on_startup` to enable that
+helper. Start `rqcron` and a worker on `default` for periodic updates.
 
 ### Management Command
 

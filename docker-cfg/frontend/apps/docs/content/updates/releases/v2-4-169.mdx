@@ -1,0 +1,16 @@
+---
+title: "Release v2.4.169"
+description: Currency maintenance and the task for marking stale exchange rates.
+---
+
+# Release v2.4.169
+
+2026-12-06.
+
+The Currency app now handles stale-rate marking in its service layer.
+Existing RQ jobs can call `django_cfg.apps.tools.currency.tasks.mark_stale_rates`.
+The task marks previously unflagged rates older than 24 hours by default
+and returns the number of rows changed and the cutoff timestamp.
+The built-in RQ schedule runs `update_all_rates` to refresh exchange rates.
+
+[Currency task reference](/features/modules/django-currency/api-reference#rq-tasks)

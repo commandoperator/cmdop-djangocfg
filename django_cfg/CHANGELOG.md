@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.169] - 2026-12-06
+
+### Changed
+- Move the Currency stale-rate bulk update into the rate service. Existing queued jobs keep their task path, arguments, cutoff and result.
+
 ## [2.4.168] - 2026-12-06
 
 ### Added

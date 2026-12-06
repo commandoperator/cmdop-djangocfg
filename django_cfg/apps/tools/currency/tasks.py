@@ -86,24 +86,12 @@ def mark_stale_rates(max_age_hours: int = 24) -> dict[str, Any]:
         max_age_hours: Max age in hours before marking stale.
 
     Returns:
-        Count of rates marked stale.
+        Count of newly stale rates and the ISO-formatted cutoff.
     """
-    from django.utils import timezone
-    from datetime import timedelta
+    from .services.update import mark_stale_rates as mark_rates
 
-    from .models import CurrencyRate
-
-    logger = logging.getLogger(__name__)
-
-    cutoff = timezone.now() - timedelta(hours=max_age_hours)
-    count = CurrencyRate.objects.filter(
-        updated_at__lt=cutoff,
-        is_stale=False
-    ).update(is_stale=True)
-
-    logger.info(f"Marked {count} rates as stale (older than {max_age_hours}h)")
-
-    return {
-        "marked_stale": count,
-        "cutoff": cutoff.isoformat(),
-    }
+    result = mark_rates(max_age_hours)
+    logging.getLogger(__name__).info(
+        "Marked %s rates as stale (older than %sh)", result["marked_stale"], max_age_hours
+    )
+    return result

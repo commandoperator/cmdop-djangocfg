@@ -27,7 +27,7 @@ class MyConfig(DjangoConfig):
 | `enabled` | bool | `True` | Enable currency app (auto-adds to INSTALLED_APPS) |
 | `target_currency` | str | `"USD"` | Default target currency for conversions |
 | `update_interval` | int | `3600` | Rate refresh interval in seconds |
-| `update_on_startup` | bool | `True` | Refresh stale rates when Django starts |
+| `update_on_startup` | bool | `True` | Allow an explicit call to `update_rates_if_needed()` to refresh stale rates |
 | `auto_update_enabled` | bool | `True` | Enable automatic RQ scheduled task |
 
 ## Configuration Flow
@@ -41,7 +41,6 @@ flowchart LR
     subgraph Auto["Auto-Configuration"]
         Apps["INSTALLED_APPS<br/>+ cfg_currency"]
         RQ["RQ Schedule<br/>+ update_all_rates"]
-        Startup["App Ready<br/>+ rate sync"]
     end
 
     subgraph Runtime["Runtime"]
@@ -51,7 +50,6 @@ flowchart LR
 
     CC -->|enabled=True| Apps
     CC -->|auto_update_enabled| RQ
-    CC -->|update_on_startup| Startup
     Apps --> Models
     Models --> Services
 ```
@@ -65,7 +63,7 @@ currency = CurrencyConfig(
     enabled=True,
     target_currency="USD",
     update_interval=3600,      # 1 hour
-    update_on_startup=True,    # Sync rates on startup
+    update_on_startup=True,    # Allow the explicit startup helper
     auto_update_enabled=True,  # Background updates
 )
 ```
@@ -89,7 +87,7 @@ currency = CurrencyConfig(
     enabled=True,
     target_currency="USD",
     update_interval=86400,     # 24 hours (less frequent)
-    update_on_startup=False,   # Don't sync on startup
+    update_on_startup=False,   # Skip the explicit startup helper
     auto_update_enabled=False, # Disable background updates
 )
 ```
@@ -153,7 +151,7 @@ python manage.py rqworker default
 python manage.py rqcron
 ```
 
-The `update_all_rates` task runs automatically based on `update_interval`.
+With `enabled=True` and `auto_update_enabled=True`, the scheduler enqueues `django_cfg.apps.tools.currency.tasks.update_all_rates` every `update_interval` seconds on `default`.
 
 ## Manual Rate Update
 
