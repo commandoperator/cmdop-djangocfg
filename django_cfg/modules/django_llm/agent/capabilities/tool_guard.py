@@ -30,6 +30,7 @@ from pydantic_ai.exceptions import (
     SkipToolExecution,
     ToolFailed,
     ToolRetryError,
+    UsageLimitExceeded,
 )
 
 logger = logging.getLogger(__name__)
@@ -38,7 +39,7 @@ TOOL_TIMEOUT = "tool_timeout"
 TOOL_ERROR = "tool_error"
 
 #: The tool's own control flow: not a failure.
-_PASS_THROUGH = (ModelRetry, ToolFailed, ToolRetryError, CallDeferred, ApprovalRequired, SkipToolExecution)
+_PASS_THROUGH = (ModelRetry, ToolFailed, ToolRetryError, CallDeferred, ApprovalRequired, SkipToolExecution, UsageLimitExceeded)
 
 
 def tool_guard_capability(*, timeouts: Mapping[str, float] | None = None, default_timeout_s: float | None = 30.0) -> Hooks[Any]:

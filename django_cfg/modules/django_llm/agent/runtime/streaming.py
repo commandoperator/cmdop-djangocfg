@@ -572,6 +572,15 @@ async def stream_agent_run(
                         continue
 
                     tool_name = result_part.tool_name
+                    # New SDK retries/denials are typed ToolReturnParts too.
+                    # Preserve their bounded diagnostic record, but never publish
+                    # success evidence, UI payloads or host completion callbacks.
+                    if result_part.outcome != "success":
+                        if expose_tool_events:
+                            result_event = _make_tool_result_event(tool_name, result_repr)
+                            result_event.tool_call_id = cid
+                            yield result_event
+                        continue
                     # A result is user or document text: the log gets its size, never a preview.
                     logger.info("[%s] tool_result  name=%s  len=%d", log_prefix, tool_name, len(result_repr))
 
@@ -584,9 +593,9 @@ async def stream_agent_run(
                     # ── Sandboxed calls (CodeMode) ──────────────────────────────
                     # ``run_code`` ran N tools inside Monty, so no native call/result
                     # event fired for any of them. Replay them here from the metadata
-                    # the harness attached, so the admin UI's tool bubbles, the
-                    # persisted ``ChatMessage.tool_calls`` and the Layer-3 evidence
-                    # set all behave exactly as they do on the native path.
+                    # the harness attached, for admin tool events and Layer-3
+                    # evidence. Partial failures are recorded by the existing
+                    # execution trace, not reconstructed from retry prose.
                     for inner_name, inner_args, inner_return in iter_sandboxed_calls(result_part):
                         if not inner_name:
                             continue
@@ -602,7 +611,7 @@ async def stream_agent_run(
                         if inner_return is None:
                             continue
                         inner_content = getattr(inner_return, "content", None)
-                        if tool_return_succeeded(inner_content):
+                        if isinstance(inner_return, _ToolReturnPart) and inner_return.outcome == "success" and tool_return_succeeded(inner_content):
                             successful_tools.add(inner_name)
                         if expose_tool_events:
                             yield _make_tool_result_event(

@@ -221,14 +221,14 @@ def _scan_messages(
                     "[%s.run_sync] model_turn=%d  tool_calls=%s  has_text=%s",
                     log_prefix, model_turns, turn_tools, has_text,
                 )
-        for msg in all_msgs:
+        for msg in all_msgs[history_len:]:
             for part in getattr(msg, "parts", ()):
                 tool_name = getattr(part, "tool_name", None)
                 if not tool_name:
                     continue
                 if tool_name not in called_tools:
                     called_tools.append(tool_name)
-                if isinstance(part, ToolReturnPart):
+                if isinstance(part, ToolReturnPart) and part.outcome == "success":
                     token = extract_confirmation_token(part.content)
                     if token:
                         pending_token = token

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.165] - 2026-12-06
+
+### Security
+- Django LLM engine 2.0.0: qualify the native Pydantic AI Harness 0.79 / Pydantic AI 2.79 / Monty 1.7 / OpenAI SDK 3.50 dependency stack and the AnyIO 4.14.2 security floor. Replace the obsolete CodeMode REPL override with finite native nested-call, memory, execution and host-interaction bounds.
+- CodeMode requires an explicit host read allowlist; approval-gated, deferred and external tools remain native. Remove the historical product-specific default.
+- Respect typed failed, denied, interrupted and retried tool outcomes. Do not invoke successful-return callbacks or derive action evidence from them, or from replayed prior turns. Preserve run-wide usage-limit failures through the existing tool guard.
+
 ## [2.4.164] - 2026-12-06
 
 ### Security

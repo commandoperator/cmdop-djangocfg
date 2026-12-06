@@ -40,10 +40,11 @@ def vault_providers() -> frozenset:
 
 
 def vault_http_client(provider: str, *, asynchronous: bool = False) -> Optional[object]:
-    """Return an httpx client wired to the vault proxy, or ``None`` for a direct call.
+    """Return the OpenAI SDK HTTP client wired to the vault, or ``None``.
 
     Built on the OpenAI SDK's own ``DefaultHttpxClient`` so the SDK's default
-    timeout, connection limits and redirect behaviour are kept.
+    timeout, connection limits and redirect behaviour are kept. The SDK
+    selects its own HTTP client implementation (HTTPX2 in SDK 3.x).
     """
     if provider.lower() not in vault_providers():
         return None

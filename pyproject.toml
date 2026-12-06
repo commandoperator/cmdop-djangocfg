@@ -11,7 +11,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.164"
+version = "2.4.165"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -136,6 +136,7 @@ dependencies = [
     "urllib3>=2.8.0,<3.0",  # Shared HTTP dependency: proxy TLS and streaming security corrections.
     "requests>=2.33.0,<3.0",  # 2.33.0 fixes CVE-2026-25645
     "httpx>=0.28.1,<1.0",
+    "anyio>=4.14.2,<5.0",  # Shared async runtime security floor.
     # No import in django_cfg itself, kept on purpose: cmdop_django (apps/torrents/semantic/source_text.py)
     # and reforms (modules/utils/text.py) import bs4 and parse with "lxml" without declaring either.
     "beautifulsoup4>=4.13.0,<5.0",
@@ -143,11 +144,9 @@ dependencies = [
     "mistune>=3.2.1,<4.0",  # 3.2.1 fixes link-title ReDoS CVE-2026-33079
 
     # AI & ML
-    # Floors track what pydantic-ai-slim[openai] (extras: ai, full) requires —
-    # openai>=2.45 / tiktoken>=0.12. Keeping them lower here made the base deps
-    # claim openai 1.x support that pydantic_ai.models.openai does not have.
+    # SDK floor follows the qualified agent and transport stack.
     "tiktoken>=0.12.0,<1.0",
-    "openai>=2.45.0,<3.0",
+    "openai>=3.50.0,<4.0",
     "tenacity>=9.1.2,<10.0.0",
     "json-repair>=0.30,<1.0",  # tolerant JSON repair for django_llm structured-output validate-and-repair
     "aiohttp>=3.14.5,<4.0",  # October 2026 security and compatibility fixes.
@@ -213,22 +212,11 @@ gen = [
 
 ai = [
     "openrouter==1.3.244",  # native SDK wire-qualified for admitted document embeddings
-    # [openai] pulls openai>=2.45 + tiktoken>=0.12 — the floors the
-    # pydantic_ai.models.openai / .providers.openai imports need. Without the
-    # extra a resolver may satisfy the bare "openai>=1.107" above with 1.x and
-    # the OpenAI model backend breaks at import time, not at install time.
-    "pydantic-ai-slim[openai]>=2.10.0,<3.0",  # Keep the harness on the streaming API covered by the current lock.
-    # 0.x — pin the minor: upstream breaks on minor bumps by their own stated
-    # policy, and consumers import from pydantic_ai_harness.experimental.
-    #
-    # [code-mode] pulls pydantic-monty, the Rust sandbox CodeMode runs model-written
-    # Python in. Taken through the harness's own extra rather than pinning
-    # pydantic-monty directly: the harness owns which monty it is compatible with,
-    # and monty is 0.0.x — that decision should live in one place, not two.
-    "pydantic-ai-harness[code-mode]>=0.6.0,<0.7",
-    # Harness 0.6.0 imports MontyRepl, which was removed from pydantic-monty
-    # 0.0.19. Keep the transitive extra on the API used by the harness.
-    "pydantic-monty>=0.0.16,<0.0.19",
+    # Exact Harness minor line: native nested-call budgets, resource limits
+    # and stable compaction. CodeMode's Monty executable comes from the extra.
+    "pydantic-ai-slim[openai]>=2.79.0,<3.0",
+    "pydantic-ai-harness[code-mode]>=0.79.0,<0.80",
+    "pydantic-monty>=1.7.0,<2.0",
     # TOON serializer the agent plane's tool output uses (agent/tools/core/_serialize.py).
     # Distinct from `json-toon` above — the harness imports `toon_format`. Optional at
     # runtime (the plane falls back to JSON if absent), declared here so the token
@@ -347,20 +335,11 @@ full = [
     "django-rq>=4.2.0",  # 4.2: cron job name + cron admin pages; schedules run on rq's native cron (rqcron)
     "rq>=3.0.0,<4.0",  # rq 3 changed Worker.perform_job (rq_hooks.py forwards *args); a 4.x gets tested first
     "hiredis>=2.0",
-    # [openai] pulls openai>=2.45 + tiktoken>=0.12 — the floors the
-    # pydantic_ai.models.openai / .providers.openai imports need. Without the
-    # extra a resolver may satisfy the bare "openai>=1.107" above with 1.x and
-    # the OpenAI model backend breaks at import time, not at install time.
-    "pydantic-ai-slim[openai]>=2.10.0,<3.0",  # Keep the harness on the streaming API covered by the current lock.
-    # 0.x — pin the minor: upstream breaks on minor bumps by their own stated
-    # policy, and consumers import from pydantic_ai_harness.experimental.
-    # [code-mode] is REQUIRED, not optional: the agent plane's streaming path hard-imports
-    # capabilities.code_mode at module load, which pulls pydantic_ai_harness.code_mode +
-    # pydantic_monty. Without the extra the whole agent plane fails to import under `full`.
-    "pydantic-ai-harness[code-mode]>=0.6.0,<0.7",
-    # Harness 0.6.0 imports MontyRepl, which was removed from pydantic-monty
-    # 0.0.19. Keep the transitive extra on the API used by the harness.
-    "pydantic-monty>=0.0.16,<0.0.19",
+    # Exact Harness minor line: native nested-call budgets, resource limits
+    # and stable compaction. CodeMode's Monty executable comes from the extra.
+    "pydantic-ai-slim[openai]>=2.79.0,<3.0",
+    "pydantic-ai-harness[code-mode]>=0.79.0,<0.80",
+    "pydantic-monty>=1.7.0,<2.0",
     # TOON serializer the agent plane's tool output uses (falls back to JSON if absent,
     # but `full` is batteries-included — ship the token savings). Import name is
     # `toon_format`, distinct from the `json-toon` core dep. See the note on the

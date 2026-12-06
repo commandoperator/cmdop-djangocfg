@@ -127,6 +127,9 @@ class TraceCapability(AbstractCapability[Any]):
             timed_out = str(exc).startswith(TOOL_TIMEOUT)
             self._end(step, StepStatus.TIMEOUT if timed_out else StepStatus.ERROR, error_of(TraceErrorCode.TOOL_TIMEOUT if timed_out else TraceErrorCode.TOOL_ERROR))
             raise
+        except UsageLimitExceeded:
+            self._end(step, StepStatus.ERROR, error_of(TraceErrorCode.LIMIT))
+            raise
         except (ModelRetry, ToolRetryError):
             self._end(step, StepStatus.ERROR, error_of(TraceErrorCode.BAD_TOOL_ARGS, True))
             raise

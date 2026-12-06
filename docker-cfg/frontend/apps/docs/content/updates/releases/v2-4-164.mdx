@@ -1,0 +1,24 @@
+---
+title: "Release v2.4.164"
+description: Security dependency floors for JWT, HTTP clients and SQL parsing.
+---
+
+# Release v2.4.164
+
+2026-12-05.
+
+## Security dependency maintenance
+
+The shared package requires patched PyJWT, aiohttp, urllib3,
+multidict and sqlparse versions. The canonical lock also advances
+the required compatible yarl and replaces a yanked Mako artifact.
+
+The release does not change token validation, provider selection,
+application permissions or existing migration requirements.
+Use the ordinary frozen dependency update and check the installed
+runtime against the resolved lock. Existing image and schema
+recovery checks remain required.
+
+The optional agent SDK and frontend supply chain are separate
+compatibility and security work; this release does not claim
+to resolve every upstream advisory.

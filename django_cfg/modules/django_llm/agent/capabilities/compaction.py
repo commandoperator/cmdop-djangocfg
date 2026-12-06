@@ -24,26 +24,14 @@ separated from its ``ToolReturnPart``, because a provider rejects an orphan.
 
 from __future__ import annotations
 
-import warnings
 from typing import Any
 
-# Upstream graduated these out of ``experimental`` on 2026-07-10, one day after
-# the 0.6.0 release we pin — so the flat ``pydantic_ai_harness.compaction`` path
-# is not on PyPI yet. Move these imports when we take 0.7.
-#
-# The experimental warning is silenced deliberately, and only here: importing
-# this module IS the decision to accept the API risk, and re-emitting the
-# warning on every worker boot would train everyone to ignore the log.
-from pydantic_ai_harness.experimental import HarnessExperimentalWarning
-
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore", HarnessExperimentalWarning)
-    from pydantic_ai_harness.experimental.compaction import (
-        ClampOversizedMessages,
-        ClearToolResults,
-        SummarizingCompaction,
-        TieredCompaction,
-    )
+from pydantic_ai_harness.compaction import (
+    ClampOversizedMessages,
+    ClearToolResults,
+    SummarizingCompaction,
+    TieredCompaction,
+)
 
 
 def build_compaction_capability(
