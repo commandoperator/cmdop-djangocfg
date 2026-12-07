@@ -2,12 +2,13 @@
 
 Release notes for the synchronized `@djangocfg/*` frontend core. Independent widgets retain their own versions. The Python package changelog is separate.
 
-## Pending independent widget releases
+## [Unreleased]
+
+## [2.1.694] - 2026-12-07
 
 ### Security
-- **@djangocfg/widget-diagram**: enforce strict Mermaid rendering with plain-text labels and protect trust-related initialization settings from diagram directives.
-
-## [Unreleased]
+- **@djangocfg/widget-diagram 0.1.35**: enforce strict Mermaid rendering with plain-text labels and protect trust-related initialization settings from diagram directives.
+- **@djangocfg/widget-diagram 0.1.35**: require Mermaid `^12.4.1`; the workspace lock resolves Mermaid's DOMPurify to 3.5.1 (GHSA-hrxw-jjj6-2g2j, fixed in 3.5.0). Root pnpm overrides do not reach consumers: after updating, refresh your lock and confirm with `pnpm why dompurify` that Mermaid uses >=3.5.0. Monaco (`@djangocfg/widget-code`) still pins and vendors DOMPurify 3.4.x upstream (0.58.0 ships 3.4.17); not fixed here.
 
 ### Documentation
 - **@djangocfg/nextjs** documents how to preserve route-specific indexing directives on built HTML and JSON responses with the existing configuration factory.
