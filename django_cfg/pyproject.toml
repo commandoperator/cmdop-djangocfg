@@ -10,7 +10,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.181"
+version = "2.4.182"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -127,6 +127,7 @@ dependencies = [
     "qrcode>=8.2,<9.0",
     "cryptography>=46.0.7",  # EC/RSA backend for PyJWT (PyJWT EC/RSA backend); floor covers CVE-2026-39892/-34073
     "email-validator>=2.3.0,<3.0",  # RFC-compliant email syntax validation
+    "dnspython>=2.9.2,<3.0",  # Security floor for email-validator DNS toolkit (WKS parser DoS)
     
     # Notifications
     "pyTelegramBotAPI>=4.28.0,<5.0",
@@ -139,6 +140,7 @@ dependencies = [
     # No import in django_cfg itself, kept on purpose: cmdop_django (apps/torrents/semantic/source_text.py)
     # and reforms (modules/utils/text.py) import bs4 and parse with "lxml" without declaring either.
     "beautifulsoup4>=4.13.0,<5.0",
+    "soupsieve>=4.1.4,<5.0",  # Security floor for Beautiful Soup selector DoS advisories
     "lxml>=6.1.0,<7.0",  # 6.1.0 fixes XXE CVE-2026-41066
     "mistune>=3.2.1,<4.0",  # 3.2.1 fixes link-title ReDoS CVE-2026-33079
     

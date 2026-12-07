@@ -1,7 +1,6 @@
 # @djangocfg/widget-mcp
 
-Connect an AI assistant to a django-cfg MCP server in one press. The package
-also holds the OAuth consent page the server sends the visitor to.
+Connect an AI assistant to the project's application MCP server. The widget offers setup by client and hosts the current OAuth return flow. Copying an instruction or returning from OAuth does not verify a tool call; test a safe read from the client.
 
 - **Grouped by app.** Home is one tile per app: Claude, ChatGPT, Codex, Gemini, Notion, Perplexity, Cursor, VS Code, LM Studio,
   Goose, and "Other app". Opening an app lists each documented way to connect it (Claude: web and desktop connector, and Claude Code).
@@ -87,7 +86,7 @@ With a key ready, the panel fetches `<server url>/info/` (header `X-MCP-Access-K
 Without `info` (older server, failed request, no key yet) nothing is shown and the output is exactly what it was. A server on its own
 host needs no special kind: pass `server={{ url, alias, name }}`; `resolveMcpServer` derives from the API host only for fields you omit.
 
-## In Settings
+## Current Settings integration
 
 ```tsx
 <SettingsDialog sections={[mcpSettingsSection()]} />
@@ -97,7 +96,7 @@ host needs no special kind: pass `server={{ url, alias, name }}`; `resolveMcpSer
 Platform group next to API keys, and the widget's own lede is its subtitle, in the host's language.
 `server` defaults to the API host + `/cfg/mcp/`; pass options only for another server. Only a backend
 running django-cfg MCP has something to connect to, so add it only there. Layouts does not depend on
-this widget: the host passes the section in.
+this widget: the host passes the section in. The sidebar launcher opens this same section; it does not mount a second panel.
 
 ## Renew access
 

@@ -3,7 +3,7 @@ title: Connect assistants
 description: Let Claude, ChatGPT, Claude Code, Codex, Cursor and VS Code connect to your MCP server with a sign-in instead of a pasted key.
 ---
 
-Let people connect Claude, ChatGPT, Claude Code, Codex, Cursor and VS Code to your project MCP server by URL and a sign-in, with no key to paste. This is the application-facing integration: mount it in your project’s authenticated frontend, not in Django Admin Overview. The built-in accounts key and OAuth paths remain supported.
+Connect assistants to your project's application MCP server. Use the HTTPS endpoint and OAuth when the client and profile support it; supported clients can also use the project's personal-key flow. Mount the widget in the application frontend, not in Django Admin Overview. This connector exposes only application tools permitted by its profile. CMDOP's machine connector is separate.
 
 ## 1. Backend: one line
 
@@ -48,7 +48,7 @@ With neither a custom validator nor static public keys, the public profile resol
 
 An operator credential is separate. A key not bound to an account represents a machine caller, not a signed-in staff member. Review profile permissions and model policies before granting access.
 
-## 2. Frontend: the Settings dialog
+## 2. Frontend: the current Settings integration
 
 The person approves inside the host's Settings dialog; there is no consent page to build. Add the widget's section once:
 
@@ -78,9 +78,9 @@ The signed `request` is `base64url(json):timestamp:signature`; approve verifies 
 
 `site_url` must be the public origin of the frontend that mounts the dialog. When that frontend lives elsewhere, set `oauth_consent_url="https://app.example.com/#settings/mcp"`; the flow is the same.
 
-## After Allow: what each client does
+## After authorization: what each client does
 
-Your page only navigates to `redirect_to`. The client's own screen finishes the job, so there is nothing to build for the last step.
+Your page navigates to `redirect_to`. The client completes the token exchange. To verify the connection, run a documented, harmless read in the intended project from that client. A successful browser return does not prove that the client can call the tool.
 
 | Client | `redirect_to` points at | Then |
 |---|---|---|
@@ -91,7 +91,7 @@ Your page only navigates to `redirect_to`. The client's own screen finishes the 
 | Cursor | `cursor://anysphere.cursor-mcp/oauth/callback` | The browser hands control back to the Cursor app |
 | VS Code | `https://vscode.dev/redirect` or `http://127.0.0.1:33418` | Hands control back to VS Code |
 
-Cancel takes the same road with `error=access_denied`; the client shows its own "not connected" state.
+The stock Settings flow has no Cancel button. If a custom consent frontend posts a denial, the callback carries `error=access_denied`; the client shows its own "not connected" state.
 
 Show your own message only when the page cannot navigate: no `request` in the URL (send the visitor to where the install buttons are) or a `400` from `approve` (the request expired after 10 minutes: "start again from your assistant").
 

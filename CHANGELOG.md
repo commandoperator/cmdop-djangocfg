@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.182] - 2026-12-07
+
+### Security
+- Raise transitive dependency floors to `dnspython>=2.9.2` and `soupsieve>=4.1.4` so downstream resolution cannot select vulnerable email DNS or CSS selector engine releases.
+- Behaviour note for consumers: Soup Sieve 4.x no longer matches elements inside `<template>` content with BeautifulSoup `select()`/`select_one()` (e.g. `template p`, `a[href]` inside a template now return nothing). `find_all()` and `get_text()` are unchanged. Django-CFG itself does not call `select()`; downstream code that scrapes `<template>` content via CSS selectors must switch to `find_all()` or traverse `template.contents`.
+
 ## [2.4.181] - 2026-12-06
 
 ### Fixed
