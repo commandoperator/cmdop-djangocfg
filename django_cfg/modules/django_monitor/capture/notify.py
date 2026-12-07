@@ -139,10 +139,16 @@ def notify_server_event(
     extra:       dict,
     fingerprint: str = "",
     api_url:     str = "",
+    alert_key:   str = "",
 ) -> None:
     """
     Called from capture after the event is stored — never raises.
     Accumulates in batch; flushes on new fingerprint or timer.
+
+    ``alert_key`` groups events into one alert line. It defaults to
+    ``fingerprint`` (or a message prefix); a caller whose fingerprint is
+    per-occurrence (browser events carrying ids in the URL) passes a
+    normalised key so one failing route is one alert, not one per id.
     """
     try:
         if not _is_alerts_enabled():
@@ -150,7 +156,7 @@ def notify_server_event(
 
         if event_type in _ALERT_EVENT_TYPES:
             _batch.push(
-                fingerprint=fingerprint or message[:64],
+                fingerprint=alert_key or fingerprint or message[:64],
                 event_type=event_type,
                 message=message,
                 api_url=api_url,

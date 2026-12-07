@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.183] - 2026-12-07
+
+### Fixed
+- `django_monitor`: browser errors from crawler renderers (`device_type == "bot"`, e.g. Googlebot) are still stored and logged but no longer sent to Telegram.
+- `django_monitor`: frontend error alerts are grouped by a normalised key (event type + message + first frame with UUIDs, hex ids and numbers masked), so one failing route with per-object ids is one alert line instead of a new immediate alert per id. The printed fingerprint is unchanged. `notify_server_event()` gains an optional `alert_key`.
+- `django_telegram`: the queue honours a Telegram 429 `retry_after` (capped at 60 s) and retries once instead of logging an error per throttled message.
+
 ## [2.4.182] - 2026-12-07
 
 ### Security

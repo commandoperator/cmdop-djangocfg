@@ -107,18 +107,31 @@ def capture_frontend_events(events: list[dict]) -> None:
             records.append(record)
             if worth_logging(record):
                 _write("frontend", record)
-            # Error-level browser events join the same Telegram batch.
-            if record.get("level") == "error":
+            # Error-level browser events join the same Telegram batch. Crawler
+            # renderers (device_type "bot") are stored and logged but never
+            # alerted: their failures are not a customer's, and a crawl over
+            # thousands of id-bearing URLs would flood the chat.
+            if record.get("level") == "error" and record.get("device_type") != "bot":
                 notify_server_event(
                     "FRONTEND_ERROR",
                     record.get("message", ""),
                     {},
                     fingerprint=record.get("fingerprint", ""),
                     api_url=record.get("url", ""),
+                    alert_key=_frontend_alert_key(record),
                 )
         _store_frontend_events(records)
     except Exception:
         pass
+
+
+def _frontend_alert_key(record: dict) -> str:
+    """One alert key per failure kind: type + message + first frame with UUIDs, hex ids and numbers masked."""
+    from .dedupe import derive_fingerprint
+
+    return "FE|" + derive_fingerprint(
+        record.get("event_type", ""), record.get("message", ""), record.get("stack_trace", "")
+    )
 
 
 def _store_frontend_events(records: list[dict]) -> None:

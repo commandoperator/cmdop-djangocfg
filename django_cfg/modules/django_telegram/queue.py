@@ -32,6 +32,23 @@ def _mark_forked_child() -> None:
 os.register_at_fork(after_in_child=_mark_forked_child)
 
 
+#: Longest wait honoured from a Telegram 429 ``retry_after`` before one retry.
+MAX_RETRY_AFTER_S = 60.0
+
+
+def _retry_after(exc: BaseException) -> float | None:
+    """Seconds Telegram asked us to wait (HTTP 429), or ``None`` for any other error."""
+    if getattr(exc, "error_code", None) != 429:
+        return None
+    result = getattr(exc, "result_json", None)
+    params = result.get("parameters") if isinstance(result, dict) else None
+    value = params.get("retry_after") if isinstance(params, dict) else None
+    try:
+        return max(0.0, float(value)) if value is not None else 1.0
+    except (TypeError, ValueError):
+        return 1.0
+
+
 class MessagePriority:
     """Message priority levels for Telegram queue."""
 
@@ -109,7 +126,7 @@ class TelegramMessageQueue:
                 priority, _count, (func, args, kwargs) = self._queue.get(timeout=1)
 
                 try:
-                    func(*args, **kwargs)
+                    self._deliver(func, args, kwargs)
                     logger.debug(f"Processed telegram message with priority {priority}")
                 except Exception as e:
                     logger.error(f"Telegram queue processing error: {e}")
@@ -124,6 +141,25 @@ class TelegramMessageQueue:
             except Exception as e:
                 logger.error(f"Telegram queue worker error: {e}")
                 time.sleep(1)  # Back off on errors
+
+    @staticmethod
+    def _deliver(func, args, kwargs, sleep=time.sleep):
+        """Send once; on a Telegram 429 wait ``retry_after`` (capped) and retry once.
+
+        The retry's own failure propagates to the caller's error log. The wait
+        blocks this worker on purpose: the whole bot is rate-limited, so sending
+        the next queued message early would only earn another 429.
+        """
+        try:
+            return func(*args, **kwargs)
+        except Exception as e:
+            wait = _retry_after(e)
+            if wait is None:
+                raise
+            wait = min(wait, MAX_RETRY_AFTER_S)
+            logger.warning(f"Telegram rate limit (429): retrying once after {wait:.0f}s")
+            sleep(wait)
+            return func(*args, **kwargs)
 
     def enqueue(self, func, priority=MessagePriority.NORMAL, *args, **kwargs):
         """
