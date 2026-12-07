@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.184] - 2026-12-07
+
+### Fixed
+- OpenAPI: pin `OAuthProviderEnum` to the accounts `OAuthProvider` choices in the default `enum_name_overrides`. A project with its own `github`/`google` choice set made auto-discovery skip the set as ambiguous, so the accounts OAuth endpoints produced a hash-suffixed `Provider…Enum` and an `IdEnum` "multiple names" warning, which stops `make gen`. A project that sets its own `enum_name_overrides` replaces the defaults and should keep this entry.
+
 ## [2.4.183] - 2026-12-07
 
 ### Fixed

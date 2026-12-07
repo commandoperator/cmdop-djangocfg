@@ -86,6 +86,13 @@ class SpectacularConfig(BaseModel):
             'OAuthErrorCodeEnum': (
                 'django_cfg.apps.system.accounts.services.oauth.base.oauth_error_choices'
             ),
+            # OAuthProvider feeds three fields (OAuthConnection.provider,
+            # OAuthDisconnectRequest.provider, OAuthProviderInfo.id). Auto-
+            # discovery skips a value set two TextChoices share, so a project
+            # with its own github/google choices got a hash-suffixed
+            # Provider…Enum plus an IdEnum "multiple names" warning, and
+            # `make gen` (warnings fatal) refused to run. Pin it here.
+            'OAuthProviderEnum': 'django_cfg.apps.system.accounts.models.oauth.OAuthProvider',
         },
         description="Enum name overrides"
     )
