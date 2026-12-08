@@ -141,14 +141,18 @@ def _rule_filter(rule: str):
     return Q(purpose=rule) | Q(purpose__startswith=rule + ".")
 
 
-def spent_micro_usd(rule: str, day: Optional[date] = None) -> int:
-    """Today's (or ``day``'s) micro-USD for a budget rule (exact purpose, dotted descendants; ``"*"`` = all)."""
+def spent_micro_usd(rule: str, day: Optional[date] = None, *, unpriced_micro: int = 0) -> int:
+    """Today's (or ``day``'s) micro-USD for a budget rule (exact purpose, dotted descendants; ``"*"`` = all).
+
+    ``unpriced_micro`` is what one call of unknown cost counts (``LLMGovernanceConfig.unpriced_call_usd``).
+    """
     from django.db.models import Sum
 
     day = day or utc_today()
 
     def read() -> int:
-        return _model().objects.filter(_rule_filter(rule), day=day).aggregate(s=Sum("micro_usd"))["s"] or 0
+        agg = _model().objects.filter(_rule_filter(rule), day=day).aggregate(s=Sum("micro_usd"), u=Sum("unpriced_calls"))
+        return (agg["s"] or 0) + (agg["u"] or 0) * max(0, unpriced_micro)
 
     try:
         return _on_worker(read)

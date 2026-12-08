@@ -16,7 +16,8 @@ The same prefix rule: a budget on ``ingestion`` counts ``ingestion`` and every `
 purpose. Spend is counted in the ``django_llm_purpose_spend`` table (provider ``usage.cost``, else the catalogue
 estimate) whenever ``llm`` is set. Once a rule's spend reaches its budget, the next call raises
 ``LLMPurposeBudgetSpent`` before any network I/O until 00:00 UTC. Concurrent calls admitted just before the limit can
-overshoot it by their own cost. ``chat`` is not budgeted here: the ready chat has its own allocation
+overshoot it by their own cost. A call whose cost is unknown counts ``unpriced_call_usd`` (default 0.01 USD), never
+0. ``chat`` is not budgeted here: the ready chat has its own allocation
 (``ChatConfig.daily_token_budget`` / ``spend``).
 
 Named ``LLMGovernanceConfig`` because ``django_cfg.modules.django_llm.LLMConfig`` (the module's env-backed client
@@ -66,6 +67,14 @@ class LLMGovernanceConfig(BaseModel):
             "0 = no spend allowed. 'chat' is refused: the ready chat has its own allocation"
         ),
     )
+    unpriced_call_usd: Decimal = Field(
+        default=Decimal("0.01"),
+        description=(
+            "What one call with an unknown cost counts toward daily_budget_usd (the provider sent no usage.cost and "
+            "the catalogue had no price). A budget must not treat it as free: set it near your dearest typical call. "
+            "0 = count unpriced calls as free (the pre-2.4.197 behaviour)"
+        ),
+    )
     record_spend: bool = Field(
         default=True,
         description="Count every admitted call's cost in django_llm_purpose_spend (needed by daily_budget_usd and "
@@ -91,6 +100,13 @@ class LLMGovernanceConfig(BaseModel):
                 )
             if not usd.is_finite() or usd < 0:
                 raise ValueError(f"daily_budget_usd[{rule!r}] must be a finite amount >= 0, got {usd}")
+        return value
+
+    @field_validator("unpriced_call_usd")
+    @classmethod
+    def _valid_unpriced(cls, value: Decimal) -> Decimal:
+        if not value.is_finite() or value < 0:
+            raise ValueError(f"unpriced_call_usd must be a finite amount >= 0, got {value}")
         return value
 
 

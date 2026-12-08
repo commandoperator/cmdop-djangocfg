@@ -207,6 +207,14 @@ def _warn_budget_once(purpose: str, rule: str, message: str) -> None:
     logger.warning("%s Logged once per UTC day per process.", message)
 
 
+def _unpriced_micro() -> int:
+    """``DjangoConfig.llm.unpriced_call_usd`` in micro-USD: what a call of unknown cost counts toward a budget."""
+    from . import spend
+
+    value = getattr(_governance(), "unpriced_call_usd", None)
+    return spend.to_micro(value) or 0
+
+
 def check_budget(purpose: str) -> None:
     """Raise ``LLMPurposeBudgetSpent`` when a budget rule covering ``purpose`` is spent today.
 
@@ -222,7 +230,7 @@ def check_budget(purpose: str) -> None:
         if not (rule == WILDCARD or purpose == rule or purpose.startswith(rule + ".")):
             continue
         try:
-            spent = spend.spent_micro_usd(rule)
+            spent = spend.spent_micro_usd(rule, unpriced_micro=_unpriced_micro())
         except spend.LedgerUnavailable as exc:
             _warn_budget_once(purpose, rule, f"LLM purpose {purpose!r} refused: budget rule {rule!r} cannot read the "
                                              f"spend ledger ({exc}).")

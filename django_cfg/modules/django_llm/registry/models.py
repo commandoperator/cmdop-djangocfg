@@ -7,6 +7,8 @@ import asyncio
 import json
 import os
 import logging
+import threading
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -154,6 +156,19 @@ class ModelsCache:
     # up to the 24h TTL.
     CACHE_FILENAME = "openrouter_models_v3.json"
 
+    # A request path never waits longer than this for a cold catalogue; the fetch goes on in the background.
+    SYNC_WAIT_S = 3.0
+    # One catalogue fetch, start to last byte. A per-read socket timeout alone lets a trickling body run for minutes
+    # (seen on hel2, 2026-12-08: the 1 MB list stalled after 500 KB).
+    FETCH_DEADLINE_S = 30.0
+    # After a failed or stale fetch, wait this long before the next attempt in this process.
+    RETRY_INTERVAL_S = 600.0
+
+    # Process-wide, per cache file: every ``ModelsCache()`` shares one catalogue and one fetch in flight. Callers
+    # create instances freely (one per priced run); without this each new instance started its own blocking fetch.
+    _shared_lock = threading.Lock()
+    _shared: Dict[str, Dict[str, Any]] = {}
+
     def __init__(self,
                  api_key: Optional[str] = None,
                  cache_dir: Optional[Path] = None,
@@ -185,13 +200,18 @@ class ModelsCache:
         self.cache = TTLCache(maxsize=max_cache_size, ttl=cache_ttl)
         self.last_fetch_time: Optional[datetime] = None
         self.models: Dict[str, OpenRouterModel] = {}
-        self._sync_fetch_done = False
 
         # Cache key for models list
         self.models_cache_key = "openrouter_models"
 
-        # Load from file cache on initialization
-        self._load_from_file()
+        # The process already holds this catalogue (another instance loaded or fetched it): use it, no file read.
+        shared = self._shared_state()
+        if shared.get("models"):
+            self.models = shared["models"]
+            self.last_fetch_time = shared.get("fetch_time")
+        else:
+            # Load from file cache on initialization (a stale file too: see ``_load_from_file``)
+            self._load_from_file()
 
     def _load_from_file(self) -> bool:
         """Load models from file cache"""
@@ -206,9 +226,12 @@ class ModelsCache:
             fetch_time_str = data.get('fetch_time')
             if fetch_time_str:
                 fetch_time = datetime.fromisoformat(fetch_time_str)
-                if datetime.now() - fetch_time > timedelta(seconds=self.cache_ttl):
-                    logger.debug("File cache expired")
-                    return False
+                age = datetime.now() - fetch_time
+                if age > timedelta(seconds=self.cache_ttl):
+                    # Expired is not useless: prices change slowly, and an empty catalogue prices nothing. Use it,
+                    # and let ``_ensure_models`` refresh it in the background.
+                    logger.info("Using a stale OpenRouter catalogue from %s (%.1f h old) until a refresh succeeds",
+                                self.cache_file, age.total_seconds() / 3600)
 
             # Parse models
             models_data = data.get('models', {})
@@ -256,6 +279,7 @@ class ModelsCache:
             }
 
             logger.info(f"Loaded {len(self.models)} models from file cache")
+            self._publish()
             return True
 
         except Exception as e:
@@ -381,6 +405,7 @@ class ModelsCache:
 
                     # Save to file
                     self._save_to_file()
+                    self._publish()
 
                     logger.info(f"Fetched {len(self.models)} models from OpenRouter")
                     return self.models
@@ -439,37 +464,99 @@ class ModelsCache:
                 added += 1
         logger.info(f"Merged {added} embedding models from OpenRouter")
 
-    def _ensure_models(self) -> None:
-        """Lazily populate the catalogue on first real use.
+    # --- process-wide catalogue -------------------------------------------------------------------------------
 
-        ``__init__`` already tried the on-disk cache; if that was cold,
-        do one synchronous OpenRouter fetch. Attempted at most once per
-        instance so a failed fetch never hammers the API.
+    def _shared_state(self) -> Dict[str, Any]:
+        with self._shared_lock:
+            return self._shared.setdefault(str(self.cache_file), {})
+
+    def _publish(self) -> None:
+        """Make this instance's catalogue the process's (after a load or a fetch)."""
+        state = self._shared_state()
+        with self._shared_lock:
+            state["models"] = self.models
+            state["fetch_time"] = self.last_fetch_time
+
+    def _is_stale(self) -> bool:
+        # No fetch time with models present: a catalogue handed in directly (tests, a host's own table), not stale.
+        return self.last_fetch_time is not None and datetime.now() - self.last_fetch_time > timedelta(seconds=self.cache_ttl)
+
+    def _ensure_models(self) -> None:
+        """Make sure there is a catalogue to price with, without blocking a request on the network.
+
+        - A fresh catalogue (memory or disk): nothing to do.
+        - A stale one: used as is; one background refresh is started (at most every ``RETRY_INTERVAL_S``).
+        - None at all (a cold node with no cache file): a background fetch is started and this call waits for it at
+          most ``SYNC_WAIT_S``. A run priced before it lands is unpriced (``None``), never priced at 0.
+
+        Run ``manage.py llm_models_refresh`` from the scheduler so a request never has to start the fetch.
         """
-        if self.models or self._sync_fetch_done:
+        shared = self._shared_state()
+        if not self.models and shared.get("models"):
+            self.models = shared["models"]
+            self.last_fetch_time = shared.get("fetch_time")
+        if self.models and not self._is_stale():
             return
-        self._sync_fetch_done = True
+        thread = self._start_background_refresh()
+        if not self.models and thread is not None:
+            thread.join(self.SYNC_WAIT_S)
+            if shared.get("models"):
+                self.models = shared["models"]
+                self.last_fetch_time = shared.get("fetch_time")
+
+    def _start_background_refresh(self) -> "Optional[threading.Thread]":
+        """Start one catalogue fetch for this process unless one runs or the last try was recent; return its thread."""
+        if not self.api_key:
+            return None
+        state = self._shared_state()
+        with self._shared_lock:
+            running = state.get("thread")
+            if running is not None and running.is_alive():
+                return running
+            last = state.get("attempt_at")
+            if last is not None and time.monotonic() - last < self.RETRY_INTERVAL_S:
+                return None
+            state["attempt_at"] = time.monotonic()
+            thread = threading.Thread(target=self._fetch_models_sync, name="openrouter-catalogue", daemon=True)
+            state["thread"] = thread
+        thread.start()
+        return thread
+
+    def refresh(self) -> bool:
+        """Fetch the catalogue now, in this thread (the scheduled job). True when it was replaced."""
+        before = self.last_fetch_time
         self._fetch_models_sync()
+        return self.last_fetch_time is not None and self.last_fetch_time != before
+
+    def _read_json(self, url: str) -> Any:
+        """GET ``url`` through the egress, whole body within ``FETCH_DEADLINE_S``, parsed as JSON."""
+        import urllib.request
+
+        from django_cfg.core import egress
+
+        deadline = time.monotonic() + self.FETCH_DEADLINE_S
+        request = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.api_key}"})
+        chunks: List[bytes] = []
+        with egress.urlopen(request, timeout=min(20.0, self.FETCH_DEADLINE_S)) as response:
+            while True:
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"{url}: body not complete within {self.FETCH_DEADLINE_S:.0f} s")
+                chunk = response.read(64 * 1024)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+        return json.loads(b"".join(chunks).decode("utf-8"))
 
     def _fetch_models_sync(self) -> None:
-        """Synchronous catalogue fetch — urllib, no event loop, callable
-        from any context (sync view, async threadpool). Best-effort: a
-        failure leaves models empty, so cost estimation returns 0.0 + a
-        warning (there is no static fallback price table — the catalogue is
-        the single source of truth).
+        """Synchronous catalogue fetch (urllib, no event loop): the background refresh and the scheduled job.
+
+        Best-effort: a failure keeps the catalogue already held (a stale one included) and logs one warning with its
+        age. There is no static price table; a model missing from the catalogue is unpriced, never free.
         """
         if not self.api_key:
             return
-        import urllib.request
         try:
-            request = urllib.request.Request(
-                "https://openrouter.ai/api/v1/models",
-                headers={"Authorization": f"Bearer {self.api_key}"},
-            )
-            from django_cfg.core import egress
-
-            with egress.urlopen(request, timeout=20) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+            payload = self._read_json("https://openrouter.ai/api/v1/models")
             models: Dict[str, OpenRouterModel] = {}
             for model_data in payload.get("data", []):
                 model_info = self._parse_model_data(model_data)
@@ -477,12 +564,7 @@ class ModelsCache:
                     models[model_info.id] = model_info
             # Merge embedding catalogue (separate endpoint). Best-effort.
             try:
-                emb_request = urllib.request.Request(
-                    "https://openrouter.ai/api/v1/embeddings/models",
-                    headers={"Authorization": f"Bearer {self.api_key}"},
-                )
-                with egress.urlopen(emb_request, timeout=20) as emb_response:
-                    emb_payload = json.loads(emb_response.read().decode("utf-8"))
+                emb_payload = self._read_json("https://openrouter.ai/api/v1/embeddings/models")
                 for model_data in emb_payload.get("data", []):
                     model_info = self._parse_model_data(model_data, is_embedding=True)
                     if model_info:
@@ -497,9 +579,16 @@ class ModelsCache:
                     "fetch_time": self.last_fetch_time,
                 }
                 self._save_to_file()
+                self._publish()
                 logger.info("Fetched %d models from OpenRouter (sync)", len(models))
         except Exception as e:
-            logger.warning("Sync model fetch failed: %s", e)
+            if self.models and self.last_fetch_time:
+                age_h = (datetime.now() - self.last_fetch_time).total_seconds() / 3600
+                logger.warning("OpenRouter catalogue fetch failed (%s); keeping the %d-model catalogue from %.1f h ago",
+                               e, len(self.models), age_h)
+            else:
+                logger.warning("OpenRouter catalogue fetch failed (%s); no catalogue yet, runs are unpriced until one "
+                               "lands", e)
 
     def _parse_model_data(
         self, model_data: Dict[str, Any], *, is_embedding: bool = False
@@ -804,6 +893,8 @@ class ModelsCache:
         }
 
     def clear_cache(self):
+        with self._shared_lock:
+            self._shared.pop(str(self.cache_file), None)
         """Clear the cache"""
         self.cache.clear()
         self.models.clear()

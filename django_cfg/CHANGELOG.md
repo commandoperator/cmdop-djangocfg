@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.197] - 2026-12-08
+
+### Fixed
+- **The OpenRouter price catalogue no longer blocks a request (Practices, priority).** On hel2 the full `/api/v1/models` body stalled mid-transfer. A request that needed prices could wait 20-30 s, and every `ModelsCache()` (one per priced run) started its own fetch.
+  - An expired catalogue on disk is still used to price; its age is logged. Before, an expired file was ignored and the node priced nothing.
+  - The catalogue is shared per process: new instances reuse it, and one fetch at most is in flight. A failed fetch is retried after 10 minutes, not on every call.
+  - A request waits at most 3 s, and only on a node with no catalogue at all. The fetch goes on in the background, and a run priced before it lands is unpriced, never priced at 0.
+  - One fetch has a 30 s deadline for the whole body, not just per read.
+  - New command `manage.py llm_models_refresh` refreshes the catalogue; run it from the scheduler so no request starts a fetch.
+- **Calls with an unknown cost count toward daily budgets.** `LLMGovernanceConfig.unpriced_call_usd` (default 0.01 USD) is what one unpriced call adds to `daily_budget_usd`. Unpriced calls include the agent plane's model requests, a video job and a run the catalogue could not price. Before, they added 0, so a budget over them never closed. Set it to `0` for the old behaviour. `manage.py llm_purposes` reports the same sum.
+
 ## [2.4.196] - 2026-12-08
 
 ### Added

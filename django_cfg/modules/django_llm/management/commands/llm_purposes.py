@@ -70,11 +70,13 @@ def report(key_info: bool = False) -> dict:
         })
     for rule, usd in budgets.items():
         matched = [r for r in rows if rule == "*" or r["purpose"] == rule or r["purpose"].startswith(rule + ".")]
-        spent = sum(r["micro_usd"] for r in matched)
+        unpriced = sum(r["unpriced_calls"] for r in matched)
+        spent = sum(r["micro_usd"] for r in matched) + unpriced * (spend.to_micro(getattr(llm, "unpriced_call_usd", 0)) or 0)
         limit = spend.to_micro(usd) or 0
         out["budgets"][rule] = {"budget_usd": usd, "spent_usd": _usd(spent),
                                 "state": "spent" if spent >= limit else "open",
-                                "unpriced_calls": sum(r["unpriced_calls"] for r in matched)}
+                                "unpriced_calls": unpriced,
+                                "unpriced_call_usd": str(getattr(llm, "unpriced_call_usd", "0"))}
     if key_info:
         out["openrouter_key"] = openrouter_key_info()
     return out
@@ -100,7 +102,8 @@ class Command(BaseCommand):
         if data["budgets"]:
             w("budgets (USD/day):")
             for rule, b in data["budgets"].items():
-                extra = f", {b['unpriced_calls']} unpriced calls not in the sum" if b["unpriced_calls"] else ""
+                extra = (f", incl. {b['unpriced_calls']} unpriced calls at {b['unpriced_call_usd']} USD each"
+                         if b["unpriced_calls"] else "")
                 w(f"  {rule:<24} {b['spent_usd']:>10} / {b['budget_usd']:<8} {b['state']}{extra}")
         else:
             w("budgets: none")
