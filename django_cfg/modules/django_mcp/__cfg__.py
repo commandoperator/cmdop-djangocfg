@@ -846,3 +846,19 @@ class DjangoMCPModuleConfig(BaseModel):
             self.commands.enabled
             and command_name in self.commands.allowed_commands
         )
+
+
+def root_profile(mcp_config):
+    """The profile the module's own routes (``endpoint_path``: JSON-RPC, info, agent) serve, or ``None``.
+
+    That is the profile mounted at ``endpoint_path``: the synthesised ``default`` of a flat config, or ``operator``
+    after ``enable_public_profile()`` (there is no ``default`` then). Looking it up by the name ``default`` alone
+    refused every operator key on ``/cfg/mcp/`` once a public profile was enabled (MLS, 2026-12-08). ``default`` by
+    name stays as the fallback for a project that mounted the root elsewhere.
+    """
+    profiles = getattr(mcp_config, "profiles", None) or {}
+    root = (getattr(mcp_config, "endpoint_path", "") or "").strip("/")
+    for profile in profiles.values():
+        if (getattr(profile, "path", "") or "").strip("/") == root:
+            return profile
+    return profiles.get("default")

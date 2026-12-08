@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.191] - 2026-12-08
+
+### Fixed
+- **MCP: a valid operator key on `/cfg/mcp/` got 401 once a project enabled the public profile.** After `enable_public_profile()` the profiles are `operator` (at `endpoint_path`) and `public`, with no `default`; the unnamed root route looked up `default` by name, found nothing and refused every key, and the profile router skips `operator` because its path is the root. So nothing served the operator surface (found in MLS production on 2.4.189; the assistant then read the OAuth discovery and reported a resource mismatch, a symptom). New `__cfg__.root_profile()`: the profile mounted at `endpoint_path` (`default` of a flat config, `operator` next to a public profile), `default` by name as the fallback. Used by the JSON-RPC view, `info/`, the agent API and the policy context. A public key is still not an operator key on the root; flat configs are unchanged. Tests: `django_mcp/tests/test_root_profile.py`.
+
+### Added
+- **`manage.py cfg mcp-consent check`: is the MCP consent page really there?** Since 2.4.186 `oauth/authorize` sends people to a host frontend route (`<site_url>/connect/mcp/authorize`, `McpConsentPage`), which the backend cannot see. The command requests every consent URL the deployment redirects to (per OAuth profile; per site when the profile has no `consent_url`; plus `--url`) and fails on 404/410, 5xx, an off-origin redirect or no answer. A same-origin sign-in redirect passes. When a sibling path that cannot exist answers 2xx too (an SPA catch-all), the result is a warning, inconclusive, not a pass. Run it after deploying the frontend, before switching the backend. Code: `django_mcp/consent_check.py`. Tests: `django_mcp/tests/test_consent_check.py`.
+
 ## [2.4.190] - 2026-12-08
 
 ### Added
@@ -93,6 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking for password sign-in)
 - **The password grant (`POST /cfg/accounts/token/`, email + password without an email code) is off by default.** Owner rule, 2026-12-08: sign-in by a one-time code sent to the email is mandatory and universal. New `DjangoConfig.password_login: bool = False`; while off the route answers 404 and checks nothing (refresh and blacklist are unchanged). A project that needs it (a CLI, a service account, a synthetic test host) sets `password_login=True` by the owner's decision. Found in CarAPIS production: the grant was open with no switch. Tests: `accounts/tests/test_password_login.py`.
+
+### Changed (breaking for hosts with MCP OAuth)
+- **The MCP OAuth consent page moved to a host route: deploy this backend only together with the new frontend.** `oauth/authorize` now redirects the signed-in person to `<site_url>/connect/mcp/authorize` (the signed request only in the fragment), where the host mounts `McpConsentPage` from `@djangocfg/widget-mcp` ≥ 0.4.50 with `@djangocfg/layouts` ≥ 2.1.696. Before, the default was the Settings dialog (`<site_url>/#settings/mcp`). A host whose frontend lacks that route breaks MCP sign-in for every assistant (found in CarAPIS production, rolled back to 2.4.185). Ship django-cfg ≥ 2.4.186, the npm packages, `McpConsentPage` on that route and `McpSetupButton` in one release. A host with its own consent page sets `MCPOAuthConfig.consent_url`. Added to these notes after the fact (2026-12-08).
 
 ## [2.4.185] - 2026-12-08
 

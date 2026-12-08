@@ -12,7 +12,9 @@ def effective_context(config: Any, profile: Any) -> tuple[Any, Any]:
     if profile is not None:
         selected = config.profiles.get(profile.name)
     else:
-        selected = config.profiles.get("default")
+        from django_cfg.modules.django_mcp.__cfg__ import root_profile
+
+        selected = root_profile(config)
         if selected is None and len(config.profiles) == 1:
             selected = next(iter(config.profiles.values()))
     if selected is None:

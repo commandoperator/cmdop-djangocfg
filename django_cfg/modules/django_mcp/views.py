@@ -195,15 +195,17 @@ class MCPView(APIView):
     def _get_profile(self):
         """The profile answering this request, or ``None`` if unresolvable.
 
-        Falls back to ``default`` — the profile synthesised from the flat config
-        fields — so a deployment that never declared one still gets a profile
-        rather than a special case threaded through every call site.
+        The unnamed root route serves the profile mounted at ``endpoint_path``
+        (``default`` of a flat config, ``operator`` next to a public profile);
+        see ``__cfg__.root_profile``.
         """
         try:
             profiles = getattr(self._get_mcp_config(), "profiles", None) or {}
             if self.profile is not None:
                 return profiles.get(self.profile)
-            return profiles.get("default")
+            from .__cfg__ import root_profile
+
+            return root_profile(self._get_mcp_config())
         except Exception:
             return None
 

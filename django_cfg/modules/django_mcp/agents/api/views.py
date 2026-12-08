@@ -56,7 +56,9 @@ class MCPAgentChatView(generics.GenericAPIView):
             from django_cfg.modules.django_mcp.auth import authenticate
 
             profiles = getattr(mcp_config, "profiles", None) or {}
-            credentials = profiles.get("default")
+            from django_cfg.modules.django_mcp.__cfg__ import root_profile
+
+            credentials = root_profile(mcp_config)
             if profiles and credentials is None or getattr(credentials, "restricted_reads", False):
                 return None
             return authenticate(self.get_authenticate_key(request), credentials or mcp_config, config=mcp_config)

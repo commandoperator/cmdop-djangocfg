@@ -64,8 +64,11 @@ class MCPInfoView(APIView):
     def _get_profile(self, mcp_config):
         """The profile answering this request, or ``None``."""
         try:
-            profiles = getattr(mcp_config, "profiles", None) or {}
-            return profiles.get(self.profile if self.profile is not None else "default")
+            if self.profile is None:
+                from .__cfg__ import root_profile
+
+                return root_profile(mcp_config)
+            return (getattr(mcp_config, "profiles", None) or {}).get(self.profile)
         except Exception:
             return None
 
