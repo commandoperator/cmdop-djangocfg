@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.75] - 2026-12-08
 
 - **The assistant knows the page the user has open, with no host code.** `useSession` sends `context._page` with every turn, read at send time. It holds:
   - the address without query and hash, with ids and keys in the path as `:id`;
