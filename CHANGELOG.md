@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.196] - 2026-12-08
+
 ### Added
 - **Object blocks for chat kinds (`django_llm.agent.chat.objects`).** `ObjectCard` and `objects_payload(items=... | ids=..., title, more)` / `object_payload(card)` build the `object` and `objects` `ui_payload` kinds. widget-chat 0.1.79 draws them as compact rows with no host code. Add `OBJECT_KINDS` to the kind's `payload_kinds`. Send `ids` when the site has an API: the widget resolves them when the reply is drawn, so a stored thread never shows a stale price. The models are strict (unknown keys, a zero price, more than six facts are refused) and are tested against the widget's own fixture.
+  With widget-chat 0.1.80, an id the site's resolver no longer returns draws a "No longer available" line in its place. Resolved lists are reused for 5 minutes per resolve function.
 
 ## [2.4.195] - 2026-12-08
 
