@@ -6,7 +6,7 @@ import { internalPath, opensInNewTab, safeHref } from '../../../chat/core/links'
 import type { Frame } from '../../wire/frames';
 import { ChatHttpError, type ChatTransport, type SendInput } from '../../wire/transport';
 import { createStreamAdapter } from './adapter';
-import { isSecretPath, readPage, redactPath, refusesPage, withPage } from './page';
+import { isSecretPath, readPage, redactPath, refusesPage, withClient, withPage } from './page';
 
 const UUID = '1f0c6b2e-8d4a-4f5e-9a1b-2c3d4e5f6a7b';
 
@@ -106,4 +106,36 @@ test('links: a path on this site is a link and opens in place; another site open
   assert.equal(internalPath('https://shop.test/en/pricing?x=1#y'), '/en/pricing?x=1#y');
   assert.equal(internalPath('https://other.test/en'), undefined);
   assert.ok(!opensInNewTab('https://shop.test/en/pricing') && opensInNewTab('https://other.test/'));
+});
+
+test('withClient: nothing without clientContext; browser timezone and locale under the host values', () => {
+  assert.deepEqual(withClient({ page: 'home' }, undefined), { page: 'home' });
+  const out = withClient(undefined, () => ({ currency: 'RUB', destination: 'RU', locale: 'ru-RU', skip: undefined }));
+  const client = out?._client as Record<string, unknown>;
+  assert.equal(client.currency, 'RUB');
+  assert.equal(client.locale, 'ru-RU');
+  assert.ok(!('skip' in client));
+  assert.equal(typeof client.timezone, 'string');
+  assert.deepEqual(withClient({ _client: { mine: 1 } }, () => ({ currency: 'RUB' })), { _client: { mine: 1 } });
+});
+
+test('an older server refusing _client: the turn is sent again without it, _page stays', async () => {
+  browser('/en/x', { title: 'X' });
+  const contexts: Array<SendInput['context']> = [];
+  const transport: ChatTransport = {
+    async *open(input) {
+      contexts.push(input.context);
+      if (input.context && '_client' in input.context) throw new ChatHttpError(422, 'invalid', undefined, { field: '_client' });
+      yield RUN;
+      yield DONE;
+    },
+  };
+  const adapter = createStreamAdapter({
+    transport, getContext: () => undefined, clientContext: () => () => ({ currency: 'RUB' }), onStatus: () => undefined, newId: () => 'cid', coalesceMs: 0,
+    messages: { rejected: (e) => `rejected:${e.code}`, streamError: (c) => `error:${c}`, failed: 'failed' },
+  });
+  await drain(await adapter.sendMessage(request('one')));
+  await drain(await adapter.sendMessage(request('two')));
+  assert.ok(contexts[0] && '_client' in contexts[0] && '_page' in contexts[0]);
+  assert.deepEqual(contexts.slice(1), [{ _page: { url: 'https://shop.test/en/x', title: 'X' } }, { _page: { url: 'https://shop.test/en/x', title: 'X' } }]);
 });

@@ -99,8 +99,46 @@ export function withPage(context: ChatContext | undefined, option: PageOption | 
  * without it.
  */
 export function refusesPage(error: unknown): boolean {
+  return refusesKey(error, PAGE_KEY);
+}
+
+/** Whether a refusal before any frame names the reserved context key `key` (an older server that does not know it). */
+export function refusesKey(error: unknown, key: string): boolean {
   if (!(error instanceof ChatHttpError)) return false;
   if (error.status !== 400 && error.status !== 409 && error.status !== 422) return false;
   const where = `${error.field ?? ''} ${error.detail ?? ''}`;
-  return where.includes(PAGE_KEY);
+  return where.includes(key);
+}
+
+export const CLIENT_KEY = '_client';
+
+/** What the user did not type but every answer depends on: currency, destination, language, project keys. */
+export type ClientContext = Record<string, string | number | boolean | null | undefined>;
+
+/** The browser's own settings, sent under the host's values: `timezone` (IANA) and `locale` (`navigator.language`). */
+function browserClient(): ClientContext {
+  const out: ClientContext = {};
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone) out.timezone = zone;
+  } catch {
+    /* no Intl time zone: leave it out */
+  }
+  if (typeof navigator !== 'undefined' && navigator.language) out.locale = navigator.language;
+  return out;
+}
+
+/**
+ * The host's context with `_client` added: the browser's `timezone` and `locale`, overlaid by what `clientContext()`
+ * returns (`undefined` values dropped). Without `clientContext` nothing is added: a kind declares `client_schema` on
+ * the server, and the host opts in here. A host's own `_client` in `getContext` wins.
+ */
+export function withClient(context: ChatContext | undefined, clientContext: (() => ClientContext | undefined) | undefined): ChatContext | undefined {
+  if (!clientContext) return context;
+  if (context && CLIENT_KEY in context) return context;
+  const given = clientContext();
+  if (given === undefined) return context;
+  const merged: ClientContext = { ...browserClient() };
+  for (const [key, value] of Object.entries(given)) if (value !== undefined) merged[key] = value;
+  return { ...(context ?? {}), [CLIENT_KEY]: merged };
 }

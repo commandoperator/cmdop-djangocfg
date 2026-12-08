@@ -1,5 +1,5 @@
 'use client';
-import type { PageOption } from './page';
+import type { ClientContext, PageOption } from './page';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -43,6 +43,13 @@ export interface SessionDeps {
    * function shapes or drops it (`null`) first. The server tells the model; no kind needs a schema for it.
    */
   sendPage?: PageOption;
+  /**
+   * The hidden client context sent as `context._client` with every turn: what the user did not type but every answer
+   * depends on (currency, destination, language, project keys). Read at send time. The browser's `timezone` and
+   * `locale` are added under the host's values. Absent: nothing is sent. The kind declares `client_schema` on the
+   * server (django-cfg 2.4.195+), which drops undeclared keys.
+   */
+  clientContext?: () => ClientContext | undefined;
   /** The `kind`s the host draws; any other live payload is dropped and reported. Absent: the keys of `dataRenderers` plus the kinds the package draws itself (`ask`, `approval`, `changes`); with neither, every kind is forwarded. */
   payloadKinds?: readonly string[];
   /** The same map the host gives `AssistantChat`; only its keys are read, so a host lists its kinds once. `payloadKinds`, when given, wins. */
@@ -206,6 +213,7 @@ export function useSession(given: SessionDeps): Session {
         getLifetimeSignal,
         getContext: () => ref.current.getContext(),
         pageOption: () => ref.current.sendPage,
+        clientContext: () => ref.current.clientContext,
         onStatus: setPhase,
         payloadKinds: kinds,
         onUnknownPayload: (kind) => ref.current.onUnknownPayload?.(kind),

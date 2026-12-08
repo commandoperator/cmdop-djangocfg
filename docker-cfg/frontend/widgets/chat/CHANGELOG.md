@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.76] - 2026-12-08
+
+- **Hidden client context.** `useSession({ clientContext: () => ({ currency: 'RUB', destination: 'RU' }) })` sends `context._client` with every turn, read at send time. The browser's `timezone` and `locale` go under the host's values. The server kind declares `client_schema` (django-cfg 2.4.195+); its tools read the values, and the model sees them as data. Absent `clientContext`, nothing is sent. An older server that refuses `_client` gets the turn again without it, and only for that session; the same now holds for `_page`, each key on its own.
+
 ## [0.1.75] - 2026-12-08
 
 - **The assistant knows the page the user has open, with no host code.** `useSession` sends `context._page` with every turn, read at send time. It holds:

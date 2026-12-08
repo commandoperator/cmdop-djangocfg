@@ -4,7 +4,7 @@ import { stepPart } from '../../wire/trace';
 import type { ChatContext, Frame, Phase, StreamErrorCode } from '../../wire/frames';
 import { StreamLostError } from '../../wire/parse-sse';
 import { ChatHttpError, ChatNetworkError, type ChatTransport, type SendInput } from '../../wire/transport';
-import { PAGE_KEY, refusesPage, withPage, type PageOption } from './page';
+import { CLIENT_KEY, PAGE_KEY, refusesKey, withClient, withPage, type ClientContext, type PageOption } from './page';
 
 export interface AdapterDeps {
   transport: ChatTransport;
@@ -16,6 +16,8 @@ export interface AdapterDeps {
   getContext: () => ChatContext | undefined;
   /** Whether and how the page the user has open goes with each turn as `context._page` (default: sent). Read at send time. */
   pageOption?: () => PageOption | undefined;
+  /** The hidden client context (`context._client`): currency, destination, language. Absent: none is sent. Read at send time. */
+  clientContext?: () => (() => ClientContext | undefined) | undefined;
   /** Ephemeral progress for the live label above the composer; `null` when the run ends. Never enters the transcript. */
   onStatus: (phase: Phase | null) => void;
   /** A refusal before any frame (401, 409, 422, 429, 503): the host reacts (invitation, countdown, hide the entry point). */
@@ -85,27 +87,34 @@ export async function sendFeedbackTurn(
  * it follows, `done` finishes, `error` fails keeping the partial text); a stream that ends without a terminal frame is `interrupted`, and the host reconciles from the server.
  * Everything a run needs travels inside its own ordered chunk stream: no shared buffer between runs.
  */
-let pageFallbackLogged = false;
+const fallbackLogged = new Set<string>();
 
 export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
-  // An older server refuses `_page` before storing anything. Stop sending it for this session (not forever: a new
-  // session after the server is updated sends it again) and say so once per page load.
-  let pageAccepted = true;
-  const turnContext = () => (pageAccepted ? withPage(deps.getContext(), deps.pageOption?.()) : deps.getContext());
+  // An older server refuses `_page` or `_client` before storing anything. Stop sending that key for this session (not
+  // forever: a new session after the server is updated sends it again) and say so once per page load.
+  const refused = new Set<string>();
+  const turnContext = () => {
+    let context = deps.getContext();
+    if (!refused.has(PAGE_KEY)) context = withPage(context, deps.pageOption?.());
+    if (!refused.has(CLIENT_KEY)) context = withClient(context, deps.clientContext?.());
+    return context;
+  };
   async function* openTurn(request: Omit<SendInput, 'context'>): AsyncGenerator<Frame> {
-    const context = turnContext();
-    try {
-      yield* deps.transport.open({ ...request, context });
-      return;
-    } catch (error) {
-      if (!(context && PAGE_KEY in context && refusesPage(error))) throw error;
+    for (;;) {
+      const context = turnContext();
+      try {
+        yield* deps.transport.open({ ...request, context });
+        return;
+      } catch (error) {
+        const key = [PAGE_KEY, CLIENT_KEY].find((k) => context && k in context && refusesKey(error, k));
+        if (key === undefined) throw error;
+        refused.add(key);
+        if (!fallbackLogged.has(key)) {
+          fallbackLogged.add(key);
+          console.info(`[widget-chat] the chat server does not accept ${key}; sending turns without it`);
+        }
+      }
     }
-    pageAccepted = false;
-    if (!pageFallbackLogged) {
-      pageFallbackLogged = true;
-      console.info('[widget-chat] the chat server does not accept the page context (_page); sending turns without it');
-    }
-    yield* deps.transport.open({ ...request, context: deps.getContext() });
   }
   const newId = deps.newId ?? defaultId;
   const coalesceMs = deps.coalesceMs ?? 33;
