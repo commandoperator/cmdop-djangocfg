@@ -147,6 +147,8 @@ export const ptBR: ChatCopy = {
     showAll: "Ver tudo",
     perMonth: "/mês",
     perYear: "/ano",
+    objectUnavailable: "Não está mais disponível",
+    objectsFailed: "Não foi possível carregar a lista",
     human: {
       title: "Falar com uma pessoa",
       name: "Nome",

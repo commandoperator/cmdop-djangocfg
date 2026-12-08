@@ -145,6 +145,8 @@ export const nl: ChatCopy = {
     showAll: "Alles tonen",
     perMonth: "/mnd",
     perYear: "/jr",
+    objectUnavailable: "Niet meer beschikbaar",
+    objectsFailed: "Lijst kon niet worden geladen",
     human: {
       title: "Met een persoon praten",
       name: "Naam",

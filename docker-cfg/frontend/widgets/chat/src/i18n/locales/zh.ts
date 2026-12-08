@@ -142,6 +142,8 @@ export const zh: ChatCopy = {
     showAll: "查看全部",
     perMonth: "/月",
     perYear: "/年",
+    objectUnavailable: "已不可用",
+    objectsFailed: "无法加载列表",
     human: {
       title: "联系人工客服",
       name: "姓名",

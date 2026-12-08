@@ -152,6 +152,8 @@ export const ar: ChatCopy = {
     showAll: "عرض الكل",
     perMonth: "/شهريًا",
     perYear: "/سنويًا",
+    objectUnavailable: "لم يعد متاحًا",
+    objectsFailed: "تعذّر تحميل القائمة",
     human: {
       title: "التحدث إلى شخص",
       name: "الاسم",

@@ -144,6 +144,8 @@ export const tr: ChatCopy = {
     showAll: "Tümünü göster",
     perMonth: "/ay",
     perYear: "/yıl",
+    objectUnavailable: "Artık mevcut değil",
+    objectsFailed: "Liste yüklenemedi",
     human: {
       title: "Bir kişiyle konuşun",
       name: "Ad",

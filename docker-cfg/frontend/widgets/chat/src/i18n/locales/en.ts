@@ -145,6 +145,8 @@ export const en: ChatCopy = {
     showAll: "Show all",
     perMonth: "/mo",
     perYear: "/yr",
+    objectUnavailable: "No longer available",
+    objectsFailed: "Couldn't load this list",
     human: {
       title: "Talk to a person",
       name: "Name",

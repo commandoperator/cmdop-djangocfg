@@ -4,12 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.703] - 2026-12-08
+
 ## [2.1.702] - 2026-12-08
 
 ## [2.1.701] - 2026-12-08
 
 ### Added
 - **@djangocfg/nextjs `createApiProxyRoute({ stream })`**: an instance for the chat's SSE, with no bound on the whole exchange. `headerTimeoutMs` (default 10 s) bounds the wait for headers. `idleTimeoutMs` (default 45 s) bounds silence between chunks; the server's ping resets it. When the browser leaves, the upstream is aborted. It forwards `last-event-id` and, with `publicOrigin`, sends that origin upstream; the response carries `x-accel-buffering: no`. Before, a streamed answer through the proxy was cut at `timeoutMs` (5 s by default, 60 s at most). See `packages/nextjs/@docs/API_PROXY_STREAM.md`.
+  - **Check your pinned headers:** a stream instance answers `cache-control: private, no-store, no-transform`, not `private, no-store`. A build or start-up check that pins the exact value must accept it (GitPromo's did not). Verified on GitPromo Stage 2 through `next start`: headers after 38 ms, first chunk after 39 ms.
 
 ## [2.1.700] - 2026-12-08
 

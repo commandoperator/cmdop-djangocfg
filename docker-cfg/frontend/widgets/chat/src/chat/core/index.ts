@@ -4,6 +4,7 @@ export * from "./conversation/group-parts";
 export * from "./conversation/adapter";
 export * from "./conversation/page-share";
 export * from "./objects/card";
+export { OBJECTS_CACHE_MS, resolveCached } from "./objects/resolve-cache";
 export * from "./capabilities";
 export * from "./compose/outbound";
 export * from "./room/recipient";

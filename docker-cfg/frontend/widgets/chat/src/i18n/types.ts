@@ -376,6 +376,9 @@ export interface BlocksCopy {
   readonly showAll: string;
   readonly perMonth: string;
   readonly perYear: string;
+  /** Object rows: an object the host no longer returns, and a list the host failed to load. */
+  readonly objectUnavailable: string;
+  readonly objectsFailed: string;
 }
 
 export interface ChatCopy {

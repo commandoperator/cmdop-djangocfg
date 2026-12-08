@@ -142,6 +142,8 @@ export const ja: ChatCopy = {
     showAll: "すべて表示",
     perMonth: "/月",
     perYear: "/年",
+    objectUnavailable: "現在は利用できません",
+    objectsFailed: "リストを読み込めませんでした",
     human: {
       title: "担当者と話す",
       name: "お名前",

@@ -151,6 +151,8 @@ export const ru: ChatCopy = {
     showAll: "Показать все",
     perMonth: "/мес",
     perYear: "/год",
+    objectUnavailable: "Больше недоступно",
+    objectsFailed: "Не удалось загрузить список",
     human: {
       title: "Связаться с человеком",
       name: "Имя",

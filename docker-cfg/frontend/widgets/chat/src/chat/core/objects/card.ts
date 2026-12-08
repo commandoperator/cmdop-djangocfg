@@ -73,8 +73,17 @@ export type ObjectsPayload =
  * Passed like any capability: `<AssistantChat capabilities={{ objects: { resolve, formatPrice } }} />`.
  */
 export interface ObjectsCapability {
-  /** Today's cards for the ids, in any order; an id left out is not drawn. Called once per block, at draw time. */
+  /**
+   * Today's cards for the ids, in any order. An id left out (sold, unpublished, revoked) draws one muted "No longer available"
+   * line in its place; a rejected promise draws one "Couldn't load this list" line for the block.
+   *
+   * Results are kept for `cacheMs` per resolve function, so redrawing a thread or reopening the panel does not fetch again.
+   * Memoize the function (`useCallback`) and make a new one when its answers change, such as for another signed-in user:
+   * a new function starts an empty cache.
+   */
   readonly resolve?: (ids: readonly string[], kind: ObjectKind) => Promise<readonly ObjectCard[]>;
+  /** How long a resolved list is reused, in ms. Default `OBJECTS_CACHE_MS` (5 minutes); `0` asks every time. */
+  readonly cacheMs?: number;
   /** The price in the site's chosen currency and rate, at draw time. `undefined` falls back to `price.text`, then `Intl`. */
   readonly formatPrice?: (price: ObjectPrice) => string | undefined;
 }

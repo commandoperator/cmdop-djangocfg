@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.80] - 2026-12-09
+
+- **An object the host no longer returns keeps its place.** With `ids`, an id that `capabilities.objects.resolve` leaves out (sold, unpublished, revoked) draws one muted "No longer available" line where its row was. Before, it was dropped silently. A rejected `resolve` draws one "Couldn't load this list" line for the block, not nothing. 17 locales. To show a delisted object with its data instead, return the card with a `badge` (`{ label: "Delisted", tone: "warn" }`).
+- **Resolved lists are reused.** Redrawing a thread or reopening the panel no longer calls `resolve` again for the same ids. Results are kept per resolve function for `capabilities.objects.cacheMs` (default 5 minutes, `0` asks every time), and the same request in flight is shared. A failure is not kept. Memoize `resolve` (and `formatPrice`) with `useCallback`; a new function, for example for another signed-in user, starts an empty cache. `resolveCached` and `OBJECTS_CACHE_MS` are exported from `@djangocfg/widget-chat/core` (asked by CarAPIS).
+
 ## [0.1.79] - 2026-12-08
 
 - **Object rows in a reply, with no host code.** A tool sends `ui_payload` kind `object` (one `ObjectCard`) or `objects` (`{ title?, items | ids, more? }`), and the chat draws compact rows (72-88 px):

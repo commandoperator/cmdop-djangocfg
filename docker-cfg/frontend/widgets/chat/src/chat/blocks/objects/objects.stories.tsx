@@ -9,7 +9,7 @@ import { ObjectsBlock } from "./objects-block";
 
 /**
  * Object rows (`object`, `objects`) as a reply draws them: compact rows, at most five, "Show all" under the list. Inline items,
- * ids resolved by the host (loading, then fewer rows when one is unpublished), a missing photo, long text, and the host's
+ * ids resolved by the host (loading, then a quiet line for one that is unpublished, or for a list that failed), a missing photo, long text, and the host's
  * price formatter (the site's currency).
  */
 const PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#8aa"/><circle cx="20" cy="44" r="6" fill="#345"/><circle cx="44" cy="44" r="6" fill="#345"/><rect x="10" y="26" width="44" height="14" rx="4" fill="#567"/></svg>');
@@ -21,6 +21,7 @@ const CARS: Record<string, ObjectCard> = {
   "veh-1": { id: "veh-1", title: "Kia Sorento 2019", subtitle: "2.2 CRDi AT", href: "/en/catalog/kia/sorento/veh-1", image: { src: PHOTO }, price: { amount: 18900, currency: "USD" }, facts: [{ label: "Mileage", value: "61 000 km" }, { label: "Fuel", value: "Diesel" }] },
 };
 const resolver: ObjectsCapability = {
+  cacheMs: 0,
   resolve: (ids) => new Promise((resolve) => setTimeout(() => resolve(ids.map((id) => CARS[id]).filter((card): card is ObjectCard => card !== undefined)), 600)),
 };
 
@@ -55,13 +56,24 @@ export const One: Story = { args: { kind: "object", data: one } };
 /** The host formats prices in the currency the buyer picked in the site header. */
 export const SiteCurrency: Story = { args: { data: list, objects: { formatPrice: (price) => (price.currency === "IDR" ? "€198,000" : undefined) } } };
 
-/** `ids` the host resolves at draw time: rows load, then `veh-2` (unpublished) is not drawn. */
+/** `ids` the host resolves at draw time: rows load, then `veh-2` (unpublished) keeps its place as "No longer available". */
 export const ResolvedIds: Story = {
   args: { data: readObjects("objects", fixture.objects_ids)!, objects: resolver },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll(".chat-object-skeleton").length).toBe(2);
     await new Promise((resolve) => setTimeout(resolve, 900));
-    await expect(canvasElement.querySelectorAll(".chat-object-row").length).toBe(1);
+    await expect(canvasElement.querySelectorAll("a.chat-object-row, div.chat-object-row:not(.chat-object-gone)").length).toBe(1);
+    await expect(canvasElement.querySelectorAll(".chat-object-gone").length).toBe(1);
+  },
+};
+
+/** The host's request fails: one quiet line for the whole list, no broken rows. */
+export const ResolveFailed: Story = {
+  args: { data: readObjects("objects", fixture.objects_ids)!, objects: { resolve: () => Promise.reject(new Error("offline")), cacheMs: 0 } },
+  play: async ({ canvasElement }) => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect(canvasElement.querySelectorAll(".chat-objects-note").length).toBe(1);
+    await expect(canvasElement.querySelectorAll(".chat-object-row").length).toBe(0);
   },
 };
 

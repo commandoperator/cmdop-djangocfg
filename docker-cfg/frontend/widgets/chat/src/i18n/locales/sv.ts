@@ -145,6 +145,8 @@ export const sv: ChatCopy = {
     showAll: "Visa alla",
     perMonth: "/mån",
     perYear: "/år",
+    objectUnavailable: "Inte längre tillgänglig",
+    objectsFailed: "Det gick inte att läsa in listan",
     human: {
       title: "Prata med en person",
       name: "Namn",

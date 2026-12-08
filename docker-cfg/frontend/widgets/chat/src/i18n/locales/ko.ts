@@ -142,6 +142,8 @@ export const ko: ChatCopy = {
     showAll: "모두 보기",
     perMonth: "/월",
     perYear: "/년",
+    objectUnavailable: "더 이상 이용할 수 없음",
+    objectsFailed: "목록을 불러오지 못했습니다",
     human: {
       title: "담당자와 이야기하기",
       name: "이름",

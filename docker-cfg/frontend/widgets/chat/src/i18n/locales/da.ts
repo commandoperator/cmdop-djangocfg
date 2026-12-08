@@ -145,6 +145,8 @@ export const da: ChatCopy = {
     showAll: "Vis alle",
     perMonth: "/md.",
     perYear: "/år",
+    objectUnavailable: "Ikke længere tilgængelig",
+    objectsFailed: "Listen kunne ikke indlæses",
     human: {
       title: "Tal med en person",
       name: "Navn",

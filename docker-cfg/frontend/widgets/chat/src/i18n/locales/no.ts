@@ -145,6 +145,8 @@ export const no: ChatCopy = {
     showAll: "Vis alle",
     perMonth: "/mnd",
     perYear: "/år",
+    objectUnavailable: "Ikke lenger tilgjengelig",
+    objectsFailed: "Kunne ikke laste listen",
     human: {
       title: "Snakk med en person",
       name: "Navn",
