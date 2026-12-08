@@ -18,7 +18,7 @@
 
 - **The assistant panel fits any host shell** (`AssistantFrame`, `ChatDock`; type `PanelLook`). New props `header="own" | "host"`, `tone="inherit" | "light" | "dark"`, `density="comfortable" | "compact"` and `notice` (a node or the new `AssistantNotice` with `onDismiss`), on the column, the floating window and the sheet. `host` takes the header band from `--panel-header-h`, `--panel-header-bg`, `--panel-header-fg`, `--panel-header-border`; `tone` scopes ui-core's `.light` / `.dark` tokens to the panel (needs the ui-core with the `.light` scope); `compact` is 14px / 1.5 with a 2rem composer control. **Look change for every host:** the panel title (`PANEL_TITLE_CLASS`, now `.chat-panel-title` in `styles/assistant/panel.css`) takes the body family (`--chat-font`, default inherit) at `--panel-title-size` (0.875rem) instead of `font-display`, and a host's global `h2` rules no longer style it. In the assistant the jump-to-latest button sits in its own gutter above the composer instead of over the last lines. A chat code block picks its palette from the nearest `.dark` / `.light` scope. Stories `Widgets/Chat/Assistant/Host shells`. [Host setup](README.md#fit-the-assistant-panel-to-a-host).
 
-## Next (not published)
+## [0.1.73] - 2026-12-08
 
 - **Anonymous visitors** (`createVisitorChatTransport`, `createVisitorStore`, `ensureVisitorToken`, `claimVisitorThread`, `useVisitorClaim`, `signInOnRefusal`). Pairs with django-cfg's `public_mount`: a visitor token in the `X-Visitor-Token` header, one thread per tab, the new refusal `sign_in_required` (copy `errSignIn`, 17 languages) and a one-time claim after sign-in. See `@docs/assistant-server.md#anonymous-visitors`.
 

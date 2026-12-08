@@ -1,7 +1,8 @@
 # Changelog
 
-## Next (not published)
+## 0.4.50 - 2026-12-08
 
+- **Breaking: one setup pill and a consent route, no legacy.** `McpSetupButton` (Cloudflare-style pill, one line copied, project name from the server's `resource_name`, 17 locales) and `McpConsentPage` for the host route `/connect/mcp/authorize` (signed request in the fragment, guest → sign-in → back, no auto-approval). Removed: `McpConnect`, Quick connect, key access and renewal, the `/info/` panel, `mcpSettingsSection` and the key-carrying command builders. Needs django-cfg 2.4.186 and @djangocfg/layouts 2.1.696.
 - **The setup pill connects a signed-in person at once (owner decision 6).** The press, and nothing before it, asks django-cfg's `POST /agent-setup/code` with the person's bearer; the copied line ends with `— setup code: XXXX-XXXX-XXXX`, which `prompt.md` exchanges for a token, so the agent needs no sign-in step. Signed out, or when the server refuses, the line has no code and the agent signs in with OAuth. The copy keeps the press's clipboard permission across the wait (`ClipboardItem` with a promise) and falls back to writing the finished line. New `tooltipSignedIn` (17 locales) says the press grants access. Headless helpers in `setup/setupCode.ts`: `setupCodeUrl`, `withSetupCode`, `fetchSetupCode`, `copyWhenReady`. Needs the django-cfg release with `/agent-setup/code`.
 
 - Fixed `resolveMcpServer` for the current `@djangocfg/api` auth contract. The

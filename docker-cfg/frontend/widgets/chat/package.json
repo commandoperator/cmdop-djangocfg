@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-chat",
-  "version": "0.1.72",
+  "version": "0.1.73",
   "description": "A transport-agnostic chat surface: a pure core, a store, primitives, a composer and the assembled components a host mounts, plus the site assistant over SSE (wire, session, shell, dictation, 17 locales)",
   "keywords": [
     "chat",
