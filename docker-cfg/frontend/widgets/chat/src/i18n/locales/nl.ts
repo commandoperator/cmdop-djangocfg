@@ -142,6 +142,18 @@ export const nl: ChatCopy = {
     showChanges: "Wijzigingen tonen",
     hideChanges: "Wijzigingen verbergen",
     openImage: "Afbeelding openen",
+    human: {
+      title: "Met een persoon praten",
+      name: "Naam",
+      email: "E-mail",
+      phone: "Telefoon",
+      note: "Wat moeten we weten? (optioneel)",
+      send: "Versturen",
+      sent: "Verstuurd. Iemand van het team neemt contact met je op.",
+      failed: "Versturen mislukt. Probeer het opnieuw.",
+      limited: "Te veel aanvragen vandaag. Probeer het later opnieuw.",
+      invalid: "Controleer het e-mailadres en telefoonnummer.",
+    },
   },
   queue: {
     prompts: {

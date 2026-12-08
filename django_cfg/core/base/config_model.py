@@ -212,6 +212,7 @@ class DjangoConfig(BaseModel):
             "x-api-token",
             "x-auth-retry",  # generated TS SDK marks refresh-and-retry requests
             "x-mcp-access-key",  # MCP agent access key
+            "x-visitor-token",  # anonymous visitor of a public ready chat (ChatConfig(audience="public"))
 
             # Client locale/timezone headers
             # Sent by the generated TS SDK auth interceptor on every request so
@@ -459,6 +460,15 @@ class DjangoConfig(BaseModel):
     two_factor: Optional[TwoFactorConfig] = Field(
         default=None,
         description="Two-Factor Authentication (TOTP) configuration",
+    )
+
+    password_login: bool = Field(
+        default=False,
+        description=(
+            "Email + password sign-in at /cfg/accounts/token/ (the password grant). Off by default: sign-in by a one-time code "
+            "sent to the email is mandatory and universal. Turn it on only by the owner's decision for a project (a CLI, a "
+            "service account, a synthetic test host); while off the route answers 404."
+        ),
     )
 
     account_emails: AccountEmailsConfig = Field(

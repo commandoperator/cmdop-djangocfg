@@ -144,6 +144,18 @@ export const fr: ChatCopy = {
     showChanges: "Afficher les modifications",
     hideChanges: "Masquer les modifications",
     openImage: "Ouvrir l’image",
+    human: {
+      title: "Parler à une personne",
+      name: "Nom",
+      email: "E-mail",
+      phone: "Téléphone",
+      note: "Que devons-nous savoir ? (facultatif)",
+      send: "Envoyer",
+      sent: "Envoyé. Une personne de l'équipe vous répondra.",
+      failed: "Échec de l'envoi. Réessayez.",
+      limited: "Trop de demandes aujourd'hui. Réessayez plus tard.",
+      invalid: "Vérifiez l'e-mail et le numéro de téléphone.",
+    },
   },
   queue: {
     prompts: {

@@ -144,6 +144,18 @@ export const ptBR: ChatCopy = {
     showChanges: "Mostrar alterações",
     hideChanges: "Ocultar alterações",
     openImage: "Abrir imagem",
+    human: {
+      title: "Falar com uma pessoa",
+      name: "Nome",
+      email: "E-mail",
+      phone: "Telefone",
+      note: "O que devemos saber? (opcional)",
+      send: "Enviar",
+      sent: "Enviado. Uma pessoa da equipe entrará em contato.",
+      failed: "Não foi possível enviar. Tente novamente.",
+      limited: "Muitas solicitações hoje. Tente mais tarde.",
+      invalid: "Verifique o e-mail e o telefone.",
+    },
   },
   queue: {
     prompts: {

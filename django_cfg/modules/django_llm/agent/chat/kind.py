@@ -55,6 +55,8 @@ class KindScope:
     context: BaseModel
     thread_context: dict = field(default_factory=dict)
     thread: Any = None  # the host's Thread row `begin` already holds (its columns: project, link ...); None outside a service
+    actor: Any = None  # the `ChatActor` of the turn: `user` is `actor.user` (None for a visitor)
+    site: str = ""  # the request's site key, fixed when the turn began; read it here, never from the client or the model
 
 
 @dataclass(frozen=True)

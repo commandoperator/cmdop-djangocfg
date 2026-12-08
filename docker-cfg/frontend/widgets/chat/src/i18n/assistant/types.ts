@@ -19,6 +19,8 @@ export interface AssistantCopy {
   statusAnswering: string;
   /** One plain sentence per refusal or failure. */
   errAuth: string;
+  /** A visitor used up anonymous chat: sign in to keep the conversation going. */
+  errSignIn: string;
   errBusy: string;
   errInvalid: string;
   /** A file the server refused: over the size limit, or a type it does not take. */

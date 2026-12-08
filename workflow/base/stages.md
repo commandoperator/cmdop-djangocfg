@@ -53,12 +53,28 @@ has none: then stage 4 goes ahead with the rollback ready, and the project's cus
    a pushed commit, never from a dirty tree, and stage 4 deploys the same commit that
    passed stage 3. A fix found at stage 3 goes back to the lane, lands on `main`,
    and stage 3 runs again.
+   **`main` is always releasable.** A lane merges into `main` only what can ship: its gates passed and a user
+   sees nothing half-done. Unfinished work is either not wired into the application (it lives in Storybook only)
+   or sits behind a flag that is off. The release candidate is **HEAD of `main` when the release gates
+   start** (the gates need an exact commit). The release lead does not ask other agents which commit; it
+   announces once to everyone: "candidate <sha> = HEAD of main, tag after the gates", and only someone who
+   knows of a problem in `main` answers. What merges during the gates goes to the next release. The candidate
+   changes only on a red gate: the fix goes forward into `main` and the new candidate is the new HEAD. A break
+   in `main` is fixed or reverted forward in `main` by its author; no hand-picked commit list for a release. The one
+   exception is the [hotfix path](docker-builds.md#hotfix-when-main-is-far-ahead) of a fix that already landed
+   on `main`. Serving lines such as a shared Storybook mirror `main` plus pinned external versions; they are
+   not a separate development branch.
    A long-lived stage environment builds from a **git worktree detached at its registered commit**, never from a
    copied source tree. Advancing it is one heavy-write window: a paired database and media backup with a restore
    check, `git checkout --detach <commit>`, `make update-images`, the schema check, `make update-runtime-check`
    (MATCH) and the stage gates. Rollback is the previous commit, the rollback image tags and a dependency-volume
    refresh, plus the backup restore only if the schema moved. No per-release exchange scripts. A code advance and a
    framework update may share the window when neither migrations nor Dockerfiles change.
+   The stage worktree is prepared once so a checkout can be mounted and built as is: a sparse set that excludes
+   tracked secrets (`.env*` except examples, key and certificate files, provider key JSON), so they never reach a
+   bind mount or a build context; the mountpoint directories that nested mounts need (media, staticfiles);
+   and group modes for containers that run as a non-owner uid (`umask 0002`, `g+rwX`, setgid directories). A
+   stopped service is started again with `compose up --no-build` before the runtime check.
 3. **The plan says the stage.** The plan of the task carries `Stage: <n> <name>` beside its Next action and moves it
    when an exit is green, with the evidence ([plans and journal](plans-and-journal.md)). The board shows tasks by stage,
    so it is visible where work waits.
@@ -104,6 +120,24 @@ has none: then stage 4 goes ahead with the rollback ready, and the project's cus
    later than on loopback, and an input sent before hydration is lost. (GitPromo Stage 3 attempt 03,
    2026-12-07: a 390 px menu Enter right after `DOMContentLoaded` opened the menu 0/3 times; after `load`
    it opened 3/3.)
+10. **Stage 2 and later reach the internet only through an allow-list egress.** The application containers sit on an
+   `internal: true` network. One egress container is on that network and on an egress network, and it is the only
+   way out: [`egress-proxy.py`](egress-proxy.py) (stdlib, no decryption). Port 8888 is HTTP CONNECT for clients that
+   honour a proxy; port 443 is TLS passthrough by SNI for clients that ignore proxies, which reach it through
+   `extra_hosts` mapping the provider's name to the proxy's static IP. The client still verifies the real
+   certificate. `EGRESS_ALLOW` lists exact `host:port` pairs (empty refuses to start), committed beside the
+   compose file and named in the stage plan; widening it is a reviewed change. Acceptance includes the deny side:
+   a non-listed `CONNECT` answers 403, and a direct connection from an application container fails. Give each
+   new network an explicit `subnet` (default address pools run out on a shared build host). When recreating a
+   container that others join through `network_mode: service:…`, recreate those joiners too, or they lose their
+   network. Databases, caches and internal services never get an egress route. Harden the egress container:
+   `read_only`, `cap_drop: [ALL]`, `no-new-privileges`, a small memory limit, a static `ipv4_address` on the
+   internal network and `net.ipv4.ip_unprivileged_port_start=0` to bind 443 without root. Containers in
+   `network_mode: service:X` share X's hosts file, so the `extra_hosts` mapping goes on X. The proxy logs one
+   line per decision.
+   One exception: the gateway that publishes the stage's loopback ports needs a non-internal network for the
+   port mapping. It may sit on a small separate ingress network when it only proxies to internal service names
+   and runs no outbound client; name it in the stage plan.
 
 ## Who owns what
 

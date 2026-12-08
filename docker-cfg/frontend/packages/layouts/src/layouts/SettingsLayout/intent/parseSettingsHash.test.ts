@@ -5,7 +5,7 @@ import { buildSettingsHash, carriesIntent, parseSettingsHash, sectionToOpen } fr
 describe('parseSettingsHash', () => {
   it('is closed for an empty or foreign fragment', () => {
     expect(parseSettingsHash('', 'settings').open).toBe(false);
-    expect(parseSettingsHash('profile/mcp', 'settings').open).toBe(false);
+    expect(parseSettingsHash('profile/billing', 'settings').open).toBe(false);
   });
 
   it('opens on the bare key with no section', () => {
@@ -13,10 +13,10 @@ describe('parseSettingsHash', () => {
   });
 
   it('reads the section before the query, not the query as part of it', () => {
-    expect(parseSettingsHash('settings/mcp?request=abc&client=Claude', 'settings')).toEqual({
+    expect(parseSettingsHash('settings/billing?plan=pro&period=year', 'settings')).toEqual({
       open: true,
-      section: 'mcp',
-      params: { request: 'abc', client: 'Claude' },
+      section: 'billing',
+      params: { plan: 'pro', period: 'year' },
     });
   });
 
@@ -26,26 +26,26 @@ describe('parseSettingsHash', () => {
 
   it('drops an over-long value and caps the number of params', () => {
     const long = 'x'.repeat(5000);
-    expect(parseSettingsHash(`settings/mcp?request=${long}&ok=1`, 'settings').params).toEqual({ ok: '1' });
+    expect(parseSettingsHash(`settings/billing?plan=${long}&ok=1`, 'settings').params).toEqual({ ok: '1' });
     const many = Array.from({ length: 20 }, (_, i) => `p${i}=1`).join('&');
-    expect(Object.keys(parseSettingsHash(`settings/mcp?${many}`, 'settings').params)).toHaveLength(8);
+    expect(Object.keys(parseSettingsHash(`settings/billing?${many}`, 'settings').params)).toHaveLength(8);
   });
 });
 
 describe('buildSettingsHash', () => {
   it('never carries params', () => {
-    expect(buildSettingsHash('settings', 'mcp')).toBe('settings/mcp');
+    expect(buildSettingsHash('settings', 'billing')).toBe('settings/billing');
     expect(buildSettingsHash('settings', null)).toBe('settings');
   });
 });
 
 describe('sectionToOpen', () => {
   it('uses the host-resolved id when there is one', () => {
-    expect(sectionToOpen('mcp', 'mcp')).toBe('mcp');
+    expect(sectionToOpen('billing', 'billing')).toBe('billing');
   });
 
   it('keeps the requested id while the section is not registered yet (cold deep link)', () => {
-    expect(sectionToOpen('mcp', null)).toBe('mcp');
+    expect(sectionToOpen('billing', null)).toBe('billing');
   });
 
   it('is null for a bare #settings', () => {
@@ -55,10 +55,10 @@ describe('sectionToOpen', () => {
 
 describe('carriesIntent', () => {
   it('is true only for a settings link with a query', () => {
-    expect(carriesIntent('settings/mcp?request=abc&client=Claude', 'settings')).toBe(true);
-    expect(carriesIntent('settings/mcp', 'settings')).toBe(false);
+    expect(carriesIntent('settings/billing?plan=pro&period=year', 'settings')).toBe(true);
+    expect(carriesIntent('settings/billing', 'settings')).toBe(false);
     expect(carriesIntent('settings', 'settings')).toBe(false);
-    expect(carriesIntent('other/mcp?request=abc', 'settings')).toBe(false);
+    expect(carriesIntent('other/billing?plan=pro', 'settings')).toBe(false);
     expect(carriesIntent('', 'settings')).toBe(false);
   });
 });

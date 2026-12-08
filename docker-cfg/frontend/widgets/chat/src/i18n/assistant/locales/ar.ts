@@ -12,6 +12,7 @@ export const ar: AssistantCopy = {
   statusSearching: 'أبحث…',
   statusAnswering: 'أكتب الإجابة…',
   errAuth: 'سجّل الدخول لتسأل المساعد.',
+  errSignIn: 'سجّل الدخول لمتابعة المحادثة. ستبقى محادثتك محفوظة.',
   errBusy: 'أنهِ أولاً في التبويب الآخر.',
   errInvalid: 'الرسالة طويلة جدًا. اختصرها وأعد المحاولة.',
   errTooLarge: 'الملف كبير جدًا. اختر ملفًا أصغر.',

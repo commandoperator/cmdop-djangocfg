@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from django_cfg.modules.django_llm.agent.chat.knowledge.base import Snapshot
-from django_cfg.modules.django_llm.agent.chat.knowledge.docs import DESCRIPTION_CHARS
+from django_cfg.modules.django_llm.agent.chat.knowledge.docs import DESCRIPTION_CHARS, DRAFT, STATUSES
 from django_cfg.modules.django_llm.agent.chat.knowledge.tools import Caps
 from django_cfg.modules.django_llm.agent.chat.knowledge.tree import render_tree
 
@@ -39,19 +39,23 @@ class Report:
     problems: list[Problem] = field(default_factory=list)
     strict: bool = False  # what `ok()` uses when called without an argument
     root: str = ""
+    approved: int = 0  # files the model can see
+    drafts: int = 0  # `status: draft`: hidden until approved
+    unknown: int = 0  # any other `status:` value: hidden, and an error
+    require_approved: bool = False  # `--require-approved`: a draft fails the check too
 
     def count(self, level: str) -> int:
         return sum(1 for p in self.problems if p.level == level)
 
     def ok(self, strict: bool | None = None) -> bool:
         strict = self.strict if strict is None else strict
-        return self.count("error") == 0 and not (strict and self.count("warning"))
+        return self.count("error") == 0 and not (strict and self.count("warning")) and not (self.require_approved and self.drafts)
 
     def summary(self) -> str:
         """One greppable line, `kb_check: OK|FAILED key=value ...`; the last line `kb_check` prints."""
         return (
             f"kb_check: {'OK' if self.ok() else 'FAILED'} errors={self.count('error')} warnings={self.count('warning')} "
-            f"files={self.files} tokens={self.tokens} tree_chars={self.tree_chars} version={self.version} strict={str(self.strict).lower()} root={self.root or '-'}"
+            f"files={self.files} approved={self.approved} drafts={self.drafts} unknown_status={self.unknown} tokens={self.tokens} tree_chars={self.tree_chars} version={self.version} strict={str(self.strict).lower()} root={self.root or '-'}"
         )
 
 
@@ -59,6 +63,14 @@ def check(snapshot: Snapshot, caps: Caps | None = None) -> Report:
     caps = caps or Caps()
     rep = Report(files=len(snapshot.docs), tokens=sum(d.tokens for d in snapshot.docs.values()), version=snapshot.version)
     add = rep.problems.append
+    rep.approved = len(snapshot.docs)
+    for doc in snapshot.hidden:
+        if doc.status == DRAFT:
+            rep.drafts += 1
+            add(Problem("info", doc.path, "draft", "status: draft, hidden from the model until it says status: approved"))
+        else:
+            rep.unknown += 1
+            add(Problem("error", doc.path, "status", f"unknown status {doc.status!r} (use {' or '.join(STATUSES)}); the file is hidden"))
     for s in snapshot.skipped:
         add(Problem("error" if "not UTF-8" in s.reason or "outside" in s.reason else "warning", s.path, "skipped", s.reason))
     titles: dict[str, list[str]] = defaultdict(list)
@@ -101,17 +113,17 @@ def check(snapshot: Snapshot, caps: Caps | None = None) -> Report:
     return rep
 
 
-def check_dir(path: str | Path, strict: bool = False, caps: Caps | None = None) -> Report:
+def check_dir(path: str | Path, strict: bool = False, caps: Caps | None = None, require_approved: bool = False) -> Report:
     """Lint a folder on disk: `check_dir(root, strict=True).ok()` in a host's test. A folder that does not exist is one error."""
     from django_cfg.modules.django_llm.agent.chat.knowledge.base import DiskKnowledgeBase
 
     root = Path(path).expanduser()
     if not root.is_dir():
-        rep = Report(strict=strict, root=str(root))
+        rep = Report(strict=strict, root=str(root), require_approved=require_approved)
         rep.problems.append(Problem("error", "", "missing", f"{root} is not a directory"))
         return rep
     rep = check(DiskKnowledgeBase(root, refresh_s=0).snapshot(), caps)
-    rep.strict, rep.root = strict, str(root)
+    rep.strict, rep.root, rep.require_approved = strict, str(root), require_approved
     return rep
 
 
@@ -122,4 +134,6 @@ def _dead_link(source: str, target: str, snap: Snapshot) -> str:
     if not clean or not clean.lower().endswith((".md", ".mdx", ".txt")):
         return ""
     path = clean.lstrip("/") if clean.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(source), clean))
-    return "" if path in snap.docs else path
+    if path in snap.docs:
+        return ""
+    return f"{path} (hidden: not approved)" if any(d.path == path for d in snap.hidden) else path

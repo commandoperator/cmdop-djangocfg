@@ -142,6 +142,18 @@ export const no: ChatCopy = {
     showChanges: "Vis endringer",
     hideChanges: "Skjul endringer",
     openImage: "Åpne bilde",
+    human: {
+      title: "Snakk med en person",
+      name: "Navn",
+      email: "E-post",
+      phone: "Telefon",
+      note: "Hva bør vi vite? (valgfritt)",
+      send: "Send",
+      sent: "Sendt. En person fra teamet tar kontakt med deg.",
+      failed: "Kunne ikke sende. Prøv igjen.",
+      limited: "For mange henvendelser i dag. Prøv igjen senere.",
+      invalid: "Sjekk e-post og telefonnummer.",
+    },
   },
   queue: {
     prompts: {

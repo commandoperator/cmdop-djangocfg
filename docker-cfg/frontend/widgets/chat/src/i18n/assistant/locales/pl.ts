@@ -12,6 +12,7 @@ export const pl: AssistantCopy = {
   statusSearching: 'Szukam…',
   statusAnswering: 'Piszę odpowiedź…',
   errAuth: 'Zaloguj się, aby zapytać asystenta.',
+  errSignIn: 'Zaloguj się, aby kontynuować. Rozmowa zostanie zachowana.',
   errBusy: 'Najpierw dokończ w drugiej karcie.',
   errInvalid: 'Wiadomość jest za długa. Skróć ją i spróbuj ponownie.',
   errTooLarge: 'Plik jest za duży. Wybierz mniejszy.',

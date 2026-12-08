@@ -7,6 +7,8 @@ function rejectedText(copy: AssistantCopy, error: ChatHttpError): string {
   switch (error.code) {
     case 'unauthorized':
       return copy.errAuth;
+    case 'sign_in_required':
+      return copy.errSignIn;
     case 'busy':
       return copy.errBusy;
     case 'invalid':

@@ -23,7 +23,7 @@ const SUGGESTIONS = ['What is our refund policy?', 'How do we onboard a new clie
 
 const copy: SessionCopy = {
   messages: {
-    rejected: (e) => ({ unauthorized: 'Sign in to ask the assistant.', busy: 'Finish in the other tab first.', invalid: 'That message is too long.', rate_limited: `Too many messages. Try again in ${e.retryAfter ?? 30} s.`, unavailable: 'The assistant is resting. Try again later.', failed: 'Something went wrong.', not_found: 'That conversation is gone.', already_given: 'Already sent.', too_large: 'That file is too large.', unsupported_type: 'That file type is not supported.' })[e.code],
+    rejected: (e) => ({ unauthorized: 'Sign in to ask the assistant.', busy: 'Finish in the other tab first.', invalid: 'That message is too long.', rate_limited: `Too many messages. Try again in ${e.retryAfter ?? 30} s.`, unavailable: 'The assistant is resting. Try again later.', failed: 'Something went wrong.', not_found: 'That conversation is gone.', already_given: 'Already sent.', too_large: 'That file is too large.', unsupported_type: 'That file type is not supported.', sign_in_required: 'Sign in to keep chatting.' })[e.code],
     streamError: () => 'Something went wrong. Try again.',
     failed: 'Something went wrong. Try again.',
   },

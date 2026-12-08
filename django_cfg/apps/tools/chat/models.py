@@ -1,7 +1,12 @@
 """The concrete chat tables of the ready app. Hosts that already have a chat keep their own and never install this app."""
 
+from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
+from django_cfg.modules.django_llm.agent.chat.actor import VISITOR_KEY_LENGTH
+
+from django_cfg.modules.django_llm.agent.chat.handoff import AbstractHandoff
 from django_cfg.modules.django_llm.agent.chat.models import AbstractAttachment, AbstractMessage, AbstractThread
 from django_cfg.modules.django_llm.agent.chat.vectors.models import AbstractChatChunk
 
@@ -9,9 +14,25 @@ from .spend_models import ChatSpendAllocation, ChatSpendReservation  # noqa: F40
 
 
 class Thread(AbstractThread):
+    """A signed-in user's thread (`owner`) or, on a public mount, an anonymous visitor's (`visitor`, an HMAC of their token, never
+    the token). Exactly one of the two is set; a visitor's thread moves to a user only through an explicit claim."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="cfg_chat_threads")
+    visitor = models.CharField(max_length=VISITOR_KEY_LENGTH, blank=True, default="", help_text="HMAC of the visitor token (ChatActor.for_visitor); empty for a user's thread.")
+    claimed_at = models.DateTimeField(null=True, blank=True, help_text="When a visitor's thread moved to its user; messages before it never count against the user's cap.")
+
     class Meta(AbstractThread.Meta):
         db_table = "cfg_chat_thread"
-        indexes = [models.Index(fields=["owner", "-updated_at"], name="cfg_chat_thread_owner_idx")]
+        indexes = [
+            models.Index(fields=["owner", "-updated_at"], name="cfg_chat_thread_owner_idx"),
+            models.Index(fields=["visitor", "-updated_at"], name="cfg_chat_thread_visitor_idx", condition=~Q(visitor="")),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(owner__isnull=False) & Q(visitor="")) | (Q(owner__isnull=True) & ~Q(visitor="")),
+                name="cfg_chat_thread_one_actor",
+            ),
+        ]
 
 
 class Message(AbstractMessage):
@@ -38,3 +59,16 @@ class ThreadChunk(AbstractChatChunk):
 
     class Meta(AbstractChatChunk.Meta):
         db_table = "cfg_chat_thread_chunk"
+
+
+class Handoff(AbstractHandoff):
+    """A request for a person (`ChatConfig.handoff`). One per thread; pruning the thread keeps the request (`SET_NULL`)."""
+
+    thread = models.OneToOneField(Thread, null=True, blank=True, on_delete=models.SET_NULL, related_name="handoff")
+
+    class Meta(AbstractHandoff.Meta):
+        db_table = "cfg_chat_handoff"
+        indexes = [
+            models.Index(fields=["visitor", "created_at"], name="cfg_chat_handoff_visitor_idx"),
+            models.Index(fields=["ip_key", "created_at"], name="cfg_chat_handoff_ip_idx"),
+        ]

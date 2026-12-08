@@ -1,32 +1,16 @@
-export { McpConnect } from './connect/McpConnect';
-export type { McpConnectProps } from './connect/McpConnect';
-export { MCP_DICTIONARIES, useMcpCopy } from './i18n';
-export type { McpConnectCopy, McpConsentCopy, McpCopy, McpRenewCopy } from './i18n';
-export { ClaudeColorIcon, ClaudeIcon, CodexIcon, CursorIcon, OpenAIIcon, VSCodeIcon } from './marks';
-export type { McpKeyCreator, McpKeyLoader } from './connect/access/useMcpKey';
-export {
-  CHATGPT_CONNECTORS_URL,
-  MCP_KEY_HEADER,
-  PERPLEXITY_PLUGINS_URL,
-  claudeCodeCommand,
-  claudeConnectorUrl,
-  codexCommand,
-  cursorInstallUrl,
-  geminiCliCommand,
-  gooseInstallUrl,
-  lmStudioInstallUrl,
-  manualFields,
-  mcpInfoUrl,
-  maskKey,
-  mcpServersConfig,
-  normalizeMcpEndpoint,
-  parseServerInfo,
-  vscodeInstallUrl,
-} from './install';
-export type { ManualField, McpInfoItem, McpInfoResource, McpServer, McpServerInfo } from './install';
-export { fetchServerInfo } from './info/serverInfo';
+export { McpSetupButton } from './setup/McpSetupButton';
+export type { McpSetupButtonProps } from './setup/McpSetupButton';
+export { SETUP_PROMPT_PATH, setupPromptText, setupPromptUrl } from './setup/prompt';
+export { fetchServerName, readResourceName, resourceMetadataUrl, useServerName } from './setup/serverName';
+export { McpConsentPage } from './consent/McpConsentPage';
+export type { McpConsentPageProps } from './consent/McpConsentPage';
+export { McpApproval, McpApprovalView } from './consent/McpApproval';
+export type { McpApprovalProps, McpApprovalViewProps } from './consent/McpApproval';
+export { readConsentRequest } from './consent/consentHash';
 export { safeRedirect } from './consent/signedRequest';
+export { MCP_DICTIONARIES, useMcpCopy } from './i18n';
+export type { McpConsentCopy, McpCopy, McpSetupCopy } from './i18n';
+export { ClaudeColorIcon, ClaudeIcon, CodexIcon, CursorIcon, OpenAIIcon, VSCodeIcon } from './marks';
+export { MCP_KEY_HEADER, normalizeMcpEndpoint } from './install';
+export type { McpServer } from './install';
 export { resolveMcpServer, DEFAULT_MCP_PATH } from './server';
-export { mcpSettingsSection } from './settings';
-export type { McpSettingsOptions, McpSettingsSection } from './settings';
-export type { View as McpConnectView } from './connect/nav';

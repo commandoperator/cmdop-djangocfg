@@ -114,3 +114,43 @@ export function readChanges(data: unknown): ChangesPayload | null {
  * and a reader's locale must not change what the agent is asked to recognise. The buttons and the confirmations on screen are translated; this is not.
  */
 export const BLOCK_REPLY = { apply: "Apply", dismiss: "Dismiss", undo: "Undo" } as const;
+
+
+export type LeadField = "name" | "email" | "phone" | "note";
+const LEAD_FIELDS: readonly LeadField[] = ["name", "email", "phone", "note"];
+
+/** "Talk to a person" (django-cfg `request_human`): the model's summary for the team and the site's consent text, versioned. */
+export interface RequestHumanPayload {
+  readonly summary: string;
+  readonly consent: { readonly text: string; readonly version: string };
+  readonly fields: readonly LeadField[];
+  /** `"sent"` once the server stored the request (a reloaded thread). */
+  readonly state?: "sent";
+}
+
+/** What the card sends to `POST threads/<id>/handoff/`. Contact goes here only, never into a message. */
+export interface LeadForm {
+  name?: string;
+  email?: string;
+  phone?: string;
+  note?: string;
+  consent: true;
+  consent_version: string;
+}
+
+/** `null` without consent text and version, or without a field to reach the visitor by (email or phone). */
+export function readRequestHuman(data: unknown): RequestHumanPayload | null {
+  if (!isObject(data) || !isObject(data.consent)) return null;
+  const consentText = text(data.consent.text);
+  const version = text(data.consent.version);
+  if (consentText === undefined || version === undefined) return null;
+  const asked = Array.isArray(data.fields) ? data.fields : LEAD_FIELDS;
+  const fields = LEAD_FIELDS.filter((field) => asked.includes(field));
+  if (!fields.includes("email") && !fields.includes("phone")) return null;
+  return {
+    summary: typeof data.summary === "string" ? data.summary : "",
+    consent: { text: consentText, version },
+    fields,
+    ...(data.state === "sent" ? { state: "sent" as const } : {}),
+  };
+}

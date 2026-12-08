@@ -12,6 +12,7 @@ export const tr: AssistantCopy = {
   statusSearching: 'Arıyorum…',
   statusAnswering: 'Yanıtı yazıyorum…',
   errAuth: 'Asistana sormak için giriş yapın.',
+  errSignIn: 'Devam etmek için giriş yapın. Sohbetiniz korunur.',
   errBusy: 'Önce diğer sekmede bitirin.',
   errInvalid: 'Mesaj çok uzun. Kısaltıp tekrar deneyin.',
   errTooLarge: 'Dosya çok büyük. Daha küçük bir dosya seçin.',

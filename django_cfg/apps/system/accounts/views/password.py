@@ -5,6 +5,11 @@ This adds the classic password grant for clients that hold a password (CLI
 tools, service accounts with a human owner, products that manage their own
 credentials).
 
+**Off by default** (`DjangoConfig.password_login = False`, 2026-12-08, owner
+rule: sign-in by an email code is mandatory and universal). While off the route
+answers 404 and checks nothing. A project turns it on only by the owner's
+decision.
+
 It deliberately reuses the OTP path's machinery rather than SimpleJWT's
 ``TokenObtainPairView``:
 
@@ -49,6 +54,11 @@ from .otp import _is_ip_limited
 
 logger = logging.getLogger(__name__)
 
+def password_login_enabled() -> bool:
+    """`DjangoConfig.password_login`; off when no config is loaded."""
+    return bool(BaseCfgModule()._get_config_key("password_login", False))
+
+
 # Per-IP attempt budget. Half the OTP-verify allowance — a password is a
 # standing secret, an OTP is a 4-digit code that expires in minutes.
 PASSWORD_LOGIN_IP_RATE = "10/m"
@@ -78,6 +88,8 @@ class PasswordLoginView(TokenObtainPairView):
     authentication_classes = []
 
     def post(self, request, *args, **kwargs):
+        if not password_login_enabled():  # owner rule: email-code sign-in only, unless the project turned this on
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         if _is_ip_limited(request, group="password_login_ip", rate=PASSWORD_LOGIN_IP_RATE):
             return Response(
                 {"error": "Too many requests", "error_code": "rate_limited"},

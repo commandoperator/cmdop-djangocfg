@@ -9,7 +9,7 @@ describe('resolveMcpServer', () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
 
     expect(resolveMcpServer()).toMatchObject({
-      url: 'https://api.example.com/cfg/mcp/',
+      url: 'https://api.example.com/mcp/',
       alias: 'example',
       name: 'Example',
     });

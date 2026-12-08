@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { mcpSidebarGroup, mcpSidebarItem } from './mcpSidebar';
 import { isSidebarGroupVisible, sidebarItemKey, visibleSidebarItems } from './sidebarItems';
-import type { SidebarGroupConfig, SidebarItem } from './types';
+import type { SidebarGroupConfig, SidebarItem, SidebarSettingsItem } from './types';
 
 const link: SidebarItem = { label: 'Home', href: '/' };
-const mcp = mcpSidebarItem({ label: 'MCP' });
+const billing: SidebarSettingsItem = { label: 'Billing', icon: 'CreditCard', settingsSection: 'billing' };
 const none: ReadonlySet<string> = new Set();
-const withMcp: ReadonlySet<string> = new Set(['account', 'mcp']);
+const withBilling: ReadonlySet<string> = new Set(['account', 'billing']);
 
 describe('visibleSidebarItems', () => {
   it('keeps links whatever is registered', () => {
@@ -15,20 +14,20 @@ describe('visibleSidebarItems', () => {
   });
 
   it('drops a launcher for a section that is not registered (no dead door)', () => {
-    expect(visibleSidebarItems([link, mcp], none)).toEqual([link]);
-    expect(visibleSidebarItems([link, mcp], withMcp)).toEqual([link, mcp]);
+    expect(visibleSidebarItems([link, billing], none)).toEqual([link]);
+    expect(visibleSidebarItems([link, billing], withBilling)).toEqual([link, billing]);
   });
 });
 
 describe('isSidebarGroupVisible', () => {
   it('hides a group whose launchers are all unregistered, label and divider with it', () => {
-    const group = mcpSidebarGroup({ label: 'Connect' });
+    const group = { label: 'Plan', separated: true, items: [billing] };
     expect(isSidebarGroupVisible(group, none)).toBe(false);
-    expect(isSidebarGroupVisible(group, withMcp)).toBe(true);
+    expect(isSidebarGroupVisible(group, withBilling)).toBe(true);
   });
 
   it('keeps a mixed group while one row survives', () => {
-    const group: SidebarGroupConfig = { label: 'Tools', items: [link, mcp] };
+    const group: SidebarGroupConfig = { label: 'Tools', items: [link, billing] };
     expect(isSidebarGroupVisible(group, none)).toBe(true);
   });
 
@@ -39,20 +38,11 @@ describe('isSidebarGroupVisible', () => {
   });
 });
 
-describe('keys and the MCP defaults', () => {
+describe('keys', () => {
   it('keys a link by href and a launcher by section', () => {
     expect(sidebarItemKey(link)).toBe('/');
-    expect(sidebarItemKey(mcp)).toBe('settings:mcp');
+    expect(sidebarItemKey(billing)).toBe('settings:billing');
   });
 
-  it('mcpSidebarItem defaults the icon to Cable and names the section by id only', () => {
-    expect(mcp).toEqual({ label: 'MCP', icon: 'Cable', settingsSection: 'mcp' });
-    expect(mcpSidebarItem({ label: 'X', icon: 'Plug' }).icon).toBe('Plug');
-  });
 
-  it('mcpSidebarGroup is a separated group with one MCP row', () => {
-    const group = mcpSidebarGroup({ label: 'Connect', itemLabel: 'Assistants' });
-    expect(group).toMatchObject({ label: 'Connect', separated: true });
-    expect(group.items).toEqual([{ label: 'Assistants', icon: 'Cable', settingsSection: 'mcp' }]);
-  });
 });

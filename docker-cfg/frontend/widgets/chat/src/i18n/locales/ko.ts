@@ -139,6 +139,18 @@ export const ko: ChatCopy = {
     showChanges: "변경 사항 보기",
     hideChanges: "변경 사항 숨기기",
     openImage: "이미지 열기",
+    human: {
+      title: "담당자와 이야기하기",
+      name: "이름",
+      email: "이메일",
+      phone: "전화번호",
+      note: "알려 주실 내용 (선택)",
+      send: "보내기",
+      sent: "보냈습니다. 팀 담당자가 연락드릴 예정입니다.",
+      failed: "보내지 못했습니다. 다시 시도해 주세요.",
+      limited: "오늘 요청이 너무 많습니다. 나중에 다시 시도해 주세요.",
+      invalid: "이메일과 전화번호를 확인해 주세요.",
+    },
   },
   queue: {
     prompts: { other: "대기 중인 메시지 {{count}}개" },

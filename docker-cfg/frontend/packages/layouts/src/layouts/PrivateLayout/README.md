@@ -168,7 +168,7 @@ For pages like Kanban boards where the shell must be exactly one viewport tall a
 | `badge` | `string \| number` | Trailing badge content. |
 | `badgeVariant` | `'count' \| 'pill'` | Visual style. `'pill'` is accent-tinted (e.g. "lite"/"new"); `'count'` is neutral (default). |
 
-**MCP defaults.** `mcpSidebarItem({ label, icon = 'Cable' })` and `mcpSidebarGroup({ label, itemLabel = 'MCP' })` are ready entries for the section `mcpSettingsSection()` (`@djangocfg/widget-mcp`) registers. Layouts matches it by id (`MCP_SECTION_ID`), so it has no dependency on the widget. Add them unconditionally; they vanish while the section is not registered.
+Layouts has no MCP entries: the MCP setup button (`McpSetupButton` from `@djangocfg/widget-mcp`) is placed by the host, for example in the sidebar footer.
 
 `SidebarFeaturedConfig`:
 

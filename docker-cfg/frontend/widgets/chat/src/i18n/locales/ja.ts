@@ -139,6 +139,18 @@ export const ja: ChatCopy = {
     showChanges: "変更を表示",
     hideChanges: "変更を非表示",
     openImage: "画像を開く",
+    human: {
+      title: "担当者と話す",
+      name: "お名前",
+      email: "メールアドレス",
+      phone: "電話番号",
+      note: "お伝えいただきたいこと（任意）",
+      send: "送信",
+      sent: "送信しました。担当者からご連絡します。",
+      failed: "送信できませんでした。もう一度お試しください。",
+      limited: "本日のリクエストが多すぎます。後でもう一度お試しください。",
+      invalid: "メールアドレスと電話番号をご確認ください。",
+    },
   },
   queue: {
     prompts: { other: "{{count}} 件のメッセージが待機中" },

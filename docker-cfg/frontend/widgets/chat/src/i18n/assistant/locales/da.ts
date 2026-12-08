@@ -12,6 +12,7 @@ export const da: AssistantCopy = {
   statusSearching: 'Søger…',
   statusAnswering: 'Skriver svaret…',
   errAuth: 'Log ind for at spørge assistenten.',
+  errSignIn: 'Log ind for at fortsætte. Din samtale bliver gemt.',
   errBusy: 'Afslut først i den anden fane.',
   errInvalid: 'Beskeden er for lang. Forkort den og prøv igen.',
   errTooLarge: 'Filen er for stor. Vælg en mindre.',

@@ -12,6 +12,7 @@ export const fr: AssistantCopy = {
   statusSearching: 'Recherche…',
   statusAnswering: 'Rédaction de la réponse…',
   errAuth: 'Connectez-vous pour interroger l\'assistant.',
+  errSignIn: 'Connectez-vous pour continuer. Votre conversation est conservée.',
   errBusy: 'Terminez d\'abord dans l\'autre onglet.',
   errInvalid: 'Ce message est trop long. Raccourcissez-le et réessayez.',
   errTooLarge: 'Le fichier est trop volumineux. Choisissez-en un plus petit.',

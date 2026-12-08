@@ -343,6 +343,21 @@ export interface RoomCopy {
 
 /** Copy for the interactive blocks an answer can carry (`blocks/`). */
 export interface BlocksCopy {
+  /** "Talk to a person" (`request_human`). The consent text is the site's own, from the server, not here. */
+  readonly human: {
+    readonly title: string;
+    readonly name: string;
+    readonly email: string;
+    readonly phone: string;
+    readonly note: string;
+    readonly send: string;
+    readonly sent: string;
+    readonly failed: string;
+    /** The server's `rate_limited`: this visitor or address already sent its requests today. */
+    readonly limited: string;
+    /** The server's `invalid`: the email or the phone did not pass. */
+    readonly invalid: string;
+  };
   readonly apply: string;
   readonly dismiss: string;
   readonly applied: string;

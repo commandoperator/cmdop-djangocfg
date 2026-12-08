@@ -73,7 +73,7 @@ class Pruned:
     files: int = 0
 
 
-def prune(model, *, days: int = PRUNE_AFTER_DAYS, kind: str | None = None, dry_run: bool = False, batch: int = 500, now: datetime | None = None) -> Pruned:
+def prune(model, *, days: int = PRUNE_AFTER_DAYS, kind: str | None = None, dry_run: bool = False, batch: int = 500, now: datetime | None = None, only: dict | None = None) -> Pruned:
     """Delete threads (their messages cascade) whose last activity is older than `days`. Activity is the newest message, or the
     thread's creation when it has none. `dry_run` counts and deletes nothing."""
     if days < 1:
@@ -83,6 +83,8 @@ def prune(model, *, days: int = PRUNE_AFTER_DAYS, kind: str | None = None, dry_r
     idle = model.objects.annotate(last_activity=Coalesce(Max("messages__created_at"), "created_at")).filter(last_activity__lt=cutoff)
     if kind:
         idle = idle.filter(kind=kind)
+    if only:  # e.g. visitor threads alone: `{"owner__isnull": True}`
+        idle = idle.filter(**only)
     if dry_run:
         pks = list(idle.values_list("pk", flat=True))
         store = attachment_store(model)

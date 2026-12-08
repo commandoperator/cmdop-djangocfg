@@ -5,6 +5,7 @@ from django.utils.module_loading import import_string
 from rest_framework.authentication import BaseAuthentication
 
 from django_cfg.apps.tools.chat import vectors
+from django_cfg.apps.tools.chat.handoff import get_desk
 from django_cfg.apps.tools.chat.service import get_service
 from django_cfg.apps.tools.chat.settings import chat_config
 from django_cfg.models.django.chat import ChatConfig
@@ -36,7 +37,56 @@ def build_urlpatterns(config: ChatConfig):
         default_kind=config.default_kind,
         authentication_classes=classes,
         search=vectors.search if config.vectors else None,
+        actor_of=signed_in_actor,
+        handoff=get_desk(),
+        **public_mount(config),
     )
+
+
+def public_mount(config: ChatConfig) -> dict:
+    """What `audience='public'` adds to the mount: visitor tokens, the client IP and the kinds a visitor may start."""
+    if config.audience != "public":
+        return {}
+    from django_cfg.modules.django_llm.agent.chat.visitors import VisitorTokens
+
+    return {
+        "visitors": VisitorTokens(max_age_s=config.visitor_token_days * 86400),
+        "ip_of": client_bucket,
+        "public_kinds": list(config.public_kinds),
+    }
+
+
+def signed_in_actor(request):
+    """The ready app's actor: the signed-in user or, on a public mount, the visitor of the `X-Visitor-Token` header; with the
+    request's site fixed now (`KindScope.site`) and the client IP hashed for the per-IP counter."""
+    from django_cfg.core.site import site_key
+    from django_cfg.modules.django_llm.agent.chat.actor import request_actor
+
+    try:
+        site = site_key(request) or ""
+    except Exception:  # noqa: BLE001 - a project without a site registry is one site
+        site = ""
+    mount = public_mount(chat_config())
+    return request_actor(request, visitors=mount.get("visitors"), ip_of=client_bucket, site=site)
+
+
+def client_bucket(request) -> str:
+    """The client address the per-IP caps count: the address `core.edge` trusts (forwarded headers only from configured
+    proxies), with an IPv6 address widened to its /64 (one household or host can hold a whole /64). "" when unknown."""
+    import ipaddress
+
+    from django_cfg.core.edge import get_client_ip
+
+    raw = get_client_ip(request) or ""
+    try:
+        address = ipaddress.ip_address(raw)
+    except ValueError:
+        return ""
+    if address.version == 6:
+        if address.ipv4_mapped is not None:
+            return str(address.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return str(address)
 
 
 urlpatterns = build_urlpatterns(chat_config())

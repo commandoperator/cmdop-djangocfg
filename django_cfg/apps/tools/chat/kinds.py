@@ -15,7 +15,7 @@ from django_cfg.modules.django_llm.agent.chat import kind as kinds
 
 @dataclass
 class Deps:
-    user_id: int
+    user_id: int | None  # None for an anonymous visitor
     thread_id: uuid.UUID
     instructions: str
 
@@ -41,13 +41,21 @@ def _knowledge(cfg: ChatConfig):
 
 
 def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
+    tools: list = []
+    payload_kinds: frozenset[str] = frozenset()
+    if cfg.handoff is not None:  # opt-in: the tool and its card kind exist only when the project switched lead capture on
+        from django_cfg.modules.django_llm.agent.chat.handoff import PART_KIND, Consent, request_human_tool
+
+        tools = [request_human_tool(Consent(cfg.handoff.consent_text, cfg.handoff.consent_version), fields=cfg.handoff.fields)]
+        payload_kinds = frozenset({PART_KIND})
     return kinds.ChatKind(
         name=cfg.default_kind,
         prompt_version="cfg-chat-1",
         models=tuple(cfg.models),
         build_instructions=lambda deps: deps.instructions,
-        build_tools=lambda deps: [],
-        make_deps=lambda scope: Deps(scope.user.pk, scope.thread_id, cfg.instructions),
+        build_tools=lambda deps: list(tools),
+        payload_kinds=payload_kinds,
+        make_deps=lambda scope: Deps(scope.user.pk if scope.user is not None else None, scope.thread_id, cfg.instructions),
         limits=kinds.KindLimits(
             max_tokens=cfg.max_tokens,
             replay_tool_calls_of=0 if isinstance(cfg.knowledge, KnowledgeBindingConfig) else kinds.KindLimits().replay_tool_calls_of,

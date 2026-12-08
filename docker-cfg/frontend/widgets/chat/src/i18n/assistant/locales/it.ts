@@ -12,6 +12,7 @@ export const it: AssistantCopy = {
   statusSearching: 'Cerco…',
   statusAnswering: 'Scrivo la risposta…',
   errAuth: 'Accedi per chiedere all\'assistente.',
+  errSignIn: 'Accedi per continuare. La conversazione resta salvata.',
   errBusy: 'Prima termina nell\'altra scheda.',
   errInvalid: 'Il messaggio è troppo lungo. Accorcialo e riprova.',
   errTooLarge: 'Il file è troppo grande. Scegline uno più piccolo.',

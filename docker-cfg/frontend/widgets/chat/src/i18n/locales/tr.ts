@@ -141,6 +141,18 @@ export const tr: ChatCopy = {
     showChanges: "Değişiklikleri göster",
     hideChanges: "Değişiklikleri gizle",
     openImage: "Resmi aç",
+    human: {
+      title: "Bir kişiyle konuşun",
+      name: "Ad",
+      email: "E-posta",
+      phone: "Telefon",
+      note: "Bilmemiz gereken bir şey var mı? (isteğe bağlı)",
+      send: "Gönder",
+      sent: "Gönderildi. Ekipten biri size dönüş yapacak.",
+      failed: "Gönderilemedi. Tekrar deneyin.",
+      limited: "Bugün çok fazla talep var. Daha sonra tekrar deneyin.",
+      invalid: "E-posta ve telefon numarasını kontrol edin.",
+    },
   },
   queue: {
     prompts: {

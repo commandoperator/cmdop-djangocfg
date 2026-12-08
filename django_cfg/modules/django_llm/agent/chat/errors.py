@@ -43,6 +43,14 @@ class RateLimited(QuotaExceeded):
         super().__init__(detail, code="rate_limited", status=429, retry_after=retry_after)
 
 
+class SignInRequired(QuotaExceeded):
+    """A visitor used up what anonymous chat allows (or has no token on a public mount): sign in to go on. 401 `sign_in_required`,
+    distinct from `rate_limited` (wait) and `unavailable` (the chat is off): the widget answers it with the sign-in dialog."""
+
+    def __init__(self, detail: str = ""):
+        super().__init__(detail, code="sign_in_required", status=401)
+
+
 class ServiceUnavailable(ChatError):
     """The chat is switched off or out of budget (a kill switch, a spent token budget): nothing is read or stored. 503 `unavailable`."""
 

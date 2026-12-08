@@ -12,6 +12,7 @@ export const de: AssistantCopy = {
   statusSearching: 'Suche…',
   statusAnswering: 'Schreibe die Antwort…',
   errAuth: 'Melde dich an, um den Assistenten zu fragen.',
+  errSignIn: 'Melde dich an, um weiterzuschreiben. Dein Gespräch bleibt erhalten.',
   errBusy: 'Beende zuerst die Antwort im anderen Tab.',
   errInvalid: 'Die Nachricht ist zu lang. Kürze sie und versuche es erneut.',
   errTooLarge: 'Die Datei ist zu groß. Wählen Sie eine kleinere.',

@@ -70,18 +70,18 @@ const settings = useSettingsDialog();
 sections with `defineSettingsSections` and give the hook the id union; an unknown id is then a compile error.
 
 ```tsx
-const sections = defineSettingsSections([mcpSettingsSection(), { id: 'billing', label: 'Billing', content: <Billing /> }]);
-type AppSection = SettingsSectionId<typeof sections>;        // 'mcp' | 'billing' | 'account' | 'general' | 'api-keys'
+const sections = defineSettingsSections([{ id: 'billing', label: 'Billing', content: <Billing /> }, { id: 'team', label: 'Team', content: <Team /> }]);
+type AppSection = SettingsSectionId<typeof sections>;        // 'billing' | 'team' | 'account' | 'general' | 'api-keys'
 
 <PrivateLayout settings={{ sections }} sidebar={{ groups: [
   { label: 'Workspace', items: [{ label: 'Billing', settingsSection: 'billing' } satisfies SidebarItem<AppSection>] },
-  mcpSidebarGroup({ label: 'Connect' }),                      // separated group, appears only if 'mcp' is registered
+  { label: 'Team', separated: true, items: [{ label: 'Members', settingsSection: 'team' }] }, // hidden until 'team' is registered
 ] }}>
 const { open } = useSettingsDialog<AppSection>();            // open('biling') does not compile
 <a href={settingsHref<AppSection>('billing')}>Billing</a>     // "#settings/billing"
 ```
 
-`mcpSettingsSection()` returns `id: 'mcp'` as a literal, so it keeps its place in the union; a section whose `id` is a
+Each `id` written as a literal keeps its place in the union; a section whose `id` is a
 plain `string` widens the union to `string` (the old behaviour). Existing `useSettingsDialog()` callers are unchanged.
 `settingsHref(id, urlKey = 'settings')` is the one place that spells the `#settings/<id>` fragment.
 
@@ -100,7 +100,7 @@ the URL hash:
 | -------------------- | --------------------------------------- |
 | `#settings`          | open, first / last-active section       |
 | `#settings/usage`    | open, **usage** section active          |
-| `#settings/mcp?request=…` | open on **mcp** with a one-shot intent: a section reads it with `useSettingsIntent('mcp')`; the query is stripped from the address after it is read, and a closed dialog drops it |
+| `#settings/billing?plan=pro` | open on **billing** with a one-shot intent: a section reads it with `useSettingsIntent('billing')`; the query is stripped from the address after it is read, and a closed dialog drops it |
 | no / other hash      | closed                                  |
 
 - **Deep-link / refresh** reopens on the same section.
@@ -287,7 +287,7 @@ exported too; the row primitives come from `@djangocfg/ui-core/components`.
 
 Built-in text (rail labels, Preferences, Security, API key) comes from the
 self-contained dictionaries in `i18n/` (17 locales, `useSettingsCopy`), following the
-`@djangocfg/i18n` provider the host mounts, with English as the fallback. Widgets a host adds as sections (for example `mcpSettingsSection()` from `@djangocfg/widget-mcp`)
+`@djangocfg/i18n` provider the host mounts, with English as the fallback. Widgets a host adds as sections
 follow the same provider. Text the host passes in (`sections`, `groups`, `generalRows`, titles) is the
 host's to translate; profile field labels still come from the central `layouts.profilePage.*`
 catalogue. A new built-in string goes into every `i18n/locales/*.ts` (`tsc` names a missing key).

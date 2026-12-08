@@ -20,6 +20,9 @@ EXTENSIONS = (".md", ".mdx", ".txt")
 MAX_FILES = 5000
 MAX_FILE_BYTES = 2_000_000
 DESCRIPTION_CHARS = 120
+APPROVED = "approved"
+DRAFT = "draft"
+STATUSES = (APPROVED, DRAFT)
 INDEX_NAME = "_index.md"
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _SENTENCE = re.compile(r"(?<=[.!?])\s")
@@ -45,6 +48,12 @@ class Doc:
     has_description: bool = False  # the description came from front matter
     problems: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()  # front matter that was read leniently: it works, but a strict YAML parser would refuse it
+    status: str = APPROVED  # front matter `status:`; missing = approved. Anything but `approved` is hidden from the model
+
+    @property
+    def visible(self) -> bool:
+        """Only approved files reach search, the tree and reads. A draft or an unknown status (a typo) stays hidden."""
+        return self.status == APPROVED
 
     @property
     def is_index(self) -> bool:
@@ -182,12 +191,19 @@ def make_doc(path: str, text: str, *, sha: str | None = None) -> Doc:
     title = _text(meta.get("title")) or _first_heading(body) or Path(path).stem.replace("_", " ").replace("-", " ").strip() or path
     description = _text(meta.get("description"))
     aliases = _aliases(meta.get("aliases"))
+    status = _status(meta.get("status")) if "status" in meta else APPROVED
     return Doc(
         path=path, title=title, description=description or _first_sentence(body), aliases=aliases, lines=tuple(lines),
         body_start=body_index + 1, sha=sha or hashlib.sha256(text.encode("utf-8")).hexdigest(), size=len(text.encode("utf-8")),
         tokens=estimate_tokens(clean), stripped=stripped, has_front_matter=bool(meta), has_description=bool(description),
-        problems=tuple(problems), notes=tuple(notes),
+        problems=tuple(problems), notes=tuple(notes), status=status,
     )
+
+
+def _status(value: object) -> str:
+    """`approved` / `draft` (any case); anything else is kept as written, so `kb_check` can name it, and is hidden."""
+    text = _text(value).lower()
+    return text if text in STATUSES else (text or repr(value))
 
 
 def _text(value: object) -> str:

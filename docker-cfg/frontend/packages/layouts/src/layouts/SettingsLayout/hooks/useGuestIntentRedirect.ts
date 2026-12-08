@@ -3,7 +3,7 @@
 /**
  * useGuestIntentRedirect — a guest who arrives on `#settings/<section>?<intent>` is sent to sign-in and brought back.
  *
- * The dialog only opens for a signed-in user, so without this an assistant's consent link (`#settings/mcp?request=…`)
+ * The dialog only opens for a signed-in user, so without this a link with an intent (`#settings/billing?plan=pro`)
  * lands on a page where nothing happens. The full address, fragment included, is saved as the post-sign-in
  * destination, so the dialog reads the same intent once the session exists. A plain `#settings` (no intent) is left
  * alone: a guest opening it has nothing pending.

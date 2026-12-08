@@ -826,7 +826,7 @@ export const OAuthCallbackProcessing: StoryObj = {
  * hash) is where the tab goes; the address bar is clean.
  */
 export const OAuthCallbackSuccess: StoryObj = {
-  ...callbackStory({ query: CALLBACK_QUERY, savedRedirect: '/x#settings/mcp?request=1' }),
+  ...callbackStory({ query: CALLBACK_QUERY, savedRedirect: '/x#settings/billing?plan=pro' }),
   tags: ['contract'],
   play: async ({ canvasElement }) => {
     const status = await within(canvasElement).findByText(en.layouts.auth.success.message);
@@ -846,7 +846,7 @@ export const OAuthCallbackSuccess: StoryObj = {
     // After the pause the success screen sends the tab to the saved back-url, hash intact.
     await waitFor(() => expect(getOAuthApiMock().navigations).toHaveLength(1), { timeout: 4000 });
     await expect(new URL(getOAuthApiMock().navigations[0]!).pathname + new URL(getOAuthApiMock().navigations[0]!).hash).toBe(
-      '/x#settings/mcp?request=1',
+      '/x#settings/billing?plan=pro',
     );
   },
 };

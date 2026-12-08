@@ -1,7 +1,7 @@
 import { normalizeMcpEndpoint, type McpServer } from './install';
 
-/** Where django-cfg mounts MCP unless the project moves it (`endpoint_path`). */
-export const DEFAULT_MCP_PATH = '/cfg/mcp/';
+/** Where django-cfg mounts the OAuth (public) profile by default (`enable_public_profile(path="/mcp/")`). */
+export const DEFAULT_MCP_PATH = '/mcp/';
 
 /** `api.example.com` → `example`: the product word a client registers the server under. */
 function productWord(url: string): string {

@@ -10,6 +10,18 @@ export { relativeTime, restoreSession, type SessionStorage, type ThreadApi } fro
 export { groupSessions, filterSessions, type SessionGroup } from './threads/group-sessions';
 export { createSessionStorage, useRememberedSession } from './threads/storage';
 export {
+  createVisitorStore,
+  createVisitorChatTransport,
+  ensureVisitorToken,
+  claimVisitorThread,
+  visitorSessionStorage,
+  type VisitorStore,
+  type VisitorConfig,
+  type ClaimConfig,
+} from './threads/visitor';
+export { signInOnRefusal, useVisitorClaim } from './threads/visitor-claim';
+export { submitLead, type LeadConfig } from './threads/lead';
+export {
   createChatTransport,
   loadChatAttachments,
   ChatUploadError,

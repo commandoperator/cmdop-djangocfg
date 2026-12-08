@@ -37,6 +37,20 @@ export { relativeTime, restoreSession, type SessionStorage, type ThreadApi } fro
 export { SessionsMenu } from './history/sessions-menu';
 export { createSessionStorage, useRememberedSession } from './session';
 export {
+  createVisitorStore,
+  createVisitorChatTransport,
+  ensureVisitorToken,
+  claimVisitorThread,
+  visitorSessionStorage,
+  signInOnRefusal,
+  useVisitorClaim,
+  submitLead,
+  type LeadConfig,
+  type VisitorStore,
+  type VisitorConfig,
+  type ClaimConfig,
+} from './session';
+export {
   createChatTransport,
   loadChatAttachments,
   ChatUploadError,

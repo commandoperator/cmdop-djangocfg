@@ -281,8 +281,9 @@ class MCPOAuthConfig(BaseModel):
         default=None,
         pattern=r"^https?://\S+$",
         description=(
-            "Frontend page that approves the client. Default: the Settings dialog of "
-            "``DjangoConfig.site_url`` (``<site_url>/#settings/mcp``)."
+            "Frontend page that approves the client. Default: ``<site_url>/connect/mcp/authorize``, "
+            "where the host mounts ``McpConsentPage`` from ``@djangocfg/widget-mcp``. The signed request "
+            "is always passed in the fragment."
         ),
     )
     issuer: Optional[str] = Field(
@@ -292,6 +293,14 @@ class MCPOAuthConfig(BaseModel):
     )
     access_ttl: int = Field(default=60 * 60 * 24 * 30, ge=60, description="Access token lifetime, seconds.")
     refresh_ttl: int = Field(default=60 * 60 * 24 * 180, ge=60, description="Refresh token lifetime, seconds.")
+    setup_ttl: int = Field(
+        default=60 * 60 * 24 * 90,
+        ge=3600,
+        description=(
+            "Lifetime of the token a setup code is exchanged for (``/agent-setup/exchange``), seconds. It has no refresh: "
+            "when it ends the client meets the usual 401 and offers the OAuth sign-in."
+        ),
+    )
     client_metadata_documents: bool = Field(
         default=False,
         description=(
@@ -531,7 +540,7 @@ class MCPProfile(BaseModel):
 
 
 class MCPSetupConfig(BaseModel):
-    """Opt-in public page ``/agent-setup/prompt.md`` describing how to connect to one OAuth profile."""
+    """Overrides for ``/agent-setup/prompt.md``, which is served by default for the OAuth profile."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     profile: str = Field(default="public", pattern=r"^[a-z][a-z0-9_-]*$")
@@ -602,7 +611,7 @@ class DjangoMCPModuleConfig(BaseModel):
 
     setup: Optional[MCPSetupConfig] = Field(
         default=None,
-        description="Opt in to the public, credential-free ``/agent-setup/prompt.md`` page.",
+        description="Overrides for ``/agent-setup/prompt.md`` (profile, name, public origin); the page is on by default.",
     )
 
     install_targets: Dict[str, MCPTargetConfig] = Field(

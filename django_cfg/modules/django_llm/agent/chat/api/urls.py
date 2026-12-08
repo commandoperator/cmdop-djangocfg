@@ -15,6 +15,8 @@ Routes (trailing slash on by default; `trailing_slash=False` for hosts whose cli
     POST attachments (multipart)    DELETE attachments/<uuid>    GET attachments/<uuid>/content    GET attachments/limits
         (404 for a host whose Message has no `attachments` table; a kind with no `ChatKind.attachments` policy takes no file)
     GET  search?q=          (only when `search=` is passed)
+    POST visitor            POST threads/<uuid>/claim        (only when `visitors=` is passed: a public mount)
+    POST threads/<uuid>/handoff     (only when `handoff=` is passed: the `request_human` card's contact form)
 """
 
 from __future__ import annotations
@@ -42,6 +44,11 @@ def urls(
     permission_classes: Sequence[type] | None = None,
     gate: Callable[[Any], None] | None = None,
     search: Callable[..., list] | None = None,
+    actor_of: Callable[[Any], Any] | None = None,
+    visitors: Any = None,
+    ip_of: Callable[[Any], str] | None = None,
+    public_kinds: Sequence[str] | None = None,
+    handoff: Any = None,
 ) -> list[URLPattern]:
     """URL patterns for the chat API over `service`.
 
@@ -50,7 +57,13 @@ def urls(
     stream route alone. `authentication_classes` defaults to the project's DRF settings; `permission_classes` defaults to `IsAuthenticated`. `default_kind`
     lets "new chat" omit `kind`. `gate(request)` runs after authentication and throttles on every route: raise
     `ServiceUnavailable` for a kill switch or a spent budget (503) or any chat error. `search(user, query, *, kind, limit)` mounts
-    `GET search` (cross-thread search by meaning, `chat.vectors`); without it the route does not exist.
+    `GET search` (cross-thread search by meaning, `chat.vectors`); without it the route does not exist. `actor_of(request)` returns the
+    actor every route passes to the service (default: `ChatActor.of(request.user)`); the ready app uses it to fix the site per request.
+    `visitors` (a `chat.visitors.VisitorTokens`) makes the mount public: anonymous visitors chat with a token (`POST visitor`, then
+    `X-Visitor-Token`), may start only `public_kinds`, have no list and no files, and are told `sign_in_required` (401) when their
+    allowance runs out; `POST threads/<id>/claim` moves a visitor's thread to the signed-in user. The default permission becomes
+    `AllowAny` (an actor that is nobody reads 404 or `sign_in_required`). `ip_of(request)` gives the client address for per-IP counters.
+    `handoff` (a `chat.handoff.HandoffDesk`) mounts `POST threads/<id>/handoff`, the `request_human` card's contact form.
     """
     common: dict[str, Any] = {
         "service": service,
@@ -58,12 +71,16 @@ def urls(
         "tag": tag,
         "default_kind": default_kind,
         "gate": gate,
+        "actor_of": actor_of,
+        "visitors": visitors,
+        "ip_of": ip_of,
+        "public_kinds": tuple(public_kinds) if public_kinds is not None else None,
     }
     if authentication_classes is not None:
         common["authentication_classes"] = list(authentication_classes)
     # A chat thread is its owner's data: closed unless the host says otherwise. The project's DRF default is often AllowAny
     # (Docman and GPT-Kino both let anonymous callers in until they passed this by hand).
-    common["permission_classes"] = list(permission_classes) if permission_classes is not None else [IsAuthenticated]
+    common["permission_classes"] = list(permission_classes) if permission_classes is not None else ([AllowAny] if visitors is not None else [IsAuthenticated])
     reading = {**common, "throttle_classes": list(throttle_classes)}
     sending = {**common, "throttle_classes": list(throttle_classes if send_throttle_classes is None else send_throttle_classes)}
     end = "/" if trailing_slash else ""
@@ -82,6 +99,13 @@ def urls(
             path(f"attachments/<uuid:attachment_id>{end}", views.AttachmentView.as_view(**reading), name="attachment"),
             path(f"attachments/<uuid:attachment_id>/content{end}", views.AttachmentContentView.as_view(**{**reading, "permission_classes": [AllowAny]}), name="attachment-content"),
         ]
+    if visitors is not None:
+        routes += [
+            path(f"visitor{end}", views.VisitorView.as_view(**{**sending, "permission_classes": [AllowAny]}), name="visitor"),
+            path(f"threads/<uuid:thread_id>/claim{end}", views.ClaimView.as_view(**reading), name="thread-claim"),
+        ]
+    if handoff is not None:
+        routes.append(path(f"threads/<uuid:thread_id>/handoff{end}", views.HandoffView.as_view(**sending, desk=handoff), name="thread-handoff"))
     if search is not None:
         routes.append(path(f"search{end}", views.SearchView.as_view(**reading, search=search), name="search"))
     return routes

@@ -101,14 +101,18 @@ class Snapshot:
     index: Index
     entries: tuple[Entry, ...]
     version: str
+    hidden: tuple[docs_mod.Doc, ...] = ()  # files whose `status:` is not approved: kept for `kb_check`, never searched or read
 
 
 def build_snapshot(scan: docs_mod.Scan) -> Snapshot:
-    docs = sorted(scan.docs, key=lambda d: d.path)
+    """Only visible (approved) files enter the index, the tree and reads; drafts and unknown statuses go to `hidden`."""
+    ordered = sorted(scan.docs, key=lambda d: d.path)
+    docs = [d for d in ordered if d.visible]
+    hidden = tuple(d for d in ordered if not d.visible)
     # Snapshot display/cache version, not a permission grant or integrity proof.
     version = hashlib.sha1("\n".join(f"{d.path}:{d.sha}" for d in docs).encode(), usedforsecurity=False).hexdigest()[:10]
     entries = tuple(Entry(d.path, d.title, d.description, d.aliases, d.tokens, len(d.lines), d.is_index) for d in docs)
-    return Snapshot({d.path: d for d in docs}, tuple(scan.skipped), Index(docs), entries, version)
+    return Snapshot({d.path: d for d in docs}, tuple(scan.skipped), Index(docs), entries, version, hidden)
 
 
 class _Engine:

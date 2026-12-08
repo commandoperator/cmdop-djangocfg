@@ -12,6 +12,7 @@ export const en: AssistantCopy = {
   statusSearching: 'Searching…',
   statusAnswering: 'Writing the answer…',
   errAuth: 'Sign in to ask the assistant.',
+  errSignIn: 'Sign in to keep chatting. Your conversation stays.',
   errBusy: 'Finish in the other tab first.',
   errInvalid: 'That message is too long. Shorten it and try again.',
   errTooLarge: 'The file is too large. Pick a smaller one.',

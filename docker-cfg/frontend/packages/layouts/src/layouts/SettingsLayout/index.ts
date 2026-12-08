@@ -44,7 +44,7 @@ export type {
 } from './hooks';
 
 // Typed section ids, the `#settings/<id>` address
-export { defineSettingsSections, settingsHref, MCP_SECTION_ID } from './sectionIds';
+export { defineSettingsSections, settingsHref } from './sectionIds';
 export type { SettingsSectionId, BuiltinSettingsSectionId } from './sectionIds';
 
 // Context (for advanced custom shells)

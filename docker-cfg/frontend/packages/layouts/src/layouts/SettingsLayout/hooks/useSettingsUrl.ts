@@ -7,7 +7,7 @@
  * configurable (`urlKey`). Examples:
  *   #settings            → open, first/last-active section
  *   #settings/usage      → open, "usage" section active
- *   #settings/mcp?request=… → open on "mcp" with a one-shot intent (see `useSettingsIntent`); the query is stripped
+ *   #settings/billing?plan=pro → open on "billing" with a one-shot intent (see `useSettingsIntent`); the query is stripped
  *   (no/other hash)      → closed
  *
  * Direction of truth:

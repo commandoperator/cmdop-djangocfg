@@ -12,6 +12,7 @@ export const ja: AssistantCopy = {
   statusSearching: '検索中…',
   statusAnswering: '回答を作成中…',
   errAuth: 'アシスタントに聞くにはログインしてください。',
+  errSignIn: '続けるにはサインインしてください。会話はそのまま残ります。',
   errBusy: '先に別のタブでの回答をお待ちください。',
   errInvalid: 'メッセージが長すぎます。短くして再試行してください。',
   errTooLarge: 'ファイルが大きすぎます。小さいファイルを選んでください。',

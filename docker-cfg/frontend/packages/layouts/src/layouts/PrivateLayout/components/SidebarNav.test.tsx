@@ -7,7 +7,6 @@ import { SidebarProvider } from '@djangocfg/ui-core/components';
 
 import { useSettingsDialogStore } from '../../SettingsLayout/store';
 import { PrivateLayoutProvider } from '../context';
-import { mcpSidebarGroup } from '../mcpSidebar';
 import type { SidebarConfig, SidebarGroupConfig } from '../types';
 import { SidebarNavGroup } from './SidebarNavGroup';
 
@@ -63,7 +62,8 @@ function renderGroups(groups: SidebarGroupConfig[], pathname = '/') {
 }
 
 const main: SidebarGroupConfig = { label: 'Main', items: [{ label: 'Home', href: '/' }, { label: 'Reports', href: '/reports' }] };
-const connect = mcpSidebarGroup({ label: 'Connect', itemLabel: 'MCP' });
+const billingRow = { label: 'Billing', icon: 'CreditCard', settingsSection: 'billing' };
+const connect: SidebarGroupConfig = { label: 'Account', separated: true, items: [billingRow] };
 
 beforeEach(() => {
   useSettingsDialogStore.setState({ sections: [], isOpen: false, activeSection: null, intent: null });
@@ -88,30 +88,30 @@ describe('href rows (unchanged)', () => {
 describe('settingsSection rows', () => {
   it('render nothing, and no group, while the section is not registered', () => {
     renderGroups([main, connect]);
-    expect(screen.button('MCP')).toBeNull();
-    expect(screen.text('Connect')).toBeNull();
+    expect(screen.button('Billing')).toBeNull();
+    expect(screen.text('Account')).toBeNull();
     expect(screen.separators()).toHaveLength(0);
   });
 
   it('appear once the section is registered, and open the dialog on it', () => {
-    registerSections('account', 'mcp');
+    registerSections('account', 'billing');
     renderGroups([main, connect]);
-    act(() => screen.button('MCP')!.click());
+    act(() => screen.button('Billing')!.click());
     const state = useSettingsDialogStore.getState();
     expect(state.isOpen).toBe(true);
-    expect(state.activeSection).toBe('mcp');
+    expect(state.activeSection).toBe('billing');
   });
 
   it('are active only while the dialog shows that section', () => {
-    registerSections('account', 'mcp');
+    registerSections('account', 'billing');
     renderGroups([main, connect]);
-    const row = () => screen.button('MCP')!;
+    const row = () => screen.button('Billing')!;
     expect(row().getAttribute('aria-current')).toBeNull();
 
     act(() => useSettingsDialogStore.getState().open('account'));
     expect(row().getAttribute('aria-current')).toBeNull();
 
-    act(() => useSettingsDialogStore.getState().open('mcp'));
+    act(() => useSettingsDialogStore.getState().open('billing'));
     expect(row().getAttribute('aria-current')).toBe('true');
     expect(row().getAttribute('data-active')).toBe('true');
 
@@ -120,7 +120,7 @@ describe('settingsSection rows', () => {
   });
 
   it('do not take over the route highlight of href rows', () => {
-    registerSections('mcp');
+    registerSections('billing');
     renderGroups([main, connect], '/');
     expect(screen.link('Home')!.getAttribute('aria-current')).toBe('page');
   });
@@ -128,21 +128,21 @@ describe('settingsSection rows', () => {
 
 describe('separated groups', () => {
   it('draw a divider above the label', () => {
-    registerSections('mcp');
+    registerSections('billing');
     renderGroups([main, connect]);
     const separators = screen.separators();
     expect(separators).toHaveLength(1);
     const divider = separators[0]!;
-    const label = screen.text('Connect')!;
+    const label = screen.text('Account')!;
     expect(divider.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(divider.getAttribute('data-sidebar')).toBe('group-divider');
   });
 
   it('draw a bare divider when the label is empty', () => {
-    registerSections('mcp');
-    renderGroups([main, mcpSidebarGroup({ label: '' })]);
+    registerSections('billing');
+    renderGroups([main, { label: '', separated: true, items: [billingRow] }]);
     expect(screen.separators()).toHaveLength(1);
-    expect(screen.button('MCP')).not.toBeNull();
+    expect(screen.button('Billing')).not.toBeNull();
   });
 
   it('are not drawn for ordinary groups', () => {

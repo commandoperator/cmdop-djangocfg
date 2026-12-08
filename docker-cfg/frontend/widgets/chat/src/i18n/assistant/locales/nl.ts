@@ -12,6 +12,7 @@ export const nl: AssistantCopy = {
   statusSearching: 'Zoeken…',
   statusAnswering: 'Antwoord schrijven…',
   errAuth: 'Log in om de assistent te vragen.',
+  errSignIn: 'Log in om verder te gaan. Je gesprek blijft bewaard.',
   errBusy: 'Rond eerst af in het andere tabblad.',
   errInvalid: 'Dat bericht is te lang. Maak het korter en probeer opnieuw.',
   errTooLarge: 'Het bestand is te groot. Kies een kleiner bestand.',

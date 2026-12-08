@@ -139,6 +139,18 @@ export const zh: ChatCopy = {
     showChanges: "显示更改",
     hideChanges: "隐藏更改",
     openImage: "打开图片",
+    human: {
+      title: "联系人工客服",
+      name: "姓名",
+      email: "电子邮箱",
+      phone: "电话",
+      note: "还有什么需要我们了解的？（可选）",
+      send: "发送",
+      sent: "已发送。团队成员会尽快与您联系。",
+      failed: "发送失败，请重试。",
+      limited: "今天的请求过多，请稍后再试。",
+      invalid: "请检查电子邮箱和电话号码。",
+    },
   },
   queue: {
     prompts: { other: "{{count}} 条消息排队中" },

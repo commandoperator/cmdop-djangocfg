@@ -22,16 +22,19 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from django_cfg.modules.django_llm.agent.bus.events import SSE_HEADERS
+from django_cfg.modules.django_llm.agent.chat.actor import ChatActor, ip_key, request_actor
 from django_cfg.modules.django_llm.agent.chat.api import serializers as s
 from django_cfg.modules.django_llm.agent.chat.api.frames import FRAME
 from django_cfg.modules.django_llm.agent.chat.api.problems import Problem, ProblemMixin
 from django_cfg.modules.django_llm.agent.chat.api.schema import RETRY_AFTER, ChatSchema, Doc, problems
 from django_cfg.modules.django_llm.agent.chat.attachments.store import is_inline, policy_of
-from django_cfg.modules.django_llm.agent.chat.errors import InvalidKind, NotFound
+from django_cfg.modules.django_llm.agent.chat.errors import InvalidKind, NotFound, SignInRequired, QuotaExceeded
+from django_cfg.modules.django_llm.agent.chat import visitors as visitor_tokens
 from django_cfg.modules.django_llm.agent.chat.service import ChatService
 from django_cfg.modules.django_llm.agent.chat.tail import Cursor
 
 STREAM_MEDIA_TYPE = "text/event-stream"
+
 
 
 class JsonNegotiation(DefaultContentNegotiation):
@@ -50,6 +53,10 @@ class ChatView(ProblemMixin, APIView):
     tag = "chat"
     default_kind: str | None = None
     gate: Callable[[Any], None] | None = None  # called after authentication and throttles; may raise `ServiceUnavailable` or any chat error
+    actor_of: Callable[[Any], Any] | None = None  # request -> the actor passed to the service; default `request_actor(...)`
+    visitors: Any = None  # `VisitorTokens` on a public mount; None = signed-in users only
+    ip_of: Callable[[Any], str] | None = None  # request -> client address, for per-IP counters
+    public_kinds: tuple[str, ...] | None = None  # kinds a visitor may start; None = any (a public mount always sets it)
     docs: dict[str, Doc] = {}
 
     schema = ChatSchema()
@@ -62,8 +69,29 @@ class ChatView(ProblemMixin, APIView):
         if self.gate is not None:
             self.gate(request)
 
+    def actor(self, request) -> Any:
+        """Who is asking, once per request: `actor_of(request)` (the host's rule, e.g. a `ChatActor` with the request's site),
+        else the signed-in user. Tools read the site from `KindScope.site`."""
+        cached = getattr(request, "_chat_actor", None)
+        if cached is None:
+            cached = self.actor_of(request) if self.actor_of is not None else request_actor(request, visitors=self.visitors, ip_of=self.ip_of)
+            request._chat_actor = cached
+        return cached
+
     def thread_of(self, request, thread_id):
-        return self.service.get(request.user, thread_id)
+        return self.service.get(self.actor(request), thread_id)
+
+    def require_user(self, request) -> None:
+        """Routes for signed-in users only (files, search): on a public mount a visitor gets the same 404 as a missing route."""
+        if not getattr(request.user, "is_authenticated", False):
+            raise NotFound("route")
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        from django.utils.cache import patch_vary_headers
+
+        patch_vary_headers(response, ("Authorization", "Cookie", visitor_tokens.HEADER))  # one URL, different actors
+        return response
 
     def attachment_store(self):
         """The service's attachment store, or `NotFound`: a host without the table has no such routes to answer."""
@@ -106,17 +134,26 @@ class ThreadsView(ChatView):
     }
 
     def get(self, request):
-        found = self.service.list_for(request.user, kind=request.query_params.get("kind"), only_with_messages=True)
+        actor = self.actor(request)
+        if isinstance(actor, ChatActor) and not actor.is_user and self.visitors is not None:
+            raise NotFound("threads")  # a visitor has no list: the widget offers "New chat" only
+        found = self.service.list_for(actor, kind=request.query_params.get("kind"), only_with_messages=True)
         return Response(s.ThreadListItemSerializer(found, many=True).data)
 
     def post(self, request):
         body = s.NewThreadSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         data = dict(body.validated_data)
-        kind = data.pop("kind", None) or self.default_kind
+        actor = self.actor(request)
+        visiting = isinstance(actor, ChatActor) and actor.is_visitor and self.public_kinds
+        kind = data.pop("kind", None) or (self.public_kinds[0] if visiting else self.default_kind)
         if not kind:
             raise InvalidKind("")
-        thread = self.service.create(request.user, kind, **data)
+        if isinstance(actor, ChatActor) and actor.kind == "nobody" and self.visitors is not None:
+            raise SignInRequired()  # a public mount without a live token: get one (POST visitor/) or sign in
+        if isinstance(actor, ChatActor) and actor.is_visitor and self.public_kinds is not None and kind not in self.public_kinds:
+            raise InvalidKind(kind)
+        thread = self.service.create(actor, kind, **data)
         return Response(s.ThreadSerializer(thread).data, status=status.HTTP_201_CREATED)
 
 
@@ -149,7 +186,7 @@ class MessagesView(ChatView):
         body.is_valid(raise_exception=True)
         data = body.validated_data
         opened = self.service.begin(
-            request.user, thread, data["text"], data.get("client_id"), data.get("context"),
+            self.actor(request), thread, data["text"], data.get("client_id"), data.get("context"),
             attachments=[a["id"] for a in data.get("attachments") or []],
         )
         return StreamingHttpResponse(self.service.frames(opened), content_type=STREAM_MEDIA_TYPE, headers=SSE_HEADERS)  # a resend of a running answer streams it from storage
@@ -239,6 +276,7 @@ class SearchView(ChatView):
             limit = max(1, min(20, int(request.query_params.get("limit", 8))))
         except ValueError:
             return Problem(400, "invalid", "limit must be a number.").response()
+        self.require_user(request)
         hits = self.search(request.user, query[:500], kind=request.query_params.get("kind"), limit=limit)
         return Response(s.SearchHitSerializer([vars(h) if not isinstance(h, dict) else h for h in hits], many=True).data)
 
@@ -256,6 +294,7 @@ class AttachmentsView(ChatView):
     }
 
     def post(self, request):
+        self.require_user(request)
         self.service.ensure_available()
         body = s.AttachmentUploadSerializer(data=request.data)
         body.is_valid(raise_exception=True)
@@ -272,6 +311,7 @@ class AttachmentView(ChatView):
     docs = {"DELETE": Doc("attachments_destroy", "Remove an unsent file", {204: None, **problems(401, 404)})}
 
     def delete(self, request, attachment_id):
+        self.require_user(request)
         self.attachment_store().destroy(request.user, attachment_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -335,4 +375,70 @@ class AttachmentContentView(ChatView):
         response["X-Content-Type-Options"] = "nosniff"
         response["Content-Security-Policy"] = "sandbox; default-src 'none'"
         response["Cache-Control"] = "private, max-age=300"
+        return response
+
+
+class VisitorView(ChatView):
+    """A token for an anonymous visitor of a public chat. The widget keeps it for the tab and sends it as `X-Visitor-Token`."""
+
+    docs = {"POST": Doc("visitor_create", "Get a visitor token for anonymous chat", {200: s.VisitorTokenSerializer, **problems(404, 429)})}
+
+    def post(self, request):
+        tokens = self.visitors
+        if tokens is None:
+            raise NotFound("visitor")
+        for given in (visitor_tokens.token_of(request), visitor_tokens.cookie_token_of(request)):
+            if given and tokens.verify(given):
+                return self._answer(given, tokens)  # a reload keeps its conversation and its count
+        if self.ip_of is not None:  # the host counts per IP: an unknown address gets no token (fail closed)
+            ip = self.ip_of(request)
+            if not ip or not tokens.may_issue(ip_key(ip)):
+                raise QuotaExceeded("visitor tokens", retry_after=3600)
+        return self._answer(tokens.issue(), tokens)
+
+    def _answer(self, token: str, tokens) -> Response:
+        response = Response({"token": token, "expires_in": tokens.max_age_s})
+        response.set_cookie(
+            visitor_tokens.COOKIE, token, max_age=tokens.max_age_s, httponly=True, samesite="Lax",
+            secure=self.request.is_secure(), path=self.request.path.rsplit("visitor", 1)[0] or "/",
+        )
+        return response
+
+
+class HandoffView(ChatView):
+    """The `request_human` card's form: leave a contact for a person from the team. Mounted only with `urls(..., handoff=)`."""
+
+    desk: Any = None  # `chat.handoff.HandoffDesk`
+    docs = {
+        "POST": Doc(
+            "threads_handoff", "Leave a contact for a person from the team",
+            {201: s.HandoffSerializer, 200: s.HandoffSerializer, **problems(400, 401, 404, 409, 429)},
+            request=s.HandoffRequestSerializer,
+        )
+    }
+
+    def post(self, request, thread_id):
+        if self.desk is None:
+            raise NotFound("handoff")
+        row, created = self.desk.submit(self.service, self.actor(request), thread_id, request.data)
+        body = {"id": str(row.pk), "state": row.state, "created_at": row.created_at}
+        return Response(s.HandoffSerializer(body).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
+class ClaimView(ChatView):
+    """After sign-in: move the visitor's open conversation to your account. Once; the visitor token stops working."""
+
+    docs = {"POST": Doc("threads_claim", "Keep the anonymous conversation after signing in", {200: s.ThreadSerializer, **problems(401, 404)})}
+
+    def post(self, request, thread_id):
+        tokens = self.visitors
+        if tokens is None or not getattr(request.user, "is_authenticated", False):
+            raise NotFound(str(thread_id))
+        key = tokens.verify(visitor_tokens.token_of(request))
+        if not key:
+            raise NotFound(str(thread_id))
+        thread = self.service.claim(request.user, ChatActor(visitor=key), thread_id)
+        tokens.revoke(key)
+        response = Response(s.ThreadSerializer(thread).data)
+        response.delete_cookie(visitor_tokens.COOKIE, path=request.path.split("threads/", 1)[0] or "/")
         return response

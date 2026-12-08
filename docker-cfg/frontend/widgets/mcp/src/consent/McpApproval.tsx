@@ -6,11 +6,12 @@ import { Button } from '@djangocfg/ui-core';
 import type { Locale } from '@djangocfg/i18n/copy';
 
 import { fill, useMcpCopy } from '../i18n';
-import { TOUCH } from '../renew/ConfirmAction';
 import { resolveMcpServer } from '../server';
 import type { McpServer } from '../install';
 import { useConsent, type ConsentView } from './useConsent';
 
+/** Touch-friendly height for the two decisions. */
+const TOUCH = 'min-h-10 [@media(pointer:coarse)]:min-h-11';
 const BAR = 'flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm';
 
 export interface McpApprovalProps {
@@ -19,7 +20,7 @@ export interface McpApprovalProps {
 }
 
 /**
- * An assistant's request (`#settings/mcp?request=…`) above the connect list: where access would go, who asks, and
+ * An assistant's request (on `McpConsentPage`, `/connect/mcp/authorize#request=…`): where access would go, who asks, and
  * Allow / Cancel. Nothing is sent until the person presses one; a link opened by someone else's page cannot grant.
  */
 export function McpApproval({ request, server }: McpApprovalProps) {

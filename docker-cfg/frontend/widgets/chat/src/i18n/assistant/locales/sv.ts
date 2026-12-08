@@ -12,6 +12,7 @@ export const sv: AssistantCopy = {
   statusSearching: 'Söker…',
   statusAnswering: 'Skriver svaret…',
   errAuth: 'Logga in för att fråga assistenten.',
+  errSignIn: 'Logga in för att fortsätta. Samtalet sparas.',
   errBusy: 'Avsluta först i den andra fliken.',
   errInvalid: 'Meddelandet är för långt. Korta ner det och försök igen.',
   errTooLarge: 'Filen är för stor. Välj en mindre.',

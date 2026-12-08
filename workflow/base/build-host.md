@@ -59,6 +59,14 @@ laptop that stays free.
   access; a refusal means it is off, so ask the owner);
   a share link to one preview that the owner makes; a browser extension reading
   the owner's already signed-in browser, read-only.
+- **Turning `preview_open` on for an agent** (CMDOP machine 0.1.35+): add the
+  owner's CMDOP MCP connector once at user scope on the machine where the
+  sessions run (`claude mcp add --scope user --transport http cmdop <the
+  owner's contour>/mcp/`), sign in with `/mcp`; the owner allows it on the
+  consent page and then grants the `http` class on that agent's row under
+  Connections. Without `http`, `preview_open` is not listed at all;
+  `previews_list` works with the ordinary grant. The agent may add the
+  connector; the consent and the `http` grant are the owner's.
 - Host browser automation is for **bounded automated checks and batch pictures**
   (browser-mode story tests, MCP test-run, axe, reference pairs, regression
   shots), not another interactive review environment. Ship fonts as webfonts
@@ -69,7 +77,13 @@ laptop that stays free.
   around, checking a layout or a theme is done in the agent's own browser
   through the private preview. A Playwright or Puppeteer script, a host
   Chromium or a screenshot loop is not a substitute for that look, and is
-  not started for it.
+  not started for it. A screenshot that the agent opens to judge a layout is such a
+  look, whatever the script is called: automated screenshots are allowed only
+  when a machine compares them (reference pairs, regression diffs, a visual
+  matrix with its own assertions) inside a gate named in the
+  `Browser automation:` row. Before any look, the agent tries the ways in
+  above in their order and stops at the first that works; when none works,
+  it follows "No preview, no bypass" and does not fall back to the runner.
 - **Browser automation only for an explicit automated need**: browser-mode
   story plays, axe or other browser assertions, deterministic reference
   pairs and screenshots, responsive or end-to-end regressions. The stage plan
@@ -103,12 +117,16 @@ laptop that stays free.
 - **No preview, no bypass.** When the agent's own preview is unavailable
   (the platform lacks `preview_open`, or the owner has not granted it),
   ask the owner to review or use an already approved runner for the
-  automated part. Never get around the grant with raw CDP, a new browser
+  automated part. The look itself then waits for the owner; it is not done
+  with the runner's screenshots. Never get around the grant with raw CDP, a new browser
   profile, a copied cookie or a public route.
 - **Acceptance check** for a task with a UI change: the plan records the
   preview opened for review (name, commit, who looked), plus the automated
   gates and their runner, or `none` with the reason. Process listing after
-  the task shows no leftover browser or runner container from it.
+  the task shows no leftover browser or runner container from it. The release report says
+  what the page was looked at with (`preview_open`, owner share link, owner
+  browser extension, or `not looked at: <reason>`); a PNG from the runner is
+  not an answer.
 - The owner chooses which machines a connected agent may reach; a machine
   left out is out of reach for its previews too.
 
@@ -290,7 +308,21 @@ volume, a large export) runs only inside one host-wide heavy-write window.
 Read-only and network-none gates that write only to their own lab need no
 window.
 
-- **Grant.** The project asks the host coordinator named in the host's
+- **Two classes, one budget.** Every job declares its expected peak write
+  (measure it: the last window's start minus min). The window tool also learns:
+  it records each run's measured dip per project and job label, and plans
+  with the larger of the declared and the recently measured dip, so an
+  under-declared job does not take a light slot it does not fit. A *light* job (up to
+  about 15 GiB, for example one cold image build or a frozen install) needs
+  no queue grant: it runs beside others in a small number of light slots
+  when free space minus the floor minus every other holder's reservation
+  is at least twice its write. A *heavy* job (several cold rebuilds, a
+  large toolchain pull, anything over the light limit) takes the one
+  exclusive lock by grant. Light and heavy holders count against the same
+  reservations, and every holder still stops at the floor. The floor is a
+  reviewed number with a recorded reason (share of the filesystem, the
+  host's block line, the largest measured dip), not an inherited one.
+- **Grant (heavy class).** The project asks the host coordinator named in the host's
   custom layer, with the scope, the expected write and the minutes. The
   coordinator keeps one queue file with the order and the next holder for
   each item. A free lock is not a grant.
@@ -304,17 +336,24 @@ window.
   result, start/min/end bytes of both filesystems, phases and a receipt
   path with its SHA-256. Images, volumes and services are left as the
   receipt says; nothing is half-built.
-- **One tool, not per-project wrappers.** The host's custom layer names
-  one window tool, for example
-  `<host>-window run --project <mailbox> --next <mailbox> --out <lab>
-  --phase name=command ... [--rollback src=dst] [--image ref]
-  [--planned-bytes N]`. It checks the grant in the queue, holds the lock,
-  samples, aborts on the floor (each phase in its own process group),
-  writes `receipt.json` and mails the release. Its `retire <list>`
-  removes images by exact ID from `ID TAG` lines (tag still points at the
-  ID, one tag, no container; no force, no prune). Its `status`
-  shows the holder and the queue. The project's phases stay its own
-  commands; the tool adds no build logic.
+- **One tool, not per-project wrappers.** [`host-window.py`](host-window.py)
+  with the host's JSON config (`--config` or `$HOST_WINDOW_CONFIG`: state
+  directory, queue file, mail root, coordinator mailbox, floor and its
+  reason, Docker and data filesystems, light limit and slots). The host may
+  install it under a short name with its config. Run
+  `host-window run --project <mailbox> [--next <mailbox>] --out <lab>
+  --planned-bytes N [--heavy] [--rollback src=dst] --phase name=command ...
+  [--image ref]`. It checks the class and the grant, admits atomically
+  against the shared reservations, samples, stops the running phase at the
+  floor (each phase in its own process group, with the caller's umask),
+  writes a private `receipt.json` and mails the release. `retire <list>`
+  removes images by exact ID from `ID TAG` lines (tag still on the ID, one
+  tag, no container; no force, no prune); `plan-retire --prefix <repo>
+  --plans <open plan dir> [--toolchain <list>] --write <list>` proposes that
+  list by stage rule 6 (KEEP with the reason: container, newest two, open
+  plan, toolchain; RETIRE otherwise) for the owner to confirm; `status` shows holders, headroom
+  and the queue. The project's phases stay its own commands; the tool adds
+  no build logic.
 
 ## Docker during development: clean as you go
 

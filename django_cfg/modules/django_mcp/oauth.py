@@ -246,6 +246,20 @@ def issue_tokens(profile, user_pk: Any, client_id: str, *, generation: Optional[
     }
 
 
+def issue_setup_access(profile, user_pk: Any) -> tuple[str, int]:
+    """The access token a setup code is exchanged for: the profile's own access token, current generations, living
+    ``oauth.setup_ttl`` (no refresh). Revoked like every token here: sign out everywhere, regenerate the key."""
+    user = _active_user(user_pk)
+    if user is None:
+        raise ValueError("Inactive account")
+    ttl = int(profile.oauth.setup_ttl)
+    payload = {
+        "uid": user_pk, "kg": key_generation(user_pk), "sg": session_generation(user), "prof": profile.name,
+        "typ": "access", "exp": time.time() + ttl, "via": "setup",
+    }
+    return seal(payload), ttl
+
+
 def user_for_access_token(token: str, profile) -> Any:
     """The active user an access token acts as, or ``None``."""
     payload = unseal(token, "access")
@@ -366,15 +380,24 @@ class _ProfileView(View):
 
 
 class ProtectedResourceView(_ProfileView):
-    """RFC 9728: which authorization server protects this MCP endpoint."""
+    """RFC 9728: which authorization server protects this MCP endpoint, and its human-readable name.
+
+    ``resource_name`` is the project's name (the one ``/agent-setup/prompt.md`` uses); the
+    site's setup button reads it from here, so a client, the button and the page agree.
+    """
 
     def get(self, request, *args, **kwargs):
+        from django_cfg.core.state import get_current_config
+        from django_cfg.modules.django_mcp.distribution.setup import display_name
+
         profile = self.get_profile()
         if profile is None:
             return _error("not_found", "No OAuth-enabled MCP profile.", status=404)
+        config = get_current_config()
         return _json(
             {
                 "resource": resource_url(request, profile),
+                "resource_name": display_name(config, getattr(config, "mcp", None)),
                 "authorization_servers": [issuer(request, profile)],
                 "bearer_methods_supported": ["header"],
             },
@@ -500,18 +523,31 @@ class AuthorizeView(_ProfileView):
             compress=False,
         )
         consent_url = consent_page(profile.oauth, request)
-        target = f"{consent_url}{'&' if '?' in consent_url else '?'}"
-        target += urlencode({"request": consent, "client": client.get("name") or "MCP client"})
-        return HttpResponseRedirect(target)
+        return HttpResponseRedirect(
+            consent_target(consent_url, {"request": consent, "client": client.get("name") or "MCP client"})
+        )
+
+
+#: Where the frontend mounts ``McpConsentPage`` (``@djangocfg/widget-mcp``) unless ``oauth_consent_url`` says otherwise.
+DEFAULT_CONSENT_PATH = "/connect/mcp/authorize"
 
 
 def consent_page(oauth, request=None) -> str:
-    """The page that approves a request: the configured URL, else the Settings dialog of the request's site."""
+    """The page that approves a request: the configured URL, else ``/connect/mcp/authorize`` on the request's site."""
     if oauth.consent_url:
         return oauth.consent_url
     from django_cfg.core.site import site_for
 
-    return site_for(request).url("/#settings/mcp")
+    return site_for(request).url(DEFAULT_CONSENT_PATH)
+
+
+def consent_target(consent_url: str, params: dict) -> str:
+    """``consent_url`` with ``params`` in its fragment: the browser never sends a fragment, so no server logs the
+    signed request. ``page`` → ``page#request=…``; ``page#section`` → ``page#section?request=…``."""
+    query = urlencode(params)
+    if "#" not in consent_url:
+        return f"{consent_url}#{query}"
+    return f"{consent_url}{'&' if '?' in consent_url.split('#', 1)[1] else '?'}{query}"
 
 
 def _with_params(uri: str, params: dict) -> str:

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseSettingsHash } from './intent/parseSettingsHash';
-import { MCP_SECTION_ID, defineSettingsSections, settingsHref } from './sectionIds';
+import { defineSettingsSections, settingsHref } from './sectionIds';
 
 describe('settingsHref', () => {
   it('spells the fragment the dialog reads', () => {
-    expect(settingsHref('mcp')).toBe('#settings/mcp');
+    expect(settingsHref('billing')).toBe('#settings/billing');
     expect(settingsHref('api-keys')).toBe('#settings/api-keys');
   });
 
   it('follows a custom urlKey', () => {
-    expect(settingsHref('mcp', 'prefs')).toBe('#prefs/mcp');
+    expect(settingsHref('billing', 'prefs')).toBe('#prefs/billing');
   });
 
   it('round-trips through the parser', () => {
@@ -23,9 +23,5 @@ describe('defineSettingsSections', () => {
   it('returns the very array it was given', () => {
     const list = [{ id: 'billing', label: 'Billing', content: null }];
     expect(defineSettingsSections(list)).toBe(list);
-  });
-
-  it('MCP_SECTION_ID is the id the MCP widget uses', () => {
-    expect(MCP_SECTION_ID).toBe('mcp');
   });
 });

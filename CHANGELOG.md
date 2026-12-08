@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.186] - 2026-12-08
+
+### Added
+- **MCP: connected at once from the site's setup pill (owner decision 6, 2026-12-08).** `POST /agent-setup/code` (signed-in person, the pill's press only) issues a one-time code: 10 minutes, one use, one live code per person, 10 per hour. `POST /agent-setup/exchange` `{"code"}` (body only, 30 tries per address per 10 minutes) answers the setup profile's own access token for that person, living `oauth.setup_ttl` (new, 90 days, no refresh), with `header`, `endpoint` and a half-hidden `account`. It is revoked like every OAuth token (sign out everywhere, regenerate the API key, deactivate); when it ends the client meets the usual 401 and offers the OAuth sign-in. Both steps go to `MCPAuditLog` (`setup_code_issued`, `setup_code_exchanged`). `/agent-setup/prompt.md` gains step 1a: one shell command per client that exchanges the code and registers the server with `X-MCP-Access-Key` without printing the token, and the verify step reports the account. Without a code the page is the OAuth path as before. Code: `django_mcp/distribution/setup_code.py`, `oauth.issue_setup_access`.
+- **Ready chat: public audience for anonymous visitors (Chat Harness V2, `@dev/active/chat-public-audience`).** `ChatConfig` gains:
+  - `audience` (`"signed_in"` default | `"public"`) and `public_kinds`, which is required for public;
+  - `visitor_messages`, `visitor_ip_messages`, `visitor_send_rate`, `visitor_token_days`, `visitor_prune_days`;
+  - `send_rate`, the per-minute cap for everyone.
+
+  A public mount adds:
+  - `POST visitor/`: a signed, expiring token, with an HttpOnly cookie for reloads and a cap on new tokens per IP;
+  - `X-Visitor-Token` identity;
+  - `POST threads/<id>/claim/`, which needs a sign-in and the owning token, moves one thread with no copy and revokes the token;
+  - a nightly `prune_visitors`.
+
+  New problem code `sign_in_required` (401) when a visitor's daily cap (per token or per IP) is reached. `ChatProblem.code` gains the value, so regenerate clients.
+
+  Library pieces:
+  - `chat.visitors.VisitorTokens`, `chat.actor.request_actor`, `ChatService.claim`, `errors.SignInRequired`;
+  - `urls(..., visitors=, ip_of=, public_kinds=)`;
+  - every chat response now varies on `Authorization`, `Cookie` and `X-Visitor-Token`;
+  - `ops.prune(..., only=)`;
+  - `x-visitor-token` joins the default CORS allowed headers.
+
+  Guards:
+  - the caps fail closed on an unknown client address;
+  - IPv6 is counted per /64;
+  - `audience="public"` requires `daily_token_budget` and refuses `spend`, a database knowledge binding and `vectors`;
+  - system check `cfg_chat.E001`/`W001` for a dummy or per-process cache;
+  - `claimed_at` (in migration 0006) keeps pre-claim messages off the user's cap.
+
+  Signed-in mounts are unchanged. Docs: `chat-app.md`. Tests: `apps/tools/chat/tests/test_public_api.py`, covering the isolation matrix.
+- **Chat: one actor contract for users and anonymous visitors (Chat Harness V1, `@dev/active/chat-public-audience`).** New `chat.actor`: `ChatActor` (a user or a visitor known only by an HMAC of its token, plus the request's site and a salted IP hash for cache counters), `visitor_key`, `supports_visitors`.
+  - `ThreadQuerySet.for_actor` is the tenancy filter (`for_owner` stays as its alias), and `ChatService.create/get/list_for/check_quota/begin` take a user or an actor.
+  - `KindScope` gains `actor` and `site`. `urls(..., actor_of=)` lets a host decide the actor per request; the ready app fixes the site with `core.site.site_key`.
+  - The ready app's thread table can hold a visitor's thread: migration `cfg_chat.0006` makes `owner` nullable, adds `visitor`, a partial index and a check constraint (exactly one actor). It is additive and changes no existing row.
+  - Hosts that pass a user or their own actor object (rooms, host visitor tokens) see no change in their hooks. Nothing is public yet: the public mount is V2.
+  - Docs: `chat/@docs/actors.md`. Tests: `apps/tools/chat/tests/test_actor.py`.
+- **Chat knowledge folder: `status:` in front matter is the approval switch (Chat Harness K1, `@dev/active/chat-public-audience`).** No `status:` or `status: approved`: the model sees the file, as before. `status: draft`: hidden from search, the tree and `kb_read` until it says `approved`. Any other value (a typo) is hidden too and is a `kb_check` error. `kb_check` counts `approved=`, `drafts=`, `unknown_status=` in its summary line, reports each draft as info, says when a link points at a hidden file, and gets `--require-approved` (a draft fails the check). `check_dir(..., require_approved=True)` for host tests. Existing folders change nothing. The database knowledge app is unchanged (it has its own revision states). Docs: `chat-knowledge.md`. Tests: `chat/tests/test_knowledge_status.py`.
+- **Ready chat: lead capture, "talk to a person" (Chat Harness H0).** `ChatConfig.handoff = ChatHandoffConfig(consent_text=..., consent_version=..., on_handoff=..., telegram=...)` (None = off). The default kind gains the tool `request_human`; its card (`ui_payload` kind `request_human`) carries the summary and the consent text. New route `POST threads/<id>/handoff/` (only when on): consent to the shown version is required, contact is validated (email or phone), stored sealed in the new table `cfg_chat_handoff` (migration 0007, `thread` is `SET_NULL`), one per thread, capped per actor and per IP; `on_handoff(handoff, contact)` and the optional Telegram note run after commit and cannot lose the lead. Nightly `prune_handoffs` (`retention_days`, 180). Library pieces: `chat.handoff.request_human_tool`, `Consent`, `HandoffDesk`, `AbstractHandoff`, `seal`/`unseal`; `urls(..., handoff=)`.
+
+### Fixed
+- **Chat quota: an actor without an owner id no longer counts every ownerless thread.** `MessageQuerySet.sent_by` filtered `thread__owner_id=user.pk`; with `pk=None` (an anonymous user, or a host actor without a pk) that became `owner IS NULL` and counted every visitor's or room's messages. It now matches nothing for such an actor, and `for_owner`/`for_actor` return nothing instead of every ownerless thread.
+
+### Changed (breaking for password sign-in)
+- **The password grant (`POST /cfg/accounts/token/`, email + password without an email code) is off by default.** Owner rule, 2026-12-08: sign-in by a one-time code sent to the email is mandatory and universal. New `DjangoConfig.password_login: bool = False`; while off the route answers 404 and checks nothing (refresh and blacklist are unchanged). A project that needs it (a CLI, a service account, a synthetic test host) sets `password_login=True` by the owner's decision. Found in CarAPIS production: the grant was open with no switch. Tests: `accounts/tests/test_password_login.py`.
+
 ## [2.4.185] - 2026-12-08
 
 ### Security

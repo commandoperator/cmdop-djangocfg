@@ -1,7 +1,7 @@
 /**
  * Provider Configuration Types
  *
- * Configuration types for layout providers (theme, MCP chat)
+ * Configuration types for layout providers (theme)
  * Note: Analytics, PWA, Push, and Error types are defined in their respective modules
  */
 

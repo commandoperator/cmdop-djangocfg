@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { McpApprovalView } from "./McpApproval";
 
 /**
- * The MCP consent card shown above the connect list when an assistant sends the person to
- * `#settings/mcp?request=…`. Nothing is sent on arrival: only Allow or Cancel decides.
+ * The MCP consent card `McpConsentPage` shows when an assistant sends the person to
+ * `/connect/mcp/authorize#request=…` (`McpConsentPage`). Nothing is sent on arrival: only Allow or Cancel decides.
  * The destination host is the fact to decide on; the client name is self-declared.
  */
 const meta: Meta<typeof McpApprovalView> = {

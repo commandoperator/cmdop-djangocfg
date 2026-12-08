@@ -21,6 +21,24 @@ def prune(days: int = ops.PRUNE_AFTER_DAYS, kind: str | None = None) -> dict[str
     return {"threads": result.threads, "messages": result.messages}
 
 
+def prune_visitors(days: int = 14) -> dict[str, Any]:
+    """Delete anonymous visitors' threads idle `days` (a claimed thread is a user's and follows `prune_days`). Counts only."""
+    result = ops.prune(ops.thread_model(MODEL), days=days, only={"owner__isnull": True})
+    return {"threads": result.threads, "messages": result.messages}
+
+
+def prune_handoffs(days: int = 180) -> dict[str, Any]:
+    """Delete requests for a person older than `days` (`ChatConfig.handoff.retention_days`). Counts only."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from django_cfg.apps.tools.chat.models import Handoff
+
+    deleted, _ = Handoff.objects.filter(created_at__lt=timezone.now() - timedelta(days=days)).delete()
+    return {"handoffs": deleted}
+
+
 def vectorise(limit: int = 200) -> dict[str, Any]:
     """Embed the chunks of threads with new messages (one batched call). Does nothing while `ChatConfig.vectors` is off. Counts only."""
     from django_cfg.apps.tools.chat.vectors import sync

@@ -2,6 +2,8 @@
 
 ## Next (not published)
 
+- **The setup pill connects a signed-in person at once (owner decision 6).** The press, and nothing before it, asks django-cfg's `POST /agent-setup/code` with the person's bearer; the copied line ends with `— setup code: XXXX-XXXX-XXXX`, which `prompt.md` exchanges for a token, so the agent needs no sign-in step. Signed out, or when the server refuses, the line has no code and the agent signs in with OAuth. The copy keeps the press's clipboard permission across the wait (`ClipboardItem` with a promise) and falls back to writing the finished line. New `tooltipSignedIn` (17 locales) says the press grants access. Headless helpers in `setup/setupCode.ts`: `setupCodeUrl`, `withSetupCode`, `fetchSetupCode`, `copyWhenReady`. Needs the django-cfg release with `/agent-setup/code`.
+
 - Fixed `resolveMcpServer` for the current `@djangocfg/api` auth contract. The
   default endpoint now uses the public API origin (or browser same-origin)
   instead of the removed `auth.getBaseUrl()` method.

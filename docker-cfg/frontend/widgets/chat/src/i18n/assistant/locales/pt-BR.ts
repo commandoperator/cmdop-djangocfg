@@ -12,6 +12,7 @@ export const ptBR: AssistantCopy = {
   statusSearching: 'Buscando…',
   statusAnswering: 'Escrevendo a resposta…',
   errAuth: 'Entre para perguntar ao assistente.',
+  errSignIn: 'Entre para continuar. Sua conversa fica salva.',
   errBusy: 'Termine primeiro na outra aba.',
   errInvalid: 'A mensagem é longa demais. Encurte e tente de novo.',
   errTooLarge: 'O arquivo é grande demais. Escolha um menor.',

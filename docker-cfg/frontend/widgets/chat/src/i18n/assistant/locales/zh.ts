@@ -12,6 +12,7 @@ export const zh: AssistantCopy = {
   statusSearching: '正在搜索…',
   statusAnswering: '正在撰写回答…',
   errAuth: '请登录后向助手提问。',
+  errSignIn: '登录后即可继续，对话会保留。',
   errBusy: '请先在另一个标签页完成。',
   errInvalid: '消息太长，请缩短后重试。',
   errTooLarge: '文件太大，请选择更小的文件。',

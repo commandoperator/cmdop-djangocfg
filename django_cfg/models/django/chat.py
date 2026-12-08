@@ -87,6 +87,33 @@ class AttachmentsConfig(BaseModel):
         )
 
 
+class ChatHandoffConfig(BaseModel):
+    """`request_human` in the ready chat: the model may offer a contact form for a person from the team (lead capture).
+
+    The form goes to `POST /cfg/chat/threads/<id>/handoff/`, never into the chat; the row keeps the contact sealed. After it is
+    stored, `on_handoff(handoff, contact)` runs and, with `telegram=True`, a note goes to Telegram (summary and contact).
+    """
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    consent_text: str = Field(min_length=10, max_length=1000, description="Words the visitor agrees to on the card, in the site's language: who receives the contact and why")
+    consent_version: str = Field(default="1", min_length=1, max_length=40, description="Change it whenever the text changes: a form sent against another version is refused")
+    fields: List[Literal["name", "email", "phone", "note"]] = Field(default_factory=lambda: ["name", "email", "phone", "note"], description="Fields the card asks for; it must include email or phone")
+    per_actor_day: int = Field(default=3, ge=1, description="Requests per visitor or user per UTC day")
+    per_ip_day: int = Field(default=10, ge=1, description="Requests per client IP per UTC day")
+    retention_days: Optional[int] = Field(default=180, ge=1, description="Delete requests older than this (nightly); None = keep. Independent of thread pruning")
+    on_handoff: Optional[str] = Field(default=None, description="Dotted path of `fn(handoff, contact)` run after commit: the project's CRM, email or Notion route")
+    telegram: bool = Field(default=False, description="Also post each request (summary and contact) to Telegram through DjangoTelegram")
+    telegram_chat_id: Optional[Union[int, str]] = Field(default=None, description="Chat for the note; None = the Telegram module's default chat")
+    encryption_key: Optional[SecretStr] = Field(default=None, repr=False, description="Key the contact is sealed with; None = derived from SECRET_KEY (rotate through SECRET_KEY_FALLBACKS)")
+
+    @model_validator(mode="after")
+    def reachable(self):
+        if "email" not in self.fields and "phone" not in self.fields:
+            raise ValueError("handoff.fields must include email or phone: a request nobody can answer is not a lead.")
+        return self
+
+
 class ChatConfig(BaseModel):
     """
     Ready assistant chat (`django_cfg.apps.tools.chat`): `Thread`/`Message` tables, one default kind, the API kit at
@@ -147,8 +174,32 @@ class ChatConfig(BaseModel):
     vector_interval: Optional[int] = Field(default=300, ge=30, description="Seconds between runs of the indexing job; None = not scheduled (run `chat_vectorise`)")
 
     # Operations (RQ scheduler; need django_rq enabled)
+    audience: Literal["signed_in", "public"] = Field(default="signed_in", description="`public`: anonymous visitors may chat too (a visitor token, `public_kinds` only, capped, then asked to sign in)")
+    public_kinds: List[str] = Field(default_factory=list, description="Kinds a visitor may start; required (non-empty) for `audience='public'`. A new public kind is never added by itself")
+    visitor_messages: int = Field(default=10, ge=1, description="Messages one visitor may send per UTC day before `sign_in_required` (401)")
+    visitor_ip_messages: int = Field(default=40, ge=1, description="Visitor messages per client IP per UTC day over all tokens (a new token does not buy a new quota)")
+    visitor_send_rate: Optional[int] = Field(default=6, ge=1, description="Visitor messages per rolling minute; None = only `send_rate`")
+    visitor_token_days: int = Field(default=7, ge=1, le=90, description="How long a visitor token works")
+    visitor_prune_days: Optional[int] = Field(default=14, ge=1, description="Delete visitor threads idle this many days (nightly); None = `prune_days` applies")
+    handoff: Optional[ChatHandoffConfig] = Field(default=None, description="Let the model offer a contact form for a person from the team (lead capture); None = off")
+    send_rate: Optional[int] = Field(default=None, ge=1, description="Messages per actor per rolling minute (users and visitors); None = no burst cap")
     reap_interval: Optional[int] = Field(default=60, ge=10, description="Seconds between closing answers stuck in `running`; None = not scheduled")
     prune_days: Optional[int] = Field(default=180, ge=1, description="Delete threads idle this many days (nightly 03:17); None = keep forever")
+
+    @model_validator(mode="after")
+    def public_audience(self):
+        if self.audience == "public":
+            if not self.public_kinds:
+                raise ValueError("audience='public' needs public_kinds: the kinds a visitor may start, named one by one.")
+            if self.spend is not None:
+                raise ValueError("audience='public' with spend is not supported yet: monetary admission books spend to a user.")
+            if self.daily_token_budget is None:
+                raise ValueError("audience='public' needs daily_token_budget: a site-wide backstop when per-visitor caps are worked around.")
+            if isinstance(self.knowledge, KnowledgeBindingConfig):
+                raise ValueError("audience='public' with a database knowledge binding is not supported yet: its grants are per user. Use a knowledge folder.")
+            if self.vectors:
+                raise ValueError("audience='public' with vectors is not supported yet: visitor threads would be embedded at the site's cost.")
+        return self
 
     @model_validator(mode="after")
     def explicit_provider_paths(self):
@@ -192,6 +243,26 @@ class ChatConfig(BaseModel):
                     interval=self.reap_interval,
                     queue="default",
                     description=f"Close stuck chat answers (every {self.reap_interval}s)",
+                )
+            )
+        if self.audience == "public" and self.visitor_prune_days:
+            out.append(
+                RQScheduleConfig(
+                    func="django_cfg.apps.tools.chat.tasks.prune_visitors",
+                    cron="27 3 * * *",
+                    queue="default",
+                    kwargs={"days": self.visitor_prune_days},
+                    description=f"Delete visitor chat threads idle for {self.visitor_prune_days} days",
+                )
+            )
+        if self.handoff is not None and self.handoff.retention_days:
+            out.append(
+                RQScheduleConfig(
+                    func="django_cfg.apps.tools.chat.tasks.prune_handoffs",
+                    cron="37 3 * * *",
+                    queue="default",
+                    kwargs={"days": self.handoff.retention_days},
+                    description=f"Delete requests for a person older than {self.handoff.retention_days} days",
                 )
             )
         if self.prune_days:

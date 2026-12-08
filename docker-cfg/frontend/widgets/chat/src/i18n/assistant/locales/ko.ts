@@ -12,6 +12,7 @@ export const ko: AssistantCopy = {
   statusSearching: '검색 중…',
   statusAnswering: '답변 작성 중…',
   errAuth: '어시스턴트에게 물으려면 로그인하세요.',
+  errSignIn: '계속하려면 로그인하세요. 대화는 그대로 남습니다.',
   errBusy: '다른 탭에서 먼저 끝내 주세요.',
   errInvalid: '메시지가 너무 깁니다. 줄여서 다시 시도하세요.',
   errTooLarge: '파일이 너무 큽니다. 더 작은 파일을 선택하세요.',

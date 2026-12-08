@@ -291,3 +291,30 @@ class SearchHitSerializer(serializers.Serializer):
     last_seq = serializers.IntegerField()
     score = serializers.FloatField(help_text="Cosine similarity, 0..1; only comparable within one response.")
     snippet = serializers.CharField(allow_blank=True)
+
+
+class HandoffRequestSerializer(serializers.Serializer):
+    """The contact form of the `request_human` card. At least `email` or `phone`; `consent` must be true for the shown version."""
+
+    name = serializers.CharField(required=False, max_length=120, allow_blank=True)
+    email = serializers.CharField(required=False, max_length=254, allow_blank=True)
+    phone = serializers.CharField(required=False, max_length=32, allow_blank=True)
+    note = serializers.CharField(required=False, max_length=1000, allow_blank=True)
+    consent = serializers.BooleanField()
+    consent_version = serializers.CharField(max_length=40)
+
+
+class HandoffSerializer(serializers.Serializer):
+    """A stored request for a person. Never echoes the contact."""
+
+    id = serializers.UUIDField()
+    state = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+
+class VisitorTokenSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "ChatVisitorToken"
+
+    token = serializers.CharField(help_text="Send it as `X-Visitor-Token` on every chat request of this tab.")
+    expires_in = serializers.IntegerField(help_text="Seconds the token works.")

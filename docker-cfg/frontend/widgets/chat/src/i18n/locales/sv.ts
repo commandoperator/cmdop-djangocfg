@@ -142,6 +142,18 @@ export const sv: ChatCopy = {
     showChanges: "Visa ändringar",
     hideChanges: "Dölj ändringar",
     openImage: "Öppna bild",
+    human: {
+      title: "Prata med en person",
+      name: "Namn",
+      email: "E-post",
+      phone: "Telefon",
+      note: "Vad ska vi veta? (valfritt)",
+      send: "Skicka",
+      sent: "Skickat. Någon från teamet återkommer till dig.",
+      failed: "Det gick inte att skicka. Försök igen.",
+      limited: "För många förfrågningar i dag. Försök igen senare.",
+      invalid: "Kontrollera e-post och telefonnummer.",
+    },
   },
   queue: {
     prompts: {

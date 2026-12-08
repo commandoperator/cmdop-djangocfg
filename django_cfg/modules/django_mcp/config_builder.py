@@ -291,10 +291,11 @@ class MCPConfigBuilder:
         self._setup: Optional[MCPSetupConfig] = None
 
     def publish_setup_prompt(self, display_name: str, public_origin: str, profile: str = "public") -> "MCPConfigBuilder":
-        """Serve ``/agent-setup/prompt.md``: a public description of how assistants connect.
+        """Override what ``/agent-setup/prompt.md`` says; the page is served without this call.
 
-        Served only for an OAuth profile with restricted reads and an explicit tool
-        list, and only on ``public_origin``'s host; 404 otherwise. Contains no keys.
+        By default it describes the OAuth profile (``public`` first) under the project's
+        name on the issuer's origin. This pins the profile, the display name and one
+        public origin (the page is then 404 on other hosts). Contains no keys.
         """
         self._setup = MCPSetupConfig(profile=profile, display_name=display_name, public_origin=public_origin)
         return self
@@ -307,7 +308,7 @@ class MCPConfigBuilder:
         *,
         key_validator: Optional[str] = None,
         public_keys: Optional[Dict[str, str]] = None,
-        oauth: bool = False,
+        oauth: bool = True,
         oauth_consent_url: Optional[str] = None,
         oauth_issuer: Optional[str] = None,
         oauth_client_metadata_documents: bool = False,
@@ -325,8 +326,11 @@ class MCPConfigBuilder:
           None``, for per-user API keys kept in the project's database;
         - ``public_keys``: ``{label: key}`` static keys, one per holder.
 
-        ``oauth=True`` also lets clients sign in instead; the approval page is
-        ``<site_url>/#settings/mcp`` unless ``oauth_consent_url`` overrides it.
+        OAuth is on by default (``oauth=False`` turns it off): clients sign in instead of
+        pasting a key, and ``/agent-setup/prompt.md`` describes this profile for the site's
+        "Copy setup prompt" button. The approval page is
+        ``<site_url>/connect/mcp/authorize`` (the host mounts ``McpConsentPage`` there) unless
+        ``oauth_consent_url`` overrides it.
         Passing ``oauth_consent_url`` alone enables it too. It lets clients sign in instead (OAuth 2.1; the
         page signs the user in and approves the client). It needs a
         ``key_validator``-style user model either way: the token acts as the

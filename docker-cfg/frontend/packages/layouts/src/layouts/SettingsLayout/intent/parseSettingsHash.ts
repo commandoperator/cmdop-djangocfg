@@ -18,7 +18,7 @@ export interface ParsedSettingsHash {
 
 const CLOSED: ParsedSettingsHash = { open: false, section: null, params: {} };
 
-/** Parse a bare fragment (no leading '#'): `"settings/mcp?request=abc"` → `{ open, section: 'mcp', params: { request: 'abc' } }`. */
+/** Parse a bare fragment (no leading '#'): `"settings/billing?plan=pro"` → `{ open, section: 'billing', params: { plan: 'pro' } }`. */
 export function parseSettingsHash(fragment: string, urlKey: string): ParsedSettingsHash {
   if (!fragment) return CLOSED;
 
@@ -45,7 +45,7 @@ export function buildSettingsHash(urlKey: string, section: string | null): strin
 
 /**
  * The section to open for a parsed fragment. `resolved` is the host's check against the sections it knows *right now*;
- * it is null both for a typo and for a section that has not registered yet (a host adds its MCP section once a
+ * it is null both for a typo and for a section that has not registered yet (a host adds a section once a
  * backend answer arrives, after the dialog has already read a deep link on a cold load). Dropping the id in the
  * second case made the dialog write `#settings` over the link and open on the first section, so the id is kept: an
  * unknown one only shows the fallback section, a late one is picked up as soon as it registers.
@@ -54,7 +54,7 @@ export function sectionToOpen(requested: string | null, resolved: string | null)
   return resolved ?? requested;
 }
 
-/** True when the fragment is a Settings deep link that carries an arrival intent (`#settings/mcp?request=…`). */
+/** True when the fragment is a Settings deep link that carries an arrival intent (`#settings/billing?plan=pro`). */
 export function carriesIntent(fragment: string, urlKey: string): boolean {
   const parsed = parseSettingsHash(fragment, urlKey);
   return parsed.open && Object.keys(parsed.params).length > 0;

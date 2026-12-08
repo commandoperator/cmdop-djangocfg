@@ -20,6 +20,10 @@
 
 ## Next (not published)
 
+- **Anonymous visitors** (`createVisitorChatTransport`, `createVisitorStore`, `ensureVisitorToken`, `claimVisitorThread`, `useVisitorClaim`, `signInOnRefusal`). Pairs with django-cfg's `public_mount`: a visitor token in the `X-Visitor-Token` header, one thread per tab, the new refusal `sign_in_required` (copy `errSignIn`, 17 languages) and a one-time claim after sign-in. See `@docs/assistant-server.md#anonymous-visitors`.
+
+- **Talk to a person** (`RequestHumanBlock`, `requestHumanRenderer`, `readRequestHuman`, `submitLead`). Draws django-cfg's `request_human` card: the model's summary, a contact form (name, email, phone, note, as the server asks), the site's consent text and version from the server, Send. The form goes to `POST threads/<id>/handoff/`, never into the chat; a stored request reloads as sent. New words `blocks.human` in 17 languages. See `@docs/assistant-server.md#talk-to-a-person`.
+
 - **Fix assistant HTTP 401 for signed-in users.** Header assembly now uses case-insensitive Headers.set, so an explicit bearer and the shared context cannot produce a comma-separated duplicate. The signed-in kit uses the shared session refresh by default, refreshes expired access before sending and retries a refused pre-stream 401 at most once with the same client_id. Custom host getToken/streamFetch remain supported; no retry after an accepted stream.
 
 - **Fix: the phone sheet's "Sign in" (or any navigation from inside the sheet) went to the new page and straight back.** An open layer pushes one history entry so Back closes it; closing it from inside (or unmounting it) popped that entry with `history.go(-1)` after 60 ms. When the page had navigated in between (`router.push('/auth')`), the entry on top was the new page, so the pop undid the navigation. `settleLayers(entries, current)` now pops only while the page is still on the layer's own entry, otherwise it forgets the dead entry and leaves the history alone (`primitives/layer/layer-registry.ts`, `core/screen/back-stack.ts`, tested). Found in gptkino ("Войти" in the assistant on a phone).

@@ -4,15 +4,17 @@ import type { PartRenderProps } from "../primitives";
 import { ApprovalBlock } from "./approval";
 import { AskBlock } from "./ask";
 import { ChangesBlock } from "./changes";
-import { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, type BlockKind } from "./payload";
+import { RequestHumanBlock, requestHumanRenderer } from "./request-human";
+import { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, readRequestHuman, type BlockKind } from "./payload";
 import { useBlockReply } from "./use-block-reply";
 
-export { ApprovalBlock, AskBlock, ChangesBlock };
+export { ApprovalBlock, AskBlock, ChangesBlock, RequestHumanBlock, requestHumanRenderer };
+export type { RequestHumanBlockProps } from "./request-human";
 export type { ApprovalBlockProps } from "./approval";
 export type { AskBlockProps } from "./ask";
 export type { ChangesBlockProps } from "./changes";
-export { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges };
-export type { ApprovalChange, ApprovalPayload, AskOption, AskPayload, BlockKind, ChangedItem, ChangesPayload } from "./payload";
+export { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, readRequestHuman };
+export type { ApprovalChange, ApprovalPayload, AskOption, AskPayload, BlockKind, ChangedItem, ChangesPayload, LeadField, LeadForm, RequestHumanPayload } from "./payload";
 export { useBlockReply };
 
 export const isBlockKind = (kind: string): kind is BlockKind => (BLOCK_KINDS as readonly string[]).includes(kind);

@@ -5,7 +5,7 @@ service, a host gate):
 
     {"type": "about:blank", "title": "Too Many Requests", "status": 429, "code": "rate_limited", "detail": "...", "field"?: "..."}
 
-`code` is what a client reads (`unauthorized`, `busy`, `invalid`, `rate_limited`, `unavailable`, `not_found`); `field`
+`code` is what a client reads (`unauthorized`, `sign_in_required`, `busy`, `invalid`, `rate_limited`, `unavailable`, `not_found`); `field`
 names the offending input of an `invalid`. A 429 carries `Retry-After`. Anything that is not one of these (a bug) is left
 to DRF: a 500, never dressed up as a domain answer. Nothing here puts user text in a message.
 """
@@ -34,13 +34,14 @@ from django_cfg.modules.django_llm.agent.chat.errors import (
     QuotaExceeded,
     RateLimited,
     ServiceUnavailable,
+    SignInRequired,
 )
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 PRIVATE = "private, no-store"
 
 #: The codes a client may read from a pre-stream refusal (`wire-contract.md`, "Errors before a stream").
-CODES = ("unauthorized", "busy", "invalid", "rate_limited", "unavailable", "not_found", "already_given", "too_large", "unsupported_type")
+CODES = ("unauthorized", "busy", "invalid", "rate_limited", "unavailable", "not_found", "already_given", "too_large", "unsupported_type", "sign_in_required")
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,8 @@ def problem_for(exc: BaseException) -> Problem | None:
         return Problem(403, "unauthorized", "This account may not use the chat.")
     if isinstance(exc, Busy):
         return Problem(409, "busy", "An answer is still being written.")
+    if isinstance(exc, SignInRequired):
+        return Problem(401, "sign_in_required", "Sign in to keep chatting.")
     if isinstance(exc, RateLimited):
         return Problem(429, "rate_limited", "The daily message allowance is used up.", retry_after=exc.retry_after or seconds_until_next_utc_day())
     if isinstance(exc, QuotaExceeded):

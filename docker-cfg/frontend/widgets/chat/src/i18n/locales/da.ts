@@ -142,6 +142,18 @@ export const da: ChatCopy = {
     showChanges: "Vis ændringer",
     hideChanges: "Skjul ændringer",
     openImage: "Åbn billede",
+    human: {
+      title: "Tal med en person",
+      name: "Navn",
+      email: "E-mail",
+      phone: "Telefon",
+      note: "Hvad skal vi vide? (valgfrit)",
+      send: "Send",
+      sent: "Sendt. En person fra teamet vender tilbage til dig.",
+      failed: "Kunne ikke sende. Prøv igen.",
+      limited: "For mange henvendelser i dag. Prøv igen senere.",
+      invalid: "Tjek e-mail og telefonnummer.",
+    },
   },
   queue: {
     prompts: {

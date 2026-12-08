@@ -7,7 +7,9 @@ from functools import lru_cache
 from django_cfg.apps.tools.chat.settings import chat_config
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy
 from django_cfg.modules.django_llm.agent.chat.limits import TokenBreaker
-from django_cfg.modules.django_llm.agent.chat.service import ChatPolicy, ChatService
+from django_cfg.modules.django_llm.agent.chat.actor import as_actor
+from django_cfg.modules.django_llm.agent.chat.errors import QuotaExceeded, RateLimited, SignInRequired
+from django_cfg.modules.django_llm.agent.chat.service import ChatPolicy, ChatService, day_start
 
 breaker = TokenBreaker(budget=lambda: chat_config().daily_token_budget, key="cfg_chat:tokens:{day}")
 
@@ -21,12 +23,54 @@ def policy() -> ChatPolicy:
         spend = MonetaryPolicy(cfg.spend, DjangoSpendLedger())
     return ChatPolicy(
         messages_per_day=cfg.messages_per_day,
+        send_rate=cfg.send_rate,
+        check_quota=quota if cfg.audience == "public" else None,
         max_text_chars=cfg.max_text_chars,
         title_models=tuple(cfg.title_models) or None,
         provider=cfg.provider,
         spend=spend,
         available=lambda: not chat_config().paused and breaker.available(),
     )
+
+
+IP_DAY = "cfg_chat:visitor:ip:{ip}:{day}"
+
+
+def quota(actor, thread, now) -> None:
+    """The ready app's cap on a public mount (it replaces the plain daily cap, so users keep theirs here too).
+    A visitor: `visitor_send_rate` per minute, `visitor_messages` per day, `visitor_ip_messages` per IP per day; over either daily
+    cap the answer is `sign_in_required`. A user: `messages_per_day`, as without visitors."""
+    from datetime import timedelta
+
+    from django.core.cache import cache
+
+    from django_cfg.apps.tools.chat.models import Message
+
+    cfg = chat_config()
+    who = as_actor(actor)
+    if who is not None and who.is_visitor:
+        if cfg.visitor_send_rate is not None:
+            recent = Message.objects.sent_by(who, now - timedelta(seconds=60)).count()
+            if recent >= cfg.visitor_send_rate:
+                raise QuotaExceeded("send_rate", retry_after=60)
+        if Message.objects.sent_by(who, day_start(now)).count() >= cfg.visitor_messages:
+            raise SignInRequired(who.label)
+        if not who.ip_key:
+            raise SignInRequired("ip")  # an unknown address cannot be counted: fail closed
+        if who.ip_key:
+            slot = IP_DAY.format(ip=who.ip_key, day=now.date().isoformat())
+            cache.add(slot, 0, timeout=26 * 3600)
+            try:
+                used = cache.incr(slot)
+            except ValueError:
+                cache.set(slot, 1, timeout=26 * 3600)
+                used = 1
+            if used > cfg.visitor_ip_messages:
+                raise SignInRequired("ip")
+        return
+    cap = cfg.messages_per_day
+    if cap is not None and Message.objects.sent_by(actor, day_start(now)).count() >= cap:
+        raise RateLimited(who.label if who is not None else "")
 
 
 @lru_cache(maxsize=1)
