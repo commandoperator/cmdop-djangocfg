@@ -149,6 +149,8 @@ export const nl: ChatCopy = {
     objectsFailed: "Lijst kon niet worden geladen",
     compareLabel: "Vergelijking",
     compareBest: "beste",
+    breakdownTotal: "Totaal",
+    breakdownOpen: "Volledige berekening openen",
     human: {
       title: "Met een persoon praten",
       name: "Naam",

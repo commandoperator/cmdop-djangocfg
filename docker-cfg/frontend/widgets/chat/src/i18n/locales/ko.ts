@@ -146,6 +146,8 @@ export const ko: ChatCopy = {
     objectsFailed: "목록을 불러오지 못했습니다",
     compareLabel: "비교",
     compareBest: "최고",
+    breakdownTotal: "합계",
+    breakdownOpen: "전체 계산 열기",
     human: {
       title: "담당자와 이야기하기",
       name: "이름",

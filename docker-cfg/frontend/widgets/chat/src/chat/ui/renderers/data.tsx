@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { BlockRenderer, CompareBlock, isBlockKind, ObjectsBlock } from "../../blocks";
-import { isMediaKind, isObjectKind, readCompare, readMediaBlock, readObjects } from "../../core";
+import { BlockRenderer, BreakdownBlock, CompareBlock, isBlockKind, ObjectsBlock } from "../../blocks";
+import { isMediaKind, isObjectKind, readBreakdown, readCompare, readMediaBlock, readObjects } from "../../core";
 import { renderMediaContent } from "../../content";
 import type { PartRenderProps } from "../../primitives";
 import { useCapabilities } from "../../store";
@@ -29,6 +29,10 @@ export function DataRenderer({ part, message }: PartRenderProps) {
 
   // Object rows need no capability: inline items draw as sent. `objects` resolves ids and formats prices when present;
   // thumbnails pass the same source gate as media (https, or the media capability's same-origin prefixes).
+  if (part.kind === "breakdown") {
+    const data = readBreakdown(part.data);
+    return data ? <BreakdownBlock data={data} objects={capabilities.objects} /> : null;
+  }
   if (part.kind === "compare") {
     const data = readCompare(part.data);
     return data ? <CompareBlock data={data} objects={capabilities.objects} sameOriginPrefixes={media?.sameOriginPrefixes} /> : null;

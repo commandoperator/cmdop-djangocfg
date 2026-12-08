@@ -155,6 +155,8 @@ export const pl: ChatCopy = {
     objectsFailed: "Nie udało się wczytać listy",
     compareLabel: "Porównanie",
     compareBest: "najlepsze",
+    breakdownTotal: "Razem",
+    breakdownOpen: "Otwórz pełne wyliczenie",
     human: {
       title: "Porozmawiaj z człowiekiem",
       name: "Imię",

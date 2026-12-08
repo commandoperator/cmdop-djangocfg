@@ -146,6 +146,8 @@ export const zh: ChatCopy = {
     objectsFailed: "无法加载列表",
     compareLabel: "对比",
     compareBest: "最佳",
+    breakdownTotal: "合计",
+    breakdownOpen: "打开完整计算",
     human: {
       title: "联系人工客服",
       name: "姓名",

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.82] - 2026-12-09
+
+- **`breakdown`: a calculation as lines and a total (CarAPIS import cost).** A tool sends `ui_payload` kind `breakdown`: `{ title, currency, total, lines: { label, amount, note? }[], note?, more? }`. The chat draws one card with no host code:
+  - the lines, label on the left and amount on the right in tabular figures, with an optional note under the label;
+  - a rule, then the total in bold. The total is drawn as the tool sent it; the widget never re-adds the lines;
+  - a negative amount (a discount) with a real minus sign;
+  - a footnote, and `more` opening the full calculator in place. `href` is accepted as `more.href`.
+
+  Amounts go through `capabilities.objects.formatPrice`, like object prices. `readBreakdown` and `amountText` are in `@djangocfg/widget-chat/core`. Python: `breakdown_payload` and `BreakdownLine` in django-cfg `django_llm.agent.chat.objects`. `OBJECT_KINDS` now includes `breakdown`. 17 locales.
+
 ## [0.1.81] - 2026-12-09
 
 - **`compare`: two to four objects side by side.** A tool sends `ui_payload` kind `compare`: `{ title?, items | ids (2-4), rows: { label, values, better?, numbers? }[], more? }`. The chat draws a table with no host code:

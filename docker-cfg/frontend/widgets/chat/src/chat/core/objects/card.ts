@@ -4,7 +4,8 @@
  * Three `data` kinds, drawn by the package with no host code:
  * - `object`: one `ObjectCard`;
  * - `objects`: `{ title?, items | ids, more? }`, at most five rows and a "Show all" link;
- * - `compare`: `{ title?, items | ids (2-4), rows, more? }`, the objects side by side with the best value per row marked.
+ * - `compare`: `{ title?, items | ids (2-4), rows, more? }`, the objects side by side with the best value per row marked;
+ * - `breakdown`: `{ title, currency, total, lines, note?, more? }`, a calculation (an import cost, a mortgage) as lines and a total.
  *
  * A payload is stored with the thread and drawn again on reload. Inline `items` freeze price and photo at the time of the
  * answer, so a host with an API sends `ids` instead and resolves them at draw time (`ObjectsCapability.resolve`). An id
@@ -14,7 +15,7 @@
  * The same shapes are the Python models in `django_llm/agent/chat/objects.py`; `objects.fixture.json` holds both to one example.
  */
 
-export const OBJECT_KINDS = ["object", "objects", "compare"] as const;
+export const OBJECT_KINDS = ["object", "objects", "compare", "breakdown"] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
 export const isObjectKind = (kind: string): kind is ObjectKind => (OBJECT_KINDS as readonly string[]).includes(kind);
 
@@ -248,6 +249,73 @@ export function bestColumns(row: CompareRow, shown?: readonly boolean[]): Readon
   const target = row.better === "low" ? Math.min(...values) : Math.max(...values);
   if (values.every((v) => v === target)) return new Set();
   return new Set(candidates.filter((c) => c.n === target).map((c) => c.i));
+}
+
+/** `breakdown` draws at most this many lines. */
+export const BREAKDOWN_MAX_LINES = 12;
+
+/** One line of a calculation: a label, its amount (negative for a discount or a refund) and an optional note. */
+export interface BreakdownLine {
+  readonly label: string;
+  readonly amount: number;
+  readonly note?: string;
+}
+
+/**
+ * A calculation the agent's tool made (an import cost: price, duty, excise, VAT, fees). The card shows the lines and the
+ * total; the reply's text only comments on them. `total` is drawn as sent: the tool owns the arithmetic (rounding, a fee
+ * on a fee), the widget never re-adds the lines. `more` opens the full calculator, in place when it is a path of the site.
+ */
+export interface BreakdownPayload {
+  readonly title: string;
+  readonly currency: string;
+  readonly total: number;
+  readonly lines: readonly BreakdownLine[];
+  readonly note?: string;
+  readonly more?: ObjectsMore;
+}
+
+const finite = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+
+/** `breakdown`, or `null` (the block then draws nothing). `href` is taken as `more.href` (the first proposal's name). */
+export function readBreakdown(raw: unknown): BreakdownPayload | null {
+  if (!isRecord(raw)) return null;
+  const title = text(raw.title, 120);
+  const currency = typeof raw.currency === "string" && /^[A-Za-z]{3}$/.test(raw.currency) ? raw.currency.toUpperCase() : undefined;
+  const total = finite(raw.total);
+  if (!title || !currency || total === undefined) return null;
+  const lines = (Array.isArray(raw.lines) ? raw.lines : [])
+    .map((line): BreakdownLine | null => {
+      if (!isRecord(line)) return null;
+      const label = text(line.label, 80);
+      const value = finite(line.amount);
+      if (!label || value === undefined) return null;
+      const note = text(line.note, 120);
+      return { label, amount: value, ...(note ? { note } : {}) };
+    })
+    .filter((line): line is BreakdownLine => line !== null)
+    .slice(0, BREAKDOWN_MAX_LINES);
+  if (lines.length === 0) return null;
+  const note = text(raw.note, 300);
+  const more = readMore(raw.more) ?? (typeof raw.href === "string" ? readMore({ href: raw.href }) : undefined);
+  return { title, currency, total, lines, ...(note ? { note } : {}), ...(more ? { more } : {}) };
+}
+
+/** Fraction digits for every amount of a breakdown: none when all are whole, else two, so the column reads evenly. */
+export const breakdownDigits = (data: BreakdownPayload): number => ([data.total, ...data.lines.map((line) => line.amount)].every(Number.isInteger) ? 0 : 2);
+
+/** An amount of a calculation: the host's formatter, else `Intl` with `digits` decimals; a real minus sign when negative. */
+export function amountText(value: number, currency: string, locale: string | undefined, formatPrice?: ObjectsCapability["formatPrice"], digits = 2): string {
+  const magnitude = Math.abs(value);
+  let shown = magnitude > 0 ? formatPrice?.({ amount: magnitude, currency }) : undefined;
+  if (!shown) {
+    try {
+      shown = new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(magnitude);
+    } catch {
+      shown = `${magnitude.toFixed(digits)} ${currency}`;
+    }
+  }
+  return value < 0 ? `\u2212${shown}` : shown;
 }
 
 /** The price as the reader should see it: the host's formatter, then the host's text, then `Intl` in `locale`. */

@@ -149,6 +149,8 @@ export const da: ChatCopy = {
     objectsFailed: "Listen kunne ikke indlæses",
     compareLabel: "Sammenligning",
     compareBest: "bedst",
+    breakdownTotal: "I alt",
+    breakdownOpen: "Åbn hele beregningen",
     human: {
       title: "Tal med en person",
       name: "Navn",

@@ -155,6 +155,8 @@ export const ru: ChatCopy = {
     objectsFailed: "Не удалось загрузить список",
     compareLabel: "Сравнение",
     compareBest: "лучшее",
+    breakdownTotal: "Итого",
+    breakdownOpen: "Открыть полный расчёт",
     human: {
       title: "Связаться с человеком",
       name: "Имя",

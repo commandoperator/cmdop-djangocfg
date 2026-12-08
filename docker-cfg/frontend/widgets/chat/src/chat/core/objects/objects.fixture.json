@@ -189,5 +189,38 @@
         ]
       }
     ]
+  },
+  "breakdown": {
+    "title": "Kia Sorento 2019 landed in Vladivostok",
+    "currency": "USD",
+    "total": 27365,
+    "lines": [
+      {
+        "label": "Car price",
+        "amount": 18900
+      },
+      {
+        "label": "Customs duty",
+        "amount": 4720,
+        "note": "48% of the customs value"
+      },
+      {
+        "label": "Excise",
+        "amount": 1310
+      },
+      {
+        "label": "VAT",
+        "amount": 2985
+      },
+      {
+        "label": "Dealer discount",
+        "amount": -550
+      }
+    ],
+    "note": "Rates as of today; the customs value is the invoice price.",
+    "more": {
+      "href": "/en/tax-calculator?vehicle=veh-1",
+      "label": "Open the calculator"
+    }
   }
 }

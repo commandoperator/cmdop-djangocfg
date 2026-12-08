@@ -149,6 +149,8 @@ export const en: ChatCopy = {
     objectsFailed: "Couldn't load this list",
     compareLabel: "Comparison",
     compareBest: "best",
+    breakdownTotal: "Total",
+    breakdownOpen: "Open the full calculation",
     human: {
       title: "Talk to a person",
       name: "Name",

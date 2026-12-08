@@ -146,6 +146,8 @@ export const ja: ChatCopy = {
     objectsFailed: "リストを読み込めませんでした",
     compareLabel: "比較",
     compareBest: "最良",
+    breakdownTotal: "合計",
+    breakdownOpen: "計算の詳細を開く",
     human: {
       title: "担当者と話す",
       name: "お名前",

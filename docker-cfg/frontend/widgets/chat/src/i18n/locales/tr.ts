@@ -148,6 +148,8 @@ export const tr: ChatCopy = {
     objectsFailed: "Liste yüklenemedi",
     compareLabel: "Karşılaştırma",
     compareBest: "en iyi",
+    breakdownTotal: "Toplam",
+    breakdownOpen: "Hesaplamanın tamamını aç",
     human: {
       title: "Bir kişiyle konuşun",
       name: "Ad",

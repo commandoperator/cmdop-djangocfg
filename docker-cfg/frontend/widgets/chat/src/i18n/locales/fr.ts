@@ -151,6 +151,8 @@ export const fr: ChatCopy = {
     objectsFailed: "Impossible de charger la liste",
     compareLabel: "Comparaison",
     compareBest: "meilleur",
+    breakdownTotal: "Total",
+    breakdownOpen: "Ouvrir le calcul complet",
     human: {
       title: "Parler à une personne",
       name: "Nom",

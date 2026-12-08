@@ -149,6 +149,8 @@ export const sv: ChatCopy = {
     objectsFailed: "Det gick inte att läsa in listan",
     compareLabel: "Jämförelse",
     compareBest: "bäst",
+    breakdownTotal: "Totalt",
+    breakdownOpen: "Öppna hela beräkningen",
     human: {
       title: "Prata med en person",
       name: "Namn",

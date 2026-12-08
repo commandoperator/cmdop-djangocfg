@@ -221,3 +221,60 @@ a.chat-compare-head:focus-visible {
   border-radius: 0.375rem;
   line-height: 1.3;
 }
+
+/*
+ * `breakdown`: a calculation. One bordered card: the title, the lines as label / amount pairs (amounts end-aligned in
+ * tabular figures), a rule above the bold total, and an optional footnote. Fits a 320 px column; a long label wraps.
+ */
+.chat-breakdown-card {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.625rem);
+  font-size: var(--chat-text-small, 0.8125rem);
+}
+.chat-breakdown-title {
+  margin: 0 0 0.375rem;
+  font-weight: 600;
+}
+.chat-breakdown-lines {
+  margin: 0;
+}
+.chat-breakdown-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.1875rem;
+}
+.chat-breakdown-line dt {
+  min-width: 0;
+  color: var(--muted-foreground);
+}
+.chat-breakdown-line dd {
+  margin: 0;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.chat-breakdown-line[data-negative] dd {
+  color: var(--chat-breakdown-negative, var(--success, inherit));
+}
+.chat-breakdown-note {
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.chat-breakdown-total {
+  margin-top: 0.375rem;
+  padding-top: 0.4375rem;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+.chat-breakdown-total dt {
+  color: inherit;
+}
+.chat-breakdown-footnote {
+  margin: 0.5rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}

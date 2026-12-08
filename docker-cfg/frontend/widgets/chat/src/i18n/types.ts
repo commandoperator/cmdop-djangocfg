@@ -382,6 +382,9 @@ export interface BlocksCopy {
   /** `compare`: the table's accessible name when the agent gave no title, and the hidden word after a row's best value. */
   readonly compareLabel: string;
   readonly compareBest: string;
+  /** `breakdown`: the total line, and the link to the full calculator when the agent gave no label. */
+  readonly breakdownTotal: string;
+  readonly breakdownOpen: string;
 }
 
 export interface ChatCopy {

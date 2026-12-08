@@ -156,6 +156,8 @@ export const ar: ChatCopy = {
     objectsFailed: "تعذّر تحميل القائمة",
     compareLabel: "مقارنة",
     compareBest: "الأفضل",
+    breakdownTotal: "الإجمالي",
+    breakdownOpen: "افتح الحساب الكامل",
     human: {
       title: "التحدث إلى شخص",
       name: "الاسم",

@@ -151,6 +151,8 @@ export const ptBR: ChatCopy = {
     objectsFailed: "Não foi possível carregar a lista",
     compareLabel: "Comparação",
     compareBest: "melhor",
+    breakdownTotal: "Total",
+    breakdownOpen: "Abrir o cálculo completo",
     human: {
       title: "Falar com uma pessoa",
       name: "Nome",
