@@ -63,16 +63,17 @@ class CapabilitySpec:
 def build_capabilities(spec: CapabilitySpec) -> list[Any]:
     """Return the ordered capability list for a run.
 
-    `lenient_json_args` is always first and always present. The rest are appended in
+    `bad_arguments` then `lenient_json_args` are always first and always present. The rest are appended in
     the fixed order above when the spec asks for them.
     """
     from django_cfg.modules.django_llm.agent.capabilities import (
+        bad_arguments_capability,
         intent_router_capability,
         lenient_json_args_capability,
         per_turn_call_cap_capability,
     )
 
-    caps: list[Any] = [lenient_json_args_capability()]
+    caps: list[Any] = [bad_arguments_capability(), lenient_json_args_capability()]
 
     if spec.intent_router_history is not None:
         caps.append(intent_router_capability(spec.intent_router_history))

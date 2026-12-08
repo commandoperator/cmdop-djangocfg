@@ -31,6 +31,7 @@ Each concern lives in its own module:
 from __future__ import annotations
 
 from .assembler import CapabilitySpec, build_capabilities
+from .bad_arguments import bad_arguments_capability
 from .intent_router import intent_router_capability
 from .lenient_json_args import lenient_json_args_capability
 from .per_turn_call_cap import per_turn_call_cap_capability
@@ -38,6 +39,7 @@ from .tool_guard import tool_guard_capability
 from .usage_tally import usage_tally_capability
 
 __all__ = [
+    "bad_arguments_capability",
     "build_capabilities",
     "CapabilitySpec",
     "lenient_json_args_capability",

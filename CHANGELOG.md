@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.195] - 2026-12-08
+
+### Added
+- **Hidden client context `_client` for chat kinds (CarAPIS).** A kind declares `client_schema` (a pydantic model: currency, country, timezone, project keys). The reserved turn key `_client` is handled like `_page`:
+  - taken out in `ChatService.begin` before the kind's constraints and context schema;
+  - keys the schema does not declare are dropped; an invalid value drops the client context, not the turn;
+  - given to `make_deps` as `KindScope.client`, so tools read it;
+  - never stored on the thread.
+  - Unless `client_in_prompt=False`, the model gets one data block ("use it for prices, units, places and times; never recite it").
+  - A kind without `client_schema` ignores `_client`. The widget sends it in a coming widget-chat release (`useSession({ clientContext })`).
+  - Tests: `agent/chat/tests/test_client_context.py`.
+
+### Fixed
+- **Bad tool arguments no longer end the chat answer (CarAPIS).** When the model still sent invalid arguments on a tool's last retry (an extra key on an `extra="forbid"` model, an enum in the wrong case), pydantic-ai raised `UnexpectedModelBehavior` and the user saw only "Couldn't get an answer". With `retries=0`, this happened on the first mistake.
+  - The new capability `bad_arguments_capability` is always on in the chat runner and in `build_capabilities`. On the last retry it skips the tool and returns `ToolFailed("bad_tool_args: ...")`, naming the fields and pydantic's message (allowed values, never the input). The model then answers in words or asks the user.
+  - Earlier failures still go back as ordinary retries.
+  - The trace marks the step `bad_tool_args`.
+  - A `ChatKind` with `retries < 1` logs a warning when built.
+  - Tests: `agent/chat/tests/test_bad_tool_args.py`.
+
 ## [2.4.194] - 2026-12-08
 
 ### Added

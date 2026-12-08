@@ -57,6 +57,7 @@ class KindScope:
     thread: Any = None  # the host's Thread row `begin` already holds (its columns: project, link ...); None outside a service
     actor: Any = None  # the `ChatActor` of the turn: `user` is `actor.user` (None for a visitor)
     site: str = ""  # the request's site key, fixed when the turn began; read it here, never from the client or the model
+    client: BaseModel | None = None  # the turn's `_client`, validated by the kind's `client_schema` (None without one); per turn, never stored
 
 
 @dataclass(frozen=True)
@@ -143,6 +144,8 @@ class ChatKind:
     message_constraints: MessageConstraints | None = None  # per-kind validation of the incoming text and turn context (see `MessageConstraints`)
     closing_payloads: Callable[[Any, str], Sequence[Any] | None] | None = None  # (deps, final text) -> ui payloads sent after the text, before `done`; stored in `parts`
     after_tool: Callable[[Any, str, str], Any] | None = None  # (deps, tool name, result text) -> payloads or None (sync or async); runs after each tool result
+    client_schema: type[BaseModel] | None = None  # the hidden user context `_client` this kind accepts (currency, country, timezone ...): validated per turn, unknown keys dropped, given to `make_deps` as `KindScope.client`, never stored
+    client_in_prompt: bool = True  # also tell the model the client context, as one data block after the instructions
     attachments: "AttachmentPolicy | None" = None  # opt-in files on a message (default off: the routes answer 404 and history carries none); see chat.attachments
     detach: bool = False  # opt-in: the answer keeps running when the reader disconnects (a closed tab, a lost network) and is stored `done`; off, a disconnect cancels it (what was said is kept, `cancelled`). Needs an ASGI host and `timeout_s` bounds it; turn it on for tool-using kinds that mutate data
     knowledge: Any = None  # opt-in knowledge base (default off): True, a subfolder name, a Path, a KnowledgeBase, `Knowledge(...)`, or a callable of the deps; see chat.knowledge
@@ -154,6 +157,13 @@ class ChatKind:
     def __post_init__(self) -> None:
         if not _NAME.match(self.name):
             raise ValueError(f"chat kind name {self.name!r} must match {_NAME.pattern}")
+        if self.retries < 1:
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "chat kind %r has retries=%s: a model that sends one bad tool argument gets no second try (the tool is "
+                "skipped and the model answers without it). Use retries=2 unless the kind has no tools.", self.name, self.retries,
+            )
         if not self.models:
             raise ValueError(f"chat kind {self.name!r} needs at least one model")
         if not 0 <= self.trace_level <= 3:

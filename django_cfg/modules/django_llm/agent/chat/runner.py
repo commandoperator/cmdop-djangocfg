@@ -30,7 +30,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     TextDeltaEvent,
     UIPayloadEvent,
 )
-from django_cfg.modules.django_llm.agent.capabilities import lenient_json_args_capability, tool_guard_capability, usage_tally_capability
+from django_cfg.modules.django_llm.agent.capabilities import bad_arguments_capability, lenient_json_args_capability, tool_guard_capability, usage_tally_capability
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
 from django_cfg.modules.django_llm.agent.chat.turn import StoredMessage
@@ -101,6 +101,7 @@ async def kind_source(
     trace: "Recorder | None" = None,
     paid_attempt: "BoundedAttempt | None" = None,
     page: dict | None = None,
+    client: Any = None,
 ) -> AsyncIterator[SSEEvent]:
     """Events of one answer, ending in exactly one `DoneEvent` or `ErrorEvent`.
 
@@ -158,10 +159,12 @@ async def kind_source(
             tools += kb.tools
         elif paid_attempt is not None:
             paid_attempt.approve_tools(tools)
-        if page:
-            from django_cfg.modules.django_llm.agent.chat.page import page_block
+        if page or client is not None:
+            from django_cfg.modules.django_llm.agent.chat.page import client_block, page_block
 
-            instructions = f"{instructions}\n\n{page_block(page)}"  # last: the stable prefix above stays cacheable
+            tail = "\n\n".join(b for b in (client_block(client), page_block(page)) if b)
+            if tail:
+                instructions = f"{instructions}\n\n{tail}"  # last: the stable prefix above stays cacheable
         if limits.tool_calls_soft is not None:
             caps.append(PrepareTools(soft_cap(limits.tool_calls_soft)))
         keep = limits.keep_tool_results
@@ -175,9 +178,10 @@ async def kind_source(
             if kb is not None and kb.session.precise_citations:
                 declared.update(kb.trace_tools())  # private database reads never log query/path/content
 
-            caps[:0] = [lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), guard]
+            # bad_arguments first: on a validation error the trace (later in the list) records it before this one recovers.
+            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), guard]
         else:
-            caps[:0] = [lenient_json_args_capability(), guard]
+            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), guard]
         caps.append(usage_tally_capability(out.usage))
         if kind.capabilities is not None:
             caps.extend(kind.capabilities(deps))

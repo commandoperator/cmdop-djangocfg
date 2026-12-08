@@ -154,6 +154,7 @@ class Opened:
     dispatch_policy: ChatPolicy | None = field(default=None, repr=False)  # immutable admission snapshot, including the explicit connection
     spend_ticket: SpendTicket | None = None
     page: dict | None = None  # the page the user has open (`chat.page`), this turn only; never stored
+    client: Any = None  # the kind's validated `_client` (`chat.page.take_client`), this turn only; never stored
 
 
 def day_start(now: datetime) -> datetime:
@@ -470,6 +471,9 @@ class ChatService:
             chat_kind = kinds.get(thread.kind)
         except kinds.UnknownKind as err:
             raise NotFound(str(thread.pk)) from err
+        from django_cfg.modules.django_llm.agent.chat.page import take_client
+
+        client, turn_context = take_client(chat_kind, turn_context)  # like `_page`: before the kind's constraints and schema
         policy = self.policy
         if actor is not None and actor.is_visitor and policy.spend is not None:
             raise ServiceUnavailable()  # monetary admission books spend to a user; visitors are not supported there yet
@@ -494,7 +498,7 @@ class ChatService:
                 raise InvalidTurn("attachments", "model_cannot_read")  # `on_unreadable="refuse"`: before anything is stored
         if not resend:
             self.check_quota(owner, now, thread)  # the legacy message quota counts user messages; paid RETRY attempts reserve separately below
-        deps = chat_kind.make_deps(KindScope(user=scope_user, thread_id=thread.pk, kind=chat_kind.name, context=context, thread_context=thread.context, thread=thread, actor=actor, site=actor.site if actor is not None else ""))
+        deps = chat_kind.make_deps(KindScope(user=scope_user, thread_id=thread.pk, kind=chat_kind.name, context=context, thread_context=thread.context, thread=thread, actor=actor, site=actor.site if actor is not None else "", client=client))
         store = DjangoTurnStore(thread)
         started = None
         ticket = None
@@ -529,7 +533,7 @@ class ChatService:
                 info = kinds.TurnInfo(text=started.user.text, history=tuple(prior), window=chat_kind.history_window, user_seq=started.user.seq, context=context)
                 replaced = chat_kind.on_turn(deps, info)
                 deps = deps if replaced is None else replaced
-            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page)
+            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client)
         except BaseException:
             if ticket is not None and policy.spend is not None:
                 self._release_reserved(policy.spend, ticket)
@@ -798,7 +802,7 @@ class ChatService:
             source = kind_source(
                 chat_kind, opened.deps, history, prompt, model=model, out=out,
                 pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
-                trace=recorder, page=opened.page, **({"paid_attempt": attempt} if attempt is not None else {}),
+                trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, **({"paid_attempt": attempt} if attempt is not None else {}),
             )
             # The whole turn (host factory models, tools, retrieval) runs under "chat" unless the host set a purpose.
             source = under_purpose(source, CHAT_PURPOSE)
