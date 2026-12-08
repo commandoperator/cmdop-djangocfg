@@ -7,6 +7,8 @@ type Method = typeof METHODS[number];
 const PARAMETER = /^\{[A-Za-z_][A-Za-z0-9_]*\}$/;
 const LITERAL = /^[A-Za-z0-9._~-]+$/;
 const REQUEST_HEADERS = ['authorization', 'content-type', 'accept', 'accept-language', 'if-none-match'];
+// A resumed event stream names the last event it saw. Only a `stream` instance forwards it.
+const STREAM_REQUEST_HEADERS = ['last-event-id'];
 const RESPONSE_HEADERS = ['content-type', 'content-language', 'etag', 'retry-after', 'vary'];
 const PRIVATE = 'private, no-store';
 // Only these existing ingestion endpoints need browser attribution headers.
@@ -23,7 +25,16 @@ export interface ApiProxyOptions {
   allow: readonly ApiProxyEntry[];
   publicEntries?: readonly ApiProxyEntry[];
   maxBody?: number;
+  /** The whole exchange, for JSON calls: 5 000 ms by default, at most 60 000. Not used when `stream` is set. */
   timeoutMs?: number;
+  /**
+   * An instance for a long response (the chat's SSE): no limit on the whole exchange. `headerTimeoutMs` bounds the wait
+   * for the upstream's status and headers (default 10 000, at most 60 000); `idleTimeoutMs` bounds the silence between
+   * two chunks of the body (default 45 000, at most 600 000; the server's keep-alive ping resets it). The browser
+   * leaving aborts the upstream. The request forwards `last-event-id`; the response says `x-accel-buffering: no` and is
+   * never cached.
+   */
+  stream?: { headerTimeoutMs?: number; idleTimeoutMs?: number };
   /** Server-owned public origin for this deployment's exact-host gateway.
    * Required for reviewed routes: Next's Request.url may use an internal host.
    * Never derive this from browser-controlled forwarding headers.
@@ -113,6 +124,13 @@ export function createApiProxyRoute(options: ApiProxyOptions | ReviewedApiProxyO
   if (!Number.isSafeInteger(maxBody) || maxBody < 0 || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
     throw new TypeError('Invalid API proxy bounds');
   }
+  const stream = options.stream;
+  const headerTimeoutMs = stream?.headerTimeoutMs ?? 10_000;
+  const idleTimeoutMs = stream?.idleTimeoutMs ?? 45_000;
+  if (stream && (!Number.isInteger(headerTimeoutMs) || headerTimeoutMs < 1 || headerTimeoutMs > 60_000
+    || !Number.isInteger(idleTimeoutMs) || idleTimeoutMs < 1 || idleTimeoutMs > 600_000)) {
+    throw new TypeError('Invalid API proxy stream bounds');
+  }
   if (Buffer.byteLength(visitorHeader.secret) < 32) throw new TypeError('Visitor signing requires a 32-byte secret');
   const publicOrigin = options.publicOrigin;
   if (publicOrigin !== undefined) validatePublicOrigin(publicOrigin);
@@ -169,7 +187,28 @@ export function createApiProxyRoute(options: ApiProxyOptions | ReviewedApiProxyO
       && method === 'POST' && TELEMETRY_POST_PATHS.has(admittedPath);
     if (telemetry && (upstreamPath !== admittedPath || browser.search)) return respond(404, 'Not found');
 
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
+    // JSON: one bound on the whole exchange. Stream: a bound until the upstream's headers, then on each silence of the
+    // body, and none on the whole; the browser leaving aborts the upstream either way.
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(new DOMException('The upstream went quiet', 'TimeoutError')), ms);
+    };
+    const leave = () => controller.abort(request.signal.reason);
+    const release = () => {
+      clearTimeout(timer);
+      request.signal.removeEventListener('abort', leave);
+    };
+    const signal = stream ? controller.signal : AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
+    if (stream) {
+      if (request.signal.aborted) leave();
+      else request.signal.addEventListener('abort', leave, { once: true });
+      // However the exchange ends (client gone, idle bound, upstream error torn down by either), the timers go with it.
+      controller.signal.addEventListener('abort', release, { once: true });
+      arm(headerTimeoutMs);
+    }
+    let streaming = false;
     try {
       const body = method === 'GET' ? undefined : await readBody(request, maxBody, signal);
       if (body === null) return respond(413, 'Payload too large');
@@ -179,10 +218,14 @@ export function createApiProxyRoute(options: ApiProxyOptions | ReviewedApiProxyO
       if (reviewed && (target.pathname !== upstreamPath || target.search !== upstreamSearch
         || target.origin !== origin.origin)) return respond(404, 'Not found');
       const headers = new Headers();
-      for (const name of REQUEST_HEADERS) {
+      for (const name of stream ? [...REQUEST_HEADERS, ...STREAM_REQUEST_HEADERS] : REQUEST_HEADERS) {
         const value = request.headers.get(name);
         if (value !== null) headers.set(name, value);
       }
+      // A multi-brand backend picks the site from Origin. Only the configured, server-owned origin is sent, never the
+      // browser's header, and only on a request whose browser Origin was checked against it above (unsafe methods).
+      // A GET reads a stream of a thread that already belongs to its site.
+      if (stream && publicOrigin !== undefined && method !== 'GET') headers.set('origin', publicOrigin);
       if (telemetry) {
         // The checked, explicitly configured site origin wins over body hints.
         // UA is only a classification signal, never proof of identity.
@@ -206,10 +249,41 @@ export function createApiProxyRoute(options: ApiProxyOptions | ReviewedApiProxyO
       const canCache = method === 'GET' && explicitlyPublic && upstream.ok
         && !headers.has('authorization') && !upstream.headers.has('set-cookie')
         && !!cache && /(?:^|,)\s*public\s*(?:,|$)/i.test(cache);
-      result.set('cache-control', canCache ? cache! : PRIVATE);
-      return new Response(upstream.body, { status: upstream.status, headers: result });
+      // `no-transform`: a compressing layer (Next's own `compress`, a CDN) must not hold the event stream back to compress it.
+      result.set('cache-control', stream ? `${PRIVATE}, no-transform` : canCache ? cache! : PRIVATE);
+      if (!stream || !upstream.body) return new Response(upstream.body, { status: upstream.status, headers: result });
+      result.set('x-accel-buffering', 'no');
+      arm(idleTimeoutMs);
+      // Each chunk re-arms the idle bound; the end, an error or the browser's cancel releases the timers.
+      const reader = upstream.body.getReader();
+      const piped = new ReadableStream<Uint8Array>({
+        async pull(out) {
+          try {
+            const { value, done } = await reader.read();
+            if (done) {
+              release();
+              out.close();
+              return;
+            }
+            arm(idleTimeoutMs);
+            out.enqueue(value);
+          } catch (error) {
+            release();
+            out.error(error);
+          }
+        },
+        cancel(reason) {
+          controller.abort(reason);
+          return reader.cancel(reason).catch(() => undefined);
+        },
+      });
+      streaming = true;
+      return new Response(piped, { status: upstream.status, headers: result });
     } catch {
       return respond(502, 'Bad gateway');
+    } finally {
+      // A streamed body keeps its timers until it ends, errors, is cancelled, or the abort tears it down.
+      if (stream && !streaming) release();
     }
   }
 

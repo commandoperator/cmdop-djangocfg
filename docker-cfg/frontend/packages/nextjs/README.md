@@ -29,6 +29,7 @@
 - **Base Next.js Config** — reusable `createBaseNextConfig()` factory for monorepos
 - **Security headers + CSP** — baseline Content-Security-Policy and hardening headers on every route, dev-aware (see below)
 - **PWA** — manifest, viewport, icons, install prompt, how the pieces fit — see [`@docs/PWA_APP_SETUP.md`](./@docs/PWA_APP_SETUP.md)
+- **Chat stream through the site's origin** — `createApiProxyRoute({ stream })`: no whole-exchange cut, idle and header bounds — see [`@docs/API_PROXY_STREAM.md`](./@docs/API_PROXY_STREAM.md)
 - **Sitemap** — paginated sitemap-index backed by `django_cfg.modules.django_sitemap` (handles 2M+ URLs)
 - **Health Checks** — production-ready health monitoring endpoints
 - **Navigation** — route definitions, menu generation, and active-state helpers

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { test } from 'node:test';
+import { createServer, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { test, type TestContext } from 'node:test';
 
 import { createApiProxyRoute } from './route';
 
@@ -147,5 +149,164 @@ test('telemetry forwards only checked site origin and bounded UA for explicitly 
   }))).status, 404);
   for (const origin of ['https://site.example/', 'https://site.example/path', 'https://user@site.example', 'file:///tmp']) {
     assert.throws(() => route({ publicOrigin: origin }), /exact HTTP/);
+  }
+});
+
+const streamAllow = [{ method: 'GET', path: '/cfg/chat/threads/{id}/stream/' }] as const;
+
+function streamRoute(stream: { headerTimeoutMs?: number; idleTimeoutMs?: number }, extra = {}) {
+  return route({ allow: streamAllow, stream, ...extra });
+}
+
+/** A fetch that answers with an SSE body like a real one: a chunk every `everyMs`, an optional stall, and an error when its signal aborts. */
+function sseFetch(t: TestContext, chunks: number, everyMs: number, stall?: { index: number; ms: number }) {
+  const encoder = new TextEncoder();
+  return t.mock.method(globalThis, 'fetch', async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const signal = init!.signal!;
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (sent === chunks) return controller.close();
+        const wait = stall && sent === stall.index ? stall.ms : everyMs;
+        await new Promise<void>(resolve => {
+          const timer = setTimeout(resolve, wait);
+          signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+        });
+        if (signal.aborted) return controller.error(signal.reason);
+        controller.enqueue(encoder.encode(`data: ${sent}\n\n`));
+        sent += 1;
+      },
+    });
+    return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+  });
+}
+
+test('a stream instance lets a long answer through: no whole-exchange limit, each chunk resets the idle bound', async t => {
+  sseFetch(t, 12, 20);
+  // 12 x 20 ms = 240 ms, well past the JSON timeoutMs of 50 the instance also carries.
+  const response = await streamRoute({ headerTimeoutMs: 50, idleTimeoutMs: 100 }).GET(request('/cfg/chat/threads/1/stream/'));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/event-stream');
+  assert.equal(response.headers.get('x-accel-buffering'), 'no');
+  assert.equal(response.headers.get('cache-control'), 'private, no-store, no-transform');
+  const text = await response.text();
+  assert.equal(text.split('\n\n').filter(Boolean).length, 12);
+});
+
+test('a stream that goes silent past the idle bound is cut, and the upstream is aborted', async t => {
+  const fetch = sseFetch(t, 5, 5, { index: 2, ms: 300 });
+  const response = await streamRoute({ headerTimeoutMs: 50, idleTimeoutMs: 60 }).GET(request('/cfg/chat/threads/1/stream/'));
+  await assert.rejects(response.text());
+  assert.equal((fetch.mock.calls[0]!.arguments[1] as RequestInit).signal!.aborted, true);
+});
+
+test('a stream bounds the wait for the upstream headers', async t => {
+  t.mock.method(globalThis, 'fetch', (_url: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason));
+  }));
+  const response = await streamRoute({ headerTimeoutMs: 30, idleTimeoutMs: 1000 }).GET(request('/cfg/chat/threads/1/stream/'));
+  assert.equal(response.status, 502);
+});
+
+test('the browser leaving aborts the upstream stream', async t => {
+  const fetch = sseFetch(t, 100, 10);
+  const leaving = new AbortController();
+  const response = await streamRoute({ headerTimeoutMs: 50, idleTimeoutMs: 1000 })
+    .GET(request('/cfg/chat/threads/1/stream/', { signal: leaving.signal }));
+  const reader = response.body!.getReader();
+  await reader.read();
+  leaving.abort();
+  await assert.rejects(async () => { for (;;) { const { done } = await reader.read(); if (done) break; } });
+  assert.equal((fetch.mock.calls[0]!.arguments[1] as RequestInit).signal!.aborted, true);
+});
+
+test('a stream forwards last-event-id, and the configured site origin only on a checked request', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('data: x\n\n'));
+  const handler = streamRoute({}, {
+    allow: [...streamAllow, { method: 'POST', path: '/cfg/chat/threads/{id}/messages/' }],
+    publicOrigin: 'https://site.example', maxBody: 100,
+  });
+  await (await handler.GET(request('/cfg/chat/threads/1/stream/', {
+    headers: { 'Last-Event-ID': '42', Origin: 'https://evil.example' },
+  }))).text();
+  const read = new Headers((fetch.mock.calls[0]!.arguments[1] as RequestInit).headers);
+  assert.equal(read.get('last-event-id'), '42');
+  assert.equal(read.has('origin'), false);
+  assert.equal((await handler.POST(request('/cfg/chat/threads/1/messages/', {
+    method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{}',
+  }))).status, 403);
+  await (await handler.POST(request('/cfg/chat/threads/1/messages/', {
+    method: 'POST', headers: { Origin: 'https://site.example' }, body: '{}',
+  }))).text();
+  const sent = new Headers((fetch.mock.calls[1]!.arguments[1] as RequestInit).headers);
+  assert.equal(sent.get('origin'), 'https://site.example');
+  const plain = route({ allow: streamAllow });
+  await (await plain.GET(request('/cfg/chat/threads/1/stream/', { headers: { 'Last-Event-ID': '42' } }))).text();
+  const json = new Headers((fetch.mock.calls[2]!.arguments[1] as RequestInit).headers);
+  assert.equal(json.has('last-event-id'), false);
+  assert.equal(json.has('origin'), false);
+});
+
+test('stream bounds are checked', () => {
+  for (const stream of [{ headerTimeoutMs: 0 }, { headerTimeoutMs: 60_001 }, { idleTimeoutMs: 600_001 }, { idleTimeoutMs: 1.5 }]) {
+    assert.throws(() => streamRoute(stream), /stream bounds/);
+  }
+});
+
+/** A real SSE server on loopback: `chunks` events `everyMs` apart, optionally a stall; it records when a client hangs up. */
+async function sseServer(chunks: number, everyMs: number, stall?: { index: number; ms: number }) {
+  const state = { closed: 0, served: 0 };
+  const server = createServer((_req, res: ServerResponse) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    let sent = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const next = () => {
+      if (sent === chunks) { state.served += 1; return res.end(); }
+      const wait = stall && sent === stall.index ? stall.ms : everyMs;
+      timer = setTimeout(() => { res.write(`data: ${sent}\n\n`); sent += 1; next(); }, wait);
+    };
+    res.on('close', () => { clearTimeout(timer); if (sent < chunks) state.closed += 1; });
+    next();
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return { origin, state, close: () => new Promise<void>(resolve => server.close(() => resolve())) };
+}
+
+const settle = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+test('over a real socket: a long stream passes, a silent one is cut, a cancelled body closes the upstream connection', async () => {
+  const long = await sseServer(15, 20);
+  try {
+    const response = await streamRoute({ headerTimeoutMs: 200, idleTimeoutMs: 100 }, { internalOrigin: long.origin })
+      .GET(request('/cfg/chat/threads/1/stream/'));
+    assert.equal((await response.text()).split('\n\n').filter(Boolean).length, 15);
+    assert.equal(long.state.served, 1);
+  } finally {
+    await long.close();
+  }
+
+  const silent = await sseServer(5, 10, { index: 2, ms: 2000 });
+  try {
+    const response = await streamRoute({ headerTimeoutMs: 200, idleTimeoutMs: 80 }, { internalOrigin: silent.origin })
+      .GET(request('/cfg/chat/threads/1/stream/'));
+    await assert.rejects(response.text());
+    await settle(50);
+    assert.equal(silent.state.closed, 1);
+  } finally {
+    await silent.close();
+  }
+
+  const left = await sseServer(200, 10);
+  try {
+    const response = await streamRoute({ headerTimeoutMs: 200, idleTimeoutMs: 1000 }, { internalOrigin: left.origin })
+      .GET(request('/cfg/chat/threads/1/stream/'));
+    const reader = response.body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    await settle(80);
+    assert.equal(left.state.closed, 1);
+  } finally {
+    await left.close();
   }
 });
