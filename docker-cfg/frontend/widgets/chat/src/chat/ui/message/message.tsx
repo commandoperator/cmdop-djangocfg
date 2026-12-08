@@ -246,7 +246,8 @@ export function ChatMessageFrame({
           // The reply is not a bubble: full column, page text colour.
           "group-[.is-assistant]:w-full group-[.is-assistant]:text-foreground",
           isOther && OTHER_BUBBLE, message.highlight && HIGHLIGHT[message.highlight],
-          failed && "border border-destructive/40 bg-destructive/5 px-3 py-2",
+          // A quiet rule at the start edge, not a red box: the reason line says what went wrong, Retry sits in the toolbar.
+          failed && "border-s-2 border-destructive/50 ps-3",
         )}
       >
         {children}

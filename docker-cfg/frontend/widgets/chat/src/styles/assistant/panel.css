@@ -8,7 +8,9 @@
  *   --chat-font               the panel's family; default inherit (the host body face, never its display face)
  *   --panel-title-size        title size, 0.875rem (ui-core already owns --panel-title-weight/-tracking/-color/-transform)
  *   --panel-header-h          header height, 3rem (a host gives its own header the same value)
- *   --panel-header-bg/-fg/-border   the header band in `header="host"`: background, text and icons, bottom hairline
+ *   --panel-header-bg/-fg/-border   the header band in `header="host"`: background, text and icons, bottom hairline (none unless set)
+ *   --panel-divider           the column's vertical line in `header="host"`, below the band; default --panel-header-border, then --border
+ *   --chat-notice-border      a line under the notice slot; default none (the notice is a muted strip, not a bar)
  */
 
 .assistant-panel,
@@ -58,7 +60,8 @@
 .chat-header-host .chat-panel-header {
   background: var(--panel-header-bg, transparent);
   color: var(--panel-header-fg, inherit);
-  border-bottom-color: var(--panel-header-border, var(--border));
+  /* No hairline unless the host draws one under its own header: a light line under a dark band reads as a seam. */
+  border-bottom-color: var(--panel-header-border, transparent);
 }
 .chat-header-host .chat-panel-header .chat-panel-title {
   color: var(--panel-header-fg, var(--panel-title-color, inherit));
@@ -75,18 +78,24 @@
   background: currentColor;
   opacity: 0.3;
 }
-/* The column's divider starts under the band, so the band runs across page and panel without a seam. */
+/*
+ * The column's divider starts under the band, so the band runs across page and panel without a seam. The clip draws no border
+ * at all here: a transparent one still took 1px and showed the page's ground through the band, a light line down a dark header.
+ * The line is a pseudo-element ABOVE the column (the column is positioned and later in the tree, so at `z-index: auto` it
+ * covered the line), below the resize handle (z-10).
+ */
 .assistant-clip.chat-header-host {
   position: relative;
-  border-left-color: transparent;
+  border-left-width: 0;
 }
 .assistant-clip.chat-header-host::before {
   content: "";
   position: absolute;
+  z-index: 1;
   inset-block: var(--panel-header-h, 3rem) 0;
   inset-inline-start: 0;
   width: 1px;
-  background: var(--panel-header-border, var(--border));
+  background: var(--panel-divider, var(--panel-header-border, var(--border)));
   pointer-events: none;
 }
 
@@ -115,7 +124,7 @@
  */
 .assistant-notice-slot {
   flex-shrink: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--chat-notice-border, none);
   color: var(--muted-foreground);
   font-size: var(--chat-text-small, 0.8125rem);
   line-height: 1.4;

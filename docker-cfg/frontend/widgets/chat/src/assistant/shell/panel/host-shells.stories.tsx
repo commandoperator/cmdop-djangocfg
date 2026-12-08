@@ -76,6 +76,12 @@ export const DarkSiteHeader: Story = {
     const style = getComputedStyle(band);
     await expect(style.backgroundColor).toBe(getComputedStyle(within(canvasElement).getByTestId('host-header')).backgroundColor);
     await expect(style.borderBottomColor).toBe(getComputedStyle(within(canvasElement).getByTestId('host-header')).borderBottomColor);
+    // No seam: the clip takes no border width (a transparent one showed the page through the band), and the divider sits above the column, from the band down.
+    const clip = panel.parentElement!;
+    await expect(getComputedStyle(clip).borderLeftWidth).toBe('0px');
+    const divider = getComputedStyle(clip, '::before');
+    await expect(divider.zIndex).toBe('1');
+    await expect(divider.top).toBe(`${rect.height}px`);
     const close = within(band).getByRole('button', { name: 'Close' });
     await expect(getComputedStyle(close).color).toBe(style.color);
     await expect(luminance(style.color)).toBeGreaterThan(0.8);

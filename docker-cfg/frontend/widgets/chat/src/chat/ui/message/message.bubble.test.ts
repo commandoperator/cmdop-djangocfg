@@ -193,6 +193,7 @@ describe("a drag must not bridge two messages", () => {
 describe("a failed turn is visibly not an ordinary reply", () => {
   it("marks the failed state", () => {
     expect(CODE).toContain('message.status.state === "failed"');
-    expect(CODE).toContain("border-destructive/40");
+    expect(CODE).toContain("border-s-2 border-destructive/50");
+    expect(CODE).not.toContain("bg-destructive/5");
   });
 });

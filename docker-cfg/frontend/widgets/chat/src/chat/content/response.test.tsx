@@ -265,6 +265,13 @@ describe("links in a reply", () => {
     expect(html).toContain('rel="noopener noreferrer"');
   });
 
+  it("opens a page of this app in place: no new tab, even though the renderer asks for one", () => {
+    const html = render("[See pricing](/en/pricing)");
+    expect(html).toContain('href="/en/pricing"');
+    expect(html).not.toContain('target="_blank"');
+    expect(html).not.toContain("noopener");
+  });
+
   it("keeps the author's label and adds the copy control", () => {
     const html = render("[the docs](https://example.com/a)");
     expect(html).toContain("the docs");

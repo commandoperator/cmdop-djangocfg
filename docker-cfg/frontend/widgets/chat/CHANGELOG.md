@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.77] - 2026-12-08
+
+- **No stray lines around the panel in a host's shell.** With `header="host"`:
+  - the column draws no left border. A transparent 1px one showed the page's ground through a dark header, as a light line down the full height;
+  - the divider is drawn above the column (it was hidden under it) and starts under the band. Its colour is `--panel-divider`, then `--panel-header-border`, then `--border`;
+  - the header has no bottom line unless the host sets `--panel-header-border` (was `--border`, a light seam under a dark band).
+
+  Story `Host shells / Dark Site Header` checks all three.
+- **The notice slot has no bottom line.** Set `--chat-notice-border` (a `border-bottom` value) to bring one back.
+- **A link to a page of the app no longer carries `target="_blank"`.** The markdown renderer set it on every link; a root-relative or same-origin link now drops it, so a middle or Cmd click is the browser's own choice. Reported by GitPromo.
+- **A host with its own `transport.buildBody` must pass `context` through.** `_page` (0.1.75) and `_client` (0.1.76) travel in `context`; a `buildBody` that rebuilds the body without it drops both. Reported by GitPromo.
+- **A failed turn is a quiet line, not a red box.** A 2px rule at the start edge, with the reason under the text and no fill.
+
 ## [0.1.76] - 2026-12-08
 
 - **Hidden client context.** `useSession({ clientContext: () => ({ currency: 'RUB', destination: 'RU' }) })` sends `context._client` with every turn, read at send time. The browser's `timezone` and `locale` go under the host's values. The server kind declares `client_schema` (django-cfg 2.4.195+); its tools read the values, and the model sees them as data. Absent `clientContext`, nothing is sent. An older server that refuses `_client` gets the turn again without it, and only for that session; the same now holds for `_page`, each key on its own.

@@ -31,7 +31,7 @@ export interface ChatLinkProps extends Omit<ComponentProps<"a">, "href" | "child
  * The wrapper is `inline-flex` with a width ceiling of its container, so a long
  * chip truncates inside the bubble instead of widening it.
  */
-export function ChatLink({ href, children, className, ...rest }: ChatLinkProps) {
+export function ChatLink({ href, children, className, target: givenTarget, rel: givenRel, ...rest }: ChatLinkProps) {
   const bare = children === undefined;
   const web = opensInNewTab(href);
   const inApp = internalPath(href);
@@ -63,7 +63,9 @@ export function ChatLink({ href, children, className, ...rest }: ChatLinkProps) 
             : `chat-link${className ? ` ${className}` : ""}`
         }
         title={rest.title ?? (title ? `${title}\n${href}\n${copy.opensInNewTab}` : href)}
-        {...(web ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        // The markdown renderer hands every link `target="_blank"`. Only a web link of another site keeps a new tab; a page of
+        // this app drops it, so a middle or Cmd click is the browser's own choice, not a forced tab.
+        {...(web ? { target: "_blank", rel: "noopener noreferrer" } : inApp !== undefined ? {} : { target: givenTarget, rel: givenRel })}
         onClick={onInternalClick}
       >
         {bare ? (
