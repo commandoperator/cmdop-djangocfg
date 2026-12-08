@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from 'react';
+
+import type { PageShare, PageShareState } from '../../../chat/core';
 import type { ChatContext } from '../../wire/frames';
 import { ChatHttpError } from '../../wire/transport';
 
@@ -51,6 +54,8 @@ function clip(value: string | null | undefined, limit: number): string | undefin
 function mainHeading(doc: Document): string | undefined {
   for (const h1 of Array.from(doc.querySelectorAll('h1'))) {
     if (h1.closest('[data-chat-root], [role="dialog"], aside')) continue;
+    // A hidden heading is not what the user sees (a framework's error placeholder, a mobile-only variant, an sr-only title).
+    if (typeof h1.checkVisibility === 'function' && !h1.checkVisibility()) continue;
     const text = clip(h1.textContent, 300);
     if (text) return text;
   }
@@ -85,12 +90,151 @@ export function readPage(): PageInfo | undefined {
 
 /** The host's context for this turn with the page added under `_page` (the host's own `_page`, if any, wins). */
 export function withPage(context: ChatContext | undefined, option: PageOption | undefined): ChatContext | undefined {
-  if (option === false) return context;
-  if (context && PAGE_KEY in context) return context;
+  const page = pageToAdd(context, option);
+  return page ? { ...(context ?? {}), [PAGE_KEY]: page } : context;
+}
+
+/**
+ * The one rule for what the widget adds as `_page`: nothing when sending is off, when the host put its own `_page`, when
+ * the user muted the path open now, or when the host's function drops the page. The adapter and the plaque both use it.
+ */
+export function pageToAdd(context: ChatContext | undefined, option: PageOption | undefined): PageInfo | undefined {
+  if (option === false) return undefined;
+  if (context && PAGE_KEY in context) return undefined;
+  if (isPageMuted(currentPath())) return undefined;
   const read = readPage();
   const page = read && typeof option === 'function' ? option(read) : read;
-  if (!page) return context;
-  return { ...(context ?? {}), [PAGE_KEY]: page };
+  return page ?? undefined;
+}
+
+/** What the user calls the page: the subject it declares, else its main heading, else its title. */
+export function pageLabel(page: PageInfo): string | undefined {
+  return page.subject?.label ?? page.heading ?? page.title;
+}
+
+function currentPath(): string {
+  return typeof window === 'undefined' ? '' : window.location.pathname;
+}
+
+// The paths the user stopped with the plaque's ×. Kept for the tab (sessionStorage), so going back to the page or a reload
+// does not share it again; other tabs and a new visit start clean. The newest 50 are kept.
+const MUTED_KEY = 'djangocfg.chat.page-muted';
+const mutedListeners = new Set<() => void>();
+let mutedCache: string[] | undefined;
+
+function tabStorage(): Storage | undefined {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function mutedPaths(): string[] {
+  if (mutedCache) return mutedCache;
+  let list: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(tabStorage()?.getItem(MUTED_KEY) ?? '[]');
+    if (Array.isArray(parsed)) list = parsed.filter((path): path is string => typeof path === 'string');
+  } catch {
+    /* unreadable: nothing muted */
+  }
+  mutedCache = list;
+  return list;
+}
+
+export function isPageMuted(path: string): boolean {
+  return path !== '' && mutedPaths().includes(path);
+}
+
+export function setPageMuted(path: string, muted: boolean): void {
+  if (path === '') return;
+  const list = mutedPaths().filter((p) => p !== path);
+  if (muted) list.push(path);
+  mutedCache = list.slice(-50);
+  try {
+    tabStorage()?.setItem(MUTED_KEY, JSON.stringify(mutedCache));
+  } catch {
+    /* storage full or blocked: the mute holds for this page load */
+  }
+  mutedListeners.forEach((listener) => listener());
+}
+
+/**
+ * Whether the page open now is shared: `false` after the user pressed × on the chip for this path. A host whose own
+ * `getContext` carries page data (an id, filters) reads it at send time and sends a neutral scope while it is `false`,
+ * so the × is true for everything the turn carries, not only `_page`.
+ */
+export function isPageShared(path: string = currentPath()): boolean {
+  return !isPageMuted(path);
+}
+
+function subscribeShared(listener: () => void): () => void {
+  mutedListeners.add(listener);
+  window.addEventListener('popstate', listener);
+  window.addEventListener('djc:navigate', listener);
+  return () => {
+    mutedListeners.delete(listener);
+    window.removeEventListener('popstate', listener);
+    window.removeEventListener('djc:navigate', listener);
+  };
+}
+
+/** `isPageShared()` for rendering: follows the chip's × and Share and client-side navigation; `true` on the server. */
+export function usePageShared(): boolean {
+  return useSyncExternalStore(subscribeShared, () => isPageShared(), () => true);
+}
+
+/** The page's own icon, when it is served from this origin (no request to a third party). */
+function pageIcon(): string | undefined {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return undefined;
+  const link = document.querySelector('link[rel~="icon"]') as HTMLLinkElement | null;
+  const href = link?.getAttribute?.('href');
+  if (!href) return undefined;
+  try {
+    const url = new URL(href, window.location.href);
+    return url.origin === window.location.origin ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** What the plaque reads, from the same inputs the adapter sends with. */
+export interface PageShareSource {
+  option: () => PageOption | undefined;
+  context: () => ChatContext | undefined;
+  /** An older server refused `_page` in this session. */
+  refused: () => boolean;
+  subscribe: (listener: () => void) => () => void;
+}
+
+export function createPageShare(source: PageShareSource): PageShare {
+  return {
+    read(): PageShareState | null {
+      if (typeof window === 'undefined' || source.refused()) return null;
+      const option = source.option();
+      if (option === false) return null;
+      const context = source.context();
+      if (context && PAGE_KEY in context) return null;
+      if (isPageMuted(currentPath())) return { kind: 'muted' };
+      const page = pageToAdd(context, option);
+      const label = page ? pageLabel(page) : undefined;
+      if (!label) return null;
+      const icon = pageIcon();
+      return icon ? { kind: 'shared', label, icon } : { kind: 'shared', label };
+    },
+    setMuted(muted) {
+      setPageMuted(currentPath(), muted);
+    },
+    subscribe(listener) {
+      mutedListeners.add(listener);
+      const off = source.subscribe(listener);
+      return () => {
+        mutedListeners.delete(listener);
+        off();
+      };
+    },
+  };
 }
 
 /**

@@ -4,6 +4,7 @@
 export { scriptedTransport, type ScriptStep } from './stream/scripted-transport';
 export { useSession, type Session, type SessionCopy, type SessionDeps, type SessionNotice, type ThreadState } from './stream/use-session';
 export { createStreamAdapter, sendFeedbackTurn, type AdapterDeps } from './stream/adapter';
+export { isPageShared, usePageShared } from './stream/page';
 export { reconcile, type Reconciled } from './stream/reconcile';
 export { fromStored, fromStoredThread } from './stream/from-stored';
 export { relativeTime, restoreSession, type SessionStorage, type ThreadApi } from './threads/sessions';

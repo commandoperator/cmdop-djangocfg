@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.78] - 2026-12-08
+
+- **A hidden `h1` is no longer the page's heading.** `_page.heading` (and the chip) skipped only headings inside the chat. A hidden one (a framework placeholder such as Storybook's "No Preview", a mobile-only or sr-only title) was taken first.
+- **The user sees which page the assistant sees, and can stop it.** A chip above the composer shows the page's icon and name: the `data-ai-subject-label` it declares, else its main heading, else its title. Its × ("Don't share this page") stops `_page` for that path. The chip then reads "This page is not shared" with Share.
+  - The mute is kept for the tab (sessionStorage, the newest 50 paths), so going back or reloading does not share the page again. Other paths are shared as before.
+  - The chip uses the same rule the adapter sends with (`pageToAdd`). It shows nothing when `sendPage` is `false`, when the host's function drops the page, when the host puts its own `_page` in `getContext`, or after an older server refused `_page`.
+  - It follows client-side navigation, and draws nothing on the server or on the first client render.
+  - **A host's own page data must follow the ×.** `isPageShared()` (read in `getContext`, at send time) and `usePageShared()` (for rendering) say whether the open page is shared. While it is `false`, send a neutral scope instead of the page's id and filters, or the assistant still answers about "this car". Asked by CarAPIS.
+  - On by default with a `useSession` adapter. A host that draws its own subject line passes `<AssistantChat pagePlaque={false}>`. Tokens `--chat-page-chip-bg`, `--chat-page-chip-fg`.
+
 ## [0.1.77] - 2026-12-08
 
 - **No stray lines around the panel in a host's shell.** With `header="host"`:

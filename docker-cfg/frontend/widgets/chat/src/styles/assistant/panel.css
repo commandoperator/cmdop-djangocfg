@@ -173,3 +173,65 @@
   position: static;
   translate: none;
 }
+
+/*
+ * The page plaque above the composer (`PagePlaque`): a chip, no line, so it reads as part of the input, not a bar across the
+ * panel. Ink is the foreground at 80%, not --muted-foreground, which falls under 4.5:1 on --muted in some presets.
+ */
+.assistant-page-chip {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  background: var(--chat-page-chip-bg, var(--muted));
+  padding-block: 0.125rem;
+  padding-inline: 0.625rem 0.125rem;
+  color: var(--chat-page-chip-fg, color-mix(in oklab, var(--foreground) 80%, transparent));
+  font-size: var(--chat-text-small, 0.75rem);
+  line-height: 1.25rem;
+}
+.assistant-page-chip-close,
+.assistant-page-chip-action {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9999px;
+  color: inherit;
+}
+.assistant-page-chip-close {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.assistant-page-chip-action {
+  padding-inline: 0.5rem;
+  font-weight: 600;
+}
+.assistant-page-chip-close:hover,
+.assistant-page-chip-action:hover {
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+.assistant-page-chip-close:focus-visible,
+.assistant-page-chip-action:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/*
+ * On phones ui-core gives every button a 44px minimum, which made the chip 48px tall. The controls keep their size; the
+ * 44px press target is an invisible ::after, the same recipe ui-core uses for checkboxes.
+ */
+@media (max-width: 768px) {
+  .assistant-page-chip .assistant-page-chip-close,
+  .assistant-page-chip .assistant-page-chip-action {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+  .assistant-page-chip .assistant-page-chip-close::after,
+  .assistant-page-chip .assistant-page-chip-action::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+}

@@ -17,6 +17,7 @@ import { createWholeTranscriptSpeech } from '../composer/dictation/whole-transcr
 import { AssistantComposer } from '../composer/assistant-composer';
 import { MessageFooter } from './message-footer';
 import { NoticeLine } from './notice-line';
+import { PagePlaque } from './page-plaque';
 
 /** Draws one `data` part of a known `kind`. Return `undefined` to hand the part to the widget's own renderer. */
 export type DataPartRenderer = (data: unknown, props: PartRenderProps) => ReactNode | undefined;
@@ -64,6 +65,11 @@ interface Props {
   sounds?: VoiceSoundsCapability | false;
   /** The message sounds (sent, answer starts, answer done, error). Absent: the widget's bundled ones, on. `false`: silent. */
   messageSounds?: ChatSoundsCapability | false;
+  /**
+   * The chip above the composer that names the page the assistant sees, with × to stop sharing it (default `true`). It shows
+   * only with an adapter from `useSession` that sends `_page`; `false` hides it (a host that draws its own subject line).
+   */
+  pagePlaque?: boolean;
   /** A plain line above the composer: reconnecting, or a stalled run with its Retry (`onRetry`). */
   notice?: SessionNotice | null;
   onRetry?: () => void;
@@ -83,7 +89,7 @@ const NO_SUGGESTIONS: NonNullable<Props['suggestions']> = [];
  * recall of sent prompts with the arrow keys, an unsent draft that survives a reload). The widget's packaged layout shows only a bare composer, so the layout
  * is composed here from its own primitives: every behaviour is the widget's, nothing is re-implemented.
  */
-export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, focusWhen, refocus, className }: Props) {
+export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, pagePlaque = true, focusWhen, refocus, className }: Props) {
   const renderers = useMemo<PartRegistry>(
     () => ({
       text: ({ part }: PartRenderProps) => (part.type === 'text' ? <Response>{part.text}</Response> : null),
@@ -137,7 +143,12 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
   const body = (
     <>
       <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message}>{footer?.(message)}</MessageFooter>} />
-      {readOnly ?? <AssistantComposer speech={speech} draftRoom={draftRoom ?? conversation.id ?? 'assistant'} focusWhen={focusWhen} refocus={refocus} compact={shape?.compact} />}
+      {readOnly ?? (
+        <>
+          {pagePlaque ? <PagePlaque adapter={adapter} /> : null}
+          <AssistantComposer speech={speech} draftRoom={draftRoom ?? conversation.id ?? 'assistant'} focusWhen={focusWhen} refocus={refocus} compact={shape?.compact} />
+        </>
+      )}
     </>
   );
   // A host-fed transcript: no seeding from `conversation` (it would wipe the lines the host has received), so the providers are mounted here. The box is the one `<Chat>` draws.

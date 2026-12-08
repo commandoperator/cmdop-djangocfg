@@ -38,6 +38,11 @@ export interface AssistantCopy {
   reconnecting: string;
   stalled: string;
   retry: string;
+  /** The page plaque above the composer: what it means (read before the page's name), its ×, and the muted state with its undo. */
+  pageShared: string;
+  stopSharingPage: string;
+  pageNotShared: string;
+  sharePage: string;
   /** Sessions: start a new chat, the list of earlier ones, and its empty line. */
   newChat: string;
   sessions: string;

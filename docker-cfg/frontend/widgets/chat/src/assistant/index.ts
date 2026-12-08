@@ -33,6 +33,7 @@ export { AssistantHistory } from './history/assistant-history';
 export { SessionsPanel } from './history/sessions-panel';
 export { groupSessions, filterSessions, type SessionGroup } from './session';
 export { useSession, type Session, type SessionCopy, type SessionDeps, type SessionNotice, type ThreadState } from './session';
+export { isPageShared, usePageShared } from './session';
 export { relativeTime, restoreSession, type SessionStorage, type ThreadApi } from './session';
 export { SessionsMenu } from './history/sessions-menu';
 export { createSessionStorage, useRememberedSession } from './session';

@@ -1,5 +1,7 @@
 'use client';
 import type { ClientContext, PageOption } from './page';
+import { PAGE_KEY, createPageShare } from './page';
+import { attachPageShare } from '../../../chat/core';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -204,9 +206,12 @@ export function useSession(given: SessionDeps): Session {
   const kindsKey = wanted?.join('\n');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const kinds = useMemo(() => wanted, [kindsKey]);
+  // An older server refused `_page`: the plaque hides with it. Reset with each adapter, whose own refusals start empty.
+  const pageRefused = useRef({ value: false, listeners: new Set<() => void>() });
   const adapter = useMemo(
-    () =>
-      createStreamAdapter({
+    () => {
+      pageRefused.current.value = false;
+      const created = createStreamAdapter({
         transport: deps.transport,
         // First send creates a session without reseeding away its live message.
         threadFor: ref.current.api ? threadFor : undefined,
@@ -214,6 +219,11 @@ export function useSession(given: SessionDeps): Session {
         getContext: () => ref.current.getContext(),
         pageOption: () => ref.current.sendPage,
         clientContext: () => ref.current.clientContext,
+        onRefused: (key) => {
+          if (key !== PAGE_KEY) return;
+          pageRefused.current.value = true;
+          pageRefused.current.listeners.forEach((listener) => listener());
+        },
         onStatus: setPhase,
         payloadKinds: kinds,
         onUnknownPayload: (kind) => ref.current.onUnknownPayload?.(kind),
@@ -251,7 +261,21 @@ export function useSession(given: SessionDeps): Session {
             () => !signal.aborted && setNotice('stalled'),
           );
         },
-      }),
+      });
+      // The plaque above the composer reads the same inputs the adapter sends with (`AssistantChat` finds it through the adapter).
+      return attachPageShare(
+        created,
+        createPageShare({
+          option: () => ref.current.sendPage,
+          context: () => ref.current.getContext(),
+          refused: () => pageRefused.current.value,
+          subscribe: (listener) => {
+            pageRefused.current.listeners.add(listener);
+            return () => pageRefused.current.listeners.delete(listener);
+          },
+        }),
+      );
+    },
     // The transport is one per mounted chat; everything else is read through `ref`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [deps.transport, kinds, Boolean(deps.api), seed, remember, onActive, threadFor, getLifetimeSignal],

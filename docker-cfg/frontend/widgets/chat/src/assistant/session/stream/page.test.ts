@@ -6,7 +6,7 @@ import { internalPath, opensInNewTab, safeHref } from '../../../chat/core/links'
 import type { Frame } from '../../wire/frames';
 import { ChatHttpError, type ChatTransport, type SendInput } from '../../wire/transport';
 import { createStreamAdapter } from './adapter';
-import { isSecretPath, readPage, redactPath, refusesPage, withClient, withPage } from './page';
+import { createPageShare, isPageMuted, isPageShared, isSecretPath, readPage, redactPath, refusesPage, setPageMuted, withClient, withPage } from './page';
 
 const UUID = '1f0c6b2e-8d4a-4f5e-9a1b-2c3d4e5f6a7b';
 
@@ -138,4 +138,73 @@ test('an older server refusing _client: the turn is sent again without it, _page
   await drain(await adapter.sendMessage(request('two')));
   assert.ok(contexts[0] && '_client' in contexts[0] && '_page' in contexts[0]);
   assert.deepEqual(contexts.slice(1), [{ _page: { url: 'https://shop.test/en/x', title: 'X' } }, { _page: { url: 'https://shop.test/en/x', title: 'X' } }]);
+});
+
+test('×: a muted path sends no _page, another path does, Share brings it back (the wire, not only the plaque)', async () => {
+  browser('/en/x', { title: 'X' });
+  const contexts: Array<SendInput['context']> = [];
+  const transport: ChatTransport = {
+    async *open(input) {
+      contexts.push(input.context);
+      yield RUN;
+      yield DONE;
+    },
+  };
+  const adapter = createStreamAdapter({
+    transport, getContext: () => undefined, onStatus: () => undefined, newId: () => 'cid', coalesceMs: 0,
+    messages: { rejected: (e) => `rejected:${e.code}`, streamError: (c) => `error:${c}`, failed: 'failed' },
+  });
+  try {
+    setPageMuted('/en/x', true);
+    assert.equal(isPageMuted('/en/x'), true);
+    await drain(await adapter.sendMessage(request('one')));
+    (globalThis as { window: { location: { pathname: string } } }).window.location.pathname = '/en/y';
+    await drain(await adapter.sendMessage(request('two')));
+    (globalThis as { window: { location: { pathname: string } } }).window.location.pathname = '/en/x';
+    setPageMuted('/en/x', false);
+    await drain(await adapter.sendMessage(request('three')));
+    assert.deepEqual(contexts, [undefined, { _page: { url: 'https://shop.test/en/y', title: 'X' } }, { _page: { url: 'https://shop.test/en/x', title: 'X' } }]);
+  } finally {
+    setPageMuted('/en/x', false);
+  }
+});
+
+test('the plaque reads the same rule: label, muted, and nothing when the page does not go', () => {
+  browser('/en/cars/42', { title: 'Cars', h1: 'Opel Meriva', subject: ['vehicle', 'Opel Meriva 2003'] });
+  let refused = false;
+  let option: Parameters<typeof withPage>[1] = undefined;
+  let context: Record<string, unknown> | undefined;
+  const share = createPageShare({ option: () => option, context: () => context, refused: () => refused, subscribe: () => () => undefined });
+  try {
+    assert.deepEqual(share.read(), { kind: 'shared', label: 'Opel Meriva 2003' });
+    share.setMuted(true);
+    assert.deepEqual(share.read(), { kind: 'muted' });
+    assert.equal(isPageShared(), false);
+    assert.equal(isPageShared('/en/cars/43'), true);
+    share.setMuted(false);
+    option = (page) => ({ ...page, subject: undefined });
+    assert.deepEqual(share.read(), { kind: 'shared', label: 'Opel Meriva' });
+    option = () => null;
+    assert.equal(share.read(), null);
+    option = false;
+    assert.equal(share.read(), null);
+    option = undefined;
+    context = { _page: { title: 'host' } };
+    assert.equal(share.read(), null);
+    context = undefined;
+    refused = true;
+    assert.equal(share.read(), null);
+  } finally {
+    setPageMuted('/en/cars/42', false);
+  }
+});
+
+test('a hidden h1 is not the heading (a placeholder or an sr-only title)', () => {
+  const hidden = { textContent: 'No Preview', closest: () => null, checkVisibility: () => false };
+  const shown = { textContent: 'Order 1042', closest: () => null, checkVisibility: () => true };
+  Object.assign(globalThis, {
+    window: { location: { origin: 'https://shop.test', pathname: '/en/orders/1042', protocol: 'https:' } },
+    document: { title: 'Orders', documentElement: { lang: '' }, querySelectorAll: () => [hidden, shown], querySelector: () => null },
+  });
+  assert.equal(readPage()?.heading, 'Order 1042');
 });

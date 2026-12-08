@@ -18,6 +18,8 @@ export interface AdapterDeps {
   pageOption?: () => PageOption | undefined;
   /** The hidden client context (`context._client`): currency, destination, language. Absent: none is sent. Read at send time. */
   clientContext?: () => (() => ClientContext | undefined) | undefined;
+  /** An older server refused a reserved context key (`_page`, `_client`); it is not sent again by this adapter. */
+  onRefused?: (key: string) => void;
   /** Ephemeral progress for the live label above the composer; `null` when the run ends. Never enters the transcript. */
   onStatus: (phase: Phase | null) => void;
   /** A refusal before any frame (401, 409, 422, 429, 503): the host reacts (invitation, countdown, hide the entry point). */
@@ -109,6 +111,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
         const key = [PAGE_KEY, CLIENT_KEY].find((k) => context && k in context && refusesKey(error, k));
         if (key === undefined) throw error;
         refused.add(key);
+        deps.onRefused?.(key);
         if (!fallbackLogged.has(key)) {
           fallbackLogged.add(key);
           console.info(`[widget-chat] the chat server does not accept ${key}; sending turns without it`);
