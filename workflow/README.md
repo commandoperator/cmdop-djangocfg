@@ -1,6 +1,6 @@
 # Team development workflow
 
-The canonical [shared lane lifecycle](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/multi-agent-lanes.md)
+The canonical [shared lane lifecycle](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/teamwork/lanes.md)
 defines the default: one owning plan and writer claim, at most three
 active checkouts including primary, linked worktrees and read-only
 admission/audit. Use the current practice's lane-status and lane-admit

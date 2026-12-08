@@ -52,5 +52,5 @@ internal plan privately, and report the exact released package or
 practice version and changelog before closing the originating Issue/PR.
 A source commit is not a package release. Consumer projects verify
 their own installed update. See the
-[public practice contribution guide](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/contributing-upstream.md)
-and the [shared worktree lifecycle](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/multi-agent-lanes.md).
+[public practice contribution guide](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/upstream/contributing.md)
+and the [shared worktree lifecycle](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/teamwork/lanes.md).

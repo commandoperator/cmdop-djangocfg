@@ -1,7 +1,7 @@
 # Project agent instructions
 
 Start with [the shared practice](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/AGENTS.md)
-and the [three-worktree lifecycle](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/multi-agent-lanes.md).
+and the [three-worktree lifecycle](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/teamwork/lanes.md).
 Use the project's owning plan and one writer claim, at most three active
 checkouts including the primary. Prefer linked Git worktrees on the
 trusted canonical repository; reuse an eligible lane before opening one.
