@@ -149,6 +149,8 @@ export const it: ChatCopy = {
     perYear: "/anno",
     objectUnavailable: "Non più disponibile",
     objectsFailed: "Impossibile caricare l'elenco",
+    compareLabel: "Confronto",
+    compareBest: "migliore",
     human: {
       title: "Parla con una persona",
       name: "Nome",

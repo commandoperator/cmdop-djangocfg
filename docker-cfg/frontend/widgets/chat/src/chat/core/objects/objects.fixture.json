@@ -81,5 +81,113 @@
       "veh-1",
       "veh-2"
     ]
+  },
+  "compare": {
+    "title": "Sorento or Santa Fe",
+    "items": [
+      {
+        "id": "veh-1",
+        "title": "Kia Sorento 2019",
+        "href": "/en/catalog/kia/sorento/veh-1",
+        "price": {
+          "amount": 18900,
+          "currency": "USD"
+        }
+      },
+      {
+        "id": "veh-7",
+        "title": "Hyundai Santa Fe 2020",
+        "href": "/en/catalog/hyundai/santa-fe/veh-7",
+        "price": {
+          "amount": 21400,
+          "currency": "USD"
+        }
+      },
+      {
+        "id": "veh-9",
+        "title": "Kia Sorento 2018",
+        "href": "/en/catalog/kia/sorento/veh-9",
+        "badge": {
+          "label": "Price on request",
+          "tone": "neutral"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "label": "Price",
+        "values": [
+          "$18,900",
+          "$21,400",
+          null
+        ],
+        "better": "low",
+        "numbers": [
+          18900,
+          21400,
+          null
+        ]
+      },
+      {
+        "label": "Mileage",
+        "values": [
+          "61 000 km",
+          "38 000 km",
+          "90 000 km"
+        ],
+        "better": "low",
+        "numbers": [
+          61000,
+          38000,
+          90000
+        ]
+      },
+      {
+        "label": "Year",
+        "values": [
+          "2019",
+          "2020",
+          "2018"
+        ],
+        "better": "high",
+        "numbers": [
+          2019,
+          2020,
+          2018
+        ]
+      },
+      {
+        "label": "Fuel",
+        "values": [
+          "Diesel",
+          "Diesel",
+          "Petrol"
+        ]
+      }
+    ],
+    "more": {
+      "href": "/en/compare?ids=veh-1,veh-7,veh-9",
+      "label": "Open the full comparison"
+    }
+  },
+  "compare_ids": {
+    "ids": [
+      "veh-1",
+      "veh-2"
+    ],
+    "rows": [
+      {
+        "label": "Mileage",
+        "values": [
+          "61 000 km",
+          "12 000 km"
+        ],
+        "better": "low",
+        "numbers": [
+          61000,
+          12000
+        ]
+      }
+    ]
   }
 }

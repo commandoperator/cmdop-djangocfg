@@ -1,9 +1,10 @@
 /**
  * Object blocks: a reply shows things the site sells or lists (a car, a listing, a plan) as rows, not as text or JSON.
  *
- * Two `data` kinds, drawn by the package with no host code:
+ * Three `data` kinds, drawn by the package with no host code:
  * - `object`: one `ObjectCard`;
- * - `objects`: `{ title?, items | ids, more? }`, at most five rows and a "Show all" link.
+ * - `objects`: `{ title?, items | ids, more? }`, at most five rows and a "Show all" link;
+ * - `compare`: `{ title?, items | ids (2-4), rows, more? }`, the objects side by side with the best value per row marked.
  *
  * A payload is stored with the thread and drawn again on reload. Inline `items` freeze price and photo at the time of the
  * answer, so a host with an API sends `ids` instead and resolves them at draw time (`ObjectsCapability.resolve`). An id
@@ -13,7 +14,7 @@
  * The same shapes are the Python models in `django_llm/agent/chat/objects.py`; `objects.fixture.json` holds both to one example.
  */
 
-export const OBJECT_KINDS = ["object", "objects"] as const;
+export const OBJECT_KINDS = ["object", "objects", "compare"] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
 export const isObjectKind = (kind: string): kind is ObjectKind => (OBJECT_KINDS as readonly string[]).includes(kind);
 
@@ -167,6 +168,86 @@ export function readObjects(kind: ObjectKind, raw: unknown): ObjectsPayload | nu
   }
   const items = (Array.isArray(raw.items) ? raw.items : []).map(readObjectCard).filter((card): card is ObjectCard => card !== null).slice(0, limit);
   return items.length ? { ...head, items } : null;
+}
+
+/** `compare` shows two to four objects side by side and at most this many rows. */
+export const COMPARE_MIN = 2;
+export const COMPARE_MAX = 4;
+export const COMPARE_MAX_ROWS = 12;
+
+/**
+ * One row of a comparison: a label and one value per object, in the objects' order. `null` is drawn "—".
+ *
+ * `better` marks the best value of the row: `"low"` (price, mileage) or `"high"` (year, area). It needs `numbers`, the
+ * values as numbers in the same order; the widget never parses a number out of display text. A `null` number never wins,
+ * so an unknown price sorted first by the site is not "the cheapest".
+ */
+export interface CompareRow {
+  readonly label: string;
+  readonly values: readonly (string | null)[];
+  readonly better?: "low" | "high";
+  readonly numbers?: readonly (number | null)[];
+}
+
+/** `items` drawn as sent, or `ids` the host resolves at draw time; `rows` follow the same order. */
+export type ComparePayload = ({ readonly items: readonly ObjectCard[] } | { readonly ids: readonly string[] }) & {
+  readonly title?: string;
+  readonly rows: readonly CompareRow[];
+  readonly more?: ObjectsMore;
+};
+
+const cell = (value: unknown): string | null => (typeof value === "number" && Number.isFinite(value) ? String(value) : text(value, 80) ?? null);
+const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+const fit = <T,>(list: readonly T[], length: number, empty: T): T[] => Array.from({ length }, (_, i) => (i < list.length ? list[i]! : empty));
+
+function readCompareRow(raw: unknown, columns: number): CompareRow | null {
+  if (!isRecord(raw)) return null;
+  const label = text(raw.label, 60);
+  if (!label || !Array.isArray(raw.values)) return null;
+  const values = fit(raw.values.map(cell), columns, null);
+  const better = raw.better === "low" || raw.better === "high" ? raw.better : undefined;
+  const numbers = better && Array.isArray(raw.numbers) ? fit(raw.numbers.map(num), columns, null) : undefined;
+  return { label, values, ...(better && numbers ? { better, numbers } : {}) };
+}
+
+/** `compare`: two to four objects and their rows, or `null` (the block then draws nothing). */
+export function readCompare(raw: unknown): ComparePayload | null {
+  if (!isRecord(raw)) return null;
+  const title = text(raw.title, 200);
+  const more = readMore(raw.more);
+  let source: { items: ObjectCard[] } | { ids: string[] };
+  if (Array.isArray(raw.ids)) {
+    const ids = raw.ids.map((id) => (typeof id === "number" ? String(id) : text(id, 128))).filter((id): id is string => id !== undefined);
+    // Rows are aligned to the ids by position, so a duplicate cannot be dropped quietly: the payload is malformed.
+    if (new Set(ids).size !== ids.length) return null;
+    source = { ids: ids.slice(0, COMPARE_MAX) };
+  } else {
+    const items = (Array.isArray(raw.items) ? raw.items : []).map(readObjectCard);
+    if (items.some((card) => card === null)) return null; // a dropped card would shift every row's values
+    source = { items: (items as ObjectCard[]).slice(0, COMPARE_MAX) };
+  }
+  const columns = "ids" in source ? source.ids.length : source.items.length;
+  if (columns < COMPARE_MIN) return null;
+  const rows = (Array.isArray(raw.rows) ? raw.rows : []).map((row) => readCompareRow(row, columns)).filter((row): row is CompareRow => row !== null).slice(0, COMPARE_MAX_ROWS);
+  if (rows.length === 0) return null;
+  return { ...source, rows, ...(title ? { title } : {}), ...(more ? { more } : {}) };
+}
+
+/**
+ * The columns holding the row's best value. Empty when the row says no `better`, when fewer than two columns have a number,
+ * or when they are all equal (nothing stands out). Ties are all marked. `shown[i] === false` (an object no longer
+ * available) never wins.
+ */
+export function bestColumns(row: CompareRow, shown?: readonly boolean[]): ReadonlySet<number> {
+  if (!row.better || !row.numbers) return new Set();
+  const candidates = row.numbers
+    .map((n, i) => ({ n, i }))
+    .filter((c): c is { n: number; i: number } => c.n !== null && row.values[c.i] !== null && shown?.[c.i] !== false);
+  if (candidates.length < 2) return new Set();
+  const values = candidates.map((c) => c.n);
+  const target = row.better === "low" ? Math.min(...values) : Math.max(...values);
+  if (values.every((v) => v === target)) return new Set();
+  return new Set(candidates.filter((c) => c.n === target).map((c) => c.i));
 }
 
 /** The price as the reader should see it: the host's formatter, then the host's text, then `Intl` in `locale`. */

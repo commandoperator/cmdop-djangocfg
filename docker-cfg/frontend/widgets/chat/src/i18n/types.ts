@@ -379,6 +379,9 @@ export interface BlocksCopy {
   /** Object rows: an object the host no longer returns, and a list the host failed to load. */
   readonly objectUnavailable: string;
   readonly objectsFailed: string;
+  /** `compare`: the table's accessible name when the agent gave no title, and the hidden word after a row's best value. */
+  readonly compareLabel: string;
+  readonly compareBest: string;
 }
 
 export interface ChatCopy {

@@ -154,6 +154,8 @@ export const ar: ChatCopy = {
     perYear: "/سنويًا",
     objectUnavailable: "لم يعد متاحًا",
     objectsFailed: "تعذّر تحميل القائمة",
+    compareLabel: "مقارنة",
+    compareBest: "الأفضل",
     human: {
       title: "التحدث إلى شخص",
       name: "الاسم",

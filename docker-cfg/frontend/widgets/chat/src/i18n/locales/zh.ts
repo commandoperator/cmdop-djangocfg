@@ -144,6 +144,8 @@ export const zh: ChatCopy = {
     perYear: "/年",
     objectUnavailable: "已不可用",
     objectsFailed: "无法加载列表",
+    compareLabel: "对比",
+    compareBest: "最佳",
     human: {
       title: "联系人工客服",
       name: "姓名",

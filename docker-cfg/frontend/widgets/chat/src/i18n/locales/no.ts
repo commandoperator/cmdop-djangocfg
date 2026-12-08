@@ -147,6 +147,8 @@ export const no: ChatCopy = {
     perYear: "/år",
     objectUnavailable: "Ikke lenger tilgjengelig",
     objectsFailed: "Kunne ikke laste listen",
+    compareLabel: "Sammenligning",
+    compareBest: "best",
     human: {
       title: "Snakk med en person",
       name: "Navn",

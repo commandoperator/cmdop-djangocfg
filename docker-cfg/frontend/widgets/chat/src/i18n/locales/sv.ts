@@ -147,6 +147,8 @@ export const sv: ChatCopy = {
     perYear: "/år",
     objectUnavailable: "Inte längre tillgänglig",
     objectsFailed: "Det gick inte att läsa in listan",
+    compareLabel: "Jämförelse",
+    compareBest: "bäst",
     human: {
       title: "Prata med en person",
       name: "Namn",

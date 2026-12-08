@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.81] - 2026-12-09
+
+- **`compare`: two to four objects side by side.** A tool sends `ui_payload` kind `compare`: `{ title?, items | ids (2-4), rows: { label, values, better?, numbers? }[], more? }`. The chat draws a table with no host code:
+  - the heads are the objects (photo, name, price) and are links, like the rows of `objects`;
+  - the label column stays in place while a narrow chat column scrolls sideways (RTL too);
+  - `better: "low" | "high"` with `numbers` marks the best value of a row in bold with a check mark and a hidden "best". A `null` value is drawn "—" and never wins, and neither does an object no longer available;
+  - `ids` resolve through `capabilities.objects.resolve(ids, "compare")` with the same cache. An id the host leaves out keeps its column, muted, as "No longer available". A failed resolve draws one line.
+
+  `readCompare` and `bestColumns` are in `@djangocfg/widget-chat/core`. Python: `compare_payload` and `CompareRow` in django-cfg `django_llm.agent.chat.objects`, checked against the same fixture. `OBJECT_KINDS` now includes `compare`, so `useSession` lets it through. 17 locales.
+
 ## [0.1.80] - 2026-12-09
 
 - **An object the host no longer returns keeps its place.** With `ids`, an id that `capabilities.objects.resolve` leaves out (sold, unpublished, revoked) draws one muted "No longer available" line where its row was. Before, it was dropped silently. A rejected `resolve` draws one "Couldn't load this list" line for the block, not nothing. 17 locales. To show a delisted object with its data instead, return the card with a `badge` (`{ label: "Delisted", tone: "warn" }`).

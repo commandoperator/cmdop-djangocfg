@@ -17,25 +17,34 @@ export interface ObjectRowProps {
  * the price. The whole row is one link; a path of the site opens in place through the mounted router, another site in a
  * new tab. Without a usable photo the thumbnail is a plain tile, never a broken image.
  */
-export function ObjectRow({ card, sameOriginPrefixes = [], formatPrice }: ObjectRowProps) {
-  const copy = useChatCopy().blocks;
-  const locale = useChatLanguage();
+/**
+ * An object's link: a path of the site opens in place through the mounted router, another site in a new tab. Returns the
+ * props for an `<a>`, or `undefined` when the object has no usable link.
+ */
+export function useObjectLink(rawHref: string | undefined) {
   const router = useRouterAdapter();
-  const href = card.href ? safeHref(card.href) : undefined;
-  const inApp = href ? internalPath(href) : undefined;
-  const external = href !== undefined && inApp === undefined && /^https?:/i.test(href);
-  const image = card.image && isAllowedSrc(card.image.src, sameOriginPrefixes) ? card.image : undefined;
-  const facts = (card.facts ?? []).slice(0, 3).map((fact) => fact.value).join(" · ");
-  const price = card.price ? priceText(card.price, locale, formatPrice) : undefined;
-  const usd = card.price ? usdText(card.price, locale, formatPrice) : undefined;
-  const period = card.price?.period === "month" ? copy.perMonth : card.price?.period === "year" ? copy.perYear : undefined;
-
-  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+  const href = rawHref ? safeHref(rawHref) : undefined;
+  if (href === undefined) return undefined;
+  const inApp = internalPath(href);
+  const external = inApp === undefined && /^https?:/i.test(href);
+  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (inApp === undefined || router === defaultAdapter) return;
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     router.push(inApp);
   };
+  return { href, onClick, ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}) };
+}
+
+export function ObjectRow({ card, sameOriginPrefixes = [], formatPrice }: ObjectRowProps) {
+  const copy = useChatCopy().blocks;
+  const locale = useChatLanguage();
+  const link = useObjectLink(card.href);
+  const image = card.image && isAllowedSrc(card.image.src, sameOriginPrefixes) ? card.image : undefined;
+  const facts = (card.facts ?? []).slice(0, 3).map((fact) => fact.value).join(" · ");
+  const price = card.price ? priceText(card.price, locale, formatPrice) : undefined;
+  const usd = card.price ? usdText(card.price, locale, formatPrice) : undefined;
+  const period = card.price?.period === "month" ? copy.perMonth : card.price?.period === "year" ? copy.perYear : undefined;
 
   const body = (
     <>
@@ -62,8 +71,8 @@ export function ObjectRow({ card, sameOriginPrefixes = [], formatPrice }: Object
     </>
   );
 
-  return href ? (
-    <a className="chat-object-row" data-object-id={card.id} href={href} onClick={open} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+  return link ? (
+    <a className="chat-object-row" data-object-id={card.id} {...link}>
       {body}
     </a>
   ) : (

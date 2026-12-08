@@ -144,6 +144,8 @@ export const ko: ChatCopy = {
     perYear: "/년",
     objectUnavailable: "더 이상 이용할 수 없음",
     objectsFailed: "목록을 불러오지 못했습니다",
+    compareLabel: "비교",
+    compareBest: "최고",
     human: {
       title: "담당자와 이야기하기",
       name: "이름",

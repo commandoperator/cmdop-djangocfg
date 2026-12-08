@@ -153,6 +153,8 @@ export const ru: ChatCopy = {
     perYear: "/год",
     objectUnavailable: "Больше недоступно",
     objectsFailed: "Не удалось загрузить список",
+    compareLabel: "Сравнение",
+    compareBest: "лучшее",
     human: {
       title: "Связаться с человеком",
       name: "Имя",

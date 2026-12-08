@@ -144,6 +144,8 @@ export const ja: ChatCopy = {
     perYear: "/年",
     objectUnavailable: "現在は利用できません",
     objectsFailed: "リストを読み込めませんでした",
+    compareLabel: "比較",
+    compareBest: "最良",
     human: {
       title: "担当者と話す",
       name: "お名前",
