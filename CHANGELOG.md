@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.198] - 2026-12-08
+
+### Added
+- **`compare` object block (`compare_payload`, `CompareRow`).** Two to four objects side by side, drawn by widget-chat 0.1.81. Rows of values follow the objects' order; `better="low" | "high"` with `numbers` marks the best value of a row, and a `None` never wins. Send `ids` to keep the cards fresh; the rows are stored with the thread. Checked against the widget's fixture. `OBJECT_KINDS` now includes `compare`.
+
+### Fixed
+- **The RQ health monitor no longer reports idle workers as stale (CarAPIS).** An idle RQ worker beats only when its blocking dequeue times out (`worker_ttl` - 15, about 405 s by default), so the fixed 90 s threshold warned every few minutes for every quiet queue. A worker is now late only past its own schedule: the expiry RQ set on its key at the last heartbeat, minus RQ's 60 s margin. That is about 420 s for an idle worker and the job monitoring interval for a busy one. `worker_heartbeat_warning_sec` stays as the lowest age that can warn. The log context gains `worker_heartbeat_limit_sec`.
+
 ## [2.4.197] - 2026-12-08
 
 ### Fixed

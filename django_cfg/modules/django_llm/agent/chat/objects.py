@@ -1,9 +1,10 @@
 """Object blocks: a tool shows things the site lists (a car, a listing, a plan) as rows in the reply, not as text or JSON.
 
-Two ``ui_payload`` kinds the widget draws itself (``@djangocfg/widget-chat`` 0.1.79+):
+Three ``ui_payload`` kinds the widget draws itself (``@djangocfg/widget-chat`` 0.1.79+, ``compare`` 0.1.81+):
 
 * ``object``: one :class:`ObjectCard`;
-* ``objects``: a list, at most five rows shown and a "Show all" link.
+* ``objects``: a list, at most five rows shown and a "Show all" link;
+* ``compare``: two to four objects side by side, rows of values, the best value of a row marked (:func:`compare_payload`).
 
 Send ``ids`` rather than ``items`` when the site has an API: a payload is stored with the thread, and inline items keep
 the price and photo of the moment. The widget asks the host's ``objects.resolve(ids)`` at draw time and drops an id it
@@ -30,7 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from django_cfg.modules.django_llm.agent.runtime.ui_payloads import UiPayload
 
-OBJECT_KINDS: frozenset[str] = frozenset({"object", "objects"})
+OBJECT_KINDS: frozenset[str] = frozenset({"object", "objects", "compare"})
 
 
 class _Strict(BaseModel):
@@ -91,6 +92,49 @@ class ObjectsBlock(_Strict):
         return self
 
 
+class CompareRow(_Strict):
+    """One row: a label and one value per object, in the objects' order (``None`` is drawn "—").
+
+    ``better`` ("low" for price or mileage, "high" for year or area) marks the row's best value; it needs ``numbers``, the
+    values as numbers in the same order. A ``None`` number never wins.
+    """
+
+    label: str = Field(min_length=1, max_length=60)
+    values: list[str | None] = Field(min_length=2, max_length=4)
+    better: Literal["low", "high"] | None = None
+    numbers: list[float | None] | None = Field(default=None, min_length=2, max_length=4)
+
+    @model_validator(mode="after")
+    def _numbers_match(self) -> CompareRow:
+        if any(v is not None and len(v) > 80 for v in self.values):
+            raise ValueError(f"compare row {self.label!r}: a value is longer than 80 characters")
+        if self.better and self.numbers is None:
+            raise ValueError(f"compare row {self.label!r}: better needs numbers")
+        if self.numbers is not None and len(self.numbers) != len(self.values):
+            raise ValueError(f"compare row {self.label!r}: numbers and values differ in length")
+        return self
+
+
+class CompareBlock(_Strict):
+    title: str | None = Field(default=None, max_length=200)
+    items: list[ObjectCard] | None = Field(default=None, min_length=2, max_length=4)
+    ids: list[str] | None = Field(default=None, min_length=2, max_length=4)
+    rows: list[CompareRow] = Field(min_length=1, max_length=12)
+    more: ObjectsMore | None = None
+
+    @model_validator(mode="after")
+    def _aligned(self) -> CompareBlock:
+        if (self.items is None) == (self.ids is None):
+            raise ValueError("compare: give either items or ids")
+        keys = self.ids if self.ids is not None else [card.id for card in self.items or []]
+        if len(set(keys)) != len(keys):
+            raise ValueError("compare: the objects must be distinct")
+        for row in self.rows:
+            if len(row.values) != len(keys):
+                raise ValueError(f"compare row {row.label!r}: {len(row.values)} values for {len(keys)} objects")
+        return self
+
+
 def _dump(model: BaseModel) -> dict:
     return model.model_dump(mode="json", exclude_none=True, exclude_defaults=False)
 
@@ -113,3 +157,35 @@ def objects_payload(
         if not card.get("facts"):
             card.pop("facts", None)
     return UiPayload("objects", data)
+
+
+def compare_payload(
+    *,
+    rows: list[CompareRow],
+    items: list[ObjectCard] | None = None,
+    ids: list[str] | None = None,
+    title: str | None = None,
+    more: ObjectsMore | None = None,
+) -> UiPayload:
+    """Two to four objects side by side, kind ``compare``. ``rows[i].values`` follow the objects' order.
+
+    Send ``ids`` when the site has an API (the widget resolves them when the reply is drawn); the rows themselves are
+    stored with the thread, so keep in them what does not go stale (year, fuel, area), and the price in the cards.
+    """
+    block = CompareBlock(title=title, items=items, ids=ids, rows=rows, more=more)
+    data = model_dump_compare(block)
+    return UiPayload("compare", data)
+
+
+def model_dump_compare(block: CompareBlock) -> dict:
+    data = block.model_dump(mode="json", exclude_none=True)
+    # A `None` value or number is a position, not an absent field: keep it.
+    data["rows"] = [
+        {"label": row.label, "values": list(row.values), **({"better": row.better} if row.better else {}),
+         **({"numbers": [None if n is None else (int(n) if float(n).is_integer() else n) for n in row.numbers]} if row.numbers is not None else {})}
+        for row in block.rows
+    ]
+    for card in data.get("items") or []:
+        if not card.get("facts"):
+            card.pop("facts", None)
+    return data

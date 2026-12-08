@@ -95,8 +95,9 @@ class QueueHealthThresholds(BaseModel):
         default=90,
         ge=1,
         description=(
-            "Worker heartbeat age in seconds at or above which status is 'warning'. "
-            "A queue with no workers AND queued jobs is always 'critical'."
+            "The least heartbeat age in seconds that is 'warning'. A worker is late only past its own schedule "
+            "(the TTL RQ sets on its key: about worker_ttl, 420 s, for an idle worker; job_monitoring_interval for a "
+            "busy one), so idle workers are not reported. A queue with no workers AND queued jobs is always 'critical'."
         ),
     )
 

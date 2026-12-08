@@ -152,19 +152,22 @@ def evaluate(metrics: QueueMetrics, thresholds: QueueHealthThresholds) -> QueueS
         )
 
     # --- Worker liveness ---
-    # No workers + non-empty queue is always critical. Otherwise a stale
-    # heartbeat is a warning.
+    # No workers + non-empty queue is always critical. Otherwise a late
+    # heartbeat is a warning: late by the worker's own schedule (the TTL RQ set
+    # on its key: ~405 s for an idle worker, ~30 s for a busy one), never earlier
+    # than the configured threshold.
     if metrics.worker_count == 0 and metrics.depth > 0:
         breaches.append(
             MetricBreach("worker_count", 0, 1, Severity.CRITICAL)
         )
     else:
         hb_age = metrics.worker_heartbeat_age_sec
-        if hb_age is not None and hb_age >= thresholds.worker_heartbeat_warning_sec:
+        limit = float(thresholds.worker_heartbeat_warning_sec)
+        if metrics.worker_heartbeat_limit_sec is not None:
+            limit = max(limit, metrics.worker_heartbeat_limit_sec)
+        if hb_age is not None and hb_age >= limit:
             breaches.append(
-                MetricBreach(
-                    "worker_heartbeat_age", hb_age, thresholds.worker_heartbeat_warning_sec, Severity.WARNING
-                )
+                MetricBreach("worker_heartbeat_age", hb_age, round(limit, 1), Severity.WARNING)
             )
 
     # --- Orphan-id ratio ---

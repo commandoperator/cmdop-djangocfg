@@ -43,6 +43,10 @@ class QueueMetrics:
     # Worker liveness
     worker_count: int = 0
     worker_heartbeat_age_sec: Optional[float] = None
+    # How old that worker's heartbeat may get before it is late, from the expiry RQ set on its key at that heartbeat:
+    # about worker_ttl (420 s) for an idle worker blocked in dequeue, job_monitoring_interval for a busy one. None when
+    # the key's TTL could not be read (the evaluator then falls back to the configured threshold).
+    worker_heartbeat_limit_sec: Optional[float] = None
 
     # Scheduler lag (most-overdue scheduled job, seconds)
     scheduler_lag_sec: Optional[float] = None
@@ -69,6 +73,8 @@ class QueueMetrics:
             ctx["oldest_job_age_sec"] = round(self.oldest_job_age_sec, 1)
         if self.worker_heartbeat_age_sec is not None:
             ctx["worker_heartbeat_age_sec"] = round(self.worker_heartbeat_age_sec, 1)
+        if self.worker_heartbeat_limit_sec is not None:
+            ctx["worker_heartbeat_limit_sec"] = round(self.worker_heartbeat_limit_sec, 1)
         if self.scheduler_lag_sec is not None:
             ctx["scheduler_lag_sec"] = round(self.scheduler_lag_sec, 1)
         if self.collection_error:
@@ -125,6 +131,41 @@ def _collect_orphan_ratio(redis_conn, queue_name: str, sample_size: int) -> tupl
     return ratio, sampled, missing, missing_ids
 
 
+# RQ expires a worker key `worker_ttl + 60` (idle) or `job_monitoring_interval + 60` (busy) after each heartbeat, and
+# beats again before that: an idle worker when its blocking dequeue times out (worker_ttl - 15), a busy one every
+# job_monitoring_interval. A worker is late once its heartbeat is older than that expiry minus the 60 s margin.
+_RQ_EXPIRY_MARGIN_SEC = 60.0
+
+
+def _freshest_worker(redis_conn, workers) -> tuple[Optional[float], Optional[float]]:
+    """(heartbeat age, allowed age) of the worker furthest from being late; (None, None) without heartbeats.
+
+    The allowed age comes from the TTL RQ put on the worker's own key, so an idle worker (about 405 s between beats with
+    the default worker_ttl 420) is not called stale at 90 s. ``None`` limit: the TTL could not be read for any worker.
+    """
+    now = datetime.now(timezone.utc)
+    best: Optional[tuple[float, float, Optional[float]]] = None  # (slack, age, limit)
+    newest_age: Optional[float] = None
+    for worker in workers:
+        if not worker.last_heartbeat:
+            continue
+        age = max(0.0, (now - _aware(worker.last_heartbeat)).total_seconds())
+        newest_age = age if newest_age is None else min(newest_age, age)
+        try:
+            remaining = redis_conn.ttl(worker.key)
+        except Exception:  # noqa: BLE001 - a health probe never raises
+            remaining = None
+        if not isinstance(remaining, (int, float)) or remaining < 0:
+            continue  # -2: key gone, -1: no expiry; no schedule to judge by
+        limit = age + float(remaining) - _RQ_EXPIRY_MARGIN_SEC
+        slack = limit - age
+        if best is None or slack > best[0]:
+            best = (slack, age, limit)
+    if best is None:
+        return newest_age, None
+    return best[1], best[2]
+
+
 def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200) -> QueueMetrics:
     """
     Collect live health metrics for a single queue.
@@ -175,12 +216,9 @@ def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200) -> Que
         try:
             workers = Worker.all(queue=queue)
             metrics.worker_count = len(workers)
-            heartbeats = [w.last_heartbeat for w in workers if w.last_heartbeat]
-            if heartbeats:
-                newest = max(_aware(hb) for hb in heartbeats)
-                metrics.worker_heartbeat_age_sec = max(
-                    0.0, (datetime.now(timezone.utc) - newest).total_seconds()
-                )
+            age, limit = _freshest_worker(redis_conn, workers)
+            metrics.worker_heartbeat_age_sec = age
+            metrics.worker_heartbeat_limit_sec = limit
         except Exception as exc:
             logger.warning(f"worker lookup failed for '{queue_name}': {exc}")
 
