@@ -6,11 +6,11 @@ import { amountText, breakdownDigits, readBreakdown } from "./card";
 
 test("the shared fixture parses as sent", () => {
   const data = readBreakdown(fixture.breakdown)!;
-  assert.equal(data.title, "Kia Sorento 2019 landed in Vladivostok");
-  assert.equal(data.total, 27365);
+  assert.equal(data.title, "Order 1042: standing desk, delivered and assembled");
+  assert.equal(data.total, 854);
   assert.equal(data.lines.length, 5);
-  assert.equal(data.lines[1]!.note, "48% of the customs value");
-  assert.equal(data.more?.label, "Open the calculator");
+  assert.equal(data.lines[1]!.note, "Courier, 3 to 5 working days");
+  assert.equal(data.more?.label, "Open the order");
 });
 
 test("malformed payloads draw nothing; bad lines are dropped", () => {

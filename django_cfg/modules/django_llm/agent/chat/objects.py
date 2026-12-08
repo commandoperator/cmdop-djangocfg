@@ -4,7 +4,8 @@ Three ``ui_payload`` kinds the widget draws itself (``@djangocfg/widget-chat`` 0
 
 * ``object``: one :class:`ObjectCard`;
 * ``objects``: a list, at most five rows shown and a "Show all" link;
-* ``compare``: two to four objects side by side, rows of values, the best value of a row marked (:func:`compare_payload`).
+* ``compare``: two to four objects side by side, rows of values, the best value of a row marked (:func:`compare_payload`);
+* ``breakdown``: a calculation (an order total, a quote, a mortgage) as lines and a total (:func:`breakdown_payload`, 0.1.82+).
 
 Send ``ids`` rather than ``items`` when the site has an API: a payload is stored with the thread, and inline items keep
 the price and photo of the moment. The widget asks the host's ``objects.resolve(ids)`` at draw time and drops an id it
@@ -31,7 +32,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from django_cfg.modules.django_llm.agent.runtime.ui_payloads import UiPayload
 
-OBJECT_KINDS: frozenset[str] = frozenset({"object", "objects", "compare"})
+OBJECT_KINDS: frozenset[str] = frozenset({"object", "objects", "compare", "breakdown"})
 
 
 class _Strict(BaseModel):
@@ -189,3 +190,44 @@ def model_dump_compare(block: CompareBlock) -> dict:
         if not card.get("facts"):
             card.pop("facts", None)
     return data
+
+
+class BreakdownLine(_Strict):
+    label: str = Field(min_length=1, max_length=80)
+    amount: float  # negative for a discount or a refund
+    note: str | None = Field(default=None, max_length=120)
+
+
+class BreakdownBlock(_Strict):
+    """A calculation the tool made. ``total`` is drawn as given: the tool owns the arithmetic, the widget never re-adds."""
+
+    title: str = Field(min_length=1, max_length=120)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    total: float
+    lines: list[BreakdownLine] = Field(min_length=1, max_length=12)
+    note: str | None = Field(default=None, max_length=300)
+    more: ObjectsMore | None = None
+
+
+def _number(value: float) -> float | int:
+    return int(value) if float(value).is_integer() else value
+
+
+def breakdown_payload(
+    *,
+    title: str,
+    currency: str,
+    total: float,
+    lines: list[BreakdownLine],
+    note: str | None = None,
+    more: ObjectsMore | None = None,
+) -> UiPayload:
+    """A calculation as lines and a total, kind ``breakdown``: an order (items, delivery, tax, a discount), a
+    quote, a mortgage. ``more`` opens the site's full calculator. The reply's text comments on the numbers; it
+    does not repeat them."""
+    block = BreakdownBlock(title=title, currency=currency, total=total, lines=lines, note=note, more=more)
+    data = block.model_dump(mode="json", exclude_none=True)
+    data["total"] = _number(block.total)
+    for line, model in zip(data["lines"], block.lines):
+        line["amount"] = _number(model.amount)
+    return UiPayload("breakdown", data)

@@ -231,12 +231,52 @@ status: draft        # hidden from the model until changed to "approved"
 
 ## Testing
 
-```python
-from django_cfg.modules.django_llm.agent.chat.testing import Conversation, Say, Call, scripted
+One full turn without a database: a kind with a fake search, a scripted model, and checks on the answer, the tool calls and the widget payloads. Copy it as the start of a kind's tests.
 
-talk = Conversation(kind, scripted([Call("lookup", {"q": "x"})], Say("Done")))
-answer = talk.ask(deps, "hello")      # text, payloads, tool_calls, tokens, cost
+```python
+from dataclasses import dataclass, field
+
+from pydantic_ai import RunContext, ToolReturn
+
+from django_cfg.modules.django_llm.agent.chat import kind as kinds
+from django_cfg.modules.django_llm.agent.chat.testing import Call, Conversation, Say, scripted
+from django_cfg.modules.django_llm.agent.runtime.ui_payloads import UiPayload
+
+
+@dataclass
+class Deps:
+    user_id: int
+    catalogue: dict[str, str] = field(default_factory=dict)  # the fake search index: the test owns it
+
+
+async def search(ctx: RunContext[Deps], q: str) -> ToolReturn:
+    """Find items by name."""
+    hits = [{"id": k, "title": v} for k, v in ctx.deps.catalogue.items() if q.lower() in v.lower()]
+    return ToolReturn(return_value=kinds.untrusted(str(hits)), metadata=UiPayload("hits", {"items": hits}))
+
+
+SHOP = kinds.ChatKind(
+    name="shop",
+    prompt_version="shop-1",
+    models=("test/model",),
+    build_instructions=lambda deps: "Find items with the search tool, then answer in one line.",
+    build_tools=lambda deps: [search],
+    make_deps=lambda scope: Deps(scope.user.pk),
+    payload_kinds=frozenset({"hits"}),
+)
+
+
+def test_one_full_turn_without_a_database():   # no django_db mark
+    model = scripted([Call("search", {"q": "lamp"})], Say("Found one lamp."))
+    answer = Conversation(SHOP, model).ask(Deps(1, {"a1": "Desk lamp", "b2": "Chair"}), "do you have lamps?")
+
+    assert answer.error == "" and answer.text == "Found one lamp."
+    assert [c["name"] for c in answer.tool_calls] == ["search"]
+    assert answer.payloads == [{"kind": "hits", "data": {"items": [{"id": "a1", "title": "Desk lamp"}]}}]
+    assert "Desk lamp" in repr(model.requests[-1])  # the model saw the tool result
 ```
+
+Test a kind's behaviour this way: the real loop runs (tool wrapping, payload filtering, history, cost), the model and the search are fakes, and nothing touches the database. Do not write chat-turn tests with `django_db(transaction=True)`: they are slow, need a real database and test the host's tables, which the conformance class below already covers. In your own kind, swap the real search for a fake through the deps your test builds, as `catalogue` does here. `answer` also has `tokens_in`, `tokens_out`, `cost_usd` and `latency_ms`; ask again on the same `Conversation` for a multi-turn test with history.
 
 A host's `ChatService` is checked by one class, offline:
 

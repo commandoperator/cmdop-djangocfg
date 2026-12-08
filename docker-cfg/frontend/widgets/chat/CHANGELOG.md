@@ -2,7 +2,7 @@
 
 ## [0.1.82] - 2026-12-09
 
-- **`breakdown`: a calculation as lines and a total (CarAPIS import cost).** A tool sends `ui_payload` kind `breakdown`: `{ title, currency, total, lines: { label, amount, note? }[], note?, more? }`. The chat draws one card with no host code:
+- **`breakdown`: a calculation as lines and a total (an order total, a quote, a mortgage).** A tool sends `ui_payload` kind `breakdown`: `{ title, currency, total, lines: { label, amount, note? }[], note?, more? }`. The chat draws one card with no host code:
   - the lines, label on the left and amount on the right in tabular figures, with an optional note under the label;
   - a rule, then the total in bold. The total is drawn as the tool sent it; the widget never re-adds the lines;
   - a negative amount (a discount) with a real minus sign;

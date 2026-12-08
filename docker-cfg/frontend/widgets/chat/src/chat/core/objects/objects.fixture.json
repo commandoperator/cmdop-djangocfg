@@ -191,36 +191,36 @@
     ]
   },
   "breakdown": {
-    "title": "Kia Sorento 2019 landed in Vladivostok",
+    "title": "Order 1042: standing desk, delivered and assembled",
     "currency": "USD",
-    "total": 27365,
+    "total": 854,
     "lines": [
       {
-        "label": "Car price",
-        "amount": 18900
+        "label": "Standing desk",
+        "amount": 640
       },
       {
-        "label": "Customs duty",
-        "amount": 4720,
-        "note": "48% of the customs value"
+        "label": "Delivery",
+        "amount": 85,
+        "note": "Courier, 3 to 5 working days"
       },
       {
-        "label": "Excise",
-        "amount": 1310
+        "label": "Assembly",
+        "amount": 120
       },
       {
-        "label": "VAT",
-        "amount": 2985
+        "label": "Sales tax",
+        "amount": 64
       },
       {
-        "label": "Dealer discount",
-        "amount": -550
+        "label": "Loyalty discount",
+        "amount": -55
       }
     ],
-    "note": "Rates as of today; the customs value is the invoice price.",
+    "note": "Tax at the delivery address rate; prices as of today.",
     "more": {
-      "href": "/en/tax-calculator?vehicle=veh-1",
-      "label": "Open the calculator"
+      "href": "/en/checkout?order=1042",
+      "label": "Open the order"
     }
   }
 }

@@ -5,6 +5,11 @@
 The catalogue prices every LLM call that the provider does not price itself. A request never waits for it: a stale
 copy on disk is used and refreshed in the background. A scheduled refresh keeps that copy young, so no request
 starts a fetch at all. Exit status 1 when the fetch failed (the previous copy stays in use).
+
+The catalogue is a file under django-cfg's cache dir (``<DJANGO_CFG_CACHE_DIR>/django_cfg.modules.django_llm/``). In
+Docker that dir must be one volume shared by the API, worker and scheduler containers (``DJANGO_CFG_CACHE_DIR=/app/.cache``
+on a named volume): the default is under HOME, so a refresh run by the scheduler would stay in the scheduler container.
+``manage.py check`` reports ``django_cfg.W060`` when it is container-local.
 """
 
 from django.core.management.base import BaseCommand

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.199] - 2026-12-09
+
+### Added
+- **`breakdown` block (`breakdown_payload`, `BreakdownLine`).** A calculation the tool made (an order total, a quote, a mortgage) as lines and a total, drawn by widget-chat 0.1.82. `total` is drawn as given, a negative amount is a discount, and `more` opens the site's full calculator. Checked against the widget's fixture. `OBJECT_KINDS` now includes `breakdown`.
+- **A copyable DB-free chat test.** The docs page "Chat Harness" → Testing opens with one full turn (a kind with a fake search tool, a scripted model, checks on the answer, tool calls and widget payloads) and says not to test chat turns with `django_db(transaction=True)`. The same code is `django_llm/agent/chat/tests/test_db_free_turn.py`.
+
+### Fixed
+- **The LLM price catalogue is shared between containers (Practices).** The catalogue `llm_models_refresh` writes lives in django-cfg's cache dir, which defaults to the per-user cache dir: in a container that is under `HOME` (often `/tmp`). So the scheduler's refresh never reached the web process, and every recreate lost it.
+  - The private RQ compose profile (`docker-cfg/deploy/compose.rq.yaml`) sets `DJANGO_CFG_CACHE_DIR=/app/.cache` on the named volume `${CFG_CACHE_VOLUME:-<project>-django-cfg-cache}`. Mount the same volume at the same path in the API container.
+  - New system check `django_cfg.W060`: in a container, with neither `DJANGO_CFG_CACHE_DIR` nor `DjangoConfig.cache_dir` set, a cache dir under the temp dir or `HOME` is reported, with the setting to use.
+  - `llm_models_refresh` and the deploy README say where the catalogue lives and that it must be shared.
+
 ## [2.4.198] - 2026-12-08
 
 ### Added

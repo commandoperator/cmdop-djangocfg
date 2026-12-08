@@ -97,6 +97,20 @@ export class APIError extends Error {
     return this.message;
   }
 
+  /**
+   * The body's machine-readable refusal code, or `null`: `code` at the top (django-cfg and DRF custom handlers), else
+   * `detail.code` (DRF's `{ detail: { code, message } }` form), else `error.code`. Branch on it, not on `errorMessage`
+   * (translated, reworded); a wrapper that rethrows should keep the original `APIError` so `code` survives.
+   */
+  get code(): string | null {
+    const body = this.details && !Array.isArray(this.details) ? this.details as Body : null;
+    if (!body) return null;
+    const read = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+    const nested = (value: unknown): string | null =>
+      value && typeof value === 'object' && !Array.isArray(value) ? read((value as Body).code) : null;
+    return read(body.code) ?? nested(body.detail) ?? nested(body.error);
+  }
+
   get isValidationError(): boolean {
     return this.statusCode === 400 || Object.keys(this.fieldErrors).length > 0;
   }

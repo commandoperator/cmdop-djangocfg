@@ -5,7 +5,7 @@
  * - `object`: one `ObjectCard`;
  * - `objects`: `{ title?, items | ids, more? }`, at most five rows and a "Show all" link;
  * - `compare`: `{ title?, items | ids (2-4), rows, more? }`, the objects side by side with the best value per row marked;
- * - `breakdown`: `{ title, currency, total, lines, note?, more? }`, a calculation (an import cost, a mortgage) as lines and a total.
+ * - `breakdown`: `{ title, currency, total, lines, note?, more? }`, a calculation (an order total, a quote, a mortgage) as lines and a total.
  *
  * A payload is stored with the thread and drawn again on reload. Inline `items` freeze price and photo at the time of the
  * answer, so a host with an API sends `ids` instead and resolves them at draw time (`ObjectsCapability.resolve`). An id
@@ -262,7 +262,7 @@ export interface BreakdownLine {
 }
 
 /**
- * A calculation the agent's tool made (an import cost: price, duty, excise, VAT, fees). The card shows the lines and the
+ * A calculation the agent's tool made (an order: items, delivery, tax, a discount). The card shows the lines and the
  * total; the reply's text only comments on them. `total` is drawn as sent: the tool owns the arithmetic (rounding, a fee
  * on a fee), the widget never re-adds the lines. `more` opens the full calculator, in place when it is a path of the site.
  */
