@@ -12,6 +12,8 @@ from typing import Any, Dict, Optional
 from ..._integration import BaseCfgModule, get_api_keys
 
 from ...client.client import LLMClient
+from ...core.errors import LLMBudgetError
+from ...governance import purpose_scope
 from .cache import TranslationCacheManager
 
 # Import specialized components
@@ -164,6 +166,8 @@ class DjangoTranslator(BaseCfgModule):
         model: Optional[str] = None,
         temperature: Optional[float] = None,
         domain: Optional[str] = None,
+        *,
+        purpose: Optional[str] = None,
     ) -> str:
         """
         Translate single text.
@@ -177,6 +181,9 @@ class DjangoTranslator(BaseCfgModule):
             fail_silently: Don't raise exceptions on failure
             model: Optional model override
             temperature: Optional temperature override
+            purpose: Who the call is for (``governance``); a paused purpose
+                raises ``LLMPurposePaused`` (not ``TranslationError``), even
+                with ``fail_silently``. Translation-cache hits are served.
 
         Returns:
             Translated text
@@ -192,16 +199,19 @@ class DjangoTranslator(BaseCfgModule):
                     raise TranslationError(error_msg)
                 return text
 
-            return self.text_translator.translate(
-                text=text,
-                target_language=target_language,
-                source_language=source_language,
-                fail_silently=fail_silently,
-                model=model,
-                temperature=temperature,
-                domain=domain,
-            )
+            with purpose_scope(purpose):
+                return self.text_translator.translate(
+                    text=text,
+                    target_language=target_language,
+                    source_language=source_language,
+                    fail_silently=fail_silently,
+                    model=model,
+                    temperature=temperature,
+                    domain=domain,
+                )
 
+        except LLMBudgetError:
+            raise  # paused purpose: surfaces as itself, even with fail_silently
         except Exception as e:
             logger.error(f"Translation failed: {e}")
             if not fail_silently:
@@ -217,6 +227,8 @@ class DjangoTranslator(BaseCfgModule):
         model: Optional[str] = None,
         temperature: Optional[float] = None,
         domain: Optional[str] = None,
+        *,
+        purpose: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Translate JSON object.
@@ -246,16 +258,19 @@ class DjangoTranslator(BaseCfgModule):
                     raise TranslationError(error_msg)
                 return data
 
-            return self.json_translator.translate_json(
-                data=data,
-                target_language=target_language,
-                source_language=source_language,
-                fail_silently=fail_silently,
-                model=model,
-                temperature=temperature,
-                domain=domain,
-            )
+            with purpose_scope(purpose):
+                return self.json_translator.translate_json(
+                    data=data,
+                    target_language=target_language,
+                    source_language=source_language,
+                    fail_silently=fail_silently,
+                    model=model,
+                    temperature=temperature,
+                    domain=domain,
+                )
 
+        except LLMBudgetError:
+            raise  # paused purpose: surfaces as itself, even with fail_silently
         except Exception as e:
             logger.error(f"JSON translation failed: {e}")
             if not fail_silently:

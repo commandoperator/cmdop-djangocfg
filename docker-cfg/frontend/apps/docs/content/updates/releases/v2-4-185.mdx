@@ -1,0 +1,16 @@
+---
+title: "Release v2.4.185"
+description: MCP consent needs an explicit Allow, opt-in Client ID Metadata Documents, and a published setup prompt.
+---
+
+# Release v2.4.185
+
+2026-12-08.
+
+**Security: consent requires an explicit choice.** `oauth/approve/` now grants only on a JSON boolean `allow: true`, sent after the user presses Allow. `false` denies as before; a missing or non-boolean `allow` (`"true"`, `1`, `null`, form-encoded values) is a `400` with no redirect. `@djangocfg/widget-mcp` 0.4.48 and earlier approved as soon as a signed-in user opened the consent link, so update the widget together with this release. A custom consent page must send a real `true` or `false`.
+
+**Client ID Metadata Documents (opt-in).** `enable_public_profile(..., oauth_client_metadata_documents=True)`, `enable_oauth(..., client_metadata_documents=True)` or `MCPOAuthConfig(client_metadata_documents=True)` lets clients register with an HTTPS `client_id` document, the registration the MCP specification now prefers. Documents are fetched with strict limits (public hosts only, no redirects, 6 seconds, 16 KiB) and their redirect URIs are held to the existing callback policy. Dynamic registration is unchanged. Needs outbound HTTPS.
+
+**Setup prompt.** `/agent-setup/prompt.md` is a credential-free description of how assistants connect to your OAuth profile, the same for every visitor and never cached.
+
+[Connect assistants](/features/modules/django-mcp/connect-assistants)

@@ -14,6 +14,8 @@ from __future__ import annotations
 import base64
 from typing import Optional
 
+from ...core.errors import LLMBudgetError
+from ...governance import check_paused, purpose_scope
 from .client import VisionClient
 from .models import ModelQuality, OCRMode
 from .presets import OCR_FALLBACKS, get_ocr_prompt, select_ocr_model
@@ -29,10 +31,18 @@ async def aread_image_text(
     model_quality: Optional[ModelQuality] = None,
     max_tokens: Optional[int] = 1500,
     client: Optional[VisionClient] = None,
+    purpose: Optional[str] = None,
 ) -> str:
     """The text of the image (`mode` prompt), or the answer to `query`. Raises what `VisionClient` raises; the caller decides what a failure means."""
     if not data:
         raise ValueError("no image bytes")
+    with purpose_scope(purpose):
+        check_paused()  # before the client (its key), the registry and the vendor ladder
+        return await _read(data, mime, query, mode, model, model_quality, max_tokens, client)
+
+
+async def _read(data: bytes, mime: str, query: Optional[str], mode: OCRMode, model: Optional[str],
+                model_quality: Optional[ModelQuality], max_tokens: Optional[int], client: Optional[VisionClient]) -> str:
     vision = client or VisionClient()
     chosen = select_ocr_model(model=model, model_quality=model_quality, models_registry=vision.models_registry)
     source = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
@@ -43,6 +53,8 @@ async def aread_image_text(
         try:
             response = await vision.aanalyze(image_source=source, query=query or get_ocr_prompt(mode), model=slug, max_tokens=max_tokens)
             return (response.content or "").strip()
+        except LLMBudgetError:
+            raise  # paused: the next vendor is paused too
         except Exception as exc:  # noqa: BLE001 - any failure of one model moves to the next vendor
             failure = exc
     assert failure is not None

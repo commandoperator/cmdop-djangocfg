@@ -13,10 +13,10 @@ The sample project uses a simple, modern configuration approach:
 
 1. **Type-safe Configuration** (`api/config.py`) - Main configuration class
 2. **Environment Loader** (`api/environment/loader.py`) - Pydantic models with BaseSettings
-3. **Environment Variables** - System ENV or `.env` file
+3. **Environment Variables** - System ENV or the `.env*` files in `api/environment/`
 4. **Django Integration** - Seamless settings generation
 
-**Priority**: System ENV > .env file > Code defaults
+**Priority**: System ENV > `.env.secrets` > `.env.prod` (only when `IS_PROD=true`) > `.env` > code defaults
 
 ## Main Configuration (api/config.py)
 
@@ -224,9 +224,34 @@ See [Admin Interface](./admin-interface) for customization options.
 
 ## Environment Configuration
 
+### Credential files stay out of Git
+
+The sample keeps configuration and credentials in separate files under
+`api/environment/`:
+
+| File | Committed | Holds |
+|---|---|---|
+| `.env` | yes | Non-sensitive development defaults |
+| `.env.prod` | yes | Production overrides without secrets |
+| `.env.example` | yes | Every variable with a placeholder |
+| `.env.secrets.example` | yes | The *names* of the credentials the sample reads, with empty values |
+| `.env.secrets` | **no** | Real keys and passwords |
+
+Copy `.env.secrets.example` to `.env.secrets` and fill in the values you need.
+The folder's `.gitignore` ignores `.env.secrets` and keeps the example files:
+
+```gitignore filename="api/environment/.gitignore"
+!.env*
+.env.secrets
+```
+
+In production, prefer real environment variables or your platform's secret
+store; they override every file.
+
 ### Development Configuration (.env)
 
-Development-specific settings in `.env` file (gitignored):
+Development-specific, non-sensitive settings in the committed `.env` file. Put
+real keys in `.env.secrets` instead:
 
 ```bash filename="api/environment/.env"
 # === Environment Mode ===
@@ -251,8 +276,8 @@ EMAIL__DEFAULT_FROM="Django CFG Sample <noreply@localhost.dev>"
 # TELEGRAM__CHAT_ID=0
 
 # === API Keys (optional) ===
-# API_KEYS__OPENROUTER="sk-or-xxx"
-# API_KEYS__OPENAI="sk-proj-xxx"
+# API_KEYS__OPENROUTER="sk-or-v1-REPLACE-WITH-YOUR-KEY"
+# API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
 
 # === Application ===
 APP__NAME="Django CFG Sample"
@@ -265,7 +290,7 @@ APP__MEDIA_URL="/media/"  # Relative URL for local development
 - ✅ **Console** email backend (prints to terminal)
 - ✅ **PostgreSQL** or **SQLite** (your choice)
 - ✅ **Local** domains for CORS
-- ✅ **Gitignored** - safe for local secrets
+- ✅ **No secrets** - credentials go to the ignored `.env.secrets`
 
 ### Production Configuration (ENV)
 
@@ -312,8 +337,8 @@ TELEGRAM__BOT_TOKEN="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
 TELEGRAM__CHAT_ID=-1001234567890
 
 # === API Keys ===
-API_KEYS__OPENROUTER="sk-or-xxx"
-API_KEYS__OPENAI="sk-proj-xxx"
+API_KEYS__OPENROUTER="sk-or-v1-REPLACE-WITH-YOUR-KEY"
+API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
 ```
 
 **Security practices:**
@@ -427,7 +452,7 @@ class EnvironmentConfig(BaseSettings):
     env: EnvironmentMode = Field(default_factory=EnvironmentMode)
 
     model_config = SettingsConfigDict(
-        env_file=str(Path(__file__).parent / ".env"),
+        env_file=get_env_files(),  # .env, then .env.prod (IS_PROD=true), then .env.secrets
         env_file_encoding="utf-8",
         env_nested_delimiter="__",
         case_sensitive=False,
@@ -435,13 +460,31 @@ class EnvironmentConfig(BaseSettings):
     )
 
 
-# Global instance - auto-loads from ENV > .env > defaults
+# Global instance - auto-loads from ENV > .env.secrets > .env.prod > .env > defaults
 env = EnvironmentConfig()
+```
+
+`get_env_files()` returns the files that exist, in load order. A later file
+overrides an earlier one:
+
+```python
+ENV_DIR = Path(__file__).parent
+
+def get_env_files() -> tuple[str, ...]:
+    files = []
+    if (ENV_DIR / ".env").exists():
+        files.append(str(ENV_DIR / ".env"))            # base, non-sensitive defaults
+    is_prod = os.getenv("IS_PROD", "false").lower() in ("true", "1", "yes")
+    if is_prod and (ENV_DIR / ".env.prod").exists():
+        files.append(str(ENV_DIR / ".env.prod"))       # production overrides
+    if (ENV_DIR / ".env.secrets").exists():
+        files.append(str(ENV_DIR / ".env.secrets"))    # real credentials, never committed
+    return tuple(files) or (str(ENV_DIR / ".env"),)
 ```
 
 **How it works:**
 1. Checks system environment variables (highest priority)
-2. Loads `.env` file if exists
+2. Loads `.env.secrets`, then `.env.prod` (only with `IS_PROD=true`), then `.env`, whichever exist
 3. Uses defaults from Field definitions
 4. Validates types automatically with Pydantic
 
@@ -451,7 +494,7 @@ env = EnvironmentConfig()
 
 **Development (local):**
 ```bash
-# In .env file (gitignored)
+# In api/environment/.env (committed, non-sensitive)
 DATABASE__URL="postgresql://localhost:5432/dev_db"
 DEBUG=true
 ```
@@ -499,7 +542,7 @@ DATABASE__URL="postgresql://..."
 EMAIL__HOST="smtp.gmail.com"
 
 # Nested: api_keys.openai
-API_KEYS__OPENAI="sk-proj-xxx"
+API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
 ```
 
 ## Configuration Best Practices
@@ -543,14 +586,13 @@ else:
 Never commit sensitive data:
 
 ```bash
-# ✅ Good: In .env file (gitignored)
+# ✅ Good: In api/environment/.env.secrets (ignored by Git)
 SECRET_KEY="my-secret-key-min-50-chars"
 EMAIL__PASSWORD="my-password"
 
-# ✅ Good: In .gitignore
-.env
-.env.local
-environment/.env
+# ✅ Good: In api/environment/.gitignore
+.env.secrets
+# ...while .env.secrets.example (names only) stays committed
 
 # ❌ Bad: Hardcoded in code
 SECRET_KEY = "hardcoded-secret"  # Never do this!

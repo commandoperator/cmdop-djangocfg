@@ -123,6 +123,25 @@ sequenceDiagram
 `ROTATE_REFRESH_TOKENS = True` + `BLACKLIST_AFTER_ROTATION = True` by default.
 Reusing a blacklisted token signals theft — rejected immediately.
 
+### Password sign-in is off by default
+
+Since 2.4.186 the password grant (`POST /cfg/accounts/token/`, email and
+password without an email code) is off. While `DjangoConfig.password_login`
+is `False` (the default) the route answers 404 and checks nothing; people sign
+in with a one-time email code, OAuth or an API key. Refresh
+(`/cfg/accounts/token/refresh/`) and blacklist are not affected.
+
+Turn it on only for a project that really needs it, such as a CLI or a service
+account:
+
+```python
+class MyConfig(DjangoConfig):
+    password_login: bool = True
+```
+
+When on, the grant issues the same tokens as the OTP path, applies the same
+two-factor step, and is throttled per IP and per email.
+
 ### Logout — server-side revocation
 
 `POST /cfg/accounts/token/blacklist/` with `{refresh}` blacklists the refresh

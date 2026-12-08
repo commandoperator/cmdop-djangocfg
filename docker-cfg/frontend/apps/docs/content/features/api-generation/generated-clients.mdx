@@ -217,7 +217,10 @@ SpectacularConfig(
 ```
 
 `python manage.py suggest_enum_overrides` prints a working dictionary for every hash-suffixed name. django-cfg pins
-its own: `OAuthErrorCodeEnum` (the `error` of the OAuth endpoints, since 2.3.367).
+its own: `OAuthErrorCodeEnum` (the `error` of the OAuth endpoints, since 2.3.367) and `OAuthProviderEnum` (the accounts
+OAuth provider choices, since 2.4.184, so a project's own `github`/`google` choice set no longer makes the name
+ambiguous). These pins are defaults: a project that sets its own `enum_name_overrides` replaces them and should keep
+both entries.
 
 ## Python Clients
 

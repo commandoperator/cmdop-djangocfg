@@ -12,6 +12,7 @@ from django_cfg import (
     DatabaseConfig,
     ApiKeys,
     EgressConfig,
+    LLMGovernanceConfig,
     AxesConfig,
     FileCleanupConfig,
     StorageConfig,
@@ -47,7 +48,7 @@ from .builders.applications import build_project_apps
 from .builders.background import build_rq_config
 from .builders.constance import build_constance_config
 from .builders.dashboard import build_dashboard_config
-from .builders.openapi import build_api_keys, build_egress, build_openapi_client_config
+from .builders.openapi import build_api_keys, build_egress, build_llm, build_openapi_client_config
 from .builders.chat import build_chat_config
 from .builders.mcp import build_mcp_config
 
@@ -198,6 +199,7 @@ class DjangoCfgConfig(DjangoConfig):
 
     api_keys: ApiKeys = build_api_keys()
     egress: Optional[EgressConfig] = build_egress()
+    llm: Optional[LLMGovernanceConfig] = build_llm()
     openapi_client: OpenAPIClientConfig = build_openapi_client_config()
 
     # ╔══════════════════════════════════════════════════════════════════════════╗

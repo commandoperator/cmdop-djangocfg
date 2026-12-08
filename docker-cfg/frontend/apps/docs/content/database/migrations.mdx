@@ -190,6 +190,24 @@ python manage.py migrate_all
 python manage.py showmigrations
 ```
 
+### Rollback-safe framework migrations
+
+During a deploy the previous image often keeps serving while the new one
+migrates, and a rollback runs the previous image on the already migrated
+schema. Since 2.4.189 every NOT NULL column that django-cfg's own migrations
+add carries a **database default**, not only a Python default, so an older
+image that does not know the column can still insert rows. Constants use
+`db_default`; UUID columns get `gen_random_uuid()` on PostgreSQL.
+
+2.4.189 also back-fills database defaults for the columns added since 2.4.101
+(`cfg_chat` 0008, `cfg_analytics` 0007, `cfg_knowledge` 0006,
+`django_cfg_totp` 0005, `django_cfg_accounts` 0031). These migrations only run
+`ALTER COLUMN ... SET DEFAULT`: no table rewrite and no data change.
+
+Follow the same rule in your own apps: when a new non-null column has a
+default, give it a `db_default` so the previous release keeps working on the
+new schema.
+
 ## Routing and Migrations
 
 ### How Routing Affects Migrations

@@ -74,13 +74,17 @@ def tool_categories(tools: Sequence[Any]) -> dict[str, str]:
 
 def build_model(
     chain: tuple[str, ...], *, provider: "ChatProviderConfig | None" = None,
-    paid_attempt: "BoundedAttempt | None" = None,
+    paid_attempt: "BoundedAttempt | None" = None, purpose: str | None = "chat",
 ) -> Model:
-    """The real model for a chain of slugs: the first, with the rest as fall-over (API errors and malformed bodies)."""
+    """The real model for a chain of slugs: the first, with the rest as fall-over (API errors and malformed bodies).
+
+    Every request checks the LLM purpose pause: the `llm_purpose` scope where it runs, else `purpose` ("chat" for chat
+    turns, titles and attachment reads). A paid model carries its attempt's purpose.
+    """
     from django_cfg.modules.django_llm.agent.runtime.model_builder import build_fallback_model
 
     if paid_attempt is None:
-        return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider)
+        return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, purpose=purpose)
     return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, paid_attempt=paid_attempt)
 
 

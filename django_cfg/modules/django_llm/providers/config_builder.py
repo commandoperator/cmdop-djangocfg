@@ -5,6 +5,7 @@ Builds provider-specific configurations and headers.
 """
 
 import logging
+from collections.abc import Mapping
 from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
@@ -96,19 +97,19 @@ class ConfigBuilder:
         if provider not in base_configs:
             raise ValueError(f"Unsupported provider: {provider}")
 
-        config = base_configs[provider].copy()
+        provider_config = base_configs[provider].copy()
+        provider_config["headers"] = dict(provider_config["headers"])
 
-        # Add custom headers from LLM config if available
-        if config:
-            try:
-                if hasattr(config, "llm") and config.llm:
-                    llm_config = config.llm
-                    if hasattr(llm_config, 'custom_headers'):
-                        config["headers"].update(llm_config.custom_headers)
-            except Exception as e:
-                logger.warning(f"Failed to add custom headers: {e}")
+        # Custom headers from a host config whose `llm` section carries them.
+        # `DjangoConfig.llm` (LLMGovernanceConfig) has no `custom_headers`, so
+        # it is read only when the attribute exists and holds a mapping. (This
+        # used to test the provider dict itself, shadowing `config`, so it
+        # never applied.)
+        custom_headers = getattr(getattr(config, "llm", None), "custom_headers", None)
+        if isinstance(custom_headers, Mapping):
+            provider_config["headers"].update({str(k): str(v) for k, v in custom_headers.items()})
 
-        return config
+        return provider_config
 
     @staticmethod
     def get_default_model(provider: str) -> str:

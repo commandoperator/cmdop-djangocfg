@@ -1,0 +1,89 @@
+---
+title: Chat Lead Capture (Talk to a Person)
+description: Let the ready chat offer a consented contact form so a visitor or user can ask for a person from your team; contacts are stored sealed and delivered after commit.
+sidebar_label: Lead Capture
+---
+
+# Lead capture: talk to a person
+
+Since 2.4.186 the ready chat can offer a "talk to a person" form. When a
+visitor or user asks for a human, the model calls the `request_human` tool,
+the chat widget draws a contact form with your consent text, and the form is
+sent to its own route. The contact never enters the conversation or reaches
+the model.
+
+```python
+from django_cfg import ChatConfig, ChatHandoffConfig, DjangoConfig
+
+class MyConfig(DjangoConfig):
+    chat: ChatConfig = ChatConfig(
+        handoff=ChatHandoffConfig(
+            consent_text="We pass your contact and this summary to our team so they can reply.",
+            consent_version="2026-12",              # change it whenever the text changes
+            on_handoff="myapp.leads.on_handoff",    # fn(handoff, contact), after commit
+            telegram=True,                          # optional note through the Telegram module
+        ),
+    )
+```
+
+`handoff=None` (the default) turns it off. Apply the chat migrations
+(`cfg_chat` 0007 adds the `cfg_chat_handoff` table).
+
+## Settings
+
+| Field | Default | Meaning |
+|---|---|---|
+| `consent_text` | required | What the person agrees to on the card, in your site's language: who receives the contact and why (10 to 1000 characters) |
+| `consent_version` | `"1"` | Change it with the text: a form sent against another version is refused |
+| `fields` | `["name", "email", "phone", "note"]` | Fields the card asks for; must include `email` or `phone` |
+| `per_actor_day` | `3` | Requests per visitor or user per UTC day |
+| `per_ip_day` | `10` | Requests per client IP per UTC day |
+| `retention_days` | `180` | Delete requests older than this (nightly `prune_handoffs`); `None` = keep |
+| `on_handoff` | `None` | Dotted path of `fn(handoff, contact)` run after commit: your CRM, email or ticket route |
+| `telegram` | `False` | Also post each request (summary and contact) to Telegram |
+| `telegram_chat_id` | `None` | Chat for that note; `None` = the Telegram module's default chat |
+| `encryption_key` | `None` | Key the contact is sealed with; `None` = derived from `SECRET_KEY` |
+
+## How it works
+
+1. The default kind gets the tool `request_human(summary)`. The model calls it
+   when someone asks for a person. Its card (`ui_payload` kind
+   `request_human`) carries the summary, the consent text and version, and the
+   fields to show.
+2. The widget posts the form to `POST /cfg/chat/threads/<id>/handoff/`
+   (mounted only when `handoff` is set):
+
+   ```json
+   {"name": "Ada", "email": "ada@example.com", "phone": "", "note": "Call after 5pm",
+    "consent": true, "consent_version": "2026-12"}
+   ```
+
+   - At least `email` or `phone` is required and validated.
+   - No consent, or consent to another version of the text: `400`, nothing stored.
+   - A thread where the card was never offered: `409`.
+   - One request per thread: a retry answers `200` with the same row (the first answers `201`).
+   - Over `per_actor_day` or `per_ip_day`: `429`. A client address the server cannot determine is refused.
+3. The row in `cfg_chat_handoff` keeps the contact **sealed**. The summary
+   stored with it is the one the model wrote into the card, never the request
+   body, and emails, phone numbers and the submitted values are stripped from
+   it. The admin list never shows the contact; the detail page unseals it for
+   staff.
+4. After the transaction commits, `on_handoff(handoff, contact)` runs and,
+   with `telegram=True`, a note is sent. A failure there is logged without the
+   contact and never loses the stored request.
+
+The request row is independent of thread pruning: deleting a visitor thread
+keeps the lead until `retention_days`.
+
+To rotate the sealing key, rotate `SECRET_KEY` through
+`SECRET_KEY_FALLBACKS`, or set `encryption_key` explicitly.
+
+## Your own kinds
+
+A kind of your own opts in by listing `request_human_tool(consent)` in its
+tools and `"request_human"` in its `payload_kinds`. Hosts with their own chat
+tables use `chat.handoff`: `Consent`, `HandoffDesk`, `AbstractHandoff`,
+`seal`/`unseal`, and mount the route with `urls(..., handoff=HandoffDesk(...))`.
+
+Lead capture works on signed-in and [public](/features/modules/django-llm/chat-public-audience)
+mounts alike. Live operator chat inside the widget is not part of this feature.

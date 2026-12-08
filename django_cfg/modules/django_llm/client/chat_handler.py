@@ -9,6 +9,7 @@ import time
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 from ..core.types import ChatCompletionResponse
+from ..governance import admit
 from ..providers import ConfigBuilder
 from ..structured.response_format import ResponseFormat, build_response_format
 
@@ -56,6 +57,8 @@ class ChatRequestHandler:
         temperature: Optional[float] = None,
         response_format: Optional[ResponseFormat] = None,
         provider: Optional[str] = None,
+        *,
+        purpose: Optional[str] = None,
         **kwargs
     ) -> ChatCompletionResponse:
         """
@@ -76,6 +79,9 @@ class ChatRequestHandler:
                 chain can span providers). Silently ignored if the provider has
                 no key configured — we fall back to the primary rather than hard-
                 fail a call the primary could well serve.
+            purpose: Who the call is for (``governance``); ``None`` keeps the
+                innermost ``llm_purpose`` scope. Not part of the cache key and
+                never sent to the provider.
             **kwargs: Additional parameters
 
         Returns:
@@ -128,6 +134,11 @@ class ChatRequestHandler:
             self.stats_manager.record_cache_hit()
             return cached_response
 
+        # Admission after the cache lookup: a cache hit spends nothing, so a
+        # paused purpose still gets it. A miss is refused here, before the
+        # tokenizer and the provider call (LLMPurposePaused).
+        admission = admit(purpose)
+
         self.stats_manager.record_cache_miss()
         self.stats_manager.record_request()
 
@@ -161,6 +172,7 @@ class ChatRequestHandler:
                 model=model,
                 provider=provider
             )
+            admission.settle(completion_response.cost_usd, "estimate")
 
             return completion_response
 

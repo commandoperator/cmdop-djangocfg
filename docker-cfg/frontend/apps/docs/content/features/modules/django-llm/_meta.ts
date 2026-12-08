@@ -3,6 +3,8 @@ export default {
   'text-client': 'Text Client',
   'chat-harness': 'Chat Harness',
   'chat-monetary-admission': 'Monetary Admission',
+  'chat-public-audience': 'Public Audience',
+  'chat-lead-capture': 'Lead Capture',
   'vision': 'Vision & OCR',
   'image-generation': 'Image Generation',
   'media-transport': 'Media Transport',

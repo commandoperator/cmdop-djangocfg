@@ -32,7 +32,10 @@ from .config import LLMConfig, reset_config, set_config, set_notification_handle
 
 # Core primitives — used directly by apps that prepare bytes / track
 # lifecycles without going through a client.
-from .core.errors import LLMTruncationError, LLMValidationError
+from .core.errors import LLMBudgetError, LLMPurposePaused, LLMTruncationError, LLMValidationError
+
+# Governance — who a call is for (purpose) and whether it may spend now (pause).
+from .governance import Admission, admit, current_purpose, llm_purpose
 from .core.image_io import (
     EDIT_MAX_SIDE,
     EDIT_MAX_SIDE_BY_QUALITY,
@@ -202,6 +205,8 @@ def chat_completion(
     model: str | None = None,
     temperature: float = 0.7,
     max_tokens: int | None = None,
+    *,
+    purpose: str | None = None,
 ) -> "ChatCompletionResponse":
     """Send chat completion using LLMClient. Returns a
     ``ChatCompletionResponse`` (use ``.content`` / ``.tokens_used`` /
@@ -211,6 +216,7 @@ def chat_completion(
         model=model,
         temperature=temperature,
         max_tokens=max_tokens,
+        purpose=purpose,
     )
 
 
@@ -219,6 +225,8 @@ def translate_text(
     target_language: str = "en",
     source_language: str = "auto",
     fail_silently: bool = False,
+    *,
+    purpose: str | None = None,
 ) -> str:
     """Translate text using the auto-configured translator."""
     return DjangoTranslator().translate(
@@ -226,6 +234,7 @@ def translate_text(
         target_language=target_language,
         source_language=source_language,
         fail_silently=fail_silently,
+        purpose=purpose,
     )
 
 
@@ -234,6 +243,8 @@ def translate_json(
     target_language: str = "en",
     source_language: str = "auto",
     fail_silently: bool = False,
+    *,
+    purpose: str | None = None,
 ) -> dict:
     """Translate JSON object using the auto-configured translator."""
     return DjangoTranslator().translate_json(
@@ -241,12 +252,13 @@ def translate_json(
         target_language=target_language,
         source_language=source_language,
         fail_silently=fail_silently,
+        purpose=purpose,
     )
 
 
 def get_available_models() -> list:
-    """Get available LLM models from the active provider."""
-    return LLMClient().get_available_models()
+    """Every model in the client's catalogue (``OpenRouterModel`` entries), whatever its price."""
+    return LLMClient().get_models_by_price()
 
 
 # ── Public API ───────────────────────────────────────────────────────
@@ -262,6 +274,13 @@ __all__ = [
     "reset_config",
     "set_config",
     "set_notification_handler",
+    # Governance (purposes, pause)
+    "Admission",
+    "LLMBudgetError",
+    "LLMPurposePaused",
+    "admit",
+    "current_purpose",
+    "llm_purpose",
     # Core
     "EDIT_MAX_SIDE",
     "EDIT_MAX_SIDE_BY_QUALITY",

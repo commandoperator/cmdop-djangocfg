@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.190] - 2026-12-08
+
+### Added
+- **LLM purposes and a pause switch (Practices, CarAPIS, MLS; 2026-12-08).** Every django_llm call now runs under a *purpose*, a dotted name such as `ingestion.sites`. The nearest scope wins: the call's `purpose=` keyword (on `LLMClient.chat_completion` / `generate_embedding(s)`, `LLMRouter.parse` / `complete` / `complete_with_usage` and their async twins, every `tasks.*` method, the presets, `DjangoTranslator`, `embed_*`, `VisionClient.analyze` / `aanalyze`, `aread_image_text`, image generation and editing, `edit_many`, video `submit`), else the innermost `with llm_purpose("..."):` block (also a decorator for sync and async functions, e.g. an rq job or a view), else `"default"`. `DjangoConfig.llm = LLMGovernanceConfig(paused_purposes=[...])` switches purposes off (the sample reads `LLM__PAUSED_PURPOSES`, a JSON list). A rule pauses its own name and every name below it on a dot (`ingestion` pauses `ingestion.sites`, not `ingestionx`); `"*"` pauses everything; `"default"` pauses calls that name no purpose. A paused call raises `LLMPurposePaused` (a subclass of `LLMBudgetError`, with `.purpose` and `.rule`) before any network request, and one WARNING is logged per purpose and rule per process per UTC day. The router checks it before the model chain: a pause is never retried, never counted by a circuit breaker and never falls back to the next model, and it is not wrapped in `LLMRouterError`. The translator raises it as itself, even with `fail_silently=True`. Cache hits of chat and embeddings are still served while paused (they cost nothing). The agent plane checks the pause on every model request, not when the model is built. Every step of a chat turn (model requests, tools, retrieval), its title and its attachment reads run under `"chat"` unless the host set a purpose; a paused chat answers 503 `unavailable` at the turn entry (attachment uploads too). Knowledge-base embeddings use `"knowledge"`: an index job that runs while it is paused ends `failed` and needs a re-index once resumed, and a knowledge query returns no match. Not covered yet: a daily budget per purpose, a separate OpenRouter key per purpose and the OpenAI fallback for `openai/*` models come in later releases.
+
+### Fixed
+- `django_cfg.modules.django_llm.get_available_models()` called a method `LLMClient` does not have; it now returns the client's model catalogue.
+- The OpenRouter/OpenAI provider config read `custom_headers` from its own header dict instead of the host config, so they never applied; it now reads them only from a host `llm` section that has them (`DjangoConfig.llm` has none).
+
 ## [2.4.189] - 2026-12-08
 
 ### Fixed

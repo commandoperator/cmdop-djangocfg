@@ -13,6 +13,7 @@ import httpx
 from pydantic import ValidationError
 
 from ..._integration import BaseCfgModule
+from ...governance import admit
 from .errors import (
     VideoGenerationFailedError,
     VideoGenerationHTTPError,
@@ -192,8 +193,13 @@ class BytePlusSeedanceClient(BaseCfgModule):
     def _tasks_url(self) -> str:
         return f"{self.base_url}/contents/generations/tasks"
 
-    async def submit(self, request: SeedanceGenerationRequest) -> SeedanceJob:
-        """Submit exactly one paid generation request."""
+    async def submit(self, request: SeedanceGenerationRequest, *, purpose: str | None = None) -> SeedanceJob:
+        """Submit exactly one paid generation request.
+
+        ``purpose`` names who it is for (``governance``); a paused purpose raises ``LLMPurposePaused`` before the
+        request. Polling, waiting and downloading an already submitted task are never paused.
+        """
+        admit(purpose)
         async with self._client() as client:
             response = await client.post(
                 self._tasks_url,

@@ -13,6 +13,7 @@ import httpx
 from pydantic import ValidationError
 
 from ..._integration import BaseCfgModule, get_api_keys
+from ...governance import admit
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
 from .errors import (
@@ -283,8 +284,13 @@ class OpenRouterVideoGenClient(BaseCfgModule):
             / Decimal(1024)
         )
 
-    async def submit(self, request: VideoGenRequest) -> VideoGenJob:
-        """Submit exactly one paid generation request."""
+    async def submit(self, request: VideoGenRequest, *, purpose: Optional[str] = None) -> VideoGenJob:
+        """Submit exactly one paid generation request.
+
+        ``purpose`` names who it is for (``governance``); a paused purpose raises ``LLMPurposePaused`` before the
+        request. Polling, waiting and downloading an already submitted job are never paused.
+        """
+        admit(purpose)
         async with self._client() as client:
             response = await client.post(
                 f"{self.base_url}/videos",

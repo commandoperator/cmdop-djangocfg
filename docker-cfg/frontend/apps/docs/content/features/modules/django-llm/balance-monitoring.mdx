@@ -71,8 +71,8 @@ In your `.env` or `.env.secrets` file:
 
 ```bash
 # API Keys
-API_KEYS__OPENAI=sk-proj-...
-API_KEYS__OPENROUTER=sk-or-v1-...
+API_KEYS__OPENAI=sk-proj-REPLACE-WITH-YOUR-KEY
+API_KEYS__OPENROUTER=sk-or-v1-REPLACE-WITH-YOUR-KEY
 
 # Admin Emails
 ADMIN_EMAILS=["admin@example.com","devops@example.com"]
@@ -746,7 +746,7 @@ class BalanceChecker:
 #### 3. Add API Key to Config
 
 ```python
-# django_cfg/core/base/config_model.py
+# django_cfg/models/api/keys.py
 class ApiKeys(BaseModel):
     openai: SecretStr = Field(default=SecretStr(""))
     openrouter: SecretStr = Field(default=SecretStr(""))

@@ -35,6 +35,7 @@ from ...models import (
     ApiKeys,
     AxesConfig,
     EgressConfig,
+    LLMGovernanceConfig,
     CacheConfig,
     ChatConfig,
     KnowledgeConfig,
@@ -533,6 +534,11 @@ class DjangoConfig(BaseModel):
     egress: Optional[EgressConfig] = Field(
         default=None,
         description="Outbound proxy for every framework call to the internet (Stage 2+ allow-list egress); None = direct",
+    )
+
+    llm: Optional[LLMGovernanceConfig] = Field(
+        default=None,
+        description="LLM governance: purposes whose calls are paused (prefix match on dots, '*' = all); None = nothing paused",
     )
 
     limits: Optional[LimitsConfig] = Field(

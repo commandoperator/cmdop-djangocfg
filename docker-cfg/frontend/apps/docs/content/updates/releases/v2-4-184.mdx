@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.184"
+description: OAuthProviderEnum is pinned, so generated clients keep a stable provider enum name.
+---
+
+# Release v2.4.184
+
+2026-12-07.
+
+The default `enum_name_overrides` now pin `OAuthProviderEnum` to the accounts OAuth provider choices. Before, a project with its own `github`/`google` choice set made enum discovery skip the set as ambiguous: the accounts OAuth endpoints produced a hash-suffixed `Provider…Enum` and a "multiple names" warning that stopped client generation.
+
+If your project sets its own `enum_name_overrides`, it replaces the defaults; keep the `OAuthProviderEnum` entry. [Enum names in generated clients](/features/api-generation/generated-clients)

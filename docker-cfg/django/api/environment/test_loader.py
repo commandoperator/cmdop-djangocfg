@@ -33,6 +33,11 @@ class EnvironmentLoaderTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, "Production requires"):
                     self.load(values)
 
+    def test_llm_paused_purposes(self):
+        self.assertEqual(self.load({}).llm.paused_purposes, [])
+        paused = ["ingestion", "translation.listings"]
+        self.assertEqual(self.load({"LLM__PAUSED_PURPOSES": json.dumps(paused)}).llm.paused_purposes, paused)
+
     def test_production_accepts_explicit_secret(self):
         key = secrets.token_urlsafe(48)
         settings = self.load({"IS_PROD": "true", "SECRET_KEY": key})

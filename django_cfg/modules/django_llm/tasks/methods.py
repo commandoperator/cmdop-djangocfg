@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import functools
 import threading
 from dataclasses import dataclass, field
@@ -12,6 +13,8 @@ from pydantic import BaseModel, Field, create_model
 
 from ..catalog import ModelRole
 from ..catalog.tasks import get_task_models, get_task_spec
+from ..core.errors import LLMBudgetError
+from ..governance import admit, check_paused, purpose_scope
 from ..routing.llm_router import LLMRouter
 
 T = TypeVar("T")
@@ -49,6 +52,8 @@ def _router_for(chain: tuple[str, ...], role: ModelRole | None) -> LLMRouter:
 
 
 def _router(task: str, models: Sequence[str] | None) -> LLMRouter:
+    # Before the router (and its client, which reads the provider key) is built on first use.
+    check_paused()
     spec = get_task_spec(task)
     chain = tuple(models) if models else tuple(get_task_models(task))
     return _router_for(chain, spec.role)
@@ -101,26 +106,33 @@ def _humanize_fields(res: TaskResult[M], defaults: dict[str, Any]) -> TaskResult
 
 def extract(schema: type[M], text: str, *, system: str | None = None, max_tokens: int | None = None,
             messages: list[dict] | None = None, models: Sequence[str] | None = None,
-            humanize: bool | None = None, humanize_options: dict[str, Any] | None = None) -> TaskResult[M]:
+            humanize: bool | None = None, humanize_options: dict[str, Any] | None = None,
+            purpose: str | None = None) -> TaskResult[M]:
     """Structured extraction of ``schema`` from ``text`` (or a full ``messages`` list). ``models`` pins a chain for this call only.
+
+    ``purpose`` (every task method takes it) names who the call is for: a paused purpose raises ``LLMPurposePaused``
+    before any model is tried; ``None`` keeps the innermost ``llm_purpose`` scope.
 
     Fields declared ``Annotated[str, Humanize(...)]`` (also ``list[str]``, nested models) are rewritten after
     parsing; ``humanize=False`` skips that, ``humanize_options`` sets defaults (``voice``, ``domain``,
     ``strength``, ``lang``) for fields that do not name their own. Per-field outcomes are in
     ``result.usage["humanize"]``; a field whose rewrite is unfaithful keeps the extracted text.
     """
-    return _structured("extract", schema, text, system, max_tokens, messages, models, humanize, humanize_options)
+    with purpose_scope(purpose):
+        return _structured("extract", schema, text, system, max_tokens, messages, models, humanize, humanize_options)
 
 
 def write(schema: type[M], brief: str, *, system: str | None = None, max_tokens: int | None = None,
           messages: list[dict] | None = None, models: Sequence[str] | None = None,
-          humanize: bool | None = None, humanize_options: dict[str, Any] | None = None) -> TaskResult[M]:
+          humanize: bool | None = None, humanize_options: dict[str, Any] | None = None,
+          purpose: str | None = None) -> TaskResult[M]:
     """Write catalogue copy into ``schema``: localized prose (descriptions, SEO titles, meta) from ``brief``.
 
     Same contract as ``extract`` (strict schema, re-ask, ``Humanize`` fields), on the ``write`` chain, which is
     picked for prose quality per dollar rather than extraction determinism (``@docs/model-choice.md``).
     """
-    return _structured("write", schema, brief, system, max_tokens, messages, models, humanize, humanize_options)
+    with purpose_scope(purpose):
+        return _structured("write", schema, brief, system, max_tokens, messages, models, humanize, humanize_options)
 
 
 def _structured(task: str, schema: type[M], text: str, system: str | None, max_tokens: int | None,
@@ -137,8 +149,14 @@ def _structured(task: str, schema: type[M], text: str, system: str | None, max_t
 
 def classify(text: str, labels: Sequence[str] | None = None, *, schema: type[M] | None = None,
              system: str | None = None, max_tokens: int | None = None,
-             models: Sequence[str] | None = None) -> TaskResult[Any]:
+             models: Sequence[str] | None = None, purpose: str | None = None) -> TaskResult[Any]:
     """Classify ``text``: ``labels=[...]`` returns the chosen label string; ``schema=`` returns that model instance."""
+    with purpose_scope(purpose):
+        return _classify(text, labels, schema, system, max_tokens, models)
+
+
+def _classify(text: str, labels: Sequence[str] | None, schema: type[M] | None, system: str | None,
+              max_tokens: int | None, models: Sequence[str] | None) -> TaskResult[Any]:
     if (labels is None) == (schema is None):
         raise ValueError("classify needs exactly one of labels= or schema=")
     if labels is not None:
@@ -173,8 +191,15 @@ _JUDGE_SYSTEM = (
 
 
 def judge(question: str, candidates: Sequence[str], *, system: str | None = None,
-          max_tokens: int | None = None, models: Sequence[str] | None = None) -> TaskResult[JudgeVerdict]:
+          max_tokens: int | None = None, models: Sequence[str] | None = None,
+          purpose: str | None = None) -> TaskResult[JudgeVerdict]:
     """Pick the candidate that answers ``question`` (or none). The adjudication pattern."""
+    with purpose_scope(purpose):
+        return _judge(question, candidates, system, max_tokens, models)
+
+
+def _judge(question: str, candidates: Sequence[str], system: str | None, max_tokens: int | None,
+           models: Sequence[str] | None) -> TaskResult[JudgeVerdict]:
     items = list(candidates)
     if not items:
         return TaskResult(JudgeVerdict(None, None, "no candidates"), "", {}, "judge")
@@ -191,7 +216,7 @@ def judge(question: str, candidates: Sequence[str], *, system: str | None = None
 
 def translate(text: str, target: str, source: str | None = None, domain: str | None = None, *,
               system: str | None = None, max_tokens: int | None = None,
-              models: Sequence[str] | None = None) -> TaskResult[str]:
+              models: Sequence[str] | None = None, purpose: str | None = None) -> TaskResult[str]:
     """Translate ``text`` into ``target`` (language name or ISO code); ``domain`` names the subject so short values are read in context."""
     if not text or not text.strip():
         return TaskResult(text, "", {}, "translate")
@@ -201,14 +226,15 @@ def translate(text: str, target: str, source: str | None = None, domain: str | N
         f"You are a professional translator. Translate the user's text{src} into {target}.{ctx} "
         "Preserve numbers, URLs, units and formatting. Return ONLY the translation, no comments."
     )
-    res = _complete("translate", [{"role": "user", "content": text}], sys_prompt, max_tokens, models)
+    with purpose_scope(purpose):
+        res = _complete("translate", [{"role": "user", "content": text}], sys_prompt, max_tokens, models)
     return TaskResult(res.value.strip(), res.model, res.usage, "translate")
 
 
 def humanize(text: str, *, lang: str | None = None, voice: str | None = None, domain: str | None = None,
              strength: str = "medium", rounds: int = 2, target: float = 25.0, keep: Sequence[str] = (),
              force: bool = False, max_tokens: int | None = None,
-             models: Sequence[str] | None = None) -> TaskResult[Any]:
+             models: Sequence[str] | None = None, purpose: str | None = None) -> TaskResult[Any]:
     """Rewrite ``text`` so it stops reading as machine-written. ``value`` is a ``HumanizeResult``.
 
     ``.value.text`` is the text to publish: the rewrite when it kept every number, URL and name of
@@ -218,27 +244,30 @@ def humanize(text: str, *, lang: str | None = None, voice: str | None = None, do
     """
     from ..features.humanize import humanize as _humanize  # lazy
 
-    result = _humanize(text, _humanize_ask, lang=lang, voice=voice, domain=domain, strength=strength,  # type: ignore[arg-type]
-                       rounds=rounds, target=target, keep=keep, force=force, max_tokens=max_tokens, models=models)
+    with purpose_scope(purpose):
+        result = _humanize(text, _humanize_ask, lang=lang, voice=voice, domain=domain, strength=strength,  # type: ignore[arg-type]
+                           rounds=rounds, target=target, keep=keep, force=force, max_tokens=max_tokens, models=models)
     model = result.models[-1] if result.models else ""
     return TaskResult(result, model, {"cost_usd": result.cost_usd}, "humanize")
 
 
 def chat(messages: list[dict], *, system: str | None = None, max_tokens: int | None = None,
-         models: Sequence[str] | None = None) -> TaskResult[str]:
+         models: Sequence[str] | None = None, purpose: str | None = None) -> TaskResult[str]:
     """A general assistant turn (the multi-tool-chat ladder). Returns the text."""
-    return _complete("chat", messages, system, max_tokens, models)
+    with purpose_scope(purpose):
+        return _complete("chat", messages, system, max_tokens, models)
 
 
 def escalate(messages: list[dict], *, system: str | None = None, max_tokens: int | None = None,
-             models: Sequence[str] | None = None) -> TaskResult[str]:
+             models: Sequence[str] | None = None, purpose: str | None = None) -> TaskResult[str]:
     """Quality-over-cost turn, for what a cheaper model got wrong."""
-    return _complete("escalate", messages, system, max_tokens, models)
+    with purpose_scope(purpose):
+        return _complete("escalate", messages, system, max_tokens, models)
 
 
 # -- embeddings --------------------------------------------------------------------------
 
-def embed(texts: str | list[str], *, quality: bool = False) -> TaskResult[Any]:
+def embed(texts: str | list[str], *, quality: bool = False, purpose: str | None = None) -> TaskResult[Any]:
     """Embed one text (-> ``list[float]``) or a list (-> ``list[list[float]]``), 1536-dim.
 
     Walks the task chain on an exception; an empty vector means "no embedding" (empty
@@ -252,7 +281,10 @@ def embed(texts: str | list[str], *, quality: bool = False) -> TaskResult[Any]:
     last: Exception | None = None
     for model in get_task_models(task):
         try:
-            vectors = embed_texts(batch, model=model, dimensions=dims)  # type: ignore[arg-type]
+            with purpose_scope(purpose):
+                vectors = embed_texts(batch, model=model, dimensions=dims)  # type: ignore[arg-type]
+        except LLMBudgetError:
+            raise  # paused: the next model is paused too (a cache hit was still served above)
         except Exception as exc:  # noqa: BLE001 - next model in the chain
             last = exc
             continue
@@ -265,18 +297,27 @@ def embed(texts: str | list[str], *, quality: bool = False) -> TaskResult[Any]:
 
 async def aocr(data: bytes, mime: str = "image/png", *, mode: str = "base", query: str | None = None,
                max_tokens: int | None = None, client: Any = None,
-               models: Sequence[str] | None = None) -> TaskResult[str]:
+               models: Sequence[str] | None = None, purpose: str | None = None) -> TaskResult[str]:
     """Text of an image held in memory (bytes travel as a data URL, no public address)."""
     from ..features.vision.read_text import aread_image_text  # lazy: pulls Pillow
 
+    with purpose_scope(purpose):
+        check_paused()  # above the vendor chain
+        return await _aocr_chain(aread_image_text, data, mime, mode, query, max_tokens, client, models)
+
+
+async def _aocr_chain(read: Any, data: bytes, mime: str, mode: str, query: str | None, max_tokens: int | None,
+                      client: Any, models: Sequence[str] | None) -> TaskResult[str]:
     chain = list(models) if models else get_task_models("ocr")
     last: Exception | None = None
     for model in chain:
         try:
-            text = await aread_image_text(
+            text = await read(
                 data, mime, query=query, mode=mode, model=model,  # type: ignore[arg-type]
                 max_tokens=_budget("ocr", max_tokens), client=client,
             )
+        except LLMBudgetError:
+            raise
         except Exception as exc:  # noqa: BLE001 - next vendor
             last = exc
             continue
@@ -287,15 +328,23 @@ async def aocr(data: bytes, mime: str = "image/png", *, mode: str = "base", quer
 
 # -- audio ------------------------------------------------------------------------------
 
-def _openrouter_call() -> Callable[[str, dict], Any]:
-    """``call(path, payload)`` over the OpenRouter client; failures carry ``.status`` for the transcribe classifier."""
+def _openrouter_call(purpose: str | None = None) -> Callable[[str, dict], Any]:
+    """``call(path, payload)`` over the OpenRouter client; failures carry ``.status`` for the transcribe classifier.
+
+    Admitted when built, before the client (and its key) is touched, and again before each request.
+    """
     from ..client import LLMClient
 
+    purpose = check_paused(purpose)
     client = LLMClient().provider_manager.get_client("openrouter")
 
     def call(path: str, payload: dict) -> Any:
+        admission = admit(purpose)
         try:
-            return client.post(path, body=payload, cast_to=object)
+            body = client.post(path, body=payload, cast_to=object)
+            usage = body.get("usage") if isinstance(body, dict) else None
+            admission.settle((usage or {}).get("cost"), "provider")
+            return body
         except Exception as exc:  # noqa: BLE001
             status = getattr(exc, "status_code", None)
             if isinstance(status, int):
@@ -306,7 +355,8 @@ def _openrouter_call() -> Callable[[str, dict], Any]:
 
 
 def transcribe(audio: bytes, *, audio_format: str = "mp3", duration_s: float | None = None,
-               context: str = "", ask: Any = None, models: Sequence[str] | None = None) -> TaskResult[Any]:
+               context: str = "", ask: Any = None, models: Sequence[str] | None = None,
+               purpose: str | None = None) -> TaskResult[Any]:
     """Transcribe one recording piece. ``value`` is the transcribe ``Result`` (``.text``, ``.gaps``, ``.cost_usd``).
 
     For long audio cut it yourself and use ``features.transcribe.transcribe`` with
@@ -314,10 +364,11 @@ def transcribe(audio: bytes, *, audio_format: str = "mp3", duration_s: float | N
     """
     from ..features.transcribe import Policy, chain_for, make_ask, transcribe_range
 
+    purpose = check_paused(purpose)  # above the model chain and before the client is built
     chain = chain_for(models or get_task_models("transcribe"))
     result = transcribe_range(
         0.0, float(duration_s or 1.0), lambda _offset, _seconds: audio,
-        ask or make_ask(_openrouter_call(), audio_format=audio_format), chain,
+        ask or make_ask(_openrouter_call(purpose), audio_format=audio_format), chain,
         policy=Policy(chunk_s=max(float(duration_s or 1.0), 1.0), rounds=2, pause_s=1.0), context=context,
     )
     return TaskResult(result, (result.models or [""])[-1], {"cost_usd": float(result.cost_usd)}, "transcribe")
@@ -358,7 +409,8 @@ def ocr(data: bytes, mime: str = "image/png", **kwargs: Any) -> TaskResult[str]:
         except BaseException as exc:  # noqa: BLE001
             box["err"] = exc
 
-    thread = threading.Thread(target=run)
+    # A plain thread starts with an empty context: run it in a copy of ours so the purpose travels.
+    thread = threading.Thread(target=contextvars.copy_context().run, args=(run,))
     thread.start()
     thread.join()
     if "err" in box:

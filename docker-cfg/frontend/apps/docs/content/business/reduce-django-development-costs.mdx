@@ -396,10 +396,8 @@ class ProductionConfig(DjangoConfig):
         "analytics": DatabaseConfig(...)
     }
 
-    # Enable built-in apps (replaces 200+ lines)
-    enable_accounts: bool = True
-    enable_support: bool = True  # Already had their own!
-    enable_agents: bool = True   # New: AI-powered support
+    # Built-in apps (accounts, admin, API docs) come with DjangoConfig itself:
+    # no per-app flags to set (replaces 200+ lines)
 
 # Day 5: Testing and validation
 ```

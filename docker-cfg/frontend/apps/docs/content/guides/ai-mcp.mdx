@@ -99,13 +99,15 @@ and the authorization logic of each custom tool before enabling access.
 
 ## Connect signed-in users
 
-The application frontend can expose the MCP connection UI through
-`@djangocfg/widget-mcp` and the Settings dialog. This is independent of
-Django Admin. Users connect with their personal keys, or through OAuth
-when the project enables it.
+The application frontend exposes the MCP connection UI through
+`@djangocfg/widget-mcp`: a consent page at `/connect/mcp/authorize` and a
+one-press setup pill. This is independent of Django Admin. OAuth sign-in is
+on by default for the public profile (`enable_public_profile(oauth=True)`;
+pass `oauth=False` to keep keys only). Users can still connect with their
+personal keys.
 
 See [Connect assistants](/features/modules/django-mcp/connect-assistants)
-for the frontend setup, OAuth issuer, callback constraints, and key rotation.
+for the frontend setup, OAuth issuer, callback constraints, setup codes and key rotation.
 
 ## Endpoint responsibilities
 

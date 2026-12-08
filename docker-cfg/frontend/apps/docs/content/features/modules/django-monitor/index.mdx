@@ -66,11 +66,22 @@ Error-level events additionally join a Telegram batch when Telegram is set up.
 | RQ `exception_handler` | `RQ_FAILURE` | yes |
 | `capture_exception()` | `SERVER_ERROR` | yes |
 | `capture_message()` | `LOG_ERROR` | yes (by level) |
-| Browser events (`/cfg/monitor/ingest/`) | `FRONTEND_ERROR`, … | error-level only |
+| Browser events (`/cfg/monitor/ingest/`) | `FRONTEND_ERROR`, … | error-level only; never from bots |
 
 Alerts are **batched**: the first occurrence of a new fingerprint is sent
 immediately, and repeats within the window are folded into a single 60-second
 digest so a crash loop can't flood your chat.
+
+Browser errors have two extra rules (since 2.4.183):
+
+- Events from crawler renderers (`device_type == "bot"`, for example
+  Googlebot) are still stored and logged, but never sent to Telegram.
+- Frontend alerts are grouped by a normalised key: event type, message and the
+  first stack frame, with UUIDs, hex ids and numbers masked. One failing route
+  that embeds a different object id in every error is one alert line, not a new
+  immediate alert per id. The printed fingerprint is unchanged.
+  `notify_server_event()` accepts an optional `alert_key` for the same
+  grouping in your own events.
 
 Each alert line also ends with a `<code>fingerprint</code>` token when one is
 available — a stable 16-hex-char SHA-256 join key you can use to correlate

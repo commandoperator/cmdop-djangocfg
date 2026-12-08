@@ -19,7 +19,7 @@ import random
 import time
 from typing import Callable, TypeVar
 
-from ..core.errors import LLMError, LLMRateLimitError, classify_exception
+from ..core.errors import LLMBudgetError, LLMError, LLMRateLimitError, classify_exception
 
 T = TypeVar("T")
 
@@ -79,6 +79,8 @@ def retry_call(
     while True:
         try:
             return func()
+        except LLMBudgetError:
+            raise  # a local pause/budget refusal is not a provider failure: never retried
         except Exception as exc:  # noqa: BLE001 — re-raised as classified LLMError
             error = classify_exception(
                 exc, provider=provider, model=model, attempt=attempt + 1

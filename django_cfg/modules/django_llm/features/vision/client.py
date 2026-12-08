@@ -19,6 +19,8 @@ from pydantic import BaseModel
 
 from ..._integration import BaseCfgModule, get_api_keys
 from ...providers import PROVIDER_BASE_URLS
+from ...core.errors import LLMBudgetError
+from ...governance import admit, check_paused, purpose_scope
 from django_cfg.core import egress
 from .image_encoder import ImageEncoder
 from .image_fetcher import ImageFetcher, ImageFetchError
@@ -159,6 +161,8 @@ class VisionClient(BaseCfgModule):
         system_prompt: Optional[str] = None,
         resize: Optional[bool] = None,
         detail: Optional[DetailMode] = None,
+        *,
+        purpose: Optional[str] = None,
     ) -> VisionResponse:
         """
         Analyze an image with a text query.
@@ -172,10 +176,14 @@ class VisionClient(BaseCfgModule):
             system_prompt: Optional system prompt
             resize: Override auto_resize setting (None uses instance default)
             detail: Override default_detail setting (None uses instance default)
+            purpose: Who the call is for (``governance``); a paused purpose
+                raises ``LLMPurposePaused`` before the model registry, the
+                image download and the provider call.
 
         Returns:
             VisionResponse with analysis result
         """
+        admission = admit(purpose)
         model = model or self.default_model
         max_tokens = max_tokens or self.default_max_tokens
         temperature = temperature or self.default_temperature
@@ -225,6 +233,7 @@ class VisionClient(BaseCfgModule):
 
             # Calculate cost from registry pricing
             cost_usd = self._calculate_cost(model, tokens_input, tokens_output)
+            admission.settle(cost_usd, "estimate")
 
             return VisionResponse(
                 content=content,
@@ -253,6 +262,8 @@ class VisionClient(BaseCfgModule):
         system_prompt: Optional[str] = None,
         resize: Optional[bool] = None,
         detail: Optional[DetailMode] = None,
+        *,
+        purpose: Optional[str] = None,
     ) -> VisionResponse:
         """
         Async version of analyze().
@@ -266,10 +277,14 @@ class VisionClient(BaseCfgModule):
             system_prompt: Optional system prompt
             resize: Override auto_resize setting (None uses instance default)
             detail: Override default_detail setting (None uses instance default)
+            purpose: Who the call is for (``governance``); a paused purpose
+                raises ``LLMPurposePaused`` before the model registry, the
+                image download and the provider call.
 
         Returns:
             VisionResponse with analysis result
         """
+        admission = admit(purpose)
         model = model or self.default_model
         max_tokens = max_tokens or self.default_max_tokens
         temperature = temperature or self.default_temperature
@@ -326,6 +341,7 @@ class VisionClient(BaseCfgModule):
 
             # Calculate cost from registry pricing
             cost_usd = await self._acalculate_cost(model, tokens_input, tokens_output)
+            admission.settle(cost_usd, "estimate")
 
             return VisionResponse(
                 content=content,
@@ -356,6 +372,7 @@ class VisionClient(BaseCfgModule):
         resize: Optional[bool] = None,
         detail: Optional[DetailMode] = None,
         per_image_timeout_s: float = 20.0,
+        purpose: Optional[str] = None,
     ) -> list[Optional[VisionResponse]]:
         """Analyze MANY images CONCURRENTLY with the same query/settings.
 
@@ -366,6 +383,9 @@ class VisionClient(BaseCfgModule):
         batch — that slot becomes `None` (a warning is logged) while the others
         still return. The result list has the SAME LENGTH and SAME ORDER as
         `image_sources` (slot i corresponds to `image_sources[i]`).
+
+        A paused ``purpose`` is not a per-image failure: it raises
+        ``LLMPurposePaused`` for the whole batch, before any image is read.
         """
 
         async def _one(source: str) -> VisionResponse:
@@ -383,10 +403,15 @@ class VisionClient(BaseCfgModule):
                 timeout=per_image_timeout_s,
             )
 
-        results = await asyncio.gather(
-            *(_one(src) for src in image_sources), return_exceptions=True
-        )
+        with purpose_scope(purpose):
+            check_paused()  # the whole batch, before any image is read
+            results = await asyncio.gather(  # each task copies this context: the purpose travels
+                *(_one(src) for src in image_sources), return_exceptions=True
+            )
         out: list[Optional[VisionResponse]] = []
+        for res in results:
+            if isinstance(res, LLMBudgetError):
+                raise res  # paused while the batch ran: not an image failure
         for i, res in enumerate(results):
             if isinstance(res, BaseException):
                 logger.warning("aanalyze_many: image %d failed: %r", i, res)
@@ -1082,6 +1107,8 @@ Respond with JSON only:
 
             return content
 
+        except LLMBudgetError:
+            raise  # a paused purpose is not "no answer"
         except Exception as e:
             logger.error(f"analyze_model failed: {e}")
             return None

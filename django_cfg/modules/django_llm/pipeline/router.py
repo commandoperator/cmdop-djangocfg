@@ -19,7 +19,7 @@ import random
 import time
 from typing import Callable, TypeVar
 
-from ..core.errors import AllProvidersFailedError, LLMError, classify_exception
+from ..core.errors import AllProvidersFailedError, LLMBudgetError, LLMError, classify_exception
 from .circuit_breaker import CircuitBreaker
 from .retry import DEFAULT_MAX_ATTEMPTS, retry_call
 
@@ -116,6 +116,10 @@ class ModelRouter:
                     sleep=self._sleep,
                     rng=self._rng,
                 )
+            except LLMBudgetError:
+                # A paused purpose or a spent budget refuses the CALL, not this
+                # model: no breaker count, no next model, the typed error as is.
+                raise
             except Exception as exc:  # noqa: BLE001 — recorded, then cascade
                 error = classify_exception(exc, provider=provider, model=model)
                 breaker.record_failure()

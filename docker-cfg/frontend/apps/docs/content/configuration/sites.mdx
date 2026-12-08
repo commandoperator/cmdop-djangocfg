@@ -62,25 +62,25 @@ List them in `DjangoConfig.sites`. The first is the default. The deployment keep
 ```python filename="config.py"
 from django_cfg import DjangoConfig, SiteConfig
 
-class MlsConfig(DjangoConfig):
-    project_name: str = "MLS"
-    api_url: str = "https://api.caribbeanrealestatemls.com"   # one API host for all sites
+class AcmeConfig(DjangoConfig):
+    project_name: str = "Acme"
+    api_url: str = "https://api.acme-caribbean.example"   # one API host for all sites
     sites: list[SiteConfig] = [
         SiteConfig(
             key="caribbean",
-            name="Caribbean Real Estate MLS",
-            site_url="https://caribbeanrealestatemls.com",
+            name="Acme Caribbean Homes",
+            site_url="https://acme-caribbean.example",
             extra_origins=[
-                "https://portal.caribbeanrealestatemls.com",
-                "https://studio.caribbeanrealestatemls.com",
+                "https://portal.acme-caribbean.example",
+                "https://studio.acme-caribbean.example",
             ],
-            support_email="hello@caribbeanrealestatemls.com",
-            logo_url="https://caribbeanrealestatemls.com/logo.png",
+            support_email="hello@acme-caribbean.example",
+            logo_url="https://acme-caribbean.example/logo.png",
         ),
-        SiteConfig(key="bali", name="MLS Bali", site_url="https://mlsbali.com"),
+        SiteConfig(key="bali", name="Acme Bali", site_url="https://acme-bali.example"),
         SiteConfig(key="danmerriam", name="Dan Merriam", site_url="https://danmerriam.com"),
     ]
-    security_domains: list[str] = ["mcp.caribbeanrealestatemls.com"]   # extras only
+    security_domains: list[str] = ["mcp.acme-caribbean.example"]   # extras only
 ```
 
 Required: `key`, `name`, `site_url`. Optional: `api_url`, `extra_origins` (other web origins of the same site), `support_email`, `from_email`, `from_name`, `logo_url`, `locale`.
@@ -175,9 +175,9 @@ If a proxy rewrites `Host` while the public host arrives in `X-Forwarded-Host`, 
 `python manage.py show_config` (table, and the `sites` array of `--format json`) and `django-cfg info` print the resolved sites. A value a site took from the deployment is marked `(inherited)`; the JSON lists the names in `inherited`.
 
 ```text
-caribbean: Caribbean Real Estate MLS  https://caribbeanrealestatemls.com  api https://api.caribbeanrealestatemls.com (inherited)
-    origins  https://caribbeanrealestatemls.com, https://portal.caribbeanrealestatemls.com, https://studio.caribbeanrealestatemls.com
-    mail     from Caribbean Real Estate MLS <noreply@caribbeanrealestatemls.com> (inherited)  reply-to hello@caribbeanrealestatemls.com  locale en
+caribbean: Acme Caribbean Homes  https://acme-caribbean.example  api https://api.acme-caribbean.example (inherited)
+    origins  https://acme-caribbean.example, https://portal.acme-caribbean.example, https://studio.acme-caribbean.example
+    mail     from Acme Caribbean Homes <noreply@acme-caribbean.example> (inherited)  reply-to hello@acme-caribbean.example  locale en
 ```
 
 The first line carries `(inherited)` for `api_url`, the mail line for `from_email` (taken from `email.default_from`; the sample assumes it is set). The mail line shows the sender address when `from_email` or `email.default_from` is set, and the word `DEFAULT_FROM_EMAIL` (Django's setting) when neither is. `django-cfg info` prints the block only when `DJANGO_SETTINGS_MODULE` points at a project that loads.

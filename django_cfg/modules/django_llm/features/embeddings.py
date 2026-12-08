@@ -33,6 +33,7 @@ from ..catalog.tasks import EMBED_FAST_MODELS, EMBED_QUALITY_MODELS, EMBEDDING_D
 from ..client import LLMClient
 from ..core.types import EmbeddingResponse
 from ..embeddings.mock_embedder import is_mock_embedding
+from ..governance import purpose_scope
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,7 @@ def embed_response(
     *,
     model: str = FAST_MODEL,
     dimensions: int | None = EMBEDDING_DIMENSIONS,
+    purpose: str | None = None,
 ) -> EmbeddingResponse:
     """Embed one text and return the full response (vector + cost + tokens).
 
@@ -80,9 +82,8 @@ def embed_response(
     included. Check :func:`~..embeddings.mock_embedder.is_mock_embedding` before
     persisting anything you get from here.
     """
-    return _client().generate_embedding(
-        text=text, model=model, dimensions=dimensions,
-    )
+    with purpose_scope(purpose):
+        return _client().generate_embedding(text=text, model=model, dimensions=dimensions)
 
 
 def embed_text(
@@ -90,6 +91,7 @@ def embed_text(
     *,
     model: str = FAST_MODEL,
     dimensions: int | None = EMBEDDING_DIMENSIONS,
+    purpose: str | None = None,
 ) -> list[float]:
     """Low-level: embed one text with an explicit model → bare vector.
 
@@ -98,7 +100,7 @@ def embed_text(
     """
     if not text:
         return []
-    return _vector_or_empty(embed_response(text, model=model, dimensions=dimensions))
+    return _vector_or_empty(embed_response(text, model=model, dimensions=dimensions, purpose=purpose))
 
 
 def embed_texts(
@@ -106,6 +108,7 @@ def embed_texts(
     *,
     model: str = FAST_MODEL,
     dimensions: int | None = EMBEDDING_DIMENSIONS,
+    purpose: str | None = None,
 ) -> list[list[float]]:
     """Low-level: embed a batch with an explicit model → list of vectors.
 
@@ -123,9 +126,10 @@ def embed_texts(
     if not fillable:
         return vectors
 
-    responses = _client().generate_embeddings(
-        texts=[text for _, text in fillable], model=model, dimensions=dimensions,
-    )
+    with purpose_scope(purpose):
+        responses = _client().generate_embeddings(
+            texts=[text for _, text in fillable], model=model, dimensions=dimensions,
+        )
     for (index, _), response in zip(fillable, responses):
         vectors[index] = _vector_or_empty(response)
     return vectors
@@ -133,24 +137,24 @@ def embed_texts(
 
 # ── Ready methods ────────────────────────────────────────────────────
 
-def embed_fast(text: str) -> list[float]:
+def embed_fast(text: str, *, purpose: str | None = None) -> list[float]:
     """Default embedding: text-embedding-3-small @ 1536. → bare vector."""
-    return embed_text(text, model=FAST_MODEL, dimensions=EMBEDDING_DIMENSIONS)
+    return embed_text(text, model=FAST_MODEL, dimensions=EMBEDDING_DIMENSIONS, purpose=purpose)
 
 
-def embed_fast_many(texts: list[str]) -> list[list[float]]:
+def embed_fast_many(texts: list[str], *, purpose: str | None = None) -> list[list[float]]:
     """Default batch embedding: text-embedding-3-small @ 1536."""
-    return embed_texts(texts, model=FAST_MODEL, dimensions=EMBEDDING_DIMENSIONS)
+    return embed_texts(texts, model=FAST_MODEL, dimensions=EMBEDDING_DIMENSIONS, purpose=purpose)
 
 
-def embed_quality(text: str) -> list[float]:
+def embed_quality(text: str, *, purpose: str | None = None) -> list[float]:
     """High-precision embedding: text-embedding-3-large @ 1536. → bare vector."""
-    return embed_text(text, model=QUALITY_MODEL, dimensions=EMBEDDING_DIMENSIONS)
+    return embed_text(text, model=QUALITY_MODEL, dimensions=EMBEDDING_DIMENSIONS, purpose=purpose)
 
 
-def embed_quality_many(texts: list[str]) -> list[list[float]]:
+def embed_quality_many(texts: list[str], *, purpose: str | None = None) -> list[list[float]]:
     """High-precision batch embedding: text-embedding-3-large @ 1536."""
-    return embed_texts(texts, model=QUALITY_MODEL, dimensions=EMBEDDING_DIMENSIONS)
+    return embed_texts(texts, model=QUALITY_MODEL, dimensions=EMBEDDING_DIMENSIONS, purpose=purpose)
 
 
 __all__ = [

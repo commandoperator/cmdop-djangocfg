@@ -136,8 +136,8 @@ def enroll_newsletter(sender, user, consent=None, **kwargs):
 from django_cfg import DjangoConfig, JWTConfig
 
 class MyConfig(DjangoConfig):
-    enable_accounts = True
-    jwt = JWTConfig()  # long sessions: 1-year access and refresh, rotation on
+    # The accounts app is installed by default; no switch is needed.
+    jwt: JWTConfig = JWTConfig()  # long sessions: 1-year access and refresh, rotation on
 ```
 
 ---

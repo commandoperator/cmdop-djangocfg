@@ -45,6 +45,7 @@ Values come from your own code or an environment loader (pydantic-settings is th
 - [**Security Settings**](/configuration/security) - Security, CORS, SSL; hosts derived from `sites`, `api_url` and `security_domains`
 - [**Environment**](/configuration/environment) - Environment detection and variables
 - [**Sites**](/configuration/sites) - Deployment and sites: which field owns what, one site by default, several with `sites`
+- [**Outbound Egress**](/configuration/egress) - One proxy for every outbound framework call (`DjangoConfig.egress`)
 
 ### Infrastructure
 
@@ -136,6 +137,34 @@ class MyConfig(DjangoConfig):
 ```
 
 Validators run during instantiation.
+
+### Unknown keys are rejected (2.4.188+)
+
+These config models refuse arguments they do not know (`extra="forbid"`), so
+a misspelt keyword raises a validation error instead of being silently
+dropped: `CORSConfig`, `DRFConfig`, `SpectacularConfig`, `SwaggerUISettings`,
+`RedocUISettings`, `TwoFactorConfig`, `AnalyticsConfig`, `AxesConfig`,
+`ConstanceConfig`, `ConstanceField`, `GeoConfig`, `IndexNowConfig`,
+`IndexNowSite`, `PaymentsConfig`, `SimpleHistoryConfig`, `StorageConfig`,
+`FileCleanupConfig`, `CDNPurgeConfig` and `S3StorageConfig`.
+
+The deprecated flat cleanup arguments of `StorageConfig` are still accepted,
+with their warning. `CurrencyConfig` still ignores unknown keys.
+
+### Pydantic and pydantic-settings versions
+
+Since 2.4.188 django-cfg requires `pydantic>=2.14.4` and
+`pydantic-settings>=2.16.4`. Upgrade the two together: pydantic 2.14 does not
+work with pydantic-settings 2.14.x. Two behavior changes may reach your project:
+
+- **Decimal in JSON Schema.** A model's `model_json_schema()` no longer adds a
+  regex `pattern` to the string form of a `Decimal`. The structured-output
+  schema used for LLM `response_format=Model` still sends a `Decimal` as a
+  number.
+- **Case-insensitive init arguments.** With `case_sensitive=False`,
+  pydantic-settings 2.15+ matches keyword arguments regardless of case, so
+  `EnvironmentConfig(DEBUG=False)` now sets `debug` (before, the argument was
+  ignored). Values read from the environment and `.env` files load as before.
 
 ## Configuration Patterns
 

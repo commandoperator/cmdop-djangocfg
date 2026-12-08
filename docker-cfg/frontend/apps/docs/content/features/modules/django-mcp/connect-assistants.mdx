@@ -10,14 +10,14 @@ Connect assistants to your project's application MCP server. Use the HTTPS endpo
 ```python
 mcp.enable_public_profile(
     # No custom validator needed for django-cfg personal UserAPIKey.
-    oauth=True,                                     # approval page = <site_url>/#settings/mcp
+    # oauth=True is the default: approval page = <site_url>/connect/mcp/authorize
     oauth_issuer="https://mcp.example.com",         # public origin of the MCP host
 )
 ```
 
-`oauth=True` is all a project with the widget's Settings dialog needs: the approval page is the `site_url` of the [site](/configuration/sites) the request belongs to (`site_for(request)`) + `/#settings/mcp`. Pass `oauth_consent_url="https://…"` only to send people somewhere else (the frontend lives on another origin than `site_url`); an explicit URL always wins, and passing it alone also turns OAuth on.
+OAuth is on by default for the public profile (`oauth=False` turns it off). The approval page is the `site_url` of the [site](/configuration/sites) the request belongs to (`site_for(request)`) + `/connect/mcp/authorize`, where the frontend mounts `McpConsentPage` (below). Pass `oauth_consent_url="https://…"` only to send people somewhere else (the frontend lives on another origin than `site_url`); an explicit URL always wins, and passing it alone also turns OAuth on.
 
-On a hand-written profile use `ProfileBuilder.enable_oauth(consent_url=None, issuer=None, access_ttl=..., refresh_ttl=...)`. `issuer` defaults to the request origin, subject to the issuer rule below; set it when a proxy hides the public host. Defaults: access token 30 days, refresh token 180 days.
+On a hand-written profile use `ProfileBuilder.enable_oauth(consent_url=None, issuer=None, *, client_metadata_documents=False, access_ttl=..., refresh_ttl=..., setup_ttl=...)`. `issuer` defaults to the request origin, subject to the issuer rule below; set it when a proxy hides the public host. Defaults: access token 30 days, refresh token 180 days, setup-code token 90 days.
 
 ### Issuer rule
 
@@ -37,8 +37,23 @@ What the server then serves:
 | `<path>oauth/authorize/` | Validates the request, redirects to your consent page |
 | `<path>oauth/approve/` | Your page posts the user's decision here |
 | `<path>oauth/token/` | Code for tokens, and refresh |
+| `/agent-setup/prompt.md` | Setup instructions an assistant reads (see [setup code](#setup-pill-and-setup-code)) |
+| `/agent-setup/code`, `/agent-setup/exchange` | One-time setup code for a signed-in person, and its exchange |
 
 Redirects are accepted only for the clients' own callbacks (claude.ai, chatgpt.com, platform.openai.com, `cursor://anysphere.cursor-mcp`, vscode.dev, and the exact Notion and Perplexity callbacks listed below) and for loopback addresses (Claude Code, Codex, Gemini CLI, Goose, VS Code desktop). Anything else is refused at registration.
+
+### Client ID Metadata Documents (opt-in, 2.4.185+)
+
+The MCP specification now prefers Client ID Metadata Documents over dynamic registration. Turn them on with `enable_public_profile(..., oauth_client_metadata_documents=True)`, `enable_oauth(..., client_metadata_documents=True)` or `MCPOAuthConfig(client_metadata_documents=True)`.
+
+The server metadata then advertises `client_id_metadata_document_supported`, and an HTTPS `client_id` is fetched and checked:
+
+- public hosts only (every resolved address globally routable), no redirects;
+- 6 seconds for the whole download, at most 16 KiB, at most 10 fetches per host per minute;
+- JSON whose `client_id` equals the URL, with no shared secret;
+- its `redirect_uris` are narrowed to the same callback and loopback policy as above (loopback matches on any port).
+
+Documents are cached per `Cache-Control` (1 minute to 1 day); failures for 1 minute. The consent request names the host that published the document. Dynamic registration keeps working beside it. This needs outbound HTTPS from the application (through [`egress`](/configuration/egress) when you have one).
 
 `X-MCP-Access-Key` keeps working beside it. The `operator` profile never accepts OAuth tokens: the profile name is inside the token.
 
@@ -48,35 +63,56 @@ With neither a custom validator nor static public keys, the public profile resol
 
 An operator credential is separate. A key not bound to an account represents a machine caller, not a signed-in staff member. Review profile permissions and model policies before granting access.
 
-## 2. Frontend: the current Settings integration
+## 2. Frontend: the consent page
 
-The person approves inside the host's Settings dialog; there is no consent page to build. Add the widget's section once:
+Mount `McpConsentPage` from `@djangocfg/widget-mcp` (0.4.50 or newer) on the route the server redirects to, outside private layouts:
 
-```tsx
-import { SettingsDialog } from '@djangocfg/layouts';
-import { mcpSettingsSection } from '@djangocfg/widget-mcp';
+```tsx filename="app/[locale]/(pages)/connect/mcp/authorize/page.tsx"
+'use client';
+import { McpConsentPage } from '@djangocfg/widget-mcp';
 
-<SettingsDialog sections={[mcpSettingsSection()]} />
-```
-
-To give the person a way in from the sidebar, add the ready group (it shows only while the section is registered; see [Settings launchers](/frontend/recipes/settings-launchers)):
-
-```tsx
-import { mcpSidebarGroup } from '@djangocfg/layouts';
-
-const sidebar = { groups: [...mainGroups, mcpSidebarGroup({ label: 'Connect' })] };
+export default function Page() {
+  return <McpConsentPage />;
+}
 ```
 
 What happens:
 
-1. `authorize` redirects the browser to `<site_url>/#settings/mcp?request=<signed>&client=<name>`. The fragment never reaches a server, so the signed request stays out of server and CDN logs.
-2. A guest is sent to sign-in and brought back to the same link (`@djangocfg/layouts` ≥ 2.1.598).
-3. A signed-in user is approved at once: the dialog posts the `request` with the user's JWT to `POST <api><path>oauth/approve/`, shows one status line above the connect list ("Connecting Claude…", then "Claude is connected. Returning to your assistant…") and follows the returned `redirect_to`. There is no Allow or Cancel step; the person already pressed Connect in their assistant.
-4. A `400` means the request expired (10 minutes) or is invalid: the line says to start again from the assistant.
+1. `authorize` redirects the browser to `<site_url>/connect/mcp/authorize#request=<signed>&client=<name>`. The fragment never reaches a server, so the signed request stays out of server and CDN logs.
+2. A guest is sent to sign-in and brought back to the same address.
+3. A signed-in user sees which assistant asks for access and presses **Allow** or **Cancel**. Nothing is decided without a press, and inside a frame the page shows nothing, so another site cannot overlay it.
+4. The page posts `{"request": …, "allow": true}` (or `false`) with the user's JWT to `POST <api><path>oauth/approve/` and follows the returned `redirect_to`.
+5. A `400` means the request expired (10 minutes) or is invalid: the page says to start again from the assistant.
 
-The signed `request` is `base64url(json):timestamp:signature`; approve verifies the signature and uses its own copy, so nothing the page displays can ride on a real grant. Authorization codes are single use (the guard is one Django cache entry per code, so the cache must be shared across workers, e.g. Redis, and a cache outage refuses rather than allows). Refresh tokens are not rotated: renewing the key (Renew access) is the revocation. Never put a key or token in a URL.
+<Callout type="warn">
+Since 2.4.185 `oauth/approve/` grants only on a JSON boolean `allow: true`. `false` denies (the client's callback gets `error=access_denied`). A missing or non-boolean `allow` (`"true"`, `1`, `null`, form-encoded values) is a `400` with no redirect, so a page cannot grant by omission. Older `@djangocfg/widget-mcp` releases (0.4.48 and earlier) approved automatically as soon as a signed-in user opened the link; update the widget together with the server. A custom consent page must ask the user and send a real `true` or `false`.
+</Callout>
 
-`site_url` must be the public origin of the frontend that mounts the dialog. When that frontend lives elsewhere, set `oauth_consent_url="https://app.example.com/#settings/mcp"`; the flow is the same.
+The signed `request` is `base64url(json):timestamp:signature`; approve verifies the signature and uses its own copy, so nothing the page displays can ride on a real grant. Authorization codes are single use (the guard is one Django cache entry per code, so the cache must be shared across workers, e.g. Redis, and a cache outage refuses rather than allows). Refresh tokens are not rotated: regenerating the user's API key or signing out everywhere is the revocation. Never put a key or token in a URL.
+
+`site_url` must be the public origin of the frontend that mounts the page. When that frontend lives elsewhere, set `oauth_consent_url="https://app.example.com/connect/mcp/authorize"`; the flow is the same.
+
+## Setup pill and setup code
+
+`McpSetupButton` from `@djangocfg/widget-mcp` is a one-press "connect your agent" pill. It copies one line that points the person's assistant at `/agent-setup/prompt.md`:
+
+```tsx
+import { McpSetupButton } from '@djangocfg/widget-mcp';
+
+<McpSetupButton />
+```
+
+`/agent-setup/prompt.md` is served automatically for the first OAuth profile that has an explicit tool list (`public` is tried first); without such a profile it answers 404. The page is the same for every visitor: no cookies, no keys, `Cache-Control: no-store`. It describes how each client adds the endpoint, signs in with OAuth, and verifies the connection with one harmless read. `MCPConfigBuilder.publish_setup_prompt(display_name, public_origin, profile="public")` only overrides the profile, the displayed name and a fixed public origin (the page is then 404 on other hosts); it is not needed to turn the page on.
+
+When the person is signed in, the press also connects them without a separate sign-in step (2.4.186+):
+
+1. The press, and nothing before it, calls `POST /agent-setup/code` with the person's credentials. The answer is a one-time code: 10 minutes, one use, one live code per person, at most 10 per hour. The copied line ends with `setup code: XXXX-XXXX-XXXX`.
+2. The assistant follows step 1a of `prompt.md`: one shell command per client sends `{"code": "…"}` in the body of `POST /agent-setup/exchange` (never in a URL; 30 tries per client address per 10 minutes) and registers the server with the returned token in the `X-MCP-Access-Key` header, without printing it.
+3. The exchange answers `access_token`, `header`, `endpoint`, `expires_in` and a half-hidden `account`, which the assistant reports back so the person sees which account was connected.
+
+The token is the profile's own OAuth access token for that person, living `oauth.setup_ttl` (default 90 days, no refresh). It is revoked like every other OAuth token: sign out everywhere, regenerate the API key, or deactivate the account. When it ends, the client meets the usual 401 with OAuth discovery and offers the browser sign-in. Both steps are written to `MCPAuditLog` (`setup_code_issued`, `setup_code_exchanged`).
+
+Signed out, or when the server refuses a code, the copied line has no code and the assistant signs in with OAuth. Clients that cannot send a header (claude.ai, ChatGPT) always use OAuth.
 
 ## After authorization: what each client does
 
@@ -91,15 +127,15 @@ Your page navigates to `redirect_to`. The client completes the token exchange. T
 | Cursor | `cursor://anysphere.cursor-mcp/oauth/callback` | The browser hands control back to the Cursor app |
 | VS Code | `https://vscode.dev/redirect` or `http://127.0.0.1:33418` | Hands control back to VS Code |
 
-The stock Settings flow has no Cancel button. If a custom consent frontend posts a denial, the callback carries `error=access_denied`; the client shows its own "not connected" state.
+When the person presses Cancel, the callback carries `error=access_denied`; the client shows its own "not connected" state.
 
 Show your own message only when the page cannot navigate: no `request` in the URL (send the visitor to where the install buttons are) or a `400` from `approve` (the request expired after 10 minutes: "start again from your assistant").
 
 The browser briefly shows the `authorize` address. It is public anyway (it is in the discovery document); set `oauth_issuer` to a dedicated MCP host such as `https://mcp.example.com` so the main API host is not the one in the address bar. No key or token is ever in a URL: only the signed `request` (10 minutes) and the `code` (2 minutes, useless without the client's PKCE verifier).
 
-## 3. Frontend: install buttons
+## 3. Hand-built install buttons
 
-`<McpConnect server={{ url, alias, name }} loadKey={...} />` from `@djangocfg/widget-mcp` renders all of these, grouped by app: the first screen is one tile per app (Claude, ChatGPT, Codex, Gemini, Notion, Perplexity, Cursor, VS Code, LM Studio, Goose, and "Other app"), and opening an app lists each documented way to connect it (Claude: the web and desktop connector, and Claude Code in a terminal). Claude, ChatGPT, Notion, Perplexity and Goose go through OAuth as below; Claude Code, Codex, Gemini CLI, Cursor, VS Code and LM Studio get the signed-in user's own key in the command or deeplink, which works in bearer-only clients too. A hand-built page can use either path.
+The widget's setup pill covers clients that run a shell. A page of your own can also offer one action per assistant. Claude, ChatGPT, Notion, Perplexity and Goose go through OAuth; Claude Code, Codex, Gemini CLI, Cursor, VS Code and LM Studio can sign in with OAuth or take the signed-in user's own key in the command or deeplink, which works in bearer-only clients too.
 
 Each assistant gets one action, built from the endpoint URL (`E`) and a short alias (`A`):
 
@@ -167,8 +203,6 @@ Some apps have no config file and no link: the person fills a form. Two ways in,
 
 - **OAuth by URL.** The app registers itself (RFC 7591) and signs in. It works only if its callback is on the allowlist above. Added after checking each vendor's page: Notion `https://app.notion.com/workflows/mcp/oauth/callback` (printed in the form's Advanced settings), Perplexity `https://www.perplexity.ai/rest/connections/oauth_callback` and the Enterprise form `https://enterprise.perplexity.ai/rest/connections/oauth_callback`. Matching is exact on scheme, host and path: no wildcard, so `app.notion.com.evil.example` and `notion.com` are refused. A client whose callback is not published (Mistral Le Chat, Make) is not on the list; use the key options below.
 - **A header with the user's key.** Notion's "Bearer token" option sends `Authorization: Bearer <key>` and "API Key" sends the header you name; use `X-MCP-Access-Key` as the Key and the user's API key as the Value. Both reach the same check. "Basic" is not supported.
-
-`<McpConnect>` shows these values field by field under "Manual setup", each with its own Copy button.
 
 ## Checked against real clients
 

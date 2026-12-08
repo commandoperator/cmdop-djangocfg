@@ -137,6 +137,20 @@ class EgressEnvConfig(BaseSettings):
     )
 
 
+class LLMEnvConfig(BaseSettings):
+    """LLM governance (DjangoConfig.llm). Empty = nothing paused."""
+
+    paused_purposes: list[str] = Field(
+        default_factory=list,
+        description='LLM purposes whose calls are refused before any request (JSON list, e.g. ["ingestion"]; "*" = all)',
+    )
+
+    model_config = SettingsConfigDict(
+        env_prefix="LLM__",
+        env_nested_delimiter="__",
+    )
+
+
 class DemoFeaturesConfig(BaseSettings):
     """Demo-only features, all off by default: the sample stays a plain project until a stand turns them on."""
 
@@ -265,6 +279,7 @@ class EnvironmentConfig(BaseSettings):
     telegram: TelegramConfig = Field(default_factory=TelegramConfig)
     api_keys: ApiKeysConfig = Field(default_factory=ApiKeysConfig)
     egress: EgressEnvConfig = Field(default_factory=EgressEnvConfig)
+    llm: LLMEnvConfig = Field(default_factory=LLMEnvConfig)
     app: AppConfig = Field(default_factory=AppConfig)
     indexnow: IndexNowEnvConfig = Field(default_factory=IndexNowEnvConfig)
     env: EnvironmentMode = Field(default_factory=EnvironmentMode)

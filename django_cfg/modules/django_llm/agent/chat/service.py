@@ -49,9 +49,36 @@ from django_cfg.modules.django_llm.agent.runtime.detach import detached
 from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult
 from django_cfg.modules.django_llm.agent.runtime.tally import UsageTally
 from django_cfg.modules.django_llm.agent.trace import MessageJsonSink, Recorder, TraceSink
+from django_cfg.modules.django_llm.core.errors import LLMPurposePaused
+from django_cfg.modules.django_llm.governance import check_paused, default_purpose
 
 
 log = logging.getLogger(__name__)
+
+#: The LLM purpose of chat turns, their titles and attachment reads, unless the host set one (`llm_purpose`).
+CHAT_PURPOSE = "chat"
+
+
+async def under_purpose(source: AsyncIterator[Any], name: str) -> AsyncIterator[Any]:
+    """`source`, each step run under `default_purpose(name)` (a host scope still wins).
+
+    The scope is opened and closed inside one step, never held across a `yield`: the driver pulls every step in a task
+    of its own, so a scope held across steps would be reset from another context. Everything a step starts (model
+    requests, tools, their threads and tasks, retrieval embeddings) copies the scope at that moment.
+    """
+    iterator = source.__aiter__()
+    try:
+        while True:
+            with default_purpose(name):
+                try:
+                    item = await iterator.__anext__()
+                except StopAsyncIteration:
+                    return
+            yield item
+    finally:
+        close = getattr(iterator, "aclose", None)
+        if close is not None:
+            await close()
 
 #: Appended to an answer that did not finish when it is replayed to the model, so a cut-off text is not read as a complete one.
 INTERRUPTED_NOTE = "[interrupted: this answer was cut off before it was finished]"
@@ -394,10 +421,16 @@ class ChatService:
             raise RateLimited(actor.label if actor is not None else str(getattr(user, "pk", "")))
 
     def ensure_available(self) -> None:
-        """Raise `ServiceUnavailable` while the policy's `available` says no. Cheap; call it before reading or storing anything."""
+        """Raise `ServiceUnavailable` while the policy's `available` says no, or while the LLM purpose of chat turns is
+        paused (`DjangoConfig.llm.paused_purposes`: the host's `llm_purpose` scope, else "chat"). Cheap; call it before
+        reading or storing anything."""
         gate = self.policy.available
         if gate is not None and not gate():
             raise ServiceUnavailable()
+        try:
+            check_paused(default=CHAT_PURPOSE)
+        except LLMPurposePaused as err:
+            raise ServiceUnavailable() from err
 
     def reap_stale(self, now: datetime | None = None) -> int:
         """Close every answer left `running` past the window, in all threads (a periodic job; `begin` also reaps its own thread)."""
@@ -418,7 +451,7 @@ class ChatService:
             raise ServiceUnavailable()
         if self.model_factory is not None:
             return self.model_factory(chat_kind)
-        return build_model(parse_chain(policy.models) or chat_kind.models, provider=policy.provider)
+        return build_model(parse_chain(policy.models) or chat_kind.models, provider=policy.provider, purpose=CHAT_PURPOSE)
 
     def begin(
         self, owner, thread, text: str, client_id: uuid.UUID | None, turn_context: dict | None = None, *, now: datetime | None = None,
@@ -691,7 +724,7 @@ class ChatService:
                     yield chunk
                 return
             try:
-                attempt = BoundedAttempt(spend.config, paid_policy.provider)
+                attempt = BoundedAttempt(spend.config, paid_policy.provider)  # purpose: "chat" (its default)
             except BaseException:
                 # There is no monitor to prove no physical request. The durable
                 # claim remains held; no provider factory has run.
@@ -756,12 +789,15 @@ class ChatService:
             if chat_kind.attachments is not None and self.attachment_store is not None and (opened.attachments or any(h.get("attachments") for h in history)):
                 from django_cfg.modules.django_llm.agent.chat.attachments.delivery import resolve
 
-                prompt, history = await resolve(opened, self.attachment_store, parse_chain(self.policy.models) or chat_kind.models)
+                with default_purpose(CHAT_PURPOSE):  # attachment reads are chat spend; opened and closed within this await
+                    prompt, history = await resolve(opened, self.attachment_store, parse_chain(self.policy.models) or chat_kind.models)
             source = kind_source(
                 chat_kind, opened.deps, history, prompt, model=model, out=out,
                 pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
                 trace=recorder, **({"paid_attempt": attempt} if attempt is not None else {}),
             )
+            # The whole turn (host factory models, tools, retrieval) runs under "chat" unless the host set a purpose.
+            source = under_purpose(source, CHAT_PURPOSE)
             driven = await driver.open(
                 source, run=run, key=f"chat:{opened.thread.pk}" if self.lock else None, feed=recorder,
                 tally=out.usage, price_tally=self._price_tally, cancel=self._cancel_probe(answer.id),

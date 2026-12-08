@@ -338,7 +338,8 @@ mcp_config = mcp.build()
 | `.set_access_key(key, service_username=None)` | `access_key` + `service_username` |
 | `.add_target(kind, *env_files, url=None, access_key=None, server_name=None, profile=None)` | An entry in `install_targets`, keyed by `kind` |
 | `.profile(name, path)` | A hand-written entry in `profiles` — used as a context manager |
-| `.enable_public_profile(path="/mcp/", rate_limit="20/minute", expose=None, key_validator=None, public_keys=None)` | An `operator` + key-protected `public` profile pair |
+| `.enable_public_profile(path="/mcp/", rate_limit="20/minute", expose=None, *, key_validator=None, public_keys=None, oauth=True, oauth_consent_url=None, oauth_issuer=None, oauth_client_metadata_documents=False)` | An `operator` + key-protected `public` profile pair; OAuth sign-in is on by default ([Connect assistants](/features/modules/django-mcp/connect-assistants)) |
+| `.publish_setup_prompt(display_name, public_origin, profile="public")` | Overrides what `/agent-setup/prompt.md` says; the page is served without it |
 | `.set_llm_model(model)` | `llm_model` |
 | `.set_rate_limit(limit)` | `rate_limit` |
 | `.disable()` | `enabled=False` |

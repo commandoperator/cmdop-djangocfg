@@ -189,7 +189,10 @@ EMAIL__USE_TLS=true
 DATABASE__URL=postgresql://user:pass@localhost:5432/mydb
 
 # Nested config: api_keys.openai
-API_KEYS__OPENAI=sk-proj-xxx
+API_KEYS__OPENAI=sk-proj-REPLACE-WITH-YOUR-KEY
+
+# Outbound proxy (sample project), see /configuration/egress
+EGRESS__PROXY_URL=http://egress:8888
 ```
 
 ### .env File Example
@@ -217,8 +220,8 @@ EMAIL__USE_TLS=true
 REDIS_URL="redis://localhost:6379/0"
 
 # === API Keys ===
-API_KEYS__OPENROUTER="sk-or-xxx"
-API_KEYS__OPENAI="sk-proj-xxx"
+API_KEYS__OPENROUTER="sk-or-v1-REPLACE-WITH-YOUR-KEY"
+API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
 ```
 
 ---

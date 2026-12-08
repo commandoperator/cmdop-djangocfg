@@ -68,7 +68,7 @@ auth.setStorageMode('localStorage');   // opt out of cookies entirely (once, at 
 
 ## Limits and security
 
-- Different registrable domains are different sessions (`caribbeanrealestatemls.com` and `mlsbali.com` do not share). Cross-domain sign-in would need a redirect handshake and is not part of this.
+- Different registrable domains are different sessions (`acme-caribbean.example` and `acme-bali.example` do not share). Cross-domain sign-in would need a redirect handshake and is not part of this.
 - The cookie is readable by page scripts and by every subdomain, like `localStorage` is by the page. A subdomain you do not control (takeover, an untrusted tenant) can read it. Keep untrusted tenants off the domain.
 - Two tokens add about 1.5 KB to every request to the domain family, static hosts included.
 

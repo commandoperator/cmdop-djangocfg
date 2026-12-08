@@ -1,0 +1,10 @@
+---
+title: "Release v2.4.180"
+description: Django's PostgreSQL test database name is used through test setup, keepdb and teardown.
+---
+
+# Release v2.4.180
+
+2026-12-06.
+
+`SmartTestRunner` now uses Django's PostgreSQL test database name through migration and teardown. With `--keepdb` the existing test data is preserved, and a failed setup restores the connection settings so a retry starts cleanly. [Testing](/database/testing)

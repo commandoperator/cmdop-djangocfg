@@ -36,14 +36,8 @@ MIDDLEWARE = [
 ]
 ```
 
-Or via django-cfg config:
-
-```python
-from django_cfg import DjangoConfig
-
-class MyConfig(DjangoConfig):
-    debug_log_404: bool = True  # default True when DEBUG=True
-```
+With django-cfg nothing is needed: the generated middleware list includes it
+whenever `DjangoConfig.debug` is `True`.
 
 ## Log Output
 
@@ -103,12 +97,8 @@ Up to 10 candidates are logged.
 
 The middleware is a no-op when `DEBUG=False` — safe to leave in `MIDDLEWARE` for production deploys.
 
-To disable in development:
-
-```python
-class MyConfig(DjangoConfig):
-    debug_log_404: bool = False
-```
+There is no separate switch. To silence it in development, raise the level of
+the `django_cfg.debug_404` logger above `WARNING` in your logging settings.
 
 TAGS: middleware, debugging, 404, url-routing, drf
 DEPENDS_ON: [async-orm]

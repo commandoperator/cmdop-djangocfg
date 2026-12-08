@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.182"
+description: Raised dnspython and Soup Sieve floors; CSS selectors no longer match inside template elements.
+---
+
+# Release v2.4.182
+
+2026-12-07.
+
+The transitive dependency floors are now `dnspython>=2.9.2` and `soupsieve>=4.1.4`, so dependency resolution cannot pick vulnerable releases of the email DNS or CSS selector engines.
+
+Behavior note for your own code: Soup Sieve 4.x no longer matches elements inside `<template>` content with BeautifulSoup `select()` and `select_one()`. Selectors such as `template p` now return nothing. `find_all()` and `get_text()` are unchanged. Django-CFG itself does not call `select()`; code that scrapes `<template>` content with CSS selectors should switch to `find_all()` or walk `template.contents`.

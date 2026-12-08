@@ -293,8 +293,8 @@ ADMIN_EMAILS=["admin@example.com","devops@example.com"]
 # TELEGRAM__CHAT_ID=0
 
 # === API Keys (optional) ===
-# API_KEYS__OPENROUTER="sk-or-xxx"
-# API_KEYS__OPENAI="sk-proj-xxx"
+# API_KEYS__OPENROUTER="sk-or-v1-REPLACE-WITH-YOUR-KEY"
+# API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
 
 # === Application URLs (optional - has defaults) ===
 # APP__NAME="My Project"
@@ -357,8 +357,8 @@ TELEGRAM__BOT_TOKEN="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
 TELEGRAM__CHAT_ID=-1001234567890
 
 # === API Keys ===
-API_KEYS__OPENROUTER="sk-or-xxx"
-API_KEYS__OPENAI="sk-proj-xxx"
+API_KEYS__OPENROUTER="sk-or-v1-REPLACE-WITH-YOUR-KEY"
+API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
 ```
 
 
@@ -408,8 +408,8 @@ TELEGRAM__BOT_TOKEN="your-telegram-bot-token"
 TELEGRAM__CHAT_ID=0
 
 # === API Keys (optional) ===
-API_KEYS__OPENROUTER="your-openrouter-api-key"
-API_KEYS__OPENAI="your-openai-api-key"
+API_KEYS__OPENROUTER=""   # sk-or-v1-...; empty = not used
+API_KEYS__OPENAI=""       # sk-proj-...; empty = not used
 
 # === Application URLs (optional) ===
 # APP__DOMAIN="localhost"
@@ -587,7 +587,7 @@ EMAIL__HOST=smtp.gmail.com
 DATABASE__URL=postgresql://user:pass@localhost:5432/db
 
 # Nested: api_keys.openai
-API_KEYS__OPENAI=sk-proj-xxx
+API_KEYS__OPENAI=sk-proj-REPLACE-WITH-YOUR-KEY
 ```
 
 ## DatabaseConfig.from_url()

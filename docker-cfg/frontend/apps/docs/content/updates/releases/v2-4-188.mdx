@@ -1,0 +1,18 @@
+---
+title: "Release v2.4.188"
+description: One outbound egress proxy for all framework HTTP clients, chat provider proxy, Pydantic 2.14 and strict config models.
+---
+
+# Release v2.4.188
+
+2026-12-08.
+
+**Egress proxy.** `DjangoConfig.egress = EgressConfig(proxy_url="http://egress:8888", direct_hosts=[...])` routes every framework client that reaches the internet through one HTTP CONNECT proxy: LLM providers and features, MCP, currency, geocoding, OAuth, IndexNow, CDN purge, the HTTP e-mail gateway, version checks, and the Telegram, Stripe and S3 SDKs. Internal hosts stay direct, ambient `HTTP(S)_PROXY` is ignored by framework clients, and SMTP does not use the proxy. Without `egress` nothing changes. [Outbound egress](/configuration/egress)
+
+**Chat provider proxy.** `ChatProviderConfig.proxy_url` sets a proxy for one explicit chat connection; `None` inherits `egress`. The LLM credential proxy (`LLM_VAULT_PROXY_URL`) now also covers the ready chat with the global provider.
+
+**Security.** The model registry verifies TLS again when it fetches OpenRouter's model lists.
+
+**Pydantic 2.14.4 and pydantic-settings 2.16.4.** Upgrade them together. A `Decimal` in `model_json_schema()` loses its regex `pattern`, and with `case_sensitive=False` pydantic-settings now matches init keyword arguments regardless of case.
+
+**Unknown keys are rejected** by 19 config models: `CORSConfig`, `DRFConfig`, `SpectacularConfig`, `SwaggerUISettings`, `RedocUISettings`, `TwoFactorConfig`, `AnalyticsConfig`, `AxesConfig`, `ConstanceConfig`, `ConstanceField`, `GeoConfig`, `IndexNowConfig`, `IndexNowSite`, `PaymentsConfig`, `SimpleHistoryConfig`, `StorageConfig`, `FileCleanupConfig`, `CDNPurgeConfig` and `S3StorageConfig`. A misspelt argument now raises an error instead of being dropped. `CurrencyConfig` still ignores unknown keys. [Configuration validation](/configuration#unknown-keys-are-rejected-24188)

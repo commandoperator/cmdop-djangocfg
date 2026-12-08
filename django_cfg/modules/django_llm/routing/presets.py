@@ -30,6 +30,7 @@ from typing import Sequence, TypeVar
 from pydantic import BaseModel
 
 from ..catalog import ModelRole
+from ..governance import check_paused, purpose_scope
 from .llm_router import LLMRouter
 
 T = TypeVar("T", bound=BaseModel)
@@ -72,7 +73,11 @@ def _router(role: ModelRole, models: list[str] | None, extra_models: list[str] |
 
     Sharing also makes the client's own response cache work at all — a per-call
     client meant a permanently empty cache.
+
+    The purpose pause is checked first: a paused call never builds a client
+    (which reads the provider key).
     """
+    check_paused()
     return _router_cached(
         role,
         tuple(models or ()),
@@ -88,18 +93,20 @@ def extract(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[T, str, dict]:
     """Structured extraction: pull ``schema`` out of ``text`` (EXTRACTION role).
 
     Returns ``(parsed_instance, model_id_used, usage_dict)``. Uses the strict
     json_schema path so the provider enforces the schema during generation.
     """
-    return _router(ModelRole.EXTRACTION, models, extra_models).parse(
-        schema=schema,
-        messages=[{"role": "user", "content": text}],
-        system=system,
-        max_tokens=max_tokens,
-    )
+    with purpose_scope(purpose):
+        return _router(ModelRole.EXTRACTION, models, extra_models).parse(
+            schema=schema,
+            messages=[{"role": "user", "content": text}],
+            system=system,
+            max_tokens=max_tokens,
+        )
 
 
 def classify(
@@ -110,6 +117,7 @@ def classify(
     max_tokens: int = 1024,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[T, str, dict]:
     """Cheap structured classification of ``text`` into ``schema`` (CLASSIFY role).
 
@@ -117,12 +125,13 @@ def classify(
     single ``label`` field) — the role is tuned for the cheapest reliable
     strict-json models, with a tighter ``max_tokens`` default.
     """
-    return _router(ModelRole.CLASSIFY, models, extra_models).parse(
-        schema=schema,
-        messages=[{"role": "user", "content": text}],
-        system=system,
-        max_tokens=max_tokens,
-    )
+    with purpose_scope(purpose):
+        return _router(ModelRole.CLASSIFY, models, extra_models).parse(
+            schema=schema,
+            messages=[{"role": "user", "content": text}],
+            system=system,
+            max_tokens=max_tokens,
+        )
 
 
 def chat_with_tools(
@@ -132,6 +141,7 @@ def chat_with_tools(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[str, str]:
     """Agentic chat tuned for multi-tool chains (TOOL_CHAT role).
 
@@ -139,11 +149,12 @@ def chat_with_tools(
     Flash-class models that clear multi-tool chains; pass tool definitions and
     handle tool calls in your own loop on top of this.
     """
-    return _router(ModelRole.TOOL_CHAT, models, extra_models).complete(
-        messages=messages,
-        system=system,
-        max_tokens=max_tokens,
-    )
+    with purpose_scope(purpose):
+        return _router(ModelRole.TOOL_CHAT, models, extra_models).complete(
+            messages=messages,
+            system=system,
+            max_tokens=max_tokens,
+        )
 
 
 def escalate(
@@ -153,17 +164,19 @@ def escalate(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[str, str]:
     """Quality-over-cost completion for hard / customer-facing turns (ESCALATION role).
 
     Returns ``(text_content, model_id_used)``. Reserve for the cases a cheap
     model got wrong — this role maps to premium models.
     """
-    return _router(ModelRole.ESCALATION, models, extra_models).complete(
-        messages=messages,
-        system=system,
-        max_tokens=max_tokens,
-    )
+    with purpose_scope(purpose):
+        return _router(ModelRole.ESCALATION, models, extra_models).complete(
+            messages=messages,
+            system=system,
+            max_tokens=max_tokens,
+        )
 
 
 def extract_chat(
@@ -174,17 +187,19 @@ def extract_chat(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[T, str, dict]:
     """Like ``extract`` but takes a full ``messages`` list instead of one string.
 
     For multi-turn or role-tagged inputs where a single ``text`` won't do.
     """
-    return _router(ModelRole.EXTRACTION, models, extra_models).parse(
-        schema=schema,
-        messages=messages,
-        system=system,
-        max_tokens=max_tokens,
-    )
+    with purpose_scope(purpose):
+        return _router(ModelRole.EXTRACTION, models, extra_models).parse(
+            schema=schema,
+            messages=messages,
+            system=system,
+            max_tokens=max_tokens,
+        )
 
 
 def extract_chat_bulk(
@@ -193,6 +208,7 @@ def extract_chat_bulk(
     *,
     system: str | None = None,
     max_tokens: int = 4096,
+    purpose: str | None = None,
 ) -> tuple[T, str, dict]:
     """Structured extraction for bulk/offline workloads (cost over latency).
 
@@ -206,13 +222,15 @@ def extract_chat_bulk(
     2026-09-14 — the condition it waited on ("once callers are migrated") was
     already met, with no caller of the old name anywhere in the project.
     """
-    router = LLMRouter(["openai/gpt-4o-mini"])
-    return router.parse(
-        schema=schema,
-        messages=messages,
-        system=system,
-        max_tokens=max_tokens,
-    )
+    with purpose_scope(purpose):
+        check_paused()  # before the client is built
+        router = LLMRouter(["openai/gpt-4o-mini"])
+        return router.parse(
+            schema=schema,
+            messages=messages,
+            system=system,
+            max_tokens=max_tokens,
+        )
 
 
 # ── Async twins ──────────────────────────────────────────────────────────────
@@ -232,11 +250,13 @@ async def aextract(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[T, str, dict]:
     """Async ``extract`` — awaits the sync preset on a worker thread."""
     return await asyncio.to_thread(
         extract, schema, text,
         system=system, max_tokens=max_tokens, models=models, extra_models=extra_models,
+        purpose=purpose,
     )
 
 
@@ -248,11 +268,13 @@ async def aextract_chat(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[T, str, dict]:
     """Async ``extract_chat``."""
     return await asyncio.to_thread(
         extract_chat, schema, messages,
         system=system, max_tokens=max_tokens, models=models, extra_models=extra_models,
+        purpose=purpose,
     )
 
 
@@ -264,11 +286,13 @@ async def aclassify(
     max_tokens: int = 1024,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[T, str, dict]:
     """Async ``classify``."""
     return await asyncio.to_thread(
         classify, schema, text,
         system=system, max_tokens=max_tokens, models=models, extra_models=extra_models,
+        purpose=purpose,
     )
 
 
@@ -279,11 +303,13 @@ async def achat_with_tools(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[str, str]:
     """Async ``chat_with_tools``."""
     return await asyncio.to_thread(
         chat_with_tools, messages,
         system=system, max_tokens=max_tokens, models=models, extra_models=extra_models,
+        purpose=purpose,
     )
 
 
@@ -294,11 +320,13 @@ async def aescalate(
     max_tokens: int = 4096,
     models: list[str] | None = None,
     extra_models: list[str] | None = None,
+    purpose: str | None = None,
 ) -> tuple[str, str]:
     """Async ``escalate``."""
     return await asyncio.to_thread(
         escalate, messages,
         system=system, max_tokens=max_tokens, models=models, extra_models=extra_models,
+        purpose=purpose,
     )
 
 
@@ -315,6 +343,7 @@ async def extract_many(
     extra_models: list[str] | None = None,
     max_at_once: int = 8,
     max_per_second: float | None = None,
+    purpose: str | None = None,
 ) -> list[tuple[T, str, dict]]:
     """Extract ``schema`` from many ``texts`` concurrently (the headline async win).
 
@@ -330,10 +359,12 @@ async def extract_many(
     """
     import aiometer  # local import: only the fan-out helpers need it
 
+    check_paused(purpose)  # once, before the fan-out: a pause is one typed error, not a group of N
+
     async def _one(text: str) -> tuple[T, str, dict]:
         return await aextract(
             schema, text, system=system, max_tokens=max_tokens,
-            models=models, extra_models=extra_models,
+            models=models, extra_models=extra_models, purpose=purpose,
         )
 
     return await aiometer.run_all(
@@ -353,14 +384,17 @@ async def classify_many(
     extra_models: list[str] | None = None,
     max_at_once: int = 8,
     max_per_second: float | None = None,
+    purpose: str | None = None,
 ) -> list[tuple[T, str, dict]]:
     """Classify many ``texts`` concurrently — fan-out twin of ``classify``."""
     import aiometer
 
+    check_paused(purpose)
+
     async def _one(text: str) -> tuple[T, str, dict]:
         return await aclassify(
             schema, text, system=system, max_tokens=max_tokens,
-            models=models, extra_models=extra_models,
+            models=models, extra_models=extra_models, purpose=purpose,
         )
 
     return await aiometer.run_all(

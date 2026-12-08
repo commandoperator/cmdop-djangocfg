@@ -1,0 +1,107 @@
+---
+title: Outbound Egress Proxy
+description: Route every outbound HTTP call the framework makes (LLM providers, MCP, OAuth, Telegram, Stripe, S3 and more) through one explicit proxy with DjangoConfig.egress.
+---
+
+# Outbound egress proxy
+
+A deployment behind an allow-list firewall usually reaches the internet only
+through one HTTP CONNECT proxy. Since 2.4.188 you name that proxy once and
+every outbound client of the framework uses it:
+
+```python
+from django_cfg import DjangoConfig, EgressConfig
+
+class MyConfig(DjangoConfig):
+    egress: EgressConfig | None = EgressConfig(
+        proxy_url="http://egress:8888",
+        direct_hosts=["minio", ".internal.example.com"],
+    )
+```
+
+Without `egress` (the default, `None`) nothing changes: clients behave as
+before, including reading ambient proxy variables where they did.
+
+## Fields
+
+| Field | Default | Meaning |
+|---|---|---|
+| `proxy_url` | required | The proxy, `http(s)://host:port`. No credentials, path, query or fragment |
+| `direct_hosts` | `[]` | Extra hosts reached without the proxy: exact names, or a `.suffix` for a whole domain. Host names or IPs, not URLs |
+
+## Environment variables
+
+`DjangoConfig` does not read the environment for this field by itself; build
+it from your typed environment as with other settings. The reference sample
+project reads:
+
+| Variable | Example | Maps to |
+|---|---|---|
+| `EGRESS__PROXY_URL` | `http://egress:8888` | `EgressConfig.proxy_url`; empty = no egress |
+| `EGRESS__DIRECT_HOSTS` | `["minio"]` | `EgressConfig.direct_hosts` (a JSON list) |
+
+```python
+def build_egress() -> EgressConfig | None:
+    if not env.egress.proxy_url:
+        return None
+    return EgressConfig(proxy_url=env.egress.proxy_url, direct_hosts=env.egress.direct_hosts)
+```
+
+## What goes through the proxy
+
+All of the framework's own outbound HTTP clients:
+
+- the ready chat (paid and unpaid, with an explicit or the global provider);
+- LLM features: vision, image generation and editing, video, embeddings, the model registry and balance monitoring;
+- MCP: Client ID Metadata Document fetches, remote sources, the install probe;
+- currency rates, geocoding, OAuth sign-in, IndexNow, CDN purge, the HTTP e-mail gateway and version checks;
+- SDKs that own their HTTP: Telegram (pyTelegramBotAPI's proxy setting), Stripe (`StripeClient(proxy=...)`) and S3 (`botocore` `proxies`).
+
+**SMTP does not.** It is not HTTP and cannot use a CONNECT proxy. An SMTP host
+must be reachable directly, or send mail through the HTTP e-mail gateway.
+
+## What stays direct
+
+Internal destinations never use the proxy:
+
+- `localhost` and `*.localhost`;
+- single-label host names, such as Docker Compose services (`api`, `redis`, `minio`);
+- private, loopback and link-local IP literals;
+- every host in `direct_hosts`.
+
+## Ambient proxy variables
+
+With `egress` set, framework clients ignore `HTTP_PROXY`, `HTTPS_PROXY` and
+similar environment variables, for both proxied and direct destinations. The
+proxy you configure is the only one used. Third-party code that builds its own
+HTTP clients is not affected.
+
+## Precedence
+
+For LLM provider calls made with the global keys (including the ready chat
+with `ChatConfig(provider=None)`, since 2.4.188):
+
+1. the LLM credential proxy (`LLM_VAULT_PROXY_URL`) for the providers it routes;
+2. else `DjangoConfig.egress`;
+3. else the client's previous behavior.
+
+For the ready chat with an explicit connection (`ChatConfig(provider=ChatProviderConfig(...))`):
+
+1. `ChatProviderConfig.proxy_url`, used only for that connection's provider endpoint;
+2. else (`proxy_url=None`) `DjangoConfig.egress`;
+3. else a direct connection. Ambient proxy variables are never read for an explicit connection.
+
+See [Chat Harness](/features/modules/django-llm/chat-harness#isolating-chat-provider-credentials).
+
+```python
+from django_cfg import ChatConfig, ChatProviderConfig
+
+chat = ChatConfig(
+    provider=ChatProviderConfig(
+        name="openrouter",
+        api_key=env.chat.openrouter_key,
+        proxy_url="http://chat-egress:8888",   # only for this provider endpoint
+    ),
+    title_models=[],
+)
+```

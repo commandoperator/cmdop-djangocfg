@@ -185,18 +185,29 @@ SQLite because it cannot provide the PostgreSQL row-lock acceptance contract.
 
 ## Outcomes and reconciliation
 
-The initial lifecycle retains the full reservation after **any physical
-provider request**, including a successful answer. Transcript token/cost
-estimates do not release money. A completed provider response is useful
-operational evidence, but this version has no automatic reconciliation of all
-provider charges.
+Since 2.4.187 a dispatched turn settles on the provider's own receipt when
+there is one. For an OpenRouter connection the guarded path reads
+`usage.cost` and the generation id from each streamed response. The turn
+settles to the sum of those costs (rounded up to whole micro-USD, receipt id
+`openrouter:<generation id>`) and the rest of the reservation returns to the
+allocation, but only when:
+
+- every dispatched request answered 200 and streamed to `[DONE]` with a cost
+  and a generation id, and
+- the sum fits the reservation.
+
+In every other case the full reservation stays held as `unknown`, as before:
+a provider error (for example 402), a cut, cancelled or detached stream, a
+missing or conflicting cost, or a direct OpenAI connection (its stream carries
+no cost). Transcript token/cost estimates never release money, and rows that
+are already `unknown` are not revisited.
 
 | State | Accounting and permitted next step |
 | --- | --- |
 | `reserved` | Full hold; either one dispatch claim or a fenced no-dispatch release |
 | `dispatched` | Full hold; the one dispatcher owns execution |
-| `unknown` | Full hold retained; no new dispatch on this reservation |
-| `settled` | One verified terminal charge; duplicate identical settlement has no second effect |
+| `unknown` | Full hold retained; no new dispatch on this reservation. Reached by errors, cut or cancelled streams, missing costs and direct OpenAI turns |
+| `settled` | One verified terminal charge: the OpenRouter receipt of a completed turn, or an operator settlement. The unused part of the reservation is returned; a duplicate identical settlement has no second effect |
 | `released` | Zero charge after the dispatch fence proved the attempt unused |
 
 A local preparation failure can settle zero only after its dispatcher has

@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures as _futures
+import contextvars
 import logging
 import threading
 import time
@@ -52,7 +53,8 @@ from ..client.client import LLMClient
 from ..providers import LLMProvider, min_max_tokens_for
 from ..pipeline import ModelRouter, alert_wasted_call
 from ..core import AllProvidersFailedError
-from ..core.errors import LLMTruncationError, LLMValidationError
+from ..core.errors import LLMBudgetError, LLMTruncationError, LLMValidationError
+from ..governance import check_paused, purpose_scope
 from ..catalog import ModelRole, check, provider_for, recommend
 from ..catalog.tasks import task_chain_for_role
 from ..structured import parse_into_schema
@@ -323,7 +325,10 @@ class LLMRouter:
                 for leg in range(race_size):
                     if leg and self._race_stagger:
                         time.sleep(self._race_stagger)
-                    futures.append(executor.submit(call, model))
+                    # A worker thread starts with an empty context: run each leg in a
+                    # copy of ours, so the call keeps its purpose (one copy per leg:
+                    # a Context cannot be entered by two threads at once).
+                    futures.append(executor.submit(contextvars.copy_context().run, call, model))
                 for fut in _futures.as_completed(futures):
                     try:
                         result = fut.result()
@@ -333,6 +338,9 @@ class LLMRouter:
                         )
                         executor.shutdown(wait=False, cancel_futures=True)
                         return result
+                    except LLMBudgetError:
+                        executor.shutdown(wait=False, cancel_futures=True)
+                        raise  # paused / out of budget: no other leg or round will do better
                     except Exception as exc:  # this leg lost; keep waiting
                         last_exc = exc
             finally:
@@ -351,17 +359,36 @@ class LLMRouter:
         messages: list[dict],
         system: str | None = None,
         max_tokens: int = 4096,
+        *,
+        purpose: str | None = None,
     ) -> tuple[T, str, dict]:
         """
         Structured output: parse LLM response into a Pydantic model.
+
+        ``purpose`` names who the call is for (``governance``); ``None`` keeps
+        the innermost ``llm_purpose`` scope.
 
         Returns:
             (parsed_instance, model_id_used, usage_dict)
             usage_dict keys: "tokens" (int), "cost_usd" (float)
 
         Raises:
+            LLMPurposePaused: the purpose is paused (before any model is tried).
             LLMRouterError: all attempts failed.
         """
+        with purpose_scope(purpose):
+            # Above the chain loop: a paused call must not look like a model
+            # failure (no breaker count, no fallback model, no LLMRouterError).
+            check_paused()
+            return self._parse(schema, messages, system, max_tokens)
+
+    def _parse(
+        self,
+        schema: type[T],
+        messages: list[dict],
+        system: str | None,
+        max_tokens: int,
+    ) -> tuple[T, str, dict]:
         # Advisory (best-effort, deduped, never blocks) — flag any chain
         # model the catalog grades a poor fit for structured extraction.
         for chain_model in self._chain[: self._max_total_attempts]:
@@ -489,6 +516,8 @@ class LLMRouter:
                     ]
                     continue
 
+                except LLMBudgetError:
+                    raise  # refused before the call: nothing was billed
                 except Exception as exc:
                     # No recovery for these — always terminal, always alert.
                     logger.warning("LLMRouter.parse: model=%s failed: %s", model, exc)
@@ -508,6 +537,8 @@ class LLMRouter:
         messages: list[dict],
         system: str | None = None,
         max_tokens: int = 4096,
+        *,
+        purpose: str | None = None,
     ) -> tuple[str, str]:
         """
         Raw text completion.
@@ -516,9 +547,11 @@ class LLMRouter:
             (text_content, model_id_used)
 
         Raises:
+            LLMPurposePaused: the purpose is paused (before any model is tried).
             LLMRouterError: all attempts failed.
         """
-        text, model, _usage = self.complete_with_usage(messages, system=system, max_tokens=max_tokens)
+        with purpose_scope(purpose):
+            text, model, _usage = self.complete_with_usage(messages, system=system, max_tokens=max_tokens)
         return text, model
 
     def complete_with_usage(
@@ -526,12 +559,25 @@ class LLMRouter:
         messages: list[dict],
         system: str | None = None,
         max_tokens: int = 4096,
+        *,
+        purpose: str | None = None,
     ) -> tuple[str, str, dict]:
         """Raw text completion with its bill: ``(text, model_id_used, {"tokens", "cost_usd"})``, the usage shape of ``parse``.
 
         Raises:
+            LLMPurposePaused: the purpose is paused (before any model is tried).
             LLMRouterError: all attempts failed.
         """
+        with purpose_scope(purpose):
+            check_paused()  # above the chain loop, as in `parse`
+            return self._complete_with_usage(messages, system, max_tokens)
+
+    def _complete_with_usage(
+        self,
+        messages: list[dict],
+        system: str | None,
+        max_tokens: int,
+    ) -> tuple[str, str, dict]:
         full_messages = self._build_messages(messages, system)
 
         def call(model: str) -> tuple[str, str, dict]:
@@ -565,22 +611,28 @@ class LLMRouter:
         messages: list[dict],
         system: str | None = None,
         max_tokens: int = 4096,
+        *,
+        purpose: str | None = None,
     ) -> tuple[T, str, dict]:
-        """Async ``parse`` — awaits the sync cascade on a worker thread."""
-        return await asyncio.to_thread(
-            self.parse, schema, messages, system, max_tokens
-        )
+        """Async ``parse`` — awaits the sync cascade on a worker thread (the purpose scope travels with it)."""
+        with purpose_scope(purpose):  # to_thread copies the context
+            return await asyncio.to_thread(
+                self.parse, schema, messages, system, max_tokens
+            )
 
     async def acomplete(
         self,
         messages: list[dict],
         system: str | None = None,
         max_tokens: int = 4096,
+        *,
+        purpose: str | None = None,
     ) -> tuple[str, str]:
         """Async ``complete`` — awaits the sync cascade on a worker thread."""
-        return await asyncio.to_thread(
-            self.complete, messages, system, max_tokens
-        )
+        with purpose_scope(purpose):
+            return await asyncio.to_thread(
+                self.complete, messages, system, max_tokens
+            )
 
     # ── Internals ──────────────────────────────────────────────────────────────
 

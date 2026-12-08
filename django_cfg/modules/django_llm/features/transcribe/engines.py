@@ -9,6 +9,7 @@ from typing import Any, Callable
 from .classify import parse_chat, parse_stt, status_to_error
 from .errors import TranscribeError
 from .models import Answer, ChainEntry
+from ...core.errors import LLMBudgetError
 
 Call = Callable[[str, dict], Any]
 #: ``ask(entry, audio, context) -> Answer``; raises a ``TranscribeError``.
@@ -60,8 +61,8 @@ def make_ask(call: Call, *, audio_format: str = "mp3", instruction: str = INSTRU
                         {"model": entry.model, "messages": [{"role": "user", "content": content}],
                          "max_tokens": max_tokens, "temperature": 0, "usage": {"include": True}})
             return parse_chat(entry.model, resp)
-        except TranscribeError:
-            raise
+        except (TranscribeError, LLMBudgetError):
+            raise  # a paused purpose is not a model failure: no next model, no gap
         except Exception as exc:  # a transport failure: classify by status
             status = getattr(exc, "status", None)
             if not isinstance(status, int):

@@ -22,6 +22,8 @@ import httpx
 from pydantic_ai.models.openai import OpenAIChatModel
 
 from django_cfg.models.django.chat_spend import ChatSpendConfig
+from django_cfg.modules.django_llm.agent.runtime.model_builder import PurposeGatedChatModel
+from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
 
 if TYPE_CHECKING:
     from django_cfg.models.django.chat import ChatProviderConfig
@@ -225,10 +227,12 @@ def _wire_price(price: Decimal) -> float:
     return value
 
 
-class _BoundedChatModel(OpenAIChatModel):
+class _BoundedChatModel(PurposeGatedChatModel):
+    # The purpose pause is checked per request by PurposeGatedChatModel (raised as itself, before the SDK), and
+    # again in `_GuardedTransport` before the dispatch count (a backstop: nothing is counted, nothing is sent).
     def __init__(self, *args, attempt: "BoundedAttempt", **kwargs):
         self._paid_attempt = attempt
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, llm_purpose=attempt.purpose, **kwargs)
 
     async def request(self, messages, model_settings, model_request_parameters):
         _text_messages(messages, model_request_parameters)
@@ -360,7 +364,7 @@ class BoundedAttempt:
     knowledge tools are admitted by their concrete implementation.
     """
 
-    def __init__(self, config: ChatSpendConfig, provider: "ChatProviderConfig"):
+    def __init__(self, config: ChatSpendConfig, provider: "ChatProviderConfig", *, purpose: str = "chat"):
         from django_cfg.models.django.chat import ChatProviderConfig
 
         if not isinstance(config, ChatSpendConfig) or type(provider) is not ChatProviderConfig:
@@ -369,6 +373,8 @@ class BoundedAttempt:
             _fail()
         self.config = config
         self.provider = provider
+        # The LLM purpose of this paid turn when no `llm_purpose` scope is set where its requests run.
+        self.purpose = purpose
         self._model_name = provider.model_name(config.rate.model)
         self._endpoint = (
             "https://openrouter.ai/api/v1/chat/completions"
@@ -514,6 +520,8 @@ class BoundedAttempt:
         return self._model is not None and model is self._model
 
     def _dispatch(self, request: httpx.Request, raw: bytes) -> _Receipt:
+        # A paused purpose: refused before the request is counted, so the zero-dispatch proof still settles at 0.
+        check_paused(scoped_purpose() or self.purpose)
         if self._closed or self._dispatched_requests >= self.config.max_requests:
             _fail()
         if request.method != "POST" or request.url != httpx.URL(self._endpoint):

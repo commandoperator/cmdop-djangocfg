@@ -9,6 +9,7 @@ logs text.
 
 from __future__ import annotations
 
+import contextvars
 import logging
 import threading
 from collections.abc import Callable
@@ -69,7 +70,8 @@ def title_thread(thread_model: Any, thread_id: Any, models: tuple[str, ...], *, 
     if thread.title != fallback:
         return False
     try:
-        agent = Agent(model or build_model(models), instructions=INSTRUCTIONS, model_settings={"max_tokens": 40})
+        # Purpose: the scope `spawn` carried over (or the host's job set), else "chat" (bound on the model).
+        agent = Agent(model or build_model(models, purpose="chat"), instructions=INSTRUCTIONS, model_settings={"max_tokens": 40})
         result = agent.run_sync(title_prompt(user.text, answer.text))
         return write_title(thread_model, thread_id, result.output, fallback=fallback)
     except Exception as err:  # noqa: BLE001 - the fallback title stays; the log names the error class, never the text
@@ -78,7 +80,10 @@ def title_thread(thread_model: Any, thread_id: Any, models: tuple[str, ...], *, 
 
 
 def spawn(thread_model: Any, thread_id: Any, models: tuple[str, ...], *, run: Callable[..., bool] = title_thread) -> threading.Thread:
-    """Default job runner: a daemon thread that closes its own DB connection when done."""
+    """Default job runner: a daemon thread that closes its own DB connection when done.
+
+    The thread runs in a copy of the caller's context, so the turn's `llm_purpose` scope reaches the title call.
+    """
 
     def work() -> None:
         from django.db import connection
@@ -88,6 +93,6 @@ def spawn(thread_model: Any, thread_id: Any, models: tuple[str, ...], *, run: Ca
         finally:
             connection.close()
 
-    t = threading.Thread(target=work, name="chat-title", daemon=True)
+    t = threading.Thread(target=contextvars.copy_context().run, args=(work,), name="chat-title", daemon=True)
     t.start()
     return t

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from django_cfg import ApiKeys, EgressConfig, OpenAPIClientConfig, OpenAPIGroupConfig
+from django_cfg import ApiKeys, EgressConfig, LLMGovernanceConfig, OpenAPIClientConfig, OpenAPIGroupConfig
 
 from api.environment import env
 
@@ -24,6 +24,13 @@ def build_egress() -> Optional[EgressConfig]:
     if not env.egress.proxy_url:
         return None
     return EgressConfig(proxy_url=env.egress.proxy_url, direct_hosts=env.egress.direct_hosts)
+
+
+def build_llm() -> Optional[LLMGovernanceConfig]:
+    """``LLM__PAUSED_PURPOSES`` (JSON list) names LLM purposes to switch off; empty = no ``DjangoConfig.llm``."""
+    if not env.llm.paused_purposes:
+        return None
+    return LLMGovernanceConfig(paused_purposes=env.llm.paused_purposes)
 
 
 def build_openapi_client_config() -> OpenAPIClientConfig:

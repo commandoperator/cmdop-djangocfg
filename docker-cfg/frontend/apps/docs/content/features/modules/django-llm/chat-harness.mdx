@@ -70,8 +70,10 @@ environment override. Use `ChatKind.build_tools` and `make_deps` for
 actual multi-round execution; `tasks.chat` and the legacy text preset
 are not tool loops. A customer and a partner workspace may use the same
 model profile with separate tools, histories and knowledge grants.
-The default ready app remains owner-scoped; additional organization
-authorization is a separate integration requirement.
+The default ready app scopes every thread to its owner: a signed-in user,
+or, with [`audience="public"`](/features/modules/django-llm/chat-public-audience),
+an anonymous visitor's token. Additional organization authorization is a
+separate integration requirement.
 
 For paid turns, `ChatConfig.models` must equal the single model in
 the reviewed `ChatSpendConfig.rate`. Preserve the same provider,
@@ -85,7 +87,9 @@ The ready app is an optional shared thread/message store. A host may keep
 its own tables and use the abstract storage/API kit. Your product owns
 conversation associations, tenancy, business permissions and the actual
 tools. A registered kind or client-provided context is not a workspace
-authorization grant. The default ready app is owner-scoped.
+authorization grant. The default ready app is owner-scoped: each thread
+belongs to one signed-in user or, on a [public mount](/features/modules/django-llm/chat-public-audience),
+to one visitor token.
 
 Use the existing typed payload and host `dataRenderers` extension for
 business-specific proposals and receipts. A model proposal, a local
@@ -113,9 +117,9 @@ opened = service.begin(user, thread, text, client_id, turn_context)
 return StreamingHttpResponse(service.frames(opened), content_type="text/event-stream", headers=SSE_HEADERS)
 ```
 
-`ChatPolicy` holds the numbers and the only refusal hooks: `available` (the kill switch, 503), `send_rate` (user messages per user per rolling minute, 429 `rate_limited` with `Retry-After`), `messages_per_day` and `check_quota` (the daily cap, or the host's own refusal). A host adds no second gate beside them. `ChatService(model_factory=)` is a test hook only: it bypasses the kind's model chain and logs a warning outside a test run; production sets `ChatKind.models` or `ChatPolicy.models`.
+`ChatPolicy` holds the numbers and the only refusal hooks: `available` (the kill switch, 503), `send_rate` (messages per actor per rolling minute over all threads, signed-in users and anonymous visitors alike; 429 `rate_limited` with `Retry-After`), `messages_per_day` and `check_quota` (the daily cap, or the host's own refusal). A host adds no second gate beside them. `ChatService(model_factory=)` is a test hook only: it bypasses the kind's model chain and logs a warning outside a test run; production sets `ChatKind.models` or `ChatPolicy.models`.
 
-The schema enforces: seq unique per thread (taken under a row lock), a resend of a `client_id` is idempotent (a finished answer is replayed, a running one is followed from storage), a different message while one runs is refused `busy`, one running assistant message per thread. A running answer can also be followed from another tab and cancelled. The answer is flushed while streaming and finalized in a shielded task, so a dropped connection keeps what was said as `cancelled`. Stale `running` rows are closed by `begin`, by `service.reap_stale()`, and by the schedule a host adds in one line: `*schedules("app.Thread", stale_after_s=150, prune_days=180)` from `chat.schedules` in `DjangoRQConfig(schedules=[...])`. `schedules()` returns plain dicts with the `RQScheduleConfig` fields (the harness never imports its host) and `DjangoRQConfig` validates each one into an entry; import from `chat.schedules`, not `ops`, because settings run before the app registry (reaper, attachments, prune; `chat_reap` / `chat_prune` are the manual form). Sessions are many threads per user (`list_for` adds `message_count`, `last_message_at`); the only tenancy filter is `for_owner`; nothing deletes.
+The schema enforces: seq unique per thread (taken under a row lock), a resend of a `client_id` is idempotent (a finished answer is replayed, a running one is followed from storage), a different message while one runs is refused `busy`, one running assistant message per thread. A running answer can also be followed from another tab and cancelled. The answer is flushed while streaming and finalized in a shielded task, so a dropped connection keeps what was said as `cancelled`. Stale `running` rows are closed by `begin`, by `service.reap_stale()`, and by the schedule a host adds in one line: `*schedules("app.Thread", stale_after_s=150, prune_days=180)` from `chat.schedules` in `DjangoRQConfig(schedules=[...])`. `schedules()` returns plain dicts with the `RQScheduleConfig` fields (the harness never imports its host) and `DjangoRQConfig` validates each one into an entry; import from `chat.schedules`, not `ops`, because settings run before the app registry (reaper, attachments, prune; `chat_reap` / `chat_prune` are the manual form). Sessions are many threads per user (`list_for` adds `message_count`, `last_message_at`); the only tenancy filter is `for_actor` (a user's threads by owner, a visitor's by token; `for_owner` remains as an alias), and an actor without an identity gets nothing rather than every ownerless thread; nothing deletes.
 
 ## Ready chat: separate authentication policy
 
@@ -179,6 +183,13 @@ the SDK could otherwise override authentication or billing scope. Clear these
 ambient overrides from the chat process; global credential resolution is
 unchanged for hosts that do not use an explicit connection.
 
+To reach the provider through an outbound proxy, set
+`ChatProviderConfig(proxy_url="http://egress:8888")` (HTTP CONNECT;
+`http(s)://host:port`, no credentials, path, query or fragment). It applies only
+to this connection's provider endpoint. With `proxy_url=None` the connection
+inherits [`DjangoConfig.egress`](/configuration/egress) when one is set. Ambient
+`HTTP_PROXY`/`HTTPS_PROXY` variables are never read for an explicit connection.
+
 Hosts with their own chat tables use the same connection through
 `ChatPolicy(provider=ChatProviderConfig(...))`. The normal model chain remains
 active; do not install a production `model_factory` to change credentials.
@@ -192,6 +203,31 @@ of chat-history vectors. These restrictions prevent auxiliary calls from
 silently using another workload's key.
 
 For a finite shared allocation, opt in to [monetary admission](/features/modules/django-llm/chat-monetary-admission) through `ChatConfig.spend` or `ChatPolicy.spend`. It adds durable reservation before dispatch, a guarded single-provider path and conservative unknown-outcome accounting. The legacy token breaker remains an after-answer counter; credentials and message limits alone do not reserve money.
+
+## Ready chat: visitors, lead capture and knowledge
+
+- [Public chat for anonymous visitors](/features/modules/django-llm/chat-public-audience): `ChatConfig(audience="public")`, visitor tokens, caps and the sign-in claim.
+- [Lead capture](/features/modules/django-llm/chat-lead-capture): `ChatConfig(handoff=ChatHandoffConfig(...))` lets the model offer a "talk to a person" form.
+
+### Knowledge folder approval
+
+A Markdown knowledge folder (`ChatConfig(knowledge_dir="knowledge")` or `knowledge=True`) uses the `status:` front matter key as its approval switch (2.4.186+):
+
+```markdown
+---
+title: Account setup
+description: How to create an account and reset a forgotten password.
+status: draft        # hidden from the model until changed to "approved"
+---
+```
+
+| `status:` | Effect |
+|---|---|
+| absent or `approved` | The model can find and read the file, as before |
+| `draft` | Hidden from search, the tree and `kb_read`; a link to it counts as dead |
+| anything else (a typo such as `aproved`) | Hidden too, and a `kb_check` error, so a misspelling never publishes a draft |
+
+`python manage.py kb_check` counts `approved=`, `drafts=` and `unknown_status=` in its summary line, lists each draft as info and reports links that point at hidden files. Add `--require-approved` to make any draft fail the check, for example in CI before a release that must ship no drafts. Host tests can call `check_dir(..., require_approved=True)`. Existing folders without `status:` change nothing. The [database Knowledge Base](/features/built-in-apps/knowledge-base) has its own revision states and is not affected.
 
 ## Testing
 

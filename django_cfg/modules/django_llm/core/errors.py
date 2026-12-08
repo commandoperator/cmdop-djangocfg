@@ -84,7 +84,30 @@ class LLMTruncationError(LLMError):
 
 
 class LLMBudgetError(LLMError):
-    """A local spend cap was hit before the call was made."""
+    """A local spend cap was hit before the call was made.
+
+    Never a model failure: the router, its retry and circuit breakers pass
+    it through unchanged (no retry, no breaker count, no fallback model).
+    """
+
+
+class LLMPurposePaused(LLMBudgetError):
+    """The call's purpose is paused by ``DjangoConfig.llm.paused_purposes``.
+
+    Raised before any network I/O. ``purpose`` is the call's resolved
+    purpose, ``rule`` the configured entry that paused it (``"ingestion"``
+    for purpose ``"ingestion.sites"``, or ``"*"``).
+    """
+
+    def __init__(self, purpose: str, rule: str, **kw: Any) -> None:
+        super().__init__(
+            f"LLM purpose {purpose!r} is paused (DjangoConfig.llm.paused_purposes: {rule!r})", **kw,
+        )
+        self.purpose = purpose
+        self.rule = rule
+
+    def __reduce__(self):  # picklable (a worker may ship it across a process boundary)
+        return (type(self), (self.purpose, self.rule))
 
 
 class AllProvidersFailedError(LLMError):

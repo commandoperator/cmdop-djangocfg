@@ -7,6 +7,7 @@ Handles translation of JSON objects with smart caching and batch processing.
 import json
 import logging
 from typing import Any, Dict, List, Optional, Set
+from ....core.errors import LLMBudgetError
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +88,8 @@ class JsonTranslator:
                 domain=domain,
             )
 
+        except LLMBudgetError:
+            raise  # paused purpose: never wrapped, never swallowed (even with fail_silently) — the source text is not a translation
         except Exception as e:
             error_msg = f"Failed to translate JSON: {e}"
             logger.error(error_msg)
@@ -197,6 +200,8 @@ class JsonTranslator:
                     from .text_translator import TranslationError
                     raise TranslationError(f"LLM returned invalid JSON: {e}")
 
+        except LLMBudgetError:
+            raise  # paused purpose: never wrapped, never swallowed (even with fail_silently) — the source text is not a translation
         except Exception as e:
             logger.error(f"Batch JSON translation failed: {e}")
             if fail_silently:

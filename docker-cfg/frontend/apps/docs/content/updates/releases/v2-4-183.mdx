@@ -1,0 +1,14 @@
+---
+title: "Release v2.4.183"
+description: Bot errors stay out of Telegram, frontend alerts group by a normalised key, and Telegram throttling is retried.
+---
+
+# Release v2.4.183
+
+2026-12-07.
+
+- Browser errors from crawler renderers (`device_type == "bot"`, for example Googlebot) are still stored and logged but no longer sent to Telegram.
+- Frontend error alerts are grouped by a normalised key (event type, message and first stack frame, with UUIDs, hex ids and numbers masked). A route that fails with a different object id each time produces one alert line instead of one immediate alert per id. The printed fingerprint is unchanged, and `notify_server_event()` accepts an optional `alert_key`.
+- The Telegram queue honours a `429` `retry_after` (capped at 60 seconds) and retries once instead of logging an error per throttled message.
+
+[Monitor alerts](/features/modules/django-monitor)

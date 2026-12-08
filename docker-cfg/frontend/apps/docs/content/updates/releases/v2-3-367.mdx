@@ -36,15 +36,15 @@ import { Callout } from 'nextra/components'
 - `django_cfg.W020` now warns when `security_domains` repeats a host a site (or the deployment `api_url`) already declares. It is a warning only.
 
 ```python filename="config.py"
-class MlsConfig(DjangoConfig):
-    project_name: str = "MLS"
+class AcmeConfig(DjangoConfig):
+    project_name: str = "Acme"
     api_url: str = env.app.api_url                  # one API host for all three
     sites: list[SiteConfig] = [
-        SiteConfig(key="caribbean", name="Caribbean MLS", site_url="https://caribbeanrealestatemls.com"),
-        SiteConfig(key="bali", name="Bali MLS", site_url="https://mlsbali.com"),
+        SiteConfig(key="caribbean", name="Acme Caribbean", site_url="https://acme-caribbean.example"),
+        SiteConfig(key="bali", name="Acme Bali", site_url="https://acme-bali.example"),
         SiteConfig(key="danmerriam", name="Dan Merriam", site_url="https://danmerriam.com"),
     ]
-    security_domains: list[str] = ["mcp.caribbeanrealestatemls.com"]   # extras only
+    security_domains: list[str] = ["mcp.acme-caribbean.example"]   # extras only
 ```
 
 See [Sites](/configuration/sites#which-field-owns-what) and [Security settings](/configuration/security#where-the-hosts-come-from).
@@ -136,13 +136,13 @@ Most items need no action unless you used the API listed. Items marked **breakin
 -    site_url: str = env.app.site_url
      api_url: str = env.app.api_url
 +    sites: list[SiteConfig] = [
-+        SiteConfig(key="caribbean", name="Caribbean MLS", site_url="https://caribbeanrealestatemls.com",
++        SiteConfig(key="caribbean", name="Acme Caribbean", site_url="https://acme-caribbean.example",
 +                   extra_origins=[<portal>, <studio>]),
-+        SiteConfig(key="bali", name="Bali MLS", site_url="https://..."),
++        SiteConfig(key="bali", name="Acme Bali", site_url="https://..."),
 +        SiteConfig(key="danmerriam", name="Dan Merriam", site_url="https://danmerriam.com"),
 +    ]
 -    security_domains: list[str] = env.security_domains or []
-+    security_domains: list[str] = ["mcp.caribbeanrealestatemls.com"]   # extras only
++    security_domains: list[str] = ["mcp.acme-caribbean.example"]   # extras only
 ```
 
 gptkino, cmdop, carapis and reforms set no `sites`; nothing changes for them.

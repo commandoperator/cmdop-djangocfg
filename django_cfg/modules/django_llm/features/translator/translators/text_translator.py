@@ -6,6 +6,7 @@ Handles translation of single text strings with caching.
 
 import logging
 from typing import Optional
+from ....core.errors import LLMBudgetError
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +132,8 @@ class TextTranslator:
 
             return translated_text
 
+        except LLMBudgetError:
+            raise  # paused purpose: never wrapped, never swallowed (even with fail_silently) — the source text is not a translation
         except Exception as e:
             self.stats.record_failure()
             error_msg = f"Failed to translate text: {e}"

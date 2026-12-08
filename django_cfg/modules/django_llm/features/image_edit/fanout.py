@@ -20,6 +20,7 @@ from __future__ import annotations
 import functools
 from typing import Sequence
 
+from ...governance import check_paused, purpose_scope
 from .client import ImageEditClient
 from .models import ImageEditRequest, ImageEditResponse
 
@@ -31,6 +32,7 @@ async def edit_many(
     auto_compress: bool = True,
     max_at_once: int = 4,
     max_per_second: float | None = None,
+    purpose: str | None = None,
 ) -> list[ImageEditResponse]:
     """Run many image-edit requests concurrently.
 
@@ -56,6 +58,9 @@ async def edit_many(
     max_per_second
         Optional spawn-rate cap, for keys with a stricter RPM
         budget. Aiometer staggers starts to respect it.
+    purpose
+        Who the batch is for (``governance``); a paused purpose raises
+        ``LLMPurposePaused`` before the client is built or any request runs.
 
     Raises
     ------
@@ -67,16 +72,18 @@ async def edit_many(
     """
     import aiometer  # local — only the fan-out path needs it
 
-    edit_client = client or ImageEditClient()
+    with purpose_scope(purpose):  # the fan-out tasks copy this context
+        check_paused()
+        edit_client = client or ImageEditClient()
 
-    async def _one(req: ImageEditRequest) -> ImageEditResponse:
-        return await edit_client.aedit(req, auto_compress=auto_compress)
+        async def _one(req: ImageEditRequest) -> ImageEditResponse:
+            return await edit_client.aedit(req, auto_compress=auto_compress)
 
-    return await aiometer.run_all(
-        [functools.partial(_one, r) for r in requests],
-        max_at_once=max_at_once,
-        max_per_second=max_per_second,
-    )
+        return await aiometer.run_all(
+            [functools.partial(_one, r) for r in requests],
+            max_at_once=max_at_once,
+            max_per_second=max_per_second,
+        )
 
 
 __all__ = ["edit_many"]

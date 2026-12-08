@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.187"
+description: Paid chat turns settle on OpenRouter's own cost receipt instead of keeping the full reservation.
+---
+
+# Release v2.4.187
+
+2026-12-08.
+
+With [monetary admission](/features/modules/django-llm/chat-monetary-admission), every dispatched paid turn used to keep its full reservation as `unknown`, so an allocation ran out at the reserve bound rather than the real cost. Now the guarded path reads OpenRouter's `usage.cost` and generation id from each streamed response. A turn settles to the sum (rounded up to micro-USD, receipt id `openrouter:<generation id>`) and returns the rest of its reservation when every dispatched request answered 200 and streamed to `[DONE]` with a cost, and the sum fits the reservation.
+
+Every other case keeps the full hold as `unknown`, as before: a provider error such as 402, a cut, cancelled or detached stream, a missing or conflicting cost, or a direct OpenAI connection. Rows already `unknown` are not touched. The request body is unchanged.

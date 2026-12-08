@@ -1,0 +1,22 @@
+---
+title: "Release v2.4.186"
+description: Public ready chat for visitors, lead capture, knowledge approval status, MCP setup codes; password sign-in off by default.
+---
+
+# Release v2.4.186
+
+2026-12-08.
+
+<Callout type="warn">
+**Breaking for password sign-in.** The password grant (`POST /cfg/accounts/token/`) is off by default. New `DjangoConfig.password_login: bool = False`; while off, the route answers 404 and checks nothing. Refresh and blacklist are unchanged. Set `password_login=True` only if a client really needs it (a CLI, a service account). [Password sign-in](/features/built-in-apps/user-management/accounts/jwt#password-sign-in-is-off-by-default)
+</Callout>
+
+**Public ready chat.** `ChatConfig(audience="public", public_kinds=[...])` lets anonymous visitors chat with a signed visitor token (`POST visitor/`, `X-Visitor-Token`), per-visitor and per-IP daily caps, a per-minute `send_rate` for everyone, and `POST threads/<id>/claim/` to keep the conversation after sign-in. Over a cap a visitor gets `401 sign_in_required`; `ChatProblem.code` gained this value, so regenerate your clients. Public mode requires `daily_token_budget` and refuses `spend`, a database knowledge binding and `vectors`. `x-visitor-token` joins the default CORS allowed headers. [Public audience](/features/modules/django-llm/chat-public-audience)
+
+**Lead capture.** `ChatConfig(handoff=ChatHandoffConfig(...))` gives the default kind a `request_human` tool and adds `POST threads/<id>/handoff/`: consent to the shown text version, a validated email or phone, sealed storage, `on_handoff` and an optional Telegram note after commit, and nightly pruning after `retention_days`. [Lead capture](/features/modules/django-llm/chat-lead-capture)
+
+**One actor contract.** The ready chat's threads belong to a user or a visitor. `ThreadQuerySet.for_actor` is the tenancy filter (`for_owner` stays as an alias). Migrations `cfg_chat` 0006 and 0007 are additive. A quota bug that counted every ownerless thread for an actor without an id is fixed.
+
+**Knowledge approval.** In a Markdown knowledge folder, `status: draft` in front matter hides a file from the model until it says `approved`; `kb_check --require-approved` fails on drafts. [Knowledge folder approval](/features/modules/django-llm/chat-harness#knowledge-folder-approval)
+
+**MCP setup code.** A signed-in person's press of the setup pill asks `POST /agent-setup/code` for a one-time code; the assistant exchanges it at `POST /agent-setup/exchange` for a token that lives `oauth.setup_ttl` (90 days) and is revoked like every OAuth token. [Setup pill and setup code](/features/modules/django-mcp/connect-assistants#setup-pill-and-setup-code)

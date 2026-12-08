@@ -188,6 +188,8 @@ class LLMClient(BaseCfgModule):
         temperature: Optional[float] = None,
         response_format: Optional[ResponseFormat] = None,
         provider: Optional[str] = None,
+        *,
+        purpose: Optional[str] = None,
         **kwargs
     ) -> ChatCompletionResponse:
         """
@@ -209,6 +211,10 @@ class LLMClient(BaseCfgModule):
                 ``activate_provider``, which mutates the client), so two threads
                 may target different providers on the same client concurrently.
                 Falls back to the primary if the provider has no key.
+            purpose: Who the call is for (``governance``: ``llm_purpose``,
+                ``DjangoConfig.llm.paused_purposes``); ``None`` keeps the
+                innermost scope. A paused purpose raises ``LLMPurposePaused``
+                on a cache miss, before any network I/O; a cache hit is served.
             **kwargs: Additional parameters
 
         Returns:
@@ -221,6 +227,7 @@ class LLMClient(BaseCfgModule):
             temperature=temperature,
             response_format=response_format,
             provider=provider,
+            purpose=purpose,
             **kwargs
         )
 
@@ -231,6 +238,7 @@ class LLMClient(BaseCfgModule):
         model: str = "text-embedding-ada-002",
         *,
         dimensions: int | None = None,
+        purpose: Optional[str] = None,
     ) -> EmbeddingResponse:
         """
         Generate embedding for text.
@@ -240,12 +248,14 @@ class LLMClient(BaseCfgModule):
             model: Embedding model to use
             dimensions: Optional output dimension (v3 models truncate
                 natively — e.g. 1536 for text-embedding-3-large).
+            purpose: Who the call is for (see ``chat_completion``); a cache
+                hit is served even when it is paused.
 
         Returns:
             EmbeddingResponse with embedding vector and metadata
         """
         return self.embedding_handler.generate_embedding(
-            text=text, model=model, dimensions=dimensions,
+            text=text, model=model, dimensions=dimensions, purpose=purpose,
         )
 
     def generate_embeddings(
@@ -254,6 +264,7 @@ class LLMClient(BaseCfgModule):
         model: str = "text-embedding-ada-002",
         *,
         dimensions: int | None = None,
+        purpose: Optional[str] = None,
     ) -> list[EmbeddingResponse]:
         """
         Generate embeddings for MANY texts — one request, cache misses only.
@@ -267,12 +278,14 @@ class LLMClient(BaseCfgModule):
                 filters and re-aligns for callers).
             model: Embedding model to use
             dimensions: Optional output dimension
+            purpose: Who the call is for (see ``chat_completion``); only the
+                cache misses are refused when it is paused.
 
         Returns:
             One EmbeddingResponse per input text, in input order.
         """
         return self.embedding_handler.generate_embeddings(
-            texts=texts, model=model, dimensions=dimensions,
+            texts=texts, model=model, dimensions=dimensions, purpose=purpose,
         )
 
     # Cost estimation

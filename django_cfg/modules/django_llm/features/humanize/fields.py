@@ -20,6 +20,7 @@ from typing import Any, Callable
 from pydantic import BaseModel
 
 from .humanizer import Ask, HumanizeResult, humanize
+from ...core.errors import LLMBudgetError
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,8 @@ def apply(
                 opts[k] = getattr(mark, k)
         try:
             res = humanize(value, ask, keep=mark.keep, **opts)
+        except LLMBudgetError:
+            raise  # a paused purpose is not a failed field rewrite
         except Exception as exc:  # noqa: BLE001 - keep the parsed value
             if on_error:
                 on_error(where, exc)

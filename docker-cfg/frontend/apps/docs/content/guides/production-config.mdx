@@ -227,12 +227,15 @@ config = MyProductionConfig()
 .env.*
 env.production
 
-# But keep examples
+# But keep examples (names only, no values)
 !.env.example
+!.env.secrets.example
 ```
 
+The `!` rules must come after `.env.*`, otherwise the examples are ignored too.
+
 **Instead:**
-- ✅ Use `.env.example` with placeholder values
+- ✅ Use `.env.example` and `.env.secrets.example` with names and placeholder values
 - ✅ Document required variables in README
 - ✅ Use secret management systems (AWS Secrets Manager, HashiCorp Vault)
 - ✅ Set environment variables in deployment platform

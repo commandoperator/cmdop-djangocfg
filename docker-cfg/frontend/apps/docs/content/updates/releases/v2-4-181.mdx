@@ -1,0 +1,10 @@
+---
+title: "Release v2.4.181"
+description: The SMTP password no longer appears in EmailConfig model displays.
+---
+
+# Release v2.4.181
+
+2026-12-06.
+
+`EmailConfig.password` is excluded from Pydantic model displays (`repr` and similar output) while remaining available to the SMTP backend. [Email configuration](/configuration/email)

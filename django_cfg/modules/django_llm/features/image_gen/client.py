@@ -12,6 +12,7 @@ from openai import OpenAI
 
 from ..._integration import BaseCfgModule, get_api_keys
 from ...core import image_meta
+from ...governance import admit, purpose_scope
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
 from django_cfg.core import egress
@@ -171,12 +172,19 @@ class ImageGenClient(BaseCfgModule):
         style: ImageStyle = "vivid",
         response_format: ResponseFormat = "b64_json",
         metadata: Optional[str] = None,
+        purpose: Optional[str] = None,
     ) -> ImageGenResponse:
-        """... ``metadata``: "strip" (default, see ``core.image_meta``) or "keep" the provider's bytes untouched."""
+        """... ``metadata``: "strip" (default, see ``core.image_meta``) or "keep" the provider's bytes untouched.
+
+        ``purpose`` names who the call is for (``governance``); a paused purpose raises ``LLMPurposePaused`` before
+        the model is selected or any request is made.
+        """
+        admission = admit(purpose)
         response = self._generate(
             prompt, model=model, model_quality=model_quality, n=n, size=size, quality=quality,
             style=style, response_format=response_format,
         )
+        admission.settle(response.cost_usd, response.cost_source)
         mode = image_meta.resolve_mode(metadata)
         if mode == "strip":
             self._strip_images(response.images)
@@ -268,9 +276,11 @@ class ImageGenClient(BaseCfgModule):
     async def agenerate(self, prompt: str, **kwargs) -> ImageGenResponse:
         return await asyncio.to_thread(self.generate, prompt, **kwargs)
 
-    def generate_quick(self, prompt: str, size: ImageSize = "1024x1024") -> Optional[str]:
-        result = self.generate(prompt, model_quality="fast", size=size)
+    def generate_quick(self, prompt: str, size: ImageSize = "1024x1024", *, purpose: Optional[str] = None) -> Optional[str]:
+        with purpose_scope(purpose):
+            result = self.generate(prompt, model_quality="fast", size=size)
         return result.first_url or result.images[0].to_data_url(result.images[0].content_type)
 
-    async def agenerate_quick(self, prompt: str, size: ImageSize = "1024x1024") -> Optional[str]:
-        return await asyncio.to_thread(self.generate_quick, prompt, size)
+    async def agenerate_quick(self, prompt: str, size: ImageSize = "1024x1024", *, purpose: Optional[str] = None) -> Optional[str]:
+        with purpose_scope(purpose):
+            return await asyncio.to_thread(self.generate_quick, prompt, size)

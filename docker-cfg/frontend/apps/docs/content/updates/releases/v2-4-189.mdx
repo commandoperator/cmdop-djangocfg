@@ -1,0 +1,10 @@
+---
+title: "Release v2.4.189"
+description: New NOT NULL columns get database defaults, so the previous image keeps working on the migrated schema.
+---
+
+# Release v2.4.189
+
+2026-12-08.
+
+A column added with only a Python default broke inserts from an older image running on the migrated schema: during the migrate window of a deploy, or after a rollback. Every NOT NULL column django-cfg added since 2.4.101 now has a database default: `cfg_chat` 0008, `cfg_analytics` 0007, `cfg_knowledge` 0006, `django_cfg_totp` 0005 and `django_cfg_accounts` 0031. Constants use `db_default`; UUID columns get `gen_random_uuid()` on PostgreSQL. The migrations only set column defaults (`ALTER COLUMN ... SET DEFAULT`). [Rollback-safe migrations](/database/migrations#rollback-safe-framework-migrations)

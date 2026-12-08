@@ -6,6 +6,16 @@ export default {
       typesetting: 'article'
     }
   },
+  'v2-4-189': { title: 'v2.4.189', theme: { typesetting: 'article' } },
+  'v2-4-188': { title: 'v2.4.188', theme: { typesetting: 'article' } },
+  'v2-4-187': { title: 'v2.4.187', theme: { typesetting: 'article' } },
+  'v2-4-186': { title: 'v2.4.186', theme: { typesetting: 'article' } },
+  'v2-4-185': { title: 'v2.4.185', theme: { typesetting: 'article' } },
+  'v2-4-184': { title: 'v2.4.184', theme: { typesetting: 'article' } },
+  'v2-4-183': { title: 'v2.4.183', theme: { typesetting: 'article' } },
+  'v2-4-182': { title: 'v2.4.182', theme: { typesetting: 'article' } },
+  'v2-4-181': { title: 'v2.4.181', theme: { typesetting: 'article' } },
+  'v2-4-180': { title: 'v2.4.180', theme: { typesetting: 'article' } },
   'v2-4-179': { title: 'v2.4.179', theme: { typesetting: 'article' } },
   'v2-4-178': { title: 'v2.4.178', theme: { typesetting: 'article' } },
   'v2-4-177': { title: 'v2.4.177', theme: { typesetting: 'article' } },

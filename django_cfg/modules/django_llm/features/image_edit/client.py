@@ -42,6 +42,7 @@ from typing import Any, Optional
 import httpx
 
 from ...core import image_meta
+from ...governance import admit, purpose_scope
 from ..._integration import BaseCfgModule, get_api_keys
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
@@ -125,8 +126,12 @@ class ImageEditClient(BaseCfgModule):
         request: ImageEditRequest,
         *,
         auto_compress: bool = True,
+        purpose: Optional[str] = None,
     ) -> ImageEditResponse:
         """Issue one edit call. Sync.
+
+        ``purpose`` names who the call is for (``governance``); a paused
+        purpose raises ``LLMPurposePaused`` before the payload is built.
 
         Model selection: ``request.model_quality`` preset (fast /
         balanced / premium) resolved via ``presets.IMAGE_EDIT_MODELS``
@@ -144,6 +149,7 @@ class ImageEditClient(BaseCfgModule):
         but emitted no image — caller persists ``model_text`` as
         the refusal reason without retrying.
         """
+        admission = admit(purpose)
         transport_mode = self._resolve_transport_mode(request)
         builder = (
             build_image_api_payload
@@ -158,6 +164,7 @@ class ImageEditClient(BaseCfgModule):
                 auto_compress=auto_compress,
             ),
             transport_mode=transport_mode,
+            admission=admission,
         )
 
     def composite_edit(
@@ -165,13 +172,16 @@ class ImageEditClient(BaseCfgModule):
         request: CompositeImageEditRequest,
         *,
         auto_compress: bool = True,
+        purpose: Optional[str] = None,
     ) -> ImageEditResponse:
         """Issue one multi-reference composition call.
 
         Reference order, roles and labels are preserved in the provider
         payload. This method performs exactly one HTTP request and never
-        retries or falls back to another model implicitly.
+        retries or falls back to another model implicitly. A paused
+        ``purpose`` raises ``LLMPurposePaused`` before the payload is built.
         """
+        admission = admit(purpose)
         transport_mode = self._resolve_transport_mode(request)
         builder = (
             build_composite_image_api_payload
@@ -186,6 +196,7 @@ class ImageEditClient(BaseCfgModule):
                 auto_compress=auto_compress,
             ),
             transport_mode=transport_mode,
+            admission=admission,
         )
 
     def _execute(
@@ -194,6 +205,7 @@ class ImageEditClient(BaseCfgModule):
         payload: dict[str, Any],
         *,
         transport_mode: ImageEditTransportMode,
+        admission: Any = None,
     ) -> ImageEditResponse:
         """Execute one prepared payload and parse the shared response shape."""
         started = time.time()
@@ -217,6 +229,8 @@ class ImageEditClient(BaseCfgModule):
 
         usage = body.get("usage") or {}
         cost = float(usage.get("cost") or 0.0)
+        if admission is not None:
+            admission.settle(cost, "provider")
 
         return ImageEditResponse(
             image_bytes=image_bytes,
@@ -252,24 +266,28 @@ class ImageEditClient(BaseCfgModule):
         request: ImageEditRequest,
         *,
         auto_compress: bool = True,
+        purpose: Optional[str] = None,
     ) -> ImageEditResponse:
         """Async ``edit`` — awaits the sync call on a worker thread."""
-        return await asyncio.to_thread(
-            self.edit, request, auto_compress=auto_compress,
-        )
+        with purpose_scope(purpose):  # to_thread copies the context: `edit` admits under this purpose
+            return await asyncio.to_thread(
+                self.edit, request, auto_compress=auto_compress,
+            )
 
     async def acomposite_edit(
         self,
         request: CompositeImageEditRequest,
         *,
         auto_compress: bool = True,
+        purpose: Optional[str] = None,
     ) -> ImageEditResponse:
         """Async ``composite_edit`` — one sync call on a worker thread."""
-        return await asyncio.to_thread(
-            self.composite_edit,
-            request,
-            auto_compress=auto_compress,
-        )
+        with purpose_scope(purpose):
+            return await asyncio.to_thread(
+                self.composite_edit,
+                request,
+                auto_compress=auto_compress,
+            )
 
     # ── convenience shortcuts (parity with image_gen) ──────────────
 
@@ -279,16 +297,18 @@ class ImageEditClient(BaseCfgModule):
         prompt: str,
         *,
         source_image_mime: str = "image/jpeg",
+        purpose: Optional[str] = None,
         **kwargs: Any,
     ) -> ImageEditResponse:
         """Shortcut for Nano Banana GA (cheapest, stable). ~$0.07/edit."""
-        return self.edit(ImageEditRequest(
-            source_image_bytes=source_image_bytes,
-            source_image_mime=source_image_mime,
-            prompt=prompt,
-            model_quality="fast",
-            **kwargs,
-        ))
+        with purpose_scope(purpose):
+            return self.edit(ImageEditRequest(
+                source_image_bytes=source_image_bytes,
+                source_image_mime=source_image_mime,
+                prompt=prompt,
+                model_quality="fast",
+                **kwargs,
+            ))
 
     def edit_premium(
         self,
@@ -296,16 +316,18 @@ class ImageEditClient(BaseCfgModule):
         prompt: str,
         *,
         source_image_mime: str = "image/jpeg",
+        purpose: Optional[str] = None,
         **kwargs: Any,
     ) -> ImageEditResponse:
         """Shortcut for Nano Banana Pro (highest quality)."""
-        return self.edit(ImageEditRequest(
-            source_image_bytes=source_image_bytes,
-            source_image_mime=source_image_mime,
-            prompt=prompt,
-            model_quality="premium",
-            **kwargs,
-        ))
+        with purpose_scope(purpose):
+            return self.edit(ImageEditRequest(
+                source_image_bytes=source_image_bytes,
+                source_image_mime=source_image_mime,
+                prompt=prompt,
+                model_quality="premium",
+                **kwargs,
+            ))
 
     # ── internals ──────────────────────────────────────────────────
 
