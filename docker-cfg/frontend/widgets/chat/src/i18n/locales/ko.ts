@@ -139,6 +139,9 @@ export const ko: ChatCopy = {
     showChanges: "변경 사항 보기",
     hideChanges: "변경 사항 숨기기",
     openImage: "이미지 열기",
+    showAll: "모두 보기",
+    perMonth: "/월",
+    perYear: "/년",
     human: {
       title: "담당자와 이야기하기",
       name: "이름",

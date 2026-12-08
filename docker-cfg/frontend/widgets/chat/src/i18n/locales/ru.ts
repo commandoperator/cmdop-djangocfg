@@ -148,6 +148,9 @@ export const ru: ChatCopy = {
     showChanges: "Показать изменения",
     hideChanges: "Скрыть изменения",
     openImage: "Открыть изображение",
+    showAll: "Показать все",
+    perMonth: "/мес",
+    perYear: "/год",
     human: {
       title: "Связаться с человеком",
       name: "Имя",

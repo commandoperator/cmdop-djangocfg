@@ -149,6 +149,9 @@ export const ar: ChatCopy = {
     showChanges: "عرض التغييرات",
     hideChanges: "إخفاء التغييرات",
     openImage: "فتح الصورة",
+    showAll: "عرض الكل",
+    perMonth: "/شهريًا",
+    perYear: "/سنويًا",
     human: {
       title: "التحدث إلى شخص",
       name: "الاسم",

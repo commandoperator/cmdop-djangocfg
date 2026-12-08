@@ -142,6 +142,9 @@ export const no: ChatCopy = {
     showChanges: "Vis endringer",
     hideChanges: "Skjul endringer",
     openImage: "Åpne bilde",
+    showAll: "Vis alle",
+    perMonth: "/mnd",
+    perYear: "/år",
     human: {
       title: "Snakk med en person",
       name: "Navn",

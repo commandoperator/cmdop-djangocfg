@@ -139,6 +139,9 @@ export const zh: ChatCopy = {
     showChanges: "显示更改",
     hideChanges: "隐藏更改",
     openImage: "打开图片",
+    showAll: "查看全部",
+    perMonth: "/月",
+    perYear: "/年",
     human: {
       title: "联系人工客服",
       name: "姓名",

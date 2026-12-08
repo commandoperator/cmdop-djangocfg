@@ -139,6 +139,9 @@ export const ja: ChatCopy = {
     showChanges: "変更を表示",
     hideChanges: "変更を非表示",
     openImage: "画像を開く",
+    showAll: "すべて表示",
+    perMonth: "/月",
+    perYear: "/年",
     human: {
       title: "担当者と話す",
       name: "お名前",

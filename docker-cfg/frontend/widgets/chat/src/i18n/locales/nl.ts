@@ -142,6 +142,9 @@ export const nl: ChatCopy = {
     showChanges: "Wijzigingen tonen",
     hideChanges: "Wijzigingen verbergen",
     openImage: "Afbeelding openen",
+    showAll: "Alles tonen",
+    perMonth: "/mnd",
+    perYear: "/jr",
     human: {
       title: "Met een persoon praten",
       name: "Naam",

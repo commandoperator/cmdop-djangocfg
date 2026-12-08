@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.79] - 2026-12-08
+
+- **Object rows in a reply, with no host code.** A tool sends `ui_payload` kind `object` (one `ObjectCard`) or `objects` (`{ title?, items | ids, more? }`), and the chat draws compact rows (72-88 px):
+  - a square thumbnail, or a plain tile without a usable photo;
+  - the title with a badge, the subtitle, up to three facts joined with " · ", and the price;
+  - at most five rows, then "Show all" (`more.href`).
+
+  The whole row is one link: a path of the site opens in place through the router, another site in a new tab. Thumbnails pass the media source gate (https, `data:image/`, or the media capability's same-origin prefixes). A host can still draw the kinds itself through `dataRenderers`.
+- **`ids` instead of frozen items.** A stored thread drawn again shows today's data: `capabilities.objects.resolve(ids, kind)` runs at draw time, and an id it does not return is not drawn. Rows show a skeleton while it loads. Without a resolver, `ids` draw nothing.
+- **Prices in the site's currency.** The order is `capabilities.objects.formatPrice(price)`, then `price.text`, then `Intl` in the reader's language. `usd` is shown small beside another currency. `period` adds "/mo" or "/yr". A missing or zero price draws no price; say "Price on request" with a `badge`.
+- The parsers drop malformed cards. They are `readObjects` and `readObjectCard` in `@djangocfg/widget-chat/core`; the Python models in django-cfg (`django_llm.agent.chat.objects`) are checked against the same fixture. `useSession` lets `object` and `objects` through with the package's other kinds.
+- Docs: a host that wraps `session.adapter` carries the page share over with `attachPageShare`, or the page chip does not draw (found by CarAPIS).
+
 ## [0.1.78] - 2026-12-08
 
 - **A hidden `h1` is no longer the page's heading.** `_page.heading` (and the chip) skipped only headings inside the chat. A hidden one (a framework placeholder such as Storybook's "No Preview", a mobile-only or sr-only title) was taken first.
@@ -7,7 +20,7 @@
   - The mute is kept for the tab (sessionStorage, the newest 50 paths), so going back or reloading does not share the page again. Other paths are shared as before.
   - The chip uses the same rule the adapter sends with (`pageToAdd`). It shows nothing when `sendPage` is `false`, when the host's function drops the page, when the host puts its own `_page` in `getContext`, or after an older server refused `_page`.
   - It follows client-side navigation, and draws nothing on the server or on the first client render.
-  - **A host's own page data must follow the ×.** `isPageShared()` (read in `getContext`, at send time) and `usePageShared()` (for rendering) say whether the open page is shared. While it is `false`, send a neutral scope instead of the page's id and filters, or the assistant still answers about "this car". Asked by CarAPIS.
+  - **A host's own page data must follow the ×.** `isPageShared()` (read in `getContext`, at send time) and `usePageShared()` (for rendering) (from `@djangocfg/widget-chat/assistant`, like `useSession`) say whether the open page is shared. While it is `false`, send a neutral scope instead of the page's id and filters, or the assistant still answers about "this car". Asked by CarAPIS.
   - On by default with a `useSession` adapter. A host that draws its own subject line passes `<AssistantChat pagePlaque={false}>`. Tokens `--chat-page-chip-bg`, `--chat-page-chip-fg`.
 
 ## [0.1.77] - 2026-12-08

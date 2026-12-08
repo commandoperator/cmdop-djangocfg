@@ -7,6 +7,8 @@ import { ChangesBlock } from "./changes";
 import { RequestHumanBlock, requestHumanRenderer } from "./request-human";
 import { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, readRequestHuman, type BlockKind } from "./payload";
 import { useBlockReply } from "./use-block-reply";
+export { ObjectRow, type ObjectRowProps } from "./objects/object-row";
+export { ObjectsBlock, type ObjectsBlockProps } from "./objects/objects-block";
 
 export { ApprovalBlock, AskBlock, ChangesBlock, RequestHumanBlock, requestHumanRenderer };
 export type { RequestHumanBlockProps } from "./request-human";

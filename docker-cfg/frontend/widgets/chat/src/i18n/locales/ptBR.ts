@@ -144,6 +144,9 @@ export const ptBR: ChatCopy = {
     showChanges: "Mostrar alterações",
     hideChanges: "Ocultar alterações",
     openImage: "Abrir imagem",
+    showAll: "Ver tudo",
+    perMonth: "/mês",
+    perYear: "/ano",
     human: {
       title: "Falar com uma pessoa",
       name: "Nome",

@@ -3,6 +3,7 @@ export * from "./compose/attachments";
 export * from "./conversation/group-parts";
 export * from "./conversation/adapter";
 export * from "./conversation/page-share";
+export * from "./objects/card";
 export * from "./capabilities";
 export * from "./compose/outbound";
 export * from "./room/recipient";

@@ -142,6 +142,9 @@ export const sv: ChatCopy = {
     showChanges: "Visa ändringar",
     hideChanges: "Dölj ändringar",
     openImage: "Öppna bild",
+    showAll: "Visa alla",
+    perMonth: "/mån",
+    perYear: "/år",
     human: {
       title: "Prata med en person",
       name: "Namn",

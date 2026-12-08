@@ -1,0 +1,85 @@
+{
+  "object": {
+    "id": "veh-42",
+    "title": "Opel Meriva 2003",
+    "subtitle": "1.6 MT · Seoul",
+    "href": "/en/catalog/opel/meriva/veh-42",
+    "image": {
+      "src": "https://img.example.com/veh-42.jpg",
+      "alt": "Opel Meriva, front"
+    },
+    "price": {
+      "amount": 4200,
+      "currency": "USD"
+    },
+    "facts": [
+      {
+        "label": "Mileage",
+        "value": "142 000 km"
+      },
+      {
+        "label": "Fuel",
+        "value": "Petrol"
+      },
+      {
+        "label": "Gearbox",
+        "value": "Manual"
+      }
+    ],
+    "badge": {
+      "label": "New",
+      "tone": "good"
+    }
+  },
+  "objects": {
+    "title": "Villas in Canggu",
+    "items": [
+      {
+        "id": "l-1",
+        "title": "Villa Sora",
+        "href": "/en/listing/l-1",
+        "price": {
+          "amount": 3500000000,
+          "currency": "IDR",
+          "usd": 215000
+        },
+        "facts": [
+          {
+            "label": "Bedrooms",
+            "value": "3 bedrooms"
+          },
+          {
+            "label": "Land",
+            "value": "4 are"
+          }
+        ]
+      },
+      {
+        "id": "l-2",
+        "title": "Rice-field loft",
+        "price": {
+          "amount": 1500,
+          "currency": "USD",
+          "period": "month"
+        }
+      },
+      {
+        "id": "l-3",
+        "title": "Plot by the river",
+        "badge": {
+          "label": "Price on request"
+        }
+      }
+    ],
+    "more": {
+      "href": "/en/search?area=canggu"
+    }
+  },
+  "objects_ids": {
+    "title": "Similar cars",
+    "ids": [
+      "veh-1",
+      "veh-2"
+    ]
+  }
+}

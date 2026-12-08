@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { BlockRenderer, isBlockKind } from "../../blocks";
-import { isMediaKind, readMediaBlock } from "../../core";
+import { BlockRenderer, isBlockKind, ObjectsBlock } from "../../blocks";
+import { isMediaKind, isObjectKind, readMediaBlock, readObjects } from "../../core";
 import { renderMediaContent } from "../../content";
 import type { PartRenderProps } from "../../primitives";
 import { useCapabilities } from "../../store";
@@ -26,6 +26,13 @@ export function DataRenderer({ part, message }: PartRenderProps) {
 
   // Questions, approvals and change cards are the package's own blocks; they need no capability.
   if (isBlockKind(part.kind)) return <BlockRenderer part={part} message={message} />;
+
+  // Object rows need no capability: inline items draw as sent. `objects` resolves ids and formats prices when present;
+  // thumbnails pass the same source gate as media (https, or the media capability's same-origin prefixes).
+  if (isObjectKind(part.kind)) {
+    const data = readObjects(part.kind, part.data);
+    return data ? <ObjectsBlock kind={part.kind} data={data} objects={capabilities.objects} sameOriginPrefixes={media?.sameOriginPrefixes} /> : null;
+  }
 
   // The eleven media kinds arrive under their OWN kind name, not a `media`
   // wrapper — a host passes a built-in block through whole.

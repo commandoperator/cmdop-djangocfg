@@ -372,6 +372,10 @@ export interface BlocksCopy {
   readonly hideChanges: string;
   /** Accessible name of a picture that opens in the lightbox. */
   readonly openImage: string;
+  /** Object rows: the link under a list to the full search, and a rent's period after the price. */
+  readonly showAll: string;
+  readonly perMonth: string;
+  readonly perYear: string;
 }
 
 export interface ChatCopy {

@@ -18,6 +18,7 @@ import type { MentionItem, Person } from "./room/recipient";
 import type { MediaBlock, MediaGeneration } from "./media/block";
 import type { ToolsCapability } from "./tools/capability";
 import type { VoiceSoundsCapability } from "./voice/earcons";
+import type { ObjectsCapability } from "./objects/card";
 
 /** One choice in the model switch. `id` is what the host's backend reads (an alias such as `fast`, or a model name); the chat never interprets it. */
 export interface ModelOption {
@@ -368,4 +369,6 @@ export interface ChatCapabilities {
   /** Attach files to a turn. See {@link AttachmentsCapability}. Absent: no button, no drop, no paste. */
   readonly attachments?: AttachmentsCapability;
   readonly models?: ModelsCapability;
+  /** Object blocks (`object`, `objects`): resolve ids at draw time and format prices in the site's currency. See {@link ObjectsCapability}. */
+  readonly objects?: ObjectsCapability;
 }

@@ -5,7 +5,7 @@ import { attachPageShare } from '../../../chat/core';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { BLOCK_KINDS, type ChatAdapter, type ChatMessage } from '../../../chat/core';
+import { BLOCK_KINDS, OBJECT_KINDS, type ChatAdapter, type ChatMessage } from '../../../chat/core';
 
 import { useAssistantCopy, type SessionNotice } from '../../../i18n/assistant';
 import { sessionCopyFor } from './session-copy';
@@ -21,7 +21,7 @@ import { NO_SESSION, restoreSession, type SessionStorage, type ThreadApi } from 
 /** The kinds a live payload may have: the host's explicit list, else the keys of its renderers plus the package's own blocks, else no filter (`undefined`). */
 export function payloadKindsOf({ payloadKinds, dataRenderers }: Pick<SessionDeps, 'payloadKinds' | 'dataRenderers'>): readonly string[] | undefined {
   if (payloadKinds) return payloadKinds;
-  return dataRenderers ? [...Object.keys(dataRenderers), ...BLOCK_KINDS] : undefined;
+  return dataRenderers ? [...Object.keys(dataRenderers), ...BLOCK_KINDS, ...OBJECT_KINDS] : undefined;
 }
 
 export interface SessionCopy {

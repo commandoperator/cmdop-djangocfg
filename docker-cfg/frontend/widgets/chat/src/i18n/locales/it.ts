@@ -144,6 +144,9 @@ export const it: ChatCopy = {
     showChanges: "Mostra modifiche",
     hideChanges: "Nascondi modifiche",
     openImage: "Apri immagine",
+    showAll: "Mostra tutto",
+    perMonth: "/mese",
+    perYear: "/anno",
     human: {
       title: "Parla con una persona",
       name: "Nome",

@@ -141,6 +141,9 @@ export const tr: ChatCopy = {
     showChanges: "Değişiklikleri göster",
     hideChanges: "Değişiklikleri gizle",
     openImage: "Resmi aç",
+    showAll: "Tümünü göster",
+    perMonth: "/ay",
+    perYear: "/yıl",
     human: {
       title: "Bir kişiyle konuşun",
       name: "Ad",
