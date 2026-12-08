@@ -191,8 +191,11 @@ def build_chat_model(
 
     from django_cfg.modules.django_llm.routing.providers import ProviderPolicy
 
-    _, api_key, base_url = resolve_provider(provider)
+    provider_name, api_key, base_url = resolve_provider(provider)
     resolved_name = provider.model_name(model_name) if provider is not None else model_name
+    if provider is None and provider_name == "openai" and resolved_name.startswith("openai/"):
+        # Only an OpenAI key is configured: api.openai.com knows "gpt-4o-mini", not "openai/gpt-4o-mini".
+        resolved_name = resolved_name[len("openai/"):]
     # Egress: an explicit connection uses its own proxy_url, else DjangoConfig.egress (effective_proxy); the legacy
     # global provider goes through the same helper as every other framework client (vault > egress > SDK default).
     proxy = provider.effective_proxy() if provider is not None else None

@@ -202,6 +202,17 @@ def _status_of(exc: BaseException) -> int | None:
     return None
 
 
+def _error_code_of(exc: BaseException) -> str | None:
+    """The provider's error ``code`` from an SDK exception (``exc.code`` or ``exc.body``), if any."""
+    code = getattr(exc, "code", None)
+    if isinstance(code, str):
+        return code
+    body = getattr(exc, "body", None)
+    err = body.get("error", body) if isinstance(body, dict) else None
+    code = err.get("code") if isinstance(err, dict) else None
+    return code if isinstance(code, str) else None
+
+
 def _retry_after_of(exc: BaseException) -> int | None:
     """Best-effort Retry-After (seconds) from an SDK exception's headers."""
     headers = getattr(getattr(exc, "response", None), "headers", None)
@@ -257,6 +268,10 @@ def classify_exception(
 
     # By HTTP status (most reliable signal).
     if status == 402 or ("402" in msg and ("credit" in low or "insufficient" in low)):
+        return LLMCreditsError(msg, **ctx)
+    # OpenAI says "out of money" with 429 (code insufficient_quota). It is not a rate limit: a retry cannot help.
+    if status == 429 and (_error_code_of(exc) in ("insufficient_quota", "credit_balance_exhausted") or "no credits remaining" in low
+                          or "exceeded your current quota" in low):
         return LLMCreditsError(msg, **ctx)
     if status == 429 or "rate limit" in low or "too many requests" in low:
         return LLMRateLimitError(msg, retry_after=_retry_after_of(exc), **ctx)

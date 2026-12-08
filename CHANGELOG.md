@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.193] - 2026-12-08
+
+### Added
+- **LLM: `openai/*` models go to OpenAI directly when OpenRouter is out of credits (Practices, CarAPIS, MLS).** When an OpenAI key is configured (`DJANGO_LLM_KEYS__OPENAI` or `DjangoConfig.api_keys.openai`), a chat call for an `openai/*` model that OpenRouter refuses with 402 `limit_source: openrouter_credits` is sent once to `api.openai.com`, with the `openai/` prefix removed. One WARNING is logged per process. With no OpenRouter key, OpenAI is the primary, as before.
+  - A 403 `openrouter_key_limit` (a key's own cap) is not bypassed. Neither is a caller's `provider.zdr` or `provider.only`. A paused or over-budget purpose is refused before any provider.
+  - OpenAI-direct requests use `max_completion_tokens`, map `reasoning.effort` to `reasoning_effort` and drop OpenRouter-only body fields. Docs: `django_llm/@docs/providers-fallback.md`.
+  - Verified on Stage 2 with a real empty-account OpenRouter key: 402 `openrouter_credits` was recognised and the call reached `api.openai.com`. A successful OpenAI answer is not verified yet: every OpenAI key on hand is out of credit (429) or invalid.
+
+### Fixed
+- **Spend ledger: a chat call with no provider cost and no catalogue price counts as unpriced, not $0.** Before this fix, it could let a purpose run past its daily budget unseen.
+- **OpenAI's 429 `insufficient_quota` ("no credits remaining") is `LLMCreditsError`, not a rate limit.** It was retried with backoff and counted as a transient failure; now it is fatal for that model and the router moves on (found on the stand with a key that lists models but cannot pay).
+- **Agent plane: with only an OpenAI key, `openai/*` models are sent without the prefix.** `api.openai.com` refused `openai/gpt-4o-mini`.
+
 ## [2.4.192] - 2026-12-08
 
 ### Fixed

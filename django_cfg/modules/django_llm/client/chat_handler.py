@@ -5,6 +5,7 @@ Handles chat completion requests with caching and response building.
 """
 
 import logging
+import threading
 import time
 from typing import TYPE_CHECKING, Dict, List, Optional
 
@@ -149,10 +150,20 @@ class ChatRequestHandler:
         # Make API call
         start_time = time.time()
         try:
-            api_response = self._make_api_call(
-                client, api_model, messages, max_tokens, temperature,
-                response_format, provider=provider, **kwargs
-            )
+            try:
+                api_response = self._make_api_call(
+                    client, api_model, messages, max_tokens, temperature,
+                    response_format, provider=provider, **kwargs
+                )
+            except Exception as exc:
+                fallback = self._openai_fallback(model, provider, exc, kwargs.get("extra_body"))
+                if fallback is None:
+                    raise
+                provider, client, api_model = fallback
+                api_response = self._make_api_call(
+                    client, api_model, messages, max_tokens, temperature,
+                    response_format, provider=provider, **kwargs
+                )
             processing_time = time.time() - start_time
 
             # Build response object
@@ -175,8 +186,12 @@ class ChatRequestHandler:
             provider_cost = _usage_cost(api_response)
             if provider_cost is not None:
                 admission.settle(provider_cost, "provider")
-            else:
+            elif completion_response.cost_usd:
                 admission.settle(completion_response.cost_usd, "estimate")
+            else:
+                # No usage.cost (OpenAI direct) and no catalogue price: an unpriced call, never a $0 one -- a 0
+                # would let the purpose run past its daily budget unseen.
+                admission.settle(None)
 
             return completion_response
 
@@ -184,6 +199,25 @@ class ChatRequestHandler:
             self.stats_manager.record_failure()
             logger.error(f"Chat completion failed: {e}")
             raise
+
+    def _openai_fallback(self, model, provider, exc, caller_extra_body):
+        """``(provider, client, api_model)`` to retry an ``openai/*`` call on OpenAI directly, or ``None``.
+
+        Only when OpenRouter refused for the ACCOUNT's credits (402, ``limit_source`` ``openrouter_credits``) and an
+        OpenAI key is configured. A per-key limit (403 ``openrouter_key_limit``) is an owner's cap on that key and is
+        not bypassed; a caller that demands zero data retention or pins other providers is not sent to OpenAI.
+        """
+        if provider != "openrouter" or not (model or "").startswith("openai/"):
+            return None
+        if not self.provider_manager.has_provider("openai") or not openrouter_credits_exhausted(exc):
+            return None
+        prefs = (caller_extra_body or {}).get("provider") if isinstance(caller_extra_body, dict) else None
+        if isinstance(prefs, dict):
+            only = prefs.get("only")
+            if prefs.get("zdr") or (only and "openai" not in [str(x).lower() for x in only]):
+                return None
+        _warn_fallback_once(model)
+        return "openai", self.provider_manager.get_client("openai"), self._prepare_api_model(model, "openai")
 
     def _prepare_api_model(self, model: str, provider: str) -> str:
         """
@@ -272,6 +306,8 @@ class ChatRequestHandler:
         extra_body = self._strict_provider_routing(
             provider, response_format, kwargs.pop("extra_body", None)
         )
+        if provider == "openai":
+            extra_body = _openai_direct_params(params, extra_body)
         if extra_body:
             params["extra_body"] = extra_body
 
@@ -293,3 +329,56 @@ def _usage_cost(api_response) -> "float | None":
         return None
     cost = data.get("cost")
     return cost if isinstance(cost, (int, float)) and not isinstance(cost, bool) else None
+
+
+#: Request fields only OpenRouter understands; OpenAI direct rejects unknown body fields.
+_OPENROUTER_ONLY = ("provider", "transforms", "models", "route", "plugins", "usage", "reasoning")
+
+_fallback_warned = False
+_fallback_lock = threading.Lock()
+
+
+def openrouter_credits_exhausted(exc: BaseException) -> bool:
+    """Whether ``exc`` is OpenRouter's 402 for an account out of credits (not a per-key limit, which is 403)."""
+    if getattr(exc, "status_code", None) != 402:
+        return False
+    body = getattr(exc, "body", None)
+    err = body.get("error", body) if isinstance(body, dict) else None
+    meta = err.get("metadata") if isinstance(err, dict) else None
+    source = meta.get("limit_source") if isinstance(meta, dict) else None
+    if source is not None:
+        return source == "openrouter_credits"
+    return "credit" in str(exc).lower()
+
+
+def _warn_fallback_once(model: str) -> None:
+    """One WARNING per process for the 402 fallback, not one per call."""
+    global _fallback_warned
+    with _fallback_lock:
+        if _fallback_warned:
+            return
+        _fallback_warned = True
+    logger.warning(
+        "OpenRouter is out of credits (402); openai/* models go to OpenAI directly with the configured OpenAI "
+        "key (first: %s). Logged once per process.", model,
+    )
+
+
+def _openai_direct_params(params: dict, extra_body: "dict | None") -> "dict | None":
+    """Shape a request for api.openai.com: no OpenRouter-only body fields, ``max_completion_tokens`` (the gpt-5
+    family refuses ``max_tokens``), reasoning effort as ``reasoning_effort``, and no non-default temperature for the
+    reasoning families that refuse it."""
+    if "max_tokens" in params:
+        params["max_completion_tokens"] = params.pop("max_tokens")
+    model = str(params.get("model") or "")
+    if model.startswith(("gpt-5", "o1", "o3", "o4")) and params.get("temperature") not in (None, 1, 1.0):
+        params.pop("temperature")
+    if not extra_body:
+        return extra_body
+    body = dict(extra_body)
+    reasoning = body.get("reasoning")
+    if isinstance(reasoning, dict) and reasoning.get("effort"):
+        params.setdefault("reasoning_effort", reasoning["effort"])
+    for key in _OPENROUTER_ONLY:
+        body.pop(key, None)
+    return body or None
