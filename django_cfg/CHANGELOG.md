@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.189] - 2026-12-08
+
+### Fixed
+- **Rollback-safe schema: new NOT NULL columns get a database default (GitPromo, 2026-12-08).** `cfg_chat` 0006 added `Thread.visitor` NOT NULL with only a Python default, so an image older than 2.4.186 (a rollback, or the old API during the migrate window) failed every thread INSERT on the migrated schema; the other columns below had the same flaw for images older than the release that added them. Database defaults now cover every such column added since 2.4.101: `cfg_chat` 0008 (`Thread.visitor`), `cfg_analytics` 0007 (`interacted`, `engaged_sec`), `cfg_knowledge` 0006 (`Document.is_public`, `Revision.index_state`), `django_cfg_totp` 0005 (`purpose`, `admin_binding`, `admin_device_fingerprint`; `TOTPDevice.admin_generation`) and `django_cfg_accounts` 0031 (`UserActivity` geo fields; `CustomUser.staff_mfa_generation`). Constants use `db_default`; the two UUID columns get `gen_random_uuid()` on PostgreSQL. Migrations are metadata-only (`ALTER COLUMN ... SET DEFAULT`). A test now fails when a migration adds a non-null column with a default and no database default.
+
 ## [2.4.188] - 2026-12-08
 
 ### Added

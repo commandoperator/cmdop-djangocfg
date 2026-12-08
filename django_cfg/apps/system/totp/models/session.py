@@ -32,9 +32,9 @@ class TwoFactorSession(models.Model):
     )
 
     # Admin challenges must never become account JWT challenges or vice versa.
-    purpose = models.CharField(max_length=16, default="account", db_index=True)
-    admin_binding = models.CharField(max_length=64, blank=True, default="")
-    admin_device_fingerprint = models.CharField(max_length=64, blank=True, default="")
+    purpose = models.CharField(max_length=16, default="account", db_default="account", db_index=True)
+    admin_binding = models.CharField(max_length=64, blank=True, default="", db_default="")
+    admin_device_fingerprint = models.CharField(max_length=64, blank=True, default="", db_default="")
 
     status = models.CharField(
         max_length=20,

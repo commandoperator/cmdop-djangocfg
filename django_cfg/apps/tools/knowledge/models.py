@@ -31,7 +31,7 @@ class Document(models.Model):
     collection = models.ForeignKey(Collection, related_name="documents", on_delete=models.PROTECT)
     path = models.CharField(max_length=500)
     is_public = models.BooleanField(
-        default=True,
+        default=True, db_default=True,
         help_text="Available to agents with collection access. Does not grant internet or anonymous access.",
     )
     visibility_changed_by = models.CharField(max_length=128, blank=True)
@@ -90,7 +90,9 @@ class Revision(models.Model):
         HIDDEN = "hidden", "Excluded"
         RETIRED = "retired", "Retired"
 
-    index_state = models.CharField(max_length=12, choices=IndexState.choices, default=IndexState.HIDDEN)
+    index_state = models.CharField(
+        max_length=12, choices=IndexState.choices, default=IndexState.HIDDEN, db_default=IndexState.HIDDEN,
+    )
     index_operation = models.UUIDField(null=True, blank=True, editable=False)
     index_started_at = models.DateTimeField(null=True, blank=True, editable=False)
     objects = RevisionQuerySet.as_manager()

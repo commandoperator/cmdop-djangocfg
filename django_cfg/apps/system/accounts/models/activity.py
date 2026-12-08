@@ -20,12 +20,12 @@ class UserActivity(models.Model):
 
     # Where the request came from, per request.geo (django_visitor_geo): blank when unknown or not allowed by
     # visitor_geo.level. Columns, not JSON, so "logins from GE" is a plain filter.
-    country = models.CharField(max_length=2, blank=True, default="", db_index=True, help_text="ISO 3166-1 alpha-2")
-    region_code = models.CharField(max_length=10, blank=True, default="")
-    city = models.CharField(max_length=120, blank=True, default="", help_text="Only when visitor_geo.level is city")
-    timezone = models.CharField(max_length=64, blank=True, default="")
+    country = models.CharField(max_length=2, blank=True, default="", db_default="", db_index=True, help_text="ISO 3166-1 alpha-2")
+    region_code = models.CharField(max_length=10, blank=True, default="", db_default="")
+    city = models.CharField(max_length=120, blank=True, default="", db_default="", help_text="Only when visitor_geo.level is city")
+    timezone = models.CharField(max_length=64, blank=True, default="", db_default="")
     edge_trusted = models.BooleanField(
-        default=False, help_text="The request came through the trusted edge (Cloudflare); the IP and country are real",
+        default=False, db_default=False, help_text="The request came through the trusted edge (Cloudflare); the IP and country are real",
     )
 
     # Related objects (generic foreign key could be used here)

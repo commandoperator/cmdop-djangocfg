@@ -72,11 +72,11 @@ class AnalyticsSession(models.Model):
     # A crawler that runs JavaScript still sends a pageview, but it never moves a
     # pointer, scrolls or presses a key. `interacted` is the cheap, honest line
     # between a person and a headless Chrome wearing a normal User-Agent.
-    interacted = models.BooleanField(default=False)
+    interacted = models.BooleanField(default=False, db_default=False)
     # Seconds the page was visible AND the visitor was active. Summed from
     # `engagement` events; `duration_sec` is only batch-to-batch server time and
     # is 0 for every single-page visit.
-    engaged_sec = models.PositiveIntegerField(default=0)
+    engaged_sec = models.PositiveIntegerField(default=0, db_default=0)
 
     # ── Acquisition (fixed for the life of the visit) ─────────────────────────
     channel = models.CharField(max_length=32, blank=True)
