@@ -35,7 +35,10 @@ export const AccountAvatarTrigger = React.forwardRef<HTMLButtonElement, AccountA
         variant="ghost"
         size="icon"
         data-sidebar="topbar-account"
-        aria-label={t('layouts.profile.userMenu') || 'Account'}
+        // The avatar is hidden from assistive tech, so the label is the whole name and starts with who it is
+        // ("Jane Cooper, User menu"); a bare "User menu" on a button showing a face or initials fails
+        // label-content-name-mismatch.
+        aria-label={`${account.displayName}, ${t('layouts.profile.userMenu') || 'Account'}`}
         className={cn(ring ? 'rounded-full p-0' : undefined, className)}
         {...props}
       >
@@ -43,6 +46,7 @@ export const AccountAvatarTrigger = React.forwardRef<HTMLButtonElement, AccountA
           src={account.avatarUrl}
           name={account.displayName}
           size="sm"
+          decorative
           className={ring ? undefined : 'ring-0 hover:ring-0'}
         />
       </Button>
@@ -78,13 +82,14 @@ export const AccountFooterTrigger = React.forwardRef<HTMLButtonElement, AccountF
         )}
         {...props}
       >
-        <Avatar className={cn('size-6 shrink-0', avatarClassName)}>
-          <AvatarImage src={account.avatarUrl} alt={account.displayName} />
+        {/* The visible name is the accessible name; the avatar beside it is decoration. */}
+        <Avatar aria-hidden className={cn('size-6 shrink-0', avatarClassName)}>
+          <AvatarImage src={account.avatarUrl} alt="" />
           <AvatarFallback className="text-[10px] font-medium">{initial}</AvatarFallback>
         </Avatar>
         <span className={cn('flex min-w-0 items-baseline gap-1 text-left', nameClassName)}>
           <span className="truncate text-sm text-sidebar-foreground">{account.displayName}</span>
-          {account.plan ? <span className="shrink-0 text-xs text-sidebar-foreground/50">· {account.plan}</span> : null}
+          {account.plan ? <span className="shrink-0 text-xs text-sidebar-foreground/70">· {account.plan}</span> : null}
         </span>
         <ChevronDown
           className={cn(

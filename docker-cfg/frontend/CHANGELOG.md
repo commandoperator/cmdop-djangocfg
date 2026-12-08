@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.707] - 2026-12-08
+
+### Fixed
+- **@djangocfg/layouts account triggers pass axe `label-content-name-mismatch`**: the avatar trigger was labelled only "User menu" while showing the user's face or initials (the image alt is the name). Now the avatar is hidden from assistive tech and the button is named "{name}, User menu". The name-visible footer row takes its name from the visible text, and its plan suffix meets contrast (was 3.72:1). New optional `UserAvatar.decorative`. Stories `Packages/Layouts/UserMenu` TriggerAvatarOnly, TriggerAvatarImage and TriggerNameVisible run axe with that rule enabled.
+
 ## [2.1.706] - 2026-12-08
 
 ## [2.1.705] - 2026-12-08

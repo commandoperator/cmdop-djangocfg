@@ -42,7 +42,7 @@ export function AccountInline({ groups, authPath, i18n, plan, avatarUrl }: Accou
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 px-4 py-3 rounded-[var(--radius-popover)] bg-accent/30">
-        <UserAvatar src={account.avatarUrl} name={account.displayName} size="md" />
+        <UserAvatar src={account.avatarUrl} name={account.displayName} size="md" decorative />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground truncate">{account.displayName}</p>
           <p className="text-xs text-muted-foreground truncate">{account.email}</p>

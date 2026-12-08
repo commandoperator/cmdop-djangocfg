@@ -3,7 +3,7 @@ import { Bell, Car, CreditCard, Code2, GitCompare, Heart, KeyRound, ShieldCheck,
 import { useState, type ReactNode } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { UserMenu, type UserMenuProps } from '@djangocfg/layouts';
+import { AccountMenuButton, UserMenu, type UserMenuProps } from '@djangocfg/layouts';
 import { MockAuthProvider, buildMockUser } from '@djangocfg/layouts/testing';
 import { I18nProvider } from '@djangocfg/i18n';
 import { ar } from '@djangocfg/i18n/locales';
@@ -237,5 +237,50 @@ export const OpenShortForReview: Story = {
   play: async ({ canvasElement }) => {
     const { menu, view } = await openMenu(canvasElement);
     await expectFitsAndSignOutReachable(menu, view);
+  },
+};
+
+/**
+ * The triggers' accessible names, checked by axe with `label-content-name-mismatch` switched on (it is experimental and
+ * off by default; hosts such as CarAPIS enable it). Each name must start with what the trigger shows.
+ */
+const LABEL_RULE = { config: { rules: [{ id: 'label-content-name-mismatch', enabled: true }] }, test: 'error' } as const;
+
+/** Avatar-only trigger (navbars, top bar): initials on screen, the name and "account menu" for assistive tech. */
+export const TriggerAvatarOnly: Story = {
+  parameters: { a11y: LABEL_RULE },
+  args: { user: { display_username: 'Jane Cooper', avatar: null } },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByRole('button', { name: /^Jane Cooper/ });
+    await expect(trigger).toHaveTextContent('JC');
+  },
+};
+
+/** Name-visible trigger (the sidebar footer row): the visible name is the accessible name. */
+export const TriggerNameVisible: Story = {
+  parameters: { a11y: LABEL_RULE },
+  render: () => (
+    <MockAuthProvider user={buildMockUser({ display_username: 'Jane Cooper', avatar: null })}>
+      <div className="w-64 p-4">
+        <AccountMenuButton variant="row" plan="Pro" />
+      </div>
+    </MockAuthProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('button', { name: /^Jane Cooper/ });
+  },
+};
+
+/** Avatar-image trigger: the picture's alt must not become visible text that the label then fails to contain. */
+export const TriggerAvatarImage: Story = {
+  parameters: { a11y: LABEL_RULE },
+  args: {
+    user: { display_username: 'Jane Cooper' },
+    avatarUrl:
+      'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%234f7cac%22/%3E%3C/svg%3E',
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByRole('button', { name: /^Jane Cooper/ });
+    await waitFor(() => expect(trigger.querySelector('img')).not.toBeNull());
   },
 };

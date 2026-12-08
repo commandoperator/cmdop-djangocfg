@@ -156,7 +156,7 @@ describe('PrivateContent top bar', () => {
       const actions = bar.querySelector('[data-sidebar="topbar-actions"]')!;
       expect(actions.children[0].textContent).toBe('New');
       expect(actions.children[1].getAttribute('data-sidebar')).toBe('topbar-account');
-      expect(actions.children[1].getAttribute('aria-label')).toBe('User menu');
+      expect(actions.children[1].getAttribute("aria-label")).toBe("Mark, User menu");
     });
 
     it('no avatar without showAccount', () => {
