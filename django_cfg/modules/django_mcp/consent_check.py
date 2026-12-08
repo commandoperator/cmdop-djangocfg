@@ -3,7 +3,8 @@
 Since 2.4.186 the default consent page is a host frontend route (``<site_url>/connect/mcp/authorize``, where the host
 mounts ``McpConsentPage``). The backend cannot see the frontend build, so a backend deployed without that route breaks
 MCP sign-in for every assistant. ``manage.py cfg mcp-consent check`` requests each consent URL the deployment would
-redirect to (per OAuth profile; per site when the profile has no ``consent_url``) and fails on anything but a page:
+redirect to (per OAuth profile: its ``consent_url``, else the site ``site_for`` gives the authorize host) and fails on
+anything but a page:
 
 - pass: 2xx, after at most 3 same-origin redirects (a sign-in redirect is fine: the route exists);
 - fail: 404/410, 5xx, an off-origin redirect, or no answer;
@@ -54,9 +55,30 @@ def http_get(url: str, timeout: float = 7.0):
         return type(exc).__name__, None
 
 
-def consent_urls(config) -> list[tuple[str, str]]:
-    """``(profile name, consent page URL)`` for every OAuth profile: its ``consent_url``, else each site's default."""
+def _authorize_hosts(config, oauth) -> list[str]:
+    """Hosts that serve ``oauth/authorize``: the configured issuer's, else every site's ``api_url`` host."""
     from django_cfg.core.site import resolve_sites
+
+    if getattr(oauth, "issuer", None):
+        return [urlsplit(oauth.issuer).netloc]
+    hosts: list[str] = []
+    for url in [getattr(config, "api_url", None), *(site.api_url for site in resolve_sites(config))]:
+        host = urlsplit(url or "").netloc
+        if host and host not in hosts:
+            hosts.append(host)
+    return hosts
+
+
+def consent_urls(config) -> list[tuple[str, str]]:
+    """``(profile name, consent page URL)`` for every OAuth profile, exactly as ``oauth/authorize`` picks it.
+
+    A profile's ``consent_url`` wins. Without one, the page is ``/connect/mcp/authorize`` on the site that
+    ``site_for`` gives a request to the authorize host (the issuer's host, else each site's ``api_url`` host): only
+    the sites that really receive the redirect, not every portal of a multi-site deployment.
+    """
+    from types import SimpleNamespace
+
+    from django_cfg.core.site import site_for
 
     from .oauth import DEFAULT_CONSENT_PATH
 
@@ -70,7 +92,8 @@ def consent_urls(config) -> list[tuple[str, str]]:
         if oauth.consent_url:
             urls = [oauth.consent_url.split("#", 1)[0]]
         else:
-            urls = [site.url(DEFAULT_CONSENT_PATH) for site in resolve_sites(config)]
+            urls = [site_for(SimpleNamespace(META={"HTTP_HOST": host})).url(DEFAULT_CONSENT_PATH)
+                    for host in _authorize_hosts(config, oauth)]
         for url in urls:
             if (name, url) not in out:
                 out.append((name, url))

@@ -33,6 +33,14 @@ class EnvironmentLoaderTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValidationError, "Production requires"):
                     self.load(values)
 
+    def test_llm_daily_budget(self):
+        from decimal import Decimal
+
+        self.assertEqual(self.load({}).llm.daily_budget_usd, {})
+        budgets = {"ingestion": 3, "*": 5.5}
+        self.assertEqual(self.load({"LLM__DAILY_BUDGET_USD": json.dumps(budgets)}).llm.daily_budget_usd,
+                         {"ingestion": Decimal("3"), "*": Decimal("5.5")})
+
     def test_llm_paused_purposes(self):
         self.assertEqual(self.load({}).llm.paused_purposes, [])
         paused = ["ingestion", "translation.listings"]

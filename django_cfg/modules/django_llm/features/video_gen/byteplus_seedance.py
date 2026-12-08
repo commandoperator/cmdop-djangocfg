@@ -199,7 +199,7 @@ class BytePlusSeedanceClient(BaseCfgModule):
         ``purpose`` names who it is for (``governance``); a paused purpose raises ``LLMPurposePaused`` before the
         request. Polling, waiting and downloading an already submitted task are never paused.
         """
-        admit(purpose)
+        admission = admit(purpose)
         async with self._client() as client:
             response = await client.post(
                 self._tasks_url,
@@ -207,6 +207,7 @@ class BytePlusSeedanceClient(BaseCfgModule):
                 json=compile_byteplus_seedance_request(request),
             )
         self._raise_for_status(response, operation="submit")
+        admission.settle(None)  # submitted: one paid job, its price is not in this answer (unpriced)
         payload = self._response_object(response, operation="parse submitted task")
         if not isinstance(payload.get("id"), str):
             raise VideoGenerationHTTPError(

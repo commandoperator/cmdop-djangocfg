@@ -32,7 +32,10 @@ from .config import LLMConfig, reset_config, set_config, set_notification_handle
 
 # Core primitives — used directly by apps that prepare bytes / track
 # lifecycles without going through a client.
-from .core.errors import LLMBudgetError, LLMPurposePaused, LLMTruncationError, LLMValidationError
+from .core.errors import (
+    LLMBudgetError, LLMBudgetLedgerUnavailable, LLMPurposeBudgetSpent, LLMPurposePaused, LLMTruncationError,
+    LLMValidationError,
+)
 
 # Governance — who a call is for (purpose) and whether it may spend now (pause).
 from .governance import Admission, admit, current_purpose, llm_purpose
@@ -278,6 +281,8 @@ __all__ = [
     "Admission",
     "LLMBudgetError",
     "LLMPurposePaused",
+    "LLMPurposeBudgetSpent",
+    "LLMBudgetLedgerUnavailable",
     "admit",
     "current_purpose",
     "llm_purpose",

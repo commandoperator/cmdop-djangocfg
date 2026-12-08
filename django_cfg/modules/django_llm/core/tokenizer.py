@@ -12,6 +12,21 @@ import tiktoken
 logger = logging.getLogger(__name__)
 
 
+_unavailable_warned = False
+
+
+def _warn_unavailable(error: "Exception | None") -> None:
+    global _unavailable_warned
+    if _unavailable_warned:
+        return
+    _unavailable_warned = True
+    logger.warning(
+        "tiktoken encodings are unavailable (%s: %s); token counts are estimated at 4 characters per token. "
+        "Allow openaipublic.blob.core.windows.net through egress or pre-cache encodings (TIKTOKEN_CACHE_DIR). "
+        "Logged once per process.", type(error).__name__, error,
+    )
+
+
 class Tokenizer:
     """Token counting utility using tiktoken."""
 
@@ -20,15 +35,25 @@ class Tokenizer:
         self.encoders = {}
 
     def _get_encoder(self, model: str):
-        """Get tiktoken encoder for model."""
+        """The tiktoken encoder for ``model``, or ``None`` when no encoding can be loaded.
+
+        tiktoken downloads its encodings on first use (``openaipublic.blob.core.windows.net``). Behind an egress proxy
+        that does not allow that host, or offline, the download fails; the count is only an estimate, so the call must
+        not fail with it: ``None`` makes ``count_tokens`` estimate 4 characters per token (one WARNING per process).
+        Pre-cache the encodings in images (``TIKTOKEN_CACHE_DIR``) to keep exact counts.
+        """
         if model not in self.encoders:
-            try:
-                # Map model names to encoding names
-                encoding_name = self._get_encoding_name(model)
-                self.encoders[model] = tiktoken.get_encoding(encoding_name)
-            except Exception as e:
-                logger.warning(f"Failed to get encoder for {model}, using cl100k_base: {e}")
-                self.encoders[model] = tiktoken.get_encoding("cl100k_base")
+            encoder = None
+            error: Exception | None = None
+            for name in dict.fromkeys((self._get_encoding_name(model), "cl100k_base")):
+                try:
+                    encoder = tiktoken.get_encoding(name)
+                    break
+                except Exception as exc:  # noqa: BLE001 - download blocked, offline, corrupt cache
+                    error = exc
+            if encoder is None:
+                _warn_unavailable(error)
+            self.encoders[model] = encoder
 
         return self.encoders[model]
 
@@ -56,6 +81,8 @@ class Tokenizer:
             Number of tokens
         """
         encoder = self._get_encoder(model)
+        if encoder is None:
+            return max(1, (len(text) + 3) // 4)
         return len(encoder.encode(text))
 
     def count_messages_tokens(self, messages: List[Dict[str, str]], model: str) -> int:

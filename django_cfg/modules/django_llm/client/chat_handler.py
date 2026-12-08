@@ -172,7 +172,11 @@ class ChatRequestHandler:
                 model=model,
                 provider=provider
             )
-            admission.settle(completion_response.cost_usd, "estimate")
+            provider_cost = _usage_cost(api_response)
+            if provider_cost is not None:
+                admission.settle(provider_cost, "provider")
+            else:
+                admission.settle(completion_response.cost_usd, "estimate")
 
             return completion_response
 
@@ -276,3 +280,16 @@ class ChatRequestHandler:
 
         logger.debug(f"Making chat completion request with model: {model}")
         return client.chat.completions.create(**params)
+
+
+def _usage_cost(api_response) -> "float | None":
+    """OpenRouter's ``usage.cost`` (USD, returned on every completion), or ``None`` (OpenAI, a stub)."""
+    usage = getattr(api_response, "usage", None)
+    if usage is None:
+        return None
+    try:
+        data = usage.model_dump() if hasattr(usage, "model_dump") else dict(usage)
+    except Exception:  # noqa: BLE001
+        return None
+    cost = data.get("cost")
+    return cost if isinstance(cost, (int, float)) and not isinstance(cost, bool) else None

@@ -101,7 +101,7 @@ class EmbeddingRequestHandler:
 
         # A cache hit spends nothing; a miss is admitted here, outside the
         # `try` below (which would wrap LLMPurposePaused in a RuntimeError).
-        admit(purpose)
+        admission = admit(purpose)
 
         self.stats_manager.record_cache_miss()
         self.stats_manager.record_request()
@@ -144,6 +144,7 @@ class EmbeddingRequestHandler:
                 model=model,
                 provider=provider
             )
+            admission.settle(0 if is_mock_embedding(result) else result.cost, "estimate")
 
             return result
 
@@ -210,7 +211,7 @@ class EmbeddingRequestHandler:
             return [item for item in resolved if item is not None]
 
         missing_texts = [texts[i] for i in missing_indices]
-        admit(purpose)  # only the misses cost money; outside the wrapping `try`
+        admission = admit(purpose)  # only the misses cost money; outside the wrapping `try`
         self.stats_manager.record_request()
         provider = self.provider_selector.get_provider_for_task("embedding")
 
@@ -254,6 +255,7 @@ class EmbeddingRequestHandler:
                 model=model,
                 provider=provider,
             )
+            admission.settle(sum(0 if is_mock_embedding(item) else item.cost for item in fresh), "estimate")
 
             return [item for item in resolved if item is not None]
 

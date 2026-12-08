@@ -21,6 +21,7 @@ Dependencies:
     - python-dotenv
 """
 
+from decimal import Decimal
 import os
 from pathlib import Path
 from typing import Optional, Tuple
@@ -143,6 +144,10 @@ class LLMEnvConfig(BaseSettings):
     paused_purposes: list[str] = Field(
         default_factory=list,
         description='LLM purposes whose calls are refused before any request (JSON list, e.g. ["ingestion"]; "*" = all)',
+    )
+    daily_budget_usd: dict[str, Decimal] = Field(
+        default_factory=dict,
+        description='USD per UTC day per purpose rule (JSON object, e.g. {"ingestion": 3, "*": 5}); spent = refused until 00:00 UTC',
     )
 
     model_config = SettingsConfigDict(

@@ -8,6 +8,17 @@ keyword, else the innermost ``with llm_purpose(...)``, else ``"default"``). Name
 A rule pauses its own name and every name below it on a dot: ``ingestion`` pauses ``ingestion.sites`` but not
 ``ingestionx``; ``"*"`` pauses everything. A paused call raises ``LLMPurposePaused`` before any network I/O.
 
+A daily budget caps what a purpose may spend per UTC day::
+
+    LLMGovernanceConfig(daily_budget_usd={"ingestion": 3, "*": 5})
+
+The same prefix rule: a budget on ``ingestion`` counts ``ingestion`` and every ``ingestion.*``; ``"*"`` counts every
+purpose. Spend is counted in the ``django_llm_purpose_spend`` table (provider ``usage.cost``, else the catalogue
+estimate) whenever ``llm`` is set. Once a rule's spend reaches its budget, the next call raises
+``LLMPurposeBudgetSpent`` before any network I/O until 00:00 UTC. Concurrent calls admitted just before the limit can
+overshoot it by their own cost. ``chat`` is not budgeted here: the ready chat has its own allocation
+(``ChatConfig.daily_token_budget`` / ``spend``).
+
 Named ``LLMGovernanceConfig`` because ``django_cfg.modules.django_llm.LLMConfig`` (the module's env-backed client
 settings) already exists under the short name.
 """
@@ -15,7 +26,8 @@ settings) already exists under the short name.
 from __future__ import annotations
 
 import re
-from typing import List
+from decimal import Decimal
+from typing import Dict, List
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -46,16 +58,40 @@ class LLMGovernanceConfig(BaseModel):
             "'ingestion' pauses 'ingestion.sites'; '*' pauses every call; 'default' pauses calls that name no purpose"
         ),
     )
-    # Planned, not accepted yet (extra="forbid" refuses them until they ship):
-    #   daily_budget_usd: dict[str, Decimal] — per purpose, prefix-aggregated, "*" = project total; a spent purpose
-    #       raises LLMPurposeBudgetSpent (an LLMBudgetError) before I/O until 00:00 UTC.
-    #   purpose_keys: dict[str, str] — purpose -> name of the env variable holding that purpose's own OpenRouter key
-    #       (whose own daily limit is the hard cap).
+    daily_budget_usd: Dict[str, Decimal] = Field(
+        default_factory=dict,
+        description=(
+            "USD per UTC day per purpose rule (prefix match on dots, '*' = every purpose). When a rule's counted spend "
+            "reaches it, calls under that rule raise LLMPurposeBudgetSpent before any network I/O until 00:00 UTC. "
+            "0 = no spend allowed. 'chat' is refused: the ready chat has its own allocation"
+        ),
+    )
+    record_spend: bool = Field(
+        default=True,
+        description="Count every admitted call's cost in django_llm_purpose_spend (needed by daily_budget_usd and "
+                    "manage.py llm_purposes)",
+    )
+    # Planned, not accepted yet (extra="forbid" refuses it until it ships):
+    #   purpose_keys: dict[str, str] — purpose -> name of the env variable holding that purpose's own OpenRouter key.
 
     @field_validator("paused_purposes")
     @classmethod
     def _valid_rules(cls, value: List[str]) -> List[str]:
         return [validate_purpose_rule(item) for item in value]
+
+    @field_validator("daily_budget_usd")
+    @classmethod
+    def _valid_budgets(cls, value: Dict[str, Decimal]) -> Dict[str, Decimal]:
+        for rule, usd in value.items():
+            validate_purpose_rule(rule)
+            if rule == "chat" or rule.startswith("chat."):
+                raise ValueError(
+                    f"daily_budget_usd[{rule!r}]: the ready chat is not budgeted here, it has its own allocation "
+                    "(ChatConfig.daily_token_budget / spend); a rule here would count nothing"
+                )
+            if not usd.is_finite() or usd < 0:
+                raise ValueError(f"daily_budget_usd[{rule!r}] must be a finite amount >= 0, got {usd}")
+        return value
 
 
 __all__ = ["LLMGovernanceConfig", "PURPOSE_PATTERN", "validate_purpose_rule"]

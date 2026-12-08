@@ -27,10 +27,12 @@ def build_egress() -> Optional[EgressConfig]:
 
 
 def build_llm() -> Optional[LLMGovernanceConfig]:
-    """``LLM__PAUSED_PURPOSES`` (JSON list) names LLM purposes to switch off; empty = no ``DjangoConfig.llm``."""
-    if not env.llm.paused_purposes:
-        return None
-    return LLMGovernanceConfig(paused_purposes=env.llm.paused_purposes)
+    """LLM governance: always on, so every call's cost is counted (``manage.py llm_purposes``).
+
+    ``LLM__PAUSED_PURPOSES`` (JSON list) switches purposes off; ``LLM__DAILY_BUDGET_USD`` (JSON object) caps their
+    spend per UTC day.
+    """
+    return LLMGovernanceConfig(paused_purposes=env.llm.paused_purposes, daily_budget_usd=env.llm.daily_budget_usd)
 
 
 def build_openapi_client_config() -> OpenAPIClientConfig:

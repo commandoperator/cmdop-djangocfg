@@ -290,7 +290,7 @@ class OpenRouterVideoGenClient(BaseCfgModule):
         ``purpose`` names who it is for (``governance``); a paused purpose raises ``LLMPurposePaused`` before the
         request. Polling, waiting and downloading an already submitted job are never paused.
         """
-        admit(purpose)
+        admission = admit(purpose)
         async with self._client() as client:
             response = await client.post(
                 f"{self.base_url}/videos",
@@ -298,6 +298,7 @@ class OpenRouterVideoGenClient(BaseCfgModule):
                 json=request.to_api_payload(),
             )
         self._raise_for_status(response, operation="submit")
+        admission.settle(None)  # submitted: one paid job, its price is not in this answer (unpriced)
         payload = response.json()
         if not isinstance(payload, dict):
             raise VideoGenerationHTTPError(

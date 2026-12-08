@@ -11,8 +11,9 @@ dot (``ingestion`` pauses ``ingestion.sites``, not ``ingestionx``); ``"*"`` paus
 ``admit()`` (or ``check_paused()`` above a model chain) before any network I/O and before a provider key is read; a
 paused purpose raises ``LLMPurposePaused`` and logs one WARNING per (purpose, rule) per process per UTC day.
 
-``admit()`` returns an ``Admission``, the one object per call that a later spend counter settles
-(``Admission.settle(cost_usd, source)``; a no-op today). Gates above a model chain (the router, task chains, a chat turn)
+``admit()`` returns an ``Admission``, the one object per call that settles its cost into the spend ledger
+(``Admission.settle(cost_usd, source)``, ``spend.py``). ``DjangoConfig.llm.daily_budget_usd`` refuses a purpose whose
+rule is spent today (``LLMPurposeBudgetSpent``), in the same checks as the pause. Gates above a model chain (the router, task chains, a chat turn)
 use ``check_paused()`` so one call is never admitted twice.
 
 The purpose lives in a ``contextvars.ContextVar``: it follows ``await``, ``asyncio.create_task`` and
@@ -33,7 +34,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from typing import Any, Callable, Iterator, Optional, TypeVar
 
-from .core.errors import LLMPurposePaused
+from .core.errors import LLMBudgetLedgerUnavailable, LLMPurposeBudgetSpent, LLMPurposePaused
 
 logger = logging.getLogger("django_cfg.django_llm.governance")
 
@@ -135,16 +136,31 @@ class llm_purpose:
 # ── pause ──────────────────────────────────────────────────────────────────────
 
 
-def _paused_rules() -> tuple[str, ...]:
-    """``DjangoConfig.llm.paused_purposes`` of the published config; empty without one (fail open on a missing config)."""
+def _governance() -> Any:
+    """``DjangoConfig.llm`` of the published config, or ``None`` (no config registry, or ``llm`` unset)."""
     try:
         from ._integration import get_current_config
 
-        llm = getattr(get_current_config(), "llm", None)
-    except Exception:  # noqa: BLE001 - no config registry (bare library use): nothing is paused
-        return ()
-    rules = getattr(llm, "paused_purposes", None)
+        return getattr(get_current_config(), "llm", None)
+    except Exception:  # noqa: BLE001 - no config registry (bare library use): nothing is paused or counted
+        return None
+
+
+def _paused_rules() -> tuple[str, ...]:
+    """``DjangoConfig.llm.paused_purposes`` of the published config; empty without one (fail open on a missing config)."""
+    rules = getattr(_governance(), "paused_purposes", None)
     return tuple(rules) if rules else ()
+
+
+def _budgets() -> dict:
+    """``DjangoConfig.llm.daily_budget_usd``: rule -> Decimal USD; empty without one."""
+    budgets = getattr(_governance(), "daily_budget_usd", None)
+    return dict(budgets) if budgets else {}
+
+
+def _records_spend() -> bool:
+    llm = _governance()
+    return llm is not None and bool(getattr(llm, "record_spend", False))
 
 
 def matching_rule(purpose: str, rules: "tuple[str, ...] | list[str]") -> Optional[str]:
@@ -180,8 +196,49 @@ def _warn_once(purpose: str, rule: str) -> None:
     )
 
 
+def _warn_budget_once(purpose: str, rule: str, message: str) -> None:
+    today = _utc_today()
+    key = (purpose, "budget:" + rule, today)
+    with _warned_lock:
+        if key in _warned:
+            return
+        _warned.difference_update({k for k in _warned if k[2] != today})
+        _warned.add(key)
+    logger.warning("%s Logged once per UTC day per process.", message)
+
+
+def check_budget(purpose: str) -> None:
+    """Raise ``LLMPurposeBudgetSpent`` when a budget rule covering ``purpose`` is spent today.
+
+    Reads the ledger only for purposes that have a budget; an unreadable ledger then refuses the call
+    (``LLMBudgetLedgerUnavailable``: fail closed, it is money).
+    """
+    budgets = _budgets()
+    if not budgets:
+        return
+    from . import spend
+
+    for rule, usd in budgets.items():
+        if not (rule == WILDCARD or purpose == rule or purpose.startswith(rule + ".")):
+            continue
+        try:
+            spent = spend.spent_micro_usd(rule)
+        except spend.LedgerUnavailable as exc:
+            _warn_budget_once(purpose, rule, f"LLM purpose {purpose!r} refused: budget rule {rule!r} cannot read the "
+                                             f"spend ledger ({exc}).")
+            raise LLMBudgetLedgerUnavailable(purpose, rule, str(exc)) from exc
+        limit = spend.to_micro(usd) or 0
+        if spent >= limit:
+            spent_usd = f"{spent / 1_000_000:.6f}"
+            _warn_budget_once(purpose, rule, f"LLM purpose {purpose!r} reached daily budget {rule!r} ({usd} USD, "
+                                             f"spent {spent_usd}): refused before any network I/O until 00:00 UTC "
+                                             f"(LLMPurposeBudgetSpent).")
+            raise LLMPurposeBudgetSpent(purpose, rule, str(usd), spent_usd)
+
+
 def check_paused(purpose: Optional[str] = None, *, default: str = DEFAULT_PURPOSE) -> str:
-    """Resolve the call's purpose and raise ``LLMPurposePaused`` when it is paused; returns the purpose.
+    """Resolve the call's purpose; raise ``LLMPurposePaused`` when it is paused, ``LLMPurposeBudgetSpent`` when its
+    daily budget is spent. Returns the purpose.
 
     For gates above a model chain (they must not create a second ``Admission`` for the same call).
     """
@@ -192,11 +249,12 @@ def check_paused(purpose: Optional[str] = None, *, default: str = DEFAULT_PURPOS
         if rule is not None:
             _warn_once(resolved, rule)
             raise LLMPurposePaused(resolved, rule)
+    check_budget(resolved)
     return resolved
 
 
 class Admission:
-    """One admitted LLM call. ``settle`` records what it cost (a spend counter plugs in here; a no-op today)."""
+    """One admitted LLM call. ``settle`` records what it cost in the spend ledger (when ``DjangoConfig.llm`` is set)."""
 
     __slots__ = ("purpose", "cost_usd", "cost_source", "settled")
 
@@ -207,13 +265,29 @@ class Admission:
         self.settled = False
 
     def settle(self, cost_usd: Optional[float] = None, source: Optional[str] = None) -> None:
-        """Record the call's cost (``source``: "provider" for ``usage.cost``, "estimate" for the catalogue). No-op today."""
+        """Record the call's cost (``source``: "provider" for ``usage.cost``, "estimate" for the catalogue; ``None``
+        cost: an unpriced call). Once per admission; never raises."""
+        if self.settled:
+            return
         self.cost_usd = cost_usd
         self.cost_source = source
         self.settled = True
+        record_spend(self.purpose, cost_usd, source)
 
     def __repr__(self) -> str:
         return f"Admission(purpose={self.purpose!r})"
+
+
+def record_spend(purpose: str, cost_usd: Optional[float] = None, source: Optional[str] = None, *,
+                 wait: bool = True) -> None:
+    """Count one call in the spend ledger (no-op unless ``DjangoConfig.llm`` is set with ``record_spend``).
+
+    ``wait=False`` for callers on an event loop: the write is queued, never awaited.
+    """
+    if _records_spend():
+        from . import spend
+
+        spend.record(purpose, cost_usd, source, wait=wait)
 
 
 def admit(purpose: Optional[str] = None, *, default: str = DEFAULT_PURPOSE) -> Admission:

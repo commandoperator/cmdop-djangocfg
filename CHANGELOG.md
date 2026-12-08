@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.192] - 2026-12-08
+
+### Fixed
+- **LLM calls no longer fail when tiktoken cannot download its encodings (egress, offline).** `LLMClient.chat_completion` counts input tokens for its estimate; tiktoken fetches encodings from `openaipublic.blob.core.windows.net` on first use, and behind an egress proxy that does not allow that host the call raised before reaching the model (found on Stage 2). The tokenizer now falls back to 4 characters per token with one WARNING per process. Pre-cache encodings in images (`TIKTOKEN_CACHE_DIR`) or allow the host to keep exact counts. The spend ledger uses the provider's `usage.cost`, not this estimate.
+- **`cfg mcp-consent check` checks only the sites that receive the consent redirect (MLS).** It requested `/connect/mcp/authorize` on every site of a multi-site deployment and failed on portals that never serve MCP OAuth. Now the page is resolved as `oauth/authorize` does: a profile's `consent_url`, else the site `site_for` gives a request to the authorize host (the configured `oauth.issuer` host, else each site's `api_url` host).
+- **Docs: `LLM__*` is read by the project, not by `DjangoConfig`** (which reads only `DJANGO_`-prefixed variables). `purposes.md` says so and points at the sample's `LLMEnvConfig` and `build_llm` (MLS).
+
+### Added
+- **LLM daily budgets per purpose and a spend ledger (Practices, CarAPIS, MLS).** `LLMGovernanceConfig.daily_budget_usd` (env `LLM__DAILY_BUDGET_USD='{"ingestion": 3, "*": 5}'`): USD per UTC day per purpose rule, same prefix rule as the pause, `*` = every purpose, `0` = nothing. When a rule's counted spend reaches it, calls raise `LLMPurposeBudgetSpent` (an `LLMBudgetError`) before any network I/O until 00:00 UTC; concurrent calls just below the limit can overshoot by their own cost. `chat` is refused as a rule (the ready chat keeps its own allocation).
+  - Spend ledger: new table `django_llm_purpose_spend` (model `LLMPurposeSpend`, the first ORM model of `django_llm`; run `migrate`), one row per purpose and UTC day in micro-USD, counted whenever `DjangoConfig.llm` is set (`record_spend`, default on). OpenRouter's `usage.cost` is used when present (verified: returned on every completion, streaming too), else the catalogue estimate; video submits and agent-plane requests count as unpriced calls. The chat completion path now settles the provider cost instead of the estimate.
+  - The ledger runs on its own thread and connection: a caller's rolled-back transaction keeps the spend, async callers never touch the ORM. A failed write never fails the call; a budgeted purpose whose ledger cannot be read is refused (`LLMBudgetLedgerUnavailable`).
+  - `manage.py llm_purposes [--key-info] [--json]`: pauses, budgets and today's spend per purpose, plus the OpenRouter key's own limit and daily usage (hash only, never the key).
+  - Replaces the home-made guards (CarAPIS keyuse-report and ingestion admission, MLS mls-llm-budget-guard). Docs: `django_llm/@docs/purposes.md`. Tests: `django_llm/tests/test_budget.py`.
+  - Rollback: releases before this one refuse `daily_budget_usd` (`extra="forbid"`); remove the setting before rolling back. The table stays and is ignored.
+
 ## [2.4.191] - 2026-12-08
 
 ### Fixed

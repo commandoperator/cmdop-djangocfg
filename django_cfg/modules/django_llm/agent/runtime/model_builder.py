@@ -50,7 +50,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from django_cfg.modules.django_llm.agent.runtime.errors import describe
-from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
+from django_cfg.modules.django_llm.governance import check_paused, record_spend, scoped_purpose
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,10 @@ class PurposeGatedChatModel(OpenAIChatModel):
         super().__init__(*args, **kwargs)
 
     def _check_purpose(self) -> None:
-        check_paused(scoped_purpose() or self._llm_purpose)
+        purpose = check_paused(scoped_purpose() or self._llm_purpose)
+        # The agent plane does not see the provider's cost: one unpriced call per model request, queued so the
+        # event loop never waits on the database (the paid chat path settles in its own ledger).
+        record_spend(purpose, None, wait=False)
 
     async def request(self, messages, model_settings, model_request_parameters):
         self._check_purpose()
