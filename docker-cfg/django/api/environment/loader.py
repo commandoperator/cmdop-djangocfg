@@ -125,6 +125,18 @@ class ApiKeysConfig(BaseSettings):
         env_prefix="API_KEYS__",
         env_nested_delimiter="__",
     )
+class DemoFeaturesConfig(BaseSettings):
+    """Demo-only features, all off by default: the sample stays a plain project until a stand turns them on."""
+
+    assistant: bool = Field(default=False, description="Site assistant: public chat with lead capture (needs API_KEYS__OPENROUTER)")
+    public_mcp: bool = Field(default=False, description="Public MCP profile people connect their own agents to")
+
+    model_config = SettingsConfigDict(
+        env_prefix="DEMO__",
+        env_nested_delimiter="__",
+    )
+
+
 class IndexNowEnvConfig(BaseSettings):
     """IndexNow (Bing, Yandex, …). Empty key = off. The key is public by protocol."""
 
@@ -245,6 +257,7 @@ class EnvironmentConfig(BaseSettings):
     env: EnvironmentMode = Field(default_factory=EnvironmentMode)
     github_oauth: GitHubOAuthEnvConfig = Field(default_factory=GitHubOAuthEnvConfig)
     webpush: WebPushEnvConfig = Field(default_factory=WebPushEnvConfig)
+    demo: DemoFeaturesConfig = Field(default_factory=DemoFeaturesConfig)
 
     # Cache Configuration
     # IMPORTANT: Redis URL for django-cfg CacheConfig

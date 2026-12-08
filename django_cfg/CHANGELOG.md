@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.187] - 2026-12-08
+
+### Fixed
+- **Chat spend settles on the provider's own receipt (CarAPIS and GitPromo findings, 2026-12-08).** Before, every dispatched paid turn kept its full reservation as `unknown`, so an allocation ran out at the reserve bound rather than the real cost. Now `BoundedAttempt` reads OpenRouter's `usage.cost` and the generation id from the stream itself, one receipt for each physical request. A turn settles (`charged_micro_usd` = the sum, rounded up to micro-USD; receipt id `openrouter:<generation id>`) and returns the rest of its reservation only when every dispatched request answered 200 and streamed to `[DONE]` with a cost, and the sum fits the reservation. Any other case keeps the full hold as `unknown`, as before: an error such as 402, a cut, cancelled or detached stream, a missing or conflicting cost, or OpenAI direct (no cost field). Rows already `unknown` are not touched. The request body is unchanged: OpenRouter sends the usage chunk on every Chat Completions stream.
+
 ## [2.4.186] - 2026-12-08
 
 ### Added

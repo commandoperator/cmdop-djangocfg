@@ -3,7 +3,12 @@
 import { useThemeContext } from '@djangocfg/ui-core/theme';
 import { useLocaleSwitcher } from '@djangocfg/nextjs/i18n/client';
 
+import { McpSetupButton } from '@djangocfg/widget-mcp';
+
 import { useAppTranslations } from '@i18n';
+
+/** The MCP setup pill: only where the server serves the public profile (DEMO__PUBLIC_MCP). */
+const PUBLIC_MCP = process.env.NEXT_PUBLIC_DEMO_PUBLIC_MCP === 'true';
 
 const LOCALE_LABELS: Record<string, string> = {
   en: 'English',
@@ -23,6 +28,13 @@ export default function SettingsPage() {
       <header>
         <h1 className="text-3xl font-bold">{app('settings.title')}</h1>
       </header>
+
+      {PUBLIC_MCP && (
+        <div className="rounded-2xl border border-border bg-card p-6 space-y-3">
+          <p className="text-sm font-medium text-foreground">Connect your AI agent</p>
+          <McpSetupButton />
+        </div>
+      )}
 
       <div className="rounded-2xl border border-border bg-card p-6 space-y-6">
         <fieldset>

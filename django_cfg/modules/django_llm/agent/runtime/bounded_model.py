@@ -8,12 +8,13 @@ count. Byte size and the reviewed provider context ceiling are different bounds.
 
 from __future__ import annotations
 
+import hashlib
 import inspect
 import json
 import math
 import threading
 from contextlib import asynccontextmanager
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
@@ -242,16 +243,110 @@ class _BoundedChatModel(OpenAIChatModel):
             yield response
 
 
+_RECEIPT_LINE_LIMIT = 1_000_000  # a usage line is small; a longer unterminated line spoils the receipt
+
+
+class _Receipt:
+    """What the provider itself reported for one physical request (OpenRouter `usage.cost`)."""
+
+    __slots__ = ("status", "generation_id", "cost", "done", "spoiled")
+
+    def __init__(self) -> None:
+        self.status: int | None = None
+        self.generation_id: str | None = None
+        self.cost: Decimal | None = None
+        self.done = False
+        self.spoiled = False
+
+    def complete(self) -> bool:
+        return (self.status == 200 and self.done and not self.spoiled
+                and self.cost is not None and bool(self.generation_id))
+
+
+class _ReceiptTap(httpx.AsyncByteStream):
+    """Passes the provider's stream through unchanged and reads its own charge on the way.
+
+    OpenRouter sends `usage.cost` (credits, 1 credit = 1 USD) and the generation id in the
+    last chunk before `[DONE]`, for every Chat Completions stream. Anything unexpected
+    (an error chunk, two different charges, an over-long line) spoils the receipt, so the
+    turn keeps its full hold.
+    """
+
+    def __init__(self, receipt: _Receipt, inner: Any):
+        self._receipt, self._inner, self._buf, self._read = receipt, inner, b"", False
+
+    async def __aiter__(self):
+        # The SDK drains the stream again after [DONE]; only the first pass is the provider's
+        # answer (an in-memory body would replay it whole).
+        first, self._read = not self._read, True
+        async for chunk in self._inner:
+            if first:
+                self._feed(chunk)
+            yield chunk
+
+    def _feed(self, chunk: bytes) -> None:
+        if self._receipt.spoiled:
+            return
+        self._buf += chunk
+        *lines, self._buf = self._buf.split(b"\n")
+        if len(self._buf) > _RECEIPT_LINE_LIMIT:
+            self._receipt.spoiled = True
+            return
+        for line in lines:
+            self._line(line.strip())
+
+    def _line(self, line: bytes) -> None:
+        if not line.startswith(b"data:"):
+            return
+        data = line[5:].strip()
+        receipt = self._receipt
+        if data == b"[DONE]":
+            receipt.done = True
+            return
+        if receipt.done:
+            receipt.spoiled = True
+            return
+        try:
+            chunk = json.loads(data, parse_float=Decimal, parse_constant=_invalid_constant)
+        except (ValueError, UnicodeError):
+            receipt.spoiled = True
+            return
+        if type(chunk) is not dict:
+            return
+        if "error" in chunk:
+            receipt.spoiled = True
+            return
+        usage = chunk.get("usage")
+        if usage is None:
+            return
+        cost, generation_id = (usage.get("cost") if type(usage) is dict else None), chunk.get("id")
+        if (type(cost) not in (int, Decimal) or type(cost) is bool or not Decimal(cost).is_finite()
+                or Decimal(cost) < 0 or type(generation_id) is not str or not 0 < len(generation_id) <= 100):
+            receipt.spoiled = True
+            return
+        if receipt.cost is not None and (receipt.cost != Decimal(cost) or receipt.generation_id != generation_id):
+            receipt.spoiled = True
+            return
+        receipt.cost, receipt.generation_id = Decimal(cost), generation_id
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
+
+
 class _GuardedTransport(httpx.AsyncBaseTransport):
     def __init__(self, attempt: "BoundedAttempt", inner: httpx.AsyncBaseTransport):
         self._attempt, self._inner = attempt, inner
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         raw = await request.aread()  # materialize only; no network
-        self._attempt._dispatch(request, raw)
+        receipt = self._attempt._dispatch(request, raw)
         # The count advances before the first operation that could contact the
         # provider. Exceptions/timeouts from here are uncertain spend.
-        return await self._inner.handle_async_request(request)
+        response = await self._inner.handle_async_request(request)
+        receipt.status = response.status_code
+        if self._attempt.provider.name == "openrouter" and response.status_code == 200:
+            response.stream = _ReceiptTap(receipt, response.stream)
+        return response
 
     async def aclose(self) -> None:
         await self._inner.aclose()
@@ -281,6 +376,7 @@ class BoundedAttempt:
         )
         self._fence = threading.Lock()
         self._dispatched_requests = 0
+        self._receipts: list[_Receipt] = []
         self._closed = False
         self._model: _BoundedChatModel | None = None
         self._client: httpx.AsyncClient | None = None
@@ -296,8 +392,30 @@ class BoundedAttempt:
         return self._closed
 
     def complete_charge(self) -> int | None:
-        """V1 retains the full reservation after dispatch; estimates cannot refund."""
-        return None
+        found = self.receipt()
+        return None if found is None else found[0]
+
+    def receipt(self) -> tuple[int, str] | None:
+        """The provider's own charge for every physical request, or None.
+
+        Only after close, only for OpenRouter (OpenAI direct reports no charge), and only when each
+        dispatched request answered 200 and streamed to `[DONE]` with `usage.cost` and its
+        generation id. Returns (micro-USD rounded up, receipt id). Estimates never settle.
+        """
+        with self._fence:
+            if not self._closed or self.provider.name != "openrouter":
+                return None
+            receipts = list(self._receipts)
+            if not receipts or len(receipts) != self._dispatched_requests:
+                return None
+        if not all(r.complete() for r in receipts):
+            return None
+        total = sum((r.cost for r in receipts), Decimal(0))
+        micro = int((total * 1_000_000).to_integral_value(rounding=ROUND_CEILING))
+        ids = [r.generation_id for r in receipts]
+        receipt_id = ("openrouter:" + ids[0]) if len(ids) == 1 else (
+            "openrouter:sha256:" + hashlib.sha256("\n".join(ids).encode()).hexdigest()[:48])
+        return micro, receipt_id
 
     def approve_tools(self, tools: list[Any], *, knowledge_tools: list[Any] | None = None) -> None:
         if self._closed or self._dispatched_requests or self._tools_set:
@@ -390,7 +508,7 @@ class BoundedAttempt:
     def owns_model(self, model: Any) -> bool:
         return self._model is not None and model is self._model
 
-    def _dispatch(self, request: httpx.Request, raw: bytes) -> None:
+    def _dispatch(self, request: httpx.Request, raw: bytes) -> _Receipt:
         if self._closed or self._dispatched_requests >= self.config.max_requests:
             _fail()
         if request.method != "POST" or request.url != httpx.URL(self._endpoint):
@@ -432,6 +550,9 @@ class BoundedAttempt:
             if self._closed or self._dispatched_requests >= self.config.max_requests:
                 _fail()
             self._dispatched_requests += 1
+            receipt = _Receipt()
+            self._receipts.append(receipt)
+        return receipt
 
     def _validate_provider(self, body: dict[str, Any]) -> None:
         if self.provider.name == "openai":

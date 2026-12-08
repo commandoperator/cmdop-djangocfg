@@ -36,6 +36,8 @@ from django_cfg import (
     ConstanceConfig,
     # MCP (Model Context Protocol for AI agents)
     DjangoMCPModuleConfig,
+    # Site assistant
+    ChatConfig,
 )
 from api.environment import env
 
@@ -45,6 +47,7 @@ from .builders.background import build_rq_config
 from .builders.constance import build_constance_config
 from .builders.dashboard import build_dashboard_config
 from .builders.openapi import build_api_keys, build_openapi_client_config
+from .builders.chat import build_chat_config
 from .builders.mcp import build_mcp_config
 
 
@@ -227,6 +230,9 @@ class DjangoCfgConfig(DjangoConfig):
     # Declared in `api/settings/builders/mcp.py` — see that module for why it is
     # one declaration rather than an auto-discovered `mcp/` package.
     mcp: Optional[DjangoMCPModuleConfig] = build_mcp_config()
+
+    # Site assistant (django-cfg's ready chat), off unless DEMO__ASSISTANT: `api/settings/builders/chat.py`.
+    chat: Optional[ChatConfig] = build_chat_config()
 
     # ╔══════════════════════════════════════════════════════════════════════════╗
     # ║                          CURRENCY & MONEY                                ║

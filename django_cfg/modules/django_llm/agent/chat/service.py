@@ -814,10 +814,24 @@ class ChatService:
                     receipt_id=f"no-dispatch:{ticket.request.identity.answer_id}",
                 )
             else:
-                # The first supported policy deliberately keeps the full hold.
-                # The transcript's estimated usage is not an authoritative
-                # receipt for every physical request (errors included).
-                await sync_to_async(spend.ledger.hold_unknown)(ticket)
+                # Settle only on the provider's own charge for every physical
+                # request (BoundedAttempt.receipt). Estimates, errors, cut or
+                # cancelled streams keep the full hold as "unknown".
+                found = attempt.receipt()
+                settled = False
+                if found is not None and found[0] <= ticket.request.reserve_micro_usd:
+                    try:
+                        await sync_to_async(spend.ledger.settle)(
+                            ticket, charged_micro_usd=found[0], receipt_id=found[1],
+                        )
+                        settled = True
+                    except Exception:  # noqa: BLE001 - a refused settlement keeps the full hold
+                        log.warning(
+                            "chat monetary settlement refused answer=%s; holding unknown",
+                            ticket.request.identity.answer_id,
+                        )
+                if not settled:
+                    await sync_to_async(spend.ledger.hold_unknown)(ticket)
         except BaseException:
             # Answer persistence has already run. Lost settlement leaves the
             # durable full reservation intact and is visible to operators.

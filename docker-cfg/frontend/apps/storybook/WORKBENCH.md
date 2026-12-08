@@ -27,7 +27,7 @@ patterns; this page describes them.
 ## One canonical workbench per project
 
 Follow the normative
-[one-project Storybook rule](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/storybook-first.md#one-project-one-running-storybook).
+[one-project Storybook rule](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/storybook/README.md#one-project-one-running-storybook).
 Keep one running Storybook, one integrated main-backed story catalog and
 one private preview for the product, not one per repository, frontend,
 agent or lane. The stage table names its actual owner and launch source.
