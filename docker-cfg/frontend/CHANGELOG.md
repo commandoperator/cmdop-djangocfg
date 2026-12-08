@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.709] - 2026-12-08
+
 ### Added
 - **@djangocfg/api `APIError.code`**: the body's machine-readable refusal code (`code`, else DRF's `detail.code`, else `error.code`), or `null`. Branch on it, not on `errorMessage`; a wrapper that rethrows keeps the original `APIError` so the code survives (Practices, from cmdop-ui).
 

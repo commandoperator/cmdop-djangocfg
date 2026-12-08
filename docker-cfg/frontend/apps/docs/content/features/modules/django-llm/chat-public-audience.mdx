@@ -20,6 +20,7 @@ class MyConfig(DjangoConfig):
         daily_token_budget=2_000_000, # required: the site-wide backstop
         visitor_messages=10,          # per visitor per UTC day, then 401 sign_in_required
         visitor_ip_messages=40,       # per client IP per UTC day, over all tokens
+        visitor_daily_token_budget=500_000,  # all visitors together per UTC day; users are not affected
         visitor_send_rate=6,          # per visitor per rolling minute
         visitor_token_days=7,         # how long a visitor token works
         visitor_prune_days=14,        # nightly delete of idle visitor threads
@@ -35,12 +36,15 @@ class MyConfig(DjangoConfig):
 | `public_kinds` | `[]` | Kinds a visitor may start. Required (non-empty) for `"public"`; a new kind is never public by itself |
 | `visitor_messages` | `10` | Messages one visitor may send per UTC day before `sign_in_required` |
 | `visitor_ip_messages` | `40` | Visitor messages per client IP per UTC day over all tokens, so a new token does not buy a new quota |
+| `visitor_daily_token_budget` | `None` | Tokens all visitors together may use per UTC day, a share of `daily_token_budget`. Spent: every visitor gets `sign_in_required` until 00:00 UTC, signed-in users go on. `None` = visitors share the site budget |
 | `visitor_send_rate` | `6` | Visitor messages per rolling minute; `None` = only `send_rate` applies |
 | `visitor_token_days` | `7` | Lifetime of a visitor token (1 to 90) |
 | `visitor_prune_days` | `14` | Delete visitor threads idle this many days (nightly `prune_visitors`); `None` = `prune_days` applies |
 | `send_rate` | `None` | Messages per actor (user or visitor) per rolling minute; `None` = no burst cap |
 
 Signed-in users on the same mount keep `messages_per_day` (429 over it).
+
+Visitors' turns run under the LLM purpose `chat.anonymous` (signed-in turns and titles under `chat`), so `manage.py llm_purposes` shows them apart. `DjangoConfig.llm.paused_purposes=["chat.anonymous"]` stops visitors alone with 503 before anything is stored; pausing `chat` stops both. Budget visitors with `visitor_daily_token_budget`, not `daily_budget_usd`: on this path the purpose ledger counts requests, not dollars, so a `chat.*` rule there is refused.
 
 ## Requirements
 
