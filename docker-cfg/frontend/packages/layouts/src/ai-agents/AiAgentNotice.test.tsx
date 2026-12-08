@@ -64,6 +64,20 @@ describe('AiAgentNotice', () => {
     const el = await render({ mode: 'deny', notice: 'No automated access.' });
     expect(el.textContent).toBe('No automated access.');
   });
+  it('is a small footnote; page-end takes mt-auto and under-form centres', async () => {
+    const el = await render({ mode: 'deny', policyUrl: '/ai-policy' });
+    const notice = el.querySelector('[data-ai-agent-notice]')!;
+    expect(notice.className).toContain('text-[11px]');
+    act(() => root!.render(
+      <AiAgentPolicyProvider value={{ mode: 'deny' }}>
+        <AiAgentNotice placement="page-end" />
+        <AiAgentNotice placement="under-form" />
+      </AiAgentPolicyProvider>,
+    ));
+    const [end, form] = Array.from(el.querySelectorAll('[data-ai-agent-notice]'));
+    expect(end!.className).toContain('mt-auto');
+    expect(form!.className).toContain('text-center');
+  });
 });
 
 it('adds a single training reservation and preserves the existing robots meta', () => {

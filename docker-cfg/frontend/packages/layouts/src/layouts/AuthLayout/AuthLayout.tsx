@@ -161,7 +161,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = (props) => {
             <AuthHeaderSlot>{children}</AuthHeaderSlot>
             <AuthContent />
             {/* Visible AI agent notice (BaseApp aiAgents, deny mode); nothing otherwise */}
-            <AiAgentNotice className="mt-6 text-center" />
+            <AiAgentNotice placement="under-form" />
           </AuthShell>
         </AuthLayoutContext.Provider>
       </AuthFormProvider>

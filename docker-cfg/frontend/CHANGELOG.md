@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.705] - 2026-12-08
+
+### Changed
+- **@djangocfg/layouts `AiAgentNotice` is a footnote, not body text**: 11px muted, one line where it fits, the link underlined softly. New optional `placement`: `page-end` gives `mt-auto` for the last child of a page flex column, so on a short page it rests at the bottom instead of mid-page; `under-form` is the small centred line under a form, which `AuthLayout` now uses (was a 12px paragraph with `mt-6`). The text, the policy link and `data-ai-agent-notice` are unchanged. A host shell that renders the notice in its own `<main>` should make that column `flex flex-col` and pass `placement="page-end"`. Stories: `Packages/Layouts/AiAgentNotice` ShortPage and AuthPage, with play tests.
+
 ## [2.1.704] - 2026-12-08
 
 ### Changed

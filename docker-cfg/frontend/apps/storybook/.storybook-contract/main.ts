@@ -37,6 +37,7 @@ const CONTRACT_STORIES = [
   '../../../packages/ui-core/src/components/overlay/dialog/Dialog.stories.tsx',
   '../../../packages/layouts/src/layouts/AuthLayout/AuthFlow.stories.tsx',
   '../../../packages/layouts/src/layouts/PublicLayout/components/UserMenu.stories.tsx',
+  '../../../packages/layouts/src/ai-agents/AiAgentNotice.stories.tsx',
   '../../../packages/payments/src/components/PaymentStatusBadge.stories.tsx',
   '../../../packages/payments/src/components/CheckoutDialog.stories.tsx',
   '../../../packages/payments/src/components/UpdateCardDialog.stories.tsx',
