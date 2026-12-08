@@ -57,6 +57,14 @@ log = logging.getLogger(__name__)
 
 #: The LLM purpose of chat turns, their titles and attachment reads, unless the host set one (`llm_purpose`).
 CHAT_PURPOSE = "chat"
+#: The LLM purpose of a visitor's turns on a public mount (`ChatConfig.audience="public"`): pause it alone with
+#: `paused_purposes=["chat.anonymous"]`; pausing "chat" stops both (prefix match on dots).
+VISITOR_PURPOSE = "chat.anonymous"
+
+
+def turn_purpose(thread) -> str:
+    """`VISITOR_PURPOSE` for a visitor's thread, else `CHAT_PURPOSE`. A claimed thread is the user's: back to "chat"."""
+    return VISITOR_PURPOSE if getattr(thread, "visitor", "") else CHAT_PURPOSE
 
 
 async def under_purpose(source: AsyncIterator[Any], name: str) -> AsyncIterator[Any]:
@@ -422,15 +430,15 @@ class ChatService:
         if cap is not None and self.sent_today(counted, now) >= cap:
             raise RateLimited(actor.label if actor is not None else str(getattr(user, "pk", "")))
 
-    def ensure_available(self) -> None:
+    def ensure_available(self, purpose: str = CHAT_PURPOSE) -> None:
         """Raise `ServiceUnavailable` while the policy's `available` says no, or while the LLM purpose of chat turns is
-        paused (`DjangoConfig.llm.paused_purposes`: the host's `llm_purpose` scope, else "chat"). Cheap; call it before
-        reading or storing anything."""
+        paused (`DjangoConfig.llm.paused_purposes`: the host's `llm_purpose` scope, else `purpose`: "chat", or
+        "chat.anonymous" for a visitor's thread). Cheap; call it before reading or storing anything."""
         gate = self.policy.available
         if gate is not None and not gate():
             raise ServiceUnavailable()
         try:
-            check_paused(default=CHAT_PURPOSE)
+            check_paused(default=purpose)
         except LLMPurposePaused as err:
             raise ServiceUnavailable() from err
 
@@ -460,7 +468,7 @@ class ChatService:
         attachments: list[uuid.UUID] | None = None,
     ) -> Opened:
         """Store the message and begin the answer. Raises `ServiceUnavailable`, `RateLimited` (or the host's `QuotaExceeded`), `InvalidContext`, `InvalidTurn`, `Busy`, `NotFound`."""
-        self.ensure_available()
+        self.ensure_available(turn_purpose(thread))
         now = now or timezone.now()
         from django_cfg.modules.django_llm.agent.chat.page import take_page
 
@@ -797,15 +805,16 @@ class ChatService:
             if chat_kind.attachments is not None and self.attachment_store is not None and (opened.attachments or any(h.get("attachments") for h in history)):
                 from django_cfg.modules.django_llm.agent.chat.attachments.delivery import resolve
 
-                with default_purpose(CHAT_PURPOSE):  # attachment reads are chat spend; opened and closed within this await
+                with default_purpose(turn_purpose(opened.thread)):  # attachment reads are chat spend; opened and closed within this await
                     prompt, history = await resolve(opened, self.attachment_store, parse_chain(self.policy.models) or chat_kind.models)
             source = kind_source(
                 chat_kind, opened.deps, history, prompt, model=model, out=out,
                 pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
                 trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, **({"paid_attempt": attempt} if attempt is not None else {}),
             )
-            # The whole turn (host factory models, tools, retrieval) runs under "chat" unless the host set a purpose.
-            source = under_purpose(source, CHAT_PURPOSE)
+            # The whole turn (host factory models, tools, retrieval) runs under "chat" ("chat.anonymous" for a visitor)
+            # unless the host set a purpose.
+            source = under_purpose(source, turn_purpose(opened.thread))
             driven = await driver.open(
                 source, run=run, key=f"chat:{opened.thread.pk}" if self.lock else None, feed=recorder,
                 tally=out.usage, price_tally=self._price_tally, cancel=self._cancel_probe(answer.id),

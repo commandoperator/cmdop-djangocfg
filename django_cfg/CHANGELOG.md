@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.200] - 2026-12-09
+
+### Added
+- **Visitors get their own share of the chat budget and their own LLM purpose.** On a public mount (`ChatConfig.audience="public"`):
+  - `ChatConfig.visitor_daily_token_budget`: tokens all visitors together may use per UTC day, a share of `daily_token_budget`. Once spent, every visitor gets `sign_in_required` until 00:00 UTC; signed-in users go on. It must not exceed `daily_token_budget` and needs `audience="public"`.
+  - A visitor's turn (and its attachment reads) runs under the LLM purpose `chat.anonymous`. `paused_purposes=["chat.anonymous"]` stops visitors alone, 503 before anything is stored; pausing `chat` stops both. A claimed thread is the user's and runs under `chat`. Titles stay `chat`.
+  - `daily_budget_usd` still refuses `chat` and `chat.*`: on this path the purpose ledger counts requests, not dollars.
+
 ## [2.4.199] - 2026-12-09
 
 ### Added

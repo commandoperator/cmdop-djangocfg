@@ -96,7 +96,8 @@ class LLMGovernanceConfig(BaseModel):
             if rule == "chat" or rule.startswith("chat."):
                 raise ValueError(
                     f"daily_budget_usd[{rule!r}]: the ready chat is not budgeted here, it has its own allocation "
-                    "(ChatConfig.daily_token_budget / spend); a rule here would count nothing"
+                    "(ChatConfig.daily_token_budget, visitor_daily_token_budget for visitors' 'chat.anonymous', spend); "
+                    "a rule here would count requests, not dollars"
                 )
             if not usd.is_finite() or usd < 0:
                 raise ValueError(f"daily_budget_usd[{rule!r}] must be a finite amount >= 0, got {usd}")

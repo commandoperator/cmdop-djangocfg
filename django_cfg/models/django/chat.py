@@ -201,6 +201,11 @@ class ChatConfig(BaseModel):
     public_kinds: List[str] = Field(default_factory=list, description="Kinds a visitor may start; required (non-empty) for `audience='public'`. A new public kind is never added by itself")
     visitor_messages: int = Field(default=10, ge=1, description="Messages one visitor may send per UTC day before `sign_in_required` (401)")
     visitor_ip_messages: int = Field(default=40, ge=1, description="Visitor messages per client IP per UTC day over all tokens (a new token does not buy a new quota)")
+    visitor_daily_token_budget: Optional[int] = Field(
+        default=None, ge=1,
+        description="Tokens all visitors together may use per UTC day (a share of `daily_token_budget`); spent, a visitor "
+                    "gets `sign_in_required` while signed-in users go on. None = visitors share the site budget",
+    )
     visitor_send_rate: Optional[int] = Field(default=6, ge=1, description="Visitor messages per rolling minute; None = only `send_rate`")
     visitor_token_days: int = Field(default=7, ge=1, le=90, description="How long a visitor token works")
     visitor_prune_days: Optional[int] = Field(default=14, ge=1, description="Delete visitor threads idle this many days (nightly); None = `prune_days` applies")
@@ -222,6 +227,11 @@ class ChatConfig(BaseModel):
                 raise ValueError("audience='public' with a database knowledge binding is not supported yet: its grants are per user. Use a knowledge folder.")
             if self.vectors:
                 raise ValueError("audience='public' with vectors is not supported yet: visitor threads would be embedded at the site's cost.")
+        if self.visitor_daily_token_budget is not None:
+            if self.audience != "public":
+                raise ValueError("visitor_daily_token_budget needs audience='public': there are no visitors otherwise.")
+            if self.visitor_daily_token_budget > self.daily_token_budget:
+                raise ValueError("visitor_daily_token_budget must not exceed daily_token_budget: it is the visitors' share of it.")
         return self
 
     @model_validator(mode="after")
