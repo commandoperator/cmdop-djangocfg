@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.194] - 2026-12-08
+
+### Added
+- **Every chat kind knows the page the user has open (GitPromo, CarAPIS, MLS).** The reserved turn key `_page` (`{url, title, heading, lang, subject}`, sent by widget-chat by default) is taken out in `ChatService.begin` before the kind's constraints and schema. A kind with `extra="forbid"` or `context_keys` no longer refuses it, and it is never stored on the thread.
+  - It is validated again: http(s) only, no query or hash, id-like path segments as `:id`, the title only for secret paths (reset, confirm, magic link, OAuth, consent), texts capped.
+  - `runner.kind_source(page=)` appends a block after the instructions: the page as data, "answer in words", "never show raw JSON, ids, internal hosts or API paths", "link site pages as paths, never invent one".
+  - Module `django_llm/agent/chat/page.py`. Docs: `agent/chat/@docs/extending.md`. Tests: `agent/chat/tests/test_page.py`.
+
 ## [2.4.193] - 2026-12-08
 
 ### Added

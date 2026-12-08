@@ -41,6 +41,11 @@ export function safeHref(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined;
   const trimmed = raw.trim();
   const candidate = /^www\./i.test(trimmed) ? `https://${trimmed}` : trimmed;
+  // A path on this site (`/pricing`), never a protocol-relative `//host`: the model links pages of the app it serves.
+  if (/^\/(?![/\\])/.test(candidate)) {
+    // eslint-disable-next-line no-control-regex -- the control range is the point of this check
+    return /[\s<>"\u0000-\u001f\u007f\\]/.test(candidate) ? undefined : candidate;
+  }
   if (!SAFE_SCHEME.test(candidate)) return undefined;
   // Whitespace, angle brackets and control characters never belong in a href.
   // eslint-disable-next-line no-control-regex -- the control range is the point of this check
@@ -127,5 +132,20 @@ export function linkLabel(href: string, maxChars = 40): string {
 
 /** Whether opening the href should use a new tab: web pages do, a mail client does not. */
 export function opensInNewTab(href: string): boolean {
-  return /^https?:/i.test(href);
+  return /^https?:/i.test(href) && internalPath(href) === undefined;
+}
+
+/**
+ * The path to navigate to in place when `href` is a page of this app: a root-relative path, or an http(s) address on
+ * the page's own origin. `undefined` for anything else, and outside a browser for absolute addresses.
+ */
+export function internalPath(href: string): string | undefined {
+  if (/^\/(?![/\\])/.test(href)) return href;
+  if (typeof window === "undefined" || !/^https?:/i.test(href)) return undefined;
+  try {
+    const url = new URL(href);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : undefined;
+  } catch {
+    return undefined;
+  }
 }

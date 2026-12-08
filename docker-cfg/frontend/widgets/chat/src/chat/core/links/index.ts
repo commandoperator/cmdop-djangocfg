@@ -36,6 +36,7 @@ export {
 export {
   findLinks,
   linkLabel,
+  internalPath,
   opensInNewTab,
   safeHref,
   type FoundLink,

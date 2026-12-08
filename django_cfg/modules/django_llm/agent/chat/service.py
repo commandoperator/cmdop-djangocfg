@@ -153,6 +153,7 @@ class Opened:
     attachments: tuple = ()  # the rows bound to this turn's user message (empty without files)
     dispatch_policy: ChatPolicy | None = field(default=None, repr=False)  # immutable admission snapshot, including the explicit connection
     spend_ticket: SpendTicket | None = None
+    page: dict | None = None  # the page the user has open (`chat.page`), this turn only; never stored
 
 
 def day_start(now: datetime) -> datetime:
@@ -460,6 +461,9 @@ class ChatService:
         """Store the message and begin the answer. Raises `ServiceUnavailable`, `RateLimited` (or the host's `QuotaExceeded`), `InvalidContext`, `InvalidTurn`, `Busy`, `NotFound`."""
         self.ensure_available()
         now = now or timezone.now()
+        from django_cfg.modules.django_llm.agent.chat.page import take_page
+
+        page, turn_context = take_page(turn_context)  # before the kind sees the context: no kind refuses `_page`
         actor = as_actor(owner)
         scope_user = owner if actor is None else actor.user  # what `KindScope.user`, files and spend see: as before for a user
         try:
@@ -525,7 +529,7 @@ class ChatService:
                 info = kinds.TurnInfo(text=started.user.text, history=tuple(prior), window=chat_kind.history_window, user_seq=started.user.seq, context=context)
                 replaced = chat_kind.on_turn(deps, info)
                 deps = deps if replaced is None else replaced
-            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket)
+            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page)
         except BaseException:
             if ticket is not None and policy.spend is not None:
                 self._release_reserved(policy.spend, ticket)
@@ -794,7 +798,7 @@ class ChatService:
             source = kind_source(
                 chat_kind, opened.deps, history, prompt, model=model, out=out,
                 pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
-                trace=recorder, **({"paid_attempt": attempt} if attempt is not None else {}),
+                trace=recorder, page=opened.page, **({"paid_attempt": attempt} if attempt is not None else {}),
             )
             # The whole turn (host factory models, tools, retrieval) runs under "chat" unless the host set a purpose.
             source = under_purpose(source, CHAT_PURPOSE)

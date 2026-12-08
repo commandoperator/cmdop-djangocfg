@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'vitest';
+
+import type { SendRequest, StreamChunk } from '../../../chat/core';
+import { internalPath, opensInNewTab, safeHref } from '../../../chat/core/links';
+import type { Frame } from '../../wire/frames';
+import { ChatHttpError, type ChatTransport, type SendInput } from '../../wire/transport';
+import { createStreamAdapter } from './adapter';
+import { isSecretPath, readPage, redactPath, refusesPage, withPage } from './page';
+
+const UUID = '1f0c6b2e-8d4a-4f5e-9a1b-2c3d4e5f6a7b';
+
+/** A minimal browser: the fields `readPage` reads, nothing else. */
+function browser(path: string, opts: { title?: string; h1?: string; lang?: string; subject?: [string, string] } = {}) {
+  const h1 = opts.h1 === undefined ? [] : [{ textContent: opts.h1, closest: () => null }];
+  const subjectEl = opts.subject ? { getAttribute: (name: string) => (name === 'data-ai-subject' ? opts.subject![0] : opts.subject![1]) } : null;
+  Object.assign(globalThis, {
+    window: { location: { origin: 'https://shop.test', pathname: path, protocol: 'https:' } },
+    document: {
+      title: opts.title ?? '',
+      documentElement: { lang: opts.lang ?? '' },
+      querySelectorAll: () => h1,
+      querySelector: () => subjectEl,
+    },
+  });
+}
+
+afterEach(() => {
+  delete (globalThis as { window?: unknown }).window;
+  delete (globalThis as { document?: unknown }).document;
+});
+
+test('the address goes without query, hash and ids; secrets send the title only', () => {
+  assert.equal(redactPath(`/en/quote/${UUID}`), '/en/quote/:id');
+  assert.equal(redactPath('/en/catalog/opel/meriva'), '/en/catalog/opel/meriva');
+  assert.ok(isSecretPath('/en/auth/reset/abc') && isSecretPath('/connect/mcp/authorize') && !isSecretPath('/en/private'));
+
+  browser(`/en/private/orders/${UUID}`, { title: 'Orders | GitPromo', h1: 'Order', lang: 'en' });
+  assert.deepEqual(readPage(), { url: 'https://shop.test/en/private/orders/:id', title: 'Orders | GitPromo', heading: 'Order', lang: 'en' });
+
+  browser('/en/auth/reset/abc', { title: 'Reset password' });
+  assert.deepEqual(readPage(), { title: 'Reset password' });
+});
+
+test('a page declares its subject', () => {
+  browser('/catalog/opel/meriva/x', { title: 'Opel Meriva', subject: ['vehicle', 'Opel Meriva 2003'] });
+  assert.deepEqual(readPage()?.subject, { kind: 'vehicle', label: 'Opel Meriva 2003' });
+});
+
+test('withPage adds _page beside the host context; false and a host _page win; a function shapes or drops it', () => {
+  browser('/en/x', { title: 'X' });
+  assert.deepEqual(withPage({ page: 'vehicle' }, undefined), { page: 'vehicle', _page: { url: 'https://shop.test/en/x', title: 'X' } });
+  assert.deepEqual(withPage({ page: 'vehicle' }, false), { page: 'vehicle' });
+  assert.deepEqual(withPage({ _page: { title: 'mine' } }, true), { _page: { title: 'mine' } });
+  assert.deepEqual(withPage(undefined, (p) => ({ title: p.title })), { _page: { title: 'X' } });
+  assert.equal(withPage(undefined, () => null), undefined);
+});
+
+test('outside a browser nothing is added', () => {
+  assert.equal(readPage(), undefined);
+  assert.equal(withPage(undefined, true), undefined);
+});
+
+test('an older server refusing _page is recognised; other refusals are not', () => {
+  assert.ok(refusesPage(new ChatHttpError(422, 'invalid', undefined, { field: '_page', detail: 'extra_forbidden' })));
+  assert.ok(refusesPage(new ChatHttpError(409, 'invalid', undefined, { field: '_page', detail: 'not_allowed' })));
+  assert.ok(!refusesPage(new ChatHttpError(422, 'invalid', undefined, { field: 'text' })));
+  assert.ok(!refusesPage(new ChatHttpError(429, 'rate_limited')));
+});
+
+const DONE: Frame = { type: 'done', finish_reason: 'stop', tokens_in: null, tokens_out: null, cost_usd: null, replayed: false };
+const RUN: Frame = { type: 'run', version: 1, thread_id: 't', message_id: 'a1', client_id: 'cid', seq: 2 };
+const request = (text: string): SendRequest => ({ text, history: [], recipient: 'all', mentions: [], messageId: 'u1', attachments: [], signal: new AbortController().signal });
+
+async function drain(stream: ReadableStream<StreamChunk>) {
+  const reader = stream.getReader();
+  for (;;) if ((await reader.read()).done) return;
+}
+
+test('the adapter sends _page; an older server gets the turn again without it, and no more _page this session', async () => {
+  browser('/en/x', { title: 'X' });
+  const contexts: Array<SendInput['context']> = [];
+  const transport: ChatTransport = {
+    async *open(input) {
+      contexts.push(input.context);
+      if (input.context && '_page' in input.context) throw new ChatHttpError(422, 'invalid', undefined, { field: '_page' });
+      yield RUN;
+      yield DONE;
+    },
+  };
+  const adapter = createStreamAdapter({
+    transport, getContext: () => ({ page: 'home' }), onStatus: () => undefined, newId: () => 'cid', coalesceMs: 0,
+    messages: { rejected: (e) => `rejected:${e.code}`, streamError: (c) => `error:${c}`, failed: 'failed' },
+  });
+  await drain(await adapter.sendMessage(request('one')));
+  await drain(await adapter.sendMessage(request('two')));
+  assert.deepEqual(contexts, [{ page: 'home', _page: { url: 'https://shop.test/en/x', title: 'X' } }, { page: 'home' }, { page: 'home' }]);
+});
+
+test('links: a path on this site is a link and opens in place; another site opens in a new tab', () => {
+  assert.equal(safeHref('/en/pricing'), '/en/pricing');
+  assert.equal(safeHref('//evil.test/x'), undefined);
+  assert.equal(safeHref('/\\evil.test'), undefined);
+  assert.equal(internalPath('/en/pricing'), '/en/pricing');
+  browser('/en');
+  assert.equal(internalPath('https://shop.test/en/pricing?x=1#y'), '/en/pricing?x=1#y');
+  assert.equal(internalPath('https://other.test/en'), undefined);
+  assert.ok(!opensInNewTab('https://shop.test/en/pricing') && opensInNewTab('https://other.test/'));
+});

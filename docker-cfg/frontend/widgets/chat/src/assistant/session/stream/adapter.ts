@@ -3,7 +3,8 @@ import type { ChatAdapter, StreamChunk } from '../../../chat/core';
 import { stepPart } from '../../wire/trace';
 import type { ChatContext, Frame, Phase, StreamErrorCode } from '../../wire/frames';
 import { StreamLostError } from '../../wire/parse-sse';
-import { ChatHttpError, ChatNetworkError, type ChatTransport } from '../../wire/transport';
+import { ChatHttpError, ChatNetworkError, type ChatTransport, type SendInput } from '../../wire/transport';
+import { PAGE_KEY, refusesPage, withPage, type PageOption } from './page';
 
 export interface AdapterDeps {
   transport: ChatTransport;
@@ -11,8 +12,10 @@ export interface AdapterDeps {
   threadFor?: (signal: AbortSignal) => Promise<string>;
   /** Captured once per turn; disposing this owner stops work without reviving it on effect replay. */
   getLifetimeSignal?: () => AbortSignal;
-  /** Scope of this turn, read at send time (the page the user is on). */
+  /** Scope of this turn, read at send time (the host's own context). */
   getContext: () => ChatContext | undefined;
+  /** Whether and how the page the user has open goes with each turn as `context._page` (default: sent). Read at send time. */
+  pageOption?: () => PageOption | undefined;
   /** Ephemeral progress for the live label above the composer; `null` when the run ends. Never enters the transcript. */
   onStatus: (phase: Phase | null) => void;
   /** A refusal before any frame (401, 409, 422, 429, 503): the host reacts (invitation, countdown, hide the entry point). */
@@ -82,7 +85,28 @@ export async function sendFeedbackTurn(
  * it follows, `done` finishes, `error` fails keeping the partial text); a stream that ends without a terminal frame is `interrupted`, and the host reconciles from the server.
  * Everything a run needs travels inside its own ordered chunk stream: no shared buffer between runs.
  */
+let pageFallbackLogged = false;
+
 export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
+  // An older server refuses `_page` before storing anything. Stop sending it for this session (not forever: a new
+  // session after the server is updated sends it again) and say so once per page load.
+  let pageAccepted = true;
+  const turnContext = () => (pageAccepted ? withPage(deps.getContext(), deps.pageOption?.()) : deps.getContext());
+  async function* openTurn(request: Omit<SendInput, 'context'>): AsyncGenerator<Frame> {
+    const context = turnContext();
+    try {
+      yield* deps.transport.open({ ...request, context });
+      return;
+    } catch (error) {
+      if (!(context && PAGE_KEY in context && refusesPage(error))) throw error;
+    }
+    pageAccepted = false;
+    if (!pageFallbackLogged) {
+      pageFallbackLogged = true;
+      console.info('[widget-chat] the chat server does not accept the page context (_page); sending turns without it');
+    }
+    yield* deps.transport.open({ ...request, context: deps.getContext() });
+  }
   const newId = deps.newId ?? defaultId;
   const coalesceMs = deps.coalesceMs ?? 33;
   /** The last attempt that never reached `run`: resending the same text reuses its `client_id` (nothing ran, so the resend is idempotent). */
@@ -226,7 +250,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           try {
             const threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
             signal.throwIfAborted();
-            for await (const frame of deps.transport.open({ threadId, text, clientId, context: deps.getContext(), ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal })) {
+            for await (const frame of openTurn({ threadId, text, clientId, ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal })) {
               if (signal.aborted) break;
               handle(frame);
               if (terminal) break;

@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+- **The assistant knows the page the user has open, with no host code.** `useSession` sends `context._page` with every turn, read at send time. It holds:
+  - the address without query and hash, with ids and keys in the path as `:id`;
+  - the title, the main heading and `<html lang>`;
+  - the subject a page declares with `data-ai-subject` / `data-ai-subject-label`.
+
+  A path that carries a secret (reset, confirm, magic link, OAuth, consent) sends its title only. `sendPage: false` turns it off; a function shapes the page or drops it. Needs django-cfg 2.4.194 or newer. An older server refuses `_page`; the turn is then sent again without it, and the session stops sending it (one console line).
+- **Links to pages of the app open in place.** A root-relative link (`/en/pricing`) is now a link, not text, and a link on the page's own origin opens in the same tab. A plain click goes through the mounted ui-core router (`BaseApp` mounts the Next.js one), so there is no reload. Cmd, Ctrl, Shift, Alt and middle clicks keep their browser meaning. Other sites still open in a new tab.
+
 ## [0.1.74] - 2026-12-08
 
 - **Error text keeps AA contrast in the light theme.** The failed turn's line, a failed tool or Run step, the "talk to a person" form's errors, a refused attachment and a failed copilot action read `--chat-error` (class `.chat-error-text`), by default `--destructive` mixed 70/30 with `--foreground`. Plain `--destructive` on the failed turn's tint was 3.35:1 under the ios preset and 3.4:1 under windows (axe `color-contrast`, serious). A host may set `--chat-error`. Stories `Widgets/Chat/Assistant/States` `Light Theme *` run the blocking axe gate in the light theme (default, ios, windows, macos).

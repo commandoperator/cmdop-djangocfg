@@ -100,6 +100,7 @@ async def kind_source(
     price_timeout_s: float = 3.0,
     trace: "Recorder | None" = None,
     paid_attempt: "BoundedAttempt | None" = None,
+    page: dict | None = None,
 ) -> AsyncIterator[SSEEvent]:
     """Events of one answer, ending in exactly one `DoneEvent` or `ErrorEvent`.
 
@@ -157,6 +158,10 @@ async def kind_source(
             tools += kb.tools
         elif paid_attempt is not None:
             paid_attempt.approve_tools(tools)
+        if page:
+            from django_cfg.modules.django_llm.agent.chat.page import page_block
+
+            instructions = f"{instructions}\n\n{page_block(page)}"  # last: the stable prefix above stays cacheable
         if limits.tool_calls_soft is not None:
             caps.append(PrepareTools(soft_cap(limits.tool_calls_soft)))
         keep = limits.keep_tool_results

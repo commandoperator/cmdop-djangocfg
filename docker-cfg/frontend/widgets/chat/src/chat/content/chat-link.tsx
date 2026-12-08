@@ -1,7 +1,9 @@
 import { Check, Copy, Globe } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 
-import { linkHost, linkLabel, opensInNewTab, safeIcon, usableTitle } from "../core/links";
+import { defaultAdapter, useRouterAdapter } from "@djangocfg/ui-core/hooks";
+
+import { internalPath, linkHost, linkLabel, opensInNewTab, safeIcon, usableTitle } from "../core/links";
 import { useRoomCopy } from "../../i18n";
 import { useLinkPreview } from "./link-preview";
 
@@ -32,6 +34,20 @@ export interface ChatLinkProps extends Omit<ComponentProps<"a">, "href" | "child
 export function ChatLink({ href, children, className, ...rest }: ChatLinkProps) {
   const bare = children === undefined;
   const web = opensInNewTab(href);
+  const inApp = internalPath(href);
+  const router = useRouterAdapter();
+  // A page of this app opens in place through the app's router (BaseApp mounts the Next.js one), so there is no reload.
+  // Without a mounted router the plain link navigates in the same tab. Cmd, Ctrl, Shift, Alt and middle clicks keep
+  // their browser meaning.
+  const onInternalClick =
+    inApp !== undefined && router !== defaultAdapter
+      ? (event: MouseEvent<HTMLAnchorElement>) => {
+          rest.onClick?.(event);
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          router.push(inApp);
+        }
+      : rest.onClick;
   const copy = useRoomCopy();
   const { ref, preview } = useLinkPreview(href, bare);
   const title = usableTitle(preview);
@@ -48,6 +64,7 @@ export function ChatLink({ href, children, className, ...rest }: ChatLinkProps) 
         }
         title={rest.title ?? (title ? `${title}\n${href}\n${copy.opensInNewTab}` : href)}
         {...(web ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        onClick={onInternalClick}
       >
         {bare ? (
           <>

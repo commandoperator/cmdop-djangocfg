@@ -1,4 +1,5 @@
 'use client';
+import type { PageOption } from './page';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -36,6 +37,12 @@ export interface SessionDeps {
   /** Remembers the last used session so a reload returns to it. Absent: the newest session is shown. */
   storage?: SessionStorage;
   getContext: () => ChatContext | undefined;
+  /**
+   * The page the user has open goes with every turn as `context._page` (address without query and hash, ids as `:id`,
+   * title, main heading, language, the `data-ai-subject` a page declares). Default `true`. `false` never sends it; a
+   * function shapes or drops it (`null`) first. The server tells the model; no kind needs a schema for it.
+   */
+  sendPage?: PageOption;
   /** The `kind`s the host draws; any other live payload is dropped and reported. Absent: the keys of `dataRenderers` plus the kinds the package draws itself (`ask`, `approval`, `changes`); with neither, every kind is forwarded. */
   payloadKinds?: readonly string[];
   /** The same map the host gives `AssistantChat`; only its keys are read, so a host lists its kinds once. `payloadKinds`, when given, wins. */
@@ -198,6 +205,7 @@ export function useSession(given: SessionDeps): Session {
         threadFor: ref.current.api ? threadFor : undefined,
         getLifetimeSignal,
         getContext: () => ref.current.getContext(),
+        pageOption: () => ref.current.sendPage,
         onStatus: setPhase,
         payloadKinds: kinds,
         onUnknownPayload: (kind) => ref.current.onUnknownPayload?.(kind),
