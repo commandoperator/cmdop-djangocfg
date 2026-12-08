@@ -6,7 +6,7 @@ Type-safe Telegram bot configuration with validation.
 
 from typing import Any, Dict, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class TelegramConfig(BaseModel):
@@ -16,11 +16,11 @@ class TelegramConfig(BaseModel):
     Supports Telegram Bot API for notifications and alerts.
     """
 
-    model_config = {
-        "str_strip_whitespace": True,
-        "validate_assignment": True,
-        "extra": "forbid",
-    }
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        validate_assignment=True,
+        extra="forbid",
+    )
 
     # Bot configuration
     bot_token: str = Field(

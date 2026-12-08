@@ -135,7 +135,9 @@ class StripeProvider(PaymentProvider):
             raise RuntimeError("STRIPE__SECRET_KEY is not configured.")
         # Instance client — no module-global mutation.
         self._stripe = stripe
-        self._client = stripe.StripeClient(secret)
+        from django_cfg.core import egress
+
+        self._client = stripe.StripeClient(secret, **egress.stripe_kwargs())
 
     # ── create ──────────────────────────────────────────────────────────────
     def create_checkout(

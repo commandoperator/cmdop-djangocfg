@@ -11,7 +11,7 @@ from typing import Any, Dict, Literal, Optional, Union
 from openai import OpenAI
 
 from .config_builder import PROVIDER_BASE_URLS, ConfigBuilder
-from .vault_proxy import vault_http_client
+from django_cfg.core import egress
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ class ProviderManager:
             try:
                 headers = ConfigBuilder.get_openrouter_headers(self.config)
                 extra = {}
-                http_client = vault_http_client("openrouter")
+                http_client = egress.openai_http_client("openrouter")
                 if http_client is not None:
                     extra["http_client"] = http_client
                 self.clients["openrouter"] = OpenAI(
@@ -96,7 +96,7 @@ class ProviderManager:
         if self.apikey_openai:
             try:
                 extra = {}
-                http_client = vault_http_client("openai")
+                http_client = egress.openai_http_client("openai")
                 if http_client is not None:
                     extra["http_client"] = http_client
                 self.clients["openai"] = OpenAI(api_key=self.apikey_openai, **extra)

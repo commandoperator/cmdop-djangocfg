@@ -118,7 +118,7 @@ export function ToolRenderer({ part }: PartRenderProps) {
               ? "bg-primary"
               : "bg-muted-foreground/40";
           const dotClass = `chat-tool-dot shrink-0 ${dotTone}`;
-          const labelClass = `chat-tool-status text-xs ${failed ? "text-destructive" : "text-muted-foreground"}`;
+          const labelClass = `chat-tool-status text-xs ${failed ? "chat-error-text" : "text-muted-foreground"}`;
           return (
             /*
               A real button: keyboard-reachable, and `aria-expanded` carries the

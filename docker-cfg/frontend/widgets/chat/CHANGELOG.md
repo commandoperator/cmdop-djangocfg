@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Error text keeps AA contrast in the light theme.** The failed turn's line, a failed tool or Run step, the "talk to a person" form's errors, a refused attachment and a failed copilot action read `--chat-error` (class `.chat-error-text`), by default `--destructive` mixed 70/30 with `--foreground`. Plain `--destructive` on the failed turn's tint was 3.35:1 under the ios preset and 3.4:1 under windows (axe `color-contrast`, serious). A host may set `--chat-error`. Stories `Widgets/Chat/Assistant/States` `Light Theme *` run the blocking axe gate in the light theme (default, ios, windows, macos).
+- **A plain notice longer than two lines no longer shows its third line in the padding.** `noticeNode` wraps the notice in `.assistant-notice-line`; the slot keeps the padding, the line takes the clamp. `AssistantNotice` is unchanged. Story `Host shells / Plain Notice Clamped`.
+- **A refused message says why only when the server says why.** `ChatHttpError` carries the problem body's `field` and `detail` (new optional 4th constructor argument). New copy key `errTooLong` (the old "too long" sentence, 17 languages) for `field: "text"`, `detail: "too_long"`; `errInvalid` is now neutral ("That message can’t be sent.") for a context refusal, an empty text or a host check.
+- **A failed answer no longer says "Search failed".** `failed` is "Couldn’t get an answer. Try again." in 17 languages.
+
 ## [0.1.72] - 2026-12-04
 
 - First-party assistant streaming honors the isolated browser session's credential policy, including requests with a host-supplied token. Pair with the synchronized core release that adds isolated authentication cookies.

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useMemo } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 
 import '../styles/index.css';
 
@@ -23,7 +24,7 @@ const SUGGESTIONS = ['What is our refund policy?', 'How do we onboard a new clie
 
 const copy: SessionCopy = {
   messages: {
-    rejected: (e) => ({ unauthorized: 'Sign in to ask the assistant.', busy: 'Finish in the other tab first.', invalid: 'That message is too long.', rate_limited: `Too many messages. Try again in ${e.retryAfter ?? 30} s.`, unavailable: 'The assistant is resting. Try again later.', failed: 'Something went wrong.', not_found: 'That conversation is gone.', already_given: 'Already sent.', too_large: 'That file is too large.', unsupported_type: 'That file type is not supported.', sign_in_required: 'Sign in to keep chatting.' })[e.code],
+    rejected: (e) => ({ unauthorized: 'Sign in to ask the assistant.', busy: 'Finish in the other tab first.', invalid: e.field === 'text' && e.detail === 'too_long' ? 'That message is too long.' : 'That message can’t be sent.', rate_limited: `Too many messages. Try again in ${e.retryAfter ?? 30} s.`, unavailable: 'The assistant is resting. Try again later.', failed: 'Something went wrong.', not_found: 'That conversation is gone.', already_given: 'Already sent.', too_large: 'That file is too large.', unsupported_type: 'That file type is not supported.', sign_in_required: 'Sign in to keep chatting.' })[e.code],
     streamError: () => 'Something went wrong. Try again.',
     failed: 'Something went wrong. Try again.',
   },
@@ -97,3 +98,37 @@ export const InterruptedThenReconciled: Story = {
     reconciled: { id: 'c1', messages: [stored({ id: 'u1', seq: 1, text: 'What is our refund policy?' }), stored({ id: 'a1', seq: 2, role: 'assistant', text: TEXT, parts: [{ kind: 'citations', data: { items: ITEMS } }] })] },
   },
 };
+
+/** Sends one question and waits for the failed turn's error line. */
+async function askAndFail(canvasElement: HTMLElement): Promise<HTMLElement> {
+  const canvas = within(canvasElement);
+  await userEvent.type(await canvas.findByRole('textbox'), 'What is our refund policy?{Enter}');
+  return canvas.findByRole('alert', {}, { timeout: 4000 });
+}
+
+/**
+ * The error line in the LIGHT theme, under the blocking axe gate: a refusal and a stream that fails after some text. The line sits on
+ * the failed turn's destructive tint, where plain `--destructive` text fell under 4.5:1 (axe `color-contrast`, serious). The ink is
+ * `--chat-error` (see `styles/surface.css`); the presets below are the light themes whose `--destructive` is lightest.
+ */
+export const LightThemeRefusal: Story = {
+  args: { script: [{ throw: new ChatHttpError(400, 'invalid') }] },
+  globals: { theme: 'light' },
+  parameters: { a11y: { test: 'error' } },
+  play: async ({ canvasElement }) => {
+    await expect(await askAndFail(canvasElement)).toBeVisible();
+  },
+};
+export const LightThemeStreamError: Story = {
+  args: { script: [run, ...words('Let me look at the refund'), { frame: { type: 'error', code: 'failed', message: 'x', retryable: true } }] },
+  globals: { theme: 'light' },
+  parameters: { a11y: { test: 'error' } },
+  play: async ({ canvasElement }) => {
+    await expect(await askAndFail(canvasElement)).toBeVisible();
+  },
+};
+export const LightThemeRefusalIos: Story = { ...LightThemeRefusal, globals: { theme: 'light', preset: 'ios' } };
+export const LightThemeRefusalWindows: Story = { ...LightThemeRefusal, globals: { theme: 'light', preset: 'windows' } };
+export const LightThemeRefusalMacos: Story = { ...LightThemeRefusal, globals: { theme: 'light', preset: 'macos' } };
+/** The same ink in the dark theme: mixed toward a light `--foreground`, it lightens instead. */
+export const DarkThemeRefusal: Story = { ...LightThemeRefusal, globals: { theme: 'dark' } };

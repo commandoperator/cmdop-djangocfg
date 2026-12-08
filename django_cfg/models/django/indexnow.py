@@ -5,7 +5,7 @@ IndexNow configuration model.
 import re
 from typing import TYPE_CHECKING, List, Optional
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 if TYPE_CHECKING:
     from django_cfg.models.django.django_rq import RQScheduleConfig
@@ -34,6 +34,8 @@ class IndexNowSite(BaseModel):
     on its own domain. IndexNow takes one host per request, and every URL in it
     must be on that host, so each site is submitted separately.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     host: Optional[str] = Field(
         default=None,
@@ -137,6 +139,8 @@ class IndexNowConfig(BaseModel):
             )
         ```
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     enabled: bool = Field(default=True, description="Submit at all. False keeps the config but sends nothing.")
 

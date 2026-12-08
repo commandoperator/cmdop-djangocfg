@@ -344,10 +344,12 @@ class ModelsCache:
         logger.info("Fetching models from OpenRouter API")
 
         try:
-            connector = aiohttp.TCPConnector(ssl=False)
-            async with aiohttp.ClientSession(connector=connector) as session:
+            from django_cfg.core import egress
+
+            async with aiohttp.ClientSession() as session:
                 async with session.get(
                     "https://openrouter.ai/api/v1/models",
+                    **egress.aiohttp_kwargs("https://openrouter.ai/"),
                     headers={
                         "Authorization": f"Bearer {self.api_key}",
                         "Content-Type": "application/json"
@@ -464,7 +466,9 @@ class ModelsCache:
                 "https://openrouter.ai/api/v1/models",
                 headers={"Authorization": f"Bearer {self.api_key}"},
             )
-            with urllib.request.urlopen(request, timeout=20) as response:
+            from django_cfg.core import egress
+
+            with egress.urlopen(request, timeout=20) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             models: Dict[str, OpenRouterModel] = {}
             for model_data in payload.get("data", []):
@@ -477,7 +481,7 @@ class ModelsCache:
                     "https://openrouter.ai/api/v1/embeddings/models",
                     headers={"Authorization": f"Bearer {self.api_key}"},
                 )
-                with urllib.request.urlopen(emb_request, timeout=20) as emb_response:
+                with egress.urlopen(emb_request, timeout=20) as emb_response:
                     emb_payload = json.loads(emb_response.read().decode("utf-8"))
                 for model_data in emb_payload.get("data", []):
                     model_info = self._parse_model_data(model_data, is_embedding=True)
@@ -568,10 +572,12 @@ class ModelsCache:
         slug = slug.removeprefix("openrouter/")
         url = f"https://openrouter.ai/api/v1/models/{slug}/endpoints"
         try:
-            connector = aiohttp.TCPConnector(ssl=False)
-            async with aiohttp.ClientSession(connector=connector) as session:
+            from django_cfg.core import egress
+
+            async with aiohttp.ClientSession() as session:
                 async with session.get(
                     url,
+                    **egress.aiohttp_kwargs(url),
                     headers={"Authorization": f"Bearer {self.api_key}"},
                     timeout=aiohttp.ClientTimeout(total=15),
                 ) as response:

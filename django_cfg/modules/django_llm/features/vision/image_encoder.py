@@ -52,7 +52,9 @@ class ImageEncoder:
         """
         logger.debug(f"Downloading image from {url}")
 
-        response = requests.get(url, stream=True, timeout=30)
+        from django_cfg.core import egress
+
+        response = requests.get(url, stream=True, timeout=30, **egress.requests_kwargs(url))
         response.raise_for_status()
 
         content_type = response.headers.get("Content-Type", "image/jpeg")
@@ -278,7 +280,9 @@ class ImageEncoder:
             image = Image.open(io.BytesIO(image_bytes))
 
         elif cls.is_http_url(source):
-            response = requests.get(source, stream=True, timeout=30)
+            from django_cfg.core import egress
+
+            response = requests.get(source, stream=True, timeout=30, **egress.requests_kwargs(source))
             response.raise_for_status()
             image = Image.open(response.raw)
 

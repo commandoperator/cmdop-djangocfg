@@ -64,7 +64,10 @@ def fetch_openrouter_models(timeout: float = 30.0) -> list[ORModel]:
 
     The endpoint is public — no API key required.
     """
-    resp = httpx.get(OPENROUTER_MODELS_URL, timeout=timeout)
+    from django_cfg.core import egress
+
+    with httpx.Client(timeout=timeout, **egress.httpx_kwargs(OPENROUTER_MODELS_URL, provider="openrouter")) as client:
+        resp = client.get(OPENROUTER_MODELS_URL)
     resp.raise_for_status()
     data = resp.json().get("data", [])
 

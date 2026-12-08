@@ -11,7 +11,7 @@ Following CRITICAL_REQUIREMENTS.md:
 import re
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class RateLimitRule(BaseModel):
@@ -26,11 +26,11 @@ class RateLimitRule(BaseModel):
         )
     """
 
-    model_config = {
-        "str_strip_whitespace": True,
-        "validate_assignment": True,
-        "extra": "forbid",
-    }
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        validate_assignment=True,
+        extra="forbid",
+    )
 
     path_pattern: str = Field(
         ...,
@@ -104,11 +104,11 @@ class RateLimitConfig(BaseModel):
         )
     """
 
-    model_config = {
-        "str_strip_whitespace": True,
-        "validate_assignment": True,
-        "extra": "forbid",
-    }
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        validate_assignment=True,
+        extra="forbid",
+    )
 
     # Global enable/disable
     enabled: bool = Field(

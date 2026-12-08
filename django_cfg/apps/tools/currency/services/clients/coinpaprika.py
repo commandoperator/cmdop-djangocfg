@@ -40,7 +40,9 @@ class CoinPaprikaClient:
 
     def __init__(self):
         """Initialize client."""
-        self._session = requests.Session()
+        from django_cfg.core import egress
+
+        self._session = egress.requests_session(url="https://api.coinpaprika.com")
         self._tickers_cache: Dict[str, dict] = {}
         self._cache_time: float = 0
 

@@ -7,7 +7,7 @@ that can be optionally enabled per project.
 
 from typing import TYPE_CHECKING, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
     from django_cfg.extensions.manifest import ExtensionManifest
@@ -40,10 +40,10 @@ class BaseModuleSettings(BaseModel):
         description="Whether this module is enabled"
     )
 
-    model_config = {
-        "extra": "forbid",
-        "frozen": False,
-    }
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=False,
+    )
 
     def to_manifest(self) -> "ExtensionManifest":
         """

@@ -490,7 +490,12 @@ class BoundedAttempt:
         name, key, base_url = resolve_provider(self.provider)
         if name != self.config.rate.provider:
             _fail()
-        transport = _GuardedTransport(self, httpx.AsyncHTTPTransport(retries=0, trust_env=False))
+        # Never ambient settings; an explicit proxy (ChatProviderConfig.proxy_url) reaches the provider only.
+        options: dict[str, Any] = {"retries": 0, "trust_env": False}
+        proxy = self.provider.effective_proxy()
+        if proxy:
+            options["proxy"] = proxy
+        transport = _GuardedTransport(self, httpx.AsyncHTTPTransport(**options))
         client = httpx.AsyncClient(
             transport=transport, follow_redirects=False, trust_env=False,
             timeout=httpx.Timeout(30.0), limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),

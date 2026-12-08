@@ -4,7 +4,7 @@ Base extension settings class.
 
 from typing import Any, Literal, Optional, Union
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from django_cfg.extensions.manifest import ExtensionManifest
 
@@ -157,9 +157,7 @@ class BaseExtensionSettings(BaseModel):
         ),
     )
 
-    class Config:
-        """Pydantic config."""
-        extra = "forbid"
+    model_config = ConfigDict(extra="forbid")
 
     def to_manifest(self) -> ExtensionManifest:
         """Convert settings to ExtensionManifest."""

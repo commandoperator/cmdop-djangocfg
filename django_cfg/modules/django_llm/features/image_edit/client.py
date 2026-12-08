@@ -45,7 +45,7 @@ from ...core import image_meta
 from ..._integration import BaseCfgModule, get_api_keys
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
-from ...providers.vault_proxy import vault_httpx_kwargs
+from django_cfg.core import egress
 from .errors import ImageEditError, NoImageReturnedError
 from .composite_models import CompositeImageEditRequest
 from .models import (
@@ -329,7 +329,7 @@ class ImageEditClient(BaseCfgModule):
             "HTTP-Referer": self.app_url,
             "X-Title": self.app_title,
         }
-        vault = {} if self.transport is not None else vault_httpx_kwargs("openrouter")
+        vault = {} if self.transport is not None else egress.httpx_kwargs(url, provider="openrouter")
         with httpx.Client(
             timeout=self.timeout, transport=self.transport, **vault,
         ) as client:

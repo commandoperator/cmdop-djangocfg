@@ -6,11 +6,13 @@ Handles CORS settings with smart defaults and custom header support.
 
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CORSConfig(BaseModel):
     """CORS configuration with smart defaults"""
+
+    model_config = ConfigDict(extra="forbid")
 
     # Custom headers (user-defined)
     custom_headers: List[str] = Field(

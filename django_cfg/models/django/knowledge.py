@@ -11,9 +11,12 @@ class KnowledgeEmbeddingConfig(BaseModel):
     """Explicit approved connection and existing finite allocation; no model knob."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    api_key: SecretStr = Field(repr=False)
-    allocation_id: UUID
-    provider_scope: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/@-]*$")
+    api_key: SecretStr = Field(repr=False, description="Server-side API key of the approved embedding connection")
+    allocation_id: UUID = Field(description="Existing finite embedding allocation")
+    provider_scope: str = Field(
+        min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/@-]*$",
+        description="Identifier of the approved provider connection the allocation is booked against",
+    )
 
     @field_validator("api_key")
     @classmethod

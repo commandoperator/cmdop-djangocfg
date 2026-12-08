@@ -4,7 +4,7 @@ Django REST Framework configuration.
 
 from typing import Any, Dict, List
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from django_cfg.core.constants import DEFAULT_DRF_AUTHENTICATION_CLASSES
 
@@ -15,6 +15,8 @@ class DRFConfig(BaseModel):
 
     Handles REST Framework settings with sensible defaults.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     # Authentication
     authentication_classes: List[str] = Field(

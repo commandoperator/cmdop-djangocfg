@@ -32,13 +32,6 @@ _LIVE_REGISTRIES = (
 )
 
 
-def _make_aware(dt: datetime) -> datetime:
-    """Make datetime timezone-aware if it's naive."""
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt
-
-
 def cleanup_old_jobs(
     max_age_days: int = 7,
     dry_run: bool = False,
@@ -81,7 +74,7 @@ def cleanup_old_jobs(
         queue = django_rq.get_queue(queue_name)
         redis_conn = queue.connection
 
-        cutoff_date = _make_aware(datetime.utcnow()) - timedelta(days=max_age_days)
+        cutoff_date = datetime.now(timezone.utc) - timedelta(days=max_age_days)
         stats = {
             "finished_deleted": 0,
             "failed_deleted": 0,

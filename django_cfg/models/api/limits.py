@@ -10,7 +10,7 @@ Following CRITICAL_REQUIREMENTS.md:
 
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class LimitsConfig(BaseModel):
@@ -21,11 +21,11 @@ class LimitsConfig(BaseModel):
     Django-cfg handles all the conversion and smart defaults.
     """
 
-    model_config = {
-        "str_strip_whitespace": True,
-        "validate_assignment": True,
-        "extra": "forbid",
-    }
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        validate_assignment=True,
+        extra="forbid",
+    )
 
     # File upload limits (in MB)
     max_upload_mb: float = Field(

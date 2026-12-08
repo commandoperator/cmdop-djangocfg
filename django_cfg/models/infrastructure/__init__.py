@@ -5,6 +5,7 @@ Core infrastructure components: database, cache, logging, security.
 """
 
 from .cache import CacheConfig
+from .egress import EgressConfig
 from .database import DatabaseConfig
 from .logging import LoggingConfig
 from .security import SecurityConfig
@@ -12,6 +13,7 @@ from .security import SecurityConfig
 __all__ = [
     "CacheConfig",
     "DatabaseConfig",
+    "EgressConfig",
     "LoggingConfig",
     "SecurityConfig",
 ]

@@ -34,6 +34,7 @@ from ...models import (
     AnalyticsConfig,
     ApiKeys,
     AxesConfig,
+    EgressConfig,
     CacheConfig,
     ChatConfig,
     KnowledgeConfig,
@@ -113,14 +114,15 @@ class DjangoConfig(BaseModel):
         ```
     """
 
-    model_config = {
-        "validate_assignment": True,
-        "extra": "forbid",  # Forbid arbitrary fields for type safety
-        "env_prefix": "DJANGO_",
-        "populate_by_name": True,
-        "validate_default": True,
-        "str_strip_whitespace": True,
-    }
+    model_config = ConfigDict(
+        validate_assignment=True,
+        extra="forbid",  # Forbid arbitrary fields for type safety
+        # Not a BaseModel option (pydantic-settings only); nothing reads it. Kept for compatibility.
+        env_prefix="DJANGO_",  # type: ignore[typeddict-unknown-key]
+        populate_by_name=True,
+        validate_default=True,
+        str_strip_whitespace=True,
+    )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗
     # ║                         PROJECT INFORMATION                               ║
@@ -526,6 +528,11 @@ class DjangoConfig(BaseModel):
     api_keys: Optional[ApiKeys] = Field(
         default=None,
         description="External API keys (OpenAI, OpenRouter, etc.)",
+    )
+
+    egress: Optional[EgressConfig] = Field(
+        default=None,
+        description="Outbound proxy for every framework call to the internet (Stage 2+ allow-list egress); None = direct",
     )
 
     limits: Optional[LimitsConfig] = Field(

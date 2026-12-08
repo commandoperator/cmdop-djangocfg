@@ -196,10 +196,13 @@ class GatewayEmailBackend(BaseEmailBackend):
 
     def open(self):
         if self._client is None:
+            from django_cfg.core import egress
+
             self._client = httpx.Client(
                 timeout=self.timeout,
                 headers={"Authorization": f"Bearer {self.gateway_secret}"},
                 transport=self._transport,
+                **({} if self._transport is not None else egress.httpx_kwargs(self.gateway_url)),
             )
 
     def close(self):

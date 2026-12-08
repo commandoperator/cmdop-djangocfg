@@ -6,7 +6,7 @@ Generic service configuration for custom services.
 
 from typing import Any, Dict
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ServiceConfig(BaseModel):
@@ -17,11 +17,11 @@ class ServiceConfig(BaseModel):
     Prefer specific models like EmailConfig, TelegramConfig when available.
     """
 
-    model_config = {
-        "str_strip_whitespace": True,
-        "validate_assignment": True,
-        "extra": "allow",  # Allow additional fields for flexibility
-    }
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        validate_assignment=True,
+        extra="allow",  # Allow additional fields for flexibility
+    )
 
     name: str = Field(
         ...,

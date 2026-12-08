@@ -9,7 +9,7 @@ the request thread — the same baseline Umami and Shynet ship in production.
 See ``@dev/active/analytics/PLAN.md``.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class AnalyticsConfig(BaseModel):
@@ -24,6 +24,8 @@ class AnalyticsConfig(BaseModel):
             analytics = AnalyticsConfig()
         ```
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     enabled: bool = Field(
         default=True,

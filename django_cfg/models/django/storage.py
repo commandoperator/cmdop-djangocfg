@@ -9,7 +9,7 @@ onto `cleanup` with a DeprecationWarning.
 import warnings
 from typing import Any, Dict, List, Literal, Optional, Set
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .storage_backend import S3StorageConfig
 
@@ -51,6 +51,8 @@ class FileCleanupConfig(BaseModel):
             )
         ```
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     auto_cleanup: bool = Field(
         default=True,
@@ -149,7 +151,9 @@ class CDNPurgeConfig(BaseModel):
         ```
     """
 
-    provider: Literal["cloudflare"] = "cloudflare"
+    model_config = ConfigDict(extra="forbid")
+
+    provider: Literal["cloudflare"] = Field(default="cloudflare", description="CDN whose cache is purged; Cloudflare only")
     base_url: Optional[str] = Field(
         default=None,
         description="Public origin the files are served from; defaults to https://<backend.custom_domain>",
@@ -187,6 +191,8 @@ class StorageConfig(BaseModel):
     of INSTALLED_APPS and no signals are registered. It does not affect
     `backend`.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     enabled: bool = Field(
         default=True,

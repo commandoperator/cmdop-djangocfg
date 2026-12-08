@@ -251,7 +251,7 @@ export function ChatMessageFrame({
       >
         {children}
         {/* The failure reason lives on the status, not in a part: without this a turn that failed before any text is an empty red box. */}
-        {message.status.state === "failed" && message.status.message ? <p role="alert" className="text-sm text-destructive">{message.status.message}</p> : null}
+        {message.status.state === "failed" && message.status.message ? <p role="alert" className="chat-error-text text-sm">{message.status.message}</p> : null}
       </div>
       {/*
         The toolbar sits in flow under the bubble, and most of the height it

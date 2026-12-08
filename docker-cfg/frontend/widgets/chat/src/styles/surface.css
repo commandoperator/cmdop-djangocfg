@@ -15,6 +15,17 @@
  */
 
 /**
+ * Error TEXT: a failed turn's line, a failed tool or Run step, a refused form. `--destructive` is tuned as a FILL (white on
+ * red), and as text on a light ground, worse on the failed turn's own tint, the lighter light presets fall under AA: ios
+ * 3.35:1 and windows 3.4:1 (axe `color-contrast`, serious). Mixing in `--foreground` darkens the ink on a light surface and
+ * lightens it on a dark one, so it holds in every theme and preset without a value of its own. A host's `--chat-error` wins.
+ * CSS rules here use the same expression; markup uses the class.
+ */
+.chat-error-text {
+  color: var(--chat-error, color-mix(in oklab, var(--destructive) 70%, var(--foreground)));
+}
+
+/**
  * The type. Chat is the one surface in an app that is sustained READING
  * rather than scanning a control, so it does not inherit the control scale.
  */

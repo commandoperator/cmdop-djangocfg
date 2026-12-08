@@ -11,7 +11,7 @@ The Stripe SDK is an optional extra — `pip install django-cfg[payments]`.
 import os
 from typing import Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class PaymentsConfig(BaseModel):
@@ -33,6 +33,8 @@ class PaymentsConfig(BaseModel):
     `STRIPE__PUBLISHABLE_KEY`, `STRIPE__WEBHOOK_SECRET`) so hosts that already
     follow that convention need no explicit values here.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     enabled: bool = Field(default=True, description="Enable payments app")
 

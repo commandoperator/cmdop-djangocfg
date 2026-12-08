@@ -7,7 +7,7 @@ Uses OpenRouter REST API to fetch key info and usage stats.
 import httpx
 
 from ..._integration import get_current_config
-from ...providers.vault_proxy import vault_httpx_kwargs
+from django_cfg.core import egress
 
 from .base import BaseLLMProvider
 from ..schemas import BalanceResponse
@@ -71,7 +71,7 @@ class OpenRouterProvider(BaseLLMProvider):
         logger.debug(f"OpenRouter API key length: {len(api_key)}")
 
         try:
-            with httpx.Client(timeout=30.0, **vault_httpx_kwargs("openrouter")) as client:
+            with httpx.Client(timeout=30.0, **egress.httpx_kwargs(self.API_URL, provider="openrouter")) as client:
                 response = client.get(
                     self.API_URL,
                     headers={

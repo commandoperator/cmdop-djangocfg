@@ -92,9 +92,12 @@ class GeocodingService:
         return cls._instance
 
     def __init__(self):
+        from django_cfg.core import egress
+
         self._client = httpx.Client(
             timeout=30.0,
             headers={"User-Agent": USER_AGENT},
+            **egress.httpx_kwargs(),
         )
 
     def geocode(

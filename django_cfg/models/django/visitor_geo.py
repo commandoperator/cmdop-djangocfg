@@ -22,14 +22,14 @@ class GeoOverride(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    country: str = ""
-    region: str = ""
-    region_code: str = ""
-    city: str = ""
-    timezone: str = ""
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    asn: Optional[int] = None
+    country: str = Field(default="", description="ISO 3166-1 alpha-2 country code")
+    region: str = Field(default="", description="Region or state name")
+    region_code: str = Field(default="", description="Region or state code")
+    city: str = Field(default="", description="City name")
+    timezone: str = Field(default="", description="IANA time zone, e.g. Europe/Berlin")
+    latitude: Optional[float] = Field(default=None, description="Latitude in degrees")
+    longitude: Optional[float] = Field(default=None, description="Longitude in degrees")
+    asn: Optional[int] = Field(default=None, description="Autonomous system number of the network")
 
 
 class VisitorGeoConfig(BaseSettings):

@@ -142,6 +142,9 @@ class DjangoTelegram(BaseCfgModule):
 
     def _get_bot(self, bot_token: Optional[str] = None) -> telebot.TeleBot:
         """Get bot instance by token (cached)."""
+        from django_cfg.core import egress
+
+        egress.configure_telebot()
         token = bot_token or self._custom_bot_token
 
         if token:

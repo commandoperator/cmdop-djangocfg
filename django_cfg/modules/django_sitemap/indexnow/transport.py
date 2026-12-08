@@ -51,7 +51,9 @@ def open_client(config: "IndexNowConfig", client=None):
         return client, False
     import httpx
 
-    return httpx.Client(timeout=config.timeout), True
+    from django_cfg.core import egress
+
+    return httpx.Client(timeout=config.timeout, **egress.httpx_kwargs()), True
 
 
 def post(client, config: "IndexNowConfig", site: "IndexNowSite", batch: list[str]) -> tuple[int | None, str | None]:

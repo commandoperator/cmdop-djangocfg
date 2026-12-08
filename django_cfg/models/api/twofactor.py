@@ -6,7 +6,7 @@ Type-safe configuration for 2FA/TOTP using Pydantic v2.
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TwoFactorConfig(BaseModel):
@@ -33,6 +33,8 @@ class TwoFactorConfig(BaseModel):
         - `required`: All users must have 2FA enabled
         - `admin_only`: Only staff/superusers must have 2FA
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     enabled: bool = Field(
         default=True,

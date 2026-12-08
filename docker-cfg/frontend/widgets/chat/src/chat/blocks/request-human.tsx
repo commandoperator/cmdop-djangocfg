@@ -103,9 +103,9 @@ export function RequestHumanBlock({ data, onSubmit, pending = false }: RequestHu
       </label>
       <div className="mt-3 flex items-center gap-2">
         <Button type="submit" size="sm" disabled={!ready}>{copy.send}</Button>
-        {state === "failed" ? <span role="alert" className="text-xs text-destructive">{copy.failed}</span> : null}
-        {state === "limited" ? <span role="alert" className="text-xs text-destructive">{copy.limited}</span> : null}
-        {state === "invalid" ? <span role="alert" className="text-xs text-destructive">{copy.invalid}</span> : null}
+        {state === "failed" ? <span role="alert" className="chat-error-text text-xs">{copy.failed}</span> : null}
+        {state === "limited" ? <span role="alert" className="chat-error-text text-xs">{copy.limited}</span> : null}
+        {state === "invalid" ? <span role="alert" className="chat-error-text text-xs">{copy.invalid}</span> : null}
       </div>
     </form>
   );

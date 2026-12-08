@@ -161,7 +161,9 @@ class ImageFetcher:
         headers = {"User-Agent": self._user_agent}
 
         try:
-            async with httpx.AsyncClient(timeout=self._timeout) as client:
+            from django_cfg.core import egress
+
+            async with httpx.AsyncClient(timeout=self._timeout, **egress.httpx_kwargs(url)) as client:
                 response = await client.get(url, headers=headers, follow_redirects=True)
                 response.raise_for_status()
 
@@ -224,7 +226,9 @@ class ImageFetcher:
 
         headers = {"User-Agent": self._user_agent}
 
-        with httpx.Client(timeout=self._timeout) as client:
+        from django_cfg.core import egress
+
+        with httpx.Client(timeout=self._timeout, **egress.httpx_kwargs(url)) as client:
             response = client.get(url, headers=headers, follow_redirects=True)
             response.raise_for_status()
 

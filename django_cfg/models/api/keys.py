@@ -10,7 +10,7 @@ Following CRITICAL_REQUIREMENTS.md:
 
 from typing import Optional
 
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
 class ApiKeys(BaseModel):
@@ -28,12 +28,12 @@ class ApiKeys(BaseModel):
         ```
     """
 
-    model_config = {
-        "validate_assignment": True,
-        "extra": "forbid",
-        "str_strip_whitespace": True,
-        "validate_default": True,
-    }
+    model_config = ConfigDict(
+        validate_assignment=True,
+        extra="forbid",
+        str_strip_whitespace=True,
+        validate_default=True,
+    )
 
     # === LLM Provider Keys ===
     openai: Optional[SecretStr] = Field(

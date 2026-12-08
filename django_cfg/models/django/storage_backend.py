@@ -9,7 +9,7 @@ One model covers every S3-compatible store; vendor differences live in the
 import os
 from typing import Any, Dict, Optional
 
-from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 # Storage backend class provided by django-storages.
 S3_BACKEND = "storages.backends.s3.S3Storage"
@@ -47,6 +47,8 @@ class S3StorageConfig(BaseModel):
     `S3__ACCESS_KEY_ID` / `S3__SECRET_ACCESS_KEY`, and additionally `R2__*` for
     the R2 preset and `HETZNER__*` for the Hetzner preset.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     bucket_name: str = Field(
         description="Bucket that holds uploaded media",
@@ -342,13 +344,18 @@ class S3StorageConfig(BaseModel):
 
     def client_config(self) -> Optional[Any]:
         """
-        `botocore.config.Config` carrying the checksum overrides, when needed.
+        `botocore.config.Config` carrying the checksum overrides and the DjangoConfig.egress proxy, when needed.
 
         Imports botocore lazily, so building or inspecting a config never
         requires the extra — only generating live settings does. Returns None
         when no override applies, leaving botocore's defaults alone.
         """
-        params = self.checksum_params()
+        params: Dict[str, Any] = dict(self.checksum_params())
+        from django_cfg.core import egress
+
+        proxies = egress.boto_proxies(self.endpoint_url)
+        if proxies:
+            params["proxies"] = proxies
         if not params:
             return None
 

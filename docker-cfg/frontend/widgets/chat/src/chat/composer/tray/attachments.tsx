@@ -69,7 +69,7 @@ export function ComposerAttachmentsView({ items, onRemove, className }: Composer
           role="alert"
           data-state="error"
           title={failed.map((item) => item.name).join("\n")}
-          className="flex min-w-0 items-center gap-2 rounded-lg border border-destructive/50 bg-background px-2.5 py-1.5 text-sm text-destructive"
+          className="flex min-w-0 items-center gap-2 rounded-lg border border-destructive/50 bg-background px-2.5 py-1.5 text-sm chat-error-text"
         >
           <AlertCircle className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 truncate">

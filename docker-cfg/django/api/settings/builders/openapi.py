@@ -5,7 +5,9 @@ Split out of ``api/settings/config.py``.
 
 from __future__ import annotations
 
-from django_cfg import ApiKeys, OpenAPIClientConfig, OpenAPIGroupConfig
+from typing import Optional
+
+from django_cfg import ApiKeys, EgressConfig, OpenAPIClientConfig, OpenAPIGroupConfig
 
 from api.environment import env
 
@@ -15,6 +17,13 @@ def build_api_keys() -> ApiKeys:
         openai=env.api_keys.openai,
         openrouter=env.api_keys.openrouter,
     )
+
+
+def build_egress() -> Optional[EgressConfig]:
+    """``EGRESS__PROXY_URL`` set: every framework call to the internet goes through it (Stage 2+ allow-list)."""
+    if not env.egress.proxy_url:
+        return None
+    return EgressConfig(proxy_url=env.egress.proxy_url, direct_hosts=env.egress.direct_hosts)
 
 
 def build_openapi_client_config() -> OpenAPIClientConfig:

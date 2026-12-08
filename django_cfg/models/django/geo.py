@@ -4,7 +4,7 @@ Geo configuration model.
 
 from typing import List
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class GeoConfig(BaseModel):
@@ -27,6 +27,8 @@ class GeoConfig(BaseModel):
             geo = GeoConfig(countries=["BB", "BS", "KY", "LC", "TC"])
         ```
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     enabled: bool = Field(
         default=True,

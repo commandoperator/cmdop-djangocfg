@@ -31,14 +31,15 @@ export function AssistantNotice({ children, onDismiss, dismissLabel }: Assistant
 }
 
 /**
- * The slot under the header: one `note`, muted, two lines at most. A plain node is the line itself; an `AssistantNotice` (or a host component that
- * renders one) brings its dismiss. A notice that renders nothing hides the slot (`:empty`), so a dismissed notice leaves no empty band.
+ * The slot under the header: one `note`, muted, two lines at most. The slot holds the padding and `.assistant-notice-line` the clamp, so a plain
+ * node's third line is cut at the line box and never shows in the padding; an `AssistantNotice` (or a host component that renders one) brings
+ * its own layout and dismiss. A notice that renders nothing leaves the line `:empty` and hides the slot, so a dismissed notice leaves no band.
  */
 export function noticeNode(notice: ReactNode): ReactNode {
   if (notice === undefined || notice === null || notice === false) return null;
   return (
     <div role="note" className="assistant-notice-slot">
-      {notice}
+      <div className="assistant-notice-line">{notice}</div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 """Simple history configuration model."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SimpleHistoryConfig(BaseModel):
@@ -19,6 +19,8 @@ class SimpleHistoryConfig(BaseModel):
             simple_history: SimpleHistoryConfig = SimpleHistoryConfig()
         ```
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     enabled: bool = Field(default=True, description="Enable django-simple-history audit log")
 

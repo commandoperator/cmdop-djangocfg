@@ -4,11 +4,13 @@ Swagger UI settings for DRF Spectacular.
 
 from typing import Any, Dict
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SwaggerUISettings(BaseModel):
     """Swagger UI specific settings."""
+
+    model_config = ConfigDict(extra="forbid")
 
     try_it_out_enabled: bool = Field(
         default=True, description="Enable Try It Out feature"

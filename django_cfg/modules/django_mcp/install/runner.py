@@ -63,7 +63,9 @@ def probe(url: str, timeout: int = 10) -> Optional[int]:
     info = url.rstrip("/") + "/info/"
     request = urllib.request.Request(info, headers={"User-Agent": _USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        from django_cfg.core import egress
+
+        with egress.urlopen(request, timeout=timeout) as response:
             return response.status
     except urllib.error.HTTPError as exc:
         return exc.code
@@ -91,7 +93,9 @@ def probe_endpoint(url: str, timeout: int = 10) -> Optional[int]:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        from django_cfg.core import egress
+
+        with egress.urlopen(request, timeout=timeout) as response:
             return response.status
     except urllib.error.HTTPError as exc:
         return exc.code

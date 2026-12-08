@@ -77,7 +77,7 @@ export function ActionCard({ proposal, onApprove, onReject, onPreview }: ActionC
               : // A failed action must not read like a completed one. `stale`,
                 // `not-visible` and `expired` all mean the page never changed,
                 // and the user has to be able to tell that at a glance.
-                "text-xs text-destructive"
+                "chat-error-text text-xs"
           }
           data-outcome={proposal.state.outcome}
         >

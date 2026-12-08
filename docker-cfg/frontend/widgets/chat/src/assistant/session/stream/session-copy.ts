@@ -12,7 +12,8 @@ function rejectedText(copy: AssistantCopy, error: ChatHttpError): string {
     case 'busy':
       return copy.errBusy;
     case 'invalid':
-      return copy.errInvalid;
+      // Only a reason the server names gets its own words; a context refusal, an empty text or a host's check reads as neutral.
+      return error.field === 'text' && error.detail === 'too_long' ? copy.errTooLong : copy.errInvalid;
     case 'too_large':
       return copy.errTooLarge;
     case 'unsupported_type':

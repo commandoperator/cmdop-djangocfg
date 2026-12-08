@@ -15,7 +15,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class WebmailProvider(str, Enum):
@@ -86,7 +86,7 @@ class ProviderSpec(BaseModel):
     ``None`` for inbox-only providers.
     """
 
-    model_config = {"frozen": True}
+    model_config = ConfigDict(frozen=True)
 
     provider: WebmailProvider
     label: str = Field(..., description="Human-facing provider name, e.g. 'Gmail'.")

@@ -31,8 +31,8 @@ export interface HostShellProps extends PanelLook {
   shell?: ShellKind;
   /** `wide`: a 1440 px page with the column. `phone`: the full-screen sheet (390 px). */
   width?: 'wide' | 'phone';
-  /** The host's notice (a demo disclaimer and a "share the current order" switch) in the frame's `notice` slot. */
-  notice?: boolean;
+  /** The host's notice in the frame's `notice` slot: `true`, an `AssistantNotice` (a demo disclaimer and a "share the current order" switch); `plain`, a bare string of about three lines at 400 px. */
+  notice?: boolean | 'plain';
   /** The host's global `h2` rule is a display face (see `HOSTILE_H2`). */
   hostile?: boolean;
   /** A long stored thread (code, tables, media) instead of the empty greeting. */
@@ -90,6 +90,10 @@ function OrderNotice() {
   );
 }
 
+/** A plain notice, no `AssistantNotice`: longer than the slot's two lines at the default column width. */
+export const PLAIN_NOTICE =
+  'Demo: answers use sample orders and sample customers. Nothing you ask here reaches a real account, a real payment or a real delivery, and the conversation is deleted when the demo resets tonight.';
+
 /** A host shell with the assistant docked as the host would wire it: `AssistantFrame` around the page, one chat through the portal. */
 export function HostShell({ shell = 'light-app', width = 'wide', notice = false, hostile = false, long = false, header, tone, density }: HostShellProps) {
   const demo = useDemoAssistant({ simple: !long, empty: !long });
@@ -120,7 +124,7 @@ export function HostShell({ shell = 'light-app', width = 'wide', notice = false,
           header={header}
           tone={tone}
           density={density}
-          notice={notice ? <OrderNotice /> : undefined}
+          notice={notice === 'plain' ? PLAIN_NOTICE : notice ? <OrderNotice /> : undefined}
         >
           <HostPage shell={shell} />
         </AssistantFrame>

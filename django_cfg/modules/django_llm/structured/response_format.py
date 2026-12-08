@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Optional, Union
 
 from pydantic import BaseModel
+from pydantic.json_schema import GenerateJsonSchema
+from pydantic_core import core_schema
 
 # What chat_completion() accepts for `response_format`.
 ResponseFormat = Union[str, dict, type[BaseModel]]
@@ -33,6 +35,20 @@ _VALIDATION_BOUNDS = frozenset({
 })
 
 
+class _StrictWireSchema(GenerateJsonSchema):
+    """Emit Decimal as a plain JSON number on the wire.
+
+    Pydantic's validation schema for Decimal is ``anyOf: [number, string]``.
+    Up to 2.13 the string branch carried a regex ``pattern`` that the anyOf
+    simplification below dropped; 2.14 no longer emits that pattern, so the
+    string branch would survive. The model answers with a number either way
+    and Pydantic validates it back into a Decimal.
+    """
+
+    def decimal_schema(self, schema: core_schema.DecimalSchema) -> dict:
+        return {"type": "number"}
+
+
 def to_strict_json_schema(model: type[BaseModel]) -> dict:
     """Convert a Pydantic model to a provider-compatible strict JSON Schema.
 
@@ -43,7 +59,7 @@ def to_strict_json_schema(model: type[BaseModel]) -> dict:
     3. anyOf simplification — drop regex-pattern branches (Decimal, date,
        etc.) that exist only for Pydantic coercion; unwrap single survivors.
     """
-    schema = model.model_json_schema()
+    schema = model.model_json_schema(schema_generator=_StrictWireSchema)
     schema = _inline_refs(schema)
     _strictify(schema)
     return schema

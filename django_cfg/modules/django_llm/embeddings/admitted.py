@@ -135,7 +135,9 @@ def _result(raw: bytes, count: int) -> BatchResult:
 
 
 def _transport():
-    return httpx.HTTPTransport(retries=0, trust_env=False)
+    from django_cfg.core import egress
+
+    return httpx.HTTPTransport(retries=0, trust_env=False, **egress.transport_kwargs(BASE_URL))
 
 
 class _Guard(httpx.BaseTransport):

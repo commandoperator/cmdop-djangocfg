@@ -11,12 +11,18 @@ export class ChatHttpError extends Error {
   readonly code: RejectCode;
   /** Seconds from `Retry-After`, for 429. */
   readonly retryAfter?: number;
+  /** The problem body's `field`: the input an `invalid` is about (`text`, `context`, `attachments`, a context key). */
+  readonly field?: string;
+  /** The problem body's `detail`. django-cfg puts the check's code here for a refused turn (`too_long`, `too_short`, `not_allowed`); elsewhere a sentence for a developer. Never shown. */
+  readonly detail?: string;
 
-  constructor(status: number, code: RejectCode, retryAfter?: number) {
+  constructor(status: number, code: RejectCode, retryAfter?: number, problem?: { field?: string; detail?: string }) {
     super(`chat ${status} ${code}`);
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
+    this.field = problem?.field;
+    this.detail = problem?.detail;
   }
 }
 
@@ -78,6 +84,13 @@ const CODES: readonly string[] = ['unauthorized', 'sign_in_required', 'busy', 'i
 /** A server may name a bad request its own way; these read as `invalid`. */
 const INVALID: readonly string[] = ['validation_error'];
 
+/** `field` and `detail` of a problem body, when they are strings. */
+function problemOf(body: unknown): { field?: string; detail?: string } {
+  if (typeof body !== 'object' || body === null) return {};
+  const { field, detail } = body as { field?: unknown; detail?: unknown };
+  return { ...(typeof field === 'string' ? { field } : {}), ...(typeof detail === 'string' ? { detail } : {}) };
+}
+
 function rejectCode(status: number, body: unknown): RejectCode {
   const code = typeof body === 'object' && body !== null ? (body as { code?: unknown }).code : undefined;
   if (typeof code === 'string' && CODES.includes(code)) return code as RejectCode;
@@ -124,7 +137,7 @@ export function createTransport(config: TransportConfig): ChatTransport {
       if (!response.ok) {
         const body: unknown = await response.json().catch(() => null);
         const wait = Number(response.headers.get('retry-after'));
-        throw new ChatHttpError(response.status, rejectCode(response.status, body), Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : undefined);
+        throw new ChatHttpError(response.status, rejectCode(response.status, body), Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : undefined, problemOf(body));
       }
       if (!response.body || !(response.headers.get('content-type') ?? '').includes('text/event-stream')) throw new ChatHttpError(response.status, 'failed');
       for await (const raw of parseSSE(response.body, { idleMs: config.idleMs ?? IDLE_MS, signal })) {

@@ -26,8 +26,31 @@ class ChatProviderConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
-    name: Literal["openrouter", "openai"]
-    api_key: SecretStr = Field(repr=False)
+    name: Literal["openrouter", "openai"] = Field(description="Provider this credential belongs to")
+    api_key: SecretStr = Field(repr=False, description="Server-side API key for this provider only")
+    proxy_url: Optional[str] = Field(
+        default=None,
+        description=(
+            "Proxy for this connection's provider endpoint, e.g. ``http://egress:8888`` (HTTP CONNECT). None "
+            "inherits ``DjangoConfig.egress``. Ambient HTTP(S)_PROXY is never read for an explicit connection. "
+            "Scheme http or https, a host and a port; no credentials, path, query or fragment."
+        ),
+    )
+
+    @field_validator("proxy_url")
+    @classmethod
+    def plain_proxy(cls, value: Optional[str]) -> Optional[str]:
+        from django_cfg.models.infrastructure.egress import validate_proxy_url
+
+        return None if value is None else validate_proxy_url(value)
+
+    def effective_proxy(self) -> Optional[str]:
+        """This connection's proxy: its own ``proxy_url``, else ``DjangoConfig.egress`` for the provider host."""
+        if self.proxy_url:
+            return self.proxy_url
+        from django_cfg.core import egress
+
+        return egress.proxy_for("https://openrouter.ai/" if self.name == "openrouter" else "https://api.openai.com/")
 
     @field_validator("api_key")
     @classmethod

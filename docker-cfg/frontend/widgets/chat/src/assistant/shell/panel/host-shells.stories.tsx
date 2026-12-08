@@ -172,6 +172,33 @@ export const Notice: Story = {
   },
 };
 
+/**
+ * A plain notice (a bare string, no `AssistantNotice`) of about three lines at 400 px: clamped to two, and the third line is cut at the
+ * line box. The clamp sits on an unpadded box; a clamp on the padded slot showed the top of the third line in the bottom padding.
+ */
+export const PlainNoticeClamped: Story = {
+  args: { shell: 'light-app', notice: 'plain' },
+  play: async ({ canvasElement }) => {
+    const panel = column(canvasElement);
+    const note = within(panel).getByRole('note');
+    await expect(note).toHaveTextContent(/resets tonight/);
+    const clamped = [note, ...note.querySelectorAll<HTMLElement>('*')].find((node) => getComputedStyle(node).webkitLineClamp === '2');
+    await expect(clamped).toBeDefined();
+    const style = getComputedStyle(clamped!);
+    // The clipping box is the content box: nothing of a third line can show in padding.
+    await expect(style.overflow).toBe('hidden');
+    await expect(style.paddingTop).toBe('0px');
+    await expect(style.paddingBottom).toBe('0px');
+    const line = parseFloat(style.lineHeight);
+    await expect(clamped!.scrollHeight).toBeGreaterThan(clamped!.clientHeight);
+    await expect(clamped!.getBoundingClientRect().height).toBeLessThanOrEqual(2 * line + 0.5);
+    // The slot still pads the text and runs the hairline across the panel.
+    const slot = getComputedStyle(note);
+    await expect(slot.paddingTop).toBe('8px');
+    await expect(note.getBoundingClientRect().width).toBe(panel.getBoundingClientRect().width);
+  },
+};
+
 /** A public site shell (4rem light header) with the band continued; the page theme decides the tone. */
 export const SiteShell: Story = { args: { shell: 'site', header: 'host', notice: true } };
 

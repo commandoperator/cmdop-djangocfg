@@ -124,7 +124,7 @@
 /* Never capped: an error is short, and it is why the turn went as it did. */
 .chat-tool-output[data-error] {
   max-height: none;
-  color: var(--destructive, hsl(0 67% 60%));
+  color: var(--chat-error, color-mix(in oklab, var(--destructive) 70%, var(--foreground)));
 }
 
 /**

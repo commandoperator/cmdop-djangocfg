@@ -27,7 +27,9 @@ class HybridCurrencyClient:
 
     def __init__(self):
         """Initialize with multiple data sources."""
-        self._session = requests.Session()
+        from django_cfg.core import egress
+
+        self._session = egress.requests_session()
 
         self._user_agents = [
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",

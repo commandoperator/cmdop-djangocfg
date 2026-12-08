@@ -39,7 +39,7 @@
   white-space: nowrap;
 }
 
-.chat-run-line[data-tone="warn"] { color: var(--destructive); }
+.chat-run-line[data-tone="warn"] { color: var(--chat-error, color-mix(in oklab, var(--destructive) 70%, var(--foreground))); }
 
 .chat-run-chevron {
   inline-size: 0.875rem;
@@ -183,7 +183,7 @@ button.chat-run-step-head:hover .chat-run-title { color: var(--foreground); }
 .chat-run-step[data-status="error"] .chat-run-reason,
 .chat-run-step[data-status="timeout"] .chat-run-reason,
 .chat-run-step[data-status="denied"] .chat-run-reason {
-  color: var(--destructive);
+  color: var(--chat-error, color-mix(in oklab, var(--destructive) 70%, var(--foreground)));
 }
 
 .chat-run-more-detail {

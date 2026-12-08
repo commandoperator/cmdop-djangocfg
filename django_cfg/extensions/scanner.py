@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 from .manifest import ExtensionManifest
@@ -30,7 +30,7 @@ class DiscoveredExtension(BaseModel):
     is_valid: bool = Field(default=True, description="Whether extension is valid")
     errors: List[str] = Field(default_factory=list, description="Validation errors")
 
-    model_config = {"arbitrary_types_allowed": True}
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
 
 class ExtensionScanner:

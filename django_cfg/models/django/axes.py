@@ -6,7 +6,7 @@ Brute-force protection settings with smart defaults for dev/prod.
 
 from typing import Annotated, List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Axes combines fields inside a nested list (AND); separate entries are OR.
 # Keep the supported native configuration expressive without accepting
@@ -35,6 +35,8 @@ class AxesConfig(BaseModel):
         axes = AxesConfig(enabled=True)
         ```
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     # === Basic Settings ===
     enabled: bool = Field(

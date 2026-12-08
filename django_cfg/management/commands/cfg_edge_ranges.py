@@ -31,7 +31,9 @@ class Command(BaseCommand):
         path = ranges_cache_path()
         if options["refresh"]:
             try:
-                with urllib.request.urlopen(API, timeout=15) as response:  # noqa: S310 - fixed https URL
+                from django_cfg.core import egress
+
+                with egress.urlopen(API, timeout=15) as response:
                     result = json.load(response)["result"]
                 cidrs = list(result["ipv4_cidrs"]) + list(result["ipv6_cidrs"])
                 for cidr in cidrs:

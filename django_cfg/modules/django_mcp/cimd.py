@@ -108,7 +108,9 @@ def _download(url: str) -> tuple[int, dict, bytes]:
     import httpx
 
     started = time.monotonic()
-    with httpx.Client(timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
+    from django_cfg.core import egress
+
+    with httpx.Client(timeout=TIMEOUT, follow_redirects=False, **{"trust_env": False, **egress.httpx_kwargs(url)}) as client:
         with client.stream("GET", url, headers={"Accept": "application/json"}) as response:
             body = b""
             for chunk in response.iter_bytes():

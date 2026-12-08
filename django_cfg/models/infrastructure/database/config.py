@@ -6,7 +6,7 @@ Type-safe database connection configuration with validation.
 
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 from . import converters, routing, validators
 
@@ -19,11 +19,11 @@ class DatabaseConfig(BaseModel):
     Automatically validates connection parameters and provides helpful error messages.
     """
 
-    model_config = {
-        "str_strip_whitespace": True,
-        "validate_assignment": True,
-        "extra": "forbid",  # Prevent typos in field names
-    }
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        validate_assignment=True,
+        extra="forbid",  # Prevent typos in field names
+    )
 
     # Core connection parameters
     engine: Optional[str] = Field(

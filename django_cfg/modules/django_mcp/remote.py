@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 import jwt
 import requests
 
+from django_cfg.core import egress
+
 from django_cfg.modules.django_mcp.registries import Prompt, Resource, prompt_registry, resource_registry
 from django_cfg.modules.django_mcp.services.context import MCPContext
 from django_cfg.modules.django_mcp.tools.base import MCPTool, tool_registry
@@ -66,6 +68,7 @@ class ProxyTool(MCPTool):
         try:
             response = requests.post(
                 url,
+                **egress.requests_kwargs(url),
                 json=payload,
                 headers={"Authorization": f"Bearer {sign_bearer(self.source.secret, url, user_id or 'anonymous')}"},
                 timeout=self.source.timeout,
@@ -128,7 +131,7 @@ class RemoteSource:
                 return self._manifest
             url = f"{self.base}/mcp-manifest.json"
             try:
-                response = requests.get(url, headers=self._headers(url), timeout=self.timeout)
+                response = requests.get(url, headers=self._headers(url), timeout=self.timeout, **egress.requests_kwargs(url))
                 response.raise_for_status()
                 data = response.json()
                 if not isinstance(data, dict):
@@ -164,7 +167,7 @@ class RemoteSource:
 
     def _fetcher(self, url: str):
         def fetch(context: Any) -> str:
-            response = requests.get(url, headers=self._headers(url, _user_id(context) or "anonymous"), timeout=self.timeout)
+            response = requests.get(url, headers=self._headers(url, _user_id(context) or "anonymous"), timeout=self.timeout, **egress.requests_kwargs(url))
             response.raise_for_status()
             return response.text
         return fetch

@@ -22,13 +22,17 @@ export interface AssistantCopy {
   /** A visitor used up anonymous chat: sign in to keep the conversation going. */
   errSignIn: string;
   errBusy: string;
+  /** An `invalid` refusal the client cannot name (a context refusal, an empty text, a host's own check): neutral, it does not guess a cause. */
   errInvalid: string;
+  /** An `invalid` refusal of the text for its length (`field: "text"`, `detail: "too_long"`). */
+  errTooLong: string;
   /** A file the server refused: over the size limit, or a type it does not take. */
   errTooLarge: string;
   errUnsupportedFile: string;
   /** `{{seconds}}`: how long to wait. */
   errRate: string;
   errUnavailable: string;
+  /** An answer that could not be had: the stream failed, or a refusal without words of its own. */
   failed: string;
   /** The line above the composer when the connection drops or an answer stalls, and its action. */
   reconnecting: string;

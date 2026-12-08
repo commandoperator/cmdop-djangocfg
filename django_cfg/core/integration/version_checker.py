@@ -54,7 +54,9 @@ class VersionChecker:
             package_name = self.get_package_name()
             url = f"https://pypi.org/pypi/{package_name}/json"
 
-            response = requests.get(url, timeout=5)
+            from django_cfg.core import egress
+
+            response = requests.get(url, timeout=5, **egress.requests_kwargs(url))
             response.raise_for_status()
 
             data = response.json()

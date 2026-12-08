@@ -28,6 +28,7 @@ from .api.drf.spectacular import SpectacularConfig
 from .api.drf.swagger import SwaggerUISettings
 from .api.jwt import JWTConfig
 from .api.keys import ApiKeys
+from .infrastructure.egress import EgressConfig
 from .api.limits import LimitsConfig
 from .api.oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .api.twofactor import TwoFactorConfig
@@ -83,6 +84,7 @@ __all__ = [
     # API
     "APIConfig",
     "ApiKeys",
+    "EgressConfig",
     "JWTConfig",
     "CORSConfig",
     "LimitsConfig",

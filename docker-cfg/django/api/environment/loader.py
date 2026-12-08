@@ -125,6 +125,18 @@ class ApiKeysConfig(BaseSettings):
         env_prefix="API_KEYS__",
         env_nested_delimiter="__",
     )
+class EgressEnvConfig(BaseSettings):
+    """Outbound proxy for every framework call to the internet (DjangoConfig.egress). Empty = direct."""
+
+    proxy_url: str = Field(default="", description="Egress proxy, http(s)://host:port (e.g. http://egress:8888)")
+    direct_hosts: list[str] = Field(default_factory=list, description="Hosts reached without the proxy (JSON list)")
+
+    model_config = SettingsConfigDict(
+        env_prefix="EGRESS__",
+        env_nested_delimiter="__",
+    )
+
+
 class DemoFeaturesConfig(BaseSettings):
     """Demo-only features, all off by default: the sample stays a plain project until a stand turns them on."""
 
@@ -252,6 +264,7 @@ class EnvironmentConfig(BaseSettings):
     email: EmailConfig = Field(default_factory=EmailConfig)
     telegram: TelegramConfig = Field(default_factory=TelegramConfig)
     api_keys: ApiKeysConfig = Field(default_factory=ApiKeysConfig)
+    egress: EgressEnvConfig = Field(default_factory=EgressEnvConfig)
     app: AppConfig = Field(default_factory=AppConfig)
     indexnow: IndexNowEnvConfig = Field(default_factory=IndexNowEnvConfig)
     env: EnvironmentMode = Field(default_factory=EnvironmentMode)

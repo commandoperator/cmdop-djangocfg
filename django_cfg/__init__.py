@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.187"
+__version__ = "2.4.188"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -75,6 +75,7 @@ from .models.api.account_emails import AccountEmailsConfig
 from .models.api.drf import DRFConfig, RedocUISettings, SpectacularConfig, SwaggerUISettings
 from .models.api.jwt import JWTConfig
 from .models.api.keys import ApiKeys
+from .models.infrastructure.egress import EgressConfig
 from .models.api.limits import LimitsConfig
 from .models.api.oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .models.api.twofactor import TwoFactorConfig
@@ -274,7 +275,7 @@ __all__ = [
     # API
     "DRFConfig", "SpectacularConfig", "SwaggerUISettings", "RedocUISettings",
     "JWTConfig", "GitHubOAuthConfig", "GoogleOAuthConfig", "OAuthConfig", "LimitsConfig",
-    "ApiKeys", "TwoFactorConfig", "AccountEmailsConfig",
+    "ApiKeys", "EgressConfig", "TwoFactorConfig", "AccountEmailsConfig",
     # Django models
     "EnvironmentConfig", "AxesConfig",
     "DjangoRQConfig", "RQQueueConfig", "RQScheduleConfig",

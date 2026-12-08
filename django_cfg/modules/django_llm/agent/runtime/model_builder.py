@@ -153,7 +153,30 @@ def build_chat_model(
 
     _, api_key, base_url = resolve_provider(provider)
     resolved_name = provider.model_name(model_name) if provider is not None else model_name
-    model_provider = OpenAIProvider(base_url=base_url, api_key=api_key)
+    # Egress: an explicit connection uses its own proxy_url, else DjangoConfig.egress (effective_proxy); the legacy
+    # global provider goes through the same helper as every other framework client (vault > egress > SDK default).
+    proxy = provider.effective_proxy() if provider is not None else None
+    legacy_client = None
+    if provider is None:
+        from django_cfg.core import egress
+
+        legacy_client = egress.openai_http_client(
+            "openrouter" if base_url and "openrouter" in base_url else "openai", asynchronous=True)
+    if proxy:
+        import httpx
+        from openai import AsyncOpenAI
+
+        # The explicit proxy replaces the SDK's ambient HTTP(S)_PROXY lookup for this connection
+        # (the same client shape as the paid path in bounded_model.py).
+        client = httpx.AsyncClient(proxy=proxy, trust_env=False, timeout=httpx.Timeout(600.0, connect=10.0))
+        model_provider = OpenAIProvider(openai_client=AsyncOpenAI(api_key=api_key, base_url=base_url, http_client=client))
+    elif legacy_client is not None:
+        from openai import AsyncOpenAI
+
+        model_provider = OpenAIProvider(
+            openai_client=AsyncOpenAI(api_key=api_key, base_url=base_url, http_client=legacy_client))
+    else:
+        model_provider = OpenAIProvider(base_url=base_url, api_key=api_key)
     body = dict(extra_body or {})
     if provider_prefs:
         prefs = provider_prefs.to_dict() if isinstance(provider_prefs, ProviderPolicy) else dict(provider_prefs)

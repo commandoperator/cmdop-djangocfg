@@ -147,10 +147,13 @@ class BytePlusSeedanceClient(BaseCfgModule):
         }
 
     def _client(self) -> httpx.AsyncClient:
+        from django_cfg.core import egress
+
         return httpx.AsyncClient(
             timeout=self.timeout,
             transport=self.transport,
             follow_redirects=False,
+            **({} if self.transport is not None else egress.httpx_kwargs()),
         )
 
     @staticmethod

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.188] - 2026-12-08
+
+### Added
+- **`ChatProviderConfig.proxy_url`: an explicit egress proxy for the chat provider (GitPromo request, 2026-12-08).** An isolated deployment (Stage 2 behind an allow-list egress) names its proxy, e.g. `http://egress:8888`; it is used only for the provider endpoint, on the paid (bounded) path and on the unpaid explicit connection. Ambient `HTTP(S)_PROXY` is still never read for an explicit connection. Validated: `http(s)://host:port`, no credentials, path, query or fragment.
+- **`DjangoConfig.egress`: one outbound proxy for every framework call to the internet (owner, 2026-12-08).** `egress=EgressConfig(proxy_url="http://egress:8888")` (HTTP CONNECT; the sample reads `EGRESS__PROXY_URL`) routes all of the framework's own outbound clients through it with ambient `HTTP(S)_PROXY` ignored: the chat (paid and unpaid, explicit and global provider), LLM features (vision, image generation and editing, video, embeddings, model registry, monitoring), MCP (CIMD, remote sources, install probe), currency, geocoding, OAuth, IndexNow, CDN purge, the e-mail gateway, version checks, and the SDKs that own their HTTP: Telegram (pyTelegramBotAPI's proxy), Stripe (`StripeClient(proxy=)`) and S3 (`botocore` `proxies`). SMTP is not HTTP and does not go through it: an SMTP host must be reachable directly, or use the HTTP e-mail gateway. Internal destinations stay direct: `localhost`, single-label hosts (compose services), private/loopback IP literals and `direct_hosts`. `ChatProviderConfig.proxy_url` overrides it per connection; None now inherits `egress`. The Agent Vault proxy (`LLM_VAULT_PROXY_URL`) still wins for the providers it routes, and now also covers the chat's global-provider path (`ChatConfig(provider=None)`), which used to bypass it like no other LLM client. Otherwise, without `egress` nothing changes. One helper builds the clients (`django_cfg.core.egress`), and a test fails when a module opens an HTTP client without it. Stage 2 uses it instead of the hosts-file passthrough and its smoke reads OpenRouter's model list through the proxy.
+
+### Security
+- **The model registry verifies TLS again.** `registry/models.py` fetched OpenRouter's model lists with `aiohttp.TCPConnector(ssl=False)`; it now uses the default verified connector.
+
+### Changed
+- **Pydantic 2.14.4 and pydantic-settings 2.16.4, raised together.** The floors are now `pydantic>=2.14.4` and `pydantic-settings>=2.16.4`: pydantic 2.14 does not work with pydantic-settings 2.14.2. Both `uv.lock` files moved: the package's and the sample's (the sample was on 2.12.5 / 2.13.1).
+  - **Decimal in JSON Schema.** Pydantic 2.14 no longer adds a regex `pattern` to the string form of a `Decimal`. A model's `model_json_schema()` loses that `pattern`. Its serialization schema is now a plain `string`, and its validation schema is `anyOf: [number, string]`. The structured-output schema (`to_strict_json_schema`, used for `response_format=Model`) keeps sending a `Decimal` as one `number`, as before.
+  - **pydantic-settings 2.15+ matches init keyword arguments without regard to case** when a settings class has `case_sensitive=False`. For example, in the sample project `EnvironmentConfig(DEBUG=False)` now sets `debug`; before, the argument was ignored. Values read from the environment and from `.env` load as before.
+- **Config models.** These models now take `ConfigDict(...)` with the same keys in place of a plain-dict `model_config`:
+  - `ApiKeys`, `LimitsConfig`, `RateLimitRule`, `RateLimitConfig`, `CacheConfig`, `DatabaseConfig`, `ServiceConfig`, `TelegramConfig` and `DjangoConfig`;
+  - `DiscoveredExtension`, `BaseModuleSettings`, `FastAPIConfig` and webmail `ProviderSpec`.
+
+  `BaseExtensionSettings` drops its class-based `Config`, which pydantic deprecated. Every field of `DjangoConfig` and of the config models in `django_cfg.models` now has a `description`.
+- **Unknown keys are rejected (`extra="forbid"`).** A misspelt argument now raises an error; before, it was silently dropped. The models: `CORSConfig`, `DRFConfig`, `SpectacularConfig`, `SwaggerUISettings`, `RedocUISettings`, `TwoFactorConfig`, `AnalyticsConfig`, `AxesConfig`, `ConstanceConfig`, `ConstanceField`, `GeoConfig`, `IndexNowConfig`, `IndexNowSite`, `PaymentsConfig`, `SimpleHistoryConfig`, `StorageConfig`, `FileCleanupConfig`, `CDNPurgeConfig` and `S3StorageConfig`. The deprecated flat cleanup arguments of `StorageConfig` are still accepted, with their warning. `CurrencyConfig` still ignores unknown keys: projects pass it `default_currency`, which is not a field.
+- `cleanup_old_jobs` and the pool monitor's timestamp no longer call the deprecated `datetime.utcnow()`. Neither result changes.
+
 ## [2.4.187] - 2026-12-08
 
 ### Fixed

@@ -11,7 +11,7 @@ Following CRITICAL_REQUIREMENTS.md:
 from typing import Any, Dict, Literal, Optional
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class CacheConfig(BaseModel):
@@ -24,11 +24,11 @@ class CacheConfig(BaseModel):
     - Testing: Dummy cache with short timeouts
     """
 
-    model_config = {
-        "str_strip_whitespace": True,
-        "validate_assignment": True,
-        "extra": "forbid",
-    }
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        validate_assignment=True,
+        extra="forbid",
+    )
 
     # Redis configuration
     redis_url: Optional[str] = Field(

@@ -32,9 +32,9 @@ class ChatSpendRate(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
-    provider: Literal["openrouter", "openai"]
-    model: str = Field(min_length=3, max_length=200)
-    pricing_revision: str = Field(min_length=1, max_length=200)
+    provider: Literal["openrouter", "openai"] = Field(description="Provider the reviewed prices apply to")
+    model: str = Field(min_length=3, max_length=200, description="One concrete vendor/model slug, e.g. openai/gpt-4o-mini")
+    pricing_revision: str = Field(min_length=1, max_length=200, description="Identifier of the reviewed price list these values come from")
     context_tokens: int = Field(
         strict=True, ge=1, le=100_000_000,
         description="Reviewed provider-enforced billable input/context ceiling, never a request-byte token estimate.",
@@ -43,15 +43,15 @@ class ChatSpendRate(BaseModel):
         strict=True, ge=1, le=100_000_000,
         description="Reviewed billable output ceiling including hidden/reasoning tokens; distinct from requested max_tokens.",
     )
-    billing_evidence: str = Field(min_length=1, max_length=512)
+    billing_evidence: str = Field(min_length=1, max_length=512, description="Where the reviewed prices and limits were taken from")
     provider_endpoint: str | None = Field(
         default=None, min_length=1, max_length=200,
         description="Reviewed OpenRouter endpoint selector for provider.only; required for OpenRouter, absent for direct OpenAI.",
     )
-    input_usd_per_million: Decimal = Field(ge=0, max_digits=20, decimal_places=12)
-    output_usd_per_million: Decimal = Field(ge=0, max_digits=20, decimal_places=12)
-    request_usd: Decimal = Field(default=Decimal(0), ge=0, max_digits=20, decimal_places=12)
-    currency: Literal["USD"] = "USD"
+    input_usd_per_million: Decimal = Field(ge=0, max_digits=20, decimal_places=12, description="Upper USD price per million input tokens")
+    output_usd_per_million: Decimal = Field(ge=0, max_digits=20, decimal_places=12, description="Upper USD price per million output tokens")
+    request_usd: Decimal = Field(default=Decimal(0), ge=0, max_digits=20, decimal_places=12, description="Fixed USD fee per physical request")
+    currency: Literal["USD"] = Field(default="USD", description="Currency of every price; USD only")
 
     @field_validator("input_usd_per_million", "output_usd_per_million", "request_usd", mode="before")
     @classmethod
@@ -95,13 +95,13 @@ class ChatSpendConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
-    allocation_id: UUID
-    workload: str
-    provider_scope: str
-    rate: ChatSpendRate
-    max_requests: int = Field(strict=True, ge=1, le=64)
-    max_request_bytes: int = Field(strict=True, ge=1, le=16 * 1024 * 1024)
-    max_output_tokens: int = Field(strict=True, ge=1, le=100_000_000)
+    allocation_id: UUID = Field(description="Existing finite spend allocation in the host ledger")
+    workload: str = Field(description="Identifier of the admitted chat workload")
+    provider_scope: str = Field(description="Identifier of the approved provider connection the allocation is booked against")
+    rate: ChatSpendRate = Field(description="Reviewed prices and limits for the model")
+    max_requests: int = Field(strict=True, ge=1, le=64, description="Most physical provider requests in one turn")
+    max_request_bytes: int = Field(strict=True, ge=1, le=16 * 1024 * 1024, description="Hard size limit of one request body in bytes")
+    max_output_tokens: int = Field(strict=True, ge=1, le=100_000_000, description="Requested output token limit per request")
     tool_allowlist: tuple[str, ...] = Field(
         default=(),
         max_length=64,

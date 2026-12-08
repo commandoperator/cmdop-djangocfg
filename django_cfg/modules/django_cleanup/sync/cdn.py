@@ -29,7 +29,9 @@ class CloudflarePurger:
         if session is None:
             import requests
 
-            session = requests.Session()
+            from django_cfg.core import egress
+
+            session = egress.requests_session()
         self.session = session
 
     def purge(self, urls: Iterable[str]) -> int:

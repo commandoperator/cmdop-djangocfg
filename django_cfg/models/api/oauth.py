@@ -139,8 +139,8 @@ class OAuthConfig(BaseModel):
 
     model_config = ConfigDict(validate_assignment=True, extra="forbid")
 
-    github: GitHubOAuthConfig = Field(default_factory=GitHubOAuthConfig)
-    google: GoogleOAuthConfig = Field(default_factory=GoogleOAuthConfig)
+    github: GitHubOAuthConfig = Field(default_factory=GitHubOAuthConfig, description="GitHub OAuth app settings")
+    google: GoogleOAuthConfig = Field(default_factory=GoogleOAuthConfig, description="Google OAuth client settings")
 
     def get_enabled_providers(self) -> List[str]:
         """Ids of the providers whose credentials are set."""

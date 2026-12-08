@@ -107,7 +107,12 @@
   --chat-composer-control-h: 2rem;
 }
 
-/* The notice slot under the header: muted, at most two lines, the host's own words or controls. A plain node is clamped by the slot; `AssistantNotice` lays out text and dismiss. */
+/*
+ * The notice slot under the header: muted, at most two lines, the host's own words or controls. `noticeNode` wraps the notice in
+ * `.assistant-notice-line`. A plain node: the slot carries the padding and the line the clamp, because `overflow: hidden` clips at the
+ * PADDING box, so a clamp on the padded slot showed the top of a third line in its bottom padding. `AssistantNotice` lays out text and
+ * dismiss itself (its body is clamped).
+ */
 .assistant-notice-slot {
   flex-shrink: 0;
   border-bottom: 1px solid var(--border);
@@ -115,15 +120,17 @@
   font-size: var(--chat-text-small, 0.8125rem);
   line-height: 1.4;
 }
-.assistant-notice-slot:not(:has(> .assistant-notice)) {
+.assistant-notice-slot:not(:has(> .assistant-notice-line > .assistant-notice)) {
+  padding: 0.5rem 1rem;
+}
+.assistant-notice-line:not(:has(> .assistant-notice)) {
   display: -webkit-box;
   overflow: hidden;
-  padding: 0.5rem 1rem;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* After the clamp rule (same specificity): a notice that rendered nothing hides the slot. */
-.assistant-notice-slot:empty {
+/* A notice that rendered nothing hides the slot. */
+.assistant-notice-slot:has(> .assistant-notice-line:empty) {
   display: none;
 }
 .assistant-notice {

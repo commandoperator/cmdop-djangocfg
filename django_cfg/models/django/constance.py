@@ -7,7 +7,7 @@ The admin page is Constance's own, on the stock Django admin.
 
 from typing import Any, Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from django_cfg.models.base import BaseCfgAutoModule
 
@@ -19,6 +19,8 @@ class ConstanceField(BaseModel):
     Provides type-safe field definition with automatic
     Django settings generation.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     name: str = Field(
         ...,
@@ -97,6 +99,8 @@ class ConstanceConfig(BaseModel, BaseCfgAutoModule):
     - Smart Django settings generation
     - Field validation and type safety
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     database_cache_backend: Optional[str] = Field(
         default=None,

@@ -161,6 +161,13 @@ test('a host names its own URL, body and headers; an anonymous host sends a visi
   assert.deepEqual(JSON.parse(String(seen?.init.body)), { text: 'hi', client_id: 'c1' });
 });
 
+test('an `invalid` refusal keeps the problem body\'s `field` and `detail`; a body without them leaves both unset', async () => {
+  const named = createTransport({ baseUrl: 'https://api.test', fetch: respond(400, { body: { code: 'invalid', field: 'text', detail: 'too_long' } }) });
+  await assert.rejects(drain(named.open(input())), (error) => error instanceof ChatHttpError && error.code === 'invalid' && error.field === 'text' && error.detail === 'too_long');
+  const bare = createTransport({ baseUrl: 'https://api.test', fetch: respond(422, { body: { code: 'invalid', field: 7 } }) });
+  await assert.rejects(drain(bare.open(input())), (error) => error instanceof ChatHttpError && error.field === undefined && error.detail === undefined);
+});
+
 test('a bad request named `validation_error` reads as invalid', async () => {
   const t = createTransport({ baseUrl: 'https://api.test', fetch: respond(400, { body: { code: 'validation_error' } }) });
   await assert.rejects(drain(t.open(input())), (error) => error instanceof ChatHttpError && error.code === 'invalid');

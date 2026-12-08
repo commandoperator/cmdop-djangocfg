@@ -124,7 +124,9 @@ def _normalize_mime(header_mime: str, data: bytes, hint_path: str) -> str:
 
 
 def _fetch_url(url: str, *, timeout: float) -> Tuple[bytes, str]:
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    from django_cfg.core import egress
+
+    with httpx.Client(timeout=timeout, follow_redirects=True, **egress.httpx_kwargs(url)) as client:
         r = client.get(url)
         r.raise_for_status()
         header_mime = r.headers.get("content-type", "").split(";")[0].strip()

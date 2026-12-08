@@ -8,4 +8,6 @@ TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 
 
 def client() -> httpx.Client:
-    return httpx.Client(timeout=TIMEOUT)
+    from django_cfg.core import egress
+
+    return httpx.Client(timeout=TIMEOUT, **egress.httpx_kwargs())

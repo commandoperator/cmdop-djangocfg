@@ -8,7 +8,7 @@ target apps, and PostgreSQL-specific options.
 from pathlib import Path
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class FastAPIConfig(BaseModel):
@@ -102,6 +102,6 @@ class FastAPIConfig(BaseModel):
         """Get output directory as Path."""
         return Path(self.output_dir)
 
-    model_config = {
-        "extra": "forbid",
-    }
+    model_config = ConfigDict(
+        extra="forbid",
+    )
