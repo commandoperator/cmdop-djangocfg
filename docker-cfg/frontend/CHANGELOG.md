@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Security
+- **@djangocfg/widget-mcp 0.4.49**: the MCP consent in the Settings dialog (`#settings/mcp?request=…`) no longer approves on arrival. It shows the host that will receive access, the name the client gave itself and a warning for `localhost` / `127.0.0.1` / `[::1]` destinations, and sends nothing until the person presses **Allow** or **Cancel**. Before, opening such a link while signed in issued an authorization code to the requesting client without a question (the redirect still went only to an allowlisted client callback). Cancel now returns `access_denied` to the assistant; a failed or unreachable server keeps the buttons; double presses are ignored; redirects go through `safeRedirect`. Take it together with the django-cfg release that requires a boolean `allow`.
+
 ## [2.1.694] - 2026-12-07
 
 ### Security

@@ -35,8 +35,8 @@ export function mcpSettingsSection(options?: McpSettingsOptions): McpSettingsSec
     keywords: ['mcp', 'assistant', 'claude', 'chatgpt', 'cursor', 'agent', 'connector'],
     content: ({ intent }) => (
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
-        {/* An assistant sent the user here (`?request=…`): it is approved at once and a status line says so. */}
-        {intent?.params.request ? <McpApproval request={intent.params.request} server={options?.server} /> : null}
+        {/* An assistant sent the user here (`?request=…`): ask Allow / Cancel. `key`: a new request starts a fresh card. */}
+        {intent?.params.request ? <McpApproval key={intent.params.request} request={intent.params.request} server={options?.server} /> : null}
         <McpConnect {...options} bare />
       </div>
     ),

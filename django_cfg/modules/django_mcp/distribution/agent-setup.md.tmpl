@@ -1,0 +1,15 @@
+# $name — MCP server
+
+This page describes how AI assistants connect to $name. It contains no keys
+and grants no access by itself.
+
+- MCP endpoint: <$endpoint>
+- Sign-in: OAuth 2.1. The assistant opens a page on $name; the person signs in
+  there and presses Allow. No API key is needed, and none should be pasted
+  into a chat.
+- Assistants that can add a remote MCP server themselves (for example Claude
+  Code, Codex, Cursor, VS Code) add the endpoint above and start the sign-in.
+- Hosted chat apps (for example claude.ai or ChatGPT) add it in their own
+  connector settings; an assistant cannot do that from inside the chat.
+- The connection is working once a read through this server succeeds; adding
+  the URL alone is not a connection.

@@ -88,6 +88,14 @@ laptop that stays free.
   network, not `--network host`: on the build host, Docker interface changes
   abort host-network page loads (`ERR_NETWORK_CHANGED`, 2-3 of 16 loads in
   CMDOP UI, 2026-12-07). Keep one bounded retry for that error only.
+  When the dev server checks the Host header (Vite `allowedHosts` answers
+  403 for `Host: storybook`), keep the check: the browser opens
+  `http://localhost:<port>` and Chromium gets
+  `--host-resolver-rules="MAP localhost <workbench container IP>"`; read
+  `index.json` through the page, not a Node fetch. A gateway that listens
+  only on host loopback is not a runner target: check it through the
+  private HTTPS edge readback with a temporary grant, and run the browser
+  matrix on the workbench origin (CMDOP UI Try: 1024/1024 loads, 0 retries).
 - **Keep the pinned Chromium** in the canonical Storybook dev image while
   test-run and the required browser gates depend on it. A split image is
   acceptable only if it keeps one workbench and adds no second resident
@@ -273,6 +281,40 @@ only; do not add a timer or another agent for this script. Keep
 `--output` receipts private (create-only, mode 0600); never publish
 private path or resource identity evidence. Non-Unix filesystems
 without statvfs are UNKNOWN, not a zero free-space guess.
+
+## Shared build host: one heavy-write window
+
+On a build host shared by several projects, anything that writes to the
+Docker storage filesystem (image build or pull, frozen install into a
+volume, a large export) runs only inside one host-wide heavy-write window.
+Read-only and network-none gates that write only to their own lab need no
+window.
+
+- **Grant.** The project asks the host coordinator named in the host's
+  custom layer, with the scope, the expected write and the minutes. The
+  coordinator keeps one queue file with the order and the next holder for
+  each item. A free lock is not a grant.
+- **Hold.** Take the lock with `flock -n` only (never wait or retry), check
+  free space against the floor plus the planned write before the first
+  write, sample the Docker and data filesystems every 2 s, and stop the
+  running phase when the Docker filesystem falls below the floor. Tag the
+  rollback images before any build. Run phases one at a time.
+- **Release.** Release the lock directly to the next holder named in the
+  queue, by mail to its inbox with a copy to the coordinator. Include the
+  result, start/min/end bytes of both filesystems, phases and a receipt
+  path with its SHA-256. Images, volumes and services are left as the
+  receipt says; nothing is half-built.
+- **One tool, not per-project wrappers.** The host's custom layer names
+  one window tool, for example
+  `<host>-window run --project <mailbox> --next <mailbox> --out <lab>
+  --phase name=command ... [--rollback src=dst] [--image ref]
+  [--planned-bytes N]`. It checks the grant in the queue, holds the lock,
+  samples, aborts on the floor (each phase in its own process group),
+  writes `receipt.json` and mails the release. Its `retire <list>`
+  removes images by exact ID from `ID TAG` lines (tag still points at the
+  ID, one tag, no container; no force, no prune). Its `status`
+  shows the holder and the queue. The project's phases stay its own
+  commands; the tool adds no build logic.
 
 ## Docker during development: clean as you go
 

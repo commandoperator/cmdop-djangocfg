@@ -10,7 +10,7 @@ describe('mcpSettingsSection', () => {
     expect(section.keywords).toContain('claude');
   });
 
-  it('approves an assistant request above the list when the address brought one', () => {
+  it('asks about an assistant request above the list when the address brought one', () => {
     const { content } = mcpSettingsSection();
     expect(typeof content).toBe('function');
     if (typeof content !== 'function') return;

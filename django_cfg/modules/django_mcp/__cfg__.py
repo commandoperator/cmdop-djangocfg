@@ -1,6 +1,7 @@
 """MCP Module Configuration."""
 
 from typing import Dict, List, Optional
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -291,6 +292,15 @@ class MCPOAuthConfig(BaseModel):
     )
     access_ttl: int = Field(default=60 * 60 * 24 * 30, ge=60, description="Access token lifetime, seconds.")
     refresh_ttl: int = Field(default=60 * 60 * 24 * 180, ge=60, description="Refresh token lifetime, seconds.")
+    client_metadata_documents: bool = Field(
+        default=False,
+        description=(
+            "Accept OAuth Client ID Metadata Documents: an HTTPS ``client_id`` whose JSON lists the "
+            "client's redirect URIs (the MCP spec's preferred registration; Claude, ChatGPT and Codex "
+            "use it when advertised). The server fetches that URL, so it needs outbound HTTPS. "
+            "Dynamic registration keeps working. See ``django_mcp/cimd.py``."
+        ),
+    )
 
 
 ALIAS_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,31}$"
@@ -520,6 +530,28 @@ class MCPProfile(BaseModel):
         return cls.model_construct(**kwargs)
 
 
+class MCPSetupConfig(BaseModel):
+    """Opt-in public page ``/agent-setup/prompt.md`` describing how to connect to one OAuth profile."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    profile: str = Field(default="public", pattern=r"^[a-z][a-z0-9_-]*$")
+    display_name: str = Field(min_length=1, max_length=80, pattern=r"^[\w .()&'-]+$")
+    public_origin: str = Field(description="Public HTTPS origin of the MCP host, e.g. 'https://mcp.example.com'.")
+
+    @field_validator("public_origin")
+    @classmethod
+    def validate_origin(cls, value: str) -> str:
+        url = urlsplit(value)
+        if (
+            url.scheme != "https" or not url.hostname or url.username or url.password
+            or url.path not in ("", "/") or url.query or url.fragment
+            or any(c.isspace() or c == "\\" for c in value)
+        ):
+            raise ValueError("MCP setup requires a bare public HTTPS origin")
+        _ = url.port  # raises ValueError for a malformed port
+        return value.rstrip("/")
+
+
 class DjangoMCPModuleConfig(BaseModel):
     """
     Global configuration for the Model Context Protocol module.
@@ -567,6 +599,11 @@ class DjangoMCPModuleConfig(BaseModel):
         description="Rate limit for MCP requests",
     )
     # REMOVED: allow_unauthenticated, public_info — authorisation is mandatory.
+
+    setup: Optional[MCPSetupConfig] = Field(
+        default=None,
+        description="Opt in to the public, credential-free ``/agent-setup/prompt.md`` page.",
+    )
 
     install_targets: Dict[str, MCPTargetConfig] = Field(
         default_factory=dict,

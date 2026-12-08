@@ -9,6 +9,7 @@ from typing import List
 from django.urls import include, path
 
 from django_cfg.modules.base import BaseCfgModule
+from django_cfg.modules.django_mcp.distribution.setup import mcp_setup_prompt
 from django_cfg.modules.django_mcp.urls import profile_urlpatterns
 
 
@@ -156,6 +157,8 @@ except Exception:
 # MCP endpoint (Model Context Protocol for AI agents)
 # Registered unconditionally — module checks enabled state internally
 urlpatterns.append(path('cfg/mcp/', include('django_cfg.modules.django_mcp.urls')))
+# Opt-in public setup description (404 unless MCPConfigBuilder.publish_setup_prompt()).
+urlpatterns.append(path('agent-setup/prompt.md', mcp_setup_prompt, name='mcp-agent-setup-prompt'))
 
 # Declared MCP profiles, each at its own path (e.g. an anonymous '/mcp/').
 # Resolved lazily — see django_mcp.urls.profile_urlpatterns.

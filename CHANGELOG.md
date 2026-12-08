@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.185] - 2026-12-08
+
+### Security
+- `django_mcp` OAuth: `oauth/approve/` grants only on a JSON boolean `allow: true` that the consent page sends after the user presses Allow; `false` denies as before, and a missing or non-boolean `allow` (`"true"`, `1`, `null`, form-encoded values) is now a 400 with no redirect. **This alone does not close the consent issue:** `@djangocfg/widget-mcp` ≤ 0.4.48 approves on its own as soon as a signed-in user opens `#settings/mcp?request=…`, and it sends a real `true`. Update the widget together with this release (see the npm changelog). A custom consent page that posted anything other than a boolean must now send `true`/`false`.
+
+### Added
+- `django_mcp` OAuth: opt-in OAuth Client ID Metadata Documents (`enable_public_profile(..., oauth_client_metadata_documents=True)`, `enable_oauth(..., client_metadata_documents=True)` or `MCPOAuthConfig(client_metadata_documents=True)`), the registration the MCP spec (2026-07-28) prefers over the now-deprecated dynamic registration. The server metadata then advertises `client_id_metadata_document_supported`, and an HTTPS `client_id` is fetched and checked: public hosts only (every resolved address globally routable), no redirects, 6 s for the whole download, 16 KiB, at most 10 fetches per host per minute, JSON whose `client_id` equals the URL, no shared secret; its `redirect_uris` are narrowed to the existing callback/loopback policy, loopback matches on any port. Cached by `Cache-Control` (1 min–1 day), failures for 1 min. The live Claude Code and ChatGPT documents parse (connections with them not yet tried). The signed consent request gains `via`, the host that published the document. Dynamic registration is unchanged; with the option off nothing changes. Needs outbound HTTPS from the app.
+- `django_mcp`: opt-in public page `/agent-setup/prompt.md` (`MCPConfigBuilder.publish_setup_prompt(display_name, public_origin)`): a credential-free Markdown description of how assistants connect to one OAuth profile (endpoint, sign-in, hosted vs. local clients, "connected" means a successful read). Same bytes for every visitor, `no-store`, only on the configured HTTPS origin's host, and only for an OAuth profile with restricted reads and an explicit tool list; 404 otherwise. It describes rather than instructs, so a copied setup prompt never depends on an agent obeying a fetched page.
+
 ## [2.4.184] - 2026-12-07
 
 ### Fixed

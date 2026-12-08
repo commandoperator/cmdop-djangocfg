@@ -112,12 +112,26 @@ export interface McpConsentCopy {
   unreachable: string;
   /** The server answered but refused or failed (401, 403, 5xx): not a network problem. */
   failed: string;
-  /** `{client}`: shown while the request is approved without a question. */
+  /** `{client}`: no longer shown (the request is answered with Allow / Cancel); kept so existing dictionaries stay valid. */
   connecting: string;
   /** `{client}`: shown for the moment before the browser returns to the assistant. */
   connected: string;
   /** When the client sent no name. */
   unknownClient: string;
+  /** The consent card's heading. */
+  title: string;
+  /** `{host}`: where the code goes (the redirect's host), shown in bold. The primary fact: names are self-declared. */
+  destination: string;
+  /** When the request carried no readable destination. */
+  unknownDestination: string;
+  /** `{client}`: the name the client registered, shown as a claim. */
+  client: string;
+  /** Extra warning when the destination is localhost / 127.0.0.1 / [::1]. */
+  loopback: string;
+  allow: string;
+  cancel: string;
+  /** After Cancel, for the moment before the browser returns to the assistant. */
+  denied: string;
 }
 
 /** The renew section under the panel. `{when}` is filled in. */

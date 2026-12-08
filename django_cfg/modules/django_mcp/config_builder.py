@@ -9,6 +9,7 @@ from functools import wraps
 from typing import Any, Callable, Dict, List, Optional
 
 from django_cfg.modules.django_mcp import (
+    MCPSetupConfig,
     ALL_TOOLS,
     ANONYMOUS_REMOVED,
     PUBLIC_TOOLS,
@@ -63,14 +64,23 @@ class ProfileBuilder:
         self._instructions: Optional[str] = None
         self._skill: Optional[MCPSkillConfig] = None
 
-    def enable_oauth(self, consent_url: Optional[str] = None, issuer: Optional[str] = None, **ttl: int) -> "ProfileBuilder":
+    def enable_oauth(
+        self,
+        consent_url: Optional[str] = None,
+        issuer: Optional[str] = None,
+        *,
+        client_metadata_documents: bool = False,
+        **ttl: int,
+    ) -> "ProfileBuilder":
         """Let clients sign in (OAuth 2.1, PKCE) instead of sending a key.
 
         ``consent_url`` is the project's page that signs the user in and
         approves the client; leave it out to use the Settings dialog of
         ``DjangoConfig.site_url``. See :mod:`django_cfg.modules.django_mcp.oauth`.
         """
-        self._oauth = MCPOAuthConfig(consent_url=consent_url, issuer=issuer, **ttl)
+        self._oauth = MCPOAuthConfig(
+            consent_url=consent_url, issuer=issuer, client_metadata_documents=client_metadata_documents, **ttl
+        )
         return self
 
     def set_access_key(
@@ -278,6 +288,16 @@ class MCPConfigBuilder:
         self._synthesised_profiles: bool = False
         self._instructions: Optional[str] = None
         self._skill: Optional[MCPSkillConfig] = None
+        self._setup: Optional[MCPSetupConfig] = None
+
+    def publish_setup_prompt(self, display_name: str, public_origin: str, profile: str = "public") -> "MCPConfigBuilder":
+        """Serve ``/agent-setup/prompt.md``: a public description of how assistants connect.
+
+        Served only for an OAuth profile with restricted reads and an explicit tool
+        list, and only on ``public_origin``'s host; 404 otherwise. Contains no keys.
+        """
+        self._setup = MCPSetupConfig(profile=profile, display_name=display_name, public_origin=public_origin)
+        return self
 
     def enable_public_profile(
         self,
@@ -290,6 +310,7 @@ class MCPConfigBuilder:
         oauth: bool = False,
         oauth_consent_url: Optional[str] = None,
         oauth_issuer: Optional[str] = None,
+        oauth_client_metadata_documents: bool = False,
     ) -> "MCPConfigBuilder":
         """Serve a read-only, public-tools surface beside the operator one.
 
@@ -309,7 +330,9 @@ class MCPConfigBuilder:
         Passing ``oauth_consent_url`` alone enables it too. It lets clients sign in instead (OAuth 2.1; the
         page signs the user in and approves the client). It needs a
         ``key_validator``-style user model either way: the token acts as the
-        user who approved it.
+        user who approved it. ``oauth_client_metadata_documents=True`` also
+        accepts OAuth Client ID Metadata Documents (see ``django_mcp/cimd.py``;
+        needs outbound HTTPS).
 
         With neither ``key_validator`` nor ``public_keys`` the profile accepts
         each user's own django-cfg ``UserAPIKey`` (``auth.validate_user_api_key``):
@@ -333,6 +356,7 @@ class MCPConfigBuilder:
             "oauth": bool(oauth or oauth_consent_url),
             "oauth_consent_url": oauth_consent_url,
             "oauth_issuer": oauth_issuer,
+            "oauth_client_metadata_documents": oauth_client_metadata_documents,
         }
         return self
 
@@ -685,7 +709,11 @@ class MCPConfigBuilder:
                 for label, key in spec["public_keys"].items():
                     pub.add_access_key(label, key)
                 if spec["oauth"]:
-                    pub.enable_oauth(spec["oauth_consent_url"], issuer=spec["oauth_issuer"])
+                    pub.enable_oauth(
+                        spec["oauth_consent_url"],
+                        issuer=spec["oauth_issuer"],
+                        client_metadata_documents=spec.get("oauth_client_metadata_documents", False),
+                    )
                 pub.tools(PUBLIC_TOOLS)
                 pub.set_rate_limit(spec["rate_limit"])
                 for model_key, kwargs in spec["expose"].items():
@@ -761,6 +789,7 @@ class MCPConfigBuilder:
             introspection=self._introspection,
             instructions=self._instructions,
             skill=self._skill,
+            setup=self._setup,
             install_targets=self._targets,
             profiles={name: b.build() for name, b in self._profiles.items()},
             exposed_apps=exposed_apps,

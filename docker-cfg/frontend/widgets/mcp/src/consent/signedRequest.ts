@@ -31,3 +31,15 @@ export function readSignedRequest(request: string): { client: string; host: stri
     return null;
   }
 }
+
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** Whether a destination (`host[:port]` from the signed request) is the person's own machine: any local program can listen there. */
+export function isLoopbackHost(host: string | undefined): boolean {
+  if (!host || host.includes('://')) return false;
+  try {
+    return LOOPBACK.has(new URL(`http://${host}`).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
