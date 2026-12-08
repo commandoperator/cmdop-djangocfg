@@ -37,6 +37,9 @@ export interface MenuActionItem extends MenuRowBase {
 export interface MenuSubmenuItem extends MenuRowBase {
   kind: 'submenu';
   items: MenuItem[];
+  /** The current choice, shown muted at the row's end before the chevron
+   *  (e.g. the active language), so the reader need not open the submenu. */
+  value?: ReactNode;
   /**
    * Extra class for THIS submenu's panel — overrides the builder-wide
    * `submenuClassName` for one branch (e.g. only the vendor list needs to be
@@ -143,6 +146,20 @@ export interface MenuBuilderProps {
   alignOffset?: number;
   /** Extra class for the ROOT content panel. */
   contentClassName?: string;
+  /**
+   * Pinned regions. With either set, the panel becomes three rows: `header`
+   * and `footerItems` stay put and only `items` scroll between them, so the
+   * last action (Sign out) is always visible however short the viewport.
+   * `header` is static content (an identity card), not a focusable row;
+   * `footerItems` are real menu rows, separated from the list by a hairline.
+   */
+  header?: ReactNode;
+  footerItems?: MenuItem[];
+  /** Ceiling for the panel height when pinned regions are used; it never grows
+   *  past the space to the viewport edge. Default: `32rem`. */
+  maxHeight?: string;
+  /** Reading direction; defaults to the nearest Radix `DirectionProvider`. */
+  dir?: 'ltr' | 'rtl';
   /**
    * Extra class for EVERY submenu panel (applied at any nesting depth).
    * Both root and sub panels already cap their height to the space Radix

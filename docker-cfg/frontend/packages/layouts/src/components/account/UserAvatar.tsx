@@ -9,6 +9,8 @@ import {
 } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
+import { accountInitials } from './AccountMenuHeader';
+
 export interface UserAvatarProps {
   src?: string;
   name: string;
@@ -23,7 +25,7 @@ const SIZE = {
 } as const;
 
 export function UserAvatar({ src, name, size = 'sm', className }: UserAvatarProps) {
-  const initial = name.charAt(0).toUpperCase();
+  const initial = accountInitials(name);
   const s = SIZE[size];
 
   return (
@@ -38,7 +40,7 @@ export function UserAvatar({ src, name, size = 'sm', className }: UserAvatarProp
       <AvatarFallback
         className={cn(
           'bg-primary text-primary-foreground font-semibold',
-          s.text,
+          initial.length > 1 ? 'text-xs' : s.text,
         )}
       >
         {initial}

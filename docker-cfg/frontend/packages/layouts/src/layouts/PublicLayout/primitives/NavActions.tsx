@@ -72,6 +72,8 @@ function NavActionsRaw({
           groups={userMenu?.groups}
           authPath={userMenu?.authPath}
           i18n={userMenu?.i18n}
+          plan={userMenu?.plan}
+          avatarUrl={userMenu?.avatarUrl}
         />
       </div>
 

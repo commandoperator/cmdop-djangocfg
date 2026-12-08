@@ -33,6 +33,8 @@ export interface MenuRowProps {
   label: ReactNode;
   description?: ReactNode;
   shortcut?: string;
+  /** Muted value at the row's end (a submenu's current choice). */
+  value?: ReactNode;
   showDescription?: boolean;
 }
 
@@ -46,6 +48,7 @@ export function MenuRow({
   label,
   description,
   shortcut,
+  value,
   showDescription = true,
 }: MenuRowProps) {
   const iconNode = renderIcon(icon);
@@ -61,13 +64,16 @@ export function MenuRow({
           </span>
         ) : null}
       </span>
+      {value != null ? (
+        <span className="ms-2 max-w-[45%] shrink-0 truncate text-xs text-muted-foreground">{value}</span>
+      ) : null}
       {shortcut ? <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut> : null}
     </>
   );
 }
 
 /** Row layout for radio/checkbox rows — the Radix wrapper reserves the
- *  indicator column (`pl-8`) so the icon is placed inside the flex flow
+ *  indicator column (`pl-8`, mirrored in RTL) so the icon is placed inside the flex flow
  *  after that reserved space rather than as a leading element. */
 export function MenuIndicatorRow({
   icon,

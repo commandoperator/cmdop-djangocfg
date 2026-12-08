@@ -111,4 +111,8 @@ export interface UserMenuConfig {
   authPath?: string;
   /** When set, language is rendered inside the user menu (not as a separate nested dropdown). */
   i18n?: UserMenuLocaleConfig;
+  /** Plan or role shown under the email in the menu header (e.g. "Pro plan", "Admin"). */
+  plan?: string | null;
+  /** Avatar image for the menu; overrides the signed-in user's own avatar. Without either, initials are shown. */
+  avatarUrl?: string | null;
 }

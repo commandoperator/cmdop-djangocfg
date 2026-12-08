@@ -83,6 +83,7 @@ export function renderItems(
                 icon={item.icon}
                 label={item.label}
                 description={item.description}
+                value={item.value}
                 showDescription={opts.showDescriptions}
               />
             </DropdownMenuSubTrigger>

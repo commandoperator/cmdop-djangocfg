@@ -1,6 +1,7 @@
 /**
  * The ONE account menu. Content (identity, Settings rows, app link groups, Language, Sign out) comes from
- * `useAccountModel`; placement is the caller's: pass a trigger as `children` (`AccountAvatarTrigger` for bars and
+ * `useAccountModel`. The identity card and Sign out are pinned and only the rows between them scroll, so the menu
+ * fits any viewport height (Radix flips and shifts it to stay on screen). Placement is the caller's: pass a trigger as `children` (`AccountAvatarTrigger` for bars and
  * navbars, `AccountFooterTrigger` for the sidebar footer) and the side/align the menu should open to.
  *
  *   public navbar (top right)      <AccountMenu side="bottom" align="end" settings={false}><AccountAvatarTrigger ring/></AccountMenu>
@@ -18,7 +19,7 @@ import React from 'react';
 import { useAppT } from '@djangocfg/i18n';
 import { Button, ButtonLink, Link, MenuBuilder } from '@djangocfg/ui-core/components';
 import { useAuth } from '@djangocfg/api/auth';
-import { isDev } from '@djangocfg/ui-core/lib';
+import { cn, isDev } from '@djangocfg/ui-core/lib';
 
 import { AccountViewContext } from './accountContext';
 import { useAccountModel, type UseAccountModelOptions } from './useAccountModel';
@@ -39,22 +40,29 @@ export interface AccountMenuProps extends UseAccountModelOptions {
   authPath?: string;
   /** Show a placeholder account without a session in development, so the menu stays reachable. */
   devFallback?: boolean;
+  /** Reading direction. Default: right-to-left for an RTL menu language, otherwise the `DirectionProvider`. */
+  dir?: 'ltr' | 'rtl';
 }
+
+/** Group labels as quiet small caps-height captions, so the item rows carry the weight. */
+const GROUP_LABELS =
+  '[--menu-label-font-size:0.6875rem] [--menu-label-weight:500] [--menu-label-color:var(--muted-foreground)]';
 
 export function AccountMenu({
   children,
   side = 'bottom',
   align = 'end',
   sideOffset = 8,
-  contentClassName = 'w-60 p-1.5',
+  contentClassName = 'w-64',
   open,
   onOpenChange,
   signIn = 'button',
   authPath,
   devFallback = false,
+  dir,
   ...model
 }: AccountMenuProps) {
-  const { user, account, menuItems } = useAccountModel(model);
+  const { user, account, menuParts, dir: localeDir } = useAccountModel(model);
   const { routes } = useAuth();
   const t = useAppT();
   const [innerOpen, setInnerOpen] = React.useState(false);
@@ -83,13 +91,16 @@ export function AccountMenu({
   return (
     <AccountViewContext.Provider value={view}>
       <MenuBuilder
-        items={menuItems}
+        items={menuParts.body}
+        header={menuParts.header}
+        footerItems={menuParts.footer}
+        dir={dir ?? localeDir}
         open={isOpen}
         onOpenChange={setOpen}
         side={side}
         align={align}
         sideOffset={sideOffset}
-        contentClassName={contentClassName}
+        contentClassName={cn(GROUP_LABELS, contentClassName)}
       >
         {children ?? <AccountAvatarTrigger />}
       </MenuBuilder>

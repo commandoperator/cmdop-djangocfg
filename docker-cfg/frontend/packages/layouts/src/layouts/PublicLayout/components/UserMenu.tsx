@@ -27,29 +27,34 @@ export interface UserMenuProps {
    * Prefer this over nesting `<LocaleSwitcher />` in the same dropdown: nested menus close each other.
    */
   i18n?: UserMenuLocaleConfig;
+  /** Plan or role line in the menu header. */
+  plan?: string | null;
+  /** Avatar image; overrides the user's own. Without either, initials. */
+  avatarUrl?: string | null;
 }
 
-export function UserMenu({ variant = 'desktop', groups, authPath, disableAuth = false, i18n }: UserMenuProps) {
+export function UserMenu({ variant = 'desktop', groups, authPath, disableAuth = false, i18n, plan, avatarUrl }: UserMenuProps) {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
   if (!mounted) return null;
 
   if (variant === 'mobile') {
-    return <AccountInline groups={groups} authPath={authPath} i18n={i18n} />;
+    return <AccountInline groups={groups} authPath={authPath} i18n={i18n} plan={plan} avatarUrl={avatarUrl} />;
   }
 
   return (
     <AccountMenu
       groups={groups}
       i18n={i18n}
+      plan={plan}
+      avatarUrl={avatarUrl}
       authPath={authPath}
       settings={false}
       identity="card"
       signIn={disableAuth ? 'disabled' : 'button'}
       side="bottom"
       align="end"
-      sideOffset={4}
-      contentClassName="w-56"
+      sideOffset={6}
     >
       <AccountAvatarTrigger ring />
     </AccountMenu>

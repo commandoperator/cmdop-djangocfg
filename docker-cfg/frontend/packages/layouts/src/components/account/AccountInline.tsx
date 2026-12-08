@@ -23,10 +23,12 @@ export interface AccountInlineProps {
   groups?: UserMenuGroup[];
   authPath?: string;
   i18n?: UserMenuLocaleConfig;
+  plan?: string | null;
+  avatarUrl?: string | null;
 }
 
-export function AccountInline({ groups, authPath, i18n }: AccountInlineProps) {
-  const { user, account } = useAccountModel({ groups, i18n, settings: false });
+export function AccountInline({ groups, authPath, i18n, plan, avatarUrl }: AccountInlineProps) {
+  const { user, account } = useAccountModel({ groups, i18n, settings: false, plan, avatarUrl });
   const handleLogout = useLogout();
   const t = useAppT();
   const languageLabel = t('layouts.profile.language');
@@ -44,6 +46,7 @@ export function AccountInline({ groups, authPath, i18n }: AccountInlineProps) {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground truncate">{account.displayName}</p>
           <p className="text-xs text-muted-foreground truncate">{account.email}</p>
+          {account.plan ? <p className="text-xs text-muted-foreground truncate">{account.plan}</p> : null}
         </div>
       </div>
       <div className="space-y-1">

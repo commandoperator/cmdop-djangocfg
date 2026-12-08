@@ -163,3 +163,58 @@ function StatefulDemo() {
 export const Stateful: Story = {
   render: () => <StatefulDemo />,
 };
+
+// ---------------------------------------------------------------------------
+// Pinned header and footer — long lists keep their first and last rows in view
+// ---------------------------------------------------------------------------
+
+function PinnedDemo() {
+  const [language, setLanguage] = useState('en');
+  const rows: MenuItem[] = Array.from({ length: 14 }, (_, i) => ({
+    kind: 'item',
+    id: `doc-${i}`,
+    label: `Document ${i + 1}`,
+    icon: FileText,
+    onSelect: () => undefined,
+  }));
+  const items: MenuItem[] = [
+    { kind: 'section', id: 'recent', label: 'Recent', items: rows },
+    {
+      kind: 'submenu',
+      id: 'language',
+      label: 'Language',
+      icon: Globe,
+      value: language === 'en' ? 'English' : 'Deutsch',
+      items: [
+        {
+          kind: 'radio-group',
+          id: 'language-choice',
+          value: language,
+          onValueChange: setLanguage,
+          options: [
+            { id: 'en', value: 'en', label: 'English' },
+            { id: 'de', value: 'de', label: 'Deutsch' },
+          ],
+        },
+      ],
+    },
+  ];
+  const footerItems: MenuItem[] = [
+    { kind: 'item', id: 'clear', label: 'Clear history', icon: Trash2, variant: 'destructive', onSelect: () => undefined },
+  ];
+  const header = <p className="px-2 py-1.5 text-xs text-muted-foreground">14 recent documents</p>;
+
+  return (
+    <MenuBuilder items={items} header={header} footerItems={footerItems} maxHeight="20rem" align="start">
+      <Button variant="outline">Recent</Button>
+    </MenuBuilder>
+  );
+}
+
+/**
+ * `header` and `footerItems` are pinned; only `items` scroll between them (capped by `maxHeight` and the space to the
+ * viewport edge). A submenu's `value` shows its current choice at the row's end.
+ */
+export const PinnedHeaderAndFooter: Story = {
+  render: () => <PinnedDemo />,
+};

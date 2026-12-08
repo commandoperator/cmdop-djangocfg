@@ -141,7 +141,7 @@ export function MobileDrawerShell(props: MobileDrawerShellProps) {
             )}
 
             {hasSessionUser && (
-              <UserMenu variant="mobile" groups={userMenu?.groups} authPath={userMenu?.authPath} i18n={userMenu?.i18n} />
+              <UserMenu variant="mobile" groups={userMenu?.groups} authPath={userMenu?.authPath} i18n={userMenu?.i18n} plan={userMenu?.plan} avatarUrl={userMenu?.avatarUrl} />
             )}
 
             {/* No "MENU" heading: an open drawer IS the menu, so the label only

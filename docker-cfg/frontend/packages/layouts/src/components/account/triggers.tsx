@@ -14,6 +14,7 @@ import { useAppT } from '@djangocfg/i18n';
 import { cn } from '@djangocfg/ui-core/lib';
 
 import { useAccountView } from './accountContext';
+import { accountInitials } from './AccountMenuHeader';
 import { UserAvatar } from './UserAvatar';
 
 type ButtonProps = React.ComponentProps<typeof Button>;
@@ -61,7 +62,7 @@ export interface AccountFooterTriggerProps extends ButtonProps {
 export const AccountFooterTrigger = React.forwardRef<HTMLButtonElement, AccountFooterTriggerProps>(
   ({ avatarClassName, nameClassName, chevronClassName, hasSecondary = false, className, ...props }, ref) => {
     const account = useAccountView();
-    const initial = (account.displayName.charAt(0) || '?').toUpperCase();
+    const initial = accountInitials(account.displayName);
     return (
       <Button
         ref={ref}
@@ -79,7 +80,7 @@ export const AccountFooterTrigger = React.forwardRef<HTMLButtonElement, AccountF
       >
         <Avatar className={cn('size-6 shrink-0', avatarClassName)}>
           <AvatarImage src={account.avatarUrl} alt={account.displayName} />
-          <AvatarFallback className="text-xs font-medium">{initial}</AvatarFallback>
+          <AvatarFallback className="text-[10px] font-medium">{initial}</AvatarFallback>
         </Avatar>
         <span className={cn('flex min-w-0 items-baseline gap-1 text-left', nameClassName)}>
           <span className="truncate text-sm text-sidebar-foreground">{account.displayName}</span>

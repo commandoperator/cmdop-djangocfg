@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { AccountAvatarTrigger, AccountFooterTrigger, AccountMenu } from './index';
+import { AccountAvatarTrigger, AccountFooterTrigger, AccountMenu, accountInitials } from './index';
 
 let currentUser: { email: string; display_username: string; avatar: null } | null = null;
 vi.mock('@djangocfg/api/auth', () => ({
@@ -106,6 +106,37 @@ describe('AccountMenu', () => {
     const el = menuEl();
     expect(el?.getAttribute('data-side')).toBe('top');
     expect(el?.getAttribute('data-align')).toBe('start');
+  });
+
+  it('card header: initials, name, email and plan above a scrolling body; Sign out pinned in the footer', async () => {
+    currentUser = { email: 'jane@b.c', display_username: 'Jane Cooper', avatar: null };
+    await mount(<AccountMenu groups={GROUPS} identity="card" plan="Pro"><AccountAvatarTrigger /></AccountMenu>);
+    await openMenu();
+    const header = menuEl()!.querySelector('[data-slot="account-header"]')!;
+    expect(header.textContent).toContain('JC');
+    expect(header.textContent).toContain('Jane Cooper');
+    expect(header.textContent).toContain('jane@b.c');
+    expect(header.textContent).toContain('Pro');
+    const scroll = menuEl()!.querySelector('[data-slot="menu-scroll"]')!;
+    expect(scroll.textContent).toContain('Billing');
+    expect(scroll.textContent).not.toMatch(/sign out/i);
+    const footer = menuEl()!.querySelectorAll('[data-slot="menu-footer"] [role="menuitem"]');
+    expect(footer).toHaveLength(1);
+  });
+
+  it('an RTL menu language mirrors the panel', async () => {
+    currentUser = { email: 'a@b.c', display_username: 'Mark', avatar: null };
+    const i18n = { locale: 'ar', locales: ['ar', 'en'], onLocaleChange: () => {} };
+    await mount(<AccountMenu i18n={i18n}><AccountAvatarTrigger /></AccountMenu>);
+    await openMenu();
+    expect(menuEl()?.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('accountInitials: two words, an email as the name, and nothing usable', () => {
+    expect(accountInitials('Jane Cooper')).toBe('JC');
+    expect(accountInitials('jane.cooper@example.com')).toBe('JC');
+    expect(accountInitials('mark')).toBe('M');
+    expect(accountInitials('  ')).toBe('?');
   });
 
   it('avatar fallback shows the initial', async () => {

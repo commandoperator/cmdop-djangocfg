@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.704] - 2026-12-08
+
+### Changed
+- **@djangocfg/layouts account menu redesign** (`UserMenu`, `AccountMenu`): the identity header and Sign out are pinned and only the rows between them scroll, so Sign out is always on screen. Before, the whole panel was capped at 24rem and scrolled, which cut Sign out off a CarAPIS-sized menu even on a 1000px-tall desktop. The public header is a card: avatar image or initials on a tinted tile, name and email truncated on one line each (full text in the tooltip), optional plan or role line; the avatar triggers show the same two initials. Groups are labelled sections with even row heights; Language shows the current language inline; an RTL menu language mirrors the panel. New optional props, nothing removed: `UserMenuConfig.plan` / `avatarUrl` (and on `UserMenu`, `AccountMenu`, `AccountInline`), `AccountMenu.dir`. `MinimalNavbar` now passes `userMenu.i18n` like the other navbars. Stories with play tests: `Packages/Layouts/UserMenu` (short viewport, long identity, initials, RTL).
+- **@djangocfg/ui-core `MenuBuilder`**: optional pinned `header` and `footerItems` (only `items` scroll between them), `maxHeight` for that mode, `dir`, and `value` on a submenu row to show its current choice. In RTL, radio and checkbox indicators, shortcuts and the submenu chevron mirror (`rtl:` variants beside the physical insets, so host overrides such as `pl-2` keep merging).
+
 ## [2.1.703] - 2026-12-08
 
 ## [2.1.702] - 2026-12-08
