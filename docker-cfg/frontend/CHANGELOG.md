@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.712] - 2026-12-09
+
 ### Added
 - **ui-core: `hasAuthDialog()` and `openAuthOr(fallback, options)`.** `dialogStore.openAuth` draws nothing when no `AuthDialog` is mounted and its promise never settles; the layouts `AuthDialog` now registers itself (`registerAuthDialog`), so callers can open it when it is there and fall back (a push to the sign-in page) when it is not.
 
