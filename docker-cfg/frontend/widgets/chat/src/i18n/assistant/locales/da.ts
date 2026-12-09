@@ -6,6 +6,8 @@ export const da: AssistantCopy = {
   lockedTitle: 'Log ind for at chatte',
   lockedBody: 'Assistenten svarer ud fra dine dokumenter og husker samtalen. Log ind for at starte.',
   lockedComposer: 'Log ind for at spørge',
+  guestClosedTitle: 'Log ind for at fortsætte',
+  guestClosedBody: 'Gæstechatten er brugt op for i dag. Log ind for at fortsætte; samtalen gemmes.',
   signIn: 'Log ind',
   hint: 'Spørg assistenten?',
   statusThinking: 'Tænker…',

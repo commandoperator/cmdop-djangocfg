@@ -6,6 +6,8 @@ export const ja: AssistantCopy = {
   lockedTitle: 'チャットするにはサインイン',
   lockedBody: 'アシスタントはあなたの資料から答え、会話を覚えています。ログインして始めましょう。',
   lockedComposer: '質問するにはサインイン',
+  guestClosedTitle: 'サインインして続ける',
+  guestClosedBody: '本日のゲストチャットの上限に達しました。サインインすると、会話をそのまま続けられます。',
   signIn: 'サインイン',
   hint: 'アシスタントに聞いてみる？',
   statusThinking: '考え中…',

@@ -10,6 +10,9 @@ export interface AssistantCopy {
   lockedTitle: string;
   lockedBody: string;
   lockedComposer: string;
+  /** A guest's chat is closed for today (the visitors' budget is spent, or a cap): sign in to go on. */
+  guestClosedTitle: string;
+  guestClosedBody: string;
   signIn: string;
   /** The floating button's teaser. */
   hint: string;

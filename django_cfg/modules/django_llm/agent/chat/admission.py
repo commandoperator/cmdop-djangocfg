@@ -123,6 +123,12 @@ class MonetaryPolicy:
             if not callable(getattr(self.ledger, method, None)):
                 raise TypeError("ledger must implement the complete SpendLedger contract")
 
+    def spent(self, now: datetime) -> bool:
+        """Read-only: the allocation cannot cover one more turn (what `reserve` would refuse as `allocation_spent`).
+        A ledger without `is_spent` reads as not spent: the send-time refusal stays the authority."""
+        check = getattr(self.ledger, "is_spent", None)
+        return bool(check(self.config.allocation_id, self.config.ceiling_micro_usd, now=now)) if callable(check) else False
+
     def request(self, actor: Any, thread: Any, turn: Any) -> SpendRequest:
         visitor = getattr(thread, "visitor", "") if actor is None else ""
         if actor is None and not visitor:

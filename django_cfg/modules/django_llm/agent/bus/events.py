@@ -153,7 +153,7 @@ class ErrorEvent:
 class UIPayloadEvent:
     """Structured UI hint emitted alongside (not as part of) the tool flow.
 
-    Carries typed product-widget data (vehicle cards, tax breakdowns, etc.)
+    Carries typed product-widget data (object cards, breakdowns, etc.)
     that the frontend renders independently of ``tool_call`` / ``tool_result``
     debug frames. Always safe to ship to public chat clients — by design
     it contains only what the widget needs, not the raw tool surface.

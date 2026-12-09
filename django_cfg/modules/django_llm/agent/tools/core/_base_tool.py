@@ -78,7 +78,7 @@ class ToolExecution:
       cross-thread plumbing (the sentinel-in-string trick).
     - ``ui_payload`` — typed Pydantic model (from
       ``apps/crm/apps/chat/agent/runtime/ui_payloads.py``) that drives
-      a frontend widget (vehicle cards, tax breakdown, …). Rides
+      a frontend widget (object cards, a breakdown, …). Rides
       ``ToolReturnPart.metadata`` per pydantic-ai's UI-adapter
       convention. ``None`` for tools that don't drive widgets.
 
@@ -193,7 +193,7 @@ class BaseTool(ABC, Generic[TDeps]):
         frontend to render a widget after this tool runs.
 
         Default: ``None`` — tool has no widget. Subclasses that drive
-        UI surfaces (vehicle cards, tax breakdown chips, …) override.
+        UI surfaces (object cards, a breakdown, …) override.
 
         Called only when the tool succeeded (``result`` is a
         ``result_schema`` instance, not a ``ToolError``). The payload

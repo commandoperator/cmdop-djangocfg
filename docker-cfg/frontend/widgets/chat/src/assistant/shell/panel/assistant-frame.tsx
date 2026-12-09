@@ -9,6 +9,7 @@ import { ASSISTANT_TOGGLE } from '../composer/keys';
 import { AssistantSlot, useHeaderActions } from './host';
 import { useAssistantCopy } from '../../../i18n/assistant';
 import { GatedBody, type AssistantLockOptions } from '../access/assistant-auth-gate';
+import type { GuestAccessConfig } from '../../../chat/store/guest-access';
 import { ChatDock } from './chat-dock';
 import { headerActions, headingNode } from './header-slots';
 import { noticeNode } from './assistant-notice';
@@ -38,6 +39,11 @@ interface Props extends PanelLook {
   requireAuth?: boolean;
   /** Words, icon, destination or a whole block for the signed-out view. */
   lock?: AssistantLockOptions;
+  /**
+   * A public chat (guests may write): the visitor connection (`baseUrl`, `mount`, `store`). When guests can no longer write (the visitors' budget of the day
+   * is spent, or a send was refused with `sign_in_required`) a guest sees the sign-in view (`lock`) at once instead of a chat that refuses. Ignored with `requireAuth`.
+   */
+  guestAccess?: GuestAccessConfig;
   width: number;
   minWidth: number;
   maxWidth: number;
@@ -103,7 +109,7 @@ const RESTORE_GRACE_MS = 800;
  * reflows), with a short fade. `--assistant-w` is a registered length (`layout.css`), so fixed host elements follow the same curve. The column stays mounted until the
  * close finishes. Resizing by hand and the first paint after a page load are not animated.
  */
-export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAuth, lock, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, header, tone, density, notice, children }: Props) {
+export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAuth, lock, guestAccess, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, header, tone, density, notice, children }: Props) {
   useHotkey(hotkey || ASSISTANT_TOGGLE, () => onOpenChange?.(!wanted), {
     enabled: Boolean(hotkey) && onOpenChange !== undefined,
     inInput: true,
@@ -164,15 +170,15 @@ export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAu
       <div className={fill ? 'relative flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0 flex-1'}>{children}</div>
       {overlay ? (
         <ChatDock open={wanted} onOpenChange={(open) => !open && onClose()} title={labels.title} closeLabel={labels.close} actions={actions ?? published} heading={heading} help={help} tablet={tablet} windowBottom={windowBottom} closeOnNavigate={closeOnNavigate} header={header} tone={tone} density={density} notice={notice}>
-          <GatedBody requireAuth={requireAuth} lock={lock}>{content ?? <AssistantSlot className="h-full min-h-0" />}</GatedBody>
+          <GatedBody requireAuth={requireAuth} lock={lock} guestAccess={guestAccess}>{content ?? <AssistantSlot className="h-full min-h-0" />}</GatedBody>
         </ChatDock>
       ) : null}
-      {mounted ? <Column {...{ width: shownWidth, shown, minWidth, maxWidth: limit, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, fill, header, tone, density, notice }} /> : null}
+      {mounted ? <Column {...{ width: shownWidth, shown, minWidth, maxWidth: limit, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, guestAccess, fill, header, tone, density, notice }} /> : null}
     </div>
   );
 }
 
-function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, fill, header, tone, density, notice }: Omit<Props, 'docked' | 'children'> & { shown: boolean }) {
+function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, guestAccess, fill, header, tone, density, notice }: Omit<Props, 'docked' | 'children'> & { shown: boolean }) {
   const copy = useAssistantCopy();
   const published = useHeaderActions();
   // The handle sits on the column's left edge: the pointer's distance from the window's right edge is the new width.
@@ -224,7 +230,7 @@ function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange,
         close={<PanelCloseButton label={labels.close ?? copy.close} onClick={onClose} />}
       />
       {noticeNode(notice)}
-      <GatedBody requireAuth={requireAuth} lock={lock}>
+      <GatedBody requireAuth={requireAuth} lock={lock} guestAccess={guestAccess}>
         {content ? <div className="flex min-h-0 flex-1 flex-col">{content}</div> : <AssistantSlot className="min-h-0 flex-1" />}
       </GatedBody>
     </aside>

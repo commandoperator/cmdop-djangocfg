@@ -21,4 +21,4 @@ export { AssistantLocked } from './access/assistant-locked';
 export { createAssistantUi, useMediaQuery, useViewportWidth, type UiOptions, type UiState, type UiStorage } from './panel/panel-state';
 export { AssistantHostProvider, AssistantPortal, AssistantSlot, AssistantHeaderActions, useAssistantHistory, usePublishHistoryPanel } from './panel/host';
 export { MessageFooter } from './conversation/message-footer';
-export { AssistantAuthGate, useAssistantAccess, useSignIn, type AssistantLockOptions, type AssistantAccess } from './access/assistant-auth-gate';
+export { AssistantAuthGate, GuestGate, useAssistantAccess, useSignIn, type AssistantLockOptions, type AssistantAccess } from './access/assistant-auth-gate';

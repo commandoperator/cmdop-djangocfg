@@ -4,6 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **ui-core: `hasAuthDialog()` and `openAuthOr(fallback, options)`.** `dialogStore.openAuth` draws nothing when no `AuthDialog` is mounted and its promise never settles; the layouts `AuthDialog` now registers itself (`registerAuthDialog`), so callers can open it when it is there and fall back (a push to the sign-in page) when it is not.
+
+### Fixed
+- **Dictation keeps recording after the language is switched mid-session.** The restart could run before React committed the stop and be ignored, leaving the session dead with the first words in the field.
+- **OAuth: the Google button follows Google's sign-in branding** (white with #747775 stroke in light, #131314 with #8E918F in dark, 12px padding, 20px mark); other providers keep the theme outline button.
+
 ## [2.1.711] - 2026-12-09
 
 ### Fixed

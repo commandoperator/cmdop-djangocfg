@@ -6,6 +6,8 @@ export const ar: AssistantCopy = {
   lockedTitle: 'سجّل الدخول للدردشة',
   lockedBody: 'يجيب المساعد من مستنداتك ويتذكر المحادثة. سجّل الدخول للبدء.',
   lockedComposer: 'سجّل الدخول لتسأل',
+  guestClosedTitle: 'سجّل الدخول لمتابعة المحادثة',
+  guestClosedBody: 'انتهت محادثة الضيوف لهذا اليوم. سجّل الدخول للمتابعة، وستبقى محادثتك محفوظة.',
   signIn: 'تسجيل الدخول',
   hint: 'اسأل المساعد؟',
   statusThinking: 'أفكر…',

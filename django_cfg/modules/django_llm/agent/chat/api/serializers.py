@@ -312,6 +312,14 @@ class HandoffSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
 
 
+class VisitorAccessSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "ChatVisitorAccess"
+
+    open = serializers.BooleanField(help_text="False: this visitor's next send would be refused with `sign_in_required`; show sign-in now.")
+    reason = serializers.CharField(allow_null=True, help_text="Why it is closed: `visitor_budget` (the visitors' share of the day is spent), `ip`, or a cap's detail; null when open.")
+
+
 class VisitorTokenSerializer(serializers.Serializer):
     class Meta:
         ref_name = "ChatVisitorToken"

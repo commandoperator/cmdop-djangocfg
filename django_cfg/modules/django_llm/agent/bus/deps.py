@@ -55,8 +55,8 @@ class AgentDeps:
     # dict of its fields). None = the process default (`request_limit=15`).
     run_limits: Any = None
 
-    # Payload classes `stream_agent_run` recognises on `ToolReturn(metadata=...)`; None =
-    # the closed default set (`runtime.ui_payloads.UI_PAYLOAD_TYPES`).
+    # Payload classes `stream_agent_run` recognises on `ToolReturn(metadata=...)`; None = none
+    # (register kinds for the open `UiPayload` instead).
     ui_payload_types: Optional[tuple] = None
 
     # The open mode: `ui_payload` kinds a tool may send as `UiPayload(kind, data)`; any other

@@ -21,6 +21,7 @@ export {
   type ClaimConfig,
 } from './threads/visitor';
 export { signInOnRefusal, useVisitorClaim } from './threads/visitor-claim';
+export { closeGuestChat, fetchGuestAccess, readGuestAccess, reopenGuestChat, useGuestAccess, useGuestAccessCheck, type GuestAccess, type GuestAccessConfig } from '../../chat/store/guest-access';
 export { submitLead, type LeadConfig } from './threads/lead';
 export {
   createChatTransport,

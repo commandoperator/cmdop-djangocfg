@@ -4,6 +4,7 @@
 // generated client, `useOAuthProviders` and `useOAuthLogin` all run unchanged.
 // Any other request is refused, so no story can reach a real backend.
 
+import { hasApiOrigin, setApiOrigin } from '@djangocfg/api';
 import { CFG_KEYS, cfgStorage } from '@djangocfg/api/storage';
 import type { OAuthFailureCode, OAuthProviderId } from '@djangocfg/api/auth';
 
@@ -125,11 +126,15 @@ interface NavigationLike {
  * navigations (the redirect to the provider, the redirect after sign-in) so the
  * iframe is never navigated away. Returns the story cleanup.
  */
+/** Placeholder API origin for stories that configure none; requests never leave the page. */
+const MOCK_API_ORIGIN = 'https://api.storybook.invalid';
+
 const install = (initial: OAuthApiScript): (() => void) => {
   const script: OAuthApiScript = { providers: [], authorize: 'ok', callback: 'ok', ...initial };
   const calls: OAuthApiCall[] = [];
   const unexpected: string[] = [];
   const navigations: string[] = [];
+  const answered: string[] = [];
 
   const mock: OAuthApiMock = {
     calls,
@@ -139,6 +144,12 @@ const install = (initial: OAuthApiScript): (() => void) => {
       Object.assign(script, patch);
     },
   };
+
+  // The real client resolves an API origin before it calls `fetch`; without one it throws before the fake network
+  // sees the request. A story with no configured origin gets a placeholder one for its duration (the routes below
+  // match on the path only), and nothing is left behind for the next story.
+  const ownsOrigin = !hasApiOrigin();
+  if (ownsOrigin) setApiOrigin(MOCK_API_ORIGIN);
 
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
@@ -154,6 +165,7 @@ const install = (initial: OAuthApiScript): (() => void) => {
     const provider = providerId as OAuthProviderId | undefined;
     const body = request.method === 'POST' ? await request.clone().json().catch(() => undefined) : undefined;
     calls.push({ method: request.method, path, provider, body });
+    answered.push(request.url);
 
     if (providersRoute) {
       if (script.providers === 'pending') return NEVER;
@@ -191,13 +203,17 @@ const install = (initial: OAuthApiScript): (() => void) => {
   };
   navigation?.addEventListener('navigate', onNavigate);
 
-  // The auth hooks log every failure they handle (`api:auth` tag). A story that
-  // drives a failure on purpose would trip the console gate with the very line
-  // that proves the flow ran, so this one tag is dropped while the mock is on.
+  // The auth hooks log every failure they handle (`api:auth` tag), and the request
+  // runtime logs every failed response (`[DjangoCFG:request] ... <url>: HTTP 4xx/5xx`).
+  // A story that drives a failure on purpose would trip the console gate with the
+  // very line that proves the flow ran, so while the mock is on those lines are
+  // dropped: the auth tag, and request lines about a URL this mock answered.
   const restoreConsole = (['error', 'warn'] as const).map((method) => {
     const previous = console[method];
     console[method] = (...args: unknown[]) => {
-      if (typeof args[0] === 'string' && args[0].includes('api:auth')) return;
+      const line = args.map((a) => (typeof a === 'string' ? a : '')).join(' ');
+      if (line.includes('api:auth')) return;
+      if (line.includes('[DjangoCFG:request]') && answered.some((url) => line.includes(url))) return;
       previous.apply(console, args);
     };
     return () => {
@@ -210,6 +226,7 @@ const install = (initial: OAuthApiScript): (() => void) => {
     for (const restore of restoreConsole) restore();
     navigation?.removeEventListener('navigate', onNavigate);
     globalThis.fetch = originalFetch;
+    if (ownsOrigin) setApiOrigin(null);
     active = null;
   };
 };

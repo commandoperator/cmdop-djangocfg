@@ -6,6 +6,8 @@ export const zh: AssistantCopy = {
   lockedTitle: '登录后即可聊天',
   lockedBody: '助手会根据你的文档回答，并记住对话。登录后开始。',
   lockedComposer: '登录后提问',
+  guestClosedTitle: '登录后继续聊天',
+  guestClosedBody: '今天的访客聊天额度已用完。登录即可继续，对话会保留。',
   signIn: '登录',
   hint: '问问助手？',
   statusThinking: '思考中…',

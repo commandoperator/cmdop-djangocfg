@@ -103,3 +103,33 @@
 .auth-oauth-button {
   font-size: 0.875rem;
 }
+
+/* Google's sign-in branding (developers.google.com/identity/branding-guidelines): fixed fill, stroke and text per
+   theme, 12px side padding, 10px between the mark and the label, 14/20 medium. Only Google requires it; every other
+   provider keeps the theme's outline button. */
+.auth-oauth-button[data-provider='google'] {
+  background-color: #ffffff;
+  border: 1px solid #747775;
+  color: #1f1f1f;
+  padding-inline: 12px;
+  column-gap: 10px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.auth-oauth-button[data-provider='google'] [data-slot='oauth-icon'] svg {
+  width: 20px;
+  height: 20px;
+}
+.auth-oauth-button[data-provider='google']:hover:not(:disabled) {
+  background-color: #f7f8f8;
+  color: #1f1f1f;
+}
+.dark .auth-oauth-button[data-provider='google'] {
+  background-color: #131314;
+  border-color: #8e918f;
+  color: #e3e3e3;
+}
+.dark .auth-oauth-button[data-provider='google']:hover:not(:disabled) {
+  background-color: #1f1f20;
+  color: #e3e3e3;
+}

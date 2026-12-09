@@ -6,6 +6,8 @@ export const it: AssistantCopy = {
   lockedTitle: 'Accedi per chattare',
   lockedBody: 'L’assistente risponde dai tuoi documenti e ricorda la conversazione. Accedi per iniziare.',
   lockedComposer: 'Accedi per chiedere',
+  guestClosedTitle: 'Accedi per continuare',
+  guestClosedBody: 'La chat ospite è esaurita per oggi. Accedi per continuare: la conversazione resta.',
   signIn: 'Accedi',
   hint: 'Chiedere all’assistente?',
   statusThinking: 'Sto pensando…',

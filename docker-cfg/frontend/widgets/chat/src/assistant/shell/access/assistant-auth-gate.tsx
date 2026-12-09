@@ -6,6 +6,7 @@ import { useAuth, useCfgRouter } from '@djangocfg/api/auth';
 import { Button } from '@djangocfg/ui-core/components';
 
 import { useAssistantCopy } from '../../../i18n/assistant';
+import { useGuestAccessCheck, type GuestAccessConfig } from '../../../chat/store/guest-access';
 import { AssistantLocked } from './assistant-locked';
 
 /** What the signed-out view says and does. Every field is optional: the bundled words and the framework's sign-in page are the defaults. */
@@ -69,7 +70,31 @@ export function AssistantAuthGate({ lock, children }: Props) {
   );
 }
 
-/** The body as the frame and the dock draw it: gated only when the host asked for it. */
-export function GatedBody({ requireAuth, lock, children }: Props & { requireAuth?: boolean }) {
-  return requireAuth ? <AssistantAuthGate lock={lock}>{children}</AssistantAuthGate> : <>{children}</>;
+/**
+ * A public chat's gate for guests: the chat while anonymous chat is open, the sign-in view once it is closed — checked with the server when the frame opens
+ * (`GET visitor/`: the visitors' budget of the day is spent) and closed by a `sign_in_required` refusal (`signInOnRefusal`). A signed-in reader always sees
+ * the chat. `lock` is the same as for `requireAuth`: the host's words, its sign-in, or its whole block.
+ */
+export function GuestGate({ lock, guestAccess, children }: Props & { guestAccess: GuestAccessConfig }) {
+  const access = useAssistantAccess();
+  const copy = useAssistantCopy();
+  const signIn = useSignIn(lock?.onSignIn);
+  const guests = useGuestAccessCheck({ ...guestAccess, enabled: access === 'guest' });
+  if (access !== 'guest' || !guests.closed) return <>{children}</>;
+  if (lock?.content) return <>{lock.content}</>;
+  return (
+    <AssistantLocked
+      icon={lock?.icon}
+      title={lock?.title ?? copy.guestClosedTitle}
+      body={lock?.body ?? copy.guestClosedBody}
+      action={<Button onClick={signIn}>{lock?.signInLabel ?? copy.signIn}</Button>}
+    />
+  );
+}
+
+/** The body as the frame and the dock draw it: gated only when the host asked for it (`requireAuth`: signed-in only; `guestAccess`: guests until their chat is closed). */
+export function GatedBody({ requireAuth, lock, guestAccess, children }: Props & { requireAuth?: boolean; guestAccess?: GuestAccessConfig }) {
+  if (requireAuth) return <AssistantAuthGate lock={lock}>{children}</AssistantAuthGate>;
+  if (guestAccess) return <GuestGate lock={lock} guestAccess={guestAccess}>{children}</GuestGate>;
+  return <>{children}</>;
 }

@@ -6,6 +6,8 @@ export const es: AssistantCopy = {
   lockedTitle: 'Inicia sesión para chatear',
   lockedBody: 'El asistente responde con tus documentos y recuerda la conversación. Inicia sesión para empezar.',
   lockedComposer: 'Inicia sesión para preguntar',
+  guestClosedTitle: 'Inicia sesión para seguir',
+  guestClosedBody: 'El chat de invitados se ha agotado por hoy. Inicia sesión para continuar; tu conversación se conserva.',
   signIn: 'Iniciar sesión',
   hint: '¿Preguntar al asistente?',
   statusThinking: 'Pensando…',

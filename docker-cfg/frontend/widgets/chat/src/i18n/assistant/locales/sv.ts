@@ -6,6 +6,8 @@ export const sv: AssistantCopy = {
   lockedTitle: 'Logga in för att chatta',
   lockedBody: 'Assistenten svarar utifrån dina dokument och minns samtalet. Logga in för att börja.',
   lockedComposer: 'Logga in för att fråga',
+  guestClosedTitle: 'Logga in för att fortsätta',
+  guestClosedBody: 'Gästchatten är slut för i dag. Logga in för att fortsätta; samtalet sparas.',
   signIn: 'Logga in',
   hint: 'Fråga assistenten?',
   statusThinking: 'Funderar…',

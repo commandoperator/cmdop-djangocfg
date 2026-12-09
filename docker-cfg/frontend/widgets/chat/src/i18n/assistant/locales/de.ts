@@ -6,6 +6,8 @@ export const de: AssistantCopy = {
   lockedTitle: 'Anmelden, um zu chatten',
   lockedBody: 'Der Assistent antwortet aus deinen Dokumenten und merkt sich das Gespräch. Melde dich an, um zu starten.',
   lockedComposer: 'Anmelden, um zu fragen',
+  guestClosedTitle: 'Anmelden, um weiterzuchatten',
+  guestClosedBody: 'Der Gast-Chat ist für heute aufgebraucht. Melden Sie sich an, um fortzufahren; Ihr Gespräch bleibt erhalten.',
   signIn: 'Anmelden',
   hint: 'Den Assistenten fragen?',
   statusThinking: 'Ich denke nach…',

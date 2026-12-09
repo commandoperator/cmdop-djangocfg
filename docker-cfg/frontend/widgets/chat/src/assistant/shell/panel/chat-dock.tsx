@@ -8,6 +8,7 @@ import { ChatPanelHeader, ChatSheet, PanelCloseButton } from '../../../chat/ui';
 
 import { useHeaderActions } from './host';
 import { GatedBody, type AssistantLockOptions } from '../access/assistant-auth-gate';
+import type { GuestAccessConfig } from '../../../chat/store/guest-access';
 import { useAssistantCopy } from '../../../i18n/assistant';
 import { headerActions, headingNode } from './header-slots';
 import { noticeNode } from './assistant-notice';
@@ -29,6 +30,8 @@ interface Props extends PanelLook {
   /** Show the signed-out view instead of the chat to a reader who is not signed in (see `AssistantFrame`). */
   requireAuth?: boolean;
   lock?: AssistantLockOptions;
+  /** A public chat: see `AssistantFrame.guestAccess`. */
+  guestAccess?: GuestAccessConfig;
   /** Replaces the title in the header (see `AssistantFrame`). The dialog keeps the title as its accessible name. */
   heading?: ReactNode;
   /** The Help `?` (see `AssistantFrame`): absent, the bundled one; `false`, none. The sheet never draws it (no keyboard on a phone). */
@@ -44,7 +47,7 @@ interface Props extends PanelLook {
 }
 
 /** The chat when the page has no room for a column: a floating window bottom right on tablets (no backdrop, the page stays usable), the package's full-screen `ChatSheet` on phones (it owns the keyboard, layer and pinning problems). */
-export function ChatDock({ open, onOpenChange, children, title, contextLine, closeLabel, actions, requireAuth, lock, heading, help, tablet = 'window', windowBottom, closeOnNavigate = true, header, tone, density, notice }: Props) {
+export function ChatDock({ open, onOpenChange, children, title, contextLine, closeLabel, actions, requireAuth, lock, guestAccess, heading, help, tablet = 'window', windowBottom, closeOnNavigate = true, header, tone, density, notice }: Props) {
   const isMobile = useIsMobile();
   // The sheet covers the whole page: a navigation (a link in the chat, the sign-in button) leaves it over the new page, so it closes. The router is whatever ui-core's adapter bridges.
   usePathnameChange(() => onOpenChange(false), { enabled: open && isMobile && closeOnNavigate });
@@ -53,7 +56,7 @@ export function ChatDock({ open, onOpenChange, children, title, contextLine, clo
   const shown = actions ?? published;
   const look = panelLookClass({ header, tone, density });
   const line = noticeNode(notice);
-  const gated = <GatedBody requireAuth={requireAuth} lock={lock}>{children}</GatedBody>;
+  const gated = <GatedBody requireAuth={requireAuth} lock={lock} guestAccess={guestAccess}>{children}</GatedBody>;
   // With a notice the body is a column: the line, then the chat in the rest.
   const chat = line ? (
     <div className="flex h-full min-h-0 flex-col">

@@ -37,6 +37,7 @@ def policy() -> ChatPolicy:
         messages_per_day=cfg.messages_per_day,
         send_rate=cfg.send_rate,
         check_quota=quota if cfg.audience == "public" else None,
+        visitor_status=visitor_status if cfg.audience == "public" else None,
         max_text_chars=cfg.max_text_chars,
         title_models=tuple(cfg.title_models) or None,
         provider=cfg.provider,
@@ -86,6 +87,28 @@ def quota(actor, thread, now) -> None:
     cap = cfg.messages_per_day
     if cap is not None and Message.objects.sent_by(actor, day_start(now)).count() >= cap:
         raise RateLimited(who.label if who is not None else "")
+
+
+def visitor_status(actor, now) -> str | None:
+    """`quota`'s visitor caps, read-only (for `GET visitor/`): the detail its next send would be refused with, or None.
+    Nothing is counted: the per-IP slot is read, never incremented. A request with no live token is checked for the budget only."""
+    from django.core.cache import cache
+
+    from django_cfg.apps.tools.chat.models import Message
+
+    cfg = chat_config()
+    if not visitor_breaker.available():
+        return "visitor_budget"
+    who = as_actor(actor)
+    if who is None or not who.is_visitor:
+        return None
+    if Message.objects.sent_by(who, day_start(now)).count() >= cfg.visitor_messages:
+        return who.label
+    if not who.ip_key:
+        return "ip"
+    if int(cache.get(IP_DAY.format(ip=who.ip_key, day=now.date().isoformat()), 0) or 0) >= cfg.visitor_ip_messages:
+        return "ip"
+    return None
 
 
 @lru_cache(maxsize=1)

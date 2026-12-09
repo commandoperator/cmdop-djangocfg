@@ -133,6 +133,7 @@ class ChatPolicy:
     provider: "ChatProviderConfig | None" = field(default=None, repr=False)  # explicit inference connection; None keeps global resolution
     spend: MonetaryPolicy | None = field(default=None, repr=False)  # durable finite allocation; None retains legacy token-only behavior
     visitor_spend: MonetaryPolicy | None = field(default=None, repr=False)  # visitors' own allocation (public mount with `spend`); None = visitors are refused when `spend` is set
+    visitor_status: Callable[[Any, datetime], str | None] | None = None  # read-only twin of the visitor caps in `check_quota`: why this visitor's next send would be `sign_in_required` (the detail), or None. Must not count anything; `GET visitor/` asks it when the widget opens
 
     def __post_init__(self) -> None:
         if self.visitor_spend is not None:
@@ -272,6 +273,16 @@ class ChatService:
     @property
     def policy(self) -> ChatPolicy:
         return self._policy() if callable(self._policy) else self._policy
+
+    def visitor_access(self, actor: Any, now: datetime) -> str | None:
+        """Why a visitor's next send would be refused with `sign_in_required` (`"visitor_budget"`, a cap's detail), or None.
+        Read-only and advisory: nothing is counted or reserved, and the send-time check stays the authority."""
+        policy = self.policy
+        if policy.visitor_spend is not None and policy.visitor_spend.spent(now):
+            return "visitor_budget"
+        if policy.visitor_status is not None:
+            return policy.visitor_status(actor, now)
+        return None
 
     @policy.setter
     def policy(self, value: ChatPolicy | Callable[[], ChatPolicy]) -> None:

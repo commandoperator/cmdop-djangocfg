@@ -6,6 +6,8 @@ export const fr: AssistantCopy = {
   lockedTitle: 'Connectez-vous pour discuter',
   lockedBody: 'L’assistant répond à partir de vos documents et se souvient de la conversation. Connectez-vous pour commencer.',
   lockedComposer: 'Connectez-vous pour demander',
+  guestClosedTitle: 'Connectez-vous pour continuer',
+  guestClosedBody: 'Le chat invité est épuisé pour aujourd’hui. Connectez-vous pour continuer ; votre conversation est conservée.',
   signIn: 'Se connecter',
   hint: 'Demander à l’assistant ?',
   statusThinking: 'Je réfléchis…',

@@ -92,6 +92,7 @@ and IPv6 addresses are counted per /64.
 
 | Route | Who | What |
 |---|---|---|
+| `GET /cfg/chat/visitor/` | Anyone | `{"open": bool, "reason": str \| null}`: whether this visitor's next send would get `sign_in_required` (`visitor_budget`, `ip`, or the per-visitor cap). Read-only: it counts and reserves nothing, so the widget asks it when it opens |
 | `POST /cfg/chat/visitor/` | Anyone | Returns `{"token", "expires_in"}` and sets an HttpOnly cookie. A reload with a valid token or cookie gets the same token back; new tokens are capped per IP |
 | Every chat route with `X-Visitor-Token: <token>` | Visitor | Identifies the visitor. The cookie alone never identifies a visitor for a send |
 | `POST /cfg/chat/threads/<id>/claim/` | Signed-in user | Moves one visitor thread to the user's account |
@@ -110,6 +111,16 @@ clients.
 
 Rows keep only an HMAC of the token; the client IP is stored only as a salted
 hash in cache counters.
+
+### Asking for sign-in before the first message
+
+When the visitors' share of the day (`visitor_daily_token_budget`) or their
+own allocation (`visitor_spend`) is spent, every visitor would be refused on
+the first send. `GET /cfg/chat/visitor/` tells the widget that up front, so it
+shows sign-in as soon as the chat opens instead of after a refused message. The
+check uses the same rules as the send (the allocation is "spent" exactly when
+it cannot cover one more full turn) and stays advisory: the send-time `401` is
+still the authority, and an older server without the route reads as open.
 
 ### Keeping the conversation after sign-in
 

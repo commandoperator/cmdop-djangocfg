@@ -74,11 +74,7 @@ from django_cfg.modules.django_llm.agent.runtime.clamp import clamp_text
 from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES, describe, error_code_for, is_provider_failure
 from django_cfg.modules.django_llm.agent.runtime.limits import RunLimits, resolve_run_limits
 from django_cfg.modules.django_llm.agent.runtime.tally import UsageTally
-from django_cfg.modules.django_llm.agent.runtime.ui_payloads import (
-    UI_PAYLOAD_TYPES,
-    DirectivePayload,
-    UiPayload,
-)
+from django_cfg.modules.django_llm.agent.runtime.ui_payloads import DirectivePayload, UiPayload
 
 logger = logging.getLogger(__name__)
 
@@ -121,17 +117,16 @@ def _format_user_error(exc: Exception) -> str:
 
 
 def _iter_ui_payloads(
-    part: Any, types: tuple[type, ...] = UI_PAYLOAD_TYPES,
+    part: Any, types: tuple[type, ...] = (),
 ) -> Iterator[Any]:
     """Yield typed UI payload models from a ``ToolReturnPart.metadata``.
 
-    ``types`` is the set of payload classes this run recognises (default: the closed
-    ``UI_PAYLOAD_TYPES``; a host injects its own through ``stream_agent_run(payload_types=)``
-    or ``deps.ui_payload_types``).
+    ``types`` is the set of payload classes this run recognises (default: none; a host injects
+    its own through ``stream_agent_run(payload_types=)`` or ``deps.ui_payload_types``).
 
     Supports three shapes (matching the pattern in pydantic-ai's
     Vercel adapter ``iter_metadata_chunks``):
-      - metadata is a single ``UIPayload`` instance (most common)
+      - metadata is a single payload instance (most common)
       - metadata is an iterable of them (multi-widget turn — rare)
       - anything else: skip silently
 
@@ -174,17 +169,14 @@ def _payload_data(payload: Any) -> dict:
 def _resolve_payload_types(
     explicit: tuple[type, ...] | None, deps: Any, kinds: frozenset[str] | None
 ) -> tuple[type, ...]:
-    """Payload classes for a run: argument, then ``deps.ui_payload_types``, then the default set.
+    """Payload classes for a run: argument, then ``deps.ui_payload_types``, else none.
 
-    With ``kinds`` (the open mode) the generic ``UiPayload`` is recognised too, and the closed
-    default set is not added: a host that registers kinds opted out of the vehicle/tax shapes.
+    With ``kinds`` (the open mode) the generic ``UiPayload`` is recognised too.
     """
     chosen = explicit if explicit is not None else getattr(deps, "ui_payload_types", None)
     if kinds is not None:
         return (UiPayload, *(chosen or ()))
-    if chosen is None:
-        return UI_PAYLOAD_TYPES
-    return tuple(chosen)
+    return tuple(chosen or ())
 
 
 def _resolve_payload_kinds(explicit: Collection[str] | None, deps: Any) -> frozenset[str] | None:
@@ -324,7 +316,7 @@ async def stream_agent_run(
     * ``limits``: ``RunLimits`` or a dict of its fields; else ``deps.run_limits``, else the
       process default (``request_limit=15``). See ``runtime/limits.py``.
     * ``payload_types``: the payload classes a tool may attach as ``ToolReturn(metadata=...)``;
-      else ``deps.ui_payload_types``, else the closed ``UI_PAYLOAD_TYPES``.
+      else ``deps.ui_payload_types``, else none (register kinds for ``UiPayload`` instead).
     * ``wire="widget"``: drive a public widget stream. Yields ``RunEvent`` first when
       ``run_info`` is given, then ``StatusEvent`` phases (``thinking`` at the start,
       ``searching`` per tool call (``phase_for_tool`` maps a tool name to a phase),
@@ -375,7 +367,7 @@ async def stream_agent_run(
     # the assistant answered the way it did. For the **public chat** it is
     # a leak surface:
     #   - Tool names disclose product internals (`get_my_profile`,
-    #     `calculate_tax`, `search_vehicles`) — an attacker probing the
+    #     `calculate_quote`, `search_catalog`) — an attacker probing the
     #     endpoint learns the agent's tool surface for free.
     #   - Tool results often carry auth / profile data, internal IDs,
     #     and provider-specific error strings the user never sees in the
@@ -384,7 +376,7 @@ async def stream_agent_run(
     #     and DevTools see the raw frames. The only honest defence is to
     #     never send them in the first place.
     #
-    # Product widgets (vehicle cards, tax tables) do NOT depend on this
+    # Product widgets (object cards, breakdowns) do NOT depend on this
     # gate — they ride the `ui_payload` SSE channel which is drained from
     # `ToolReturnPart.metadata` and always emitted (see _iter_ui_payloads
     # below). That means tightening the gate has no UX consequences on

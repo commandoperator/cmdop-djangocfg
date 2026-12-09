@@ -252,7 +252,9 @@ export const TriggerAvatarOnly: Story = {
   args: { user: { display_username: 'Jane Cooper', avatar: null } },
   play: async ({ canvasElement }) => {
     const trigger = await within(canvasElement).findByRole('button', { name: /^Jane Cooper/ });
-    await expect(trigger).toHaveTextContent('JC');
+    // Initials are drawn by CSS from data-initials (no text node), so axe label-content-name-mismatch has nothing to compare.
+    await expect(trigger).toHaveTextContent('');
+    await expect(trigger.querySelector('[data-initials]')).toHaveAttribute('data-initials', 'JC');
   },
 };
 

@@ -15,6 +15,8 @@ interface DialogState {
   authOpen: boolean;
   authOptions: AuthDialogOptions | null;
   authResolve: ((value: boolean) => void) | null;
+  /** How many `AuthDialog`s are mounted (layouts' `BaseApp` mounts one when auth is on). 0: `openAuth` would draw nothing. */
+  authHosts: number;
 }
 
 interface DialogActions {
@@ -27,6 +29,8 @@ interface DialogActions {
   openAuth: (options?: AuthDialogOptions) => Promise<boolean>;
   /** Resolve auth dialog (called by AuthDialog component) */
   resolveAuth: (result: boolean) => void;
+  /** Called by the component that draws the auth dialog, on mount; returns the unmount cleanup. */
+  registerAuthDialog: () => () => void;
 }
 
 type DialogStore = DialogState & DialogActions;
@@ -45,6 +49,7 @@ export const dialogStore = createStore<DialogStore>((set, get) => ({
   authOpen: false,
   authOptions: null,
   authResolve: null,
+  authHosts: 0,
 
   // actions
   enqueue: (request) => {
@@ -75,7 +80,31 @@ export const dialogStore = createStore<DialogStore>((set, get) => ({
     authResolve?.(result);
     set({ authOpen: false, authOptions: null, authResolve: null });
   },
+
+  registerAuthDialog: () => {
+    set((s) => ({ authHosts: s.authHosts + 1 }));
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      set((s) => ({ authHosts: Math.max(0, s.authHosts - 1) }));
+    };
+  },
 }));
+
+/** Whether an auth dialog is mounted to answer `openAuth`. */
+export function hasAuthDialog(): boolean {
+  return dialogStore.getState().authHosts > 0;
+}
+
+/**
+ * Ask the reader to sign in: the mounted auth dialog when there is one, else `fallback` (e.g. a push to the sign-in page).
+ * `openAuth` alone draws nothing when no `AuthDialog` is mounted, and its promise never settles.
+ */
+export function openAuthOr(fallback: () => void, options?: AuthDialogOptions): void {
+  if (hasAuthDialog()) void dialogStore.getState().openAuth(options);
+  else fallback();
+}
 
 // ---------- helpers ----------
 

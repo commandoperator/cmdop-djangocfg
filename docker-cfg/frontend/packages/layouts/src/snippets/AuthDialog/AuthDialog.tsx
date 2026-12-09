@@ -1,14 +1,14 @@
 'use client';
 
 import { LogIn } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 
 import { useAuth, useCfgRouter } from '@djangocfg/api/auth';
 import { useAppT } from '@djangocfg/i18n';
 import {
     Button, Dialog, DialogContent, DialogHeader, DialogTitle
 } from '@djangocfg/ui-core/components';
-import { useDialogStore } from '@djangocfg/ui-core/lib/dialog-service';
+import { dialogStore, useDialogStore } from '@djangocfg/ui-core/lib/dialog-service';
 
 interface AuthDialogProps {
   onAuthRequired?: () => void;
@@ -23,6 +23,8 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({
   const authOptions = useDialogStore((s) => s.authOptions);
   const resolveAuth = useDialogStore((s) => s.resolveAuth);
   const t = useAppT();
+  // Tells `openAuthOr` (the chat widget, guards) that a dialog will answer `openAuth`.
+  useEffect(() => dialogStore.getState().registerAuthDialog(), []);
 
   const labels = useMemo(() => ({
     authRequired: t('layouts.auth.authRequired'),

@@ -226,7 +226,9 @@ export function VoiceComposerSlot({
   // earlier races the async teardown (Web Speech fires `onend` well
   // after `abort()`), and the engine silently ignores the start.
   const restartAfterAbortRef = useRef(false);
-  const recRef = useRef<{ start: () => Promise<void> } | null>(null);
+  // Set by onStop when the abort was a language switch; the effect below starts the new session once React has
+  // committed the stop (status 'idle'), so start() never runs from a render that still says 'listening'.
+  const [restartPending, setRestartPending] = useState(false);
 
   const rec = useSpeechRecognition({
     engine,
@@ -246,15 +248,13 @@ export function VoiceComposerSlot({
         // earcon and no onFinish. Transcript state survives (only
         // RESET clears it), so nothing dictated is lost.
         //
-        // Deferred a tick: engines that emit 'closed' synchronously
-        // from abort() (external/mock) would otherwise hit start()'s
-        // still-'listening' closure from the pre-abort render and be
-        // silently ignored. After the tick React has committed the
-        // stop, and recRef holds a start() that actually runs.
+        // Not started here: this callback runs before React commits the
+        // stop, and start() from that render still sees 'listening' and
+        // returns without starting (a timer tick is not a guarantee
+        // under load). The restart effect starts it from the committed
+        // 'idle' render.
         restartAfterAbortRef.current = false;
-        window.setTimeout(() => {
-          void recRef.current?.start();
-        }, 0);
+        setRestartPending(true);
         return;
       }
       void audio.play('stop');
@@ -265,7 +265,12 @@ export function VoiceComposerSlot({
       onFinishRef.current?.(resolvedGetValue());
     },
   });
-  recRef.current = rec;
+
+  useEffect(() => {
+    if (!restartPending || rec.status !== 'idle') return;
+    setRestartPending(false);
+    void rec.start();
+  }, [restartPending, rec]);
 
   const prefs = useSpeechPrefs();
 

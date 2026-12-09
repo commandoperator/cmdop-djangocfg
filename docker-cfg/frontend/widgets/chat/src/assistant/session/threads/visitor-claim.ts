@@ -1,19 +1,29 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { dialogStore } from '@djangocfg/ui-core/lib/dialog-service';
+import { dialogStore, hasAuthDialog } from '@djangocfg/ui-core/lib/dialog-service';
+
+import { closeGuestChat } from '../../../chat/store/guest-access';
 
 import type { ChatHttpError } from '../../wire/transport';
 import { claimVisitorThread, type ClaimConfig } from './visitor';
 
 /**
- * `useSession({ onRejected })` for a public chat: on `sign_in_required` (the visitor used up anonymous chat) open the sign-in dialog of ui-core
- * (`dialogStore.openAuth`, drawn by the layouts `AuthDialog` the host mounts once). A host without that dialog passes its own `open` (a router push to
- * its sign-in page). The conversation is kept: after sign-in `useVisitorClaim` moves it to the account.
+ * `useSession({ onRejected })` for a public chat: on `sign_in_required` (the visitor used up anonymous chat) close guest chat for this tab (a frame given
+ * `guestAccess` then shows its sign-in view) and ask for sign-in: by default the layouts `AuthDialog` (`dialogStore.openAuth`) when one is mounted, else
+ * nothing more (the sign-in view has the button). A host with its own sign-in passes `open` (a router push to its page). The conversation is kept:
+ * after sign-in `useVisitorClaim` moves it to the account.
  */
-export function signInOnRefusal(open: (message?: string) => unknown = (message) => dialogStore.getState().openAuth(message ? { message } : undefined), message?: string) {
+export function signInOnRefusal(
+  open: (message?: string) => unknown = (message) => {
+    if (hasAuthDialog()) void dialogStore.getState().openAuth(message ? { message } : undefined);
+  },
+  message?: string,
+) {
   return (error: ChatHttpError) => {
-    if (error.code === 'sign_in_required') void open(message);
+    if (error.code !== 'sign_in_required') return;
+    closeGuestChat(error.detail ?? null);
+    void open(message);
   };
 }
 

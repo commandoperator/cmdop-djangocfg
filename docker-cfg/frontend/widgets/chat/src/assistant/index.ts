@@ -44,6 +44,14 @@ export {
   claimVisitorThread,
   visitorSessionStorage,
   signInOnRefusal,
+  closeGuestChat,
+  fetchGuestAccess,
+  readGuestAccess,
+  reopenGuestChat,
+  useGuestAccess,
+  useGuestAccessCheck,
+  type GuestAccess,
+  type GuestAccessConfig,
   useVisitorClaim,
   submitLead,
   type LeadConfig,
@@ -84,4 +92,4 @@ export { DemoAssistant, DEMO_SUGGESTIONS, useDemoAssistant } from './examples/de
 export { DEMO_RENDERERS, DEMO_PAYLOAD_KINDS } from './examples/demo/widgets';
 export { DEMO_THREAD, demoReply, demoScript } from './examples/demo/thread';
 export { SUGGESTION_ICON_KEYS, suggestionIcon, type SuggestionIconKey } from './shell';
-export { AssistantAuthGate, useAssistantAccess, useSignIn, type AssistantLockOptions, type AssistantAccess } from './shell';
+export { AssistantAuthGate, GuestGate, useAssistantAccess, useSignIn, type AssistantLockOptions, type AssistantAccess } from './shell';

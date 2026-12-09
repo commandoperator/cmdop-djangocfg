@@ -6,6 +6,8 @@ export const nl: AssistantCopy = {
   lockedTitle: 'Log in om te chatten',
   lockedBody: 'De assistent antwoordt op basis van je documenten en onthoudt het gesprek. Log in om te beginnen.',
   lockedComposer: 'Log in om te vragen',
+  guestClosedTitle: 'Log in om verder te chatten',
+  guestClosedBody: 'De gastchat is voor vandaag op. Log in om verder te gaan; je gesprek blijft bewaard.',
   signIn: 'Inloggen',
   hint: 'De assistent iets vragen?',
   statusThinking: 'Even nadenken…',

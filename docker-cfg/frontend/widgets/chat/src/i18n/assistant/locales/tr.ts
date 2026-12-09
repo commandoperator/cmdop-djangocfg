@@ -6,6 +6,8 @@ export const tr: AssistantCopy = {
   lockedTitle: 'Sohbet için giriş yapın',
   lockedBody: 'Asistan belgelerinizden yanıt verir ve konuşmayı hatırlar. Başlamak için giriş yapın.',
   lockedComposer: 'Sormak için giriş yapın',
+  guestClosedTitle: 'Devam etmek için giriş yapın',
+  guestClosedBody: 'Misafir sohbeti bugünlük doldu. Devam etmek için giriş yapın; sohbetiniz korunur.',
   signIn: 'Giriş yap',
   hint: 'Asistana soralım mı?',
   statusThinking: 'Düşünüyorum…',

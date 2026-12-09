@@ -235,6 +235,19 @@ class DjangoSpendLedger:
         if changed != 1:
             raise SpendDenied("reservation_unavailable")
 
+    def is_spent(self, allocation_id, reserve_micro_usd: int, *, now: datetime) -> bool:
+        """Read-only: would `reserve` of `reserve_micro_usd` answer `allocation_spent` now? No lock, no write; a missing,
+        disabled or expired allocation is not "spent" (reserve answers `allocation_unavailable` for it)."""
+        allocation = ChatSpendAllocation.objects.using(self.using).filter(pk=allocation_id).first()
+        if allocation is None:
+            return False
+        try:
+            self._active(allocation, _time(now))
+        except SpendDenied:
+            return False
+        remaining = allocation.ceiling_micro_usd - allocation.spent_micro_usd - allocation.reserved_micro_usd
+        return reserve_micro_usd > remaining
+
     def reserve(self, request: SpendRequest, *, now: datetime) -> SpendTicket:
         request = _request(request)
         now = _time(now)

@@ -6,6 +6,8 @@ export const pl: AssistantCopy = {
   lockedTitle: 'Zaloguj się, aby czatować',
   lockedBody: 'Asystent odpowiada na podstawie Twoich dokumentów i pamięta rozmowę. Zaloguj się, aby zacząć.',
   lockedComposer: 'Zaloguj się, aby zapytać',
+  guestClosedTitle: 'Zaloguj się, aby kontynuować',
+  guestClosedBody: 'Czat dla gości wyczerpał się na dziś. Zaloguj się, aby kontynuować; rozmowa zostanie zachowana.',
   signIn: 'Zaloguj się',
   hint: 'Zapytać asystenta?',
   statusThinking: 'Myślę…',

@@ -861,7 +861,9 @@ export const OAuthCallbackCancelled: StoryObj = {
   tags: ['contract'],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByRole('textbox')).toBeVisible();
+    // The form fades in: the field is there from the first frame, visible a moment later.
+    const field = await canvas.findByRole('textbox');
+    await waitFor(() => expect(field).toBeVisible());
     await expect(canvas.queryByText(noticeCopy('cancelled'))).toBeNull();
     await expect(canvas.queryByRole('alert')).toBeNull();
     // Nothing to exchange, so nothing is sent.
@@ -885,7 +887,7 @@ export const OAuthCallbackLinkNotAllowed: StoryObj = {
     await expect(canvas.queryByRole('alert')).toBeNull();
 
     await expect(within(notice).queryByRole('button', { name: /email/i })).toBeNull();
-    await expect(canvas.getByRole('textbox')).toHaveFocus();
+    await waitFor(() => expect(canvas.getByRole('textbox')).toHaveFocus());
     await userEvent.click(within(notice).getByRole('button', { name: en.layouts.auth.oauth.notice.dismiss }));
     await expect(canvas.queryByText(en.layouts.auth.oauth.notice.linkNotAllowedTitle)).toBeNull();
   },
@@ -942,10 +944,10 @@ export const OAuthCallbackNoStoredState: StoryObj = {
 
 /** The sentence each server code maps to (several configuration faults share one, on purpose). */
 const ERROR_COPY: Record<OAuthServerErrorCode, keyof typeof en.layouts.auth.oauth.error> = {
-  oauth_disabled: 'provider_unavailable',
-  github_oauth_disabled: 'provider_unavailable',
-  origin_not_allowed: 'generic',
-  missing_redirect_uri: 'generic',
+  oauth_disabled: 'not_configured',
+  github_oauth_disabled: 'not_configured',
+  origin_not_allowed: 'not_configured',
+  missing_redirect_uri: 'not_configured',
   invalid_state: 'invalid_state',
   oauth_exchange_failed: 'oauth_exchange_failed',
   invalid_id_token: 'invalid_id_token',

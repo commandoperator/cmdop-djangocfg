@@ -6,6 +6,8 @@ export const en: AssistantCopy = {
   lockedTitle: 'Sign in to chat',
   lockedBody: 'The assistant answers from your documents and remembers the conversation. Sign in to start.',
   lockedComposer: 'Sign in to ask anything',
+  guestClosedTitle: 'Sign in to keep chatting',
+  guestClosedBody: 'Guest chat is used up for today. Sign in to continue; your conversation stays.',
   signIn: 'Sign in',
   hint: 'Ask the assistant?',
   statusThinking: 'Thinking…',

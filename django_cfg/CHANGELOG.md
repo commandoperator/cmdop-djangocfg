@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.203] - 2026-12-09
+
+### Added
+- **`GET <mount>/visitor/`: whether anonymous chat is open for this visitor now** (`{open, reason}`), so the widget can ask for sign-in as soon as it opens when the visitors' budget is spent. Read-only: `ChatService.visitor_access`, `ChatPolicy.visitor_status` (the ready app's read-only twin of its visitor caps) and `DjangoSpendLedger.is_spent` / `MonetaryPolicy.spent` (the same rule as `reserve`'s `allocation_spent`) count and reserve nothing.
+
+### Removed
+- **The product-shaped legacy payloads `VehicleCardsPayload`, `TaxBreakdownPayload`, the `UIPayload` union and `UI_PAYLOAD_TYPES` (`django_llm.agent.runtime.ui_payloads`).** They were one product's vehicle cards and import-tax table in the framework. Use `UiPayload(kind, data)` with registered kinds, or the generic blocks (`objects_payload`, `compare_payload`, `breakdown_payload`), or pass your own typed classes in `stream_agent_run(payload_types=)` / `deps.ui_payload_types`. Without either, `stream_agent_run` now recognises no payload class (before: those two).
+
 ## [2.4.202] - 2026-12-09
 
 ### Changed

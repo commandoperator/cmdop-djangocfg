@@ -6,6 +6,8 @@ export const ptBR: AssistantCopy = {
   lockedTitle: 'Entre para conversar',
   lockedBody: 'O assistente responde com base nos seus documentos e lembra da conversa. Entre para começar.',
   lockedComposer: 'Entre para perguntar',
+  guestClosedTitle: 'Entre para continuar',
+  guestClosedBody: 'O chat de convidado acabou por hoje. Entre para continuar; sua conversa fica salva.',
   signIn: 'Entrar',
   hint: 'Perguntar ao assistente?',
   statusThinking: 'Pensando…',

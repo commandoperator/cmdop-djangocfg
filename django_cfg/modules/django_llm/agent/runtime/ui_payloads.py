@@ -13,80 +13,19 @@ Decoupled from the ``tool_call`` / ``tool_result`` debug events:
 - UI payloads carry **only** what the frontend needs to render a
   widget — safe to ship on prod public chat unconditionally.
 
-To add a new widget:
-1. Define a Pydantic model below with a ``kind: Literal["..."]``
-   discriminator and the minimal fields the frontend needs.
-2. Add it to the ``UIPayload`` union and the ``UI_PAYLOAD_TYPES``
-   tuple (used by ``streaming.py:_iter_ui_payloads`` for isinstance
-   checks).
-3. Attach it to a tool's return via
-   ``ToolReturn(return_value=..., metadata=YourPayload(...))``.
-4. Frontend matches on ``data.kind`` in the ``ui_payload`` SSE event.
+To show a widget, a tool returns ``ToolReturn(return_value=..., metadata=UiPayload("kind", {...}))``
+and the run registers the kinds it allows (``ChatKind.payload_kinds``, ``stream_agent_run(payload_kinds=)``).
+The framework's own blocks have builders (``agent.chat.objects``: ``objects_payload``, ``compare_payload``,
+``breakdown_payload``). A host that prefers typed models passes its classes in ``payload_types=``
+(or ``deps.ui_payload_types``); a model needs a ``kind`` field. Nothing is recognised by default.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Annotated, Any, Literal, Union
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-
-
-class VehicleCardsPayload(BaseModel):
-    """Render a horizontally-scrolling list of vehicle cards.
-
-    The frontend hydrates each card from
-    ``GET /apix/catalog/vehicles/{id}`` — we deliberately do NOT push
-    full vehicle objects through SSE. Keeps the wire light and gives
-    the catalog API a single point of cache / permissions / throttling.
-
-    Capped at 20 ids to bound payload size and avoid runaway prompts
-    asking the agent to "show me every Toyota".
-    """
-
-    kind: Literal["vehicle_cards"] = "vehicle_cards"
-    ids: list[str] = Field(..., max_length=20)
-
-
-class TaxBreakdownPayload(BaseModel):
-    """Inline cost-breakdown table for a Korean-import tax estimate.
-
-    Mirrors the line items the ``calculate_tax`` tool returns so the
-    frontend can render the same numbers the agent quoted in chat as
-    a clean table without re-parsing the prose.
-
-    Currency is USD throughout. Values are rounded integers — the
-    backend rounds at calculation time; we don't carry decimals.
-    """
-
-    kind: Literal["tax_breakdown"] = "tax_breakdown"
-    vehicle_price_usd: int
-    customs_duty_usd: int
-    excise_tax_usd: int
-    vat_usd: int
-    recycling_fee_usd: int
-    total_tax_usd: int
-    total_landed_usd: int
-
-
-# ---------------------------------------------------------------------------
-# Discriminated union — extend here AND in ``UI_PAYLOAD_TYPES`` below when
-# adding new kinds.
-# ---------------------------------------------------------------------------
-
-UIPayload = Annotated[
-    Union[VehicleCardsPayload, TaxBreakdownPayload],
-    Field(discriminator="kind"),
-]
-
-
-# Tuple form for ``isinstance`` checks in the streaming runtime — kept
-# in sync with the union manually because Python's typing utilities
-# can't reflect a discriminated union into a tuple at import time.
-UI_PAYLOAD_TYPES: tuple[type[BaseModel], ...] = (
-    VehicleCardsPayload,
-    TaxBreakdownPayload,
-)
 
 
 # ---------------------------------------------------------------------------
@@ -143,10 +82,6 @@ class DirectivePayload(BaseModel):
 
 
 __all__ = [
-    "UIPayload",
-    "UI_PAYLOAD_TYPES",
     "UiPayload",
-    "VehicleCardsPayload",
-    "TaxBreakdownPayload",
     "DirectivePayload",
 ]

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.84] - 2026-12-09
+
+- **A public chat asks for sign-in as soon as guests are out.** `AssistantFrame` / `ChatDock` take `guestAccess={{ baseUrl, mount, store }}` (the visitor connection). For a guest the frame asks `GET <mount>/visitor/` when it opens (django-cfg 2.4.203+); when the visitors' budget of the day is spent it shows the sign-in view at once (the `lock` options: your words, your `onSignIn`, or your `content` block), new copy `guestClosedTitle` / `guestClosedBody` in 17 locales. A `sign_in_required` refusal mid-chat closes it too: `signInOnRefusal` now calls `closeGuestChat`, and its default opener uses the layouts `AuthDialog` only when one is mounted (before, with none mounted it did nothing and its promise never settled). Signed-in readers are never gated; an older server reads as open. New exports: `GuestGate`, `closeGuestChat`, `reopenGuestChat`, `useGuestAccess`, `useGuestAccessCheck`, `fetchGuestAccess`, `readGuestAccess`.
+
 ## [0.1.83] - 2026-12-09
 
 - **`./core` and `./wire` ship built JS, so plain Node can import them.** Node never strips types under `node_modules`, so `node --test` (or any script without a bundler) failed with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` on `@djangocfg/widget-chat/core`. Both entries now have an `import`/`default` condition pointing at `dist/core.mjs` / `dist/wire.mjs` (ESM, built with tsup at publish); `types` still points at the sources. Both are framework-free; `@djangocfg/*` stays external. Every other entry is unchanged TypeScript source for bundlers.

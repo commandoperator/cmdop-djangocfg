@@ -381,7 +381,22 @@ class AttachmentContentView(ChatView):
 class VisitorView(ChatView):
     """A token for an anonymous visitor of a public chat. The widget keeps it for the tab and sends it as `X-Visitor-Token`."""
 
-    docs = {"POST": Doc("visitor_create", "Get a visitor token for anonymous chat", {200: s.VisitorTokenSerializer, **problems(404, 429)})}
+    docs = {
+        "GET": Doc("visitor_access", "Whether anonymous chat is open for this visitor now", {200: s.VisitorAccessSerializer, **problems(404)}),
+        "POST": Doc("visitor_create", "Get a visitor token for anonymous chat", {200: s.VisitorTokenSerializer, **problems(404, 429)}),
+    }
+
+    def get(self, request):
+        """Read-only, for the widget when it opens: `open: false` means the next send would be `sign_in_required`, so the
+        widget shows sign-in at once instead of after a refused message. Counts nothing; the send-time check stays the authority."""
+        if self.visitors is None:
+            raise NotFound("visitor")
+        from django.utils import timezone
+
+        reason = self.service.visitor_access(self.actor(request), timezone.now())
+        response = Response({"open": reason is None, "reason": reason})
+        response["Cache-Control"] = "private, no-store"
+        return response
 
     def post(self, request):
         tokens = self.visitors
