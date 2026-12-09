@@ -124,9 +124,16 @@ class MonetaryPolicy:
                 raise TypeError("ledger must implement the complete SpendLedger contract")
 
     def request(self, actor: Any, thread: Any, turn: Any) -> SpendRequest:
-        model_label = getattr(getattr(actor, "_meta", None), "label_lower", "actor")
-        owner_id = f"{model_label}:{actor.pk}"
-        tenant_id = self.tenant_for(actor, thread) if self.tenant_for is not None else owner_id
+        visitor = getattr(thread, "visitor", "") if actor is None else ""
+        if actor is None and not visitor:
+            raise SpendDenied("invalid_identity")
+        if visitor:
+            # A visitor's turn: the thread's visitor key (an HMAC, never the token) is its owner and its private tenant.
+            owner_id = tenant_id = f"visitor:{visitor}"
+        else:
+            model_label = getattr(getattr(actor, "_meta", None), "label_lower", "actor")
+            owner_id = f"{model_label}:{actor.pk}"
+            tenant_id = self.tenant_for(actor, thread) if self.tenant_for is not None else owner_id
         return SpendRequest(
             identity=SpendIdentity(
                 allocation_id=self.config.allocation_id,

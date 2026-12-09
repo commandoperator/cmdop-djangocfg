@@ -180,6 +180,11 @@ A separately authorized allocation uses a new UUID. Disabling or expiring an
 allocation stops new admission and new dispatch claims; it preserves every
 existing obligation. There is no midnight reset or automatic renewal.
 
+A public mount (`audience="public"`) needs a second allocation for visitors, named by `ChatConfig.visitor_spend`
+([public audience](/features/modules/django-llm/chat-public-audience)). Provision it the same way, with the workload
+`visitor_spend.workload` (default: `spend.workload`) and the same provider scope. When what is left cannot cover a
+full turn the ledger refuses with `allocation_spent`, which a visitor sees as `sign_in_required`.
+
 SQLite is supported by legacy chat, but the ready monetary adapter refuses
 SQLite because it cannot provide the PostgreSQL row-lock acceptance contract.
 

@@ -55,7 +55,7 @@ from .django.environment import EnvironmentConfig
 from .django.geo import GeoConfig
 from .django.indexnow import IndexNowConfig, IndexNowSite
 from .django.analytics import AnalyticsConfig
-from .django.chat import AttachmentsConfig, ChatConfig, ChatHandoffConfig, ChatProviderConfig, ChatSpendConfig, ChatSpendRate
+from .django.chat import AttachmentsConfig, ChatConfig, ChatHandoffConfig, ChatProviderConfig, ChatSpendConfig, ChatSpendRate, ChatVisitorSpendConfig
 from .django.knowledge import KnowledgeBindingConfig, KnowledgeConfig, KnowledgeEmbeddingConfig
 from .django.openapi import OpenAPIClientConfig
 from .django.simple_history import SimpleHistoryConfig
@@ -113,7 +113,7 @@ __all__ = [
     "IndexNowConfig", "IndexNowSite",
     "AnalyticsConfig",
     "AttachmentsConfig",
-    "ChatConfig", "ChatHandoffConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate", "KnowledgeConfig", "KnowledgeBindingConfig", "KnowledgeEmbeddingConfig",
+    "ChatConfig", "ChatHandoffConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate", "ChatVisitorSpendConfig", "KnowledgeConfig", "KnowledgeBindingConfig", "KnowledgeEmbeddingConfig",
     "SimpleHistoryConfig",
     "StorageConfig",
     "FileCleanupConfig",

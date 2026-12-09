@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.201] - 2026-12-09
+
+### Added
+- **A public chat mount works with `spend`: visitors book to their own allocation.** `ChatConfig.visitor_spend = ChatVisitorSpendConfig(allocation_id, workload=None)` names a second provisioned `ChatSpendAllocation`; visitors' turns reserve and settle there with the same reviewed rate and bounds as `spend` (owner and tenant `visitor:<key>`), never on the users' allocation.
+  - `audience="public"` with `spend` now needs `visitor_spend` (before 2.4.201 it was refused outright); the two allocation ids must differ.
+  - When the visitors' allocation cannot cover one more full turn, visitors get `401 sign_in_required` and users go on. A missing or disabled visitor allocation stays `503 unavailable`. The ledger refuses an exhausted allocation with the new code `allocation_spent` (was `allocation_unavailable`).
+  - Paid visitor turns run under the LLM purpose `chat.anonymous`, like unpaid ones. A claimed thread books to the users' allocation.
+
 ## [2.4.200] - 2026-12-09
 
 ### Added

@@ -38,7 +38,7 @@ from django_cfg.modules.django_llm.agent.chat.actor import as_actor, hook_actor,
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, SpendDenied, SpendTicket
 from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, CancelSignal
 from django_cfg.modules.django_llm.agent.chat import turn as rules
-from django_cfg.modules.django_llm.agent.chat.errors import InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable
+from django_cfg.modules.django_llm.agent.chat.errors import InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable, SignInRequired
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind, KindScope
 from django_cfg.modules.django_llm.agent.chat.runner import build_model, kind_source, replay_events
 from django_cfg.modules.django_llm.agent.chat.store import DjangoTurnStore
@@ -132,8 +132,16 @@ class ChatPolicy:
     title_models: str | tuple[str, ...] | None = None  # cheap model chain that writes the title after the first answer; None = no LLM titles
     provider: "ChatProviderConfig | None" = field(default=None, repr=False)  # explicit inference connection; None keeps global resolution
     spend: MonetaryPolicy | None = field(default=None, repr=False)  # durable finite allocation; None retains legacy token-only behavior
+    visitor_spend: MonetaryPolicy | None = field(default=None, repr=False)  # visitors' own allocation (public mount with `spend`); None = visitors are refused when `spend` is set
 
     def __post_init__(self) -> None:
+        if self.visitor_spend is not None:
+            if not isinstance(self.visitor_spend, MonetaryPolicy):
+                raise TypeError("visitor_spend must be MonetaryPolicy or None")
+            if self.spend is None:
+                raise ValueError("visitor_spend needs spend: the users' allocation and the provider come from it.")
+            if self.visitor_spend.config.allocation_id == self.spend.config.allocation_id:
+                raise ValueError("visitor_spend must use its own allocation.")
         if self.spend is not None:
             if not isinstance(self.spend, MonetaryPolicy):
                 raise TypeError("spend must be MonetaryPolicy or None")
@@ -483,8 +491,11 @@ class ChatService:
 
         client, turn_context = take_client(chat_kind, turn_context)  # like `_page`: before the kind's constraints and schema
         policy = self.policy
-        if actor is not None and actor.is_visitor and policy.spend is not None:
-            raise ServiceUnavailable()  # monetary admission books spend to a user; visitors are not supported there yet
+        money = policy.spend
+        if policy.spend is not None and getattr(thread, "visitor", ""):
+            money = policy.visitor_spend  # a visitor's thread books to the visitors' own allocation, never the users'
+            if money is None:
+                raise ServiceUnavailable()
         if policy.provider is not None:
             for model in parse_chain(policy.models) or chat_kind.models:
                 policy.provider.model_name(model)
@@ -516,6 +527,8 @@ class ChatService:
 
         snapshot = replace(
             policy,
+            spend=money,
+            visitor_spend=None,
             models=parse_chain(policy.models) or chat_kind.models,
             provider=policy.provider.model_copy(deep=True) if policy.provider is not None else None,
         ) if policy.spend is not None else None
@@ -524,13 +537,18 @@ class ChatService:
                 started = rules.start(store, text, client_id, now=now, max_chars=(constraints.max_text_chars if constraints is not None and constraints.max_text_chars is not None else policy.max_text_chars), stale_after_s=policy.stale_run_seconds, allow_empty=chat_kind.allows_empty_text(turn_context) or bool(files))
                 if files and started.kind is rules.TurnKind.STARTED and self.attachment_store.bind(scope_user, [f.pk for f in files], started.user.id, chat_kind.name) != len(files):
                     raise InvalidTurn("attachments", "unavailable")
-                if started.runs_model and policy.spend is not None:
+                if started.runs_model and money is not None:
                     self._validate_spend_kind(chat_kind, snapshot)
-                    ticket = self._money_call(
-                        policy.spend.ledger.reserve,
-                        policy.spend.request(scope_user, thread, started),
-                        now=now,
-                    )
+                    try:
+                        ticket = self._money_call(
+                            money.ledger.reserve,
+                            money.request(scope_user, thread, started),
+                            now=now,
+                        )
+                    except ServiceUnavailable as err:
+                        if money is not policy.spend and getattr(err, "spend_code", "") == "allocation_spent":
+                            raise SignInRequired("visitor_budget") from None  # the guests' money is spent; users go on
+                        raise
             bound = tuple(self.attachment_model.objects.filter(message_id=started.user.id, status="attached").order_by("created_at")) if started.runs_model and chat_kind.attachments is not None and self.attachment_model is not None else ()
             if started.runs_model:
                 self.remember(thread, context)
@@ -543,8 +561,8 @@ class ChatService:
                 deps = deps if replaced is None else replaced
             return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client)
         except BaseException:
-            if ticket is not None and policy.spend is not None:
-                self._release_reserved(policy.spend, ticket)
+            if ticket is not None and money is not None:
+                self._release_reserved(money, ticket)
             if started is not None and started.runs_model:
                 # A preparation exception must not leave a running row. If the
                 # transaction rolled back there simply is no row to close.
@@ -575,7 +593,9 @@ class ChatService:
             # to sanitized classifications, never exception bodies/tracebacks.
             code = exc.code if isinstance(exc, SpendDenied) else "accounting_unavailable"
             log.warning("chat monetary admission refused code=%s", code)
-            raise ServiceUnavailable() from None
+            refused = ServiceUnavailable()
+            refused.spend_code = code  # sanitized classification only (SpendDenied codes are a fixed vocabulary)
+            raise refused from None
 
     @staticmethod
     def _release_reserved(spend: MonetaryPolicy, ticket: SpendTicket) -> bool:
@@ -709,7 +729,7 @@ class ChatService:
                 raise ServiceUnavailable()
             try:
                 self._validate_spend_kind(opened.kind, paid_policy)
-                await sync_to_async(self.ensure_available)()
+                await sync_to_async(self.ensure_available)(turn_purpose(opened.thread))
                 progress = await sync_to_async(opened.store.progress)(answer.id)
                 if progress is None or progress.status is not rules.Status.RUNNING:
                     await sync_to_async(self._release_reserved)(spend, ticket)
@@ -740,7 +760,7 @@ class ChatService:
                     yield chunk
                 return
             try:
-                attempt = BoundedAttempt(spend.config, paid_policy.provider)  # purpose: "chat" (its default)
+                attempt = BoundedAttempt(spend.config, paid_policy.provider, purpose=turn_purpose(opened.thread))
             except BaseException:
                 # There is no monitor to prove no physical request. The durable
                 # claim remains held; no provider factory has run.

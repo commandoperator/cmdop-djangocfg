@@ -26,11 +26,13 @@ def on_answer(message, outcome) -> None:
 
 def policy() -> ChatPolicy:
     cfg = chat_config()
-    spend = None
+    spend = visitor_spend = None
     if cfg.spend is not None:
         from django_cfg.apps.tools.chat.spend import DjangoSpendLedger
 
         spend = MonetaryPolicy(cfg.spend, DjangoSpendLedger())
+        if cfg.visitor_spend is not None:
+            visitor_spend = MonetaryPolicy(cfg.visitor_spend.applied_to(cfg.spend), DjangoSpendLedger())
     return ChatPolicy(
         messages_per_day=cfg.messages_per_day,
         send_rate=cfg.send_rate,
@@ -39,6 +41,7 @@ def policy() -> ChatPolicy:
         title_models=tuple(cfg.title_models) or None,
         provider=cfg.provider,
         spend=spend,
+        visitor_spend=visitor_spend,
         available=lambda: not chat_config().paused and breaker.available(),
     )
 

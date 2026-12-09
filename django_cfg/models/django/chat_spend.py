@@ -160,4 +160,25 @@ class ChatSpendConfig(BaseModel):
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-__all__ = ["ChatSpendConfig", "ChatSpendRate", "MAX_MICRO_USD"]
+class ChatVisitorSpendConfig(BaseModel):
+    """Visitors' own finite allocation on a public mount with `spend`: the same reviewed rate and bounds as `spend`, booked
+    to another provisioned allocation (and optionally another workload), so guests can never use the users' money."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    allocation_id: UUID = Field(description="Existing finite allocation for visitors' turns; must differ from spend.allocation_id")
+    workload: str | None = Field(default=None, description="Workload of that allocation; None = the same as spend.workload")
+
+    @field_validator("workload")
+    @classmethod
+    def explicit_scope(cls, value: str | None) -> str | None:
+        if value is not None and not _SCOPE.fullmatch(value):
+            raise ValueError("Chat spend scope must be a nonempty bounded identifier.")
+        return value
+
+    def applied_to(self, spend: ChatSpendConfig) -> ChatSpendConfig:
+        """`spend` with this allocation (and workload): the visitors' admission snapshot."""
+        return ChatSpendConfig(**{**spend.model_dump(), "allocation_id": self.allocation_id, "workload": self.workload or spend.workload})
+
+
+__all__ = ["ChatSpendConfig", "ChatSpendRate", "ChatVisitorSpendConfig", "MAX_MICRO_USD"]

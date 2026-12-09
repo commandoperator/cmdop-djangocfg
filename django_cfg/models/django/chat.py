@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
-from .chat_spend import ChatSpendConfig, ChatSpendRate
+from .chat_spend import ChatSpendConfig, ChatSpendRate, ChatVisitorSpendConfig
 from .knowledge import KnowledgeBindingConfig
 
 if TYPE_CHECKING:
@@ -201,6 +201,11 @@ class ChatConfig(BaseModel):
     public_kinds: List[str] = Field(default_factory=list, description="Kinds a visitor may start; required (non-empty) for `audience='public'`. A new public kind is never added by itself")
     visitor_messages: int = Field(default=10, ge=1, description="Messages one visitor may send per UTC day before `sign_in_required` (401)")
     visitor_ip_messages: int = Field(default=40, ge=1, description="Visitor messages per client IP per UTC day over all tokens (a new token does not buy a new quota)")
+    visitor_spend: Optional[ChatVisitorSpendConfig] = Field(
+        default=None,
+        description="With `spend` on a public mount: the visitors' own provisioned allocation (and optional workload), same "
+                    "rate and bounds as `spend`. Required for audience='public' with spend; spent, visitors get sign_in_required",
+    )
     visitor_daily_token_budget: Optional[int] = Field(
         default=None, ge=1,
         description="Tokens all visitors together may use per UTC day (a share of `daily_token_budget`); spent, a visitor "
@@ -219,14 +224,19 @@ class ChatConfig(BaseModel):
         if self.audience == "public":
             if not self.public_kinds:
                 raise ValueError("audience='public' needs public_kinds: the kinds a visitor may start, named one by one.")
-            if self.spend is not None:
-                raise ValueError("audience='public' with spend is not supported yet: monetary admission books spend to a user.")
+            if self.spend is not None and self.visitor_spend is None:
+                raise ValueError("audience='public' with spend needs visitor_spend: visitors book to their own allocation, never the users'.")
             if self.daily_token_budget is None:
                 raise ValueError("audience='public' needs daily_token_budget: a site-wide backstop when per-visitor caps are worked around.")
             if isinstance(self.knowledge, KnowledgeBindingConfig):
                 raise ValueError("audience='public' with a database knowledge binding is not supported yet: its grants are per user. Use a knowledge folder.")
             if self.vectors:
                 raise ValueError("audience='public' with vectors is not supported yet: visitor threads would be embedded at the site's cost.")
+        if self.visitor_spend is not None:
+            if self.audience != "public" or self.spend is None:
+                raise ValueError("visitor_spend needs audience='public' and spend.")
+            if self.visitor_spend.allocation_id == self.spend.allocation_id:
+                raise ValueError("visitor_spend.allocation_id must differ from spend.allocation_id: visitors never use the users' allocation.")
         if self.visitor_daily_token_budget is not None:
             if self.audience != "public":
                 raise ValueError("visitor_daily_token_budget needs audience='public': there are no visitors otherwise.")

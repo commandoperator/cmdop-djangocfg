@@ -51,9 +51,33 @@ Visitors' turns run under the LLM purpose `chat.anonymous` (signed-in turns and 
 `audience="public"` is refused at startup when:
 
 - `daily_token_budget` is not set. It is the site-wide backstop when per-visitor caps are worked around;
-- `spend` is set: [monetary admission](/features/modules/django-llm/chat-monetary-admission) books spend to a user;
+- `spend` is set without `visitor_spend` (below);
 - `knowledge` is a database knowledge binding (`KnowledgeBindingConfig`), whose grants are per user. A Markdown knowledge folder works;
 - `vectors=True`: visitor threads would be embedded at the site's cost.
+
+## Paid chat: visitors' own allocation
+
+With [monetary admission](/features/modules/django-llm/chat-monetary-admission) (`spend`), visitors never use the users' money. Provision a second `ChatSpendAllocation` and name it:
+
+```python
+from django_cfg.models.django.chat_spend import ChatVisitorSpendConfig
+
+chat = ChatConfig(
+    audience="public",
+    public_kinds=["assistant"],
+    daily_token_budget=2_000_000,
+    spend=spend,                                   # the users' allocation, rate and bounds
+    visitor_spend=ChatVisitorSpendConfig(
+        allocation_id=UUID("..."),                 # its own provisioned allocation, never spend.allocation_id
+        workload="platform.visitors",              # optional; default: spend.workload
+    ),
+)
+```
+
+- A visitor's turn reserves and settles on that allocation with the same reviewed rate and bounds; the reservation's owner and tenant are `visitor:<key>` (an HMAC, never the token).
+- When it cannot cover one more full turn, visitors get `401 sign_in_required` and signed-in users go on. A missing, disabled or expired visitor allocation is `503 unavailable`.
+- A claimed thread is the user's: its next turn books to the users' allocation.
+- Visitor turns run under the LLM purpose `chat.anonymous`, so `paused_purposes=["chat.anonymous"]` stops paid guest turns too.
 
 Counters and revoked tokens live in the Django cache, so use a shared cache
 such as Redis. A dummy or per-process cache is reported by the system checks

@@ -246,7 +246,7 @@ class DjangoSpendLedger:
             self._active(allocation, now)
             remaining = allocation.ceiling_micro_usd - allocation.spent_micro_usd - allocation.reserved_micro_usd
             if request.reserve_micro_usd > remaining:
-                raise SpendDenied("allocation_unavailable")
+                raise SpendDenied("allocation_spent")  # what is left cannot cover one full turn
             ChatSpendReservation.objects.using(self.using).create(
                 **_identity_fields(request), created_at=now,
             )
