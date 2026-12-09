@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.83] - 2026-12-09
+
+- **`./core` and `./wire` ship built JS, so plain Node can import them.** Node never strips types under `node_modules`, so `node --test` (or any script without a bundler) failed with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` on `@djangocfg/widget-chat/core`. Both entries now have an `import`/`default` condition pointing at `dist/core.mjs` / `dist/wire.mjs` (ESM, built with tsup at publish); `types` still points at the sources. Both are framework-free; `@djangocfg/*` stays external. Every other entry is unchanged TypeScript source for bundlers.
+
 ## [0.1.82] - 2026-12-09
 
 - **`breakdown`: a calculation as lines and a total (an order total, a quote, a mortgage).** A tool sends `ui_payload` kind `breakdown`: `{ title, currency, total, lines: { label, amount, note? }[], note?, more? }`. The chat draws one card with no host code:

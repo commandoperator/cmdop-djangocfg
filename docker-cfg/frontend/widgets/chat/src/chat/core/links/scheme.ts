@@ -1,3 +1,4 @@
+import { sharedSlot } from "../conversation/shared-state";
 /**
  * The mention URL scheme: how a chip in a message names a thing outside it.
  *
@@ -30,7 +31,7 @@
 /** The default scheme. Override with {@link configureMentionScheme}. */
 const DEFAULT_SCHEME = "app";
 
-let scheme = DEFAULT_SCHEME;
+const state = sharedSlot("mention-scheme", () => ({ scheme: DEFAULT_SCHEME }));
 
 /**
  * Set the URL scheme mentions are written with.
@@ -41,12 +42,12 @@ let scheme = DEFAULT_SCHEME;
  * accident.
  */
 export function configureMentionScheme(next: string): void {
-  scheme = next.replace(/:$/, "");
+  state.scheme = next.replace(/:$/, "");
 }
 
 /** The scheme in force. Exposed so a link-hardening allowlist can name it. */
 export function mentionScheme(): string {
-  return scheme;
+  return state.scheme;
 }
 
 const HOST_TOOL = "tool";
@@ -60,7 +61,7 @@ const HOST_TOOL = "tool";
  * leaves that as plain text rather than minting a chip that stands for nothing.
  */
 export function toolURL(id: string): string {
-  return id ? `${scheme}://${HOST_TOOL}/${encodeURIComponent(id)}` : `${scheme}://${HOST_TOOL}`;
+  return id ? `${state.scheme}://${HOST_TOOL}/${encodeURIComponent(id)}` : `${state.scheme}://${HOST_TOOL}`;
 }
 
 // --- Reader ----------------------------------------------------------------
@@ -85,7 +86,7 @@ export function parse(href: string): ParseResult {
     return { ok: false, error: "malformed" };
   }
   // `URL.protocol` carries the trailing colon.
-  if (url.protocol !== `${scheme}:`) return { ok: false, error: "not-mention-url" };
+  if (url.protocol !== `${state.scheme}:`) return { ok: false, error: "not-mention-url" };
 
   // `URL.pathname` opens with "/", so the first split entry is always empty.
   const segments = url.pathname.split("/").filter((segment) => segment.length > 0);

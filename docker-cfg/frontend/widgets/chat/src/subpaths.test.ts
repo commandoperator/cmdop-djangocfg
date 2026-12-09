@@ -36,7 +36,7 @@ describe("declared subpaths", () => {
     // The list above is hand-written, so it can drift from the map hosts
     // actually resolve. `./styles` is CSS, not a module, and is not importable.
     const pkg = JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf8")) as {
-      exports: Record<string, string>;
+      exports: Record<string, unknown>;
     };
     const declared = Object.keys(pkg.exports)
       .filter((key) => key !== "./styles")
@@ -47,10 +47,19 @@ describe("declared subpaths", () => {
 
   it("points every export at a file that exists", () => {
     const root = join(import.meta.dirname, "..");
-    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { exports: Record<string, string> };
-    const missing = Object.entries(pkg.exports).filter(([, target]) => {
+    type Target = string | { types: string; import: string; default: string };
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { exports: Record<string, Target> };
+    // A conditional entry (`./core`, `./wire`): its types are the sources, its JS is a dist/ file tsup writes at publish.
+    const tsup = readFileSync(join(root, "tsup.config.ts"), "utf8");
+    const missing = Object.entries(pkg.exports).filter(([key, target]) => {
+      const source = typeof target === "string" ? target : target.types;
+      if (typeof target !== "string") {
+        const name = key.slice(2);
+        const built = `./dist/${name}.mjs`;
+        if (target.import !== built || target.default !== built || !tsup.includes(`${name}: "${source.slice(2)}"`)) return true;
+      }
       try {
-        readFileSync(join(root, target));
+        readFileSync(join(root, source));
         return false;
       } catch {
         return true;

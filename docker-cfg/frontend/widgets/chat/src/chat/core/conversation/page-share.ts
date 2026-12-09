@@ -1,4 +1,5 @@
 import type { ChatAdapter } from "./adapter";
+import { sharedSlot } from "./shared-state";
 
 /**
  * What the plaque above the composer shows: the page the next turn sends (`shared`, with the label the user sees), or
@@ -15,7 +16,7 @@ export interface PageShare {
   subscribe(listener: () => void): () => void;
 }
 
-const shares = new WeakMap<ChatAdapter, PageShare>();
+const shares = sharedSlot("page-shares", () => new WeakMap<ChatAdapter, PageShare>());
 
 /** Ties a page share to the adapter that sends it (`useSession` does this), so `AssistantChat` finds it with no host code. */
 export function attachPageShare<A extends ChatAdapter>(adapter: A, share: PageShare): A {

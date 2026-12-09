@@ -1,4 +1,5 @@
 import type { ObjectCard, ObjectKind, ObjectsCapability } from "./card";
+import { sharedSlot } from "../conversation/shared-state";
 
 type Resolve = NonNullable<ObjectsCapability["resolve"]>;
 type Entry = { readonly at: number; readonly cards: Promise<readonly ObjectCard[]> };
@@ -8,7 +9,7 @@ export const OBJECTS_CACHE_MS = 5 * 60_000;
 const MAX_ENTRIES = 100;
 
 // Keyed by the host's function: a new function (another user, another thread) starts empty, and a dropped one is collected.
-const caches = new WeakMap<Resolve, Map<string, Entry>>();
+const caches = sharedSlot("resolve-caches", () => new WeakMap<Resolve, Map<string, Entry>>());
 
 /**
  * `resolve(ids, kind)`, reused for `cacheMs`. The same request in flight is shared, so two blocks with the same ids ask once.

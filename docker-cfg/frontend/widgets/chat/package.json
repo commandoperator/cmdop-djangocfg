@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-chat",
-  "version": "0.1.82",
+  "version": "0.1.83",
   "description": "A transport-agnostic chat surface: a pure core, a store, primitives, a composer and the assembled components a host mounts, plus the site assistant over SSE (wire, session, shell, dictation, 17 locales)",
   "keywords": [
     "chat",
@@ -33,7 +33,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles": "./src/styles/index.css",
-    "./core": "./src/chat/core/index.ts",
+    "./core": {
+      "types": "./src/chat/core/index.ts",
+      "import": "./dist/core.mjs",
+      "default": "./dist/core.mjs"
+    },
     "./store": "./src/chat/store/index.ts",
     "./primitives": "./src/chat/primitives/index.ts",
     "./media": "./src/chat/media/index.ts",
@@ -46,12 +50,17 @@
     "./page-snapshot": "./src/page-tooling/page-snapshot/index.ts",
     "./browser-bridge": "./src/page-tooling/browser-bridge/index.ts",
     "./copilot": "./src/page-tooling/copilot/index.ts",
-    "./wire": "./src/assistant/wire/index.ts",
+    "./wire": {
+      "types": "./src/assistant/wire/index.ts",
+      "import": "./dist/wire.mjs",
+      "default": "./dist/wire.mjs"
+    },
     "./session": "./src/assistant/session/index.ts",
     "./shell": "./src/assistant/shell/index.ts",
     "./assistant": "./src/assistant/index.ts"
   },
   "files": [
+    "dist",
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
@@ -61,6 +70,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "build": "rm -rf dist && tsup",
     "check": "tsc --noEmit",
     "check-types": "tsc --noEmit",
     "lint": "eslint .",
@@ -104,6 +114,7 @@
     "remark-gfm": "4.0.1",
     "storybook": "^10.6.9",
     "streamdown": "2.7.1",
+    "tsup": "^9.0.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
