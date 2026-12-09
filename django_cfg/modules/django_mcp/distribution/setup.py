@@ -3,7 +3,7 @@
 The site's "Copy setup prompt" button copies one line: "Fetch and follow the setup
 instructions for <name> from <origin>/agent-setup/prompt.md". This page is what the
 agent reads: how to add the endpoint with the line's setup code (``setup_code.py``) or sign in with
-OAuth, and verify with one read.
+OAuth, and verify with one read. The per-client sections come from the shared client matrix (``clients.py``).
 
 Served automatically for the project's OAuth profile (``public`` first, else the
 first OAuth profile); ``publish_setup_prompt`` only overrides the profile, the name
@@ -20,6 +20,7 @@ from django.http import HttpResponse, HttpResponseNotFound
 from django.views.decorators.http import require_safe
 
 from django_cfg.core.state import get_current_config
+from django_cfg.modules.django_mcp.distribution import clients
 
 _TEMPLATE = Path(__file__).with_name("agent-setup.md.tmpl")
 _PATH = re.compile(r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?")
@@ -74,12 +75,17 @@ def mcp_setup_prompt(request):
         except IssuerNotAllowed:
             return HttpResponseNotFound()
     name = display_name(config, mcp)
+    alias = alias_for(name)
+    endpoint = f"{origin}/{profile.path.strip('/')}/"
+    values = clients.values_for(name, alias, endpoint)
     markdown = Template(_TEMPLATE.read_text(encoding="utf-8")).substitute(
         name=name,
-        alias=alias_for(name),
-        endpoint=f"{origin}/{profile.path.strip('/')}/",
+        alias=alias,
+        endpoint=endpoint,
         origin=origin,
         host=urlsplit(origin).netloc,
+        chat_block=clients.chat_block(values),
+        client_sections=clients.client_sections(values),
     )
     return HttpResponse(
         markdown,

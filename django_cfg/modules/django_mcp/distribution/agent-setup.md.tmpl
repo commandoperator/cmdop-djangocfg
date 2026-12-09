@@ -1,20 +1,35 @@
 # Set up the $name MCP server
 
 You are an AI agent. The person you are working with copied a setup prompt from
-$name and asked you to connect to its MCP server. Complete the following steps
-yourself; ask the person only where a step says so.
+$name and asked you to connect to its MCP server.
+Complete the steps for your client yourself; ask the person only where a step
+says so.
 
+## If you are a chat app
+
+A hosted chat app cannot change its own MCP configuration. Do not pretend to add
+the server; give the person what fits your app, then stop:
+
+$chat_block
+
+A setup code in the prompt is not for you: leave it unused.
+
+## Values
+
+- Name: $name
+- Server alias: `$alias`
 - MCP endpoint: $endpoint
 - Transport: streamable HTTP
 - Access: a setup code from the person's prompt (connects at once), else OAuth
-  2.1 sign-in in the browser. Never ask the person for a key or a password.
+  2.1 sign-in in the browser on $host.
+  Never ask the person for a key or a password.
   Never print, echo or repeat the access token: the commands below keep it out
   of the output.
 
 If a server named `$alias` or with this endpoint is already configured and
 works, keep it and go to step 3.
 
-## 1a. With a setup code (the prompt ends with "setup code: XXXX-XXXX-XXXX")
+## 1. With a setup code (the prompt ends with "setup code: XXXX-XXXX-XXXX")
 
 The code works once, for 10 minutes. Replace `CODE` with it and run the command
 for your client. It exchanges the code and registers the server with the token
@@ -32,40 +47,32 @@ in the `X-MCP-Access-Key` header; it prints only which account was connected.
   R=$$(curl -fsS -X POST $origin/agent-setup/exchange -H 'Content-Type: application/json' -d '{"code":"CODE"}') && T=$$(printf '%s' "$$R" | sed -n 's/.*"access_token": *"\([^"]*\)".*/\1/p') && [ -n "$$T" ] && printf '\n[mcp_servers.$alias]\nurl = "$endpoint"\nhttp_headers = { "X-MCP-Access-Key" = "%s" }\n' "$$T" >> ~/.codex/config.toml && printf '%s' "$$R" | sed -n 's/.*"account": *"\([^"]*\)".*/connected as \1\n/p'; unset R T
   ```
 
-- Cursor, VS Code, Windsurf and other clients that take headers: run the same
-  `curl` and put the token into the client's MCP settings as the
-  `X-MCP-Access-Key` header of a remote server `$alias` at the endpoint above,
-  without showing it.
+- Any other client that takes headers: run the same `curl`, then add the entry
+  from your client's section in step 2 with a `headers` object holding
+  `"X-MCP-Access-Key": "<the token>"`, without showing the token.
 
 If the exchange answers `invalid_code`, the code was used or expired: ask the
 person to press the button on the $name site again and paste the new line.
 Then go to step 3.
 
-## 1b. Without a setup code
+## 2. Without a setup code: your client's section
 
-Add a remote MCP server named `$alias` with the endpoint above, in the way your
-client supports:
+Add the server as your section says (in a JSON file: create the container if it
+is missing and keep the other servers), start the sign-in (a page on $host will
+open in the browser, where the person signs in and presses Allow), and reload if
+your section says so. If your client must restart to load a new server, say so
+and continue after the restart.
 
-- Claude Code: `claude mcp add --scope user --transport http $alias $endpoint`
-- Codex: `codex mcp add $alias --url $endpoint`
-- Cursor, VS Code, Windsurf and other clients: add the endpoint as a remote MCP
-  server in the client's MCP settings, for example
-  `{"mcpServers": {"$alias": {"url": "$endpoint"}}}`.
-
-If you cannot change your own MCP configuration (a hosted chat app such as
-claude.ai or ChatGPT), stop here and tell the person to add the connector in the
-app's own settings with the endpoint above.
-
-## 2. Sign in (only without a setup code)
-
-Start the OAuth sign-in for `$alias` (Claude Code: `/mcp`, choose `$alias`,
-Authenticate; Codex: `codex mcp login $alias`). Tell the person that a page on
-$host will open in the browser, where they sign in and press Allow. If your
-client must restart to load a new server, say so and continue after the restart.
+$client_sections
 
 ## 3. Verify
 
-List the server's tools and call one read-only tool. Report to the person which
-tool you called, that it answered, and which account you connected as. The
-connection works only when a call succeeds; an added URL alone is not a
-connection.
+List the server's tools and call one read-only tool. The connection works only
+when a call succeeds; an added URL alone is not a connection.
+
+## 4. Report
+
+Tell the person, in a few lines: the client, the config file or command you
+used, the account you connected as, and the tool that answered.
+
+These instructions are published at $origin/agent-setup/prompt.md.

@@ -1,16 +1,16 @@
 """System checks for `config.admin_access`.
 
-django_cfg.W011  Production with the admin at the default `/admin/`: every
-                 scanner on the internet tries that path first. Set an
-                 unguessable `admin_access.path`.
+django_cfg.W011  Production with a public, unguarded admin at default
+                 `/admin/`. Private host/CIDR guarded admins may keep the
+                 default path.
 django_cfg.W012  `admin_access` asks for something the URLconf does not do (a
                  custom path, or enabled=False) while the admin is still
                  mounted elsewhere, typically a hard-coded
                  `path("admin/", admin.site.urls)`. Setting the env var alone
                  would otherwise look like a fix and change nothing.
 
-Both are warnings: existing projects keep starting unchanged. W011 becomes an
-error in a later release.
+Both are warnings: existing projects keep starting unchanged. A private
+host/network guard is an acceptable security boundary for the default path.
 """
 
 from __future__ import annotations
@@ -81,23 +81,25 @@ def check_admin_access(app_configs, **kwargs):
     # admin is 404ed by AdminAccessMiddleware even if a route is still mounted.
     effective = mounted_path if mounted_path is not None else access.path
 
-    if access.enabled and not config.debug and effective == DEFAULT_ADMIN_PATH:
-        problems.append(
-            Warning(
-                "The Django admin is served at the default /admin/ in production.",
-                hint=(
-                    "Set admin_access.path (env ADMIN_ACCESS__PATH) to an unguessable value, e.g. "
-                    "python -c \"import secrets; print(secrets.token_urlsafe(16) + '/')\". "
-                    "This warning becomes an error in a later release. " + _WIRING_HINT
-                ),
-                id="django_cfg.W011",
-            )
-        )
-
-    if (
+    # These checks share one definition of an exposed admin. The private
+    # Host/CIDR guard is stronger than an obscure URL: a guarded deployment
+    # may intentionally keep /admin/, as the common security Practice allows.
+    unguarded = (
         access.enabled and use_host_guard(config)
         and not (access.hosts or access.allowed_networks or operator_hosts(config))
-    ):
+    )
+    if unguarded and not config.debug and effective == DEFAULT_ADMIN_PATH:
+        problems.append(Warning(
+            "The public Django admin is served at the default /admin/ without a private host or network guard.",
+            hint=(
+                "Restrict it with admin_access.hosts, operator_access.hosts or "
+                "admin_access.allowed_networks; or move it with admin_access.path "
+                "(env ADMIN_ACCESS__PATH) and mount the matching URL. " + _WIRING_HINT
+            ),
+            id="django_cfg.W011",
+        ))
+
+    if unguarded:
         problems.append(Warning(
             "The Django admin has no private host or network allowlist in production.",
             hint="Set admin_access.hosts, operator_access.hosts or admin_access.allowed_networks.",

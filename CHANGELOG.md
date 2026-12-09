@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.204] - 2026-12-09
+
+### Fixed
+- Warn about the default Django admin path only when it is public and lacks an admin/operator host or CIDR allowlist; guarded private `/admin/` deployments remain supported.
+
+### Changed
+- **`/agent-setup/prompt.md` covers every agent of the shared client matrix.** The per-client sections are rendered from cmdop's neutral export (`django_mcp/distribution/agent-clients.json`, pinned by commit and checksum in `agent-clients.PIN`): Claude Code, Codex, Gemini CLI, Cursor, VS Code, Windsurf, OpenCode, Droid, Pi, Amp, Kiro, Zed, Antigravity, Cline, Junie and more, each with its add step, sign-in, reload and official docs. Chat apps come first: claude.ai gets a prefilled Add custom connector link, ChatGPT and Gemini their connector page; a setup code is not for them. A client whose add step is not documented says so instead of a guessed recipe. The page ends with a short report for the person and the address it is published at. The setup-code commands are unchanged.
+
 ## [2.4.203] - 2026-12-09
 
 ### Added

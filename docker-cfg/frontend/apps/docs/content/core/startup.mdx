@@ -43,8 +43,9 @@ These modules register checks when imported; they never stop startup.
 
 | Check | Meaning |
 |-------|---------|
-| `django_cfg.W011` | Production with the admin at the default `/admin/`: set `admin_access.path` |
+| `django_cfg.W011` | A production admin is exposed at the default `/admin/` **without** a private host/network allowlist. Restrict it with `admin_access.hosts`, `operator_access.hosts`, `admin_access.allowed_networks` or move `admin_access.path`. A private guarded `/admin/` is valid. |
 | `django_cfg.W012` | `admin_access` asks for a path or `enabled=False` but the admin is still mounted elsewhere (for example a hard-coded `path("admin/", admin.site.urls)`) |
+| `django_cfg.W013` | A production admin has no private Host/CIDR allowlist, even if it uses a custom path. An unguessable URL is not an access-control boundary. |
 | `django_cfg.W020` | `security_domains` repeats a host that a declared site already allows |
 | command shadowing | A project management command is silently replaced by a django-cfg command of the same name (the earlier app in `INSTALLED_APPS` wins) |
 

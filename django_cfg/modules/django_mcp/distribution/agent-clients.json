@@ -1,0 +1,476 @@
+{
+  "schema": 1,
+  "source": "cmdop/agent-catalog/agent-setup.json",
+  "about": "How each MCP client reaches a remote MCP server with MCP OAuth, and where a client can keep a bearer token by reference, from each vendor's docs (S9a evidence, documented level only). Generated; do not edit. add is null where S9a does not document the step, with gap saying what is missing; signIn and reload are null where none is documented or needed.",
+  "placeholders": {
+    "{alias}": "The server's key or name in the client's config and commands (cmdop for us).",
+    "{name}": "The display name of the product (CMDOP for us).",
+    "{name:uri}": "{name}, encoded as a URI component.",
+    "{endpoint}": "The remote MCP endpoint URL (Streamable HTTP, MCP OAuth).",
+    "{endpoint:uri}": "{endpoint}, encoded as a URI component.",
+    "{header_name}": "The token header's name in a token entry (Authorization for us).",
+    "{header_value}": "The token header's value (Bearer <token> for us), with the token written as the client's reference in token.ref, never the token itself.",
+    "{token_env}": "The environment variable that holds the token (for us, the product name in capitals with _TOKEN).",
+    "{token_file}": "The 0600 file that holds the token, under a folder only the person can read.",
+    "{helper_path}": "The absolute path of an executable that prints the headers as JSON, {\"{header_name}\": \"{header_value}\"}, with the token read from {token_file}."
+  },
+  "clients": [
+    {
+      "id": "claude-app",
+      "name": "Claude (web and desktop)",
+      "doc": "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "chat",
+        "term": "claude.ai, the Claude app",
+        "open": "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName={name:uri}&connectorUrl={endpoint:uri}",
+        "prefilled": true
+      },
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "doc": "https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "chat",
+        "term": "ChatGPT",
+        "open": "https://chatgpt.com/plugins",
+        "prefilled": false
+      },
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "gemini-web",
+      "name": "Gemini (web)",
+      "doc": "https://support.google.com/gemini/answer/17209137",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "chat",
+        "term": "Gemini on the web",
+        "open": "https://gemini.google.com/customize/connectors",
+        "prefilled": false
+      },
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "doc": null,
+      "retrieved": null,
+      "evidence": null,
+      "add": null,
+      "gap": "no S9a roster entry: its add step is not researched",
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "doc": null,
+      "retrieved": null,
+      "evidence": null,
+      "add": null,
+      "gap": "no S9a roster entry: its add step is not researched",
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "doc": "https://code.claude.com/docs/en/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "command",
+        "label": "Claude Code",
+        "command": "claude mcp add --scope user --transport http {alias} {endpoint}"
+      },
+      "signIn": "run `/mcp`, pick {alias}, sign in",
+      "reload": null,
+      "token": {
+        "kind": "headersHelper",
+        "file": "~/.claude.json",
+        "container": "mcpServers",
+        "addJson": "claude mcp add-json --scope user {alias}",
+        "entry": "\"{alias}\": { \"type\": \"http\", \"url\": \"{endpoint}\", \"headersHelper\": \"{helper_path}\" }"
+      }
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "doc": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "command",
+        "label": "Codex (adds the server and starts sign-in)",
+        "command": "codex mcp add {alias} --url {endpoint} && codex mcp login {alias}"
+      },
+      "signIn": "`codex mcp login {alias}`",
+      "reload": null,
+      "token": {
+        "kind": "bearerEnvVar",
+        "file": "~/.codex/config.toml",
+        "entry": "[mcp_servers.{alias}]\nurl = \"{endpoint}\"\nbearer_token_env_var = \"{token_env}\""
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini CLI",
+      "doc": "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "command",
+        "label": "Gemini CLI",
+        "command": "gemini mcp add -s user -t http {alias} {endpoint}"
+      },
+      "signIn": "`/mcp auth {alias}`",
+      "reload": null,
+      "token": {
+        "kind": "plaintext"
+      }
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "doc": "https://docs.grok.com/build/agents-window/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.cursor/mcp.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "envRef",
+        "file": "~/.cursor/mcp.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\", \"headers\": { \"{header_name}\": \"{header_value}\" } }",
+        "ref": "${env:{token_env}}"
+      }
+    },
+    {
+      "id": "vscode",
+      "name": "VS Code",
+      "doc": "https://code.visualstudio.com/docs/copilot/customization/mcp-servers",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "container": "servers",
+        "with": "\"type\": \"http\"",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "a browser window opens on first connection",
+      "reload": "run Start Server for {alias} in MCP: List Servers",
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "lm-studio",
+      "name": "LM Studio",
+      "doc": null,
+      "retrieved": null,
+      "evidence": null,
+      "add": null,
+      "gap": "no S9a roster entry: its add step is not researched",
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "doc": "https://goose-docs.ai/docs/getting-started/using-extensions",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": null,
+      "gap": "S9a documents only the interactive goose configure, a YAML file and a deep link, not a JSON list or a one-line command; how sign-in starts is not documented",
+      "signIn": null,
+      "reload": "restart goose after editing config.yaml",
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "qwen-code",
+      "name": "Qwen Code",
+      "doc": null,
+      "retrieved": null,
+      "evidence": null,
+      "add": null,
+      "gap": "no S9a roster entry: its add step is not researched",
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "windsurf",
+      "name": "Windsurf",
+      "doc": "https://docs.devin.ai/desktop/cascade/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.config/devin/mcp_config.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "it asks on first use",
+      "reload": "press refresh in its MCP list",
+      "token": {
+        "kind": "envRef",
+        "file": "~/.config/devin/mcp_config.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\", \"headers\": { \"{header_name}\": \"{header_value}\" } }",
+        "ref": "${env:{token_env}}"
+      }
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "doc": "https://opencode.ai/docs/mcp-servers",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.config/opencode/opencode.json",
+        "container": "mcp.servers",
+        "with": "\"type\": \"remote\"",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "`opencode mcp auth {alias}`",
+      "reload": null,
+      "token": {
+        "kind": "envRef",
+        "file": "~/.config/opencode/opencode.json",
+        "container": "mcp.servers",
+        "entry": "\"{alias}\": { \"type\": \"remote\", \"url\": \"{endpoint}\", \"oauth\": false, \"headers\": { \"{header_name}\": \"{header_value}\" } }",
+        "ref": "{env:{token_env}}"
+      }
+    },
+    {
+      "id": "droid",
+      "name": "Droid",
+      "doc": "https://docs.factory.com/cli/configuration/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.factory/mcp.json",
+        "container": "mcpServers",
+        "with": "\"type\": \"http\"",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "`droid mcp auth`",
+      "reload": null,
+      "token": {
+        "kind": "envRef",
+        "file": "~/.factory/mcp.json",
+        "container": "mcpServers",
+        "add": "\"type\": \"http\"",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\", \"headers\": { \"{header_name}\": \"{header_value}\" } }",
+        "ref": "${{token_env}}"
+      }
+    },
+    {
+      "id": "pi",
+      "name": "Pi",
+      "doc": "https://docs.pi.dev/latest/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.pi/agent/mcp.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "`pi mcp login {alias}`",
+      "reload": "run `/reload`",
+      "token": {
+        "kind": "envRef",
+        "file": "~/.pi/agent/mcp.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\", \"headers\": { \"{header_name}\": \"{header_value}\" } }",
+        "ref": "${{token_env}}"
+      }
+    },
+    {
+      "id": "amp",
+      "name": "Amp",
+      "doc": "https://ampcode.com/docs/customize/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.config/amp/settings.json",
+        "container": "amp.mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "it opens in the browser when Amp starts",
+      "reload": null,
+      "token": {
+        "kind": "envRef",
+        "file": "~/.config/amp/settings.json",
+        "container": "amp.mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\", \"headers\": { \"{header_name}\": \"{header_value}\" } }",
+        "ref": "${{token_env}}"
+      }
+    },
+    {
+      "id": "kiro",
+      "name": "Kiro",
+      "doc": "https://kiro.dev/docs/mcp/configuration/",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.kiro/settings/mcp.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "it opens the authorization page on first connect",
+      "reload": null,
+      "token": {
+        "kind": "envRef",
+        "file": "~/.kiro/settings/mcp.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\", \"headers\": { \"{header_name}\": \"{header_value}\" } }",
+        "after": "tell the person to add `{token_env}` to the setting Mcp Approved Env Vars.",
+        "ref": "${{token_env}}"
+      }
+    },
+    {
+      "id": "zed",
+      "name": "Zed",
+      "doc": "https://zed.dev/docs/ai/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "container": "context_servers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "it prompts on its own",
+      "reload": null,
+      "token": {
+        "kind": "plaintext"
+      }
+    },
+    {
+      "id": "warp",
+      "name": "Warp",
+      "doc": "https://docs.warp.dev/agent-platform/capabilities/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": null,
+      "gap": "S9a does not state the layout of ~/.warp/.mcp.json; the documented add is pasting the entry in Settings > Agents > MCP servers",
+      "signIn": "it opens in the browser when the server starts",
+      "reload": "press Start on its MCP servers page",
+      "token": {
+        "kind": "plaintext"
+      }
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "doc": "https://antigravity.google/docs/mcp",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.gemini/config/mcp_config.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "`/mcp`, pick {alias}, Authenticate, paste the code back",
+      "reload": "open `/mcp`",
+      "token": {
+        "kind": "plaintext"
+      }
+    },
+    {
+      "id": "cline",
+      "name": "Cline",
+      "doc": "https://docs.cline.bot/mcp/connecting-to-a-remote-server",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.cline/data/settings/cline_mcp_settings.json",
+        "container": "mcpServers",
+        "with": "\"type\": \"streamableHttp\"",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "`cline mcp`, Authorize OAuth (Cline CLI)",
+      "reload": null,
+      "token": {
+        "kind": "plaintext"
+      }
+    },
+    {
+      "id": "roo-code",
+      "name": "Roo Code",
+      "doc": "https://docs.roocode.com/features/mcp/using-mcp-in-roo",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": null,
+      "gap": "Roo Code documents no MCP OAuth, so an entry without a token cannot sign in; its global mcp_settings.json has no stated path",
+      "signIn": null,
+      "reload": null,
+      "token": {
+        "kind": "plaintext"
+      }
+    },
+    {
+      "id": "junie",
+      "name": "Junie",
+      "doc": "https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html",
+      "retrieved": "2026-12-09",
+      "evidence": "documented",
+      "add": {
+        "kind": "json",
+        "file": "~/.junie/mcp/mcp.json",
+        "container": "mcpServers",
+        "entry": "\"{alias}\": { \"url\": \"{endpoint}\" }"
+      },
+      "signIn": "`/mcp`, pick {alias}, Authorize",
+      "reload": null,
+      "token": {
+        "kind": "plaintext"
+      }
+    }
+  ]
+}

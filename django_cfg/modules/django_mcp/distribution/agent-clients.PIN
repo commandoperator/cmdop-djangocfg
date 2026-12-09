@@ -1,0 +1,4 @@
+source: cmdop_rust 2a681efb7 cmdop/agent-catalog/agent-setup.neutral.json
+retrieved: 2026-12-09
+sha256: 5546f8cc089d1a89c1e33eb0932a06a1f070153ff8e070a76a07355df6d33696
+update: copy the file from a newer cmdop_rust commit unchanged, then update these three lines.

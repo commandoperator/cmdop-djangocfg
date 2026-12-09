@@ -12,14 +12,14 @@ const request = (dest: string, name: string) =>
  * The page a host mounts at `/connect/mcp/authorize`. An assistant's authorize redirect lands on
  * `#request=…`; a signed-in user sees Allow / Cancel, a guest is sent to sign in first.
  */
-const meta: Meta<typeof McpConsentPage> = {
+const meta = {
   title: "Widgets/Mcp/ConsentPage",
   component: McpConsentPage,
   args: { server: { url: "https://api.example.com/mcp/" } },
-};
+} satisfies Meta<typeof McpConsentPage>;
 
 export default meta;
-type Story = StoryObj<typeof McpConsentPage>;
+type Story = StoryObj<typeof meta>;
 
 const at = (hash: string) => (Story: () => ReactElement) => {
   window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);

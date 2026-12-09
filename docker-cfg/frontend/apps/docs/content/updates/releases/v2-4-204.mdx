@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.204"
+description: The Django admin system check respects private Host or network guards at the default /admin/ path.
+---
+
+# Release v2.4.204
+
+2026-12-09.
+
+`django_cfg.W011` now warns about the default `/admin/` URL **only** when a production admin has neither a private host allowlist nor a network allowlist. An operator host (`operator_access.hosts`), an admin host (`admin_access.hosts`) or `admin_access.allowed_networks` already protects that path, so the check does not ask those deployments to invent a second URL. Unguarded `/admin/` still reports W011 and W013. A custom but unguarded path still reports W013. The middleware and staff MFA requirements are unchanged.
+
+See [Startup system checks](/core/startup#system-checks) for the exact behavior.

@@ -1,13 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 
 import { McpApprovalView } from "./McpApproval";
+
+/** Named and typed: an inline decorator's inferred type points into Storybook internals (TS2742). */
+const frame: Decorator = (Story) => (
+  <div className="max-w-md">
+    <Story />
+  </div>
+);
 
 /**
  * The MCP consent card `McpConsentPage` shows when an assistant sends the person to
  * `/connect/mcp/authorize#request=…` (`McpConsentPage`). Nothing is sent on arrival: only Allow or Cancel decides.
  * The destination host is the fact to decide on; the client name is self-declared.
  */
-const meta: Meta<typeof McpApprovalView> = {
+const meta = {
   title: "Widgets/Mcp/Consent",
   component: McpApprovalView,
   args: {
@@ -17,17 +24,11 @@ const meta: Meta<typeof McpApprovalView> = {
     loopback: false,
     onDecide: () => {},
   },
-  decorators: [
-    (Story) => (
-      <div className="max-w-md">
-        <Story />
-      </div>
-    ),
-  ],
-};
+  decorators: [frame],
+} satisfies Meta<typeof McpApprovalView>;
 
 export default meta;
-type Story = StoryObj<typeof McpApprovalView>;
+type Story = StoryObj<typeof meta>;
 
 /** Waiting for the person. */
 export const Ready: Story = {};
