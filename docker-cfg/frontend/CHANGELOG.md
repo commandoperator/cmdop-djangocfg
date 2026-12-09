@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.713] - 2026-12-09
+
+### Fixed
+- **@djangocfg/nextjs automatically transpiles source-only `@djangocfg/realtime`.** The published package exposes `src/index.ts` and `src/react/index.ts`; both are now covered by `createBaseNextConfig()`'s defaults. Custom `transpilePackages` entries remain additive, so Next 16 consumers no longer need a local Realtime workaround.
+
 ## [2.1.712] - 2026-12-09
 
 ### Added

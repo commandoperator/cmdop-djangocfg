@@ -133,6 +133,12 @@ export default withBundleAnalyzer(createBaseNextConfig({
 }));
 ```
 
+`createBaseNextConfig()` already transpiles Django-CFG source-only packages,
+including `@djangocfg/realtime` (its main and `/react` entrypoints are TypeScript).
+You do not need to list those packages yourself. Your `transpilePackages` entries
+are added to, not substituted for, the framework defaults. A host not using
+`createBaseNextConfig()` must explicitly transpile source-only packages it imports.
+
 ### Security headers & CSP
 
 `createBaseNextConfig()` adds baseline security headers to **every route** out of

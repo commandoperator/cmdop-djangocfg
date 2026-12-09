@@ -31,13 +31,14 @@ export const DJANGOCFG_PACKAGES = [
 // Default packages to transpile
 // Required for proper RSC (React Server Components) handling.
 //
-// Every widget is here because widgets ship SOURCE — `main` points at
-// `./src/index.ts`, there is no build step, and an untranspiled `.ts` in
-// node_modules is a syntax error at the app's first import, not a warning.
+// Source-only packages (including Realtime and widgets) ship `.ts` entrypoints
+// without a build step. Next.js must compile them when imported from node_modules;
+// otherwise the app fails at its first import.
 export const DEFAULT_TRANSPILE_PACKAGES = [
   '@djangocfg/i18n',
   '@djangocfg/ui-core',
   '@djangocfg/layouts',
+  '@djangocfg/realtime',
   '@djangocfg/api',
   '@djangocfg/analytics',
   '@djangocfg/devtools',
