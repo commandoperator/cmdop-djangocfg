@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.711] - 2026-12-09
+
+### Fixed
+- **@djangocfg/layouts account avatar button passes axe `label-content-name-mismatch` with two-letter initials**: the decorative avatar drew its initials ("DB") as a text node; axe 4.12+ counts it as visible text even under `aria-hidden`, and "DB" is not in the label "Demo buyer, User menu". A decorative `UserAvatar` now draws the initials with CSS (`content: attr(data-initials)`), so the button has no visible text of its own. One letter passed before only because axe ignores single characters.
+
 ## [2.1.710] - 2026-12-09
 
 ## [2.1.709] - 2026-12-08

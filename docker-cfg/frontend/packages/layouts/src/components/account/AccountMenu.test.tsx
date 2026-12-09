@@ -142,6 +142,8 @@ describe('AccountMenu', () => {
   it('avatar fallback shows the initial', async () => {
     currentUser = { email: 'zed@b.c', display_username: 'Zed', avatar: null };
     await mount(<AccountMenu><AccountAvatarTrigger /></AccountMenu>);
-    expect(host!.textContent).toContain('Z');
+    // Drawn by CSS from data-initials, never a text node (axe label-content-name-mismatch on the labelled button).
+    expect(host!.querySelector('[data-initials]')?.getAttribute('data-initials')).toBe('Z');
+    expect(host!.querySelector('[data-sidebar="topbar-account"]')?.textContent).toBe('');
   });
 });

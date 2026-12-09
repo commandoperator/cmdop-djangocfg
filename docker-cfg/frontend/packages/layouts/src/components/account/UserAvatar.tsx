@@ -40,13 +40,17 @@ export function UserAvatar({ src, name, size = 'sm', decorative = false, classNa
       )}
     >
       <AvatarImage src={src} alt={decorative ? '' : name} />
+      {/* Decorative: the initials are drawn by CSS, not as a text node. axe's label-content-name-mismatch reads a
+          text node under aria-hidden as visible text, so "DB" beside the label "Demo buyer, User menu" fails it. */}
       <AvatarFallback
+        data-initials={decorative ? initial : undefined}
         className={cn(
           'bg-primary text-primary-foreground font-semibold',
           initial.length > 1 ? 'text-xs' : s.text,
+          decorative && 'before:content-[attr(data-initials)]',
         )}
       >
-        {initial}
+        {decorative ? null : initial}
       </AvatarFallback>
     </Avatar>
   );

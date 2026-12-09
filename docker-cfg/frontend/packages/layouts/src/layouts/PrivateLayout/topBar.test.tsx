@@ -71,7 +71,7 @@ describe('PrivateLayout topBar', () => {
 
   it('topBar.title overrides it and topBar.actions render on the right', async () => {
     const bar = (await mount({ topBar: { title: 'Calls', actions: <button>New</button> } }))!;
-    expect(bar.textContent).toBe('CallsNewM');
+    expect(bar.textContent).toBe('CallsNew'); // the account avatar draws its initial with CSS (data-initials)
     expect(bar.querySelector('[data-sidebar="topbar-actions"]')!.firstElementChild?.textContent).toBe('New');
   });
 
