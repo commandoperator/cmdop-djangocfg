@@ -32,6 +32,11 @@ Only error events are stored (`JS_ERROR`, `NETWORK_ERROR`, `ERROR`, `WARNING`; l
 `error`, and `warning` unless `store_warnings=False`). Page views, console and info
 stay in the log. A storage failure is logged and dropped; ingest still answers 202.
 
+Events sent from a crawler renderer (Googlebot, bingbot, YandexBot, any bot, crawler or spider
+user agent) are dropped: not logged, alerted or stored. A crawler renderer drops requests,
+so its failures are not a visitor's and would drown the real ones. One INFO line per process
+every 5 minutes counts them;  keeps them (stored and logged, never alerted).
+
 ## Configuration
 
 On by default. Run `python manage.py migrate` after upgrading.

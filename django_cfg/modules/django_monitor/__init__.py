@@ -102,15 +102,19 @@ def capture_frontend_events(events: list[dict]) -> None:
         from .limits import worth_logging
 
         records = []
+        ignore_crawlers = _ignore_crawlers()
         for ev in events:
             record = _event_to_dict(ev)
+            if ignore_crawlers and record.get("device_type") == "bot":
+                _note_crawler_event()  # a crawler renderer's failure: counted, never logged, alerted or stored
+                continue
             records.append(record)
             if worth_logging(record):
                 _write("frontend", record)
             # Error-level browser events join the same Telegram batch. Crawler
-            # renderers (device_type "bot") are stored and logged but never
-            # alerted: their failures are not a customer's, and a crawl over
-            # thousands of id-bearing URLs would flood the chat.
+            # renderers (device_type "bot") are dropped above by default
+            # (FrontendErrorsConfig.ignore_crawlers); kept, they are still never
+            # alerted: a crawl over thousands of id-bearing URLs would flood the chat.
             if record.get("level") == "error" and record.get("device_type") != "bot":
                 notify_server_event(
                     "FRONTEND_ERROR",
@@ -123,6 +127,38 @@ def capture_frontend_events(events: list[dict]) -> None:
         _store_frontend_events(records)
     except Exception:
         pass
+
+
+_CRAWLER_LOG_EVERY_S = 300
+_crawler_drops = {"count": 0, "since": 0.0}
+
+
+def _ignore_crawlers() -> bool:
+    """``DjangoConfig.frontend_errors.ignore_crawlers`` (default on, also without the config)."""
+    try:
+        from django_cfg.core.state import get_current_config
+
+        cfg = getattr(get_current_config(), "frontend_errors", None)
+        return True if cfg is None else bool(getattr(cfg, "ignore_crawlers", True))
+    except Exception:
+        return True
+
+
+def _note_crawler_event() -> None:
+    """Count a dropped crawler event; one INFO line per process every 5 minutes says how many."""
+    import logging
+    import time
+
+    now = time.monotonic()
+    if not _crawler_drops["since"]:
+        _crawler_drops["since"] = now
+    _crawler_drops["count"] += 1
+    if now - _crawler_drops["since"] >= _CRAWLER_LOG_EVERY_S:
+        logging.getLogger("django_cfg.monitor").info(
+            "frontend events from crawler renderers dropped: %d in the last %ds (FrontendErrorsConfig.ignore_crawlers)",
+            _crawler_drops["count"], int(now - _crawler_drops["since"]),
+        )
+        _crawler_drops.update(count=0, since=now)
 
 
 def _frontend_alert_key(record: dict) -> str:

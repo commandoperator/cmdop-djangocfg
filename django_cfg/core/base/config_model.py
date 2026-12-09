@@ -81,6 +81,10 @@ class FrontendErrorsConfig(BaseModel):
     enabled: bool = Field(default=True, description="Add the app (table, admin, MCP tools) and store events")
     retention_days: int = Field(default=30, ge=1, le=365, description="Rows not seen for this many days are deleted")
     store_warnings: bool = Field(default=True, description="Also store level=warning events (errors are always stored)")
+    ignore_crawlers: bool = Field(
+        default=True,
+        description="Drop browser events sent from crawler renderers (Googlebot, bingbot, YandexBot, any bot/crawler/spider user agent): not logged, not alerted, not stored. Their renderers drop requests, so their failures are not a visitor's. A count is logged at INFO every 5 minutes",
+    )
 
 
 class DjangoConfig(BaseModel):

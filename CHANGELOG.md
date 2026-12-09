@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.202] - 2026-12-09
+
+### Changed
+- **Browser errors from crawler renderers are dropped by default (`FrontendErrorsConfig.ignore_crawlers=True`).** Googlebot's renderer drops XHR, so one site saw 7644 of 7708 daily `NETWORK_ERROR` reports from Googlebot, each logged at level error and stored, drowning the 60 real ones. An ingested event whose user agent is a crawler (the monitor's `device_type == "bot"`: Googlebot, bingbot, YandexBot, any bot/crawler/spider) is no longer logged, alerted or stored in `django_frontend_errors`; one INFO line per process every 5 minutes counts them. `ignore_crawlers=False` keeps the old behaviour (stored and logged, never alerted).
+
 ## [2.4.201] - 2026-12-09
 
 ### Added

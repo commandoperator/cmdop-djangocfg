@@ -16,6 +16,7 @@ No setting is needed. Nothing else changes for the browser: the same client post
 | Model `FrontendError` | key (`fingerprint`, `environment`, `project_name`); `count`, `first_seen`, `last_seen`; latest `url`, `message`, `stack_trace`, `browser`, `os`, `user_agent`, `session_id`, `build_id`, `extra` (4 KB) |
 | Blank fingerprint | the server makes one (`srv-` + sha1 of type, 200 chars of message, URL path) |
 | Stored | `JS_ERROR`, `NETWORK_ERROR`, `ERROR`, `WARNING`; level `error`, and `warning` unless `store_warnings=False`. Page views, console, info stay log-only |
+| Crawlers | events from a bot/crawler/spider user agent (Googlebot, bingbot, YandexBot) are dropped before logging, alerting and storing; a count is logged at INFO every 5 minutes.  keeps them |
 | Retention | rows not seen for `retention_days` are deleted; swept at most hourly per process while events arrive, or `manage.py purge_frontend_errors [--days N] [--dry-run]` |
 | Admin | stock admin, read-only; filters environment, event type, level, project, browser; search url, message, fingerprint, build id |
 | MCP | `frontend_errors_top`, `frontend_errors_recent` (read-only; no session id or user agent in any payload), registered when the store is enabled and `mcp` is on |
