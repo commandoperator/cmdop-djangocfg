@@ -237,6 +237,44 @@ http://localhost:8000/django-rq/
 
 ---
 
+## Queue-health breach logging
+
+The optional RQ queue-health monitor evaluates each queue on its configured
+schedule and returns the current status on **every** check. When a failed-job
+count stays at the same critical value, repeatedly writing that identical
+ERROR line does not mean there were new failures.
+
+Django-CFG logs the first breach at its true severity, then logs new changes
+to severity, metric values or thresholds immediately. An unchanged breach
+generates a reminder every 30 minutes by default. One expiring, atomic Redis
+record per queue shares that decision across worker processes; after recovery,
+a new breach is logged again. The per-cycle structured INFO summary, actual
+health status and Telegram alert/recovery cooldown are **not suppressed**.
+Collection errors and Redis coalescing failures keep full breach logging.
+
+The log reminder is independent of Telegram alerts:
+
+~~~python
+from django_cfg.models.django.django_rq import DjangoRQConfig
+from django_cfg.models.django.rq_health import RQHealthConfig
+
+django_rq = DjangoRQConfig(
+    redis_db=1,
+    health=RQHealthConfig(
+        breach_log_interval_sec=1800,  # One repeat reminder every 30 minutes
+        alert_cooldown_sec=1800,       # Telegram cooldown; separate state
+        min_consecutive_breaches=1,    # Alert on the first breach
+    ),
+)
+~~~
+
+Set **breach_log_interval_sec** to at least 60 seconds. A new failed job count
+is logged immediately, even during a Telegram cooldown. A dry-run monitor
+still emits all breach diagnostics. Do not treat a quieter log as a healthy
+queue or use it to clear failed jobs.
+
+---
+
 ## Monitoring Best Practices
 
 ### 1. Set Up Alerting

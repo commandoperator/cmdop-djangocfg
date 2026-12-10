@@ -15,8 +15,8 @@ A single :meth:`QueueHealthMonitor.run` call:
 :meth:`run` never raises — it is designed to be the body of a scheduled RQ job.
 """
 from __future__ import annotations
-import logging
 
+import logging
 from typing import Dict, List, Optional
 
 from django_cfg.models.django.rq_health import RQHealthConfig
@@ -31,6 +31,7 @@ from .cooldown import (
     should_alert,
 )
 from .evaluator import QueueStatus, Severity, evaluate
+from .log_state import should_emit_breach_log
 from .metrics import collect_queue_metrics
 
 logger = logging.getLogger(__name__)
@@ -120,7 +121,7 @@ class QueueHealthMonitor:
 
             statuses: List[QueueStatus] = []
             for queue_name in queue_names:
-                status = self._check_queue(queue_name, config)
+                status = self._check_queue(queue_name, config, redis_conn)
                 statuses.append(status)
                 summary["checked"] = int(summary["checked"]) + 1
                 summary[status.label] = int(summary[status.label]) + 1
@@ -173,14 +174,18 @@ class QueueHealthMonitor:
             logger.warning(f"could not obtain Redis connection: {exc}")
             return None
 
-    def _check_queue(self, queue_name: str, config: RQHealthConfig) -> QueueStatus:
-        """Collect + evaluate a single queue and emit per-queue log lines."""
+    def _check_queue(self, queue_name: str, config: RQHealthConfig, redis_conn=None) -> QueueStatus:
+        """Collect + evaluate a queue; log first/changed/reminder breaches."""
         metrics = collect_queue_metrics(queue_name, orphan_sample_size=config.orphan_sample_size)
         thresholds = config.thresholds_for(queue_name)
         status = evaluate(metrics, thresholds)
 
-        # Log every breach with consistent structured extra.
-        for breach in status.breaches:
+        # One atomic, expiring Redis signature across RQ worker processes.
+        # Redis failure/dry-run always retains full ERROR/WARNING logging.
+        emit = should_emit_breach_log(
+            status, redis_conn, config.breach_log_interval_sec, dry_run=self.dry_run,
+        )
+        for breach in (status.breaches if emit else ()):
             log = logger.error if breach.severity >= Severity.CRITICAL else logger.warning
             log(
                 f"queue '{queue_name}' {breach.metric}={breach.value} "
@@ -252,7 +257,7 @@ class QueueHealthMonitor:
                 if send_queue_alert(status, alert_chat_id=config.alert_chat_id):
                     summary["alerts_sent"] = int(summary["alerts_sent"]) + 1
             else:
-                logger.warning(
+                logger.info(
                     f"queue '{queue}' is {status.label} but alert suppressed by cooldown",
                     extra={"queue": queue, "metric": "alert", "status": status.label},
                 )

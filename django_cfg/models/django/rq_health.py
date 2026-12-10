@@ -185,6 +185,17 @@ class RQHealthConfig(BaseModel):
         ),
     )
 
+    breach_log_interval_sec: int = Field(
+        default=1800,
+        ge=60,
+        description=(
+            "Emit the first/changed queue-health breach immediately and a repeat "
+            "of an unchanged breach at least every N seconds. Shared Redis keeps "
+            "this log-only state across RQ workers; it never suppresses status, "
+            "new failure counts, metric collection errors or Telegram alerts."
+        ),
+    )
+
     min_consecutive_breaches: int = Field(
         default=1,
         ge=1,

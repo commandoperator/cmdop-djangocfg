@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.209] - 2026-12-10
+
+### Fixed
+- **RQ queue-health monitoring no longer floods ERROR logs for an unchanged persistent breach.** A Redis-atomic, expiring per-queue signature logs first, changed and periodic (default 30-minute) warning/critical breaches across independent RQ workers. Worsening failed counts, severity escalation, new thresholds, recovery/rebreach, collection failures and Redis errors remain visible. The per-cycle truthful health summary and Telegram alert/recovery decisions are unchanged; the informational message for an alert held by cooldown is now INFO rather than WARNING. Optional RQHealthConfig.breach_log_interval_sec (minimum 60 seconds); dry-run keeps full diagnostics. Default failed-job counts and queue contents are never pruned by this change. A future official wheel and separately qualified consumer receiving are required.
+
 ## [2.4.208] - 2026-12-10
 
 ### Fixed
