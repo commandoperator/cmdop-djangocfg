@@ -57,10 +57,6 @@
         "@djangocfg/layouts#build"
       ]
     },
-    "@djangocfg/storybook#build": {
-      "dependsOn": ["^build"],
-      "outputs": ["storybook-static/**"]
-    },
     "lint": {
       "dependsOn": ["^lint"]
     },

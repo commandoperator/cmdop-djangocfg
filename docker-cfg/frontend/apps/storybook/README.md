@@ -9,7 +9,8 @@ page story, typed mocks behind host seams) follows [WORKBENCH.md](WORKBENCH.md).
 
 ## Commands
 
-Run from `projects/solution/frontend`:
+Run from the frontend workspace (use the single registered live workbench;
+do not start a second dev server for these checks):
 
 ```bash
 pnpm --filter @djangocfg/storybook dev
@@ -20,9 +21,19 @@ pnpm --filter @djangocfg/storybook test:workbench:restart
 pnpm --filter @djangocfg/storybook test:stories:contracts
 pnpm --filter @djangocfg/storybook test:stories:watch
 pnpm --filter @djangocfg/storybook test:stories:all
-pnpm --filter @djangocfg/storybook build
 pnpm --filter @djangocfg/storybook pair --story <id> --ref <image> --out pair.png
 ```
+
+Ordinary review uses HMR and exact source/index/render evidence, including
+normal design milestones. There is no generic Storybook build task, so
+a workspace pnpm build cannot compile the static catalog. Only a documented
+rare owner-approved frozen interactive review may run
+
+    STORYBOOK_REVIEW_REF=REVIEW_REFERENCE pnpm --filter @djangocfg/storybook build:review
+
+in its admitted isolated build job. Use the actual approval reference;
+this is not a permission grant. Preserve existing historical review
+artifacts and keep them private.
 
 The dev server serves an MCP endpoint at `/mcp` for coding agents
 (`@storybook/addon-mcp`); see [WORKBENCH.md](WORKBENCH.md) section 4.

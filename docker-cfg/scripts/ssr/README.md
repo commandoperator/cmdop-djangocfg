@@ -27,8 +27,14 @@ python3 -m solution.docker.scripts.ssr.frontend_customer candidate \
 
 Set the variables to reviewed absolute paths and immutable image IDs.
 For Demo, also pass `--api-origin` and `--site-origin` with the customer's
-explicit HTTPS (or loopback HTTP) origins. Storybook supports a static
-candidate, not an SSR runtime image. Dependency preparation uses the
+explicit HTTPS (or loopback HTTP) origins. Ordinary Storybook review
+uses the existing live HMR workbench, not a static build. A static
+candidate is a rare owner-approved frozen interactive review, not an
+SSR runtime image: select --app storybook and supply
+--storybook-review REVIEW_REFERENCE (the actual approval record).
+The reference is recorded in the receipt, not an authentication token.
+Missing or irrelevant references refuse before job creation.
+Dependency preparation uses the
 frozen pnpm lock and official package registry. The application build and
 HTTP smoke are offline. The provided app profiles and smoke checks describe
 this reference solution; customize and review them when changing the app

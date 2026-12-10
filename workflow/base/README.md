@@ -112,7 +112,7 @@ links and commands to them.
 | [previews.md](host/previews.md) | Reviewing through a private preview, and how an agent looks at what is built |
 | [heavy-write-window.md](host/heavy-write-window.md) | One heavy-write window for several projects: classes, grants, priority, release |
 | [disk-and-docker.md](host/disk-and-docker.md) | Disk, footprint and preflight, Docker cleaned as you go, stopping and retiring safely |
-| [docker-builds.md](host/docker-builds.md) | Images: one deploy checkout, revision label, build context, credential gate, hotfix path |
+| [docker-builds.md](host/docker-builds.md) | Portable ownership and operation matrix; source-to-installed-to-serving proof, credential gate, hotfix path |
 | [monitoring.md](host/monitoring.md) | Hourly coverage, immediate storage recovery, build windows and incident routing |
 
 **[release/](release/stages.md): the way to production**
@@ -167,7 +167,7 @@ links and commands to them.
 | `host-window.py` | the shared heavy-write window: classes, admission, floor, priority, retire | [build-host.md](host/heavy-write-window.md#shared-build-host-one-heavy-write-window) |
 | `credential-gate.py` | fails when an image carries credential files or values | [docker-builds.md](host/docker-builds.md#build-context-and-secrets) |
 | `keep-pull.py` | `git pull` that keeps the host-only files in `checkout.keep` (writes the checkout) | [docker-builds.md](host/docker-builds.md#build-context-and-secrets) |
-| `tls-version-floor.py` | strict stable observed runtime release comparator; refuses old, unknown, forked and prerelease versions | [security-and-dependencies.md](upstream/security-and-dependencies.md#linked-tls-release-floors-before-expensive-receiving) |
+| `tls-version-floor.py` | strict stable runtime release comparator and reviewed immutable TLS qualification reuse check | [security-and-dependencies.md](upstream/security-and-dependencies.md#linked-tls-release-floors-before-expensive-receiving) |
 | `stack-versions.py` | read-only fleet report: Python dependency versions each running container uses vs its project lock vs the version baseline; flags below-baseline, lock-mismatch, bad pairs, containers without a project | [working-with-the-framework.md](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/django/djangocfg/working-with-the-framework.md) |
 | `egress-proxy.py` | allow-list egress for Stage 2 and later | [stages.md](release/stages.md#rules) |
 

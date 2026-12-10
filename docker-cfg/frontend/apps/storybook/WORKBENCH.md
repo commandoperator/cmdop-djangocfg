@@ -38,6 +38,15 @@ startup/preview definitions without losing unique work or archived
 evidence. Do not confuse an integration app using the toolbox with a
 second Storybook. No new persistent preview for comparisons or tests.
 
+Ordinary source, reference and design review, including milestones, uses
+the same live HMR server. Do not run a static catalog build as a gate.
+Follow the [HMR-first contract](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/workflow/base/storybook/live-first.md).
+The canonical app has no ordinary build script; its explicit build:review
+requires STORYBOOK_REVIEW_REF for a documented owner-approved frozen
+interactive exception. The build-host candidate CLI also refuses a
+Storybook build without that reference before creating a job.
+
+
 ## 1. What you get
 
 - **Dev server with hot reload** in a container on the build host, reviewed in

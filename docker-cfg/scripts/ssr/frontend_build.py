@@ -163,7 +163,7 @@ export NODE_ENV=production
         common += 'node "$PNPM" check:links\nnode "$PNPM" sitemap\n'
     if profile["kind"] == "standalone":
         return common + 'BUILD_STANDALONE=1 node "$PNPM" exec next build --webpack\n'
-    return common + 'node "$PNPM" run build\n'
+    return common + 'node "$PNPM" run build:review\n'
 
 
 def create_job(job, mount, builder, runner):
@@ -360,9 +360,22 @@ NODE
 """)
 
 
+def storybook_review(app, reference):
+    """Record the owner's existing explicit review decision, not new authority."""
+    if app != "storybook":
+        require(reference is None, "Frozen Storybook review reference is only for Storybook")
+        return None
+    require(isinstance(reference, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,159}", reference)
+            and all(part not in ("", ".", "..") for part in reference.split("/")),
+            "Storybook static build requires --storybook-review (owner-approved frozen interactive review reference)")
+    return reference
+
+
 def build(args, source_snapshot):
     app_name = args.app
+    review = storybook_review(app_name, getattr(args, "storybook_review", None))
     env = profile_env(app_name, args.api_origin, args.site_origin)
+    build_env = {**env, "STORYBOOK_REVIEW_REF": review} if review else env
     profile = PROFILES[app_name]
     job = create_job(args.work_dir, args.storage_mount, args.builder_image, args.runner_image)
     source = source_snapshot(Path(args.root).resolve(strict=True), args.expected_head, job)
@@ -385,7 +398,7 @@ node "$PNPM" install --frozen-lockfile --store-dir /job/pnpm-store --registry ht
     require(sha(lock) == lock_sha, "Frozen dependency lock changed")
     require(not run("git", "-C", str(source), "diff", "--name-only"), "Dependency install changed tracked source")
     phase(job, args.builder_image, "build", build_script(app_name),
-          network="none", cpus=4, memory=profile["memory"], timeout=1200, env=env)
+          network="none", cpus=4, memory=profile["memory"], timeout=1200, env=build_env)
     require(sha(lock) == lock_sha, "Build changed dependency lock")
     changed = set(run("git", "-C", str(source), "diff", "--name-only").splitlines())
     allowed = {APP + "/public/" + n for n in ("sitemap.xml", "robots.txt", "llms.txt")} if app_name == "docs" else set()
@@ -403,6 +416,8 @@ node "$PNPM" install --frozen-lockfile --store-dir /job/pnpm-store --registry ht
               "builder_code_sha256": sha(Path(__file__)), "generated_source_paths": sorted(changed),
               "pnpm": PNPM, "builder_image": args.builder_image, "runner_image": args.runner_image,
               "files": files, "runtime_smoke": True, "deployment": False}
+    if review is not None:
+        result["storybook_review_ref"] = review
     tmp = job / "receipt.tmp"
     tmp.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     tmp.rename(job / "receipt.json")
@@ -411,6 +426,7 @@ node "$PNPM" install --frozen-lockfile --store-dir /job/pnpm-store --registry ht
 
 def configure_parser(parser, *, root):
     parser.add_argument("--app", choices=sorted(PROFILES), default="docs")
+    parser.add_argument("--storybook-review", help="owner-approved frozen interactive review reference; required for Storybook only")
     parser.add_argument("--api-origin", help="Explicit demo browser API origin")
     parser.add_argument("--site-origin", help="Explicit demo browser site origin")
     parser.add_argument("--root", type=Path, default=root)

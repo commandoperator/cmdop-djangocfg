@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/storybook-dev.mjs",
-    "build": "storybook build -o storybook-static",
+    "build:review": "node scripts/build-review.mjs",
     "preview": "npx serve storybook-static -p 6017",
     "check": "tsc --noEmit",
     "test": "pnpm test:stories:contracts",
@@ -13,7 +13,7 @@
     "test:stories:watch": "vitest --project=storybook-contract",
     "pair": "node scripts/pair.mjs",
     "check:static-dirs": "node scripts/check-static-dirs.mjs",
-    "test:workbench": "node --test scripts/workbench.test.mjs",
+    "test:workbench": "node --test scripts/workbench.test.mjs scripts/build-review.test.mjs",
     "test:workbench:restart": "node --test scripts/workbench-restart.test.mjs"
   },
   "dependencies": {
