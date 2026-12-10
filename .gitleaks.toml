@@ -1,0 +1,22 @@
+# Public CI: preserve ALL built-in Gitleaks rules. The generated Practice
+# manifest is hash-only, with strict structure/64hex validation performed in
+# the separate Security Scan step before the detector runs. Its raw SHA-256
+# values sometimes look like generic API keys to entropy-only detectors.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Reviewed generated SHA-256 manifest, validated before scan"
+paths = ['''^workflow/base/manifest\.json$''']
+
+# This literal appeared in a historical public test vector, NOT a credential.
+# The current source builds it from two synthetic words instead of embedding
+# an API-key-shaped constant. Keep the exact-value exception narrowly scoped
+# so a full-history scan can review that immutable former release safely.
+[[rules.allowlists]]
+description = "One historical synthetic SSR signing test vector"
+regexTarget = "secret"
+regexes = ['''^synthetic-private-ssr-signing-secret-at-least-32-bytes$''']

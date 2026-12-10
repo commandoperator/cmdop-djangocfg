@@ -18,6 +18,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify generated manifest is checksum-only
+        # A single Gitleaks allowlist rule exempts SHA-256 hashes only in
+        # this generated file; fail if fields or value shapes ever change.
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import re
+          from pathlib import Path
+          manifest = json.loads(Path("workflow/base/manifest.json").read_text())
+          if set(manifest) != {"files", "version"} or not isinstance(manifest["version"], str):
+              raise SystemExit("Unexpected generated release manifest structure")
+          hashes = manifest["files"]
+          if not isinstance(hashes, dict) or len(hashes) < 150:
+              raise SystemExit("Missing generated release manifest hashes")
+          for path, digest in hashes.items():
+              if (not isinstance(path, str) or not path
+                      or path.startswith("/") or ".." in Path(path).parts
+                      or not isinstance(digest, str)
+                      or re.fullmatch(r"[0-9a-f]{64}", digest) is None):
+                  raise SystemExit("Manifest entry is not a safe path with SHA-256")
+          print(f"Verified {len(hashes)} generated SHA-256 entries")
+          PYTHON
+
       - name: TruffleHog Secret Scan
         uses: trufflesecurity/trufflehog@main
         with:
@@ -27,6 +50,7 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
 
   code-scan:
     name: Code security analysis
