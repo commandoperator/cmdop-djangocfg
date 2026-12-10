@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.211] - 2026-12-10
+
+### Security
+- Raise the cryptography dependency floor to 51.0.1, whose official wheels include OpenSSL 4.1.1 with the December 2026 fixes and retain Fernet compatibility. The framework and reference application locks select that release; existing JWT and encrypted handoff payloads remain compatible in both directions. This does not update the OS or Python standard-library OpenSSL; deployments must check their actual installed wheel and system TLS library separately.
+
 ## [2.4.210] - 2026-12-10
 
 ### Fixed
