@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.206] - 2026-12-10
+
+### Fixed
+- **Orval8/Faker default mock literals for ZodEnum schemas (source candidate, not in published PyPI 2.4.205).** The web client generator's pinned Orval8.48 mocked enum defaults previously sampled `Object.values(ZodEnum)`, the validator object's internal methods, rather than actual enum literals. The bounded syntax-aware generator rewrite now samples `ZodEnum.options` only for proven generated `zod.enum([...])` symbols in Faker calls, including nested array, optional/nullable and aliased/barrel imports; unknown, non-enum and ambiguous imports fail closed. The Zod model declarations, public model index, HTTP endpoints, auth and non-Faker generation are unchanged. Requires a subsequent immutable Python release and each consumer's actual installed regeneration, type/schema tests and rollback; no existing deployment is fixed by this source change.
+
 ## [2.4.205] - 2026-12-10
 
 ### Added
