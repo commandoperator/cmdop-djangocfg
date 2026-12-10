@@ -2401,6 +2401,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-211</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://djangocfg.cmdop.ai/updates/security</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>

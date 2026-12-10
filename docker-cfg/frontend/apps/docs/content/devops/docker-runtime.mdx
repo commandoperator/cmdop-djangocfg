@@ -58,6 +58,15 @@ Bootstrap uses committed `uv.lock` and `pnpm-lock.yaml` (pnpm 9.15.4). The initi
 
 The initial toolbox is built from a verified signed stable CMDOP artifact. Its immutable local image identity and receipt are checked before use. The receipt is not a registry signature or proof of bitwise-reproducible image builds.
 
+The current published toolbox recipe uses digest-pinned Debian 13
+(Trixie) Python 3.13 and Node.js 22 base images. It refuses builds below
+the reviewed Node.js 22.24.0, Debian TLS package and Python OpenSSL
+3.5.10 security floors. This is an image-source update, separate from
+the Python package's embedded OpenSSL dependency. Existing installations
+retain their recorded toolbox image until a verified replacement is
+explicitly qualified; do not discard the previous receipt or rollback
+image to force an upgrade.
+
 The launcher generates an external private environment file. Do not copy it to another checkout, commit it or mount it into an agent workspace. Application settings are covered in [Environment Setup](/deployment/environment-setup).
 
 ## Persistent state

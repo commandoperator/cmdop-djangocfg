@@ -1,0 +1,41 @@
+---
+title: "Release v2.4.211"
+description: The cryptography dependency floor is 51.0.1, with December 2026 OpenSSL fixes in official binary wheels.
+---
+
+# Release v2.4.211
+
+2026-12-10. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.211/).
+
+## Security: cryptography and embedded OpenSSL
+
+The Python package now requires `cryptography>=51.0.1`. The framework
+and reference application locks select 51.0.1. The official binary wheels
+include OpenSSL 4.1.1 and the December security fixes. See the
+[cryptography release notes](https://cryptography.io/en/51.0.1/changelog/).
+
+This changes the dependency floor, not the framework's JWT algorithms,
+handoff encryption format or application API. Synthetic RSA/EC JWT and
+Fernet encryption/decryption checks passed in both directions between
+the previous and updated dependency versions.
+
+## Upgrade and verify the actual runtime
+
+Use your project's normal frozen dependency update and verified rebuild
+process. Confirm the running application and workers load the selected
+cryptography version and the expected OpenSSL implementation, rather
+than relying on a lock file or image tag alone.
+
+The cryptography wheel's OpenSSL is separate from the system library
+used by Python's `ssl` module. Installing this package does not patch
+your operating system, Python standard-library TLS, Node.js or proxy
+images. Source-built cryptography installations must verify the OpenSSL
+library they actually link against.
+
+The existing [Docker development runtime](/devops/docker-runtime) has
+its own separately qualified image recipe. A Python package release
+does not replace an existing toolbox image or authorize a production
+deployment.
+
+Keep your previous qualified image and test compatibility before
+promoting the updated application. See [Security & Recovery](/devops/security-recovery).

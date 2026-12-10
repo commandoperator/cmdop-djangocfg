@@ -404,6 +404,7 @@
 - [Release v2.4.208](https://djangocfg.cmdop.ai/updates/releases/v2-4-208): Automatic Faker and MSW mocks return to Orval client generation; Zod enum correctness fix retained.
 - [Release v2.4.209](https://djangocfg.cmdop.ai/updates/releases/v2-4-209): RQ queue-health breach logs are coalesced across workers without hiding worsening failures, status or Telegram alerts.
 - [Release v2.4.210](https://djangocfg.cmdop.ai/updates/releases/v2-4-210): Notion SDK honors explicitly configured egress and cannot fall back to ambient proxies; outbox behavior unchanged.
+- [Release v2.4.211](https://djangocfg.cmdop.ai/updates/releases/v2-4-211): Cryptography 51.0.1 dependency floor with December OpenSSL fixes in official binary wheels.
 - [Security Advisories](https://djangocfg.cmdop.ai/updates/security): Security updates and vulnerability disclosures for Django-CFG
 - [CVE-2025-55184 & CVE-2025-55183: Next.js DoS and Source Code Exposure](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-55184-55183): High-severity Denial of Service and medium-severity Source Code Exposure vulnerabilities in React Server Components. Immediate update required.
 - [CVE-2025-66478: Critical Next.js RCE Vulnerability](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-66478): Critical vulnerability in React Server Components allowing remote code execution. Immediate update required.
