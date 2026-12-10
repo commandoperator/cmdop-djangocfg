@@ -9,13 +9,14 @@ Connect assistants to your project's application MCP server. Use the HTTPS endpo
 
 ```python
 mcp.enable_public_profile(
-    # No custom validator needed for django-cfg personal UserAPIKey.
-    # oauth=True is the default: approval page = <site_url>/connect/mcp/authorize
-    oauth_issuer="https://mcp.example.com",         # public origin of the MCP host
+    # This explicit call enables the public profile; no public profile is mounted otherwise.
+    # oauth=True is the helper default: approval page = <site_url>/connect/mcp/authorize
+    oauth_issuer="https://site.example",              # exact approved HTTPS origin
+    oauth_resource_uri="https://site.example/mcp",    # strict slashless resource for /mcp/
 )
 ```
 
-OAuth is on by default for the public profile (`oauth=False` turns it off). The approval page is the `site_url` of the [site](/configuration/sites) the request belongs to (`site_for(request)`) + `/connect/mcp/authorize`, where the frontend mounts `McpConsentPage` (below). Pass `oauth_consent_url="https://…"` only to send people somewhere else (the frontend lives on another origin than `site_url`); an explicit URL always wins, and passing it alone also turns OAuth on.
+Calling `enable_public_profile()` explicitly creates a public MCP profile, and its `oauth=True` argument enables OAuth unless set to `False`. Installing django-cfg does **not** create this public profile. The new strict resource requires `oauth_resource_uri` to match the profile's slashless path on the same HTTPS origin as `oauth_issuer`. The approval page is the `site_url` of the [site](/configuration/sites) the request belongs to (`site_for(request)`) + `/connect/mcp/authorize`, where the frontend mounts `McpConsentPage` (below). Pass `oauth_consent_url="https://…"` only to send people somewhere else (the frontend lives on another origin than `site_url`); an explicit URL always wins, and passing it alone also turns OAuth on.
 
 On a hand-written profile use `ProfileBuilder.enable_oauth(consent_url=None, issuer=None, *, client_metadata_documents=False, access_ttl=..., refresh_ttl=..., setup_ttl=...)`. `issuer` defaults to the request origin, subject to the issuer rule below; set it when a proxy hides the public host. Defaults: access token 30 days, refresh token 180 days, setup-code token 90 days.
 
@@ -25,25 +26,25 @@ On a hand-written profile use `ProfileBuilder.enable_oauth(consent_url=None, iss
 Breaking in 2.3.367. The server no longer trusts any request host as its issuer. Without `oauth_issuer`, the request host must be the `api_url` host of a configured site (in development any host is accepted). Any other host gets `400 invalid_request` ("This host is not an issuer of this server.") on the OAuth endpoints, and the refusal is logged. A project whose MCP lives on its own host (for example `mcp.example.com`, which is not a site `api_url`) must set `oauth_issuer`, or discovery and authorization stop working.
 </Callout>
 
-### Multiple OAuth site profiles (Integration candidate, not in PyPI 2.4.204)
+### Multiple strict OAuth site profiles (opt-in, Django-CFG 2.4.205)
 
 A single Django backend that exposes several *strict* MCP OAuth resources
 must not choose the first declared profile for host-root discovery. The
-source-only candidate binds `/.well-known/oauth-protected-resource`,
+published 2.4.205 code binds `/.well-known/oauth-protected-resource`,
 `/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`
 to exactly one profile whose configured HTTPS issuer matches the request's
 real `Host`. Wrong hosts, HTTP, forwarded-host spoofing or ambiguous profiles
 are refused; path-suffixed discovery stays bound to the declared profile.
-A lone legacy profile keeps its prior behavior. Strict slashless resource
+A lone profile without the strict resource option retains its existing discovery behavior; new deployments should configure one strict resource and retire older routes only after the product's tested cutover. Strict slashless resource
 metadata also advertises correctly joined `/mcp/oauth/authorize/`, `/token/`
 and `/register/` routes rather than concatenating `mcpoauth`.
 
 <Callout type="warn">
-This is Stage 2 source behavior only, not available in the published Python
-2.4.204 package. It is **not** permission to forward internal `/cfg/mcp/`,
+This behavior is available in PyPI 2.4.205, but strict public OAuth is
+**not enabled unless you explicitly create the public profile and configure its resource URI**. It is **not** permission to forward internal `/cfg/mcp/`,
 `/api/*` or arbitrary `/mcp/*` paths to the public site. Real-client OAuth,
 authenticated streaming, exact gateway routes and isolated release-candidate
-checks must pass before adopting the future release.
+checks must pass before turning on a public OAuth resource in a consuming project.
 </Callout>
 
 It is **stateless**: client ids, consent requests, codes and tokens are signed with `SECRET_KEY`. No tables, no migration. Rotating `SECRET_KEY` signs everyone out.

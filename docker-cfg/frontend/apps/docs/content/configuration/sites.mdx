@@ -96,9 +96,11 @@ Required: `key`, `name`, `site_url`. Optional: `api_url`, `extra_origins` (other
 With `sites` declared, `site_url`, `support_email`, `logo_url` and `default_locale` must not be set on `DjangoConfig`. This includes a subclass that redefines the field, such as `site_url: str = env.app.site_url`. Give the value to the `SiteConfig` instead.
 </Callout>
 
-### Closed same-origin browser API proxy (source-only candidate)
+### Closed same-origin browser API proxy (optional)
 
-For a deployment with **one private Django service** behind several public Next.js sites, the browser may call an exact approved API path on its own HTTPS origin. In that case the public API address and the page address are intentionally the same. Django may be reached from the Next server at an internal HTTP Docker origin, but that is **not** a public `SiteConfig.api_url`.
+The normal new deployment exposes a protected business API at a dedicated `https://api.example.com` origin, with explicit route exposure, Django authentication/authorization, CORS/CSRF, tenant boundaries and abuse controls. A Next.js BFF is **not required by default**.
+
+For a deployment that specifically needs **one private Django service** behind several public Next.js sites, the browser may call an exact approved API path on its own HTTPS origin. In that case the public API address and the page address are intentionally the same. Django may be reached from the Next server at an internal HTTP Docker origin, but that is **not** a public `SiteConfig.api_url`.
 
 The opt-in field `api_same_origin=True` requires an explicitly declared `api_url` identical to `site_url`. The default remains `False` and rejects same-host declarations.
 
@@ -125,7 +127,7 @@ The public Next.js server separately configures its server-only internal target 
 In production this mode requires `accept_subdomains=False` so only declared browser origins are authorized; it refuses internal or single-label hostnames, IP addresses, `localhost`, `api.*` and `mcp.*` service names and non-HTTPS public addresses. An inherited `api_url` is never silently upgraded to same-origin. Each brand's `site_url` and optional `extra_origins` remain uniquely owned; registered URLs do not replace endpoint permissions, tenant checks or browser CSRF. The deployment-level `api_url` and auto-derived global `media_url` may still designate one canonical deployment host: resolve brand-specific public links against the verified request/site and independently check media, OG and canonical URLs in the actual product RC.
 
 <Callout type="warning">
-This is a Stage 2 **source-only candidate**, **not in published Django-CFG 2.4.204**. Do not copy this config into a deployed app until the canonical wheel and reviewed Next.js proxy/signer are released, and an isolated new-domain RC passes real browser, signed SSR, wrong Host, path/method deny, cache and rollback tests. The legacy separate-API-host configuration remains the supported released form.
+The `api_same_origin` option ships in **django-cfg 2.4.205**, but is not enabled by default. Use it only after the owning product installs that version and its reviewed Next.js proxy/signer, and a single isolated release candidate proves real browser requests, signed SSR, wrong Host and method/path denial, caching and rollback. A protected dedicated `api.<domain>` origin remains the simpler default.
 </Callout>
 
 ### The resolved `Site`

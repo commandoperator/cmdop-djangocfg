@@ -60,10 +60,10 @@ the corresponding per-task environment override. Runtime overrides,
 configured settings, environment and defaults are resolved in that order.
 See [the module overview](/features/modules/django-llm).
 
-## December 11, 2026 model shutdown (source-only candidate)
+## December 11, 2026 model shutdown (django-cfg 2.4.205)
 
 OpenAI's original GPT-5, GPT-5-mini and GPT-5-nano API IDs, along
-with GPT-5 Pro, o3 and o3-pro, shut down on **December 11, 2026**. In the source-only Django-CFG maintenance update, the
+with GPT-5 Pro, o3 and o3-pro, shut down on **December 11, 2026**. In Django-CFG 2.4.205, the
 `reply`, `judge`, `write` and `ocr` default chains use already-reviewed
 non-retiring options instead. Effective task overrides and direct calls to
 those exact known retired IDs raise `ModelRetiredError` from that UTC date,
@@ -79,11 +79,11 @@ expired models as documentation of older results.
 | `ocr` | `google/gemini-2.5-flash-lite`, then `google/gemma-3-12b-it` |
 
 <Callout type="warn">
-These new defaults/guards are **not** in the currently published Python
-2.4.204 wheel. Before the qualified Django-CFG release and installed consumer
-update, each application on an older wheel must verify and override its
-effective task models and its own request admission policy. A source commit
-is not a package update.
+These defaults and guards ship in the published Python 2.4.205 wheel.
+They take effect only after each consumer installs and verifies that version.
+Applications still on older wheels must independently deny retired IDs and
+review effective task overrides, provider privacy, spending policy and rollback.
+A public package release is not a running application upgrade.
 </Callout>
 
 Private `reply` uses the previously reviewed fallback, at a higher provider

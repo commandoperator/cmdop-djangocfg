@@ -1,0 +1,28 @@
+---
+title: "Release v2.4.205"
+description: Published admin import/export authorization fixes, opt-in strict MCP OAuth, signed SSR, no-count pagination, and Orval generator improvements.
+---
+
+# Release v2.4.205
+
+2026-12-10. [Published Python package on PyPI](https://pypi.org/project/django-cfg/2.4.205/).
+
+## Security: native Django Admin data transfer
+
+When `PydanticAdmin` has import/export disabled (the default), it no longer exposes inherited import, process-import or export routes. Direct requests to reserved disabled paths return 404, not merely a hidden toolbar. On an explicitly enabled model, exports require Django Admin view/change permission and imports require **both** add and change permission. Built-in `CustomUserResource` import/export is restricted to active staff superusers.
+
+This fixes framework behavior in the **2.4.205 package**, not in deployments still running 2.4.204 or earlier. Upgrade and rebuild each consuming application; test native staff GET/POST permissions, tenant/field exposure, rollback, CSRF and MFA on its real installed version. Upstream `ImportExportModelAdmin` used directly by an application has its own permissions.
+
+See [Import/export permissions](/features/modules/django-import-export) and [Django Admin configuration](/features/modules/django-admin/configuration).
+
+## New optional capabilities
+
+- **Strict MCP OAuth site discovery:** multiple explicitly configured strict site profiles select their metadata by the actual HTTPS Host. Wrong or ambiguous hosts fail closed. Public OAuth still requires an opt-in, reviewed issuer/resource, PKCE and an external client/ingress release-candidate test. It does not authorize exposing private operator MCP. See [Connect assistants](/features/modules/django-mcp/connect-assistants).
+- **Signed SSR public origin and same-origin API configuration:** available for reviewed multi-site private-Django deployments; they remain opt-in. The ordinary architecture is a **protected public `api.<domain>` REST API**, with Django permissions, exact CORS/CSRF, identity, abuse controls and an independently private Admin surface. A Next.js BFF is optional, not mandatory. See [Site configuration](/configuration/sites).
+- **Pagination:** opt-in `DefaultPagination.count_mode = "none"` avoids the exact COUNT query and uses a sentinel row. `count` and `pages` then become `null`; the original exact mode and schema remain the default.
+- **TypeScript generator:** Orval H2 imports only the Zod models each endpoint/MSW/Faker module needs. After installing 2.4.205, **regenerate** and type-check consumer clients; existing generated files do not change on package publication. See [Generated clients](/features/api-generation/generated-clients).
+- **Dated AI model retirement:** effective task overrides and direct calls using the specified retired OpenAI model IDs are blocked beginning 2026-12-11 UTC. Verify each consumer's actual model configuration, provider data retention and spending controls. See [Text client](/features/modules/django-llm/text-client).
+
+## Upgrade boundary
+
+The PyPI wheel and shared Practice publication are complete. They do **not** deploy customer apps, update frozen dependency volumes, change API gateways, certify a CMDOP Admin browser tunnel, or activate any strict OAuth resource. Each consumer owns its existing isolated release candidate, frozen install, negative/positive HTTP tests, rollback, and production cutover. No parallel legacy MCP adapters are required in the new standard; retire old routes only during a tested product migration.

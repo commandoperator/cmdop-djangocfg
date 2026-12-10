@@ -33,11 +33,10 @@ from the single `../../models` export barrel. A dev bundler can then evaluate
 all models even when the endpoint uses only one or two. This is a generated
 module-graph overhead, not proof of a network or HMR outage.
 
-A **source-only** Django-CFG H2 improvement (not yet in published 2.4.204)
+Django-CFG **2.4.205**
 rewrites the generated endpoint, MSW and Faker imports to exact
 `models/<schema>.zod` files using the pinned TypeScript AST. Public
-`models/index.ts` stays compatible. After a qualified published generator
-update, regenerate via `make gen`, verify deterministic output/typecheck,
+`models/index.ts` stays compatible. After installing the published generator, regenerate via `make gen`, verify deterministic output/typecheck,
 and inspect the real browser request graph. Never patch a disposable generated
 file or delete runtime Zod validators to improve cold-load numbers. If
 `direct model import rewrite failed` names an ambiguous or unknown symbol,
