@@ -52,6 +52,40 @@ connect(Inquiry, adapter=to_lead, route=route)
 `connect(..., notify=False)` sends the row to Notion only: no Telegram, admin email or acknowledgement letter. Use it for
 a model whose own code already announces each row, so the desk is not told twice.
 
+## Outbound network isolation
+
+When the deployment configures `DjangoConfig.egress`, Django-CFG builds the
+Notion SDK's HTTP client with that **explicit** proxy and disables ambient
+`HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`. The configured proxy must
+allow HTTPS `CONNECT api.notion.com:443`. A `403` or unavailable proxy is
+an ordinary failed Notion request: the outbox retains the lead, records the
+failure and decides if and when to retry. The SDK does **not** bypass the
+configured proxy or perform its own automatic 429/5xx retries.
+
+```python
+from django_cfg import EgressConfig
+
+egress = EgressConfig(
+    proxy_url="http://egress:8888",
+    # Optional explicit direct exceptions (use only for approved destinations).
+    direct_hosts=[],
+)
+```
+
+If you deliberately include `api.notion.com` in `direct_hosts`, traffic
+goes directly and **still ignores ambient proxy variables**; it does not
+fail over to another proxy. If `DjangoConfig.egress` is absent, the Notion
+SDK retains its prior HTTP behaviour, including ambient proxy settings.
+Token selection (`NotionTarget.token` before `NotionConfig.token`), pinned
+Notion API version, request timeout and the outbox's retry ownership
+are unchanged. The SDK closes its HTTP client when the Notion client closes.
+
+See [Outbound egress](/configuration/egress) and
+[Notion operations](/features/modules/django-notion#operations). A green
+synthetic proxy test does not verify your provider allowlist, DNS, external
+Notion service or that the production worker actually runs this release.
+Follow your existing frozen-stage and rollback gates.
+
 ## What reaches Notion
 
 | NotionLead | Column | Notes |

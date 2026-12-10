@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable, Dict, Optional
 
+from django_cfg.core import egress
+
 from . import conf
 from .__cfg__ import NOTION_API_VERSION, NotionTarget
 from .exceptions import NotionConfigError
@@ -29,17 +31,35 @@ def get_client(target: Optional[NotionTarget] = None):
     from notion_client import Client
 
     cfg = conf.get_notion_config()
-    token = (target.token if target is not None and target.token is not None else cfg.token)
+    token = target.token if target is not None and target.token is not None else cfg.token
     if token is None:
         raise NotionConfigError("no Notion token: set NOTION__TOKEN or NotionTarget.token")
-    # retry=False: 429/5xx are handled by the outbox (Retry-After -> next_attempt_at), not by sleeping in a worker.
-    return Client(
-        auth=token.get_secret_value(),
-        notion_version=NOTION_API_VERSION,
-        retry=False,
-        timeout_ms=int(cfg.timeout_seconds * 1000),
-        log_level=logging.ERROR,
-    )
+    # SDK 3.x normally creates its own httpx.Client and would inherit the
+    # ambient HTTPS_PROXY instead of DjangoConfig.egress. Only override this
+    # SDK default when typed egress exists; None preserves the legacy client.
+    http_client = None
+    if egress.config() is not None:
+        import httpx
+
+        http_client = httpx.Client(**egress.httpx_kwargs("https://api.notion.com/"))
+    try:
+        # retry=False: 429/5xx are handled by the outbox (Retry-After ->
+        # next_attempt_at), never by sleeping inside the worker. The SDK owns
+        # the injected client and closes it through notion.Client.close().
+        return Client(
+            auth=token.get_secret_value(),
+            notion_version=NOTION_API_VERSION,
+            retry=False,
+            timeout_ms=int(cfg.timeout_seconds * 1000),
+            log_level=logging.ERROR,
+            client=http_client,
+        )
+    except Exception:
+        # SDK constructor can reject options after the HTTPX client was
+        # created; do not leave its connections/resources alive.
+        if http_client is not None:
+            http_client.close()
+        raise
 
 
 def resolve_data_source(client, target: NotionTarget) -> str:

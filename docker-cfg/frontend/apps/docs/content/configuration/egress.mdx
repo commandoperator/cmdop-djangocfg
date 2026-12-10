@@ -55,7 +55,7 @@ All of the framework's own outbound HTTP clients:
 - LLM features: vision, image generation and editing, video, embeddings, the model registry and balance monitoring;
 - MCP: Client ID Metadata Document fetches, remote sources, the install probe;
 - currency rates, geocoding, OAuth sign-in, IndexNow, CDN purge, the HTTP e-mail gateway and version checks;
-- SDKs that own their HTTP: Telegram (pyTelegramBotAPI's proxy setting), Stripe (`StripeClient(proxy=...)`) and S3 (`botocore` `proxies`).
+- SDKs with framework-controlled transports: Notion (`django_notion` injects an explicit `httpx.Client` for `https://api.notion.com/` when egress is configured), Telegram (pyTelegramBotAPI's proxy setting), Stripe (`StripeClient(proxy=...)`) and S3 (`botocore` `proxies`).
 
 **SMTP does not.** It is not HTTP and cannot use a CONNECT proxy. An SMTP host
 must be reachable directly, or send mail through the HTTP e-mail gateway.
@@ -73,8 +73,10 @@ Internal destinations never use the proxy:
 
 With `egress` set, framework clients ignore `HTTP_PROXY`, `HTTPS_PROXY` and
 similar environment variables, for both proxied and direct destinations. The
-proxy you configure is the only one used. Third-party code that builds its own
-HTTP clients is not affected.
+proxy you configure is the only one used. Framework-managed third-party SDKs
+listed above are configured explicitly, including Notion; independently
+constructed third-party clients elsewhere in your application are not
+automatically intercepted. With no egress, SDK defaults remain unchanged.
 
 ## Precedence
 

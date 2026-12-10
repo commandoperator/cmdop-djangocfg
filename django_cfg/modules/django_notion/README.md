@@ -9,6 +9,7 @@ general so other mirrors can join later.
 - Project key: `project_keys` (site -> key) names the project of every lead: the Brand option, a Details line and the
   notice's `X-Project-Key` header. See [Project key](#project-key).
 - Safety: outbox table + RQ delivery + retries + sweeper. Notion down = rows wait, nothing raises.
+- Outbound egress: when DjangoConfig.egress is configured the Notion SDK gets an explicit HTTPX client for api.notion.com:443 (ignores ambient proxy), with direct_hosts honoured. With no egress it keeps the SDK default HTTP behaviour; outbox owns all retries.
 - Also: Telegram and admin-email copy of every lead (`notify_telegram`, `notify_email`, with the Notion link) and a plain-text acknowledgement to the lead's author (`acknowledge`), independent of Notion.
 - Backfill: `manage.py notion_export <app.Model> --to <data source>` moves a model's rows into a data source (one way, dry run by default, re-run safe); built-in preset for the user model. See [Export](#export).
 - Checks: `manage.py notion_doctor` (read-only remote schema), `manage.py notion_outbox_health --json` (local operator metrics). Admin: *Notion outbox* with a **Retry** action.

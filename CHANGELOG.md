@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.210] - 2026-12-10
+
+### Fixed
+- **Notion SDK now honors typed deployment egress instead of an ambient HTTP proxy.** When DjangoConfig.egress is present, django_notion creates the SDK's supported HTTPX client for https://api.notion.com/ with the explicit proxy and trust_env=False, including approved direct_hosts exceptions. Missing egress preserves the SDK's previous behavior; target/global token precedence, Notion API version, timeout, outbox retry=False and close lifecycle are unchanged. Constructor failure closes the injected client, and refused egress cannot fall back to an ambient or direct provider route. Existing release receivers must verify their own frozen installed worker and proxy allowlist before enabling a real Notion egress route.
+
 ## [2.4.209] - 2026-12-10
 
 ### Fixed
