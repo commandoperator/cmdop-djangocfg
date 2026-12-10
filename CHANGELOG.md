@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.207] - 2026-12-10
+
+### Breaking change
+- **Remove Faker/MSW mock generation from the standard TypeScript client at the owner's direction.** Web-profile Orval targets now emit only REST operations, React Query hooks, Zod schemas, realtime and the existing secure request runtime. There are no randomly generated .faker.ts or .msw.ts files. The retired Target(mock=...) and lower-level mock flag now fail closed with a migration diagnostic rather than being silently ignored. Consumers must install the released Python generator, regenerate into a clean target, remove stale Faker/MSW generated files, and use explicit versioned data validated by the generated Zod models (optional test-only handwritten MSW). API shapes, auth, hooks and schema declarations are unchanged; no legacy Faker adapter is preserved. Existing deployed consumers are not changed by publishing the source.
+
 ## [2.4.206] - 2026-12-10
 
 ### Fixed

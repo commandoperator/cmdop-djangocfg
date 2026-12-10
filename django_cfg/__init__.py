@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.206"
+__version__ = "2.4.207"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)

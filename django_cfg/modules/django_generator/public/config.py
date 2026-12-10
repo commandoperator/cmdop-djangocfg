@@ -80,6 +80,16 @@ class Target(BaseModel):
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_retired_mock_option(cls, value: Any) -> Any:
+        if isinstance(value, dict) and "mock" in value:
+            raise ValueError(
+                "Target(mock=...) was removed. Faker and MSW generation is no longer supported; "
+                "use an explicit Zod-validated test fixture."
+            )
+        return value
+
     lang: Language
     type: TargetType | str
     path: Path

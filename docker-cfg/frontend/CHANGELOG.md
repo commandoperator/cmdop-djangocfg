@@ -4,6 +4,10 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+
+### Breaking change
+- **Remove the auto-generated mocks subpath from @djangocfg/api.** The former @djangocfg/api/mocks export, tsup artifact and its generated .msw.ts/.faker.ts files have no authored reference-app callers and are removed. Root/API/demo direct Faker dependencies are removed and pinned workspace importer records updated; optional Faker metadata within Orval8's own development-tool lock is separately upstream, not a shipped API runtime dependency. Use explicitly versioned Zod-validated fixtures and handwritten test-only MSW where necessary; regenerate consumers with the matching Python generator and verify all frozen/installed versions. No compatibility alias or random-data wrapper is supplied. This entry does NOT authorize releasing unrelated held Next.js/SSR or frontend candidate changes without their own full gates.
+
 ### Added
 - **Source-only optional crash fallback recovery anchor in @djangocfg/layouts.** `BaseApp.errorBoundary.recoveryHref` (and standalone `ErrorBoundary`) renders a quiet native same-origin root-relative link after the unchanged primary hard Refresh button. The app supplies the reviewed path and optional `recoveryLabel`, which defaults to existing localized Go Home text. Missing, remote or normalized/encoded paths render no link; no new router, default support email or 404 classification. Validated with isolated jsdom and generic Storybook stories; the consumer retains its own Next `not-found.tsx`/`ErrorLayout code={404}` for actual HTTP 404. This is **not** in published core 2.1.713 and awaits full canonical package/consumer gates.
 

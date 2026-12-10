@@ -22,9 +22,6 @@ importers:
         specifier: ^2.4.0
         version: 2.4.0
     devDependencies:
-      '@faker-js/faker':
-        specifier: 10.6.0
-        version: 10.6.0
       '@swc/wasm':
         specifier: ^1.16.21
         version: 1.16.21
@@ -85,9 +82,6 @@ importers:
       lucide-react:
         specifier: ^1.68.0
         version: 1.68.0(@types/react@19.3.0)(react@19.3.1)
-      msw:
-        specifier: 3.0.7
-        version: 3.0.7(@types/node@24.13.3)(typescript@5.9.3)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(tsx@4.23.15)(yaml@2.9.1))
       next:
         specifier: 16.4.5
         version: 16.4.5(@types/node@24.13.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -393,9 +387,6 @@ importers:
       '@djangocfg/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
-      '@faker-js/faker':
-        specifier: 10.6.0
-        version: 10.6.0
       '@tanstack/react-query':
         specifier: 5.108.2
         version: 5.108.2(@types/react@19.3.0)(react@19.3.1)
@@ -411,9 +402,6 @@ importers:
       jsdom:
         specifier: ^30.1.3
         version: 30.1.3
-      msw:
-        specifier: 3.0.7
-        version: 3.0.7(@types/node@25.9.5)(typescript@5.9.3)(vite@8.3.5(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(tsx@4.23.15)(yaml@2.9.1))
       next:
         specifier: ^16.4.5
         version: 16.4.5(@types/node@25.9.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -11284,7 +11272,8 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@faker-js/faker@10.6.0': {}
+  '@faker-js/faker@10.6.0':
+    optional: true
 
   '@floating-ui/core@1.8.0':
     dependencies:
@@ -11503,7 +11492,8 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@inquirer/ansi@2.1.1': {}
+  '@inquirer/ansi@2.1.1':
+    optional: true
 
   '@inquirer/confirm@6.4.1(@types/node@24.13.3)':
     dependencies:
@@ -11511,6 +11501,7 @@ snapshots:
       '@inquirer/type': 4.3.1(@types/node@24.13.3)
     optionalDependencies:
       '@types/node': 24.13.3
+    optional: true
 
   '@inquirer/confirm@6.4.1(@types/node@25.9.5)':
     dependencies:
@@ -11518,6 +11509,7 @@ snapshots:
       '@inquirer/type': 4.3.1(@types/node@25.9.5)
     optionalDependencies:
       '@types/node': 25.9.5
+    optional: true
 
   '@inquirer/core@12.1.1(@types/node@24.13.3)':
     dependencies:
@@ -11531,6 +11523,7 @@ snapshots:
       signal-exit: 4.1.0
     optionalDependencies:
       '@types/node': 24.13.3
+    optional: true
 
   '@inquirer/core@12.1.1(@types/node@25.9.5)':
     dependencies:
@@ -11544,16 +11537,20 @@ snapshots:
       signal-exit: 4.1.0
     optionalDependencies:
       '@types/node': 25.9.5
+    optional: true
 
-  '@inquirer/figures@2.1.1': {}
+  '@inquirer/figures@2.1.1':
+    optional: true
 
   '@inquirer/type@4.3.1(@types/node@24.13.3)':
     optionalDependencies:
       '@types/node': 24.13.3
+    optional: true
 
   '@inquirer/type@4.3.1(@types/node@25.9.5)':
     optionalDependencies:
       '@types/node': 25.9.5
+    optional: true
 
   '@internationalized/date@3.12.3':
     dependencies:
@@ -11726,7 +11723,8 @@ snapshots:
       '@modelcontextprotocol/core': 2.4.0
       zod: 4.6.7
 
-  '@msw/url@0.1.3': {}
+  '@msw/url@0.1.3':
+    optional: true
 
   '@mswjs/interceptors@0.45.12':
     dependencies:
@@ -11738,6 +11736,7 @@ snapshots:
       rettime: 0.11.12
     transitivePeerDependencies:
       - supports-color
+    optional: true
 
   '@napi-rs/simple-git-android-arm-eabi@0.1.22':
     optional: true
@@ -11876,7 +11875,8 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.1
 
-  '@open-draft/until@3.0.1': {}
+  '@open-draft/until@3.0.1':
+    optional: true
 
   '@orval/angular@8.48.0(@faker-js/faker@10.6.0)(@modelcontextprotocol/server@2.4.0)':
     dependencies:
@@ -15348,6 +15348,7 @@ snapshots:
   '@types/set-cookie-parser@2.4.10':
     dependencies:
       '@types/node': 25.9.5
+    optional: true
 
   '@types/trusted-types@2.0.7':
     optional: true
@@ -15772,7 +15773,8 @@ snapshots:
 
   ansi-regex@5.0.1: {}
 
-  ansi-regex@6.6.0: {}
+  ansi-regex@6.6.0:
+    optional: true
 
   ansi-styles@4.3.0:
     dependencies:
@@ -15780,7 +15782,8 @@ snapshots:
 
   ansi-styles@5.2.0: {}
 
-  ansi-styles@6.2.3: {}
+  ansi-styles@6.2.3:
+    optional: true
 
   any-promise@1.3.0: {}
 
@@ -16051,7 +16054,8 @@ snapshots:
     dependencies:
       clsx: 2.1.1
 
-  cli-width@4.1.0: {}
+  cli-width@4.1.0:
+    optional: true
 
   client-only@0.0.1: {}
 
@@ -16072,6 +16076,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
       wrap-ansi: 9.0.2
+    optional: true
 
   clsx@2.1.1: {}
 
@@ -16144,7 +16149,8 @@ snapshots:
 
   cookie-es@3.1.1: {}
 
-  cookie@2.0.2: {}
+  cookie@2.0.2:
+    optional: true
 
   cose-base@1.0.3:
     dependencies:
@@ -16519,7 +16525,8 @@ snapshots:
 
   embla-carousel@8.6.0: {}
 
-  emoji-regex@10.6.0: {}
+  emoji-regex@10.6.0:
+    optional: true
 
   emoji-regex@8.0.0: {}
 
@@ -16979,11 +16986,13 @@ snapshots:
 
   fast-levenshtein@2.0.6: {}
 
-  fast-string-truncated-width@3.0.3: {}
+  fast-string-truncated-width@3.0.3:
+    optional: true
 
   fast-string-width@3.0.2:
     dependencies:
       fast-string-truncated-width: 3.0.3
+    optional: true
 
   fast-uri@3.1.3: {}
 
@@ -16992,6 +17001,7 @@ snapshots:
   fast-wrap-ansi@0.2.2:
     dependencies:
       fast-string-width: 3.0.2
+    optional: true
 
   fast-xml-builder@1.3.0:
     dependencies:
@@ -17100,7 +17110,8 @@ snapshots:
 
   get-caller-file@2.0.5: {}
 
-  get-east-asian-width@1.7.0: {}
+  get-east-asian-width@1.7.0:
+    optional: true
 
   get-intrinsic@1.3.0:
     dependencies:
@@ -17373,6 +17384,7 @@ snapshots:
     dependencies:
       '@types/set-cookie-parser': 2.4.10
       set-cookie-parser: 3.2.3
+    optional: true
 
   hermes-estree@0.25.1: {}
 
@@ -17557,7 +17569,8 @@ snapshots:
 
   is-negative-zero@2.0.3: {}
 
-  is-node-process@1.2.0: {}
+  is-node-process@1.2.0:
+    optional: true
 
   is-number-object@1.1.1:
     dependencies:
@@ -18549,6 +18562,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
       - supports-color
+    optional: true
 
   msw@3.0.7(@types/node@25.9.5)(typescript@5.9.3)(vite@8.3.5(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
@@ -18570,10 +18584,12 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
       - supports-color
+    optional: true
 
   murmurhash-js@1.0.0: {}
 
-  mute-stream@3.0.0: {}
+  mute-stream@3.0.0:
+    optional: true
 
   mz@2.7.0:
     dependencies:
@@ -18941,7 +18957,8 @@ snapshots:
       - valibot
       - zod
 
-  outvariant@1.4.3: {}
+  outvariant@1.4.3:
+    optional: true
 
   own-keys@1.0.1:
     dependencies:
@@ -19814,7 +19831,8 @@ snapshots:
       retext-stringify: 4.0.0
       unified: 11.0.5
 
-  rettime@0.11.12: {}
+  rettime@0.11.12:
+    optional: true
 
   reusify@1.1.0: {}
 
@@ -19942,7 +19960,8 @@ snapshots:
 
   set-blocking@2.0.0: {}
 
-  set-cookie-parser@3.2.3: {}
+  set-cookie-parser@3.2.3:
+    optional: true
 
   set-function-length@1.2.2:
     dependencies:
@@ -20271,11 +20290,13 @@ snapshots:
       emoji-regex: 10.6.0
       get-east-asian-width: 1.7.0
       strip-ansi: 7.2.0
+    optional: true
 
   string-width@8.3.0:
     dependencies:
       get-east-asian-width: 1.7.0
       strip-ansi: 7.2.0
+    optional: true
 
   string.prototype.matchall@4.0.12:
     dependencies:
@@ -20334,6 +20355,7 @@ snapshots:
   strip-ansi@7.2.0:
     dependencies:
       ansi-regex: 6.6.0
+    optional: true
 
   strip-bom@3.0.0: {}
 
@@ -20759,7 +20781,8 @@ snapshots:
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
 
-  until-async@3.0.2: {}
+  until-async@3.0.2:
+    optional: true
 
   update-browserslist-db@1.2.3(browserslist@4.28.6):
     dependencies:
@@ -21120,6 +21143,7 @@ snapshots:
       ansi-styles: 6.2.3
       string-width: 7.2.0
       strip-ansi: 7.2.0
+    optional: true
 
   ws@7.5.11: {}
 
@@ -21139,7 +21163,8 @@ snapshots:
 
   y18n@4.0.3: {}
 
-  y18n@5.0.8: {}
+  y18n@5.0.8:
+    optional: true
 
   yallist@3.1.1: {}
 
@@ -21152,7 +21177,8 @@ snapshots:
       camelcase: 5.3.1
       decamelize: 1.2.0
 
-  yargs-parser@22.0.0: {}
+  yargs-parser@22.0.0:
+    optional: true
 
   yargs@15.4.1:
     dependencies:
@@ -21176,6 +21202,7 @@ snapshots:
       string-width: 8.3.0
       y18n: 5.0.8
       yargs-parser: 22.0.0
+    optional: true
 
   yet-another-react-lightbox@3.33.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

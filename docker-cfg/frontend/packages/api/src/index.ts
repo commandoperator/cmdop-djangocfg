@@ -1,7 +1,7 @@
 /**
  * @djangocfg/api — package entry point.
  *
- * Generated operations, React Query v5 hooks, Zod models, MSW mocks, and the
+ * Generated operations, React Query v5 hooks, Zod models, and the
  * handwritten transport/session runtime.
  */
 

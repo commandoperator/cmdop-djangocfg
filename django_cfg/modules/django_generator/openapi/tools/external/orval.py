@@ -76,8 +76,6 @@ INSTALL_HINT = (
 _FORMAT_TIMEOUT_S = 300
 _DIRECT_MODEL_IMPORTS_TIMEOUT_S = 120
 _DIRECT_MODEL_IMPORTS_SCRIPT = Path(__file__).with_name("direct_model_imports.cjs")
-_FAKER_ZOD_ENUMS_TIMEOUT_S = 120
-_FAKER_ZOD_ENUMS_SCRIPT = Path(__file__).with_name("faker_zod_enums.cjs")
 
 
 @dataclass(slots=True)
@@ -426,44 +424,12 @@ def direct_runtime_model_imports(tree: Path, *, cwd: Path) -> dict[str, int]:
     return report
 
 
-def valid_faker_zod_enum_options(tree: Path, *, cwd: Path) -> dict[str, int]:
-    """Replace generated Faker Object.values(ZodEnum) with actual literal .options.
-
-    The pinned TS parser checks the concrete imported Zod schema and the exact
-    Faker expression; unknown/non-enum validators fail closed. Only generated
-    *.faker.ts files change, never handwritten consumer code or model exports.
-    """
-    node = shutil.which("node")
-    if node is None or not _FAKER_ZOD_ENUMS_SCRIPT.is_file():
-        raise ToolNotInstalledError("node or the bundled Faker ZodEnum transformer is missing")
-    try:
-        proc = subprocess.run(  # noqa: S603 -- trusted bundled script, pinned workspace, no shell
-            [node, str(_FAKER_ZOD_ENUMS_SCRIPT), str(Path(cwd).resolve()), str(Path(tree).resolve())],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            timeout=_FAKER_ZOD_ENUMS_TIMEOUT_S,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise ToolExecutionError("Faker Zod enum rewrite timed out") from exc
-    if proc.returncode:
-        raise ToolExecutionError(
-            f"Faker ZodEnum rewrite failed: {(proc.stderr or proc.stdout).strip()[-2000:]}"
-        )
-    try:
-        report = json.loads(proc.stdout)
-    except ValueError as exc:
-        raise ToolExecutionError("Faker Zod enum rewrite produced no JSON report") from exc
-    return report
-
-
 def generate(
     spec_path: Path,
     out_dir: Path,
     *,
     cwd: Path,
     consumer_dir: Path | None = None,
-    mock: bool = True,
     prettier: bool = True,
     runtime: RuntimeImport | None = None,
     auth_mode: str = "default",
@@ -551,7 +517,7 @@ def generate(
                 },
                 "client": "fetch" if profile == "cli" else "react-query",
                 "httpClient": "fetch",
-                "mock": False if profile == "cli" else mock,
+                "mock": False,  # Never generate random Faker factories or their MSW wrappers.
                 **({"packageJson": str(package_json)} if package_json is not None else {}),
                 "override": {
                     # Orval takes the TanStack Query version from `packageJson`.
@@ -621,8 +587,6 @@ def generate(
     # public barrel exports, mocks, types, React Query and fetch/auth contracts.
     if profile == "web":
         direct_runtime_model_imports(out_dir, cwd=cwd)
-        if mock:
-            valid_faker_zod_enum_options(out_dir, cwd=cwd)
 
     # Orval intentionally ignores vendor extensions such as ``x-realtime``.
     # Render WebSocket topic builders as a separate protocol adapter beside
@@ -652,7 +616,6 @@ __all__ = [
     "check",
     "consumer_package_json",
     "direct_runtime_model_imports",
-    "valid_faker_zod_enum_options",
     "format_tree",
     "generate",
     "installed_version",
