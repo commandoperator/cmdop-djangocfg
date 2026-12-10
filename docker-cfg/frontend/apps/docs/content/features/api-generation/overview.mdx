@@ -6,7 +6,7 @@ description: How django-cfg turns a Django REST Framework API into typed clients
 # API Client Generation
 
 `python manage.py gen` turns your Django REST Framework API into typed clients: TypeScript (operations, React Query v5
-hooks and Zod schemas), Python, Go, Rust and Swift. The OpenAPI document is the contract; a client is never edited
+hooks, Zod schemas, MSW mocks), Python, Go, Rust and Swift. The OpenAPI document is the contract; a client is never edited
 by hand.
 
 ## How a TypeScript client is made
@@ -23,7 +23,7 @@ Six steps, each with one owner:
    - explicitly selected browser operations can produce an allow-list, and an optional reviewed typed candidate
      for the same-origin handler. Review its semantic identity separately from generation; it is not an authorization grant.
 3. **Orval 8.48** (pinned in the frontend workspace) writes the tree: operation functions, React Query v5 hooks and
-   query keys, Zod schemas and a banner on every file. The generator adds the mutator shim, `CFG`,
+   query keys, Zod schemas, MSW handlers, and a banner on every file. The generator adds the mutator shim, `CFG`,
    the realtime topic builders, and formats the tree with your frontend's prettier config.
 4. **The type-check gate** runs `tsc --noEmit` on the tree as your app will see it. Only a tree that compiles
    replaces the old one.

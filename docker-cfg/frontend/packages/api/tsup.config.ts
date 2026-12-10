@@ -40,6 +40,24 @@ export default defineConfig([
       return format === 'esm' ? { js: '.mjs' } : { js: '.cjs' };
     },
   },
+  // MSW entry - generated handlers and Faker response factories
+  {
+    entry: { mocks: 'src/_api/mocks.ts' },
+    format: ['esm', 'cjs'],
+    outDir: 'dist',
+    target: 'node18',
+    platform: 'neutral',
+    sourcemap: true,
+    dts: true,
+    external: ['msw', '@faker-js/faker', 'zod'],
+    esbuildOptions(options) {
+      options.keepNames = true;
+      options.preserveSymlinks = true;
+    },
+    outExtension({ format }) {
+      return format === 'esm' ? { js: '.mjs' } : { js: '.cjs' };
+    },
+  },
   // Auth entry - client-only (contexts, hooks, utils)
   {
     entry: { auth: 'src/auth/index.ts' },

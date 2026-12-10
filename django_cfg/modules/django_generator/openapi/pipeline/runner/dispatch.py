@@ -370,11 +370,7 @@ def _dispatch_tool(
     if tool == "orval":
         profile = str(options.get("typescript_profile", "web"))
         workspace = _find_frontend_workspace(target.path)
-        if "mock" in options:
-            raise SliceError(
-                "Target(mock=...) was removed: Django-CFG does not generate Faker or MSW mocks. "
-                "Use explicit, versioned schema-validated test fixtures and hand-written MSW handlers if needed."
-            )
+        mock = options.get("mock", True)
         prettier = options.get("prettier", True)
         consumer_path = _consumer_path_for_stage(target.path)
         # The consumer folder, not ``out_dir``: with ``source_root`` the tree is
@@ -385,6 +381,7 @@ def _dispatch_tool(
             out_dir,
             cwd=workspace,
             consumer_dir=consumer_path,
+            mock=bool(mock),
             prettier=bool(prettier),
             runtime=runtime_import_for(consumer_path) if profile == "web" else None,
             profile=profile,

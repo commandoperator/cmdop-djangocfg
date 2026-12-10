@@ -1,7 +1,7 @@
 {
   "name": "@djangocfg/api",
   "version": "2.1.713",
-  "description": "Generated TypeScript API client with TanStack React Query, Zod validation for Django REST Framework backends",
+  "description": "Generated TypeScript API client with TanStack React Query, Zod validation, and MSW mocks for Django REST Framework backends",
   "keywords": [
     "django",
     "api-client",
@@ -39,6 +39,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
+    },
+    "./mocks": {
+      "types": "./dist/mocks.d.ts",
+      "import": "./dist/mocks.mjs",
+      "require": "./dist/mocks.cjs"
     },
     "./auth": {
       "types": "./dist/auth.d.ts",
@@ -93,12 +98,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@faker-js/faker": "10.6.0",
     "@tanstack/react-query": "5.108.2",
     "@djangocfg/typescript-config": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
     "jsdom": "^30.1.3",
+    "msw": "3.0.7",
     "next": "^16.4.5",
     "react": "19.3.1",
     "tsup": "^9.0.0",

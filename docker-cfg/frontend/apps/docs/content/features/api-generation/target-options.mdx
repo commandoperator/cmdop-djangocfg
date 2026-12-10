@@ -17,15 +17,14 @@ as a runtime switch an app sets by hand. A target that sets none keeps exactly t
 | `browser_reviewed` | `bool`, `False` | Emit `browser-reviewed.ts` with exact typed candidate operations for independent review. Requires the web profile; unsupported parameter constraints fail generation. |
 | `infinite` | `bool`, `False` | Adds `use<Op>Infinite`, `get<Op>InfiniteQueryOptions` and `get<Op>InfiniteQueryKey` to every GET with a `page` (else `cursor`) query parameter. Other GETs and all other files are unchanged. |
 
-In the default web profile, Prettier remains an internal generation setting, not a `Target` field:
+In the default web profile, two more settings are on for a `Target` and are not fields of it:
 
+- **mock**: MSW handlers and Faker factories in `endpoints/<tag>/<tag>.msw.ts`.
 - **prettier**: the tree is formatted with the prettier config a file in the consumer folder gets (the `.prettierrc`
   of your frontend), whatever folder the generator wrote into.
 
-The former `mock` setting is **removed**. `Target(mock=...)` and a direct
-`GenerationTarget.options["mock"]` are rejected: Faker factories and generated
-MSW handlers are never emitted. Maintain deliberate schema-validated test data
-and optional handwritten MSW handlers in the consumer.
+Both exist only as internal pipeline options (`GenerationTarget.options`). `Target(mock=False)` is not an error: an
+unknown keyword is ignored, so it changes nothing.
 
 ```python
 from django_cfg.modules.django_generator import Language, Target, TargetType

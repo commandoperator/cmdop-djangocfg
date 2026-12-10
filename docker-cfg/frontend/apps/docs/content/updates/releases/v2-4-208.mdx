@@ -1,0 +1,22 @@
+---
+title: "Release v2.4.208"
+description: Automatic Faker and MSW mocks return to Orval client generation; Zod enum correctness fix retained.
+---
+
+# Release v2.4.208
+
+2026-12-10. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.208/).
+
+## Restored: generated Faker/MSW fixtures
+
+Web-profile Orval generation again emits its Faker factories (.faker.ts) and MSW handlers (.msw.ts) by default, alongside generated TanStack Query operations and Zod schemas. These fixtures can be useful in Storybook, isolated previews and API testing. They are development helpers, not a change to production API behavior.
+
+The actual ZodEnum bug was fixed in [2.4.206](/updates/releases/v2-4-206): generated Faker factories sample known literal values from validated Zod enum options rather than the validator object's internal methods. That fix stays enabled. The CLI profile still disables mocks by design; the lower-level generator still permits explicitly disabling mocks.
+
+This release corrects the overbroad removal in [v2.4.207](/updates/releases/v2-4-207), which remains immutable on PyPI. The published @djangocfg/api npm 2.1.713 already includes its /mocks export; no frontend core release was required to restore unpublished package source.
+
+## Receiving guidance
+
+Update the frozen Python dependency to the verified 2.4.208 wheel and regenerate clients into a clean output directory. Verify the generated Faker data against its Zod schemas, MSW handlers and the actual consumer TypeScript build. Consumers own their installed environment, security gates and rollback; this Python release does not automatically change deployed apps.
+
+See [Using generated clients](/features/api-generation/generated-clients).

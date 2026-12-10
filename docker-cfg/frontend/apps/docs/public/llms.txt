@@ -79,7 +79,7 @@
 - [Features](https://djangocfg.cmdop.ai/features): Explore all Django-CFG features - built-in apps, modules, and integrations
 - [API Generation](https://djangocfg.cmdop.ai/features/api-generation)
 - [CLI Usage](https://djangocfg.cmdop.ai/features/api-generation/cli-usage): The `manage.py gen` command that generates TypeScript, Python, Go, Rust and Swift API clients from your Django REST Framework API.
-- [Using Generated Clients](https://djangocfg.cmdop.ai/features/api-generation/generated-clients): Typed Django-CFG API clients, React Query hooks, Zod models, and deterministic schema-validated test fixtures.
+- [Using Generated Clients](https://djangocfg.cmdop.ai/features/api-generation/generated-clients): How to call a generated django-cfg client - TypeScript operations and React Query v5 hooks, query keys, Zod and MSW, plus the Python, Go, Rust and Swift clients.
 - [Group Configuration](https://djangocfg.cmdop.ai/features/api-generation/groups): Configure OpenAPI tag slices for API targets while keeping one shared generated client tree per target.
 - [Migrating from the Old Client](https://djangocfg.cmdop.ai/features/api-generation/migration): What changed when the django-cfg TypeScript client moved from the hey-api wrapper and SWR to Orval and React Query, and what was intentionally not restored.
 - [API Client Generation Overview](https://djangocfg.cmdop.ai/features/api-generation/overview): How django-cfg turns a Django REST Framework API into typed clients - drf-spectacular, the Python generator, Orval 8.48, the type-check gate, the @djangocfg/api runtime and BaseApp.
@@ -400,6 +400,8 @@
 - [Release v2.4.204](https://djangocfg.cmdop.ai/updates/releases/v2-4-204): The Django admin system check respects private Host or network guards at the default /admin/ path.
 - [Release v2.4.205](https://djangocfg.cmdop.ai/updates/releases/v2-4-205): Published admin import/export authorization fixes, opt-in strict MCP OAuth, signed SSR, no-count pagination, and Orval generator improvements.
 - [Release v2.4.206](https://djangocfg.cmdop.ai/updates/releases/v2-4-206): Generated Orval Faker defaults now draw actual Zod enum values, with unchanged API and auth contracts.
+- [Release v2.4.207](https://djangocfg.cmdop.ai/updates/releases/v2-4-207): Temporary Orval generator change: Faker/MSW mocks disabled, reversed in 2.4.208.
+- [Release v2.4.208](https://djangocfg.cmdop.ai/updates/releases/v2-4-208): Automatic Faker and MSW mocks return to Orval client generation; Zod enum correctness fix retained.
 - [Security Advisories](https://djangocfg.cmdop.ai/updates/security): Security updates and vulnerability disclosures for Django-CFG
 - [CVE-2025-55184 & CVE-2025-55183: Next.js DoS and Source Code Exposure](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-55184-55183): High-severity Denial of Service and medium-severity Source Code Exposure vulnerabilities in React Server Components. Immediate update required.
 - [CVE-2025-66478: Critical Next.js RCE Vulnerability](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-66478): Critical vulnerability in React Server Components allowing remote code execution. Immediate update required.

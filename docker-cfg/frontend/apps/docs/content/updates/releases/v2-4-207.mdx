@@ -1,0 +1,16 @@
+---
+title: "Release v2.4.207"
+description: "Temporary Orval generator change: Faker/MSW mocks disabled, reversed in 2.4.208."
+---
+
+# Release v2.4.207
+
+2026-12-10. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.207/).
+
+## Temporary change to Orval mocks
+
+This immutable Python release disabled automatic Faker factories and MSW handlers for web-profile generated clients. It removed generated .faker.ts and .msw.ts files from clean regeneration, without changing the REST operations, React Query hooks, Zod model schemas or authentication.
+
+**This decision was reversed in v2.4.208.** Projects that use automatic generated mocks should use the corrective 2.4.208 release instead of 2.4.207. The published @djangocfg/api npm 2.1.713 mock export was not removed. Existing deployed consumer versions were not changed by this PyPI publication.
+
+See [v2.4.208](/updates/releases/v2-4-208) and [v2.4.206](/updates/releases/v2-4-206) for the earlier Zod enum fix.

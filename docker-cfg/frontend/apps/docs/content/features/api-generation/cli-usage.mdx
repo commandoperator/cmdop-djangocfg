@@ -9,7 +9,7 @@ Client generation is one management command, `python manage.py gen`. It reads a
 `generation.py` file that sits next to `manage.py`, runs the pipeline (drf-spectacular,
 tag slicing, then the pinned external generator for each language) and writes every client
 straight into the `path` of its target. TypeScript REST targets use Orval with Fetch,
-React Query v5 and Zod; how a TypeScript tree is made is on the
+React Query v5, Zod, and MSW; how a TypeScript tree is made is on the
 [Overview](./overview#how-a-typescript-client-is-made).
 
 ## `gen`

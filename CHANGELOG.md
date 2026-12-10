@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.208] - 2026-12-10
+
+### Fixed
+- **Restore automatic Faker/MSW mock generation for Orval web targets.** The 2.4.207 generator-only removal is reversed: the existing default web mock=True, generated .faker.ts / .msw.ts files and @djangocfg/api/mocks source/export are restored; CLI profile still suppresses mocks. The bounded ZodEnum .options fix first released in 2.4.206 remains enabled and tested. The low-level mock argument remains supported. Python 2.4.207 remains a historical published release, but consumers who need automatic mocks should use the new patch rather than 2.4.207; no consumer deployment changes merely by this source publication.
+
 ## [2.4.207] - 2026-12-10
 
 ### Breaking change
