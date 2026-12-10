@@ -140,6 +140,39 @@ You do not need to list those packages yourself. Your `transpilePackages` entrie
 are added to, not substituted for, the framework defaults. A host not using
 `createBaseNextConfig()` must explicitly transpile source-only packages it imports.
 
+### Self-hosted runtime cache (unreleased)
+
+The optional `runtimeCache` setting limits the native ISR/fetch **payload**
+cache, independently of Webpack's build cache. It does not cap Next's
+internal route/tag metadata or total process memory.
+
+```ts
+export default createBaseNextConfig({
+  ...(process.env.NODE_ENV === 'production' && {
+    runtimeCache: { mode: 'memory-only', maxPayloadBytes: 50 * 1024 * 1024 },
+  }),
+})
+```
+
+Use this only for a reviewed single-instance production standalone app.
+The byte count is an example, not a universal service budget. The setting
+uses Next's native `cacheMaxMemorySize` and `experimental.isrFlushToDisk`;
+the initial qualified versions are exactly Next 16.4.6 and 16.5.1. It
+rejects other installed versions, dev/static export, non-standalone
+output, custom handlers/adapters, Cache Components, and conflicting
+native cache values. Omission leaves existing configuration unchanged.
+
+An open ISR route can retain metadata for every unique pathname even
+with an evicting payload cache. The host must separately qualify route
+and tag cardinality, metadata/heap/RSS, actual storage, and latency.
+For truly finite build-known routes, native `dynamicParams = false`
+can bound admission; for unbounded key spaces, selective dynamic
+no-store rendering can avoid response-cache retention. Neither is
+applied automatically, and changing either requires the application's
+200/404, newly valid paths, SEO, private responses, RSC and load gates.
+Do not use a finite allowlist that excludes valid catalogue items.
+Do not treat a shared Redis or a custom handler as a metadata fix.
+
 ### Security headers & CSP
 
 `createBaseNextConfig()` adds baseline security headers to **every route** out of

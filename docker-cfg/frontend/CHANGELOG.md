@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **Source-only candidate: opt-in Next.js memory-only runtime payload cache.**
+  `createBaseNextConfig({ runtimeCache: { mode: 'memory-only', maxPayloadBytes } })`
+  sets the native ISR/fetch payload budget and disables runtime disk writes
+  on explicitly qualified standalone Next versions. Existing configurations
+  remain unchanged. Conflicting native flags, custom handlers/adapters,
+  Cache Components and unsupported versions are refused. This does not bound
+  route/tag metadata or RSS; product route admission and real load remain
+  required. Not available in published 2.1.715.
+
+
 ## [2.1.715] - 2026-12-10
 
 ### Fixed

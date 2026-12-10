@@ -56,6 +56,20 @@ def scope_path(value):
     return stripped + ("/" if value.endswith("/") else "")
 
 
+def validate_gitlink_scopes(root, paths):
+    """Reject a directory selector for an atomic tracked submodule pointer."""
+    for scope in paths:
+        if not scope.endswith("/"):
+            continue
+        path = scope[:-1]
+        rows = git(root, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", path)
+        for row in rows.split("\0"):
+            mode, sep, tracked = row.partition("\t")
+            if sep and tracked == path and mode.startswith("160000 commit "):
+                raise ValueError("Gitlink requires exact --path " + path +
+                                 " (without trailing slash); no claim reserved")
+
+
 def in_scope(name, paths):
     return any(name == p or (p.endswith("/") and name.startswith(p)) for p in paths)
 
@@ -176,6 +190,7 @@ def begin(root, actor, step, paths, expected_head, expected_current,
             raise ValueError("Source or CURRENT changed after inspection; reread")
         if not src["branch"]:
             raise ValueError("An owning branch is required")
+        validate_gitlink_scopes(root, paths)
         if src["dirty_paths"]:
             if not adopt_dirty:
                 raise ValueError("Dirty source requires explicit interactive ownership reconciliation")

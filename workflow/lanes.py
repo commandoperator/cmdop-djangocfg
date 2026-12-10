@@ -77,6 +77,7 @@ def open_lane(root, lane_id, actor, expected_head, paths, goal):
     with coord.locked(root) as d:
         src = coord.source_state(root)
         require(src["head"] == expected_head and src["branch"], "Integration base changed")
+        coord.validate_gitlink_scopes(root, paths)
         require(not any(coord.scopes_overlap(p, q) for p in paths for q in src["dirty_paths"]),
                 "Lane overlaps uncommitted integration work")
         claim = coord.read(d / "claim.json")

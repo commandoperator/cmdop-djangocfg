@@ -184,7 +184,7 @@
     "clean": "rm -rf dist",
     "lint": "eslint .",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/**/*.test.ts",
+    "test": "tsx --test 'src/**/*.test.ts'",
     "ai-docs": "tsx src/ai/cli.ts"
   },
   "peerDependencies": {

@@ -30,6 +30,7 @@ import { DEFAULT_OPTIMIZE_PACKAGES, DEFAULT_TRANSPILE_PACKAGES } from './constan
 import { CSP_BASELINE_VENDORS, type CspVendor, resolveCspVendors } from './csp';
 import { addCompressionPlugins } from './plugins/compression';
 import { DevStartupPlugin } from './plugins/devStartup';
+import { configureRuntimeCache, type RuntimeCachePolicy } from './runtime-cache/policy';
 import { deepMerge } from './utils/deepMerge';
 import {
   getApiUrl,
@@ -182,6 +183,8 @@ interface DjangoCfgNextOptions {
     config: WebpackConfig,
     options: WebpackContext
   ) => WebpackConfig | void;
+  /** Opt-in production standalone ISR/fetch payload budget; metadata remains application-owned. */
+  runtimeCache?: RuntimeCachePolicy;
   /** Custom experimental options (merged with defaults) */
   experimental?: NextConfig['experimental'];
   /** Custom env variables (merged with defaults) */
@@ -513,6 +516,7 @@ export function createBaseNextConfig(
     'allowIframeFrom',
     'stripe',
     'csp',
+    'runtimeCache',
   ] as const satisfies readonly (keyof BaseNextConfigOptions)[];
 
   const nextConfigOptions = Object.fromEntries(
@@ -534,6 +538,10 @@ export function createBaseNextConfig(
   // Enables next-intl for locale routing and translations
   if (i18nOptions) {
     finalConfig = withI18n(finalConfig, i18nOptions);
+  }
+
+  if (options.runtimeCache !== undefined) {
+    finalConfig = configureRuntimeCache(finalConfig, options.runtimeCache);
   }
 
   return finalConfig;

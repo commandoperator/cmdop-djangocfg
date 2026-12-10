@@ -41,7 +41,11 @@ or intended new file and provide the exact observed revision:
       --goal "Implement the agreed API contract"
 
 Repeat --path for additional owned files/directories. A trailing slash means a
-directory scope. Overlapping reservations and active integration claims are refused.
+directory scope. A submodule pin is an atomic tracked Gitlink, not a
+directory in the parent tree: claim `--path @agents`, not `--path @agents/`.
+The latter is refused before a lane or integration claim is reserved.
+A directory prefix never silently grants its bare path or another scope.
+Overlapping reservations and active integration claims are refused.
 Lane creation reserves ownership before cloning; an interrupted creation is retained
 for reconciliation, not silently retried.
 
