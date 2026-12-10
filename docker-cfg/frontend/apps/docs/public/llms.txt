@@ -399,6 +399,7 @@
 - [Release v2.4.189](https://djangocfg.cmdop.ai/updates/releases/v2-4-189): New NOT NULL columns get database defaults, so the previous image keeps working on the migrated schema.
 - [Release v2.4.204](https://djangocfg.cmdop.ai/updates/releases/v2-4-204): The Django admin system check respects private Host or network guards at the default /admin/ path.
 - [Release v2.4.205](https://djangocfg.cmdop.ai/updates/releases/v2-4-205): Published admin import/export authorization fixes, opt-in strict MCP OAuth, signed SSR, no-count pagination, and Orval generator improvements.
+- [Release v2.4.206](https://djangocfg.cmdop.ai/updates/releases/v2-4-206): Generated Orval Faker defaults now draw actual Zod enum values, with unchanged API and auth contracts.
 - [Security Advisories](https://djangocfg.cmdop.ai/updates/security): Security updates and vulnerability disclosures for Django-CFG
 - [CVE-2025-55184 & CVE-2025-55183: Next.js DoS and Source Code Exposure](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-55184-55183): High-severity Denial of Service and medium-severity Source Code Exposure vulnerabilities in React Server Components. Immediate update required.
 - [CVE-2025-66478: Critical Next.js RCE Vulnerability](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-66478): Critical vulnerability in React Server Components allowing remote code execution. Immediate update required.

@@ -44,6 +44,17 @@ model export fails generation instead of choosing the wrong Zod schema. After in
 diff/typecheck the whole tree; do not hand-edit its imports or assume this
 addresses unrelated browser network-change errors.
 
+**Fixed in django-cfg 2.4.206:** generated Faker mocks for imported
+\`zod.enum([...])\` schemas sample \`MyEnum.options\`, not
+\`Object.values(MyEnum)\` (which yields the validator's properties rather than
+valid values). The generator checks real imported enum declarations and fails
+closed on unsupported model shapes, without touching generated schemas or
+production API clients. To receive the fix, install the new Python wheel,
+rerun the normal code generator, and validate representative nested, optional,
+nullable and aliased enum mocks with their actual Zod schemas. Existing
+generated trees do not change just because PyPI now has the patch.
+
+
 ### Operations and hooks
 
 Every operation comes twice: a plain async function for imperative and server code, and a React Query hook for
