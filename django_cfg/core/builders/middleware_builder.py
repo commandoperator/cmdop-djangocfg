@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from ..base.config_model import DjangoConfig
 
 REAL_IP_MIDDLEWARE = 'django_cfg.middleware.real_ip.RealIPMiddleware'
+SIGNED_SSR_ORIGIN_MIDDLEWARE = 'django_cfg.middleware.signed_ssr_origin.SignedSSROriginMiddleware'
 NOINDEX_MIDDLEWARE = 'django_cfg.core.middleware.noindex.NoIndexMiddleware'
 AI_AGENT_POLICY_MIDDLEWARE = 'django_cfg.core.ai_agents.middleware.AIAgentPolicyMiddleware'
 CORS_MIDDLEWARE = 'corsheaders.middleware.CorsMiddleware'
@@ -66,6 +67,10 @@ class MiddlewareBuilder:
         """
         # Real IP must be first — fixes REMOTE_ADDR behind proxies
         middleware = [REAL_IP_MIDDLEWARE]
+        # The authenticated internal SSR Host must be resolved before CSRF,
+        # security, site, rate-limiting or absolute URL calculation.
+        if self.config.ssr_bridge.enabled:
+            middleware.append(SIGNED_SSR_ORIGIN_MIDDLEWARE)
 
         # Outermost after Real IP, so error responses from inner middleware carry it too
         if not self.config.search_indexing:

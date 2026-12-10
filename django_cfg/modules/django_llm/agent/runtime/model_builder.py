@@ -73,6 +73,9 @@ class PurposeGatedChatModel(OpenAIChatModel):
         super().__init__(*args, **kwargs)
 
     def _check_purpose(self) -> None:
+        from django_cfg.modules.django_llm.catalog.lifecycle import ensure_active_models
+
+        ensure_active_models((self.model_name,))
         purpose = check_paused(scoped_purpose() or self._llm_purpose)
         # The agent plane does not see the provider's cost: one unpriced call per model request, queued so the
         # event loop never waits on the database (the paid chat path settles in its own ledger).
@@ -179,6 +182,9 @@ def build_chat_model(
     run. Without them an agent routes wherever OpenRouter likes, which is not
     acceptable for private text.
     """
+    from django_cfg.modules.django_llm.catalog.lifecycle import ensure_active_models
+
+    ensure_active_models((model_name,))
     if paid_attempt is not None:
         from django_cfg.modules.django_llm.agent.runtime.bounded_model import BoundedAttempt, PaidBoundaryError
 

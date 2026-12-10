@@ -196,7 +196,11 @@ export function BaseApp({
         }}
         errorFallback={
           enableErrorBoundary
-            ? () => <AppErrorFallback supportEmail={errorBoundary?.supportEmail} />
+            ? () => <AppErrorFallback
+                supportEmail={errorBoundary?.supportEmail}
+                recoveryHref={errorBoundary?.recoveryHref}
+                recoveryLabel={errorBoundary?.recoveryLabel}
+              />
             : undefined
         }
       >

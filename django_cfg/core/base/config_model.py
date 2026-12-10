@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
+from ..ssr_origin import SSRBridgeConfig
+
 if TYPE_CHECKING:
     from django_cfg.modules.django_mcp.__cfg__ import DjangoMCPModuleConfig
 
@@ -188,6 +190,11 @@ class DjangoConfig(BaseModel):
             "Extra hosts for ALLOWED_HOSTS, CORS, CSRF: mcp.*, internal names, wildcards. "
             "Single-site: the project's own hosts too. Declared sites add theirs automatically."
         ),
+    )
+
+    ssr_bridge: SSRBridgeConfig = Field(
+        default_factory=SSRBridgeConfig,
+        description="Explicit opt-in signed internal SSR Host binding; disabled by default.",
     )
 
     accept_subdomains: bool = Field(
@@ -1015,6 +1022,36 @@ class DjangoConfig(BaseModel):
                 "Sites must use https outside development (site_url, api_url, extra_origins or logo_url).",
                 suggestions=["Use https:// URLs, or set env_mode='development'"],
             )
+        # A same-origin API opt-in is a real PUBLIC Next site, never a way
+        # to smuggle the private Django transport into published links or
+        # ALLOWED_HOSTS. The signed SSR bridge owns the internal HTTP peer.
+        if self.accept_subdomains and any(site.api_same_origin for site in self.sites):
+            raise ConfigurationError(
+                "Same-origin API proxy sites require accept_subdomains=False in production",
+                suggestions=["Declare every allowed public brand/portal as an exact site or extra_origin; no wildcard API audience"],
+            )
+        for site in self.sites:
+            if not site.api_same_origin:
+                continue
+            from ipaddress import ip_address
+            from urllib.parse import urlsplit
+
+            host = urlsplit(site.site_url).hostname or ""
+            local = (
+                "." not in host or host.startswith(("api.", "mcp."))
+                or host.endswith((".localhost", ".local", ".internal", ".svc", ".cluster.local"))
+            )
+            try:
+                ip_address(host)
+            except ValueError:
+                pass
+            else:
+                local = True
+            if local:
+                raise ConfigurationError(
+                    f"site {site.key!r}: api_same_origin requires a public HTTPS site hostname",
+                    suggestions=["Use the reviewed Next public site origin; keep the Docker service URL in the internal proxy configuration"],
+                )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗
     # ║                            PROPERTIES                                     ║

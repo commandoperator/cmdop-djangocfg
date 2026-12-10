@@ -20,11 +20,11 @@
 import createIntlMiddleware from 'next-intl/middleware';
 
 import { createRouting, routing } from './routing';
+import type { RoutingOptions } from './routing';
 import { expireHostOnlyLocaleCookie, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, sharedCookieDomain } from './shared-locale';
 
 import type { NextRequest, NextResponse } from 'next/server';
 
-import type { I18nConfig } from './types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Proxy Factory
@@ -72,7 +72,7 @@ export function createProxy(routingConfig?: ReturnType<typeof createRouting>) {
 /**
  * Create i18n proxy from config options
  */
-export function createProxyFromConfig(config: Partial<I18nConfig>) {
+export function createProxyFromConfig(config: RoutingOptions) {
   return createProxy(createRouting(config));
 }
 

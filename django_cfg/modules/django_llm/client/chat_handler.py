@@ -91,6 +91,10 @@ class ChatRequestHandler:
         Raises:
             RuntimeError: If client is not initialized or request fails
         """
+        from ..catalog.lifecycle import ensure_active_models
+
+        if model is not None:
+            ensure_active_models((model,))
         # Normalize once (str / dict / Pydantic model -> API dict) so the
         # cache key and the API call see one stable, serializable value.
         response_format = build_response_format(response_format)
@@ -117,6 +121,7 @@ class ChatRequestHandler:
         # Use default model if needed
         if model is None:
             model = ConfigBuilder.get_default_model(provider)
+        ensure_active_models((model,))
 
         # An `openai/`-prefixed bypass used to sit here for a provider that
         # could not serve those slugs. It was replaced on 2026-09-02 and is not

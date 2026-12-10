@@ -113,6 +113,9 @@ def validate_paid_kind(
 
     if not isinstance(config, ChatSpendConfig) or type(provider) is not ChatProviderConfig:
         _fail()
+    from django_cfg.modules.django_llm.catalog.lifecycle import ensure_active_models
+
+    ensure_active_models((config.rate.model,))
     if provider.name != config.rate.provider or tuple(chain) != (config.rate.model,):
         _fail()
     provider.model_name(config.rate.model)

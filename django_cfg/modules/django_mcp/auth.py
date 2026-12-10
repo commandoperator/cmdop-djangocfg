@@ -47,7 +47,7 @@ def challenge(request, credentials: Any) -> str:
     return 'MCPAccessKey realm="mcp", header="X-MCP-Access-Key"'
 
 
-def authenticate(presented: Optional[str], credentials: Any, *, config: Any = None) -> Any:
+def authenticate(presented: Optional[str], credentials: Any, *, config: Any = None, request: Any = None) -> Any:
     """Return the caller (a user object) or ``None`` to refuse.
 
     ``credentials`` is an ``MCPProfile`` (or any object with the same key
@@ -56,6 +56,14 @@ def authenticate(presented: Optional[str], credentials: Any, *, config: Any = No
     if not presented:
         return None
     try:
+        # The public strict profile is pinned to the browser-visible origin,
+        # including when the caller uses a static key rather than an OAuth token.
+        # A missing request never gives a strict profile an implicit Host.
+        if getattr(getattr(credentials, "oauth", None), "resource_uri", None):
+            from .oauth import strict_origin_allowed
+
+            if request is None or not strict_origin_allowed(request, credentials):
+                return None
         presented = str(presented)
         # Reserve dedicated reader credentials before any broader validator/OAuth fallback.
         for profile in (getattr(config, "profiles", None) or {}).values():

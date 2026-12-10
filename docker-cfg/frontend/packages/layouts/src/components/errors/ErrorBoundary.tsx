@@ -18,17 +18,19 @@ import { AppErrorFallback } from './AppErrorFallback';
 interface ErrorBoundaryProps {
   children: ReactNode;
   supportEmail?: string;
+  recoveryHref?: string;
+  recoveryLabel?: string;
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
-export function ErrorBoundary({ children, supportEmail, onError }: ErrorBoundaryProps) {
+export function ErrorBoundary({ children, supportEmail, recoveryHref, recoveryLabel, onError }: ErrorBoundaryProps) {
   // Memoize so the boundary's FallbackComponent identity is stable across
   // renders (no remount churn).
   const Fallback = useMemo<ComponentType<BoundaryRenderProps>>(
     () => function ErrorFallback() {
-      return <AppErrorFallback supportEmail={supportEmail} />;
+      return <AppErrorFallback supportEmail={supportEmail} recoveryHref={recoveryHref} recoveryLabel={recoveryLabel} />;
     },
-    [supportEmail],
+    [supportEmail, recoveryHref, recoveryLabel],
   );
   return (
     <Boundary

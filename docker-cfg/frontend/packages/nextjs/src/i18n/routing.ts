@@ -18,6 +18,12 @@ import type { I18nConfig, LocaleCode } from './types';
 export const DEFAULT_LOCALES: LocaleCode[] = ['en', 'ru', 'ko', 'ja', 'de', 'fr', 'zh', 'it', 'es', 'nl', 'ar', 'tr', 'pt-BR', 'pl', 'sv', 'no', 'da'];
 export const DEFAULT_LOCALE: LocaleCode = 'en';
 
+/** Exact native next-intl routing knobs missing in our I18nConfig. */
+export type RoutingOptions = Partial<I18nConfig> & Pick<
+  Parameters<typeof defineRouting>[0],
+  'localeCookie' | 'alternateLinks' | 'localeDetection'
+>;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Routing Factory
 // ─────────────────────────────────────────────────────────────────────────────
@@ -36,7 +42,7 @@ export const DEFAULT_LOCALE: LocaleCode = 'en';
  * });
  * ```
  */
-export function createRouting(config?: Partial<I18nConfig>) {
+export function createRouting(config?: RoutingOptions) {
   const locales = config?.locales ?? DEFAULT_LOCALES;
   const defaultLocale = config?.defaultLocale ?? DEFAULT_LOCALE;
   const localePrefix = config?.localePrefix ?? 'as-needed';
@@ -45,9 +51,13 @@ export function createRouting(config?: Partial<I18nConfig>) {
     locales,
     defaultLocale,
     localePrefix,
-    // next-intl 4 writes a session cookie: a closed browser forgot the reader's choice. Apps that call next-intl's
-    // `createMiddleware` directly (not `createProxy`) get the year too.
-    localeCookie: { maxAge: LOCALE_COOKIE_MAX_AGE },
+    // Keep the one-year preference cookie for existing signed-in apps;
+    // public SEO pages may explicitly pass false, even with URL prefixes.
+    localeCookie: config?.localeCookie === undefined
+      ? { maxAge: LOCALE_COOKIE_MAX_AGE }
+      : config.localeCookie,
+    ...(config?.alternateLinks === undefined ? {} : {alternateLinks: config.alternateLinks}),
+    ...(config?.localeDetection === undefined ? {} : {localeDetection: config.localeDetection}),
   });
 }
 

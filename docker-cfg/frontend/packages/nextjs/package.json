@@ -42,6 +42,11 @@
       "import": "./dist/api-proxy/index.mjs",
       "default": "./dist/api-proxy/index.mjs"
     },
+    "./ssr": {
+      "types": "./dist/ssr/index.d.mts",
+      "import": "./dist/ssr/index.mjs",
+      "default": "./dist/ssr/index.mjs"
+    },
     "./sitemap": {
       "types": "./dist/sitemap/index.d.mts",
       "import": "./dist/sitemap/index.mjs",

@@ -62,14 +62,17 @@ def _bump(key: str, window: int) -> int:
         return 1
 
 
-def issue(user_pk: Any, profile_name: str) -> str:
+def issue(user_pk: Any, profile_name: str, *, resource: Optional[str] = None) -> str:
     """A new code for this person; the previous live one stops working. Raises when the cache cannot be written."""
     code = new_code()
     digest = _digest(code)
     previous = cache.get(f"{_PREFIX}user.{user_pk}")
     if previous:
         cache.delete(f"{_PREFIX}code.{previous}")
-    cache.set(f"{_PREFIX}code.{digest}", {"uid": user_pk, "prof": profile_name}, CODE_TTL)
+    data = {"uid": user_pk, "prof": profile_name}
+    if resource:
+        data["res"] = resource
+    cache.set(f"{_PREFIX}code.{digest}", data, CODE_TTL)
     cache.set(f"{_PREFIX}user.{user_pk}", digest, CODE_TTL)
     return code
 
@@ -132,11 +135,15 @@ class SetupCodeView(APIView):
         mcp, profile = _setup()
         if profile is None:
             return Response({"error": "not_found"}, status=404, headers=NO_STORE)
+        from django_cfg.modules.django_mcp.oauth import canonical_resource, strict_origin_allowed
+
+        if canonical_resource(profile) and not strict_origin_allowed(request, profile):
+            return Response({"error": "not_found"}, status=404, headers=NO_STORE)
         user = request.user
         if _bump(f"{_PREFIX}issued.{user.pk}", 3600) > ISSUE_PER_HOUR:
             return Response({"error": "rate_limited"}, status=429, headers={**NO_STORE, "Retry-After": "3600"})
         try:
-            code = issue(user.pk, profile.name)
+            code = issue(user.pk, profile.name, resource=canonical_resource(profile))
         except Exception:
             logger.exception("MCP setup: code store unavailable")
             return Response({"error": "unavailable"}, status=503, headers=NO_STORE)
@@ -176,7 +183,18 @@ def setup_exchange(request):
     data = spend(code) if isinstance(code, str) and len(code) <= 32 else None
     if data is None:
         return JsonResponse({"error": "invalid_code", "error_description": "The code is unknown, used or expired. Press the button on the site again."}, status=400, headers=NO_STORE)
-    profile = mcp.profiles.get(data.get("prof")) or profile
+    selected = mcp.profiles.get(data.get("prof"))
+    from django_cfg.modules.django_mcp.oauth import canonical_resource
+
+    resource = canonical_resource(profile)
+    # A site-bound code is issued for exactly the setup pill's profile, not
+    # whichever profile name a caller supplies. Legacy code behavior remains.
+    if resource and (
+        selected is not profile or data.get("res") != resource
+        or not resource.startswith(origin + "/")
+    ):
+        return JsonResponse({"error": "invalid_code"}, status=400, headers=NO_STORE)
+    profile = selected or profile
     user = _active_user(data.get("uid"))
     if user is None or not profile.oauth:
         return JsonResponse({"error": "invalid_code"}, status=400, headers=NO_STORE)
@@ -186,7 +204,7 @@ def setup_exchange(request):
         {
             "access_token": token,
             "header": "X-MCP-Access-Key",
-            "endpoint": f"{origin}/{profile.path.strip('/')}/",
+            "endpoint": resource or f"{origin}/{profile.path.strip('/')}/",
             "expires_in": ttl,
             "account": _account(user),
         },

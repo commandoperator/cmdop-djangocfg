@@ -29,10 +29,6 @@ operations took ``RequestInit``, hooks had no ``request`` and ``TError`` was
 
 from __future__ import annotations
 
-from .browser_allow import (
-    browser_operations, render_browser_allow, reviewed_browser_operations, render_reviewed_browser_operations,
-)
-
 import json
 import shutil
 import subprocess
@@ -63,6 +59,12 @@ from ..realtime.query_topics import (
     query_option_overrides,
     render_realtime_query,
 )
+from .browser_allow import (
+    browser_operations,
+    render_browser_allow,
+    render_reviewed_browser_operations,
+    reviewed_browser_operations,
+)
 from .cli_mutator import render_cli_mutator
 
 MIN_NODE = (22, 18)
@@ -72,6 +74,8 @@ INSTALL_HINT = (
     f"(including orval@{ORVAL_VERSION})"
 )
 _FORMAT_TIMEOUT_S = 300
+_DIRECT_MODEL_IMPORTS_TIMEOUT_S = 120
+_DIRECT_MODEL_IMPORTS_SCRIPT = Path(__file__).with_name("direct_model_imports.cjs")
 
 
 @dataclass(slots=True)
@@ -389,6 +393,37 @@ def format_tree(tree: Path, *, consumer_dir: Path, cwd: Path) -> str:
     return f"prettier {report.get('version')}, config {config}"
 
 
+def direct_runtime_model_imports(tree: Path, *, cwd: Path) -> dict[str, int]:
+    """Make Orval's Zod runtime imports precise without changing its public barrel.
+
+    The pinned TypeScript parser inspects generated declarations, not regexes
+    over arbitrary consumer TS. An unknown/duplicate symbol or unsupported
+    import stops generation before the output is published.
+    """
+    node = shutil.which("node")
+    if node is None or not _DIRECT_MODEL_IMPORTS_SCRIPT.is_file():
+        raise ToolNotInstalledError("node or the bundled direct model import transformer is missing")
+    try:
+        proc = subprocess.run(  # noqa: S603 -- fixed bundled script, pinned workspace toolchain, no shell
+            [node, str(_DIRECT_MODEL_IMPORTS_SCRIPT), str(Path(cwd).resolve()), str(Path(tree).resolve())],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=_DIRECT_MODEL_IMPORTS_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ToolExecutionError("direct model import rewrite timed out") from exc
+    if proc.returncode:
+        raise ToolExecutionError(
+            f"direct model import rewrite failed: {(proc.stderr or proc.stdout).strip()[-2000:]}"
+        )
+    try:
+        report = json.loads(proc.stdout)
+    except ValueError as exc:
+        raise ToolExecutionError("direct model import rewrite produced no JSON report") from exc
+    return report
+
+
 def generate(
     spec_path: Path,
     out_dir: Path,
@@ -547,6 +582,13 @@ def generate(
     finally:
         config_path.unlink(missing_ok=True)
 
+    # Orval 8.48 emits split Zod modules but makes every endpoint import via
+    # the models/index.ts barrel. In dev ESM this eagerly loads all unrelated
+    # model modules. Use a TS AST step on generated endpoints only, preserving
+    # public barrel exports, mocks, types, React Query and fetch/auth contracts.
+    if profile == "web":
+        direct_runtime_model_imports(out_dir, cwd=cwd)
+
     # Orval intentionally ignores vendor extensions such as ``x-realtime``.
     # Render WebSocket topic builders as a separate protocol adapter beside
     # the generated REST tree, importing the Zod models Orval just produced.
@@ -574,6 +616,7 @@ __all__ = [
     "RuntimeImport",
     "check",
     "consumer_package_json",
+    "direct_runtime_model_imports",
     "format_tree",
     "generate",
     "installed_version",

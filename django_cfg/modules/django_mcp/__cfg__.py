@@ -291,6 +291,51 @@ class MCPOAuthConfig(BaseModel):
         pattern=r"^https?://[^/\s]+$",
         description="Public origin of the MCP host, e.g. 'https://mcp.example.com'. Default: the request's origin.",
     )
+    resource_uri: Optional[str] = Field(
+        default=None,
+        description=(
+            "Opt-in canonical HTTPS protected resource URL with no trailing slash, "
+            "e.g. https://site.example/mcp. Requires an explicit same-origin issuer, "
+            "and must exactly match this profile's mount path. Without it legacy "
+            "resource IDs, OAuth clients and token semantics stay unchanged."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _strict_resource_is_same_origin(self) -> "MCPOAuthConfig":
+        if self.resource_uri is None:
+            return self
+        uri = self.resource_uri
+        try:
+            url = urlsplit(uri)
+            issuer = urlsplit(self.issuer or "")
+            # urlsplit validates invalid IPv6/ports only when accessed.
+            _ = (url.port, issuer.port)
+        except ValueError as exc:
+            raise ValueError("Invalid canonical MCP resource URI") from exc
+        if (
+            url.scheme != "https" or not url.hostname or not self.issuer
+            or issuer.scheme != "https" or not issuer.hostname
+            or url.username or url.password or issuer.username or issuer.password
+            or url.netloc.lower() != issuer.netloc.lower()
+            or url.query or url.fragment or url.path in ("", "/")
+            or url.path.endswith("/") or "%" in url.path or "\\" in uri
+            or "//" in url.path or any(part in (".", "..") for part in url.path.split("/"))
+            or any(ch.isspace() for ch in uri)
+            or self.issuer != f"{url.scheme}://{url.netloc}"
+            or uri != f"{self.issuer}{url.path}"
+        ):
+            raise ValueError("Canonical MCP resource must be a slashless HTTPS path on the explicit OAuth issuer")
+        if self.consent_url:
+            consent = urlsplit(self.consent_url)
+            if (
+                consent.scheme != "https" or consent.netloc.casefold() != issuer.netloc.casefold()
+                or consent.username or consent.password or "\\" in self.consent_url
+                or any(ch.isspace() for ch in self.consent_url)
+            ):
+                raise ValueError("Strict MCP consent page must use HTTPS on the same approved site")
+        return self
+
     access_ttl: int = Field(default=60 * 60 * 24 * 30, ge=60, description="Access token lifetime, seconds.")
     refresh_ttl: int = Field(default=60 * 60 * 24 * 180, ge=60, description="Refresh token lifetime, seconds.")
     setup_ttl: int = Field(
@@ -495,6 +540,16 @@ class MCPProfile(BaseModel):
             if "public_info" in data:
                 raise ValueError(PUBLIC_INFO_REMOVED)
         return data
+
+    @model_validator(mode="after")
+    def _strict_resource_matches_profile(self) -> "MCPProfile":
+        resource = getattr(self.oauth, "resource_uri", None)
+        if resource and (
+            self.path != "/" + self.path.strip("/") + "/"
+            or resource != f"{self.oauth.issuer}/{self.path.strip('/')}"
+        ):
+            raise ValueError("Canonical MCP resource URI must equal the OAuth issuer plus the profile mount path")
+        return self
 
     @model_validator(mode="after")
     def _access_must_be_coherent(self) -> "MCPProfile":

@@ -8,6 +8,7 @@
 
 from .advisories import LLMAdvisory, check
 from .fusion import DEFAULT_PRESET, DEFAULT_PRESETS, FusionCombo, default_presets
+from .lifecycle import ModelRetiredError, ensure_active_models, retiring_on
 from .models import (
     DEFAULT_PROVIDER,
     PROVIDER_OPENAI,
@@ -25,6 +26,9 @@ from .roles import ModelRole, Verdict
 
 __all__ = [
     "ModelRole",
+    "ModelRetiredError",
+    "retiring_on",
+    "ensure_active_models",
     "Verdict",
     "ModelTraits",
     "recommend",

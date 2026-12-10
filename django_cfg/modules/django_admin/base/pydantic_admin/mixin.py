@@ -58,6 +58,69 @@ class PydanticAdminMixin(ViewMixin):
     config: AdminConfig | None = None
     _config_processed = False
 
+    def _import_export_active(self) -> bool:
+        """No implicit data-transfer privilege when the feature is not enabled."""
+        return isinstance(self.config, AdminConfig) and self.config.import_export_enabled
+
+    def get_urls(self):
+        """Omit disabled import/export URL names without dropping custom actions.
+
+        Filtering the named paths from the existing super() result preserves
+        CfgActionsMixin's reviewed custom actions, stock CRUD and the
+        complete ImportExportModelAdmin MRO used by explicitly opted-in apps.
+        """
+        urls = super().get_urls()
+        if self._import_export_active():
+            return urls
+        from django.http import Http404
+        from django.urls import path
+
+        name = f"{self.opts.app_label}_{self.opts.model_name}"
+        disabled = ("export", "import", "process_import")
+        removed = {f"{name}_{suffix}" for suffix in disabled}
+
+        def refuse_disabled_transfer(request, *args, **kwargs):
+            raise Http404("Admin import/export is disabled")
+
+        # Django ModelAdmin has a generic <path:object_id>/ fallback which
+        # otherwise turns /export/ into an object redirect (and can end at
+        # a 200 changelist). Explicit unnamed 404s precede that fallback.
+        # No import/export data-handling view or reversible named URL remains.
+        return [
+            *(path(f"{segment}/", refuse_disabled_transfer) for segment in disabled),
+            *(pattern for pattern in urls if getattr(pattern, "name", None) not in removed),
+        ]
+
+    def has_import_permission(self, request):
+        # django-import-export returns True when no global permission code is
+        # configured. Opt-in enables the feature, not model-level write access.
+        # An import may both create and modify rows, so require BOTH grants.
+        return (
+            self._import_export_active()
+            and self.has_add_permission(request)
+            and self.has_change_permission(request)
+            and super().has_import_permission(request)
+        )
+
+    def has_export_permission(self, request):
+        # Viewing data through the admin must be authorized independently of
+        # an explicitly enabled export button or a library permission default.
+        return (
+            self._import_export_active()
+            and self.has_view_permission(request)
+            and super().has_export_permission(request)
+        )
+
+    def get_import_formats(self):
+        if not self._import_export_active():
+            return []
+        return super().get_import_formats()
+
+    def get_export_formats(self):
+        if not self._import_export_active():
+            return []
+        return super().get_export_formats()
+
     @property
     def html(self):
         """Universal HTML builder for display methods."""

@@ -11,8 +11,11 @@ import argparse
 import hashlib
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
+import shlex
+import stat
 import subprocess
 import sys
 import tomllib
@@ -159,6 +162,538 @@ def names(values, label, *, nonempty=True):
     return values
 
 
+_LOCK_FILES = {"uv.lock", "pnpm-lock.yaml", "package-lock.json", "yarn.lock",
+               "poetry.lock", "Cargo.lock", "requirements.lock"}
+
+
+def _qualified_build_source_roots(project_root, mapping, config):
+    """Prove each external Compose build context from its OWN clean Git checkout.
+
+    This is an explicit multi-root contract, not a flag to bypass source
+    modes when a context happens to be outside the coordinating checkout.
+    Every selected service has an exact Git root/revision/index/lock/context.
+    """
+    selections = mapping.get("build_source_roots")
+    builds = names(mapping["build"], "build services")
+    require(isinstance(selections, list) and len(selections) == len(builds)
+            and 1 <= len(selections) <= 8, "each build service needs one explicit source Git owner")
+    require(not mapping.get("private_source_paths"),
+            "multi-root private env exceptions must be scoped to each verified Git source root")
+    require(isinstance(config, dict) and isinstance(config.get("services"), dict),
+            "multi-root Compose source inventory missing")
+    proved = {}
+    for entry in selections:
+        require(isinstance(entry, dict) and
+                set(entry) in ({"service", "git_root", "git_revision", "index_sha256",
+                                "context", "lock_file", "lock_sha256"},
+                               {"service", "git_root", "git_revision", "index_sha256",
+                                "context", "lock_file", "lock_sha256", "private_source_paths"}),
+                "multi-root source qualification requires exact service/Git/index/context/lock fields")
+        service = entry["service"]
+        require(isinstance(service, str) and service in builds and service not in proved,
+                "duplicate or undeclared multi-root build service")
+        name = entry["git_root"]
+        require(isinstance(name, str) and name.startswith("/") and len(name) < 4096
+                and "\\" not in name and "\x00" not in name,
+                "multi-root Git source owner requires a canonical absolute path")
+        raw_root = Path(name)
+        owner = raw_root.resolve()
+        require(owner.is_dir() and str(owner) == name and not raw_root.is_symlink(),
+                "multi-root Git source root is missing, symlinked or not canonical")
+        revision, index_hash = entry["git_revision"], entry["index_sha256"]
+        lock_hash = entry["lock_sha256"]
+        require(isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40,64}", revision)
+                and isinstance(index_hash, str) and re.fullmatch(r"[0-9a-f]{64}", index_hash)
+                and isinstance(lock_hash, str) and re.fullmatch(r"[0-9a-f]{64}", lock_hash),
+                "multi-root Git commit/index/lock SHA256 evidence missing")
+        context = entry["context"]
+        require(isinstance(context, str) and context
+                and not context.startswith("/") and "\\" not in context
+                and (context == "." or all(part not in ("", ".", "..")
+                                           for part in context.split("/"))),
+                "multi-root context must be an exact owner-relative directory")
+        raw_context = owner / context
+        directory = raw_context.resolve()
+        require(directory.is_relative_to(owner) and directory == raw_context
+                and directory.is_dir() and not raw_context.is_symlink(),
+                "multi-root context is not an owned ordinary directory")
+        # An entire Git worktree may contain .git metadata that is
+        # invisible to git ls-files --others but visible to Docker COPY.
+        # Only a reviewed subdirectory is a safe portable source context.
+        require(directory != owner,
+                "multi-root Docker context must be a Git-owned subdirectory, not the .git root")
+        build = config["services"].get(service, {}).get("build")
+        selected_context = build.get("context") if isinstance(build, dict) else build
+        require(isinstance(selected_context, str) and
+                selected_context.startswith("/") and
+                Path(selected_context).resolve() == directory and
+                str(Path(selected_context)) == str(directory),
+                "multi-root Compose build context differs from attested Git owner context")
+
+        def git(*args):
+            try:
+                return subprocess.check_output(["git", *args], cwd=owner, timeout=20,
+                                               stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise ValueError("multi-root Git source identity unavailable") from exc
+
+        top = git("rev-parse", "--show-toplevel").decode("utf-8").strip()
+        current = git("rev-parse", "HEAD").decode("ascii").strip()
+        require(Path(top).resolve() == owner and top == name and current == revision,
+                "multi-root Git root or immutable revision differs from declared owner")
+        inventory = git("ls-files", "--stage", "--cached", "-z")
+        require(0 < len(inventory) <= 16_000_000 and inventory.endswith(b"\x00")
+                and hashlib.sha256(inventory).hexdigest() == index_hash,
+                "multi-root Git index differs from declared source inventory")
+        require(not git("status", "--porcelain", "--untracked-files=no"),
+                "multi-root Git source has uncommitted tracked changes")
+
+        lock_name = entry["lock_file"]
+        require(isinstance(lock_name, str) and lock_name and not lock_name.startswith("/")
+                and "\\" not in lock_name and all(part not in ("", ".", "..")
+                                                   for part in lock_name.split("/"))
+                and Path(lock_name).name in _LOCK_FILES,
+                "multi-root lock must be an exact recognized relative lock file")
+        lock_path = owner / lock_name
+        require(not lock_path.is_symlink() and lock_path.is_file() and
+                lock_path.resolve().is_relative_to(owner) and lock_path.stat().st_size <= 2_000_000,
+                "multi-root lock file missing, symlinked or unbounded")
+        tracked = {}
+        for record in inventory.split(b"\x00"):
+            if not record:
+                continue
+            try:
+                flags, rel = record.split(b"\t", 1)
+                mode, blob, stage = flags.split(b" ")
+                path = rel.decode("utf-8", errors="surrogateescape")
+            except (ValueError, UnicodeError) as exc:
+                raise ValueError("multi-root Git index record malformed") from exc
+            require(stage == b"0", "multi-root Git source has an unresolved index")
+            tracked[path] = mode
+            if mode == b"160000" and (owner / path).is_relative_to(directory):
+                raise ValueError("multi-root context includes unqualified nested Git submodule: " + path)
+        require(tracked.get(lock_name) in (b"100644", b"100755"),
+                "multi-root lock is not an indexed ordinary Git file")
+        require(hashlib.sha256(lock_path.read_bytes()).hexdigest() == lock_hash,
+                "multi-root lock SHA256 differs from attested owner")
+        # Untracked source files in this context could be silently copied
+        # by Docker without any Git index/mode/lock provenance.
+        # Do NOT use --exclude-standard: Git-ignored .env/cache files
+        # may still be sent to Docker unless .dockerignore excludes
+        # them, and this preflight does not pretend to parse all
+        # Dockerignore pattern/negation semantics.
+        unknown = git("ls-files", "--others", "-z")
+        require(len(unknown) <= 16_000_000 and unknown.endswith(b"\x00") if unknown
+                else True, "multi-root untracked inventory is too large")
+        for path in unknown.split(b"\x00"):
+            if path:
+                rel = path.decode("utf-8", errors="surrogateescape")
+                require(not (owner / rel).is_relative_to(directory),
+                        "multi-root Docker context contains untracked or ignored source: " + rel)
+
+        # The Git index hash proves WHAT is indexed, but skip-worktree
+        # or assume-unchanged hides physical edits from normal git
+        # status. Except explicitly declared, physically absent
+        # sparse private env files, no such shortcut can qualify
+        # a public Docker input as the indexed source.
+        flags = git("ls-files", "-v", "--cached", "-z")
+        require(0 < len(flags) <= 16_000_000 and flags.endswith(b"\x00"),
+                "multi-root Git index visibility flags missing")
+        private_names = entry.get("private_source_paths", [])
+        require(isinstance(private_names, list), "multi-root private paths must be an exact list")
+        for row in flags.split(b"\x00"):
+            if not row:
+                continue
+            require(len(row) >= 3 and row[1:2] == b" ",
+                    "multi-root Git visibility flag record malformed")
+            relative = row[2:].decode("utf-8", errors="surrogateescape")
+            physical = owner / relative
+            if not physical.is_relative_to(directory):
+                continue
+            if row[:2] == b"S ":
+                require(relative in private_names and tracked.get(relative) == b"100644"
+                        and not physical.exists() and not physical.is_symlink(),
+                        "multi-root skipped public or materialized private source: " + relative)
+            else:
+                require(row[:1].isupper(), "multi-root source is hidden by assume-unchanged: " + relative)
+        proved[service] = (owner, directory, private_names)
+    require(set(proved) == set(builds),
+            "multi-root attestation does not cover all build services")
+    return proved
+
+
+def source_modes_preflight(root, mapping, config):
+    """Verify actual tracked Docker source modes BEFORE a cold build.
+
+    Git's index says regular files are 100644 or 100755, but COPY uses
+    working-tree modes. A 0600 module copied by root then imported by a
+    nonroot app fails even though its Git mode is 100644. Require the
+    conservative portable permissions (other-read, plus other-execute for
+    indexed scripts) without guessing Docker's final UID/GID.
+
+    No source bytes are read, no chmod is performed and the only external
+    command is the read-only Git index inventory. Exact tracked .env files
+    require an explicit, reviewed private-source path in the runtime map;
+    untracked secret files are never inspected by this Git-based guard.
+    """
+    root = Path(root).resolve()
+    require(root.is_dir(), "source-mode build root missing")
+    if "build_source_roots" in mapping:
+        owned = _qualified_build_source_roots(root, mapping, config)
+        results = []
+        for service in names(mapping["build"], "build services"):
+            owner, directory, private = owned[service]
+            isolated = {key: value for key, value in mapping.items()
+                        if key not in ("build_source_roots", "private_source_paths")}
+            isolated["build"] = [service]
+            isolated["private_source_paths"] = private
+            results.append(source_modes_preflight(owner, isolated, config))
+        return {"contexts": sum(result["contexts"] for result in results),
+                "tracked_regular_checked": sum(result["tracked_regular_checked"] for result in results),
+                "private_exact_exceptions": sum(result["private_exact_exceptions"] for result in results),
+                "skipped_private_absent": sum(result["skipped_private_absent"] for result in results)}
+    require(isinstance(config, dict) and isinstance(config.get("services"), dict),
+            "source-mode Compose service inventory unavailable")
+    require(isinstance(mapping, dict), "source-mode runtime selection missing")
+    build = names(mapping.get("build"), "build services")
+    contexts = []
+    for service in build:
+        recipe = config["services"][service].get("build")
+        context = recipe.get("context") if isinstance(recipe, dict) else recipe
+        require(isinstance(context, str) and context and "://" not in context,
+                "source-mode build context unavailable for " + service)
+        directory = (root / context).resolve()
+        require(directory.is_relative_to(root) and directory.is_dir(),
+                "source-mode build context missing or outside selected project: " + service)
+        contexts.append(directory)
+
+    private = strings(mapping.get("private_source_paths", []),
+                      "private source paths", nonempty=False)
+    private_paths = set()
+    for name in private:
+        path = Path(name)
+        require(not path.is_absolute() and ".." not in path.parts and
+                (path.name == ".env" or path.name.startswith(".env.")) and
+                not any(part in ("", ".") for part in path.parts),
+                "invalid private source path; only exact tracked .env paths may be excepted")
+        require(path.as_posix() not in private_paths,
+                "duplicate private source path")
+        private_paths.add(path.as_posix())
+
+    try:
+        inventory = subprocess.run(
+            ["git", "ls-files", "--stage", "--cached", "-z"],
+            cwd=root, capture_output=True, check=True, timeout=20,
+        ).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("source-mode Git index cannot be verified") from exc
+    require(len(inventory) <= 16_000_000 and inventory.endswith(b"\0"),
+            "source-mode Git inventory missing or unbounded")
+    skip_worktree = None
+
+    def indexed_sparse_private(path):
+        """Real index S flag, not a filename glob or an absent working file."""
+        nonlocal skip_worktree
+        if skip_worktree is None:
+            try:
+                result = subprocess.run(
+                    ["git", "ls-files", "-v", "--cached", "-z"],
+                    cwd=root, capture_output=True, check=True, timeout=20,
+                ).stdout
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise ValueError("source-mode sparse Git index flags unavailable") from exc
+            require(len(result) <= 16_000_000 and result.endswith(b"\0"),
+                    "source-mode sparse Git index flag inventory incomplete")
+            skip_worktree = set()
+            inspected = set()
+            for row in result.split(b"\0"):
+                if not row:
+                    continue
+                require(len(row) >= 3 and row[1:2] == b" ",
+                        "source-mode sparse Git flags malformed")
+                name = row[2:].decode("utf-8", errors="surrogateescape")
+                require(name not in inspected, "source-mode sparse Git flags ambiguous")
+                inspected.add(name)
+                if row[:2] == b"S ":
+                    skip_worktree.add(name)
+        return path in skip_worktree
+
+    seen = set()
+    checked_per_context = {directory: 0 for directory in contexts}
+    public_per_context = {directory: 0 for directory in contexts}
+    skipped_private_absent = 0
+    for record in inventory.split(b"\0"):
+        if not record:
+            continue
+        try:
+            fields, raw_path = record.split(b"\t", 1)
+            mode, ident, stage = fields.split(b" ")
+            relative = raw_path.decode("utf-8", errors="surrogateescape")
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise ValueError("source-mode Git index record invalid") from exc
+        require(stage == b"0" and re.fullmatch(rb"[0-9a-f]{40,64}", ident),
+                "source-mode Git index has unmerged or invalid entries")
+        if mode not in (b"100644", b"100755"):
+            continue  # Git symlinks and submodules are not regular source files
+        source = root / relative
+        scope = [directory for directory in contexts if source.is_relative_to(directory)]
+        if not scope:
+            continue
+        seen.add(relative)
+        for directory in scope:
+            checked_per_context[directory] += 1
+            ancestor = source.parent
+            # The build context root itself is not copied into an image,
+            # but nested directories retain their physical modes under COPY.
+            # This check also runs for intentionally absent private env files.
+            while ancestor != directory and ancestor.is_relative_to(directory):
+                try:
+                    permissions = ancestor.lstat().st_mode
+                except OSError as exc:
+                    raise ValueError("source-mode build directory missing: " +
+                                     ancestor.relative_to(root).as_posix()) from exc
+                require(stat.S_ISDIR(permissions) and permissions & stat.S_IXOTH,
+                        "source-mode nonroot directory traverse denied: " +
+                        ancestor.relative_to(root).as_posix() +
+                        f" checkout {stat.S_IMODE(permissions):04o}")
+                ancestor = ancestor.parent
+
+        try:
+            info = source.lstat()
+        except FileNotFoundError as exc:
+            # A deliberately sparse checkout can keep a PRIVATE .env in
+            # Git's index (100644, S skip-worktree) while omitting it from
+            # the Docker context. Only that exact reviewed path is safe to
+            # miss. Never allow a missing public source or a guessed glob.
+            if (relative in private_paths and mode == b"100644"
+                    and indexed_sparse_private(relative)):
+                skipped_private_absent += 1
+                continue
+            raise ValueError("source-mode tracked build file missing: " + relative) from exc
+        except OSError as exc:
+            raise ValueError("source-mode tracked build file inaccessible: " + relative) from exc
+        require(stat.S_ISREG(info.st_mode),
+                "source-mode tracked regular file changed type: " + relative)
+        if relative in private_paths:
+            # A file intentionally omitted from a sparse Docker source
+            # checkout must STAY absent. If a generator puts it back while
+            # Git's S bit remains, COPY could unexpectedly include secrets.
+            require(not indexed_sparse_private(relative),
+                    "source-mode skipped private file unexpectedly present: " + relative)
+            continue
+        actual = stat.S_IMODE(info.st_mode)
+        expected = 0o5 if mode == b"100755" else 0o4
+        require(actual & expected == expected,
+                f"source-mode nonroot read/execute denied: {relative} "
+                f"Git {mode.decode()} checkout {actual:04o}")
+        for directory in scope:
+            public_per_context[directory] += 1
+    require(private_paths <= seen, "private source path is not a tracked file inside the selected build contexts")
+    require(all(count > 0 for count in checked_per_context.values()),
+            "source-mode build context has no tracked regular files to verify")
+    require(all(count > 0 for count in public_per_context.values()),
+            "source-mode build context has no present public tracked regular files")
+    return {"contexts": len(contexts), "tracked_regular_checked": len(seen),
+            "private_exact_exceptions": len(private_paths),
+            "skipped_private_absent": skipped_private_absent}
+
+
+def qualified_local_builds(root, mapping, config, inspect_image):
+    """Only EXACT owner-qualified local FROM images may omit --pull.
+
+    The proof is an immutable receipt and a current clean Git owner
+    source/lock/Dockerfile, not Docker's mutable local image tag alone.
+    This is opt-in. It never assumes an unqualified Docker Hub tag is
+    local-only and it never probes registries to guess availability.
+    """
+    selections = mapping.get("local_base_images", [])
+    require(isinstance(selections, list) and len(selections) <= 32,
+            "invalid local-only base qualification list")
+    if not selections:
+        return []
+    require(root is not None and callable(inspect_image),
+            "local-only bases require owned project root and Docker image identity probe")
+    root = Path(root).resolve()
+    require(root.is_dir(), "local-only base project root unavailable")
+    require(isinstance(config.get("services"), dict), "local-only base Compose inventory missing")
+    selected, refs = set(), []
+    outputs = {config["services"][service].get("image") for service in mapping["build"]}
+    for entry in selections:
+        require(isinstance(entry, dict) and set(entry) == {
+            "service", "ref", "image_id", "dockerfile_sha256", "receipt", "receipt_sha256"
+        }, "local-only base requires exact service/ref/image/Dockerfile/receipt qualification")
+        service, ref, ident = entry["service"], entry["ref"], entry["image_id"]
+        require(isinstance(service, str) and service in mapping["build"] and service not in selected,
+                "local-only base must belong to one explicitly selected build service")
+        selected.add(service)
+        require(isinstance(ref, str) and re.fullmatch(r"[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*", ref)
+                and ref not in outputs, "local-only base reference must be exact and not an output image")
+        require(isinstance(ident, str) and IMAGE_ID.fullmatch(ident),
+                "local-only base immutable image ID required")
+
+        service_build = config["services"][service].get("build")
+        require(isinstance(service_build, dict), "local-only base service needs explicit Dockerfile build mapping")
+        context = service_build.get("context")
+        dockerfile_rel = service_build.get("dockerfile", "Dockerfile")
+        require(isinstance(context, str) and context and "://" not in context
+                and isinstance(dockerfile_rel, str), "local-only Dockerfile context invalid")
+        directory = (root / context).resolve()
+        require(directory.is_relative_to(root) and directory.is_dir(),
+                "local-only base build context not owned by project")
+        require(dockerfile_rel and not Path(dockerfile_rel).is_absolute() and
+                ".." not in Path(dockerfile_rel).parts, "local-only Dockerfile path is not scoped")
+        raw_dockerfile = directory / dockerfile_rel
+        dockerfile = raw_dockerfile.resolve()
+        require(not raw_dockerfile.is_symlink() and
+                dockerfile.is_relative_to(directory) and dockerfile.is_file(),
+                "local-only Dockerfile missing, symlinked or outside context")
+
+        def digest(path, *, limit=262144):
+            data = path.read_bytes()
+            require(len(data) <= limit, "local-only receipt/Dockerfile/lock exceeds review limit")
+            return hashlib.sha256(data).hexdigest()
+
+        dockerfile_hash = entry["dockerfile_sha256"]
+        require(isinstance(dockerfile_hash, str) and re.fullmatch(r"[0-9a-f]{64}", dockerfile_hash)
+                and digest(dockerfile) == dockerfile_hash,
+                "local-only consuming Dockerfile SHA256 differs from reviewed version")
+
+        # BuildKit can avoid pulling a local base only if EVERY external
+        # FROM in this service is precisely this qualified image. In a
+        # multistage Dockerfile a second registry image requires --pull,
+        # so refuse the exemption rather than silently skipping a check.
+        external, stages = [], set()
+        try:
+            lines = dockerfile.read_text(encoding="utf-8").splitlines()
+        except UnicodeError as exc:
+            raise ValueError("local-only Dockerfile encoding invalid") from exc
+        for line in lines:
+            value = line.strip()
+            if not value or value.startswith("#"):
+                continue
+            if not re.match(r"(?i)^FROM\s+", value):
+                continue
+            parts = value.split()
+            require(len(parts) in (2, 4) and
+                    (len(parts) == 2 or parts[2].upper() == "AS")
+                    and all("$" not in part and "\\" not in part for part in parts),
+                    "local-only Dockerfile FROM is dynamic or unsupported")
+            name = parts[1]
+            if name != "scratch" and name not in stages:
+                external.append(name)
+            if len(parts) == 4:
+                require(re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*", parts[3]),
+                        "local-only Dockerfile stage alias invalid")
+                stages.add(parts[3])
+        require(external and set(external) == {ref},
+                "local-only Dockerfile has an unqualified external or registry FROM")
+
+        receipt_name, receipt_hash = entry["receipt"], entry["receipt_sha256"]
+        require(isinstance(receipt_name, str) and receipt_name and not Path(receipt_name).is_absolute()
+                and ".." not in Path(receipt_name).parts and
+                isinstance(receipt_hash, str) and re.fullmatch(r"[0-9a-f]{64}", receipt_hash),
+                "local-only receipt must be an exact project-relative path and SHA256")
+        raw_receipt = root / receipt_name
+        receipt_path = raw_receipt.resolve()
+        require(not raw_receipt.is_symlink() and
+                receipt_path.is_relative_to(root) and receipt_path.is_file(),
+                "local-only qualification receipt missing, symlinked or outside project")
+        raw_proof = receipt_path.read_bytes()
+        require(len(raw_proof) <= 65536 and
+                hashlib.sha256(raw_proof).hexdigest() == receipt_hash,
+                "local-only qualification receipt SHA256 changed")
+        try:
+            proof = json.loads(raw_proof.decode("utf-8"))
+        except (UnicodeError, ValueError) as exc:
+            raise ValueError("local-only qualification receipt invalid") from exc
+        require(isinstance(proof, dict) and
+                proof.get("result") == "QUALIFIED_LOCAL_ONLY" and
+                proof.get("registry_pull_qualified") is True and
+                proof.get("reference") == ref and proof.get("image_id") == ident,
+                "local-only owner receipt is not a qualified local base")
+
+        build_receipt = proof.get("build_receipt")
+        build_digest = proof.get("build_receipt_sha256")
+        require(isinstance(build_receipt, str) and Path(build_receipt).is_absolute() and
+                isinstance(build_digest, str) and re.fullmatch(r"[0-9a-f]{64}", build_digest),
+                "local-only base independent pull/build receipt and SHA256 required")
+        build_path = Path(build_receipt)
+        require(not build_path.is_symlink() and build_path.is_file(),
+                "local-only base independent build receipt missing or symlinked")
+        build_bytes = build_path.read_bytes()
+        require(len(build_bytes) <= 65536 and hashlib.sha256(build_bytes).hexdigest() == build_digest,
+                "local-only independent build receipt SHA256 changed")
+        try:
+            built = json.loads(build_bytes.decode("utf-8"))
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError("local-only independent build receipt invalid") from exc
+        require(isinstance(built, dict) and built.get("result") == "OK"
+                and isinstance(built.get("phases"), list),
+                "local-only base build receipt was not successful")
+        pulled = False
+        for phase in built["phases"]:
+            if not isinstance(phase, dict) or phase.get("rc") != 0:
+                continue
+            command = phase.get("cmd")
+            if not isinstance(command, str) or len(command) > 8192:
+                continue
+            try:
+                args = shlex.split(command)
+            except ValueError:
+                continue
+            # The owner must provide a positive independent base build
+            # receipt using --pull --no-cache and the exact tagged ref.
+            # A free-form note saying "pull qualified" is not proof.
+            if (args[:2] == ["docker", "build"] or
+                args[:3] == ["docker", "buildx", "build"]) and (
+                    "--pull" in args and "--no-cache" in args and
+                    any(args[i:i+2] == ["-t", ref] or args[i:i+2] == ["--tag", ref]
+                        for i in range(len(args)-1))):
+                pulled = True
+        require(pulled, "local-only base build receipt lacks a successful exact --pull --no-cache build")
+
+        source_root = proof.get("source_root")
+        require(isinstance(source_root, str) and Path(source_root).is_absolute(),
+                "local-only base source checkout must be explicit")
+        owner = Path(source_root).resolve()
+        require(owner.is_dir() and owner == Path(source_root),
+                "local-only base source checkout unavailable or replaced")
+        for field, hash_field in (("lock_file", "lock_sha256"),
+                                  ("base_dockerfile", "base_dockerfile_sha256")):
+            name, want = proof.get(field), proof.get(hash_field)
+            require(isinstance(name, str) and name and not Path(name).is_absolute()
+                    and ".." not in Path(name).parts and isinstance(want, str)
+                    and re.fullmatch(r"[0-9a-f]{64}", want),
+                    "local-only base source/lock proof malformed")
+            raw_file = owner / name
+            filename = raw_file.resolve()
+            require(not raw_file.is_symlink() and
+                    filename.is_relative_to(owner) and filename.is_file()
+                    and digest(filename) == want,
+                    "local-only base source/lock drifted from qualification receipt")
+        expected_commit = proof.get("source_commit")
+        require(isinstance(expected_commit, str) and re.fullmatch(r"[0-9a-f]{40,64}", expected_commit),
+                "local-only base Git source revision missing")
+        try:
+            current = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=owner, text=True,
+                stderr=subprocess.DEVNULL, timeout=10).strip()
+            status = subprocess.check_output(
+                ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=owner,
+                text=True, stderr=subprocess.DEVNULL, timeout=10)
+            toplevel = subprocess.check_output(
+                ["git", "rev-parse", "--show-toplevel"], cwd=owner, text=True,
+                stderr=subprocess.DEVNULL, timeout=10).strip()
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError("local-only base Git source not verifiable") from exc
+        require(current == expected_commit and not status and Path(toplevel).resolve() == owner,
+                "local-only base source revision or tracked files drifted")
+        actual = inspect_image(ref)
+        require(actual == ident, "local-only base image missing or immutable ID changed")
+        refs.append((service, ref, ident))
+    return refs
+
+
 def dependency_mounts(service):
     return {v["source"]: not v.get("read_only", False)
             for v in service.get("volumes", []) if v.get("type") == "volume" and v.get("source")
@@ -166,7 +701,7 @@ def dependency_mounts(service):
 
 
 def validate(mapping, config, running, python, npm, *, require_coverage=True):
-    require({"compose", "build", "restart", "refresh", "verify"} <= set(mapping) <= {"compose", "build", "restart", "refresh", "verify", "image_only"}, "unexpected runtime mapping fields")
+    require({"compose", "build", "restart", "refresh", "verify"} <= set(mapping) <= {"compose", "build", "restart", "refresh", "verify", "image_only", "private_source_paths", "local_base_images", "build_source_roots"}, "unexpected runtime mapping fields")
     compose = strings(mapping["compose"], "compose argv")
     require(compose[:2] == ["docker", "compose"], "compose must start with docker compose")
     # Only project/file/profile selection options, not a subcommand or remote context.
@@ -354,8 +889,11 @@ def verification_probes(check, python, npm, automatic_python, locked_python, *, 
 
 def execute(mapping, config, running, python, npm, run, *, preflight=False,
             require_coverage=True, automatic_python=None, locked_python=None,
-            inspect_image=None, guard_mounts=None):
+            inspect_image=None, guard_mounts=None, project_root=None):
     compose = validate(mapping, config, running, python, npm, require_coverage=require_coverage)
+    if project_root is not None:
+        source_modes_preflight(project_root, mapping, config)
+    local = qualified_local_builds(project_root, mapping, config, inspect_image)
     if preflight:
         print("framework: explicit development Compose mapping verified")
         return
@@ -370,7 +908,20 @@ def execute(mapping, config, running, python, npm, run, *, preflight=False,
     # stopped stage and no refresh of its dependency mounts.
     if guard_mounts:
         guard_mounts(mapping, config, allow_selected=True)
-    run([*compose, "build", "--no-cache", "--pull", *mapping["build"]])
+    local_services = {service for service, _, _ in local}
+    registry_services = [service for service in mapping["build"] if service not in local_services]
+    if registry_services:
+        run([*compose, "build", "--no-cache", "--pull", *registry_services])
+    for service in mapping["build"]:
+        if service in local_services:
+            # Registry builds run first; verify their results did not
+            # replace the qualified local base before omitting --pull.
+            qualified_local_builds(project_root, mapping, config, inspect_image)
+            run([*compose, "build", "--no-cache", service])
+    if local:
+        # A mutable local tag is NOT a proof of what was actually used.
+        # Refuse to restart apps if anything changed during this build.
+        qualified_local_builds(project_root, mapping, config, inspect_image)
     image_ids = {}
     for service in sorted(inactive):
         ident = inspect_image(config["services"][service]["image"])
@@ -434,7 +985,8 @@ def stage_mappings(document):
 
 
 def prepare_stages(document, load, python, npm, *, preflight=False,
-                   locked_python=None, guard_mounts=None):
+                   locked_python=None, guard_mounts=None, project_root=None,
+                   inspect_image=None):
     stages = stage_mappings(document)
     prepared = []
     projects = set()
@@ -444,6 +996,9 @@ def prepare_stages(document, load, python, npm, *, preflight=False,
     for stage, mapping in stages:
         config, running = load(mapping)
         validate(mapping, config, running, python, npm, require_coverage=False)
+        if project_root is not None:
+            source_modes_preflight(project_root, mapping, config)
+        qualified_local_builds(project_root, mapping, config, inspect_image)
         if guard_mounts:
             guard_mounts(mapping, config, allow_selected=True)
         if not preflight:
@@ -467,9 +1022,10 @@ def prepare_stages(document, load, python, npm, *, preflight=False,
 
 def execute_stages(document, load, python, npm, run, *, preflight=False,
                    automatic_python=None, locked_python=None, inspect_image=None,
-                   guard_mounts=None):
+                   guard_mounts=None, project_root=None):
     prepared = prepare_stages(document, load, python, npm, preflight=preflight,
-                              locked_python=locked_python, guard_mounts=guard_mounts)
+                              locked_python=locked_python, guard_mounts=guard_mounts,
+                              project_root=project_root, inspect_image=inspect_image)
     # All stage contracts are checked before the first build or stop.
     # Inactive-only verification first; a broken baked image must not
     # unnecessarily interrupt the active Story stage.
@@ -483,7 +1039,8 @@ def execute_stages(document, load, python, npm, run, *, preflight=False,
         print("framework: development stage " + stage)
         execute(mapping, config, running, python, npm, run, preflight=preflight,
                 require_coverage=False, automatic_python=automatic_python,
-                locked_python=locked_python, inspect_image=inspect_image, guard_mounts=guard_mounts)
+                locked_python=locked_python, inspect_image=inspect_image,
+                guard_mounts=guard_mounts, project_root=project_root)
 
 
 def running_service_snapshot(mapping, config, service, read):
@@ -649,7 +1206,8 @@ def main():
                        automatic_python=automatic, locked_python=locked,
                        inspect_image=lambda image: read(["docker", "image", "inspect", "--format", "{{.Id}}", image]).strip(),
                        guard_mounts=lambda mapping, config, allow_selected: guard_dependency_consumers(
-                           mapping, config, read, allow_selected=allow_selected))
+                           mapping, config, read, allow_selected=allow_selected),
+                       project_root=root)
     except (ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError) as exc:
         if args.action=="check":
             print(json.dumps({"status":"UNKNOWN","stage_acceptance":False,"mutation":False,"services":[]}))

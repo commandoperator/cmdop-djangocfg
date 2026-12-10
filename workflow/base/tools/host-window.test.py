@@ -1,5 +1,8 @@
 """host-window: admission, classes, floor and release, on temp state (no Docker needed)."""
 import json
+import datetime as dt
+import hashlib
+import time
 import os
 import shutil
 import subprocess
@@ -17,7 +20,11 @@ class HostWindowTests(unittest.TestCase):
         self.d = Path(tempfile.mkdtemp())
         (self.d / "mail" / "next1" / "inbox").mkdir(parents=True)
         (self.d / "mail" / "coord" / "inbox").mkdir(parents=True)
-        (self.d / "QUEUE.md").write_text("# q\n1. hv: heavy job -> next1\n2. old: DONE x\n")
+        self.now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        (self.d / "QUEUE.md").write_text(
+            f"# q\n1. hv: GRANTED {self.now} job -> next1\n"
+            f"2. old: DONE 10:00\n3. next1: QUEUED {self.now} following job\n"
+        )
         st = os.statvfs(self.d)
         self.free = st.f_bavail * st.f_frsize
         self.cfg = self.d / "host.json"
@@ -45,6 +52,240 @@ class HostWindowTests(unittest.TestCase):
     def test_planned_bytes_required(self):
         r = self.run_tool("run", "--project", "x", "--out", str(self.d / "o"), "--phase", "a=true")
         self.assertEqual(r.returncode, 2)
+
+    def image_writer(self, *refs, project="lightp", suffix="first", phase=None):
+        import shlex
+        out = self.d / suffix
+        command = [sys.executable, str(TOOL), "--config", str(self.cfg),
+                   "run", "--project", project, "--planned-bytes", "1000", "--out", str(out)]
+        for ref in refs:
+            command.extend(["--write-image", ref])
+        command.extend(["--phase", phase or "p=true"])
+        return command, out
+
+    def test_same_mutable_image_ref_is_exclusive_but_distinct_refs_concurrent(self):
+        ready = self.d / "writer-ready"
+        first, first_out = self.image_writer("shared:dev", suffix="writer",
+                                               phase=f"p=touch {ready}; sleep 1.5")
+        writer = subprocess.Popen(first, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            for _ in range(100):
+                if ready.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(ready.exists(), "first producer did not start")
+            duplicate, duplicate_out = self.image_writer("shared:dev", project="other",
+                                                           suffix="duplicate", phase="p=touch " + str(self.d / "duplicate-phase"))
+            refused = subprocess.run(duplicate, text=True, capture_output=True, timeout=10)
+            self.assertEqual(refused.returncode, 77, refused.stderr)
+            busy = json.loads(refused.stdout)
+            self.assertEqual(busy["result"], "OUTPUT_IMAGE_BUSY")
+            self.assertEqual((busy["owner_project"], busy["project"]), ("lightp", "other"))
+            self.assertFalse((self.d / "duplicate-phase").exists())
+            self.assertFalse((duplicate_out / "receipt.json").exists())
+            independent, _ = self.image_writer("different:dev", project="another", suffix="independent")
+            allowed = subprocess.run(independent, text=True, capture_output=True, timeout=10)
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+            stdout, stderr = writer.communicate(timeout=10)
+            self.assertEqual(writer.returncode, 0, stderr)
+            record = json.loads((first_out / "receipt.json").read_text())
+            self.assertEqual(record["write_images"], ["docker.io/library/shared:dev"])
+            after, _ = self.image_writer("shared:dev", suffix="after")
+            self.assertEqual(subprocess.run(after, capture_output=True, timeout=10).returncode, 0)
+        finally:
+            if writer.poll() is None:
+                writer.terminate()
+                writer.communicate(timeout=10)
+
+    def test_registry_aliases_and_reversed_multiple_claims_cannot_bypass_lock(self):
+        ready = self.d / "aliases-ready"
+        command, _ = self.image_writer("widget:preview", "second:dev", suffix="alias-writer",
+                                        phase=f"p=touch {ready}; sleep 1.1")
+        writer = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            for _ in range(100):
+                if ready.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(ready.exists())
+            second, _ = self.image_writer("second:dev", "docker.io/library/widget:preview",
+                                          project="other", suffix="alias-second")
+            refused = subprocess.run(second, capture_output=True, text=True, timeout=10)
+            self.assertEqual(refused.returncode, 77, refused.stderr)
+            self.assertIn("OUTPUT_IMAGE_BUSY", refused.stdout)
+            writer.communicate(timeout=10)
+            self.assertEqual(writer.returncode, 0)
+        finally:
+            if writer.poll() is None:
+                writer.terminate()
+                writer.communicate(timeout=10)
+
+    def test_interrupted_writer_stops_its_child_before_releasing_tag(self):
+        """Cancellation must not orphan a background image writer."""
+        marker = self.d / "started"
+        leaked = self.d / "child-finished-after-stop"
+        next_marker = self.d / "should-not-start"
+        writer, out = self.image_writer(
+            "interrupted:dev", suffix="cancel-owner",
+            phase=f"p=touch {marker}; sleep 2; touch {leaked}")
+        writer.extend(["--phase", f"after=touch {next_marker}"])
+        proc = subprocess.Popen(writer, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            for _ in range(100):
+                if marker.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(marker.exists(), "worker phase never started")
+            proc.send_signal(__import__("signal").SIGTERM)
+            stdout, stderr = proc.communicate(timeout=10)
+            self.assertEqual(proc.returncode, 143, (stdout, stderr))
+            self.assertFalse(next_marker.exists())
+            receipt = json.loads((out / "receipt.json").read_text())
+            self.assertIn("ABORTED_SIGNAL", receipt["result"])
+            self.assertEqual(list((self.d / "state/reservations").glob("*.json")), [])
+            # Wait past the original phase timer to prove its child process
+            # was stopped before the write lock could be claimed again.
+            time.sleep(2.2)
+            self.assertFalse(leaked.exists(), "child phase continued after host-window exited")
+            retry, _ = self.image_writer("interrupted:dev", suffix="after-stop")
+            self.assertEqual(subprocess.run(retry, capture_output=True, timeout=10).returncode, 0)
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.communicate(timeout=10)
+
+    def test_sigkill_owner_does_not_unlock_child_still_writing(self):
+        """The phase inherits lock FD so even an uncatchable parent kill is safe."""
+        ready = self.d / "kill-ready"
+        done = self.d / "child-finished-after-kill"
+        command, _ = self.image_writer(
+            "kill-resilient:dev", suffix="kill-parent",
+            phase=f"p=touch {ready}; sleep 1.7; touch {done}")
+        proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            for _ in range(120):
+                if ready.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(ready.exists())
+            proc.kill()
+            proc.communicate(timeout=10)
+            self.assertEqual(proc.returncode, -9)
+            racer, _ = self.image_writer("kill-resilient:dev", suffix="kill-racer")
+            refused = subprocess.run(racer, capture_output=True, text=True, timeout=10)
+            self.assertEqual(refused.returncode, 77, refused.stderr)
+            self.assertIn("OUTPUT_IMAGE_BUSY", refused.stdout)
+            for _ in range(140):
+                if done.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(done.exists(), "the synthetic child should finish and release its inherited FD")
+            retry, _ = self.image_writer("kill-resilient:dev", suffix="kill-retry")
+            self.assertEqual(subprocess.run(retry, capture_output=True, timeout=10).returncode, 0)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.communicate(timeout=10)
+
+    def test_rollback_destination_tag_is_exclusive_too(self):
+        ready = self.d / "destination-ready"
+        writer, _ = self.image_writer("backup:dev", suffix="destination-writer",
+                                      phase=f"p=touch {ready}; sleep 1.1")
+        p = subprocess.Popen(writer, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            for _ in range(100):
+                if ready.exists(): break
+                time.sleep(.02)
+            self.assertTrue(ready.exists())
+            response = self.run_tool("run", "--project", "other",
+                                     "--planned-bytes", "1000", "--out", str(self.d / "other-rollback"),
+                                     "--rollback", "sha256:" + "a" * 64 + "=backup:dev",
+                                     "--phase", "safe=true")
+            self.assertEqual(response.returncode, 77, response.stderr)
+            self.assertIn("OUTPUT_IMAGE_BUSY", response.stdout)
+            p.communicate(timeout=10)
+        finally:
+            if p.poll() is None:
+                p.terminate()
+                p.communicate(timeout=10)
+
+    def test_only_canonical_mutable_tags_admitted(self):
+        marker = self.d / "unapproved-claim-phase"
+        for ref in (
+            "https://docker.io/library/foo:dev",
+            "docker.io/library/foo@sha256:" + "b" * 64,
+            "foo:tag with spaces", "FOO:tag", "repo:tag;injection",
+            "registry:00050/foo:tag", "registry:65536/foo:tag", "foo//bar:tag",
+            "foo/../bar", "foo:bad@ref",
+        ):
+            with self.subTest(ref=ref):
+                command, _ = self.image_writer(ref, suffix="invalid-claim",
+                                                phase=f"p=touch {marker}")
+                result = subprocess.run(command, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 2, (ref, result.stderr))
+                self.assertFalse(marker.exists())
+
+    def test_default_tag_dockerhub_alias_and_repeated_ref_normalize_consistently(self):
+        command, out = self.image_writer("alpine", "index.docker.io/library/alpine:latest",
+                                          "docker.io/library/alpine:latest", suffix="normalize")
+        r = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        receipt = json.loads((out / "receipt.json").read_text())
+        self.assertEqual(receipt["write_images"], ["docker.io/library/alpine:latest"])
+        self.assertIn("alpine", " ".join(receipt["images"]))
+
+    def test_failed_image_writer_releases_its_claim(self):
+        bad, out = self.image_writer("ephemeral:dev", suffix="bad", phase="p=exit 7")
+        result = subprocess.run(bad, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertIn("FAILED", json.loads((out / "receipt.json").read_text())["result"])
+        retry, _ = self.image_writer("ephemeral:dev", suffix="retry")
+        self.assertEqual(subprocess.run(retry, capture_output=True, timeout=10).returncode, 0)
+
+    def test_read_only_image_receipt_does_not_claim_a_mutable_output(self):
+        ready = self.d / "read-only-ready"
+        first, _ = self.image_writer("readonly:dev", suffix="reader-writer",
+                                      phase=f"p=touch {ready}; sleep 1.1")
+        writer = subprocess.Popen(first, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            for _ in range(100):
+                if ready.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(ready.exists())
+            # --image is purely a receipt lookup and remains non-exclusive.
+            allowed = self.run_tool("run", "--project", "reader", "--planned-bytes", "1000",
+                                    "--out", str(self.d / "reader"),
+                                    "--image", "readonly:dev", "--phase", "p=true")
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+            writer.communicate(timeout=10)
+            self.assertEqual(writer.returncode, 0)
+        finally:
+            if writer.poll() is None:
+                writer.terminate()
+                writer.communicate(timeout=10)
+
+    def test_mutating_rollback_refs_claimed_before_tag_or_phase(self):
+        ready = self.d / "rollback-ready"
+        first, _ = self.image_writer("source:dev", suffix="source-write",
+                                      phase=f"p=touch {ready}; sleep 1.1")
+        writer = subprocess.Popen(first, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            for _ in range(100):
+                if ready.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(ready.exists())
+            r = self.run_tool("run", "--project", "other", "--planned-bytes", "1000",
+                              "--out", str(self.d / "rollback-other"),
+                              "--rollback", "source:dev=backup:dev", "--phase", "p=true")
+            self.assertEqual(r.returncode, 77, r.stderr)
+            self.assertIn("OUTPUT_IMAGE_BUSY", r.stdout)
+            writer.communicate(timeout=10)
+        finally:
+            if writer.poll() is None:
+                writer.terminate()
+                writer.communicate(timeout=10)
 
     def test_light_runs_without_grant_and_writes_private_receipt(self):
         r = self.run_tool("run", "--project", "lightp", "--planned-bytes", "1000", "--out", str(self.d / "o"),
@@ -77,7 +318,9 @@ class HostWindowTests(unittest.TestCase):
 
     def test_release_to_the_coordinator_also_mails_the_next_queued_project(self):
         (self.d / "mail" / "web" / "inbox").mkdir(parents=True)
-        (self.d / "QUEUE.md").write_text("# q\n1. hv: GRANTED heavy -> coord\n2. web: QUEUED heavy\n")
+        (self.d / "QUEUE.md").write_text(
+            f"# q\n1. hv: GRANTED {self.now} heavy -> coord\n2. web: QUEUED {self.now} heavy\n"
+        )
         r = self.run_tool("run", "--project", "hv", "--heavy", "--next", "coord", "--out", str(self.d / "o"),
                           "--planned-bytes", "1000", "--phase", "a=true")
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -86,9 +329,209 @@ class HostWindowTests(unittest.TestCase):
         self.assertEqual((len(web), len(coord)), (1, 1))
         self.assertIn("Next holder per QUEUE.md: web", web[0].read_text())
 
+    def test_completed_heavy_run_finalizes_only_its_exact_grant(self):
+        now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        (self.d / "QUEUE.md").write_text(f"# q\n1. hv: GRANTED {now} batch A -> coord\n2. next1: QUEUED {now} batch B\n")
+        r = self.run_tool("run", "--project", "hv", "--heavy", "--next", "next1", "--out", str(self.d / "o"),
+                          "--planned-bytes", "1000", "--phase", "a=true")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        queue = (self.d / "QUEUE.md").read_text()
+        self.assertIn("1. hv: DONE", queue)
+        self.assertIn("batch A -> coord", queue)
+        self.assertIn(f"2. next1: QUEUED {now} batch B", queue)
+        receipt = self.d / "o" / "receipt.json"
+        self.assertIn(str(receipt), queue)
+        self.assertIn(hashlib.sha256(receipt.read_bytes()).hexdigest(), queue)
+        self.assertIn("rc=0", queue)
+        self.assertIn("Queue close: DONE", r.stdout)
+        self.assertEqual(self.run_tool("run", "--project", "hv", "--heavy", "--out", str(self.d / "again"),
+                                       "--phase", "x=true").returncode, 76)
+
+    def test_failing_heavy_run_closes_failed_grant_and_reports_receipt(self):
+        now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        (self.d / "QUEUE.md").write_text(f"# q\n1. hv: GRANTED {now} failed build\n2. next1: QUEUED {now} next build\n")
+        r = self.run_tool("run", "--project", "hv", "--heavy", "--next", "next1", "--out", str(self.d / "o"),
+                          "--planned-bytes", "1000", "--phase", "bad=exit 4")
+        self.assertEqual(r.returncode, 4, r.stderr)
+        queue = (self.d / "QUEUE.md").read_text()
+        self.assertIn("1. hv: FAILED", queue)
+        self.assertIn("rc=4", queue)
+        self.assertEqual(self.run_tool("run", "--project", "hv", "--heavy", "--out", str(self.d / "again"),
+                                       "--phase", "x=true").returncode, 76)
+        self.assertIn("FAILED", next((self.d / "mail" / "next1" / "inbox").glob("*window-released.md")).read_text())
+
+    def test_light_run_does_not_rewrite_queue(self):
+        q = self.d / "QUEUE.md"
+        before = q.read_bytes()
+        r = self.run_tool("run", "--project", "hv", "--planned-bytes", "1000", "--out", str(self.d / "o"),
+                          "--phase", "x=true")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(q.read_bytes(), before)
+
+    def test_next_handoff_skips_stale_even_when_explicitly_named(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        recent = now.strftime("%Y-%m-%dT%H:%MZ")
+        old = (now - dt.timedelta(hours=13)).strftime("%Y-%m-%dT%H:%MZ")
+        (self.d / "mail" / "web" / "inbox").mkdir(parents=True)
+        (self.d / "QUEUE.md").write_text(
+            f"# q\n1. hv: GRANTED {recent} current\n2. next1: QUEUED {old} stale\n3. web: QUEUED {recent} current\n")
+        r = self.run_tool("run", "--project", "hv", "--heavy", "--next", "next1", "--out", str(self.d / "o"),
+                          "--planned-bytes", "1000", "--phase", "x=true")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(list((self.d / "mail" / "next1" / "inbox").glob("*window-released.md")), [])
+        m = next((self.d / "mail" / "web" / "inbox").glob("*window-released.md")).read_text()
+        self.assertIn("Next holder per QUEUE.md: web", m)
+        self.assertIn("stale", m.lower())
+        self.assertIn("next1", m)
+        self.assertIn("1. hv: DONE", (self.d / "QUEUE.md").read_text())
+
+    def test_twice_queued_project_closes_one_specific_row_per_run(self):
+        now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        queue = self.d / "QUEUE.md"
+        queue.write_text(f"# q\n1. hv: GRANTED {now} batch 1\n2. hv: QUEUED {now} batch 2\n")
+        for n in (1, 2):
+            r = self.run_tool("run", "--project", "hv", "--heavy", "--next", "coord",
+                              "--out", str(self.d / f"o{n}"),
+                              "--planned-bytes", "1000", "--phase", "x=true")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            report = queue.read_text()
+            self.assertIn(f"{n}. hv: DONE", report)
+            if n == 1:
+                self.assertIn("2. hv: QUEUED", report)
+                # The second request still needs a new explicit operator
+                # grant: being next in the queue does not authorize a run.
+                refused = self.run_tool("run", "--project", "hv", "--heavy",
+                                        "--out", str(self.d / "ungranted"),
+                                        "--planned-bytes", "1000", "--phase", "x=true")
+                self.assertEqual(refused.returncode, 76)
+                queue.write_text(report.replace("2. hv: QUEUED", "2. hv: GRANTED", 1))
+        self.assertNotIn(": QUEUED", queue.read_text())
+        self.assertEqual(self.run_tool("run", "--project", "hv", "--heavy",
+                                       "--out", str(self.d / "o3"), "--phase", "x=true").returncode, 76)
+
+    def test_stale_or_undated_grant_refused_before_any_phase(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        old = (now - dt.timedelta(hours=13)).strftime("%Y-%m-%dT%H:%MZ")
+        future = (now + dt.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%MZ")
+        q = self.d / "QUEUE.md"
+        for tail in (f"GRANTED {old}", f"QUEUED {old}", f"GRANTED {future}", "QUEUED no-time"):
+            q.write_text(f"# q\n1. hv: {tail} old grant\n")
+            unchanged = q.read_bytes()
+            marker = self.d / "should-not-run"
+            r = self.run_tool("run", "--project", "hv", "--heavy", "--out", str(self.d / "o"),
+                              "--planned-bytes", "1000", "--phase", f"x=touch {marker}")
+            self.assertEqual(r.returncode, 76, (tail, r.stdout, r.stderr))
+            self.assertEqual(q.read_bytes(), unchanged)
+            self.assertFalse(marker.exists())
+
+    def test_exact_granted_is_the_only_heavy_admission_status(self):
+        marker = self.d / "phase-executed"
+        q = self.d / "QUEUE.md"
+        for status in ("QUEUED", "BLOCKED", "FAILED", "ROLLED BACK", "DONE", "WITHDRAWN", "YIELDED", "GRANTEDLY"):
+            q.write_text(f"# q\n1. hv: {status} {self.now} should not authorize\n")
+            original = q.read_bytes()
+            r = self.run_tool("run", "--project", "hv", "--heavy", "--out", str(self.d / "refused"),
+                              "--planned-bytes", "1000", "--phase", f"x=touch {marker}")
+            self.assertEqual(r.returncode, 76, (status, r.stdout, r.stderr))
+            self.assertEqual(q.read_bytes(), original, status)
+            self.assertFalse(marker.exists(), status)
+        q.write_text(f"# q\n1. hv: GRANTED {self.now} actually approved\n")
+        r = self.run_tool("run", "--project", "hv", "--heavy", "--out", str(self.d / "approved"),
+                          "--planned-bytes", "1000", "--phase", f"x=touch {marker}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(marker.exists())
+        self.assertIn("1. hv: DONE", q.read_text())
+
+    def test_editor_queue_lock_is_honored_before_claim(self):
+        import fcntl
+        now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        q = self.d / "QUEUE.md"
+        q.write_text(f"# q\n1. hv: GRANTED {now} run after editor\n")
+        cmd = [sys.executable, str(TOOL), "--config", str(self.cfg), "run",
+               "--project", "hv", "--heavy", "--out", str(self.d / "o"),
+               "--planned-bytes", "1000", "--phase", "x=true"]
+        with open(str(q) + ".lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            child = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                time.sleep(0.12)
+                self.assertIsNone(child.poll(), "run must wait for manual queue editor to release the lock")
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+            _, err = child.communicate(timeout=12)
+        self.assertEqual(child.returncode, 0, err)
+        self.assertIn("1. hv: DONE", q.read_text())
+
+    def test_completed_queue_preserves_existing_mode_and_no_temporary_files(self):
+        now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        q = self.d / "QUEUE.md"
+        q.write_text(f"# q\n1. hv: GRANTED {now} own work\n")
+        os.chmod(q, 0o640)
+        r = self.run_tool("run", "--project", "hv", "--heavy", "--out", str(self.d / "o"),
+                          "--planned-bytes", "1000", "--phase", "x=true")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(q.stat().st_mode & 0o777, 0o640)
+        self.assertEqual(list(self.d.glob(".QUEUE.md.*")), [])
+
+    def test_no_current_next_sends_only_coordinator_not_stale_hint(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        current = now.strftime("%Y-%m-%dT%H:%MZ")
+        past = (now - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%MZ")
+        (self.d / "QUEUE.md").write_text(
+            f"# q\n1. hv: GRANTED {current} running\n2. next1: QUEUED {past} yesterday\n"
+        )
+        r = self.run_tool("run", "--project", "hv", "--heavy", "--next", "next1",
+                          "--out", str(self.d / "o"), "--planned-bytes", "1000", "--phase", "x=true")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIsNone(json.loads(r.stdout)["next_holder"])
+        self.assertEqual(list((self.d / "mail" / "next1" / "inbox").glob("*window-released.md")), [])
+        sent = next((self.d / "mail" / "coord" / "inbox").glob("*window-released.md")).read_text()
+        self.assertIn("no fresh eligible queue entry", sent)
+        self.assertIn("next1", sent)
+        self.assertIn("stale", sent)
+
+    def test_failed_or_withdrawn_line_is_not_a_grant(self):
+        q = self.d / "QUEUE.md"
+        for status in ("FAILED", "DONE", "YIELDED", "WITHDRAWN"):
+            q.write_text(f"# q\n1. hv: {status} 15:00 (previous work)\n")
+            original = q.read_bytes()
+            r = self.run_tool("run", "--project", "hv", "--heavy", "--out", str(self.d / "o"),
+                              "--planned-bytes", "1000", "--phase", "x=true")
+            self.assertEqual(r.returncode, 76, (status, r.stdout, r.stderr))
+            self.assertEqual(original, q.read_bytes())
+
+    def test_modified_grant_is_never_overwritten(self):
+        now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        q = self.d / "QUEUE.md"
+        original = f"# q\n1. hv: GRANTED {now} run\n2. next1: QUEUED {now} next\n"
+        q.write_text(original)
+        ready = self.d / "ready"
+        cmd = [sys.executable, str(TOOL), "--config", str(self.cfg), "run", "--project", "hv",
+               "--heavy", "--next", "next1", "--out", str(self.d / "o"), "--planned-bytes", "1000",
+               "--phase", f"x=touch {ready}; sleep 0.4"]
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            for _ in range(75):
+                if ready.exists():
+                    break
+                time.sleep(.02)
+            self.assertTrue(ready.exists())
+            changed = original.replace("GRANTED", "WITHDRAWN") + f"3. web: QUEUED {now} later\n"
+            q.write_text(changed)
+            stdout, stderr = p.communicate(timeout=12)
+            self.assertEqual(p.returncode, 0, stderr)
+            self.assertEqual(q.read_text(), changed)
+            self.assertIn("queue state was changed", stdout.lower())
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+
     def test_priority_waiter_goes_first(self):
         self.write_cfg(floor=0, priority_projects=["fw"], priority_wait_s=600)
-        (self.d / "QUEUE.md").write_text("# q\n1. hv: heavy -> x\n2. fw: heavy -> x\n")
+        (self.d / "QUEUE.md").write_text(
+            f"# q\n1. hv: GRANTED {self.now} heavy -> x\n2. fw: GRANTED {self.now} heavy -> x\n"
+        )
         (self.d / "state").mkdir(exist_ok=True)
         holder = subprocess.Popen(["flock", str(self.d / "state" / "heavy-write.lock"), "sleep", "30"], start_new_session=True)
         try:
@@ -267,39 +710,101 @@ class RetireListTests(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("nothing removed", r.stderr)
 
+    def test_queue_time_bounds_and_unverifiable_entries(self):
+        now = self.hw.datetime.datetime(2026, 12, 9, 15, 0, tzinfo=self.hw.datetime.timezone.utc)
+        stale = (now - self.hw.datetime.timedelta(hours=12, seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        twelve_hours = (now - self.hw.datetime.timedelta(hours=12)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fresh = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+        future = (now + self.hw.datetime.timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        q = self.d / "QUEUE.md"
+        q.write_text(f"# q\n1. old: QUEUED {stale}\n2. unknown: QUEUED no-time\n"
+                     f"3. future: QUEUED {future}\n4. boundary: QUEUED {twelve_hours}\n"
+                     f"5. recent: QUEUED {fresh}\n")
+        ignored = []
+        self.assertEqual(self.hw.next_in_queue(q, now=now, skipped=ignored), "boundary")
+        self.assertEqual(len(ignored), 3, ignored)
+        self.assertTrue(any("old" in x and "stale" in x for x in ignored))
+        self.assertTrue(any("unknown" in x for x in ignored))
+        self.assertTrue(any("future" in x for x in ignored))
+
+    def test_next_in_queue_handles_previous_day_and_unknown_age(self):
+        now = self.hw.datetime.datetime(2026, 12, 9, 0, 10, tzinfo=self.hw.datetime.timezone.utc)
+        q = self.d / "QUEUE.md"
+        q.write_text("# heavy-write queue (updated 2026-12-08T01:04Z)\n"
+                     "1. old: GRANTED 11:00 stale\n"
+                     "2. almost: QUEUED 23:59 recent\n"
+                     "3. fresh: QUEUED 00:03 next day\n"
+                     "4. unknown: QUEUED no-time\n")
+        skipped = []
+        self.assertEqual(self.hw.next_in_queue(q, now=now, skipped=skipped), "almost")
+        self.assertTrue(any("old" in x for x in skipped))
+        self.assertTrue(any("unknown" in x for x in skipped))
+
     def test_next_in_queue_skips_done_self_and_coordinator(self):
         q = self.d / "QUEUE.md"
-        q.write_text("# q\n1. a: DONE 10:00\n2. me: queued x\n3. coord: granted y\n4. web: QUEUED 16:41 heavy\n5. gp: queued z\n")
+        stamp = self.hw.datetime.datetime.now(self.hw.datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        q.write_text(f"# q\n1. a: DONE 10:00\n2. me: QUEUED {stamp} job\n"
+                     f"3. coord: GRANTED {stamp} job\n4. web: QUEUED {stamp} heavy\n"
+                     f"5. gp: QUEUED {stamp} job\n")
         self.assertEqual(self.hw.next_in_queue(q, exclude={"me", "coord"}), "web")
         self.assertIsNone(self.hw.next_in_queue(self.d / "none.md"))
 
 
-@unittest.skipUnless(shutil.which("docker") and subprocess.run(["docker", "info"], capture_output=True).returncode == 0,
-                     "no docker")
+@unittest.skipUnless(
+    os.environ.get("HOST_WINDOW_MUTATING_IMAGE_TESTS") == "1"
+    and shutil.which("docker")
+    and subprocess.run(["docker", "info"], capture_output=True).returncode == 0,
+    "mutating synthetic Docker image tests require HOST_WINDOW_MUTATING_IMAGE_TESTS=1",
+)
 class RetireTests(unittest.TestCase):
-    def test_two_tags_of_one_id(self):
+    """Explicit-owner synthetic integration; NEVER runs in ordinary Practice QA."""
+
+    def test_two_tags_of_one_id_require_current_qualified_proposal(self):
         import uuid
         d = Path(tempfile.mkdtemp())
         n = uuid.uuid4().hex[:8]
-        t1, t2 = f"hw-retire-test:a{n}", f"hw-retire-test:b{n}"
+        t1, t2 = f"hw-retire-test:old-a{n}", f"hw-retire-test:old-b{n}"
+        recent, previous = f"hw-retire-test:new{n}", f"hw-retire-test:prev{n}"
         try:
-            (d / "Dockerfile").write_text(f"FROM scratch\nLABEL t={n}\n")
-            subprocess.run(["docker", "build", "-q", "-t", t1, str(d)], check=True, capture_output=True)
+            for tag, version in ((t1, "old"), (previous, "previous"), (recent, "latest")):
+                (d / "Dockerfile").write_text(f"FROM scratch\nLABEL synthetic={n} version={version}\n")
+                subprocess.run(["docker", "build", "-q", "-t", tag, str(d)], check=True, capture_output=True)
             subprocess.run(["docker", "tag", t1, t2], check=True)
-            iid = subprocess.run(["docker", "image", "inspect", "-f", "{{.Id}}", t1], capture_output=True, text=True).stdout.strip()
+            iid = subprocess.run(["docker", "image", "inspect", "-f", "{{.Id}}", t1],
+                                 capture_output=True, text=True, check=True).stdout.strip()
             cfg = d / "h.json"
-            cfg.write_text(json.dumps({"state_dir": str(d / "s"), "queue": str(d / "q"), "mail_root": str(d), "coordinator": "c",
-                                       "floor": 0, "docker_fs": str(d), "data_fs": str(d)}))
+            cfg.write_text(json.dumps({"state_dir": str(d / "s"), "queue": str(d / "q"), "mail_root": str(d),
+                                       "coordinator": "c", "floor": 0, "docker_fs": str(d), "data_fs": str(d)}))
             lst = d / "l"
-            lst.write_text(f"{iid} {t1}\n")
-            os.chmod(lst, 0o600)  # retire trusts only the caller's own, private list
-            r = subprocess.run([sys.executable, str(TOOL), "--config", str(cfg), "retire", str(lst)], capture_output=True, text=True)
-            self.assertIn("unlisted tags", r.stdout)
             lst.write_text(f"{iid} {t1}\n{iid} {t2}\n")
-            r = subprocess.run([sys.executable, str(TOOL), "--config", str(cfg), "retire", str(lst)], capture_output=True, text=True)
-            self.assertIn("removed", r.stdout, r.stdout + r.stderr)
+            os.chmod(lst, 0o600)
+            # The OLD handwritten route must refuse before Docker removal.
+            command = [sys.executable, str(TOOL), "--config", str(cfg), "retire", str(lst)]
+            refused = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(refused.returncode, 2)
+            self.assertIn("missing or untrusted matching candidate proposal", refused.stderr)
+            self.assertTrue(subprocess.run(["docker", "image", "inspect", t1], capture_output=True).returncode == 0)
+
+            source = d / "monitor.py"
+            source.write_text("# Synthetic release monitor: no extra pinned release images\n")
+            coverage = d / "image-pin-coverage.json"
+            coverage.write_text(json.dumps({
+                "format": "host-window-code-pin-coverage-v1", "reviewed_complete": True,
+                "sources": [{"path": "monitor.py", "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                             "pins": []}],
+            }))
+            os.chmod(coverage, 0o600)
+            planned = subprocess.run([sys.executable, str(TOOL), "--config", str(cfg), "plan-retire",
+                                      "--prefix", "hw-retire-test", "--pin-coverage", str(coverage),
+                                      "--write", str(lst)], capture_output=True, text=True)
+            self.assertEqual(planned.returncode, 0, planned.stderr)
+            self.assertEqual(lst.read_text().count(iid), 2)
+            self.assertTrue((d / "l.proposal.json").is_file())
+            qualified = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(qualified.returncode, 0, qualified.stderr)
+            self.assertIn("removed", qualified.stdout)
         finally:
-            subprocess.run(["docker", "image", "rm", t1, t2], capture_output=True)
+            subprocess.run(["docker", "image", "rm", t1, t2, recent, previous], capture_output=True)
             shutil.rmtree(d)
 
 
@@ -321,7 +826,9 @@ class ClassifyTests(unittest.TestCase):
         used = {imgs[3]["id"]}
         refs = {"app-web:pinned"}
         toolchain = {imgs[6]["id"]}
-        got = {im["tag"]: (d, why) for d, why, im in self.hw.classify(imgs, used, refs, toolchain)}
+        got = {im["tag"]: (d, why) for d, why, im in self.hw.classify(
+            imgs, used, refs, toolchain, pin_coverage=True,
+        )}
         self.assertEqual(got["cur"][0], "KEEP")
         self.assertEqual(got["prev"][0], "KEEP")
         self.assertEqual(got["old"], ("RETIRE", "superseded"))
@@ -330,6 +837,417 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(got["gen"][0], "RETIRE")
         self.assertEqual(got["tool"], ("KEEP", "toolchain"))
         self.assertEqual(got["<none>"][0], "RETIRE")
+
+
+
+class CodePinCoverageTests(unittest.TestCase):
+    """An old code-only rollback pin is NEVER deleted just because plans omit it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("host_window_pins", TOOL)
+        cls.hw = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.hw)
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.script = self.d / "check-general-help-production.py"
+        self.script.write_text(
+            'def retained():\n'
+            '    return ("app-web:release-f710578a", "app-django:rc-5f0c911f")\n'
+            'PREVIOUS = "app-django:rc-5f0c911f"\n'
+        )
+        self.proof = self.d / "image-pins.json"
+        self.ids = {
+            'current': 'sha256:' + 'a' * 64,
+            'previous': 'sha256:' + 'b' * 64,
+            'code-web': 'sha256:' + 'c' * 64,
+            'code-django': 'sha256:' + 'd' * 64,
+            'old': 'sha256:' + 'e' * 64,
+            'django-current': 'sha256:' + 'f' * 64,
+            'django-previous': 'sha256:' + '1' * 64,
+        }
+        self.images = [
+            {"id": self.ids['current'], "repo": "app-web", "tag": "current", "created": "2026-12-10T00:00:00Z", "size": "10MB"},
+            {"id": self.ids['previous'], "repo": "app-web", "tag": "previous", "created": "2026-12-09T00:00:00Z", "size": "10MB"},
+            {"id": self.ids['code-web'], "repo": "app-web", "tag": "release-f710578a", "created": "2026-11-30T00:00:00Z", "size": "10MB"},
+            {"id": self.ids['django-current'], "repo": "app-django", "tag": "current", "created": "2026-12-10T00:00:00Z", "size": "10MB"},
+            {"id": self.ids['django-previous'], "repo": "app-django", "tag": "previous", "created": "2026-12-09T00:00:00Z", "size": "10MB"},
+            {"id": self.ids['code-django'], "repo": "app-django", "tag": "rc-5f0c911f", "created": "2026-11-30T00:00:00Z", "size": "10MB"},
+            {"id": self.ids['old'], "repo": "app-web", "tag": "orphan", "created": "2026-11-25T00:00:00Z", "size": "10MB"},
+        ]
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def evidence(self, *, pins=None, code_hash=None, reviewed=True):
+        self.proof.write_text(json.dumps({
+            "format": "host-window-code-pin-coverage-v1",
+            "reviewed_complete": reviewed,
+            "sources": [{
+                "path": self.script.name,
+                "sha256": code_hash or hashlib.sha256(self.script.read_bytes()).hexdigest(),
+                "pins": ["app-web:release-f710578a", "app-django:rc-5f0c911f"] if pins is None else pins,
+            }],
+        }))
+        return self.proof
+
+    def test_default_unknown_has_no_retire_even_without_code_refs_in_markdown(self):
+        result = self.hw.classify(self.images, set(), set(), set())
+        got = {(im['repo'], im['tag']): (decision, reason) for decision, reason, im in result}
+        self.assertEqual(got[('app-web', 'current')][0], 'KEEP')
+        self.assertEqual(got[('app-web', 'release-f710578a')][0], 'HOLD')
+        self.assertIn('code-pin-coverage-unknown', got[('app-web', 'release-f710578a')][1])
+        self.assertEqual(got[('app-django', 'rc-5f0c911f')][0], 'HOLD')
+        self.assertEqual(got[('app-web', 'orphan')][0], 'HOLD')
+
+    def test_verified_current_code_has_two_mandatory_protected_pins(self):
+        proof = self.evidence()
+        pins = self.hw.load_code_pin_coverage(str(proof))
+        assert pins is not None
+        self.assertEqual(pins, {'app-web:release-f710578a', 'app-django:rc-5f0c911f'})
+        result = self.hw.classify(self.images, set(), set(), pins, pin_coverage=True)
+        got = {(im['repo'], im['tag']): (decision, reason) for decision, reason, im in result}
+        self.assertEqual(got[('app-web', 'release-f710578a')][0], 'KEEP')
+        self.assertIn('toolchain', got[('app-web', 'release-f710578a')][1])
+        # The synthetic orphan is the ONLY candidate once all repo versions
+        # are older than the newest-two rule.
+        self.assertEqual(got[('app-web', 'orphan')][0], 'RETIRE')
+        self.assertEqual(got[('app-django', 'rc-5f0c911f')][0], 'KEEP')
+
+    def test_stale_changed_source_and_unreviewed_proof_refuse(self):
+        self.evidence()
+        self.script.write_text(self.script.read_text() + '\n# source code changed after owner review\n')
+        with self.assertRaises(ValueError):
+            self.hw.load_code_pin_coverage(str(self.proof))
+        self.evidence(reviewed=False)
+        with self.assertRaises(ValueError):
+            self.hw.load_code_pin_coverage(str(self.proof))
+
+    def test_partial_code_pin_manifest_refuses_missing_literal_rollback(self):
+        self.evidence(pins=["app-web:release-f710578a"])
+        with self.assertRaisesRegex(ValueError, "undeclared code-backed refs"):
+            self.hw.load_code_pin_coverage(str(self.proof))
+        # A genuinely code-backed digest is just as protected as a tag.
+        self.script.write_text(self.script.read_text() + '\nRETAINED = "sha256:' + '7' * 64 + '"\n')
+        self.evidence()
+        with self.assertRaisesRegex(ValueError, "undeclared code-backed refs"):
+            self.hw.load_code_pin_coverage(str(self.proof))
+
+    def test_missing_script_or_bad_source_type_refuse(self):
+        self.evidence()
+        self.script.unlink()
+        with self.assertRaises(ValueError):
+            self.hw.load_code_pin_coverage(str(self.proof))
+        self.script.symlink_to(self.d / 'other-code')
+        with self.assertRaises(ValueError):
+            self.hw.load_code_pin_coverage(str(self.proof))
+
+    def test_proposal_write_refuses_without_code_coverage_before_any_io(self):
+        from argparse import Namespace
+        from unittest.mock import patch
+        target = self.d / 'retire-list'
+        a = Namespace(prefix=['app'], plans=[], toolchain=[], pin_coverage=None, keep=2, write=str(target))
+        with patch.object(self.hw, 'sh', side_effect=AssertionError('Docker must not be touched')):
+            self.assertEqual(self.hw.cmd_plan_retire(a), 2)
+        self.assertFalse(target.exists())
+
+    def test_reviewed_proposal_writes_only_unclaimed_image_with_synthetic_docker(self):
+        from argparse import Namespace
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        self.evidence()
+        target = self.d / "retire-list"
+        a = Namespace(prefix=["app"], plans=[], toolchain=[],
+                      pin_coverage=str(self.proof), keep=2, write=str(target))
+        commands = []
+
+        def fake(cmd):
+            commands.append(cmd)
+            if cmd[:2] == ["docker", "images"]:
+                entries = [
+                    json.dumps({
+                        "ID": row["id"], "Repository": row["repo"],
+                        "Tag": row["tag"], "Size": row["size"],
+                    }) for row in self.images
+                ]
+                return SimpleNamespace(stdout="\n".join(entries))
+            if cmd[:3] == ["docker", "image", "inspect"]:
+                iid = cmd[-1]
+                return SimpleNamespace(stdout=next(
+                    row["created"] for row in self.images if row["id"] == iid
+                ))
+            if cmd[0] == "bash":
+                return SimpleNamespace(stdout="")
+            raise AssertionError(f"Unexpected Docker tool: {cmd}")
+
+        with patch.object(self.hw, "sh", side_effect=fake):
+            self.assertEqual(self.hw.cmd_plan_retire(a), 0)
+        rows = [line for line in target.read_text().splitlines() if not line.startswith("#")]
+        self.assertEqual(rows, [self.ids["old"] + " app-web:orphan"])
+        self.assertFalse(any(
+            image in target.read_text() for image in (
+                "app-web:release-f710578a", "app-django:rc-5f0c911f",
+            )
+        ))
+        self.assertTrue(any(cmd[:2] == ["docker", "images"] for cmd in commands))
+
+    def test_invalid_coverage_refuses_write_without_docker(self):
+        from argparse import Namespace
+        from unittest.mock import patch
+        target = self.d / "retire-list"
+        self.evidence(code_hash="0" * 64)
+        a = Namespace(prefix=["app"], plans=[], toolchain=[],
+                      pin_coverage=str(self.proof), keep=2, write=str(target))
+        with patch.object(self.hw, "sh", side_effect=AssertionError("no Docker if proof stale")):
+            self.assertEqual(self.hw.cmd_plan_retire(a), 2)
+        self.assertFalse(target.exists())
+
+    def test_source_change_during_docker_inventory_cannot_write_candidate_file(self):
+        from argparse import Namespace
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        self.evidence()
+        target = self.d / "retire-list"
+        a = Namespace(prefix=["app"], plans=[], toolchain=[],
+                      pin_coverage=str(self.proof), keep=2, write=str(target))
+
+        def fake(command):
+            if command[:2] == ["docker", "images"]:
+                self.script.write_text(self.script.read_text() + "\n# changed during inventory\n")
+                return SimpleNamespace(stdout=json.dumps({
+                    "ID": self.ids["old"], "Repository": "app-web",
+                    "Tag": "orphan", "Size": "10MB",
+                }) + "\n")
+            if command[:3] == ["docker", "image", "inspect"]:
+                return SimpleNamespace(stdout="2026-11-25T00:00:00Z")
+            if command[0] == "bash":
+                return SimpleNamespace(stdout="")
+            raise AssertionError(command)
+
+        with patch.object(self.hw, "sh", side_effect=fake):
+            self.assertEqual(self.hw.cmd_plan_retire(a), 2)
+        self.assertFalse(target.exists())
+
+    def test_verified_proposal_still_requires_all_external_aliases(self):
+        result = self.hw.classify(
+            self.images, set(), set(), {'sha256:' + 'c' * 12, 'app-django:rc-5f0c911f'},
+            pin_coverage=True,
+        )
+        got = {(im['repo'], im['tag']): decision for decision, _why, im in result}
+        self.assertEqual(got[('app-web', 'release-f710578a')], 'KEEP')
+        self.assertEqual(got[('app-django', 'rc-5f0c911f')], 'KEEP')
+
+
+
+
+class DirectRetireProposalSafetyTests(unittest.TestCase):
+    """No Docker deletion unless a fresh source-pinned proposal qualifies."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("host_window_direct_delete", TOOL)
+        cls.hw = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.hw)
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.proof = self.d / "pin-proof.json"
+        self.source = self.d / "release-monitor.py"
+        self.source.write_text('PREVIOUS_WEB = "example-web:rollback-15"\n')
+        self.plans = self.d / "plans"
+        self.plans.mkdir()
+        (self.plans / "PLAN.md").write_text("# Current safe release\n")
+        self.images = [
+            {"ID": "sha256:" + "1" * 64, "Repository": "example-web", "Tag": "current", "Created": "2026-12-10T04:00:00Z", "Size": "10MB"},
+            {"ID": "sha256:" + "2" * 64, "Repository": "example-web", "Tag": "previous", "Created": "2026-12-09T04:00:00Z", "Size": "10MB"},
+            {"ID": "sha256:" + "3" * 64, "Repository": "example-web", "Tag": "rollback-15", "Created": "2026-12-01T04:00:00Z", "Size": "10MB"},
+            {"ID": "sha256:" + "4" * 64, "Repository": "example-web", "Tag": "orphan", "Created": "2026-11-01T04:00:00Z", "Size": "10MB"},
+        ]
+        self.list = self.d / "candidates.list"
+        self.calls = []
+        self.used = set()
+        self.fail_point = None
+        self._proof()
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def _proof(self):
+        self.proof.write_text(json.dumps({
+            "format": "host-window-code-pin-coverage-v1", "reviewed_complete": True,
+            "sources": [{"path": self.source.name,
+                         "sha256": hashlib.sha256(self.source.read_bytes()).hexdigest(),
+                         "pins": ["example-web:rollback-15"]},
+            ],
+        }))
+        os.chmod(self.proof, 0o600)
+
+    def _fake(self, command):
+        from types import SimpleNamespace
+        self.calls.append(command)
+        if command[:2] == ["docker", "images"]:
+            if self.fail_point == "mutate-source-after-inventory":
+                self.source.write_text(self.source.read_text() + "# drift\n")
+            return SimpleNamespace(stdout="\n".join(json.dumps(row) for row in self.images), returncode=0)
+        if command[:3] == ["docker", "image", "inspect"]:
+            ident = command[-1]
+            if "-f" in command:
+                matching = next(row for row in self.images if row["ID"] == ident)
+                return SimpleNamespace(stdout=matching["Created"], returncode=0)
+            if "--format" in command:
+                matching = next(row for row in self.images if row["ID"] == command[3])
+                tags = [f'{row["Repository"]}:{row["Tag"]}' for row in self.images if row["ID"] == matching["ID"]]
+                return SimpleNamespace(stdout="\n".join(tags), returncode=0)
+        if command[:2] == ["docker", "ps"]:
+            return SimpleNamespace(stdout="\n".join(self.used), returncode=0)
+        if command[:3] == ["docker", "image", "rm"]:
+            return SimpleNamespace(stdout="", returncode=0)
+        if command[:1] == ["bash"]:
+            return SimpleNamespace(stdout="\n".join(self.used), returncode=0)
+        raise AssertionError(f"unexpected mocked Docker command: {command}")
+
+    def _id(self, reference):
+        return next((row["ID"] for row in self.images if reference in (row["ID"], f'{row["Repository"]}:{row["Tag"]}')), "")
+
+    def _planning(self):
+        from argparse import Namespace
+        return Namespace(prefix=["example-web"], plans=[str(self.plans)], toolchain=[],
+                         pin_coverage=str(self.proof), keep=2, write=str(self.list))
+
+    def _plan(self):
+        from unittest.mock import patch
+        with patch.object(self.hw, "sh", side_effect=self._fake):
+            self.assertEqual(self.hw.cmd_plan_retire(self._planning()), 0)
+        self.assertTrue(self.list.is_file())
+        self.assertTrue(Path(str(self.list) + ".proposal.json").is_file())
+        self.calls.clear()
+
+    def _retire(self):
+        from argparse import Namespace
+        from unittest.mock import patch
+        with (patch.object(self.hw, "sh", side_effect=self._fake),
+              patch.object(self.hw, "image_id", side_effect=self._id),
+              patch.object(self.hw, "avail", return_value=100)):
+            return self.hw.cmd_retire(Namespace(list=str(self.list)))
+
+    def _deletions(self):
+        return [command for command in self.calls if command[:3] == ["docker", "image", "rm"]]
+
+    def test_handwritten_private_id_tag_source_pinned_returns_before_docker(self):
+        self.list.write_text("sha256:" + "3" * 64 + " example-web:rollback-15\n")
+        os.chmod(self.list, 0o600)
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_direct_tag_only_alias_cannot_bypass_a_release_pin(self):
+        self.list.write_text("TAG example-web:rollback-15\n")
+        os.chmod(self.list, 0o600)
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self._deletions(), [])
+
+    def test_reviewed_proposal_binds_exact_image_and_current_sources(self):
+        self._plan()
+        self.assertIn("example-web:orphan", self.list.read_text())
+        self.assertNotIn("rollback-15", self.list.read_text())
+        self.assertEqual(self._retire(), 0)
+        self.assertEqual(self._deletions(), [["docker", "image", "rm", "example-web:orphan"]])
+
+    def test_editing_candidate_or_source_after_plan_refuses_before_docker(self):
+        self._plan()
+        self.list.write_text(self.list.read_text() + "sha256:" + "3" * 64 + " example-web:rollback-15\n")
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+        self._plan()
+        self.source.write_text(self.source.read_text() + "# changed since proof\n")
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_changed_source_between_docker_inventory_and_remove_refuses(self):
+        self._plan()
+        self.fail_point = "mutate-source-after-inventory"
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self._deletions(), [])
+
+    def test_changed_plan_after_proposal_refuses_before_docker(self):
+        self._plan()
+        (self.plans / "PLAN.md").write_text("# Newly pinned rollback example-web:orphan\n")
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_new_container_or_rollback_status_refuses_candidate(self):
+        self._plan()
+        self.used.add("sha256:" + "4" * 64)
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self._deletions(), [])
+        self.used.clear()
+        # New tagging order changes the eligible newest two.
+        self.images[3]["Created"] = "2026-12-10T05:00:00Z"
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self._deletions(), [])
+
+    def test_alias_addition_cannot_delete_an_image_with_unlisted_tag(self):
+        self._plan()
+        self.images.append({**self.images[3], "Tag": "unlisted-alias"})
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self._deletions(), [])
+
+    def test_symlink_or_stale_timestamp_or_unsafe_scope_proposal_refuses(self):
+        self._plan()
+        pf = Path(str(self.list) + ".proposal.json")
+        safe = pf.read_text()
+        pf.unlink()
+        pf.symlink_to(self.proof)
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+        pf.unlink()
+        pf.write_text(safe)
+        obj = json.loads(safe)
+        obj["created_at"] = "2026-01-01T00:00:00Z"
+        pf.write_text(json.dumps(obj))
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+        obj = json.loads(safe)
+        obj["keep"] = 0
+        pf.write_text(json.dumps(obj))
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_duplicate_tag_even_with_forged_matching_digest_is_not_deleted(self):
+        self._plan()
+        self.list.write_text(self.list.read_text() + self.images[3]["ID"]
+                             + " example-web:orphan\n")
+        proof = Path(str(self.list) + ".proposal.json")
+        body = json.loads(proof.read_text())
+        body["list_sha256"] = hashlib.sha256(self.list.read_bytes()).hexdigest()
+        proof.write_text(json.dumps(body))
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self._deletions(), [])
+
+    def test_plan_newest2_floor_must_not_be_lowered(self):
+        from unittest.mock import patch
+        a = self._planning()
+        a.keep = 1
+        with patch.object(self.hw, "sh", side_effect=AssertionError("No Docker before refusal")):
+            self.assertEqual(self.hw.cmd_plan_retire(a), 2)
+        self.assertFalse(self.list.exists())
+        self.assertFalse(Path(str(self.list) + ".proposal.json").exists())
+
+    def test_no_proof_and_forged_sidecar_never_permit_removal(self):
+        self._plan()
+        pf = Path(str(self.list) + ".proposal.json")
+        pf.write_text(pf.read_text().replace("host-window-retire-proposal-v1", "custom-v1"))
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+        self._plan()
+        pf.unlink()
+        self.assertEqual(self._retire(), 2)
+        self.assertEqual(self.calls, [])
+
 
 
 if __name__ == "__main__":

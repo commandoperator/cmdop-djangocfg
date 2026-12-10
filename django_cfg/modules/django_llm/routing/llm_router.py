@@ -57,6 +57,7 @@ from ..core.errors import LLMBudgetError, LLMTruncationError, LLMValidationError
 from ..governance import check_paused, purpose_scope
 from ..catalog import ModelRole, check, provider_for, recommend
 from ..catalog.tasks import task_chain_for_role
+from ..catalog.lifecycle import ensure_active_models
 from ..structured import parse_into_schema
 from .providers import ProviderPolicy
 
@@ -169,6 +170,8 @@ class LLMRouter:
             self._provider_override = str(preferred_provider)
         else:
             self._provider_override = None
+        if role is ModelRole.REPLY and self._provider_override not in (None, "openrouter"):
+            raise ValueError("REPLY privacy requires verified OpenRouter ZDR routing")
 
         # ONE client, all providers. The provider is chosen per CALL
         # (LLMClient.chat_completion(provider=...)), not baked into the client —
@@ -190,6 +193,24 @@ class LLMRouter:
         body = dict(extra_body or {})
         if prefs:
             body["provider"] = {**(body.get("provider") or {}), **prefs}
+        if role is ModelRole.REPLY:
+            # A caller may narrow but never relax private correspondence
+            # retention or silently exceed the former admitted fallback price.
+            declared = body.get("provider") or {}
+            for key, wanted in (("zdr", True), ("data_collection", "deny"),
+                                ("allow_fallbacks", False)):
+                if key in declared and declared[key] != wanted:
+                    raise ValueError("REPLY privacy constraints cannot be weakened")
+            ceiling = {"prompt": 1.50, "completion": 9.0}
+            provided = declared.get("max_price")
+            if provided is not None and (not isinstance(provided, dict) or
+                    any(not isinstance(provided.get(k), (int, float)) or provided[k] > v
+                        for k, v in ceiling.items())):
+                raise ValueError("REPLY price ceiling cannot be widened")
+            body["provider"] = {
+                **declared, "zdr": True, "data_collection": "deny",
+                "allow_fallbacks": False, "max_price": provided or ceiling,
+            }
         self._extra_body = body or None
 
         # Built on first use and kept: circuit state lives in its breakers.
@@ -285,6 +306,7 @@ class LLMRouter:
         A model whose race is fully exhausted has simply failed — ModelRouter then
         cascades to the next model, exactly as for a non-raced failure.
         """
+        ensure_active_models(self._chain)
         return self._router().run(lambda model: self._attempt(call, model))
 
     def _attempt(self, call: "Callable[[str], R]", model: str) -> "R":
@@ -297,7 +319,14 @@ class LLMRouter:
         may already have flipped and we would attribute the failure to whoever
         comes next.
         """
+        # Last-minute/hot-cached chains must be rechecked at dispatch,
+        # before the provider can receive a prompt or reserve a billable leg.
+        ensure_active_models((model,))
         provider = self.provider_for_model(model)
+        if self._role is ModelRole.REPLY and (
+            provider != "openrouter" or not self._client.provider_manager.has_provider("openrouter")
+        ):
+            raise ValueError("REPLY privacy requires a configured OpenRouter ZDR provider")
         try:
             race_size = self.race_size_for_model(model)
             if race_size >= 2:

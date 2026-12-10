@@ -81,7 +81,7 @@ class MCPInfoView(APIView):
             credentials = profile or mcp_config
         except Exception:
             return None
-        return authenticate(presented_credential(request), credentials, config=mcp_config)
+        return authenticate(presented_credential(request), credentials, config=mcp_config, request=request)
 
     def _authorized(self, request, mcp_config) -> bool:
         """Compatibility for existing callers; listing retains the identity."""

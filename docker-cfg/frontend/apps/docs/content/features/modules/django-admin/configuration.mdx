@@ -760,6 +760,8 @@ config = AdminConfig(
 )
 ```
 
+The default `import_export_enabled=False` must not merely hide a resource class while leaving staff-accessible export endpoints. In the source-only security correction (not in published django-cfg 2.4.204), a disabled or no-config `PydanticAdmin` exposes no named import/export/process-import routes, denies both permission hooks and hides toolbar links. Explicitly enabled models retain their workflows and the app's normal Django staff/permission policies. It does not automatically approve PII export for every staff role; product owners must review actual dataset fields, permissions, and audit trails.
+
 ## Decorators
 
 Django Admin provides decorators for custom display methods.

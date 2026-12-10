@@ -1,6 +1,8 @@
 # Changelog
 
-## Next (after 2.1.601, not published)
+## Next (after 2.1.713, source only until canonical npm release)
+
+- `AppErrorFallback` keeps hard Reload as the only default action and accepts an optional app-owned native `recoveryHref` + `recoveryLabel` via `BaseApp.errorBoundary` and the standalone `ErrorBoundary`. Unsafe or missing paths show only Refresh. Existing i18n labels, support email and error/chunk logging semantics are preserved. A real HTTP 404 stays in the application's native not-found route.
 
 - AccountMenu: the signed-out sign-in control is one `ButtonLink` (`<a>` with button styles) instead of `<a><button>`:
   valid HTML and one tab stop. Same classes, same `authPath` / auth route.

@@ -45,6 +45,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Final, Iterable, Mapping
 
+from .lifecycle import ensure_active_models
 from .models import recommend
 from .roles import ModelRole
 
@@ -58,8 +59,7 @@ logger = logging.getLogger(__name__)
 #: on other vendors.
 OCR_MODELS: Final[tuple[str, ...]] = (
     "google/gemini-2.5-flash-lite",
-    "openai/gpt-5-nano",
-    "google/gemma-3-12b-it",
+    "google/gemma-3-12b-it",  # retained nonretiring existing fallback
 )
 
 #: Audio transcription: cheapest first, a different vendor each step, because
@@ -176,6 +176,7 @@ def _normalize(task: str, value: object) -> list[str]:
         # Do not deduplicate a multi-entry override into an apparent singleton.
         if len(chain) != 1 or not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", chain[0]) or chain[0].startswith("openrouter/"):
             raise ValueError(f"DJANGO_LLM_TASKS[{task!r}] requires exactly one concrete reviewed vendor/model slug")
+    ensure_active_models(chain)
     return list(dict.fromkeys(chain))
 
 
@@ -239,13 +240,14 @@ def get_task_models(task: str) -> list[str]:
     with _lock:
         runtime = _runtime.get(task)
     if runtime:
-        return list(runtime)
-    configured = _settings_overrides().get(task)
-    if configured is None:
-        configured = _env_override(task)
-    if configured is not None:
-        return _normalize(task, configured)
-    return spec.default_models()
+        chain = list(runtime)
+    else:
+        configured = _settings_overrides().get(task)
+        if configured is None:
+            configured = _env_override(task)
+        chain = _normalize(task, configured) if configured is not None else spec.default_models()
+    ensure_active_models(chain)
+    return chain
 
 
 def task_chain_for_role(role: ModelRole) -> list[str]:

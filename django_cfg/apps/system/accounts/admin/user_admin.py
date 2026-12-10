@@ -238,6 +238,25 @@ class CustomUserAdmin(BaseUserAdmin, PydanticAdmin):
     """
     config = customuser_config
 
+    def has_import_permission(self, request):
+        # CustomUserResource can modify group, staff and superuser flags.
+        # Grant bulk role changes only to a real superuser; add/change model
+        # rights alone are NOT authority to make someone a superuser.
+        user = request.user
+        return bool(
+            user.is_authenticated and user.is_active and user.is_staff
+            and user.is_superuser and super().has_import_permission(request)
+        )
+
+    def has_export_permission(self, request):
+        # The user resource also exports phone numbers, email addresses,
+        # roles and activity data. Treat this bulk PII access as privileged.
+        user = request.user
+        return bool(
+            user.is_authenticated and user.is_active and user.is_staff
+            and user.is_superuser and super().has_export_permission(request)
+        )
+
     # Stock auth forms
     form = UserChangeForm
     add_form = UserCreationForm

@@ -95,6 +95,31 @@ def _spend_code(code: str) -> bool:
         return False
 
 
+def _spend_refresh(token: str, payload: dict) -> bool:
+    """Strict opt-in public clients rotate refresh tokens once, atomically.
+
+    The replay marker lasts through the original token's expiry, not a new
+    unbounded lifetime. A broken cache fails closed rather than letting the
+    same refresh token be exchanged simultaneously in multiple workers.
+    Legacy profiles keep their existing refresh behavior until their
+    consumer migration and revocation policy has been approved.
+    """
+    from django.core.cache import cache
+
+    key = "django_cfg.mcp.oauth.refresh." + hashlib.sha256(token.encode()).hexdigest()
+    exp = payload.get("exp")
+    if not isinstance(exp, (float, int)) or isinstance(exp, bool):
+        return False
+    remaining = int(exp - time.time())
+    if remaining <= 0:
+        return False
+    try:
+        return bool(cache.add(key, 1, remaining + 5))
+    except Exception:
+        logger.exception("MCP OAuth: refresh replay guard unavailable; refusing token rotation")
+        return False
+
+
 def challenge_for(verifier: str) -> str:
     digest = hashlib.sha256(verifier.encode("ascii", "ignore")).digest()
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
@@ -235,7 +260,10 @@ def issue_tokens(profile, user_pk: Any, client_id: str, *, generation: Optional[
             raise ValueError("Inactive account")
         generation = (key_generation(user_pk), session_generation(user))
     kg, sg = generation
+    resource = getattr(profile.oauth, "resource_uri", None)
     common = {"uid": user_pk, "kg": kg, "sg": sg, "prof": profile.name}
+    if resource:
+        common["res"] = resource
     access = seal({**common, "typ": "access", "exp": now + profile.oauth.access_ttl})
     refresh = seal({**common, "typ": "refresh", "cid": client_id, "exp": now + profile.oauth.refresh_ttl})
     return {
@@ -257,6 +285,9 @@ def issue_setup_access(profile, user_pk: Any) -> tuple[str, int]:
         "uid": user_pk, "kg": key_generation(user_pk), "sg": session_generation(user), "prof": profile.name,
         "typ": "access", "exp": time.time() + ttl, "via": "setup",
     }
+    resource = getattr(profile.oauth, "resource_uri", None)
+    if resource:
+        payload["res"] = resource
     return seal(payload), ttl
 
 
@@ -264,6 +295,12 @@ def user_for_access_token(token: str, profile) -> Any:
     """The active user an access token acts as, or ``None``."""
     payload = unseal(token, "access")
     if not payload or payload.get("prof") != getattr(profile, "name", None):
+        return None
+    resource = getattr(getattr(profile, "oauth", None), "resource_uri", None)
+    # An old signed token with only 'prof' is not an audience-bound token.
+    # Legacy profiles retain their existing behavior; strict profiles never
+    # upgrade that old credential or accept one minted for another resource.
+    if resource and payload.get("res") != resource:
         return None
     return _active_user(payload.get("uid"), payload)
 
@@ -290,6 +327,31 @@ class IssuerNotAllowed(Exception):
     """The request arrived on a host that is not an issuer of this server."""
 
 
+def canonical_resource(profile) -> Optional[str]:
+    """The explicitly approved public resource, or None for legacy profiles."""
+    return getattr(getattr(profile, "oauth", None), "resource_uri", None)
+
+
+def strict_origin_allowed(request, profile) -> bool:
+    """Fail closed on the exact Host and TLS of an opt-in site-bound profile.
+
+    X-Forwarded-Host is deliberately *not* read. The actual site ingress must
+    preserve and validate HTTP Host; Django must see an HTTPS request after
+    the trusted reverse proxy's scheme handling.
+    """
+    if not canonical_resource(profile):
+        return True
+    configured = getattr(profile.oauth, "issuer", None)
+    try:
+        host = request.META.get("HTTP_HOST", "")
+        return bool(
+            configured and host and host.casefold() == urlparse(configured).netloc.casefold()
+            and request.is_secure()
+        )
+    except (AttributeError, ValueError):
+        return False
+
+
 def issuer(request, profile) -> str:
     """The public origin of this authorization server.
 
@@ -300,6 +362,8 @@ def issuer(request, profile) -> str:
     accepts any host (``localhost`` and ``127.0.0.1`` are one server).
     """
     configured = profile.oauth.issuer
+    if canonical_resource(profile) and not strict_origin_allowed(request, profile):
+        raise IssuerNotAllowed("Strict MCP site Host or HTTPS scheme does not match the configured issuer")
     if configured:
         return configured.rstrip("/")
     origin = request.build_absolute_uri("/").rstrip("/")
@@ -320,11 +384,14 @@ def _issuer_allowed(origin: str) -> bool:
 
 
 def resource_url(request, profile) -> str:
-    return f"{issuer(request, profile)}/{profile.path.strip('/')}/"
+    origin = issuer(request, profile)
+    return canonical_resource(profile) or f"{origin}/{profile.path.strip('/')}/"
 
 
 def resource_metadata_url(request, profile) -> str:
-    return f"{issuer(request, profile)}/.well-known/oauth-protected-resource/{profile.path.strip('/')}/"
+    origin = issuer(request, profile)
+    suffix = f"{origin}/.well-known/oauth-protected-resource/{profile.path.strip('/')}"
+    return suffix if canonical_resource(profile) else suffix + "/"
 
 
 def www_authenticate(request, profile) -> str:
@@ -342,6 +409,30 @@ def _profile(name: Optional[str]):
         profile = profiles.get(name)
         return profile if profile is not None and profile.oauth else None
     return next((p for p in profiles.values() if p.oauth), None)
+
+
+def _root_discovery_profile(request):
+    """A bare .well-known URI has no path profile: require one site identity.
+
+    A lone legacy profile keeps its historical root discovery. As soon as a
+    strict public site exists, only a UNIQUE strict profile whose configured
+    issuer matches the actual HTTPS Host can answer this bare root. A mismatch
+    or two profiles on one issuer are ambiguous and fail closed; clients of
+    those profiles can use path-suffixed discovery instead.
+    """
+    from django_cfg.core.state import get_current_config
+
+    config = get_current_config()
+    mcp = getattr(config, "mcp", None) if config else None
+    oauth_profiles = [
+        profile for profile in (getattr(mcp, "profiles", None) or {}).values()
+        if getattr(profile, "oauth", None)
+    ]
+    strict = [profile for profile in oauth_profiles if canonical_resource(profile)]
+    if strict:
+        matching = [profile for profile in strict if strict_origin_allowed(request, profile)]
+        return matching[0] if len(matching) == 1 else None
+    return oauth_profiles[0] if oauth_profiles else None
 
 
 def _json(body: dict, status: int = 200, cache: bool = False) -> JsonResponse:
@@ -363,9 +454,15 @@ class _ProfileView(View):
 
     def dispatch(self, request, *args, **kwargs):
         try:
+            profile = self.get_profile()
+            # Registration and token endpoints are as site-bound as metadata;
+            # a configured issuer alone otherwise never checks the Host.
+            if profile is not None and canonical_resource(profile):
+                issuer(request, profile)
             return super().dispatch(request, *args, **kwargs)
         except IssuerNotAllowed:
-            logger.warning("MCP OAuth refused: host %r is not a site api_url host", request.get_host())
+            logger.warning("MCP OAuth refused: Host %r or scheme does not match the profile issuer",
+                           request.META.get("HTTP_HOST", ""))
             return _error("invalid_request", "This host is not an issuer of this server.")
 
     def options(self, request, *args, **kwargs):
@@ -377,6 +474,13 @@ class _ProfileView(View):
 
 
 # ── discovery ────────────────────────────────────────────────────────────────
+
+
+class _RootDiscoverySelector:
+    """Only unqualified root discovery uses request-derived strict site selection."""
+
+    def get_profile(self):
+        return _root_discovery_profile(self.request)
 
 
 class ProtectedResourceView(_ProfileView):
@@ -405,6 +509,10 @@ class ProtectedResourceView(_ProfileView):
         )
 
 
+class RootProtectedResourceView(_RootDiscoverySelector, ProtectedResourceView):
+    """Root RFC 9728 document selected by the exact site Host."""
+
+
 class AuthorizationServerView(_ProfileView):
     """RFC 8414: where to register, authorize and fetch tokens."""
 
@@ -412,13 +520,13 @@ class AuthorizationServerView(_ProfileView):
         profile = self.get_profile()
         if profile is None:
             return _error("not_found", "No OAuth-enabled MCP profile.", status=404)
-        base = resource_url(request, profile)
+        base = resource_url(request, profile).rstrip("/")
         return _json(
             {
                 "issuer": issuer(request, profile),
-                "authorization_endpoint": f"{base}oauth/authorize/",
-                "token_endpoint": f"{base}oauth/token/",
-                "registration_endpoint": f"{base}oauth/register/",
+                "authorization_endpoint": f"{base}/oauth/authorize/",
+                "token_endpoint": f"{base}/oauth/token/",
+                "registration_endpoint": f"{base}/oauth/register/",
                 "response_types_supported": ["code"],
                 "grant_types_supported": ["authorization_code", "refresh_token"],
                 "code_challenge_methods_supported": ["S256"],
@@ -431,6 +539,10 @@ class AuthorizationServerView(_ProfileView):
             },
             cache=True,
         )
+
+
+class RootAuthorizationServerView(_RootDiscoverySelector, AuthorizationServerView):
+    """Root RFC 8414 document selected by the exact site Host."""
 
 
 # ── registration, authorization, tokens ─────────────────────────────────────
@@ -485,6 +597,9 @@ class AuthorizeView(_ProfileView):
         if profile is None:
             return _error("not_found", "No OAuth-enabled MCP profile.", status=404)
         q = request.GET
+        strict_resource = canonical_resource(profile)
+        if strict_resource and q.get("resource") != strict_resource:
+            return _error("invalid_target", "OAuth resource does not match the canonical protected resource.")
         client = resolve_client(q.get("client_id"), profile)
         uris = (client or {}).get("uris") or []
         # A metadata-document client must name its redirect_uri (it may list several, on any loopback port).
@@ -517,6 +632,7 @@ class AuthorizeView(_ProfileView):
                 "ch": challenge,
                 "st": q.get("state") or "",
                 "prof": profile.name,
+                **({"res": strict_resource} if strict_resource else {}),
                 "iss": issuer(request, profile),
                 "exp": time.time() + REQUEST_TTL,
             },
@@ -578,6 +694,16 @@ class ApproveView(APIView):
                 {"error": "invalid_request", "error_description": "The request expired or is not valid. Start again."},
                 status=400,
             )
+        if self.profile is not None and profile.name != self.profile:
+            return Response({"error": "invalid_request", "error_description": "Wrong OAuth profile."}, status=400)
+        strict_resource = canonical_resource(profile)
+        if strict_resource:
+            try:
+                actual_issuer = issuer(request, profile)
+            except IssuerNotAllowed:
+                return Response({"error": "invalid_request", "error_description": "Wrong site issuer."}, status=400)
+            if payload.get("res") != strict_resource or payload.get("iss") != actual_issuer:
+                return Response({"error": "invalid_request", "error_description": "Wrong OAuth resource."}, status=400)
         allow = request.data.get("allow") if hasattr(request.data, "get") else None
         if type(allow) is not bool:
             return Response(
@@ -604,6 +730,7 @@ class ApproveView(APIView):
                 "ch": payload["ch"],
                 "uid": request.user.pk,
                 "prof": profile.name,
+                **({"res": strict_resource} if strict_resource else {}),
                 "exp": time.time() + CODE_TTL,
             }
         )
@@ -625,11 +752,16 @@ class TokenView(_ProfileView):
             return value if isinstance(value, str) else ""
 
         grant = get("grant_type")
+        strict_resource = canonical_resource(profile)
+        if strict_resource and get("resource") != strict_resource:
+            return _error("invalid_target", "OAuth token resource does not match the canonical protected resource.")
 
         if grant == "authorization_code":
             code = unseal(get("code"), "code")
             if not code or code.get("prof") != profile.name or code.get("cid") != get("client_id"):
                 return _error("invalid_grant", "The code is not valid or has expired.")
+            if strict_resource and code.get("res") != strict_resource:
+                return _error("invalid_grant", "The OAuth code was issued for a different resource.")
             if get("redirect_uri") and get("redirect_uri") != code.get("uri"):
                 return _error("invalid_grant", "redirect_uri does not match.")
             if challenge_for(get("code_verifier")) != code.get("ch"):
@@ -649,8 +781,12 @@ class TokenView(_ProfileView):
             refresh = unseal(get("refresh_token"), "refresh")
             if not refresh or refresh.get("prof") != profile.name or not known_client_id(refresh.get("cid"), profile):
                 return _error("invalid_grant", "The refresh token is not valid.")
+            if strict_resource and refresh.get("res") != strict_resource:
+                return _error("invalid_grant", "The refresh token is for a different resource.")
             if _active_user(refresh.get("uid"), refresh) is None:
                 return _error("invalid_grant", "The account is not active.")
+            if strict_resource and not _spend_refresh(get("refresh_token"), refresh):
+                return _error("invalid_grant", "The refresh token was already used or cannot be verified.")
             return _json(issue_tokens(
                 profile, refresh["uid"], refresh["cid"],
                 generation=(token_generation(refresh), _session_claim(refresh)),

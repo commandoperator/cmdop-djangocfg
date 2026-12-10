@@ -306,11 +306,9 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         "google/gemini-3.5-flash",
     ),
     ModelRole.JUDGE: (
-        # ADDED 2026-11-10 from the MLS dedup adjudicator (catalog/services/projects/
-        # judge.py): gpt-5-nano leads (reasoning model - the router's reasoning
-        # floor lifts max_tokens to 2000 for it), gemini-2.5-flash-lite is the
-        # non-reasoning net on another vendor.
-        "openai/gpt-5-nano",
+        # Emergency 2026-12-11 retirement: the previously qualified non-reasoning
+        # fallback becomes sole default. Do not guess that gpt-6-luna matches
+        # the judge quality or data-retention contract from its API name.
         "google/gemini-2.5-flash-lite",
     ),
     ModelRole.WRITE: (
@@ -319,23 +317,21 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # judge openai/gpt-5 on 30. gemini-3.1-flash-lite: 92 % first try, 98 %
         # after the re-ask, $0.0021 a film, 3.8 s; gpt-5-mini (reasoning low):
         # 84 % / 98 %, $0.0036, 17 s. Flash-lite also read better (natural 4.60
-        # vs 4.43) and kept ru names in Cyrillic. gpt-5-mini is the other-vendor
-        # net. Details: @docs/model-choice.md.
+        # vs 4.43) and kept ru names in Cyrillic. Historical gpt-5-mini
+        # fallback retires 2026-12-11. Do not invent an unbenchmarked strict
+        # JSON replacement; keep the qualified primary only.
         "google/gemini-3.1-flash-lite",
-        "openai/gpt-5-mini",
     ),
     ModelRole.REPLY: (
         # ADDED 2026-09-25 from a 40-reply evaluation (verdicts in openrouter.py).
-        # Every entry must have a zero-retention endpoint on OpenRouter: the
-        # input is a client's private correspondence. Same family on purpose —
-        # the fallback takes the same tool and output shape without a second
-        # output mode.
-        # gpt-5 left the chain 2026-09-29: three times the cost for no measured
-        # gain, and as a fallback it billed every upstream hiccup at that price.
-        # gemini-3.5-flash is the fallback: judge 62.5 % vs gpt-5-mini 58.3 % on
-        # the same CarAPIs archive cases, but ~6x the cost, so it runs only
-        # when gpt-5-mini fails upstream.
-        "openai/gpt-5-mini",
+        # Personal customer correspondence requires ZDR + data_collection=deny,
+        # enforced by the REPLY router and the account guardrail. The original
+        # gpt-5-mini primary retires 2026-12-11. The already reviewed
+        # gemini-3.5-flash fallback (12/12 drafts, 62.5 % judge) becomes the
+        # ONLY qualified default: more expensive than mini, but previously
+        # admitted as the fallback, with a strict provider price ceiling.
+        # No unbenchmarked gpt-6-luna (REPLY AVOID), no speculative Terra
+        # ZDR/quality claim, and no non-ZDR provider fallback.
         "google/gemini-3.5-flash",
     ),
 }

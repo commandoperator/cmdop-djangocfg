@@ -51,10 +51,20 @@ class _DistributionView(APIView):
         profile = profiles.get(self.profile if self.profile is not None else "default")
         name = resolve_server_name(getattr(mcp, "server_name", None))
         alias = skill.resolve_alias(mcp, profile, name)
-        return mcp, profile, name, alias, self._endpoint_url(request, config, mcp, profile)
+        try:
+            endpoint = self._endpoint_url(request, config, mcp, profile)
+        except ValueError:
+            return None
+        return mcp, profile, name, alias, endpoint
 
     @staticmethod
     def _endpoint_url(request, config: Any, mcp: Any, profile: Any) -> str:
+        from django_cfg.modules.django_mcp.oauth import canonical_resource, strict_origin_allowed
+
+        if profile is not None and canonical_resource(profile):
+            if not strict_origin_allowed(request, profile):
+                raise ValueError("Invalid MCP public Host or scheme for strict profile")
+            return canonical_resource(profile)
         path = getattr(profile, "path", None) or getattr(mcp, "endpoint_path", "/cfg/mcp/")
         path = "/" + path.strip("/") + "/"
         api_url = (getattr(config, "api_url", None) or "").rstrip("/")
@@ -108,7 +118,7 @@ class MCPSkillView(_DistributionView):
         config = skill.effective_skill(mcp, profile)
 
         tools = instructions = None
-        user = authenticate(presented_credential(request), profile or mcp, config=mcp)
+        user = authenticate(presented_credential(request), profile or mcp, config=mcp, request=request)
         credentialed = user is not None
         if credentialed:
             from django_cfg.modules.django_mcp.services.context import MCPContext

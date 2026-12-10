@@ -18,7 +18,15 @@ The `django_import_export` module integrates [django-import-export](https://djan
 
 `django-import-export` is a base dependency of django-cfg (`>=4.3.0,<5.0`) and `import_export` is in the generated `INSTALLED_APPS`. No additional configuration is required.
 
-`PydanticAdmin` is already built on `ImportExportModelAdmin`, so a `PydanticAdmin` gets import/export with `AdminConfig(import_export_enabled=True)`: the resource is generated from the config, or pass `resource_class`.
+`PydanticAdmin` is already built on `ImportExportModelAdmin`, but import/export is **not enabled by inheritance**. To expose the routes, resource and toolbar controls, a host must opt in with `AdminConfig(import_export_enabled=True)`; the resource is generated from the config, or pass `resource_class`.
+
+**Security contract (source-only, not in PyPI 2.4.204):** when `import_export_enabled=False` (default), or an admin has no `config`, the export/import/process-import route names are absent, direct GET/POST to those reserved paths return 404, permission checks refuse and the import/export UI controls are hidden. Stock CRUD and custom action routes stay intact. This is a separate risk from tablib's LaTeX caption vulnerability; the source-only enabled-PydanticAdmin model-permission restriction is described below and does not change the standalone upstream library classes. Published 2.4.204 still has the old inherited-route behavior; consumer owners must not assume the source patch has been deployed.
+
+## Permission boundary for enabled PydanticAdmin
+
+**Source-only security change, not available in PyPI `django-cfg==2.4.204`:** declaring `AdminConfig(import_export_enabled=True)` enables the tools but is **not itself permission to read or change a model**. Export requires the user's Django Admin view/change permission. Import requires **both** Django Admin add and change permissions, because an uploaded file can create and update existing records. Any stricter `IMPORT_EXPORT_IMPORT_PERMISSION_CODE` and `IMPORT_EXPORT_EXPORT_PERMISSION_CODE` settings still apply. A user without the required model rights is rejected with 403 on direct import/export HTTP requests, not merely shown fewer menu options.
+
+The built-in `django_cfg_accounts.CustomUser` resource includes email, phone number, groups, `is_staff` and `is_superuser` fields. Its import/export requires an **active staff superuser** regardless of ordinary User-model permissions. Other explicitly enabled resources are still responsible for their own tenant/object/field allowlists and correct data classification. Disabling public Admin ingress or placing Admin behind CMDOP is **not** a substitute for these permission checks. Host applications importing `ImportExportModelAdmin` directly from upstream `django-import-export` must apply that library's independent permissions; the Django-CFG guard applies to `PydanticAdmin` only.
 
 ## Quick Start
 
@@ -190,7 +198,7 @@ project's `templates/admin/import_export/` as with any Django admin template.
 
 ## Changelist Context
 
-With `import_export_enabled=True`, `PydanticAdmin` adds the permission flags to the changelist template context:
+With `import_export_enabled=True`, `PydanticAdmin` adds the permission flags to the changelist template context. Without it, the shared admin denies permission, removes named import/export routes and hides both links:
 
 ```python
 extra_context['has_import_permission'] = self.has_import_permission(request)

@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **Source-only optional crash fallback recovery anchor in @djangocfg/layouts.** `BaseApp.errorBoundary.recoveryHref` (and standalone `ErrorBoundary`) renders a quiet native same-origin root-relative link after the unchanged primary hard Refresh button. The app supplies the reviewed path and optional `recoveryLabel`, which defaults to existing localized Go Home text. Missing, remote or normalized/encoded paths render no link; no new router, default support email or 404 classification. Validated with isolated jsdom and generic Storybook stories; the consumer retains its own Next `not-found.tsx`/`ErrorLayout code={404}` for actual HTTP 404. This is **not** in published core 2.1.713 and awaits full canonical package/consumer gates.
+
+### Fixed
+- **Source-only Integration candidate:** Next.js i18n createRouting and createProxyFromConfig now expose next-intl's native localeCookie, alternateLinks and localeDetection typing, preserve explicit false (including with URL prefixes), and retain the original one-year locale cookie by default for existing signed-in apps. URL-prefixed public SEO sites may disable locale cookies/detection and handle setRequestLocale/static params in their own layouts. Runtime 14/14 and strict focused TypeScript checks pass. General nextjs npm publication remains HELD until its full existing package gate and isolated consumer RC are qualified; not available in 2.1.713.
+
+
+### Added
+- **Source-only Integration candidate: `@djangocfg/nextjs/ssr`** exports a private server-only HMAC signer for exact GET/HEAD paths and deployment-owned public HTTPS Sites. It is paired with Django-CFG's opt-in SSR bridge, not a browser-facing proxy, and never authenticates or grants a user. Isolated wire tests/types and bundle gate pass; full nextjs workspace gates and a real multi-site RC are required before npm publication. Not available in released 2.1.713.
+
+
 ## [2.1.713] - 2026-12-09
 
 ### Fixed

@@ -11,11 +11,41 @@ All boundaries here build on the single `Boundary` primitive in
 
 | File | What it does |
 |------|--------------|
-| `AppErrorFallback.tsx` | The one localized crash screen: title, text, support email, ONE "Refresh Page" button (hard reload). Used by `BaseApp` and `ErrorBoundary`. |
+| `AppErrorFallback.tsx` | Localized crash screen: hard "Refresh Page" button by default, with optional same-origin native recovery anchor and support email. Used by `BaseApp` and `ErrorBoundary`. |
 | `ErrorBoundary.tsx` | Thin wrapper over ui-core `Boundary` — renders `AppErrorFallback` (for direct use; `BaseApp` no longer wraps it). |
 | `MonitorBoundary.tsx` | ui-core `Boundary` that also reports to `@djangocfg/devtools`. |
 | `ErrorLayout.tsx` | Full-page error layout (`getErrorContent` / `ERROR_CODES`). |
 | `ErrorsTracker/` | Global runtime tracker — listens for error CustomEvents and shows toasts. |
+
+## Optional recovery when a component tree crashes
+
+`ErrorBoundaryConfig` on `BaseApp`, and standalone `ErrorBoundary`, take optional
+`recoveryHref` and `recoveryLabel`. A reviewed root-relative route such as
+`/en/catalog/` adds a secondary native `<a>` beside the existing hard Reload
+button, independent of Next Link, the router adapter and crashed providers.
+Without that property the screen still contains exactly one action.
+
+```tsx
+<BaseApp errorBoundary={{ recoveryHref: '/en/catalog/' }}>
+  {children}
+</BaseApp>
+```
+
+The optional label defaults to the existing localized `layouts.errors.goHome`.
+`recoveryHref` fails closed for absolute/remote URLs, `//`, query/fragment,
+percent encoding, backslashes, whitespace/control characters and dot segments.
+The app must choose a fixed route from its own authorized routing table; never
+derive it from a request, error, Host or query parameter. The destination is
+*not* automatically rewritten for a locale. It is a normal anchor so a
+user can leave even if the app router fails. Neither this link nor Refresh
+changes HTTP status or reportRenderError/chunk retry behavior.
+
+A real missing route is still the host's Next.js `not-found.tsx` using
+`ErrorLayout code={404}`; a missing vehicle dossier is NOT automatically a
+React error or an API outage. `supportEmail` remains optional and has no fake default.
+Stories: `Layouts/Crash recovery` (Reload only, Recovery link, custom label,
+invalid link). Tests: `AppErrorFallback.test.tsx` (safe paths) and
+`ErrorBoundaryRecovery.test.tsx` (real child crash, reporting and prop forwarding).
 
 ## Stale chunks after a deploy
 

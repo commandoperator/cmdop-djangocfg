@@ -123,7 +123,40 @@ its stage table.
   denied", the container never turns healthy), and a checkout leaves 600 files the app cannot read. Build and
   checkout scripts run with `umask 022`; secrets are closed one by one with `chmod 600`, and a Dockerfile sets
   the modes it relies on (`COPY --chmod=755 entrypoint.sh`). A probe run as root hides this: reproduce as the
-  image's user. (2026-12-08: a production deploy rolled back twice on an entrypoint built with umask 077.)
+  image's user. The shared `make update-runtime-preflight` now checks Git-tracked regular files in the
+  selected Compose build contexts for physical mode drift before a cold Docker build: indexed 100644
+  but checkout 0600, indexed 100755 but checkout 0644, or an untraversable nested directory all refuse.
+  An exact reviewed .env file is the only supported source-mode exception and must stay out
+  of the image. In a registered sparse deploy checkout, an indexed 100644
+  private .env file can be physically absent only when the index carries
+  the exact skip-worktree S flag and the runtime mapping declares its full
+  path. Reappearing unexpectedly is a refusal, not a reason to COPY secrets.
+  Missing public source still refuses; no blanket chmod and no dropped
+  installed-dependency verification.
+  (2026-12-08: a production deploy rolled back twice on an entrypoint built with umask 077.)
+- **Multiple owner-qualified Git build contexts.** A Compose build context
+  outside the coordinating checkout is not an implicit exception to
+  source mode checks. The optional per-service `build_source_roots`
+  contract requires the actual Git top-level, HEAD, index SHA256,
+  relative subdirectory context and tracked frozen-lock hash for
+  EVERY selected service. It reads each checkout's true physical
+  source permissions, refuses untracked or ignored Docker inputs and
+  hidden sparse/public files, and repeats the proof before build.
+  A non-Git stage parent and its unmanaged Dockerfile remain refused,
+  even if its nested Django source is Git-owned. See
+  [cross-root provenance](../upstream/development-runtime.md#cross-root-docker-build-context-provenance-opt-in).
+- **Local-only Docker FROM with --pull.** An owned development
+  application based on a local-only tag must not ask Docker to pull
+  that tag from an unrelated registry. The shared
+  `framework-images.py` has a reviewed per-service
+  `local_base_images` mapping requiring immutable image ID,
+  exact Dockerfile, current clean source/lock and independently
+  verified successful base pull/build receipts. Only the exact
+  qualified service omits --pull, and it still uses --no-cache.
+  All registry-resolvable services retain --no-cache --pull.
+  Never trust an unqualified local tag or skip frozen dependency
+  and installed-version checks. See
+  [development runtime](../upstream/development-runtime.md#qualifying-a-genuinely-local-only-docker-from-opt-in).
 - `docker compose` fails with `stat .: permission denied` when the current
   directory is not readable by the user running it: change into the project
   directory as that user first.

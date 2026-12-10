@@ -17,13 +17,14 @@ DjangoConfig has two layers. The **deployment** is this Django process; a **site
 
 | Field | Owner | Meaning |
 |---|---|---|
-| `api_url` | deployment | Where this Django answers. Feeds `media_url`, `build_api_url`, webhooks and the host check. A site without its own `api_url` inherits it |
+| `api_url` | deployment | The canonical **public API origin**. Feeds `media_url`, `build_api_url`, webhooks and the host check; not the private Docker listen address. A site without its own `api_url` inherits it |
 | `project_name` | deployment | Technical name: logs, cache and queue keys, `project_slug`. Also the name of the synthesised site when there is no `sites` |
 | `media_url` | deployment | Media prefix; `'__auto__'` derives it from `api_url` |
 | `security_domains` | deployment | **Extra** hosts only: `mcp.*`, internal names, wildcards |
 | `name` | site (`SiteConfig`) | What users read: mail subjects, footers, sender name |
 | `site_url`, `extra_origins` | site | Web origin and other web origins of the same site |
-| `api_url` (optional) | site | Only for a site with its own API host; unset means the deployment `api_url` |
+| `api_url` (optional) | site | Reviewed public API origin; distinct host by default. Unset means the deployment `api_url` |
+| `api_same_origin` (default `False`) | site | Explicit opt-in for an approved Next.js same-origin HTTPS API proxy; requires an explicitly configured `api_url` identical to `site_url` |
 | `support_email`, `from_email`, `from_name`, `logo_url`, `locale` | site | Mail and copy |
 
 Without `sites`, the deployment fields `site_url`, `support_email`, `logo_url` and `default_locale` describe the single synthesised site (below). Once `sites` is declared they move onto the `SiteConfig` entries and must not stay on `DjangoConfig`.
@@ -85,14 +86,46 @@ class AcmeConfig(DjangoConfig):
 
 Required: `key`, `name`, `site_url`. Optional: `api_url`, `extra_origins` (other web origins of the same site), `support_email`, `from_email`, `from_name`, `logo_url`, `locale`.
 
-- `api_url` is optional and inherited: unset means the deployment `api_url`. Set it only for a site with its own API host. Sites may share one API host; the visitor's `Origin` tells them apart.
+- `api_url` is optional and inherited: unset means the deployment `api_url`. Set it for a site with its own public API origin; the default requires a separate host. Sites may share one API host; the visitor's `Origin` tells them apart.
 - `from_email` defaults to `email.default_from`, so all sites send from one address until you set it. `from_name` defaults to the site `name`. `locale` defaults to `en` (`default_locale` is for the single-site case).
 - `support_email` and `logo_url` are not inherited.
 - ALLOWED_HOSTS, CORS and CSRF are derived from the sites, so no host is typed twice (see [Security settings](/configuration/security#derived-from-the-sites)). `security_domains` adds only hosts that are not a site, such as the `mcp.` host above.
-- A site that inherits the API host must not share a host with its `site_url`.
+- A site that inherits the API host must not share a host with its `site_url`. Even with `api_same_origin=True`, the reviewed site must explicitly state its own public `api_url`.
 
 <Callout type="warning">
 With `sites` declared, `site_url`, `support_email`, `logo_url` and `default_locale` must not be set on `DjangoConfig`. This includes a subclass that redefines the field, such as `site_url: str = env.app.site_url`. Give the value to the `SiteConfig` instead.
+</Callout>
+
+### Closed same-origin browser API proxy (source-only candidate)
+
+For a deployment with **one private Django service** behind several public Next.js sites, the browser may call an exact approved API path on its own HTTPS origin. In that case the public API address and the page address are intentionally the same. Django may be reached from the Next server at an internal HTTP Docker origin, but that is **not** a public `SiteConfig.api_url`.
+
+The opt-in field `api_same_origin=True` requires an explicitly declared `api_url` identical to `site_url`. The default remains `False` and rejects same-host declarations.
+
+```python filename="config.py"
+from django_cfg import DjangoConfig, SiteConfig
+
+class ClosedConfig(DjangoConfig):
+    project_name: str = "Closed MLS"
+    accept_subdomains: bool = False  # exact HTTPS brands, no wildcard API trust
+    # Deployment-level public API address; never http://django:8000.
+    api_url: str = "https://alpha.example"
+    sites: list[SiteConfig] = [
+        SiteConfig(key="alpha", name="Alpha", site_url="https://alpha.example",
+                   api_url="https://alpha.example", api_same_origin=True),
+        SiteConfig(key="bravo", name="Bravo", site_url="https://bravo.example",
+                   api_url="https://bravo.example", api_same_origin=True),
+        SiteConfig(key="charlie", name="Charlie", site_url="https://charlie.example",
+                   api_url="https://charlie.example", api_same_origin=True),
+    ]
+```
+
+The public Next.js server separately configures its server-only internal target (for example `http://django:8000`) and a reviewed exact method/path allowlist. A **different opt-in** signed SSR bridge authenticates internal GET/HEAD requests and binds the brand's public Host before computing per-request absolute URLs. This site flag does not enable that bridge, grant access to private Django tools, convert untrusted `X-Forwarded-Host` into authority, expose `/cfg/*` or protect anonymous endpoints by itself.
+
+In production this mode requires `accept_subdomains=False` so only declared browser origins are authorized; it refuses internal or single-label hostnames, IP addresses, `localhost`, `api.*` and `mcp.*` service names and non-HTTPS public addresses. An inherited `api_url` is never silently upgraded to same-origin. Each brand's `site_url` and optional `extra_origins` remain uniquely owned; registered URLs do not replace endpoint permissions, tenant checks or browser CSRF. The deployment-level `api_url` and auto-derived global `media_url` may still designate one canonical deployment host: resolve brand-specific public links against the verified request/site and independently check media, OG and canonical URLs in the actual product RC.
+
+<Callout type="warning">
+This is a Stage 2 **source-only candidate**, **not in published Django-CFG 2.4.204**. Do not copy this config into a deployed app until the canonical wheel and reviewed Next.js proxy/signer are released, and an isolated new-domain RC passes real browser, signed SSR, wrong Host, path/method deny, cache and rollback tests. The legacy separate-API-host configuration remains the supported released form.
 </Callout>
 
 ### The resolved `Site`
@@ -102,7 +135,8 @@ With `sites` declared, `site_url`, `support_email`, `logo_url` and `default_loca
 | Attribute | Meaning |
 |---|---|
 | `key`, `name` | stable id, display name |
-| `site_url`, `api_url` | web and API origins, no trailing slash; `api_url` is always resolved (the deployment's when the site sets none) |
+| `site_url`, `api_url` | web and public API origins, no trailing slash; `api_url` is always resolved (the deployment's when the site sets none) |
+| `api_same_origin` | whether this site's exact public API origin is its web origin, explicitly enabled on the declaration |
 | `origins` | `frozenset` of the web origins this site accepts (`site_url` plus `extra_origins`) |
 | `support_email`, `logo_url` | `None` when unset |
 | `from_email` | the site's own, else `email.default_from`; may be `None` |
@@ -112,7 +146,7 @@ With `sites` declared, `site_url`, `support_email`, `logo_url` and `default_loca
 | Method | Returns |
 |---|---|
 | `site.url("/auth")` | `site_url` + path; the only place a link to the site is built |
-| `site.accepts(origin)` | `True` when `origin` is one of `origins` (default ports are ignored: `https://a.com:443` equals `https://a.com`) **or** a subdomain rule match: a host of the registrable domain of one of `origins`, same scheme and port (`carapis.com` accepts `my.carapis.com`; `my.carapis.com` accepts `carapis.com` and `studio.carapis.com`). Not accepted: `api.*` and `mcp.*` hosts and the site's API host, lookalikes (`carapis.com.evil.io`, `evilcarapis.com`), another scheme, another site's origins, public suffixes. `accept_subdomains=False` makes it exact. Accepting does not register a redirect URI at Google or GitHub |
+| `site.accepts(origin)` | `True` when `origin` is one of `origins` (default ports are ignored: `https://a.com:443` equals `https://a.com`) **or** a subdomain rule match: a host of the registrable domain of one of `origins`, same scheme and port (`carapis.com` accepts `my.carapis.com`; `my.carapis.com` accepts `carapis.com` and `studio.carapis.com`). Not accepted: `api.*` and `mcp.*` hosts and a **distinct** API host (when `api_same_origin=True`, the explicit web origin is still accepted), lookalikes (`carapis.com.evil.io`, `evilcarapis.com`), another scheme, another site's origins, public suffixes. `accept_subdomains=False` makes it exact. Accepting does not register a redirect URI at Google or GitHub |
 | `site.as_context()` | the template vocabulary: `project_name` and `site_name` (both the site name), `site_url`, `support_email`, `logo_url`, `site` |
 
 ## What rejects
@@ -127,7 +161,7 @@ The config fails to load (`ConfigurationError`) when:
 
   `default_locale` moves to `SiteConfig(locale=...)`. `None` counts as unset.
 - two sites have the same `key`, or an origin is listed under two sites
-- `site_url` and `api_url` of one site share a host, or a site without its own `api_url` has the same host as the deployment `api_url`
+- `site_url` and explicit `api_url` share a host without `api_same_origin=True`, or a site without its own `api_url` inherits the same host from the deployment. An opted-in same-origin proxy needs an exact explicit URL match, and in production must use a public HTTPS DNS host (never an IP, private Docker host, `api.*` or `mcp.*`)
 - a URL is not an origin (no path, query or fragment), or `support_email`, `logo_url`, `locale` are malformed
 - a site URL, the inherited API URL or `logo_url` is not `https` and `env_mode` is neither development nor test
 

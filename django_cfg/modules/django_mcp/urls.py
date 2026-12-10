@@ -101,6 +101,11 @@ def _patterns_for(config) -> list:
         )
         if getattr(profile, "oauth", None):
             patterns += _oauth_patterns(name, prefix)
+    # A bare /.well-known address carries no profile path. Register it only
+    # once and select the site from an approved strict issuer + actual HTTPS
+    # Host, never from declaration order or an untrusted forwarded header.
+    if any(getattr(p, "oauth", None) for p in profiles.values()):
+        patterns += _root_oauth_patterns()
     return patterns
 
 
@@ -116,11 +121,19 @@ def _oauth_patterns(name: str, prefix: str) -> list:
         # RFC 9728 path-suffixed form first, then the bare ones clients also try.
         path(f".well-known/oauth-protected-resource/{prefix}/", oauth.ProtectedResourceView.as_view(profile=name)),
         path(f".well-known/oauth-protected-resource/{prefix}", oauth.ProtectedResourceView.as_view(profile=name)),
-        path(".well-known/oauth-protected-resource", oauth.ProtectedResourceView.as_view(profile=name)),
         path(f".well-known/oauth-authorization-server/{prefix}/", oauth.AuthorizationServerView.as_view(profile=name)),
         path(f".well-known/oauth-authorization-server/{prefix}", oauth.AuthorizationServerView.as_view(profile=name)),
-        path(".well-known/oauth-authorization-server", oauth.AuthorizationServerView.as_view(profile=name)),
-        path(".well-known/openid-configuration", oauth.AuthorizationServerView.as_view(profile=name)),
+    ]
+
+
+def _root_oauth_patterns() -> list:
+    """Unqualified discovery is bound to one verified site, not the first OAuth profile."""
+    from . import oauth
+
+    return [
+        path(".well-known/oauth-protected-resource", oauth.RootProtectedResourceView.as_view()),
+        path(".well-known/oauth-authorization-server", oauth.RootAuthorizationServerView.as_view()),
+        path(".well-known/openid-configuration", oauth.RootAuthorizationServerView.as_view()),
     ]
 
 

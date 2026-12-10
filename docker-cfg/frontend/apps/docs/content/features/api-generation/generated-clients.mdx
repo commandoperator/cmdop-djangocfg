@@ -35,6 +35,16 @@ Each group selects OpenAPI tags. A tag becomes one module under `endpoints/`; mo
 separate deployable client needs a separate `Target`. Every file starts with a banner that names the Orval version
 and the django-cfg contract. Do not edit the tree: fix the serializer or view and regenerate.
 
+**Source-only H2 candidate (not in published django-cfg 2.4.204):** the generator keeps
+`models/index.ts` as the same public exports, but its generated endpoint, MSW and
+Faker modules will import only the specific `models/*.zod.ts` files they
+actually reference. The TypeScript AST rewrite preserves `import type`, aliases,
+React Query hooks, validators and runtime auth. An unresolved or ambiguous
+model export fails generation instead of choosing the wrong Zod schema. Once
+published, regenerate clients through your project's usual `make gen` and
+diff/typecheck the whole tree; do not hand-edit its imports or assume this
+addresses unrelated browser network-change errors.
+
 ### Operations and hooks
 
 Every operation comes twice: a plain async function for imperative and server code, and a React Query hook for

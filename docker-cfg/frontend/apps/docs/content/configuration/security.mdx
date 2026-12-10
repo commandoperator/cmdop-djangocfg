@@ -77,6 +77,8 @@ class AcmeConfig(DjangoConfig):
 
 Production ALLOWED_HOSTS here: the four web hosts, `api.acme-caribbean.example` once, `mcp.acme-caribbean.example`, and the subdomain patterns below; CORS and CSRF get the matching `https://` origins. The same origins are what `Site.accepts(origin)` checks for OTP, OAuth redirect URIs and MCP consent.
 
+A closed Next.js site may **eventually** opt into a public same-origin API address with `SiteConfig(api_url=site_url, api_same_origin=True)`, but only as an explicit reviewed HTTPS proxy configuration. This is a **source-only Stage 2 candidate, absent from published Django-CFG 2.4.204**. Production also requires `accept_subdomains=False`, with every allowed origin declared explicitly. It does not expose a private Django listener, authorize API operations or trust forwarded browser headers; see [Closed same-origin browser API proxy](/configuration/sites#closed-same-origin-browser-api-proxy-source-only-candidate). Keep existing separate API origins until a published release and verified isolated ingress/SSR candidate.
+
 `django_cfg.W020` (`manage.py check`) warns when a `security_domains` entry repeats a host that a site or the deployment `api_url` already declares. It is a clean-up hint, never an error, and only runs with `sites`.
 
 A `mcp.` host needs more than a host entry: set the MCP `oauth_issuer` (see [Connect assistants](/features/modules/django-mcp/connect-assistants)).

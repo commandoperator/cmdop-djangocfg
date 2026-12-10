@@ -1,11 +1,32 @@
 ---
 title: Error screens and stale tabs
-description: "One crash screen with a single Refresh Page button, and automatic one-time reload when an old tab hits a missing _next/static chunk after a deploy."
+description: "A single hard Reload action with an optional same-origin recovery link, plus bounded stale-chunk reload after a deploy."
 ---
 
 # Error screens and stale tabs
 
-`BaseApp` mounts one error boundary. Its fallback (`AppErrorFallback` from `@djangocfg/layouts/components`) shows the localized title, description, an optional support email and **exactly one** button, "Refresh Page", which hard-reloads. A soft reset would re-mount the same broken tree, so it is not offered as a second button.
+`BaseApp` mounts one error boundary. Its fallback (`AppErrorFallback` from `@djangocfg/layouts/components`) shows the localized title, description and an optional support email. By default it has **exactly one** "Refresh Page" button (hard reload). A soft reset would re-mount the same broken tree, so it is not offered.
+
+## Optional native recovery link (source-only)
+
+The host can pass a trusted **internal root-relative path** when it wants one independent exit from a broken component tree:
+
+```tsx
+<BaseApp
+  errorBoundary={{
+    recoveryHref: '/en/catalog/',
+    recoveryLabel: 'Browse catalog',  // optional; otherwise localized "Go Home"
+  }}
+>
+  {children}
+</BaseApp>
+```
+
+With this opt-in, the original hard Refresh button stays primary and a quiet **native anchor** is secondary. The anchor does not require Next Link, the current router, user session or an i18n provider to navigate. The path must come from the product's reviewed static route registry, not the error payload, request query, browser Host or `document.referrer`. An unset or invalid destination shows only Refresh. Full URLs, protocol-relative paths, query/fragment, encoded separators, backslash, control characters and dot segments fail closed.
+
+The optional `supportEmail` still renders only when supplied. The package does not invent a support address or a homepage. The standalone `ErrorBoundary` supports the same recovery props. This is **source-only** while the current npm package is `@djangocfg/layouts 2.1.713`; use it only after the canonical verified release and the consumer's frozen installed upgrade.
+
+**Important:** A real HTTP 404 is not a React crash. Use the consumer's own locale-aware Next `not-found.tsx` and the existing `ErrorLayout code={404}` with a real HTTP 404 status. This shared crash fallback never reclassifies 404 as 500 and never claims an API outage recovered.
 
 ## Stale chunks after a deploy
 

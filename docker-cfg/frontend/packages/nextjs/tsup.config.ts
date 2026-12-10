@@ -4,6 +4,7 @@ const entries = {
     index: 'src/index.ts',
     'api-proxy/index': 'src/api-proxy/index.ts',
     'api-proxy/check-cli': 'src/api-proxy/check-cli.ts',
+    'ssr/index': 'src/ssr/index.ts',
     'sitemap/index': 'src/sitemap/index.ts',
     'health/index': 'src/health/index.ts',
     'human-check/index': 'src/human-check/index.ts',

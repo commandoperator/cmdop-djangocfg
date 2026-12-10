@@ -33,6 +33,12 @@ export interface ErrorBoundaryConfig {
   /** Support email to display in error UI */
   supportEmail?: string;
 
+  /** Optional reviewed, site-root-relative recovery anchor after hard Reload. */
+  recoveryHref?: string;
+
+  /** Optional plain-text recovery label; defaults to localized Go Home. */
+  recoveryLabel?: string;
+
   /** Custom error handler called when error is caught */
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }

@@ -223,7 +223,7 @@ class MCPView(APIView):
             credentials = profile or config
         except Exception:
             return None
-        return authenticate(presented_credential(request), credentials, config=config)
+        return authenticate(presented_credential(request), credentials, config=config, request=request)
 
     def _get_session_key(self, request, user) -> str:
         """Generate session key for initialization tracking."""

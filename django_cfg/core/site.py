@@ -121,7 +121,14 @@ class SiteConfig(BaseModel):
     name: str = Field(..., min_length=1, max_length=100, description="What users read: mail subjects, footers and sender name.")
     site_url: str = Field(..., description="Public web origin: 'https://example.com'.")
     api_url: Optional[str] = Field(
-        default=None, description="Backend origin of this site. Default: the deployment api_url.",
+        default=None, description="Public API origin of this site; defaults to deployment api_url. Never the private Docker transport address.",
+    )
+    api_same_origin: bool = Field(
+        default=False,
+        description=(
+            "Explicitly allow this site's reviewed HTTPS frontend API proxy to share site_url. "
+            "Requires an explicit api_url identical to site_url; does not authorize backend exposure."
+        ),
     )
     extra_origins: Tuple[str, ...] = Field(
         default=(), description="Other web origins of the same site (portal, studio).",
@@ -171,7 +178,17 @@ class SiteConfig(BaseModel):
 
     @model_validator(mode="after")
     def _hosts_differ(self) -> "SiteConfig":
-        if self.api_url is not None and _netloc(self.api_url) == _netloc(self.site_url):
+        if self.api_same_origin:
+            # The public API is the site's explicitly reviewed HTTPS Next
+            # proxy, never an implicit inherited host or an internal Docker
+            # service. HTTPS outside development is still checked by
+            # DjangoConfig._require_https_sites.
+            if self.api_url is None or self.api_url != self.site_url:
+                raise ValueError(
+                    f"site {self.key!r}: api_same_origin needs explicit api_url "
+                    "identical to site_url (including scheme and port)"
+                )
+        elif self.api_url is not None and _netloc(self.api_url) == _netloc(self.site_url):
             raise ValueError(
                 f"site {self.key!r}: api_url and site_url share the host {_netloc(self.site_url)!r}"
             )
@@ -192,6 +209,7 @@ class Site:
     from_name: str
     logo_url: Optional[str]
     locale: str
+    api_same_origin: bool = False
     # Fields taken from the deployment, not declared on the site: api_url, from_email.
     # show_config marks them.
     inherited: frozenset[str] = field(default=frozenset(), compare=False)
@@ -207,8 +225,9 @@ class Site:
     def accepts(self, origin: Optional[str]) -> bool:
         """True when ``origin`` is one of this site's web origins, or (``accept_subdomains``) a host
         of the registrable domain of one of them with the same scheme and port: the rule that opens
-        ALLOWED_HOSTS, CORS and CSRF. ``api.``/``mcp.`` hosts and this site's API host are not web
-        origins. Only this site's own origins count, never another site's. Security paths reject on
+        ALLOWED_HOSTS, CORS and CSRF. ``api.``/``mcp.`` hosts and a distinct API host are not web
+        origins; an explicitly opted-in same-origin site remains an exact listed web origin.
+        Only this site's own origins count, never another site's. Security paths reject on
         False. Accepting an origin here does not register its redirect URI at the provider."""
         normalized = normalize_origin(origin) if origin else None
         if normalized is None:
@@ -294,6 +313,7 @@ def _synthesize(config: "DjangoConfig") -> Site:
         from_name=(email.default_from_name if email else None) or config.project_name,
         logo_url=config.logo_url,
         locale=config.default_locale or DEFAULT_LOCALE,
+        api_same_origin=False,
         accept_subdomains=getattr(config, "accept_subdomains", True),
     )
 
@@ -320,6 +340,7 @@ def _resolve(config: "DjangoConfig", declared: SiteConfig) -> Site:
         from_name=declared.from_name or declared.name,
         logo_url=declared.logo_url,
         locale=declared.locale or DEFAULT_LOCALE,
+        api_same_origin=declared.api_same_origin,
         inherited=frozenset(inherited),
         accept_subdomains=getattr(config, "accept_subdomains", True),
     )

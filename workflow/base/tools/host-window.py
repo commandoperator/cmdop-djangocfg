@@ -19,13 +19,14 @@ What it does for a project's own phases (it adds no build logic):
     is never interrupted). The priority project retries with flock -n as usual.
 
   host-window run --project <mailbox> [--next <mailbox>] --out <lab> --planned-bytes N [--heavy] \
-      [--rollback src=dst ...] --phase name=command [...] [--image ref ...]
-  host-window retire LIST     # "ID TAG" lines: exact ID, tag still on it, one tag, no container; no force, no prune
-  host-window plan-retire --prefix <repo prefix> --plans <open plan dir> [--toolchain list] [--write list]
-                              # rule-6 proposal: KEEP (container, newest2, open-plan, toolchain) or RETIRE
+      [--rollback src=dst ...] --phase name=command [...] [--image ref ...] [--write-image ref ...]
+  host-window retire LIST     # only plan-retire-generated LIST + LIST.proposal.json; exact source SHA, plans, newest2, no containers; manual, no force/prune
+  host-window plan-retire --prefix <repo prefix> --plans <open plan dir> [--toolchain list] [--pin-coverage manifest.json] [--write list]
+                              # no code-backed release pin proof => HOLD; RETIRE/--write need reviewed current source hashes
   host-window status          # heavy holder, reservations, headroom and queue
 """
-import argparse, datetime, pathlib, fcntl, hashlib, json, os, re, shlex, signal, subprocess, sys, threading, time
+import argparse, datetime, pathlib, fcntl, hashlib, json, os, re, shlex, signal, stat, subprocess, sys, tempfile, threading, time
+from contextlib import contextmanager
 
 CFG = {}
 STATE = LOCK = QUEUE = MAIL = RESV = ADMIT = COORD = DOCKER_FS = DATA_FS = None
@@ -85,7 +86,7 @@ def mark_waiting(project, on):
         os.unlink(path)
 
 
-EXIT_BUSY, EXIT_NO_GRANT, EXIT_FLOOR = 75, 76, 3
+EXIT_BUSY, EXIT_NO_GRANT, EXIT_FLOOR, EXIT_OUTPUT_IMAGE_BUSY = 75, 76, 3, 77
 
 
 def alive(pid):
@@ -155,30 +156,174 @@ def sh(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
 
-def next_in_queue(queue, exclude=()):
-    """Mailbox of the first queue line marked queued or granted for a project not in ``exclude``; None when none."""
+# Queue entries use UTC timestamps; the history is never treated as a fresh grant.
+_QUEUE_ROW = re.compile(r"^(\s*\d+[a-z]?\.\s+)([a-z0-9-]+):\s*(\w+)(.*)$", re.I)
+_QUEUE_ISO = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?Z\Z")
+_QUEUE_CLOCK = re.compile(r"\d{2}:\d{2}\Z")
+_QUEUE_STALE_SEC = 12 * 60 * 60
+
+
+@contextmanager
+def queue_lock(queue, *, exclusive=False):
+    """Lock a separate stable inode: replacing QUEUE.md cannot orphan the lock."""
+    fd = os.open(str(queue) + ".lock", os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o664)
     try:
-        lines = open(queue).read().splitlines()
+        fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        yield
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+
+
+def _queue_timestamp(tail, day, previous_clock):
+    """Explicit UTC or legacy HH:MM with day inferred from the dated queue header."""
+    token_match = re.match(r"\s+(\S+)", tail)
+    token = token_match.group(1) if token_match else ""
+    if not (_QUEUE_ISO.fullmatch(token) or _QUEUE_CLOCK.fullmatch(token)):
+        old = re.search(r"\b(?:queued|started|granted)\s+(\d{2}:\d{2})\b", tail, re.I)
+        token = old.group(1) if old else ""
+    if _QUEUE_ISO.fullmatch(token):
+        try:
+            value = datetime.datetime.fromisoformat(token.replace("Z", "+00:00"))
+        except ValueError:
+            return None, day, previous_clock
+        return value, value.date(), value.hour * 60 + value.minute
+    if _QUEUE_CLOCK.fullmatch(token):
+        hour, minute = map(int, token.split(":"))
+        if hour > 23 or minute > 59 or day is None:
+            return None, day, previous_clock
+        clock = hour * 60 + minute
+        if previous_clock is not None and previous_clock - clock > 12 * 60:
+            day += datetime.timedelta(days=1)
+        value = datetime.datetime.combine(day, datetime.time(hour, minute, tzinfo=datetime.timezone.utc))
+        return value, day, clock
+    return None, day, previous_clock
+
+
+def _queue_rows(text):
+    """Keep row order, including previous-day legacy HH:MM records."""
+    header = re.search(r"\bupdated\s+(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2})?Z", text)
+    try:
+        day = datetime.date.fromisoformat(header.group(1)) if header else None
+    except ValueError:
+        day = None
+    previous_clock = None
+    for number, line in enumerate(text.splitlines(), start=1):
+        match = _QUEUE_ROW.match(line)
+        if not match:
+            continue
+        prefix, project, state, tail = match.groups()
+        when, day, previous_clock = _queue_timestamp(tail, day, previous_clock)
+        yield number, prefix, project, state.upper(), tail, when, line
+
+
+def _queue_candidate(text, exclude=(), now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    skipped, first = [], None
+    for number, _, project, state, _, when, _ in _queue_rows(text):
+        if project in exclude or state not in ("QUEUED", "GRANTED"):
+            continue
+        age = None if when is None else (now - when).total_seconds()
+        if age is None:
+            skipped.append(f"line {number} {project}: no verifiable UTC queue timestamp")
+        elif age > _QUEUE_STALE_SEC:
+            skipped.append(f"line {number} {project}: stale, age {age / 3600:.1f}h > 12h")
+        elif age < 0:
+            skipped.append(f"line {number} {project}: future UTC queue timestamp")
+        elif first is None:
+            first = project
+    return first, skipped
+
+
+def next_in_queue(queue, exclude=(), *, now=None, skipped=None):
+    """Only a fresh QUEUED/GRANTED row, never stale, completed or undated."""
+    try:
+        with queue_lock(queue):
+            text = pathlib.Path(queue).read_text(encoding="utf-8")
     except OSError:
         return None
-    for ln in lines:
-        m = re.match(r"\s*\d+[a-z]?\.\s+([a-z0-9-]+):\s*(\w+)", ln)
-        if m and m.group(1) not in exclude and m.group(2).lower() in ("queued", "granted"):
-            return m.group(1)
-    return None
+    project, ignored = _queue_candidate(text, exclude, now)
+    if skipped is not None:
+        skipped.extend(ignored)
+    return project
 
 
 def granted(queue, project):
-    """An open queue line (not DONE) that names the project."""
+    """Only an exact, fresh GRANTED row authorizes a heavy job; QUEUED only schedules."""
     try:
-        lines = open(queue).read().splitlines()
+        with queue_lock(queue):
+            text = pathlib.Path(queue).read_text(encoding="utf-8")
     except OSError:
         return None
-    for ln in lines:
-        m = re.match(r"\s*\d+[a-z]?\.\s+([a-z0-9-]+):\s*(.*)", ln)
-        if m and m.group(1) == project and not m.group(2).startswith("DONE"):
-            return ln.strip()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for _, _, who, state, _, when, line in _queue_rows(text):
+        # A QUEUED line is only a scheduling request, never a grant. The
+        # host operator's exact GRANTED token is required to run heavy phases.
+        if who != project or state != "GRANTED" or when is None:
+            continue
+        age = (now - when).total_seconds()
+        if 0 <= age <= _QUEUE_STALE_SEC:
+            return line.strip()
     return None
+
+
+def close_queue_run(queue, *, project, original, rc, finished, receipt, digest, exclude=()):
+    """Close only the originally admitted heavy grant under a stable queue lock.
+
+    Preserve operator comments and the original leading time for midnight
+    ordering. An edited/withdrawn grant is never overwritten by project name.
+    """
+    with queue_lock(queue, exclusive=True):
+        path = pathlib.Path(queue)
+        st = path.lstat()
+        if not stat.S_ISREG(st.st_mode):
+            raise OSError("queue is not a regular file")
+        # A group-writable root-owned queue may be readable to this user,
+        # but replacing it would silently change its owner. Refuse instead.
+        if st.st_uid != os.geteuid():
+            raise OSError("queue owner differs from tool user; refusing replacement")
+        before = path.read_bytes()
+        content = before.decode("utf-8")
+        lines = content.splitlines(keepends=True)
+        hits = [i for i, line in enumerate(lines) if line.strip() == original]
+        note = "queue state was changed; original grant not overwritten"
+        if len(hits) == 1:
+            i = hits[0]
+            match = _QUEUE_ROW.match(lines[i].rstrip("\r\n"))
+            if match is not None and match.group(2) == project and match.group(3).upper() == "GRANTED":
+                prefix, _, previous, tail = match.groups()
+                state = "DONE" if rc == 0 else "FAILED"
+                ending = "\r\n" if lines[i].endswith("\r\n") else "\n" if lines[i].endswith("\n") else ""
+                lines[i] = (f"{prefix}{project}: {state}{tail} "
+                            f"[host-window finalized={finished} rc={rc} receipt={receipt} "
+                            f"sha256={digest} was={previous.upper()}]" + ending)
+                updated = "".join(lines).encode("utf-8")
+                tmp = None
+                try:
+                    with tempfile.NamedTemporaryFile(dir=path.parent, prefix="." + path.name + ".",
+                                                     mode="wb", delete=False) as stream:
+                        tmp = stream.name
+                        os.fchmod(stream.fileno(), stat.S_IMODE(st.st_mode))
+                        if os.fstat(stream.fileno()).st_gid != st.st_gid:
+                            os.fchown(stream.fileno(), -1, st.st_gid)
+                        stream.write(updated)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    current = path.lstat()
+                    if (current.st_ino, current.st_mtime_ns, current.st_size) != (st.st_ino, st.st_mtime_ns, st.st_size):
+                        note = "queue state was changed while closing; grant not overwritten"
+                    else:
+                        os.replace(tmp, path)
+                        tmp = None
+                        note = f"Queue close: {state} (rc={rc})"
+                        content = updated.decode("utf-8")
+                finally:
+                    if tmp is not None:
+                        os.unlink(tmp)
+        elif len(hits) > 1:
+            note = "queue state was changed; duplicate grant not overwritten"
+        next_project, skipped = _queue_candidate(content, exclude)
+        return note, next_project, skipped
 
 
 class Sampler(threading.Thread):
@@ -222,10 +367,119 @@ def image_id(ref):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+_IMAGE_COMPONENT = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+_IMAGE_TAG = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$")
+_IMAGE_DIGEST = re.compile(r"^(?:sha256:|[a-z0-9./:_-]+@sha256:)[0-9a-f]{64}$")
+
+
+def normalize_write_image(ref):
+    """One canonical Docker mutable tag for host-wide file-lock identity.
+
+    docker.io/library/foo:tag and foo:tag name the same mutable ref.
+    A digest is immutable and cannot be a write claim. Reject ambiguous
+    paths, extra separators, Unicode and shell characters.
+    """
+    if not isinstance(ref, str) or len(ref) > 250 or not ref or ref != ref.strip():
+        raise ValueError("write-image must be one literal Docker image tag")
+    if ("@" in ref or "://" in ref or "\\" in ref or any(ord(c) < 33 or ord(c) > 126 for c in ref)):
+        raise ValueError("write-image cannot contain a digest, URL or shell characters")
+    segments = ref.split("/")
+    last = segments[-1]
+    if ":" in last:
+        repo, tag = last.rsplit(":", 1)
+    else:
+        repo, tag = last, "latest"
+    if not _IMAGE_COMPONENT.fullmatch(repo) or not _IMAGE_TAG.fullmatch(tag):
+        raise ValueError("write-image repository or tag is not a safe Docker name")
+    for i, segment in enumerate(segments[:-1]):
+        if i == 0 and ":" in segment:
+            host, port = segment.rsplit(":", 1)
+            if (not _IMAGE_COMPONENT.fullmatch(host) or not port.isascii() or not port.isdigit()
+                    or not 0 < int(port) <= 65535 or str(int(port)) != port):
+                raise ValueError("write-image registry host/port invalid")
+        elif not _IMAGE_COMPONENT.fullmatch(segment):
+            raise ValueError("write-image repository path invalid")
+    # Docker Hub's historical index hostname and its public registry
+    # spelling select the same mutable local Docker reference.
+    if segments[0] == "index.docker.io":
+        segments[0] = "docker.io"
+    if len(segments) == 1:
+        segments = ["docker.io", "library", repo]
+    elif segments[0] == "docker.io" and len(segments) == 2:
+        segments.insert(1, "library")
+    elif "." not in segments[0] and ":" not in segments[0] and segments[0] != "localhost":
+        segments.insert(0, "docker.io")
+    return "/".join([*segments[:-1], segments[-1].split(":")[0]]) + ":" + tag
+
+
+def image_write_claims(args):
+    """Explicit phase outputs; rollback SRC and DST are also mutable refs."""
+    refs = list(args.write_image)
+    for entry in args.rollback:
+        src, sep, dst = entry.partition("=")
+        if not sep or not dst or not src:
+            raise ValueError("rollback needs exact SRC=DST image refs")
+        if not _IMAGE_DIGEST.fullmatch(src):
+            refs.append(src)
+        refs.append(dst)
+    return sorted({normalize_write_image(ref) for ref in refs})
+
+
+class OutputImageBusy(Exception):
+    def __init__(self, image):
+        self.image = image
+        super().__init__(image)
+
+
+def acquire_image_write_locks(images):
+    """Nonblocking per-tag kernel locks; explicit stable host STATE namespace."""
+    if not images:
+        return []
+    folder = os.path.join(os.path.expanduser(CFG["state_dir"]), "image-writers")
+    os.makedirs(folder, mode=0o775, exist_ok=True)
+    require_dir = os.lstat(folder)
+    if not stat.S_ISDIR(require_dir.st_mode):
+        raise ValueError("shared image writer lock folder must be a real directory")
+    owned = []
+    try:
+        for image in images:
+            key = hashlib.sha256(image.encode("ascii")).hexdigest()
+            path = os.path.join(folder, key + ".lock")
+            handle = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o664)
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                os.close(handle)
+                raise OutputImageBusy(image) from exc
+            except BaseException:
+                os.close(handle)
+                raise
+            owned.append(handle)
+        return owned
+    except BaseException:
+        release_image_write_locks(owned)
+        raise
+
+
+def release_image_write_locks(handles):
+    # NEVER call LOCK_UN: all writers share the same open-file description.
+    # We explicitly pass these descriptors to the running phase. If an
+    # uncatchable SIGKILL takes out the host-window parent, the child still
+    # owns the flock until it finishes; unlocking here would defeat that
+    # protection even if a child is still writing.
+    for handle in reversed(handles):
+        os.close(handle)
+
+
 def cmd_run(a):
     global RESV, STATE
     STATE = os.path.dirname(os.path.abspath(a.lock))
     RESV = os.path.join(STATE, "reservations")
+    try:
+        write_images = image_write_claims(a)
+    except ValueError as exc:
+        print(f"host-window: {exc}", file=sys.stderr)
+        return 2
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     # Phases inherit the caller's umask (a stage checkout may need group modes); only our own
@@ -251,6 +505,7 @@ def cmd_run(a):
     afd = os.open(a.admit or os.path.join(STATE, "admission.lock"), os.O_RDWR | os.O_CREAT, 0o664)
     fcntl.flock(afd, fcntl.LOCK_EX)
     fd = None
+    output_lock_fds = []
     try:
         if light:
             for i in range(1, LIGHT_SLOTS + 1):
@@ -282,6 +537,30 @@ def cmd_run(a):
                     print("host-window: heavy-write lock busy", file=sys.stderr)
                 return EXIT_BUSY
             mark_waiting(a.project, False)
+            # The grant might have been withdrawn while this process was
+            # trying for the lock. Check the same exact row again before use.
+            if granted(a.queue, a.project) != line:
+                print("host-window: original heavy grant changed before admission; no phase started",
+                      file=sys.stderr)
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
+                return EXIT_NO_GRANT
+        # An ordinary --image is read-only receipt metadata. Output
+        # ownership requires --write-image; rollback src/dst are claimed
+        # automatically as they can be retagged or inspected mid-write.
+        try:
+            output_lock_fds = acquire_image_write_locks(write_images)
+        except OutputImageBusy as exc:
+            owner = next((r.get("project") for r in reservations()
+                          if exc.image in r.get("write_images", ())), None)
+            print(json.dumps({"result": "OUTPUT_IMAGE_BUSY", "image": exc.image,
+                              "owner_project": owner, "project": a.project,
+                              "phase_started": False}))
+            if fd is not None:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
+                fd = None
+            return EXIT_OUTPUT_IMAGE_BUSY
         res = reservations()
         free_now = avail(DOCKER_FS)
         others = sum(still_reserved(r, free_now) for r in res)
@@ -301,11 +580,14 @@ def cmd_run(a):
             print(f"host-window: /var headroom {head} B (free - floor - reserved {others}) < needed {need} B; wait",
                   file=sys.stderr)
             fcntl.flock(fd, fcntl.LOCK_UN)
+            release_image_write_locks(output_lock_fds)
+            output_lock_fds = []
             return EXIT_FLOOR
         resv_path = os.path.join(RESV, f"{a.project}-{os.getpid()}.json")
-        json.dump({"project": a.project, "pid": os.getpid(), "planned": a.planned_bytes,
-                   "class": "light" if light else "heavy", "start": utc(),
-                   "var_free_start": avail(DOCKER_FS)}, open(resv_path, "w"))
+        with open(resv_path, "w") as reservation_file:
+            json.dump({"project": a.project, "pid": os.getpid(), "planned": a.planned_bytes,
+                       "write_images": write_images, "class": "light" if light else "heavy",
+                       "start": utc(), "var_free_start": avail(DOCKER_FS)}, reservation_file)
     finally:
         fcntl.flock(afd, fcntl.LOCK_UN)
         os.close(afd)
@@ -318,10 +600,12 @@ def cmd_run(a):
         phases.append((name.strip(), cmd.strip()))
     rec = {"tool": "host-window", "label": a.label, "declared_bytes": declared, "class": "light" if light else "heavy", "reserved_by_others": others,
            "project": a.project, "grant": line, "out": out,
+           "write_images": write_images,
            "floor_var": a.floor, "planned_bytes": a.planned_bytes, "start": utc(),
            "phases": [], "rollback": [], "images": {}, "result": None}
     current = {"proc": None}
     sampler = Sampler(a.floor)
+    interrupted = {"signal": None}
 
     def breach(s):
         p = current["proc"]
@@ -331,6 +615,17 @@ def cmd_run(a):
             except ProcessLookupError:
                 pass
 
+    def signal_stop(signum, _frame):
+        # Keep the writer's tag locks until the child process group has
+        # stopped AND its failed/aborted receipt has been written. Simply
+        # allowing SIGTERM to exit would release flock while a spawned
+        # docker build keeps writing the very same mutable image tag.
+        interrupted["signal"] = signum
+        breach(None)
+
+    previous_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+    for sig in previous_handlers:
+        signal.signal(sig, signal_stop)
     sampler.on_breach = breach
     first = sampler.take()
     rc = 0
@@ -340,6 +635,8 @@ def cmd_run(a):
     else:
         sampler.start()
         for spec in a.rollback:
+            if interrupted["signal"] is not None:
+                break
             src, _, dst = spec.partition("=")
             sid = image_id(src)
             if not sid:
@@ -349,13 +646,24 @@ def cmd_run(a):
                 sh(["docker", "tag", src, dst])
             rec["rollback"].append({"src": src, "dst": dst, "id": image_id(dst)})
         for name, cmd in phases:
+            if interrupted["signal"] is not None:
+                break
             ph = {"name": name, "cmd": cmd, "start": utc(), "var_start": avail(DOCKER_FS)}
             with os.fdopen(os.open(os.path.join(out, f"{name}.log"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as log:
-                current["proc"] = subprocess.Popen(cmd, shell=True, stdout=log, stderr=subprocess.STDOUT,
-                                                   start_new_session=True, preexec_fn=lambda: os.umask(caller_umask))
+                current["proc"] = subprocess.Popen(
+                    cmd, shell=True, stdout=log, stderr=subprocess.STDOUT,
+                    start_new_session=True, preexec_fn=lambda: os.umask(caller_umask),
+                    # Kernel tag claims survive a SIGKILL of this wrapper
+                    # until the actual child exits, without a global mutex.
+                    pass_fds=tuple(output_lock_fds),
+                )
                 prc = current["proc"].wait()
             ph.update(end=utc(), var_end=avail(DOCKER_FS), rc=prc)
             rec["phases"].append(ph)
+            if interrupted["signal"] is not None:
+                rec["result"] = f"ABORTED_SIGNAL {interrupted['signal']} in {name}"
+                rc = 128 + interrupted["signal"]
+                break
             if sampler.breach:
                 rec["result"] = f"ABORTED_FLOOR in {name}: /var {sampler.breach[1]} < {a.floor}"
                 rc = EXIT_FLOOR
@@ -367,7 +675,10 @@ def cmd_run(a):
         sampler.stop_ev.set()
         sampler.join(timeout=5)
         sampler.take()
-    for ref in a.image:
+    if interrupted["signal"] is not None and not rec["result"]:
+        rec["result"] = f"ABORTED_SIGNAL {interrupted['signal']}"
+        rc = 128 + interrupted["signal"]
+    for ref in dict.fromkeys([*a.image, *a.write_image]):
         rec["images"][ref] = image_id(ref)
     rec["var"], rec["data"] = sampler.summary(1), sampler.summary(2)
     rec["samples"] = len(sampler.samples)
@@ -382,13 +693,27 @@ def cmd_run(a):
     with os.fdopen(os.open(rpath, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(rec, f, indent=2)
     digest = hashlib.sha256(open(rpath, "rb").read()).hexdigest()
+    released = utc()
+    queue_close, next_holder, skipped = "not applicable (light)", None, []
+    if not light:
+        try:
+            # Complete this exact grant and select the next from one locked
+            # queue snapshot, BEFORE releasing the exclusive writer lock.
+            queue_close, next_holder, skipped = close_queue_run(
+                a.queue, project=a.project, original=line, rc=rc, finished=released,
+                receipt=rpath, digest=digest, exclude={a.project, COORD},
+            )
+        except (OSError, ValueError, UnicodeError) as exc:
+            queue_close = f"queue close failed ({type(exc).__name__}); escalate to coordinator"
+            next_holder = next_in_queue(a.queue, exclude={a.project, COORD}, skipped=skipped)
+            print(f"host-window: {queue_close}", file=sys.stderr)
     try:
         os.unlink(resv_path)
     except OSError:
         pass
     fcntl.flock(fd, fcntl.LOCK_UN)
     os.close(fd)
-    released = utc()
+
     dip = (rec["var"].get("start") or 0) - (rec["var"].get("min") or 0)
     # A dip is learned only from a run that had /var to itself: another writer's bytes are not this job's.
     if rec["phases"] and dip > 0 and not sampler.others:
@@ -398,35 +723,44 @@ def cmd_run(a):
         with open(os.path.join(STATE, "light-log.tsv"), "a") as f:
             f.write(f"{released}\t{a.project}\t{a.planned_bytes}\t{rec['var'].get('start')}\t"
                     f"{rec['var'].get('min')}\t{rec['var'].get('end')}\t{rec['result']}\t{rpath}\n")
-    if a.next and not light:
-        body = (f"from: {a.project}\nto: {a.next}, {COORD}\nkind: handoff\npriority: urgent\n\n"
+    else:
+        # --next was historically an unchecked routing hint. Never mail a
+        # stale hint: the actual queue order, age and completed state win.
+        requested = (f"Requested --next={a.next!r} was ignored: not the first fresh queue holder.\n"
+                     if a.next and a.next not in (COORD, next_holder) else "")
+        ignored = ("Skipped stale/undated QUEUED or GRANTED lines (>12h or unknown age):\n"
+                   + "\n".join(f"  - {x}" for x in skipped[:12])
+                   + (f"\n  - ... {len(skipped) - 12} further lines" if len(skipped) > 12 else "")
+                   + "\n") if skipped else "Skipped stale queue lines: none.\n"
+        next_name = next_holder or "none (no fresh eligible queue entry)"
+        boxes = list(dict.fromkeys(x for x in (next_holder, COORD) if x))
+        body = (f"from: {a.project}\nto: {', '.join(boxes)}\nkind: handoff\npriority: urgent\n\n"
                 f"{a.project} RELEASES heavy-write.lock at {released} (host-window; flock -n free). "
-                f"Next holder per QUEUE.md: {a.next}.\n\n"
-                f"Result: {rec['result']}\n"
+                f"Next holder per QUEUE.md: {next_name}.\n"
+                f"Queue close: {queue_close}\n" + requested + ignored + "\n"
+                f"Result: {rec['result']} (rc={rc})\n"
                 f"/var start {rec['var'].get('start')} B, min {rec['var'].get('min')} B, end {rec['var'].get('end')} B; "
                 f"floor {a.floor}.\n/data start {rec['data'].get('start')} B, min {rec['data'].get('min')} B, "
                 f"end {rec['data'].get('end')} B.\n"
                 f"Phases: " + ", ".join(f"{p['name']} rc={p['rc']}" for p in rec["phases"]) + "\n"
                 f"Receipt: {rpath} sha256 {digest}\n")
-        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M")
-        boxes = [a.next, COORD]
-        if a.next == COORD:
-            # The standing `--next <coordinator>` used to leave the next holder waiting until the coordinator read
-            # its mail. Tell the first open queue line of another project directly; the coordinator gets the copy.
-            nxt = next_in_queue(a.queue, exclude={a.project, COORD})
-            if nxt:
-                boxes.insert(0, nxt)
-                body = body.replace(f"Next holder per QUEUE.md: {a.next}.", f"Next holder per QUEUE.md: {nxt} (first open line).")
-        for box in dict.fromkeys(boxes):
-            d = os.path.join(a.mail_root, box, "inbox")
-            if os.path.isdir(d):
-                p = os.path.join(d, f"{stamp}-{a.project}-window-released.md")
-                if not os.path.exists(p):
-                    with open(p, "w") as f:
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+        for box in boxes:
+            directory = os.path.join(a.mail_root, box, "inbox")
+            if os.path.isdir(directory):
+                path = os.path.join(directory, f"{stamp}-{a.project}-{digest[:10]}-window-released.md")
+                try:
+                    with open(path, "x") as f:
                         f.write(body)
-                    os.chmod(p, 0o664)
+                    os.chmod(path, 0o664)
+                except FileExistsError:
+                    pass
+    release_image_write_locks(output_lock_fds)
+    for sig, previous in previous_handlers.items():
+        signal.signal(sig, previous)
     print(json.dumps({"result": rec["result"], "receipt": rpath, "sha256": digest,
-                      "var": rec["var"], "released": released}))
+                      "var": rec["var"], "released": released, "queue_close": queue_close,
+                      "next_holder": next_holder, "skipped_queue_lines": skipped[:12]}))
     return rc
 
 
@@ -473,7 +807,7 @@ def parse_retire_list(path):
     """`ID TAG` lines (remove the image once every tag is listed) and `TAG <repo:tag>` lines (untag only).
     Returns (wanted {id: [tags]}, untag [tags], errors [str]). A line with one token is an error, not a skip."""
     wanted, untag, errors = {}, [], []
-    for n, raw in enumerate(open(path), 1):
+    for n, raw in enumerate(pathlib.Path(path).read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
@@ -491,34 +825,73 @@ def parse_retire_list(path):
 
 
 def cmd_retire(a):
-    """Rule 6 removal by exact ID: every tag of the ID is listed and still points at it, no containers;
-    no -f, no prune. An image with a tag that is not in the list is skipped. `TAG repo:tag` lines drop one tag
-    from an image that keeps another tag; they never remove an image. The list must be the caller's own file,
-    and a malformed line stops the run before anything is removed."""
+    """Manual qualified exact-ID deletion from a current reviewed plan-retire proposal.
+
+    The caller-owned 0600 LIST alone is NOT authority. Only the matching
+    LIST.proposal.json with exact owner code/plan hashes and current Docker
+    newest2/other-tag/container negatives can reach image rm. No force/prune.
+    Manual TAG-only untagging lacks a reviewed proposal and is refused.
+    """
     problem = list_file_problem(a.list)
-    if problem:
-        print(f"refused {a.list}: {problem}", file=sys.stderr)
+    if problem or not pathlib.Path(a.list).is_file():
+        print(f"refused {a.list}: {problem or 'missing owned list'}", file=sys.stderr)
         return 2
-    wanted, untag, errors = parse_retire_list(a.list)
+    try:
+        wanted, untag, errors = parse_retire_list(a.list)
+    except (OSError, UnicodeError) as exc:
+        print(f"refused {a.list}: cannot read list: {exc}", file=sys.stderr)
+        return 2
     if errors:
         for e in errors:
             print(f"error {e}", file=sys.stderr)
         print("refused: nothing removed; fix the list", file=sys.stderr)
         return 2
+    if untag:
+        print("refused: TAG-only alias retirement has no qualified source-plan proposal; nothing removed",
+              file=sys.stderr)
+        return 2
+    try:
+        proposal, code_pins = _verified_retire_proposal(a.list)
+    except ValueError as exc:
+        print(f"refused direct retire: {exc}; nothing removed", file=sys.stderr)
+        return 2
+    if not wanted:
+        print("refused direct retire: no candidate images in the verified proposal", file=sys.stderr)
+        return 2
+    # Reclassify with the SAME reviewed owner scope and current Docker state.
+    # A candidate that became newest2, container-used or named by a fresh
+    # release plan is never removed on the strength of a stale list.
+    try:
+        decisions = _retire_classification(
+            prefixes=proposal["prefixes"], plans=proposal["plans"],
+            toolchain_files=proposal["toolchain"], keep=proposal["keep"],
+            code_pins=code_pins, verified=True,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"refused direct retire: cannot recheck owner state ({exc})", file=sys.stderr)
+        return 2
+    eligible = {(im["id"], f'{im["repo"]}:{im["tag"]}')
+                for decision, _why, im in decisions if decision == "RETIRE"}
+    selected = [(iid, tag) for iid, tags in wanted.items() for tag in tags]
+    if len(set(selected)) != len(selected) or any(pair not in eligible for pair in selected):
+        print("refused direct retire: a candidate is no longer RETIRE-qualified; nothing removed",
+              file=sys.stderr)
+        return 2
+    # A new alias for the same IMAGE ID after planning protects that image.
+    # Refuse the entire proposal before the first mutation, not success/skip
+    # on the changed image or a half-deleted batch of unrelated candidates.
+    for iid, listed in wanted.items():
+        full = image_id(iid)
+        if not full or any(image_id(tag) != full for tag in listed):
+            print("refused direct retire: candidate ID or tag moved; nothing removed", file=sys.stderr)
+            return 2
+        tags = sh(["docker", "image", "inspect", full,
+                   "--format", "{{range .RepoTags}}{{println .}}{{end}}"]).stdout.split()
+        if set(tags) != set(listed):
+            print("refused direct retire: unexpected image alias/tag; nothing removed", file=sys.stderr)
+            return 2
     rc = 0
     before = avail(DOCKER_FS)
-    for tag in untag:
-        full = image_id(tag)
-        if not full:
-            print(f"skip TAG {tag}: no such tag")
-            continue
-        tags = sh(["docker", "image", "inspect", full, "--format", "{{range .RepoTags}}{{println .}}{{end}}"]).stdout.split()
-        if len(tags) < 2:
-            print(f"skip TAG {tag}: the image's last tag; list it as `ID TAG` to remove the image")
-            continue
-        r = sh(["docker", "image", "rm", tag])
-        rc = rc or (1 if r.returncode != 0 else 0)
-        print(f"{'failed' if r.returncode else 'untagged'} {tag} {full.split(':')[-1][:12]}")
     for iid, listed in wanted.items():
         full = image_id(iid)
         moved = [t for t in listed if image_id(t) != full]
@@ -533,6 +906,13 @@ def cmd_retire(a):
             continue
         failed = False
         for tag in listed:
+            try:
+                fresh, pins = _verified_retire_proposal(a.list)
+                if fresh != proposal or pins != code_pins:
+                    raise ValueError("reviewed source pins changed since inventory")
+            except ValueError as exc:
+                print(f"refused deletion-time proof: {exc}; no further removal", file=sys.stderr)
+                return 2
             r = sh(["docker", "image", "rm", tag])
             failed = failed or r.returncode != 0
         state = "failed" if failed else ("tag-only" if image_id(full) else "removed")
@@ -545,10 +925,81 @@ def cmd_retire(a):
 REF_RE = re.compile(r"[a-z0-9][a-z0-9._/-]*:[A-Za-z0-9._-]+|sha256:[0-9a-f]{12,64}|\b[0-9a-f]{12}\b")
 
 
-def classify(images, used, refs, toolchain, keep_newest=2):
+def load_code_pin_coverage(path):
+    """Owner-reviewed release-code pin coverage, bound to exact current source hashes.
+
+    No code is executed. The owner audits and lists *all* code-backed
+    image references in checked-in deployment/release monitors, including
+    rollback and previous pins. The hashes bind that assertion to these exact
+    source bytes; host-window cannot deduce arbitrary dynamically computed
+    refs from Python, shell, Go, etc. An incomplete claim is not retirement
+    authority. A separate project-specific source guard owns completeness.
+    """
+    if not path:
+        raise ValueError("missing --pin-coverage: release code pins are UNKNOWN")
+    problem = list_file_problem(path)
+    if problem:
+        raise ValueError(f"pin coverage {path}: {problem}")
+    try:
+        payload = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise ValueError(f"cannot read pin coverage: {exc}") from exc
+    if (not isinstance(payload, dict)
+            or payload.get("format") != "host-window-code-pin-coverage-v1"
+            or payload.get("reviewed_complete") is not True):
+        raise ValueError("pin coverage needs v1 format and reviewed_complete=true")
+    sources = payload.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("pin coverage must attest at least one current executable release source")
+    root = pathlib.Path(path).parent.resolve()
+    all_pins, checked = set(), set()
+    for source in sources:
+        if not isinstance(source, dict) or set(source) != {"path", "sha256", "pins"}:
+            raise ValueError("each pin source needs exactly path, sha256 and pins")
+        relative, digest, pinned = source["path"], source["sha256"], source["pins"]
+        if (not isinstance(relative, str) or not relative or
+                pathlib.PurePath(relative).is_absolute() or
+                ".." in pathlib.PurePath(relative).parts):
+            raise ValueError("pin source must be a regular file under the reviewed owner root")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"pin source {relative} needs exact SHA-256")
+        if not isinstance(pinned, list) or not all(
+            isinstance(ref, str) and REF_RE.fullmatch(ref) for ref in pinned
+        ):
+            raise ValueError(f"pin source {relative} has invalid image ref list")
+        source_path = root / relative
+        if source_path.resolve() != source_path or not source_path.is_file():
+            raise ValueError(f"pin source {relative} is missing or a symlink")
+        source_bytes = source_path.read_bytes()
+        current = hashlib.sha256(source_bytes).hexdigest()
+        if current != digest or relative in checked:
+            raise ValueError(f"pin source {relative} is stale or duplicated: re-run owner source guard")
+        # Conservative, language-independent backstop: if the declared
+        # executable monitor contains any literal image-shaped tag/digest,
+        # the owner must account for it. Dynamically constructed refs need
+        # the project-specific guard and explicit reviewed pin list.
+        try:
+            literals = {ref for ref in REF_RE.findall(source_bytes.decode("utf-8"))
+                        if ":" in ref}
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"pin source {relative} is not UTF-8 text") from exc
+        missing = literals - set(pinned)
+        if missing:
+            raise ValueError(
+                f"pin source {relative} has undeclared code-backed refs: "
+                + ", ".join(sorted(missing)[:5])
+            )
+        checked.add(relative)
+        all_pins.update(pinned)
+    return all_pins
+
+
+def classify(images, used, refs, toolchain, keep_newest=2, *, pin_coverage=False):
     """Stage rule 6. images: [{"id","repo","tag","created"}]; used: set of full IDs a container uses;
-    refs: set of tags / short IDs named by open plans; toolchain: set of digests or refs pinned by the project.
-    Returns [(decision, reason, image)] with decision KEEP or RETIRE; nothing here removes anything."""
+    refs: tags / IDs from open plans; toolchain: owner-reviewed pinned refs.
+    RETIRE is available ONLY with a current reviewed release-source coverage
+    proof. Otherwise unclaimed candidates are HOLD (not a deletion proposal).
+    Returns [(decision, reason, image)]; nothing here removes anything."""
     by_repo = {}
     for im in images:
         by_repo.setdefault(im["repo"], []).append(im)
@@ -568,52 +1019,213 @@ def classify(images, used, refs, toolchain, keep_newest=2):
                 why.append(f"newest{keep_newest}")
             if tag in refs or short in refs or im["id"] in refs or f"sha256:{short}" in refs:
                 why.append("open-plan")
-            if im["id"] in toolchain or tag in toolchain or short in toolchain:
+            if (im["id"] in toolchain or tag in toolchain or short in toolchain
+                    or f"sha256:{short}" in toolchain):
                 why.append("toolchain")
-            out.append(("KEEP" if why else "RETIRE", ",".join(why) or "superseded", im))
+            if why:
+                out.append(("KEEP", ",".join(why), im))
+            elif pin_coverage:
+                out.append(("RETIRE", "superseded", im))
+            else:
+                out.append(("HOLD", "code-pin-coverage-unknown", im))
     return out
 
 
-def cmd_plan_retire(a):
-    """Propose a rule-6 retire list for the owner to confirm; writes `ID TAG` lines for `retire`."""
+def _retire_classification(*, prefixes, plans, toolchain_files, keep, code_pins, verified):
+    """Read-only current image+plan classifications at planning and deletion time."""
     rows = sh(["docker", "images", "--no-trunc", "--format", "{{json .}}"]).stdout.splitlines()
     images = []
     for ln in rows:
         r = json.loads(ln)
-        if not any(r["Repository"].startswith(p) for p in a.prefix):
+        if not any(r["Repository"].startswith(p) for p in prefixes):
             continue
         created = sh(["docker", "image", "inspect", "-f", "{{.Created}}", r["ID"]]).stdout.strip()
         images.append({"id": r["ID"], "repo": r["Repository"], "tag": r["Tag"], "created": created, "size": r["Size"]})
     used = set(sh(["bash", "-c", "docker ps -aq | xargs -r docker inspect --format '{{.Image}}'"]).stdout.split())
     refs = set()
-    for d in a.plans:
+    for d in plans:
         for p in pathlib.Path(d).rglob("*.md"):
             try:
                 refs.update(REF_RE.findall(p.read_text(errors="ignore")))
             except OSError:
                 pass
-    toolchain = set()
-    for f in a.toolchain:
+    toolchain = set(code_pins)
+    for f in toolchain_files:
         for ln in open(f):
             ln = ln.split("#")[0].strip()
             if ln:
                 toolchain.update(ln.split())
-    res = classify(images, used, refs, toolchain, a.keep)
+    return classify(images, used, refs, toolchain, keep, pin_coverage=verified)
+
+
+RETIRE_PROPOSAL_FORMAT = "host-window-retire-proposal-v1"
+RETIRE_PROPOSAL_MAX_AGE_SECONDS = 3600
+
+
+def _retire_input_digest(plans, toolchain_files):
+    """Bind candidate to all actually inspected plan and toolchain source bytes.
+
+    A changed plan (even if it loses a rollback ref), renamed file or source
+    guard refuses the old list rather than accidentally reclassifying an image.
+    """
+    entries = []
+    for folder in plans:
+        root = pathlib.Path(folder)
+        if not root.is_dir() or root.is_symlink():
+            raise ValueError(f"plan directory missing or symlinked: {folder}")
+        for file in sorted(root.rglob("*.md")):
+            if not file.is_file() or file.is_symlink():
+                raise ValueError(f"plan is missing or symlinked: {file}")
+            entries.append([str(file.resolve()), hashlib.sha256(file.read_bytes()).hexdigest()])
+    for filename in toolchain_files:
+        file = pathlib.Path(filename)
+        if not file.is_file() or file.is_symlink() or list_file_problem(file):
+            raise ValueError(f"toolchain is not an owned regular file: {filename}")
+        entries.append([str(file.resolve()), hashlib.sha256(file.read_bytes()).hexdigest()])
+    return hashlib.sha256(json.dumps(entries, separators=(",", ":"), sort_keys=True).encode()).hexdigest()
+
+
+def _proposal_path(list_path):
+    return str(list_path) + ".proposal.json"
+
+
+def _retire_proposal(list_path, pin_coverage, prefixes, plans, toolchain, keep, lines):
+    if not isinstance(keep, int) or keep < 2:
+        raise ValueError("retire requires newest2 or more; never plan current/rollback deletion")
+    if not prefixes or any(not isinstance(prefix, str) or not prefix.strip() for prefix in prefixes):
+        raise ValueError("retire needs explicit nonblank owner repository prefixes")
+    original = pathlib.Path(pin_coverage)
+    src = original.resolve()
+    if list_file_problem(original) or not original.is_file() or original.is_symlink():
+        raise ValueError("pin coverage is not a caller-owned regular file")
+    return {
+        "format": RETIRE_PROPOSAL_FORMAT,
+        "created_at": utc(),
+        "list_sha256": hashlib.sha256(lines.encode()).hexdigest(),
+        "pin_coverage": str(src),
+        "pin_coverage_sha256": hashlib.sha256(src.read_bytes()).hexdigest(),
+        "source_input_sha256": _retire_input_digest(plans, toolchain),
+        "prefixes": list(prefixes),
+        "plans": list(plans),
+        "toolchain": list(toolchain),
+        "keep": keep,
+    }
+
+
+def _verified_retire_proposal(list_path):
+    """Reject arbitrary caller-written lists before making any Docker call."""
+    proof = pathlib.Path(_proposal_path(list_path))
+    problem = list_file_problem(proof)
+    if not proof.is_file() or problem:
+        raise ValueError(f"missing or untrusted matching candidate proposal: {problem or proof}")
+    try:
+        candidate = json.loads(proof.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise ValueError(f"invalid candidate proposal: {exc}") from exc
+    expected = {"format", "created_at", "list_sha256", "pin_coverage", "pin_coverage_sha256",
+                "source_input_sha256", "prefixes", "plans", "toolchain", "keep"}
+    if not isinstance(candidate, dict) or set(candidate) != expected or candidate.get("format") != RETIRE_PROPOSAL_FORMAT:
+        raise ValueError("unrecognized candidate proposal version or shape")
+    if (not isinstance(candidate["keep"], int) or candidate["keep"] < 2
+            or not isinstance(candidate["prefixes"], list) or not candidate["prefixes"]
+            or not all(isinstance(p, str) and p.strip() for p in candidate["prefixes"])
+            or not isinstance(candidate["plans"], list)
+            or not all(isinstance(p, str) and pathlib.Path(p).is_absolute() for p in candidate["plans"])
+            or not isinstance(candidate["toolchain"], list)
+            or not all(isinstance(p, str) and pathlib.Path(p).is_absolute() for p in candidate["toolchain"])):
+        raise ValueError("incomplete or unsafe candidate scope")
+    try:
+        created = datetime.datetime.strptime(candidate["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid candidate timestamp") from exc
+    age = (datetime.datetime.now(datetime.timezone.utc) - created).total_seconds()
+    if age < -60 or age > RETIRE_PROPOSAL_MAX_AGE_SECONDS:
+        raise ValueError("stale or future-dated retire proposal")
+    if not isinstance(candidate["list_sha256"], str) or hashlib.sha256(pathlib.Path(list_path).read_bytes()).hexdigest() != candidate["list_sha256"]:
+        raise ValueError("candidate list changed after planning")
+    cov = candidate["pin_coverage"]
+    if not isinstance(cov, str) or not pathlib.Path(cov).is_absolute() or list_file_problem(cov):
+        raise ValueError("missing or untrusted release-code pin coverage")
+    try:
+        if hashlib.sha256(pathlib.Path(cov).read_bytes()).hexdigest() != candidate["pin_coverage_sha256"]:
+            raise ValueError("reviewed release-code proof changed after planning")
+        pins = load_code_pin_coverage(cov)
+        if _retire_input_digest(candidate["plans"], candidate["toolchain"]) != candidate["source_input_sha256"]:
+            raise ValueError("owner release plans or toolchain changed after planning")
+    except OSError as exc:
+        raise ValueError(f"missing/changed source proof: {exc}") from exc
+    return candidate, pins
+
+
+def cmd_plan_retire(a):
+    """Rule-6 proposal only. Without fresh code-pin proof: HOLD, never RETIRE or --write."""
+    coverage_file = getattr(a, "pin_coverage", None)
+    if a.write and not coverage_file:
+        print("refused --write: code-backed release pin coverage UNKNOWN; supply reviewed --pin-coverage",
+              file=sys.stderr)
+        return 2
+    if a.write and (a.keep < 2 or any(not p.strip() for p in a.prefix)):
+        print("refused --write: repository prefixes and newest2 rollback floor required", file=sys.stderr)
+        return 2
+    if a.write and (list_file_problem(a.write) or list_file_problem(_proposal_path(a.write))):
+        print("refused --write: untrusted list/proposal destination", file=sys.stderr)
+        return 2
+    code_pins = set()
+    if coverage_file:
+        try:
+            code_pins = load_code_pin_coverage(coverage_file)
+        except ValueError as exc:
+            print(f"refused pin coverage: {exc}; no RETIRE proposed", file=sys.stderr)
+            return 2
+    else:
+        print("HOLD: release monitor/code pin coverage UNKNOWN; no image is deletion-qualified",
+              file=sys.stderr)
+    res = _retire_classification(prefixes=a.prefix, plans=a.plans,
+                                 toolchain_files=a.toolchain, keep=a.keep,
+                                 code_pins=code_pins, verified=bool(coverage_file))
     lines = []
     for decision, why, im in res:
         print(f"{decision}\t{why}\t{im['id'].split(':')[-1][:12]}\t{im['repo']}:{im['tag']}\t{im['size']}\t{im['created'][:10]}")
         if decision == "RETIRE" and im["tag"] not in ("<none>", ""):
             lines.append(f"{im['id']} {im['repo']}:{im['tag']}")
     if a.write:
+        # Source/script or reviewed manifest could change while Docker images
+        # are scanned. Revalidate the exact proof immediately before emitting
+        # a deletion-ready list, never just once at the beginning.
+        try:
+            if load_code_pin_coverage(coverage_file) != code_pins:
+                raise ValueError("release-code pins changed during inventory")
+        except ValueError as exc:
+            print(f"refused --write: code-pin proof changed: {exc}", file=sys.stderr)
+            return 2
         problem = list_file_problem(a.write)
         if problem:
             print(f"refused --write {a.write}: {problem}", file=sys.stderr)
             return 2
+        content = ("# rule-6 proposal by host-window plan-retire; the owner confirms before retire\n"
+                   + "\n".join(lines) + ("\n" if lines else ""))
+        try:
+            plans = [str(pathlib.Path(d).resolve()) for d in a.plans]
+            toolchain_files = [str(pathlib.Path(d).resolve()) for d in a.toolchain]
+            proof = _retire_proposal(a.write, coverage_file, a.prefix, plans, toolchain_files, a.keep, content)
+            if load_code_pin_coverage(coverage_file) != code_pins:
+                raise ValueError("source proof changed immediately before writing")
+        except ValueError as exc:
+            print(f"refused --write: {exc}", file=sys.stderr)
+            return 2
         fd = os.open(a.write, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
         with os.fdopen(fd, "w") as f:
-            f.write("# rule-6 proposal by host-window plan-retire; the owner confirms before retire\n")
-            f.write("\n".join(lines) + ("\n" if lines else ""))
-    print(f"# {sum(1 for d, _, _ in res if d == 'RETIRE')} RETIRE of {len(res)}; open plans scanned: {len(a.plans)}",
+            f.write(content)
+        fd = os.open(_proposal_path(a.write), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(proof, f, indent=2, sort_keys=True)
+            f.write("\n")
+        print(f"# proposal bound to reviewed code, plans and {len(lines)} exact candidates: "
+              f"{_proposal_path(a.write)}", file=sys.stderr)
+    print(f"# {sum(1 for d, _, _ in res if d == 'RETIRE')} RETIRE, "
+          f"{sum(1 for d, _, _ in res if d == 'HOLD')} HOLD of {len(res)}; "
+          f"open plans scanned: {len(a.plans)}; code-pin coverage: "
+          f"{'reviewed' if coverage_file else 'UNKNOWN'}",
           file=sys.stderr)
     return 0
 
@@ -661,16 +1273,19 @@ def main():
     r.add_argument("--heavy", action="store_true", help="force the exclusive heavy class (needs a QUEUE.md grant)")
     r.add_argument("--rollback", action="append", default=[], metavar="SRC=DST")
     r.add_argument("--phase", action="append", default=[], metavar="NAME=COMMAND")
-    r.add_argument("--image", action="append", default=[], help="image refs whose IDs go into the receipt")
+    r.add_argument("--image", action="append", default=[], help="read-only image IDs for receipt (not exclusive)")
+    r.add_argument("--write-image", action="append", default=[], metavar="REF",
+                   help="exclusive mutable image output tag claim; repeat per produced image")
     r.add_argument("--mail-root", default=None)
     pr = sub.add_parser("plan-retire", help="propose a rule-6 retire list (prints KEEP/RETIRE with reasons)")
     pr.add_argument("--prefix", action="append", required=True, help="image repository prefix owned by the project")
     pr.add_argument("--plans", action="append", default=[], help="open plan directory (e.g. @dev/active); repeat")
-    pr.add_argument("--toolchain", action="append", default=[], help="checked-in toolchain list (digests/refs)")
+    pr.add_argument("--toolchain", action="append", default=[], help="additional protected image refs; NOT proof of complete release code pins")
+    pr.add_argument("--pin-coverage", help="reviewed, SHA-bound release-code image pin manifest; required before RETIRE/--write")
     pr.add_argument("--keep", type=int, default=2, help="newest image IDs kept per repository (current + previous)")
-    pr.add_argument("--write", help="write the RETIRE lines as an `ID TAG` list for retire (your own file, mode 0600)")
+    pr.add_argument("--write", help="write caller-owned 0600 ID TAG list AND SHA/source/plan-bound LIST.proposal.json; direct retire refuses without both")
     t = sub.add_parser("retire")
-    t.add_argument("list", help="your own file (not group/world-writable): `ID TAG` lines, `TAG repo:tag` to untag")
+    t.add_argument("list", help="caller-owned LIST produced by reviewed plan-retire --write; matching LIST.proposal.json is mandatory; TAG-only/manual lists refused")
     sub.add_parser("status")
     a = ap.parse_args()
     load_config(a.config)

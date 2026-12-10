@@ -60,6 +60,42 @@ the corresponding per-task environment override. Runtime overrides,
 configured settings, environment and defaults are resolved in that order.
 See [the module overview](/features/modules/django-llm).
 
+## December 11, 2026 model shutdown (source-only candidate)
+
+OpenAI's original GPT-5, GPT-5-mini and GPT-5-nano API IDs, along
+with GPT-5 Pro, o3 and o3-pro, shut down on **December 11, 2026**. In the source-only Django-CFG maintenance update, the
+`reply`, `judge`, `write` and `ocr` default chains use already-reviewed
+non-retiring options instead. Effective task overrides and direct calls to
+those exact known retired IDs raise `ModelRetiredError` from that UTC date,
+**before contacting an API or consuming a paid model request**. It does not
+reject arbitrary unfamiliar model names. Historical evaluations still name
+expired models as documentation of older results.
+
+| Task | Non-retiring reviewed default |
+|---|---|
+| `reply` (private correspondence) | `google/gemini-3.5-flash` |
+| `judge` | `google/gemini-2.5-flash-lite` |
+| `write` | `google/gemini-3.1-flash-lite` |
+| `ocr` | `google/gemini-2.5-flash-lite`, then `google/gemma-3-12b-it` |
+
+<Callout type="warn">
+These new defaults/guards are **not** in the currently published Python
+2.4.204 wheel. Before the qualified Django-CFG release and installed consumer
+update, each application on an older wheel must verify and override its
+effective task models and its own request admission policy. A source commit
+is not a package update.
+</Callout>
+
+Private `reply` uses the previously reviewed fallback, at a higher provider
+price than the retired primary. Its source role router requires OpenRouter
+`zdr: true`, `data_collection: deny`, `allow_fallbacks: false` and a provider
+price ceiling of USD 1.50 per million input tokens and USD 9 per million
+output tokens. Account/workspace guardrails must also forbid Safety Retention.
+If no compliant endpoint is available, the request must fail without silently
+falling back to another data-retention policy. Neither OpenAI's suggested
+Terra/Luna API successors nor a listed provider's advertised capabilities
+prove acceptable private-message quality, retention or cost by themselves.
+
 ## Chat Completions
 
 ### Basic Chat

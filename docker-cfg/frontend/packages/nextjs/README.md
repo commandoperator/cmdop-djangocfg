@@ -29,6 +29,7 @@
 - **Base Next.js Config** — reusable `createBaseNextConfig()` factory for monorepos
 - **Security headers + CSP** — baseline Content-Security-Policy and hardening headers on every route, dev-aware (see below)
 - **PWA** — manifest, viewport, icons, install prompt, how the pieces fit — see [`@docs/PWA_APP_SETUP.md`](./@docs/PWA_APP_SETUP.md)
+- **Signed SSR public Host (source-only candidate)**: Node-only helper for a site-bound HMAC on internal Django GET/HEAD fetches, paired with Django opt-in middleware. See [SSR signed Host guide](./@docs/SSR_SIGNED_PUBLIC_HOST.md).
 - **Chat stream through the site's origin** — `createApiProxyRoute({ stream })`: no whole-exchange cut, idle and header bounds — see [`@docs/API_PROXY_STREAM.md`](./@docs/API_PROXY_STREAM.md)
 - **Sitemap** — paginated sitemap-index backed by `django_cfg.modules.django_sitemap` (handles 2M+ URLs)
 - **Health Checks** — production-ready health monitoring endpoints
@@ -617,8 +618,20 @@ const routing = createRouting({
   locales: ['en', 'de', 'fr'],
   defaultLocale: 'en',
   localePrefix: 'always', // 'always' | 'as-needed' | 'never'
+  localeCookie: false, // Public SEO pages can opt out of locale cookies.
+  alternateLinks: false, // If the site emits its own canonical/hreflang.
+  localeDetection: false, // Locale comes from URL, not Accept-Language.
 });
 ```
+
+For URL-prefixed public SEO routes, the app's own locale layout and each
+public page should also call next-intl's setRequestLocale(locale) and
+declare localized static params. Check next build's route table and a
+real public response for static/ISR output without Set-Cookie.
+The original one-year locale preference cookie remains the default
+for signed-in apps unless localeCookie:false is supplied explicitly.
+The same options are accepted by createProxyFromConfig, with no type cast.
+Changing the routing factory alone does not make a dynamic page static.
 
 #### `I18nProvider`
 

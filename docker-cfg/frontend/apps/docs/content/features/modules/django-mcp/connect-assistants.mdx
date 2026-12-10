@@ -25,6 +25,27 @@ On a hand-written profile use `ProfileBuilder.enable_oauth(consent_url=None, iss
 Breaking in 2.3.367. The server no longer trusts any request host as its issuer. Without `oauth_issuer`, the request host must be the `api_url` host of a configured site (in development any host is accepted). Any other host gets `400 invalid_request` ("This host is not an issuer of this server.") on the OAuth endpoints, and the refusal is logged. A project whose MCP lives on its own host (for example `mcp.example.com`, which is not a site `api_url`) must set `oauth_issuer`, or discovery and authorization stop working.
 </Callout>
 
+### Multiple OAuth site profiles (Integration candidate, not in PyPI 2.4.204)
+
+A single Django backend that exposes several *strict* MCP OAuth resources
+must not choose the first declared profile for host-root discovery. The
+source-only candidate binds `/.well-known/oauth-protected-resource`,
+`/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`
+to exactly one profile whose configured HTTPS issuer matches the request's
+real `Host`. Wrong hosts, HTTP, forwarded-host spoofing or ambiguous profiles
+are refused; path-suffixed discovery stays bound to the declared profile.
+A lone legacy profile keeps its prior behavior. Strict slashless resource
+metadata also advertises correctly joined `/mcp/oauth/authorize/`, `/token/`
+and `/register/` routes rather than concatenating `mcpoauth`.
+
+<Callout type="warn">
+This is Stage 2 source behavior only, not available in the published Python
+2.4.204 package. It is **not** permission to forward internal `/cfg/mcp/`,
+`/api/*` or arbitrary `/mcp/*` paths to the public site. Real-client OAuth,
+authenticated streaming, exact gateway routes and isolated release-candidate
+checks must pass before adopting the future release.
+</Callout>
+
 It is **stateless**: client ids, consent requests, codes and tokens are signed with `SECRET_KEY`. No tables, no migration. Rotating `SECRET_KEY` signs everyone out.
 
 What the server then serves:

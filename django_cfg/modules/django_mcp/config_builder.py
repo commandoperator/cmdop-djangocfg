@@ -69,6 +69,7 @@ class ProfileBuilder:
         consent_url: Optional[str] = None,
         issuer: Optional[str] = None,
         *,
+        resource_uri: Optional[str] = None,
         client_metadata_documents: bool = False,
         **ttl: int,
     ) -> "ProfileBuilder":
@@ -79,7 +80,8 @@ class ProfileBuilder:
         ``DjangoConfig.site_url``. See :mod:`django_cfg.modules.django_mcp.oauth`.
         """
         self._oauth = MCPOAuthConfig(
-            consent_url=consent_url, issuer=issuer, client_metadata_documents=client_metadata_documents, **ttl
+            consent_url=consent_url, issuer=issuer, resource_uri=resource_uri,
+            client_metadata_documents=client_metadata_documents, **ttl
         )
         return self
 
@@ -311,6 +313,7 @@ class MCPConfigBuilder:
         oauth: bool = True,
         oauth_consent_url: Optional[str] = None,
         oauth_issuer: Optional[str] = None,
+        oauth_resource_uri: Optional[str] = None,
         oauth_client_metadata_documents: bool = False,
     ) -> "MCPConfigBuilder":
         """Serve a read-only, public-tools surface beside the operator one.
@@ -349,6 +352,8 @@ class MCPConfigBuilder:
         ``rate_limit`` defaults tighter than the operator's. ``/info/`` is
         gated by the same keys.
         """
+        if oauth_resource_uri is not None and not (oauth or oauth_consent_url):
+            raise ValueError("Canonical MCP resource URI requires OAuth")
         if not key_validator and not public_keys:
             key_validator = DEFAULT_KEY_VALIDATOR
         self._public_profile = {
@@ -360,6 +365,7 @@ class MCPConfigBuilder:
             "oauth": bool(oauth or oauth_consent_url),
             "oauth_consent_url": oauth_consent_url,
             "oauth_issuer": oauth_issuer,
+            "oauth_resource_uri": oauth_resource_uri,
             "oauth_client_metadata_documents": oauth_client_metadata_documents,
         }
         return self
@@ -716,6 +722,7 @@ class MCPConfigBuilder:
                     pub.enable_oauth(
                         spec["oauth_consent_url"],
                         issuer=spec["oauth_issuer"],
+                        resource_uri=spec["oauth_resource_uri"],
                         client_metadata_documents=spec.get("oauth_client_metadata_documents", False),
                     )
                 pub.tools(PUBLIC_TOOLS)

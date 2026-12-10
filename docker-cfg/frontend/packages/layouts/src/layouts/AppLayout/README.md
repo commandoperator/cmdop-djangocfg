@@ -85,7 +85,7 @@ interface BaseAppProps {
   errorTracking?: ErrorTrackingConfig;
   queryClient?: QueryClient;   // the app's own; else one above BaseApp is reused, else one with our defaults
   queryDevtools?: QueryDevtoolsLoader; // () => import('@tanstack/react-query-devtools'), dev builds only, lazy
-  errorBoundary?: ErrorBoundaryConfig; // enabled by default
+  errorBoundary?: ErrorBoundaryConfig; // enabled by default; optional recoveryHref + recoveryLabel for safe native exit
   devtools?: DevtoolsConfig;   // capture, ingest, debug panel
   realtime?: RealtimeConfig | false; // lazy WebSocket; issues go to devtools; false removes it
   i18n?: I18nLayoutConfig;     // locale + routing for the link bridge

@@ -57,7 +57,7 @@ def alias_for(name: str) -> str:
 
 @require_safe
 def mcp_setup_prompt(request):
-    from django_cfg.modules.django_mcp.oauth import IssuerNotAllowed, issuer
+    from django_cfg.modules.django_mcp.oauth import IssuerNotAllowed, issuer, resource_url
 
     config = get_current_config()
     mcp = getattr(config, "mcp", None)
@@ -76,7 +76,7 @@ def mcp_setup_prompt(request):
             return HttpResponseNotFound()
     name = display_name(config, mcp)
     alias = alias_for(name)
-    endpoint = f"{origin}/{profile.path.strip('/')}/"
+    endpoint = resource_url(request, profile)
     values = clients.values_for(name, alias, endpoint)
     markdown = Template(_TEMPLATE.read_text(encoding="utf-8")).substitute(
         name=name,

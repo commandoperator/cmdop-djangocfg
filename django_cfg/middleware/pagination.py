@@ -5,22 +5,52 @@ Provides enhanced pagination classes with better response format and schema supp
 """
 
 
+from types import SimpleNamespace
+
 from django.core.paginator import InvalidPage
 from rest_framework.exceptions import NotFound
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 
+class _CountlessPage:
+    """The minimum Page interface used by DRF links, without any count."""
+
+    def __init__(self, number: int, page_size: int, has_next: bool):
+        self.number = number
+        self.paginator = SimpleNamespace(per_page=page_size)
+        self._has_next = has_next
+
+    def has_next(self):
+        return self._has_next
+
+    def has_previous(self):
+        return self.number > 1
+
+    def next_page_number(self):
+        if not self.has_next():
+            raise InvalidPage("That page has no next page")
+        return self.number + 1
+
+    def previous_page_number(self):
+        if not self.has_previous():
+            raise InvalidPage("That page has no previous page")
+        return self.number - 1
+
+
 class DefaultPagination(PageNumberPagination):
     """
     Enhanced default pagination class for django-cfg projects.
-    
+
     Features:
     - Configurable page size via query parameter
     - Enhanced response format with detailed pagination info
     - Better OpenAPI schema support
     - Consistent error handling
     """
+
+    # Opt-in: 'none' avoids the full-table COUNT(*) query. Defaults stay exact.
+    count_mode = 'exact'
 
     # Page size configuration
     page_size = 100
@@ -38,19 +68,49 @@ class DefaultPagination(PageNumberPagination):
         Paginate a queryset if required, either returning a page object,
         or `None` if pagination is not configured for this view.
         """
+        if self.count_mode == 'exact':
+            try:
+                return super().paginate_queryset(queryset, request, view)
+            except InvalidPage as exc:
+                msg = self.invalid_page_message.format(
+                    page_number=request.query_params.get(self.page_query_param, 1),
+                    message=str(exc)
+                )
+                raise NotFound(msg) from exc
+
+        if self.count_mode != 'none':
+            raise ValueError(f"unsupported pagination count_mode: {self.count_mode!r}")
+        page_size = self.get_page_size(request)
+        if not page_size:
+            return None
+        raw_number = request.query_params.get(self.page_query_param, '1')
         try:
-            return super().paginate_queryset(queryset, request, view)
-        except InvalidPage as exc:
-            msg = self.invalid_page_message.format(
-                page_number=request.query_params.get(self.page_query_param, 1),
-                message=str(exc)
-            )
-            raise NotFound(msg)
+            if not raw_number or raw_number in self.last_page_strings:
+                raise ValueError('page number requires a known total')
+            number = int(raw_number)
+            if number < 1 or number > (2**63 - 1) // page_size:
+                raise ValueError('page number out of range')
+        except (ValueError, TypeError) as exc:
+            raise NotFound(self.invalid_page_message.format(
+                page_number=raw_number, message=str(exc) or 'invalid page number',
+            )) from exc
+
+        offset = (number - 1) * page_size
+        # QuerySet slicing is one SELECT ... LIMIT size+1 OFFSET ...; do not
+        # instantiate Django Paginator (which asks for an exact total).
+        rows = list(queryset[offset:offset + page_size + 1])
+        if number > 1 and not rows:
+            raise NotFound(self.invalid_page_message.format(
+                page_number=number, message='That page contains no results',
+            ))
+        self.page = _CountlessPage(number, page_size, len(rows) > page_size)
+        self.request = request
+        return rows[:page_size]
 
     def get_paginated_response(self, data):
         """
         Return a paginated style `Response` object with enhanced format.
-        
+
         Response format:
         {
             "count": 150,           # Total number of items
@@ -65,9 +125,9 @@ class DefaultPagination(PageNumberPagination):
         }
         """
         return Response({
-            'count': self.page.paginator.count,
+            'count': None if self.count_mode == 'none' else self.page.paginator.count,
             'page': self.page.number,
-            'pages': self.page.paginator.num_pages,
+            'pages': None if self.count_mode == 'none' else self.page.paginator.num_pages,
             'page_size': self.page.paginator.per_page,
             'has_next': self.page.has_next(),
             'has_previous': self.page.has_previous(),
@@ -79,16 +139,17 @@ class DefaultPagination(PageNumberPagination):
     def get_paginated_response_schema(self, schema):
         """
         Return the OpenAPI schema for paginated responses.
-        
+
         This ensures proper API documentation generation.
         """
+        count_type = ['integer', 'null'] if self.count_mode == 'none' else 'integer'
         return {
             'type': 'object',
             'required': ['count', 'page', 'pages', 'page_size', 'has_next', 'has_previous', 'results'],
             'properties': {
                 'count': {
-                    'type': 'integer',
-                    'description': 'Total number of items across all pages',
+                    'type': count_type,
+                    'description': 'Total number of items across all pages (null in no-count mode)',
                     'example': 150
                 },
                 'page': {
@@ -97,8 +158,8 @@ class DefaultPagination(PageNumberPagination):
                     'example': 2
                 },
                 'pages': {
-                    'type': 'integer',
-                    'description': 'Total number of pages',
+                    'type': count_type,
+                    'description': 'Total number of pages (null in no-count mode)',
                     'example': 15
                 },
                 'page_size': {
@@ -142,6 +203,14 @@ class DefaultPagination(PageNumberPagination):
         """
         Return context for HTML template rendering (browsable API).
         """
+        if self.count_mode == 'none':
+            return {
+                'previous_url': self.get_previous_link(),
+                'next_url': self.get_next_link(),
+                'page_links': [],
+                'page_size': self.page.paginator.per_page,
+                'total_pages': None,
+            }
         base_context = super().get_html_context()
         base_context.update({
             'page_size': self.page.paginator.per_page,
@@ -153,7 +222,7 @@ class DefaultPagination(PageNumberPagination):
 class LargePagination(DefaultPagination):
     """
     Pagination class for large datasets.
-    
+
     Uses larger page sizes for better performance with big collections.
     """
     page_size = 500
@@ -163,7 +232,7 @@ class LargePagination(DefaultPagination):
 class SmallPagination(DefaultPagination):
     """
     Pagination class for small datasets or detailed views.
-    
+
     Uses smaller page sizes for better user experience.
     """
     page_size = 20
@@ -173,7 +242,7 @@ class SmallPagination(DefaultPagination):
 class NoPagination(PageNumberPagination):
     """
     Pagination class that effectively disables pagination.
-    
+
     Returns all results in a single page. Use with caution on large datasets.
     """
     page_size = None
@@ -196,7 +265,7 @@ class NoPagination(PageNumberPagination):
 # class CursorPaginationEnhanced(PageNumberPagination):
 #     """
 #     Enhanced cursor-based pagination for large datasets.
-    
+
 #     Better performance for large datasets but doesn't support jumping to arbitrary pages.
 #     """
 #     page_size = 100

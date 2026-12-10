@@ -115,12 +115,17 @@ The API origin is an image source only below `/media/**`, never a generic fetch 
 **absolute** URL built from the request, so behind an internal network it can carry the compose hostname
 (`<project>-django:8000`) to the browser: resolve media URLs to the public media origin before rendering.
 
-## The API is not on the internet
+## Public API and private catalogue delivery
 
-Server rendering calls Django on the internal network, the browser calls the site's own origin, and only a gateway
-with an allow-list is public. This also matters for search: crawlers and assistants see the site, not an API host,
-and the API can tell visitors apart. Rule:
-[security and tenancy](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/django/general/security-and-tenancy.md#the-api-is-not-on-the-internet).
+An intentionally public `api.<domain>` can serve independently authorized
+browser, SDK and partner business APIs. That does **not** make the entire
+vehicle catalogue anonymous or expose Django Admin and operator tools.
+A site with server-side rendering may call Django on an internal origin
+with a server-only credential and publish a narrow approved catalogue
+projection to visitors. Real crawler policy and coverage budgets must
+account for both cached HTML/Flight delivery and origin calls. Never
+leak internal service URLs, keys or private record fields into metadata.
+Rule: [protected API and private operators](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/django/general/security-and-tenancy.md#the-public-business-api-is-an-explicit-protected-door).
 
 ## Docs sites
 

@@ -24,8 +24,9 @@ WHAT THIS HOOK DOES:
    When the inner ``results.items`` is a ``$ref`` to a named
    component ``X``, the hook:
 
-     * extracts the wrapper into ``components.schemas`` under
-       ``Paginated{X}List`` (created once per inner type),
+     * extracts the exact wrapper under ``Paginated{X}List`` and the
+       opt-in count-free wrapper under ``Paginated{X}NoCountList``,
+       so the nullable total cannot corrupt the exact client schema,
      * replaces the inline schema with ``{"$ref": …}``.
 
    Idempotent: re-running on an already-promoted spec is a no-op.
@@ -141,7 +142,8 @@ def extract_paginated_components(
                     )
                     continue
 
-                component_name = f"Paginated{inner_ref}List"
+                suffix = "NoCount" if _has_no_count(schema) else ""
+                component_name = f"Paginated{inner_ref}{suffix}List"
                 if component_name not in schemas:
                     schemas[component_name] = _build_named_wrapper(schema, inner_ref)
 
@@ -181,6 +183,15 @@ def _matches_default_paginator(schema: dict[str, Any]) -> bool:
     if results.get("type") != "array":
         return False
     return True
+
+
+def _has_no_count(schema: dict[str, Any]) -> bool:
+    """Distinguish nullable unknown totals from the legacy exact wire shape."""
+    properties = schema.get("properties") or {}
+    return all(
+        "null" in (properties.get(field, {}).get("type") or [])
+        for field in ("count", "pages")
+    )
 
 
 def _extract_inner_ref(schema: dict[str, Any]) -> str | None:

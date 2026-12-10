@@ -38,6 +38,46 @@ A small change skips the stages it does not touch (a backend fix has no stage 1)
 touch. Stage 3 for an ordinary release of an existing site is the project's staging host, or none when the project
 has none: then stage 4 goes ahead with the rollback ready, and the project's custom layer says so.
 
+**Optional browser proxy, signed SSR and third-party public OAuth MCP have
+feature-specific release gates, not automatic installation requirements.**
+A product with only a protected direct `api.<domain>` business API does not
+need an additional Next BFF, SSR bridge or site-origin public OAuth
+deployment. When the owner ENABLES one of these features or a release
+CHANGES any existing live authorization surface, its single Stage 3
+must verify real Host/method/path ingress, relevant bearer/cookie
+auth, Origin/CSRF/tenant denial, and real PKCE/consent/resource-bound
+tokens, Redis replay, streaming or signed SSR as applicable.
+A package containing newly implemented but default-OFF auth code
+may replace its own new-public-OAuth external client pilot only
+after the canonical security release owner explicitly accepts
+**complete source + independently installed private-wheel +
+external default-OFF no-public-reachability** evidence. The
+new package must not auto-register public OAuth resource metadata,
+consent/token routes, a signed SSR trust grant or private operator
+tools without an explicitly enabled and reviewed profile.
+The forward-only release contract does NOT require old MCP
+protocol, historical issuer/resource/alias/token layouts,
+or obsolete client parity. It DOES require frozen full
+source/package/CI security tests, installed native Admin
+import/export GET/POST and role/field permissions, JWT/
+tenant/CORS/CSRF/Host/Origin isolation, immutable
+artifact provenance, backups and rollback.
+The FIRST product enabling strict third-party public OAuth
+must independently pass the real external `new.<domain>`
+Stage 3 PKCE/consent/issuer/resource/audience/Redis replay/
+refresh/stream/Host negatives BEFORE activation. If a
+release changes an already ENABLED new-standard auth path,
+its existing Stage 3 also remains mandatory.
+Products still serving old clients keep their CURRENT
+old production service/keys/routes available until a
+separate owner-approved new-stage client cutover and
+rollback, then deliberately retire old routes and keys.
+That is a live-data safety requirement, **not** a
+legacy-package-compatibility testing obligation.
+Do not silently change live users, skip staff MFA,
+publish private prerelease wheels, or bypass the
+existing canonical Trusted Publishing gates.
+
 ## Rules
 
 1. **One environment per stage per project.** Respect the [three-worktree budget and lane admission](../teamwork/lanes.md). The environments of stages 1–3 are long-lived and shared; a task does
@@ -191,7 +231,7 @@ Traefik). The split:
 | Design references; accepting stage 0; the look at stage 3; saying go for a redesign cutover | the product owner (the person) |
 | Stories and integration (stages 1–2), the project's `stages.md`, keeping one environment per stage | the actual project owner/session, in its admitted lane |
 | A framework part the product needs (ui-core, layouts, generators, the dev image) | the actual canonical framework maintainer, by merge request ([work returns upstream](../upstream/work-returns-upstream.md)); the product waits or works around it with a recorded workaround |
-| The release candidate at `new.<domain>`: production build, isolated data, Traefik labels for the frontend and the API gateway only (Django stays internal: [the API is not on the internet](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/django/general/security-and-tenancy.md#the-api-is-not-on-the-internet)) | the product's session |
+| The release candidate at `new.<domain>`: production build, isolated data, exact reviewed frontend + optional protected public API Host/method routers (Django process stays internal: [protected API contract](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/django/general/security-and-tenancy.md#the-public-business-api-is-an-explicit-protected-door)) | the product's session |
 | The edge: DNS for `new.` and the live host, noindex at the edge by hostname, certificates | the actual acknowledged holder of the project's Cloudflare plane; no assumed mailbox authority |
 | Cutover and rollback (stage 4) | the project's release procedure, run by the product's session; checks confirmed by a second session |
 | This practice and the shared rules | the actual canonical practice maintainer; a session reports a reusable missing rule to that owner and continues independent work |
