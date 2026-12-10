@@ -67,6 +67,8 @@ test('affirmative grant loads once, denied defaults precede script; config and p
   const c = setup()
   const t = c.transport(); t.init()
   c.choose(true)
+  // A gtag dataLayer command is an Arguments object, not a rest array.
+  assert.equal(Object.prototype.toString.call(c.window.dataLayer[0]), '[object Arguments]')
   assert.equal(c.scripts.length, 1)
   assert.equal(c.scripts[0].referrerPolicy, 'no-referrer')
   assert.equal(c.scripts[0].src, 'https://www.googletagmanager.com/gtag/js?id=G-TEST123')

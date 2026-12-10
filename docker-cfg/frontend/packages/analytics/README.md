@@ -46,6 +46,16 @@ events use the request-derived identity for their originating host, so an auth
 funnel on that host can join its UI and successful-login events safely.
 
 
+## GA4 package integration
+
+react-ga4 is a small runtime dependency of @djangocfg/analytics, not a peer
+that every Next.js app must install manually just to type-check the shared
+layouts. It is loaded with a dynamic import only when the legacy GA4 transport
+has a nonempty tracking ID; this does not add a second analytics process or
+automatically create a Google script tag. For new setups, configure the
+privacy mode below, where consent and allowed public routes still gate every
+GA4 tag request and event. Apps without a configured GA4 ID do not dispatch it.
+
 ## Consent-gated Google measurement
 
 For new GA4 integrations, use the explicit privacy mode rather than the

@@ -6,8 +6,9 @@
  * fed by the single listener in core/client.ts. Two listeners would double-fire
  * with drifting taxonomies.
  *
- * `react-ga4` is loaded LAZILY, so a project that does not pass a GA4 tracking
- * id never pays for the library at all.
+ * react-ga4 is a small direct package dependency for complete consumer typing.
+ * Its runtime is imported LAZILY only for an enabled legacy GA4 tracking ID;
+ * an app without GA4 does not load it or emit third-party traffic.
  *
  * Behavior change worth knowing about: the old layer hard-gated on `isProd`, so
  * it was completely silent in development. That gate is not reproduced here —

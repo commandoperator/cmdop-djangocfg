@@ -141,6 +141,8 @@ export function consentGa4(trackingId: string, policy: Ga4PrivacyOptions): Analy
         document.querySelector('script[src*="googletagmanager.com/"]')) return
 
     const layer: IArguments[] = []
+    // Google gtag queues the native Arguments object, not a rest-parameter array.
+    // eslint-disable-next-line prefer-rest-params -- preserve the exact gtag queue payload
     const command: Command = function (..._args: unknown[]) { layer.push(arguments) }
     const owned: Tag = { id: trackingId, command, loaded: false, configured: false,
       failed: false, changed: refresh, owner, lastPathname: null }

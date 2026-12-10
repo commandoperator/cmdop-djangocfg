@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.715] - 2026-12-10
+
+### Fixed
+- **Analytics is type-safe without explicitly installing an unused GA4 peer.**
+  @djangocfg/analytics now installs the small react-ga4 runtime as a normal
+  dependency instead of an optional peer: the public source TypeScript barrel
+  resolves in ordinary Next.js/Bundler consumers without manual react-ga4.
+  The legacy GA4 transport still imports it lazily only for a configured tracking
+  ID, and privacy-mode tag and event delivery remains consent-gated.
+
+
 ## [2.1.714] - 2026-12-10
 
 
