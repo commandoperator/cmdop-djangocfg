@@ -1,0 +1,24 @@
+---
+title: "Release v2.4.209"
+description: RQ queue-health breach logs are coalesced across workers without hiding worsening failures, status or Telegram alerts.
+---
+
+# Release v2.4.209
+
+2026-12-10. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.209/).
+
+## Fixed: repeated RQ queue-health breach logs
+
+When a queue's failed-job count remains above a critical threshold, a periodic health check must continue reporting **CRITICAL**. Previously, each cycle also wrote the same ERROR message, even when no additional jobs had failed. A Telegram alert held by its cooldown produced a separate WARNING message on every check.
+
+Django-CFG now keeps an expiring, Redis-atomic log signature per queue. An initial warning or critical breach logs at its normal severity, and a change to the failed count, another metric, the severity, or the threshold logs immediately. An unchanged breach logs one reminder at least every 30 minutes by default. When the queue returns to healthy, the next breach is logged again.
+
+**This changes only repeated log lines.** Each monitor cycle still returns its full health summary and records current metrics. Telegram alert cooldown, escalation and recovery are unchanged. A held alert writes an informational diagnostic instead of a new WARNING. Metric collection errors and unavailable Redis log state leave full logging enabled rather than hiding an unhealthy queue. No failed jobs are deleted or requeued.
+
+## Configuration and receiving
+
+The new optional RQHealthConfig.breach_log_interval_sec setting defaults to 1800 seconds and accepts values of at least 60 seconds. Telegram alert_cooldown_sec remains separate. Dry-run continues to show all detailed breach lines.
+
+Upgrade the application's frozen dependency to the verified 2.4.209 wheel, refresh its installed Python environment and restart the existing RQ worker according to its stage and rollback procedure. Verify a synthetic unchanged critical queue, a changed failed count, an immediate escalation, a healthy/rebreach transition, and a Redis outage on the actual installed worker. Confirm Telegram delivery cadence independently. This PyPI release does not automatically update already running workers or public sites.
+
+See [RQ monitoring](/features/modules/django-rq/monitoring) for configuration details.
