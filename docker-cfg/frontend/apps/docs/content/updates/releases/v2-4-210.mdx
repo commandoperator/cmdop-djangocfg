@@ -1,0 +1,59 @@
+---
+title: "Release v2.4.210"
+description: Notion SDK requests honor the deployment's explicit typed egress proxy and never silently fall back to ambient proxies.
+---
+
+# Release v2.4.210
+
+2026-12-10. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.210/).
+
+## Fixed: Notion SDK honors configured outbound egress
+
+Before this release, `django_notion` built the third-party Notion SDK without
+an explicit HTTP transport. Even if `DjangoConfig.egress` specified an
+allow-listed outbound proxy, the SDK's own HTTP client could pick up
+`HTTPS_PROXY` from the process environment or attempt a direct request.
+
+When `DjangoConfig.egress` is configured, the framework now supplies an
+HTTPX client to the Notion SDK for the exact `https://api.notion.com/`
+destination. Proxy selection and `direct_hosts` exceptions come from
+`EgressConfig`; ambient proxies are ignored in either case.
+
+**A blocked configured proxy never causes a silent fallback to a different
+proxy or direct Notion connection.** A refusal remains a normal delivery
+failure for the existing Notion outbox to handle. The SDK does not add
+its own 429/5xx retry loop.
+
+Without `DjangoConfig.egress`, the default Notion SDK transport remains
+unchanged, including any ambient proxy settings.
+
+## Compatibility and security boundaries
+
+The existing `NotionTarget.token` override takes precedence over
+`NotionConfig.token`. The pinned Notion API version, request timeout,
+`retry=False`, outbox idempotency and notification policy are unchanged.
+The injected HTTP client closes with the Notion client; a failed SDK
+constructor also closes its allocated client.
+
+A new test guard detects direct Notion SDK construction, including
+alias imports, without the framework's routed HTTP transport. Nine
+network-contained tests exercise the actual Notion SDK with synthetic
+loopback HTTP CONNECT proxies and denied external DNS. The full
+Python test suite and canonical private Stage 2 passed.
+
+## Receiving this release
+
+Upgrade only through the consuming project's accepted frozen-dependency
+process. After installing `django-cfg==2.4.210`, prove the **actual running**
+worker uses that version, that the configured proxy allows only
+`api.notion.com:443`, that conflicting ambient proxy variables are ignored,
+that rejected requests remain in the outbox, and that worker rollback is
+available.
+
+Publishing the wheel does not activate `DjangoConfig.egress` for an
+application or change any production network topology. Do not infer
+that an external Notion API call, token, or delivery has been accepted
+from an offline test.
+
+See [Notion leads](/features/modules/django-notion) and
+[Outbound egress proxy](/configuration/egress).
