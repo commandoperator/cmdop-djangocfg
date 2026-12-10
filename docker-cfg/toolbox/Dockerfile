@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1.7
 ARG MACHINE_IMAGE=docker-cfg-machine:local
 FROM ${MACHINE_IMAGE} AS machine
-FROM node:22-bookworm-slim AS node
-FROM python:3.13-slim-bookworm
+FROM node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 AS node
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 ARG LOCAL_UID=1000
 ARG LOCAL_GID=1000
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl git tini util-linux build-essential libpq-dev rsync ripgrep procps \
+    ca-certificates curl git tini util-linux build-essential libpq-dev libssl3t64 rsync ripgrep procps \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid ${LOCAL_GID} developer \
     && useradd --uid ${LOCAL_UID} --gid ${LOCAL_GID} --create-home developer
@@ -16,6 +16,11 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && npm install --global pnpm@12.18.0 \
     && python -m venv /opt/venv
+# December 2026 security floors: verify the actual system library, Python
+# TLS binding and copied Node runtime rather than trusting a base image tag.
+RUN dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge '3.5.10-1~deb13u1' \
+    && python -c 'import re,ssl,sys; m=re.fullmatch(r"OpenSSL ([0-9]+)[.]([0-9]+)[.]([0-9]+)(?: .*)?",ssl.OPENSSL_VERSION); sys.exit(0 if m and tuple(map(int,m.groups())) >= (3,5,10) else ssl.OPENSSL_VERSION)' \
+    && node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 24) process.exit(1)'
 # Native CMDOP updater atomically replaces its executable beside the old one.
 # Only the development workspace permits writes to its container layer.
 RUN install -d -o ${LOCAL_UID} -g ${LOCAL_GID} -m 0755 /opt/cmdop/bin
