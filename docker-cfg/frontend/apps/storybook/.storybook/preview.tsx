@@ -1,10 +1,11 @@
 import './preview-globals.css';
 import type { Preview } from '@storybook/nextjs-vite';
-import { withThemeByClassName } from '@storybook/addon-themes';
+import { withThemeFromJSXProvider } from '@storybook/addon-themes';
 import { presetGlobalType, withPreset } from './preview/preset-switcher';
 import { deviceGlobalType, displayModeGlobalType, safeAreaGlobalType, withDisplayMode } from './preview/display-mode-switcher';
 import { withStoryHarness } from './preview/story-harness';
 import { ThemedDocsContainer } from './preview/theme-docs-container';
+import { CanvasThemeClass, canvasThemes } from './preview/theme-class-provider';
 import { storyLifecycle } from './preview/lifecycle';
 import { disableMediaCaptureUnderTest } from './preview/headless-media';
 import { beginConsoleCapture, endConsoleCapture } from './preview/console-gate';
@@ -16,8 +17,9 @@ disableMediaCaptureUnderTest();
  * Storybook preview config — global parameters + decorators.
  *
  * Provider strategy:
- *   - `withThemeByClassName` is the SINGLE source of truth for theme. It
- *     toggles the `.dark` class on `<html>`, and our token CSS does the rest.
+ *   - addon-themes owns selection, toolbar and story locks. Its JSX-provider
+ *     strategy applies the single canvas class writer in the React layout commit.
+ *     Token CSS does the rest; no persistent app theme provider is mounted.
  *   - We intentionally do NOT mount `@djangocfg/ui-core/theme#ThemeProvider`
  *     in the global decorator. It also writes to `html.className` from
  *     localStorage and would race against addon-themes. Stories that need
@@ -82,10 +84,10 @@ const preview: Preview = {
   decorators: [
     withPreset,
     withDisplayMode,
-    withThemeByClassName({
-      themes: { light: '', dark: 'dark' },
+    withThemeFromJSXProvider({
+      Provider: CanvasThemeClass,
+      themes: canvasThemes,
       defaultTheme: 'dark',
-      parentSelector: 'html',
     }),
     withStoryHarness,
   ],

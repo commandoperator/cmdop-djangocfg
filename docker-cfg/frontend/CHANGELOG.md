@@ -4,16 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
-### Added
-- **Source-only candidate: opt-in Next.js memory-only runtime payload cache.**
-  `createBaseNextConfig({ runtimeCache: { mode: 'memory-only', maxPayloadBytes } })`
-  sets the native ISR/fetch payload budget and disables runtime disk writes
-  on explicitly qualified standalone Next versions. Existing configurations
-  remain unchanged. Conflicting native flags, custom handlers/adapters,
-  Cache Components and unsupported versions are refused. This does not bound
-  route/tag metadata or RSS; product route admission and real load remain
-  required. Not available in published 2.1.715.
-
+### Documentation
+- Use existing native Next configuration for the qualified self-hosted
+  memory-only payload profile. No additional cache adapter or new
+  configuration default. Shared business-data cache ownership belongs
+  to the Django service; render and browser caches remain distinct.
 
 ## [2.1.715] - 2026-12-10
 

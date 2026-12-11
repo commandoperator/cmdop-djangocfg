@@ -14,7 +14,6 @@
 
 // Main config factory
 export { createBaseNextConfig, type BaseNextConfigOptions } from './createNextConfig';
-export type { RuntimeCachePolicy } from './runtime-cache/policy';
 
 // IndexNow key file → Django
 export { indexNowKeyRewrite } from './indexnow';

@@ -140,27 +140,34 @@ You do not need to list those packages yourself. Your `transpilePackages` entrie
 are added to, not substituted for, the framework defaults. A host not using
 `createBaseNextConfig()` must explicitly transpile source-only packages it imports.
 
-### Self-hosted runtime cache (unreleased)
+### Self-hosted runtime cache
 
-The optional `runtimeCache` setting limits the native ISR/fetch **payload**
-cache, independently of Webpack's build cache. It does not cap Next's
-internal route/tag metadata or total process memory.
+For a single production standalone service with measured runtime cache
+disk growth, prefer native Next settings. The existing config factory
+forwards these options directly; no additional adapter is required.
 
 ```ts
 export default createBaseNextConfig({
-  ...(process.env.NODE_ENV === 'production' && {
-    runtimeCache: { mode: 'memory-only', maxPayloadBytes: 50 * 1024 * 1024 },
-  }),
-})
+  cacheMaxMemorySize: 50 * 1024 * 1024,
+  experimental: { isrFlushToDisk: false },
+});
 ```
 
-Use this only for a reviewed single-instance production standalone app.
-The byte count is an example, not a universal service budget. The setting
-uses Next's native `cacheMaxMemorySize` and `experimental.isrFlushToDisk`;
-the initial qualified versions are exactly Next 16.4.6 and 16.5.1. It
-rejects other installed versions, dev/static export, non-standalone
-output, custom handlers/adapters, Cache Components, and conflicting
-native cache values. Omission leaves existing configuration unchanged.
+The positive 50 MiB estimated payload budget is an example, not a
+universal memory limit. The disk-flush setting is experimental.
+Independent qualification covers Next 16.4.6 and 16.5.1; check the
+actual installed version and topology before adoption. This profile
+is not automatically applied to other apps, dev/static builds,
+Cache Components, custom handlers/adapters or multiple replicas.
+The config factory does not impose a new cache default or validation
+API. In these tested versions disabling disk flush also affects the
+built-in image optimizer disk cache: qualify actual image behavior.
+
+Use Django-CFG's existing CacheConfig and Django cache API for
+reusable authorized business-data projections. Do not duplicate
+persistent data caching by default. Keep useful bounded public
+render/ISR, request-local deduplication and browser query caching
+as distinct layers. See the [shared Next practice](https://github.com/commandoperator/cmdop-djangocfg-agents/blob/main/rules/shared/frontend/djangocfg/nextjs.md).
 
 An open ISR route can retain metadata for every unique pathname even
 with an evicting payload cache. The host must separately qualify route

@@ -33,23 +33,3 @@ test('createBaseNextConfig preserves Realtime and user-provided transpilation', 
   assert.ok(config.transpilePackages?.includes('@djangocfg/realtime'));
   assert.ok(config.transpilePackages?.includes('my-app-source'));
 });
-
-
-test('factory without runtimeCache preserves native caller cache settings', () => {
-  const config = createBaseNextConfig({
-    cacheMaxMemorySize: 1234,
-    cacheHandler: './existing-handler.cjs',
-    experimental: { isrFlushToDisk: true },
-  });
-  assert.equal(config.cacheMaxMemorySize, 1234);
-  assert.equal(config.cacheHandler, './existing-handler.cjs');
-  assert.equal(config.experimental?.isrFlushToDisk, true);
-  assert.equal('runtimeCache' in config, false);
-});
-
-test('factory with no runtimeCache adds no new payload or disk defaults', () => {
-  const config = createBaseNextConfig();
-  assert.equal(config.cacheMaxMemorySize, undefined);
-  assert.equal(config.experimental?.isrFlushToDisk, undefined);
-  assert.equal('runtimeCache' in config, false);
-});

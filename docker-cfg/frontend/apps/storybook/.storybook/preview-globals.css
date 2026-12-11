@@ -62,7 +62,7 @@
  *    canvas so MDX prose blends in.
  *    Docs view extras: each story preview is wrapped in `.docs-story`
  *    and the page wrapper is `.sbdocs.sbdocs-wrapper`. Without these
- *    rules they stay white even after withThemeByClassName flips
+ *    rules they stay white even after the canvas theme provider flips
  *    `<html>` to `.dark`. */
 .sb-show-main,
 #storybook-root,
