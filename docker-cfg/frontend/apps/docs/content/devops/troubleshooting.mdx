@@ -28,6 +28,18 @@ Use your selected API port. See [Monitoring](/deployment/monitoring). Never prin
 
 Check frozen dependencies and foundation package builds. Allow time for cold Next.js and Storybook compilation. Inspect CPU, memory and disk. Docs compilation has a separate 10 GiB budget.
 
+### The page returns 200 but controls do nothing
+
+Wait for hydration, then click a control and verify the resulting URL or
+visible state. If server-rendered HTML appears but the control stays inert,
+check script requests and the browser console. On a Next.js development
+server, inspect the hot-reload WebSocket and the server’s origin warnings.
+
+For example, a server expecting `localhost` can reject the WebSocket from
+`127.0.0.1` even when the same port serves the HTML. Try the configured
+hostname through the existing loopback mapping. If that works, fix the
+preview URL. Keep the listener private and preserve origin checks.
+
 ## Ports or ownership conflicts
 
 Choose unused loopback ports and a unique project name before initialization. Resolve foreign project labels with the owner; do not take over by editing labels or deleting volumes.

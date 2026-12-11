@@ -19,7 +19,7 @@ For Zustand store patterns, persistence, and undo/redo see [Zustand recipe](./re
 add a `QueryClientProvider` of your own, and never create a QueryClient at
 module scope: on the server it would share one cache between requests.
 
-For protected routes, Core 2.1.716 supports [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes). Set
+For protected routes, Core 2.1.716 and later support [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes). Set
 `queryScope="session"` on the existing authenticated `BaseApp`. It creates
 a client for that session and retires it on logout or a new login. It
 rejects external clients. Keep login, OAuth and two-factor completion
@@ -61,14 +61,55 @@ app that mounts `BaseApp` lists it as a direct dependency. A QueryClient passed
 explicitly to a generated hook is a second cache: the realtime bridge never
 sees it, so invalidations from Centrifugo do not reach it.
 
+### Keep the cabinet private and the sign-in flow mounted
+
+For example, a localized app serves a dashboard at `/ru/private` and
+settings at `/ru/private/settings`. Use a locale-aware pathname for the
+scope decision. Pass the same routing configuration to the shell that
+you use for localized links.
+
+```tsx
+// Inside the existing client layout, with usePathname from next-intl navigation.
+const path = usePathname()
+const inCabinet = path === '/private' || path.startsWith('/private/')
+
+return (
+  <BaseApp
+    auth={authConfig}
+    i18n={{ locale, locales, onLocaleChange: changeLocale, routing }}
+    queryScope={inCabinet ? 'session' : 'app'}
+  >
+    {children}
+  </BaseApp>
+)
+```
+
+The trailing slash in the prefix keeps `/private-preview` outside the cabinet.
+Use your own protected route boundaries. Django still checks permissions
+on every operation. Include tenant and resource identifiers in query keys
+when those can change without a new login.
+
+**Try two tabs.** With local sign-in, open the Russian dashboard, then the
+English dashboard in the same browser. Click Settings in the first tab.
+Its link should point directly to `/ru/private/settings`. If it points to
+`/private/settings`, the shared language cookie can send both tabs to English.
+Set the local sign-in and return paths from each tab’s locale as well.
+For [one sign-in host](/frontend/single-sign-in-host), keep the agreed
+sign-in path and validate the localized return URL.
+
+Switch accounts and delay the second profile response in a test fixture.
+The first name and roles must disappear in both tabs before the new profile
+arrives. End the session and check each tab’s sign-in URL.
+See the [demo layout](https://github.com/commandoperator/cmdop-djangocfg/blob/23f79cc2f82b420db52d0252c65b10bd0294bc15/docker-cfg/frontend/apps/demo/app/_layouts/AppLayout.tsx).
+
 ## The State Management Spectrum
 
-| App | Primary State | Zustand? | Contexts | URL State |
-|-----|--------------|----------|----------|-----------|
-| carapis/my | React Query + Context | No | 7 contexts | URL-first filters |
-| cmdop/my | React Query + Context | No | 9 contexts | No |
-| cmdop/docs | React Query + Context | No | 2 contexts | No |
-| gptkino/studio | React Query + Context + Zustand | 15 stores | 20+ contexts | No |
+| State | Where to keep it | Example |
+| --- | --- | --- |
+| Server data | React Query | Account profile, paginated results |
+| Shareable view | URL | Search, filters, current page |
+| Shared UI settings | Context | Theme, sidebar state |
+| Frequent local edits | A dedicated store when needed | Undo history in an editor |
 
 ## Context Architecture
 
@@ -171,7 +212,7 @@ outside the provider.
 Small apps use manual nesting in a layout or `AppProvider`:
 
 ```typescript
-// AppProvider.tsx (cmdop/my — 9 providers)
+// AppProvider.tsx
 export function AppProvider({ children }) {
   return (
     <WorkspacesProvider>

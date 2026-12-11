@@ -35,6 +35,21 @@ the token, applies revocation and checks permissions. Keep claim values out of q
 Existing tokens can lack the claim during upgrades or rollback. A compatible client then fetches a fresh
 profile instead of restoring stored roles and retires private state on external token replacement.
 
+### Check rotation and a new sign-in separately
+
+Use a test account in two tabs. First refresh the existing session. The
+profile should remain available without resetting the protected cache.
+Next, complete a new sign-in as the same account. The user ID is unchanged,
+but the previous session’s cached results must no longer be reused.
+Repeat with a different account and delay its profile response. Neither
+tab should show the first account’s roles during the wait.
+
+Test each enabled sign-in method, including the final step of two-factor
+authentication. A challenge alone must not open the dashboard. Use a test
+provider for OAuth and verify the return URL after success and cancellation.
+For subdomains, also test [the sign-in host](/frontend/single-sign-in-host).
+Keep test reports to outcomes and counts, without token contents.
+
 ## Configuration Options
 
 ### Token Lifetimes

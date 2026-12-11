@@ -58,6 +58,22 @@ current profile and query again. Before repeating a write, verify its outcome
 on the server. For a same-user login, check the issuer and client versions
 in the [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes) guide. Keep tokens and claim values out of reports.
 
+### A protected view still shows old data after an error
+
+Check the response status and which session owns the result before rendering
+cached data. A query can have both a previous result and a new error.
+
+| What happened | What to check |
+| --- | --- |
+| A protected read returns 403 | Hide the denied resource immediately. Check its permissions before showing it again. Other resources can still be allowed. |
+| A request with an explicit `Authorization` header returns 401 | Handle the rejection in the caller. The runtime must not replay it as the signed-in browser user. |
+| A refresh finishes after a different account signs in | Ignore the old result. Confirm that the new profile remains active. |
+| The server returns 503 | Show a temporary failure. Keep stale content only if the same session still has permission and the view allows it. |
+
+Reproduce these cases with delayed fixture responses. Check both the network
+requests and what stays visible. Record status codes and request counts
+without storing cookies, authorization headers or profile bodies.
+
 ### Requests go to the page's own origin (404 on `/cfg/...` or `/apix/...`)
 
 The browser resolved a relative URL. Check, in this order: the value `BaseApp` gets as `auth.apiUrl`,

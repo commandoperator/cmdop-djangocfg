@@ -45,6 +45,28 @@ runtime. This page is for an app that still has code written against the old cli
 9. `tsc --noEmit` in every app, then check one page in a browser as a guest and signed in: a clean console, requests
    go to the API host, the profile loads.
 
+## Verify the installed client
+
+Record the versions running in the backend and browser separately.
+For cross-tab session continuity, use django-cfg 2.4.212 or later with
+Core 2.1.716 or later. During a staggered rollout, older tokens may lack
+[interactive session identity](/features/built-in-apps/user-management/accounts/jwt#interactive-session-identity).
+Expect a fresh profile read when the client cannot prove continuity.
+
+1. Regenerate with the upgraded generator and review the diff. Keep custom
+   transport code outside the generated tree.
+2. In a clean consumer install, check the lockfile and the resolved imports
+   for `@djangocfg/api`, `@djangocfg/api/auth` and `@djangocfg/layouts`.
+   Workspace links can hide missing files in a published archive. Verify
+   registry integrity and repeat type checks against the shipped packages.
+3. Open a protected page, navigate away and return while its data is fresh.
+   Count requests for the same query key. Then sign out and sign back in
+   as the same account. The previous session’s cached data must stay retired.
+4. Pause a generated mutation before dispatch, switch accounts and resume.
+   Check that no write goes out with the replacement account’s credentials.
+   Repeat with a delayed retry. For requests already sent, check the server
+   outcome before retrying. See [request diagnostics](./troubleshooting).
+
 ## What was intentionally not restored
 
 These were dropped by design. Do not rebuild them in an app.

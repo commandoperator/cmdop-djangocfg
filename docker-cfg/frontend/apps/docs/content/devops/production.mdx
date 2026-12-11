@@ -50,6 +50,22 @@ Choose managed services or private networks appropriate to your environment. Bui
 
 Use [Production Config](/guides/production-config), [Environment Setup](/deployment/environment-setup) and [RQ deployment](/features/modules/django-rq/deployment).
 
+## Verify a static site behind a CDN
+
+Compare the same changed page at the origin and the public hostname.
+Check the canonical URL, response headers and decoded body. A 200 status
+can hide a rewritten code sample. For example, an edge email filter can
+insert markup and a script into a command containing an example address.
+Use a shell variable such as `"$USER_EMAIL"` in the example and verify
+the rendered command again.
+
+Before switching traffic, rehearse both directions with the candidate
+and rollback builds. Open a page, wait for a working control, switch the
+served build and follow a client-side link without reloading the tab.
+Check that its scripts and styles still load. Repeat in reverse with a
+fresh tab. Keep the versioned assets referenced by each supported build,
+including one that was live briefly before a rollback.
+
 ## Maintenance and rollback
 
 Keep deployed image identity, migration state and configuration revision. Rolling back an image may not reverse a database migration. Design compatible migrations or a tested recovery path. Do not promise zero downtime without demonstrating it in your own environment.
