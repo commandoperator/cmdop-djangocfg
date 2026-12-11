@@ -167,7 +167,7 @@ expiry.
 Access tokens are not covered by the refresh-token blacklist, and with long lifetimes they live long. Use:
 
 ```bash
-python manage.py logout_all [--email user@example.com] [--dry-run]
+python manage.py logout_all [--email "$USER_EMAIL"] [--dry-run]
 ```
 
 It blacklists every live refresh token, sets `CustomUser.tokens_valid_after` to now and clears Django sessions.
