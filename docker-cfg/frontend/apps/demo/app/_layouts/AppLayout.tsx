@@ -6,6 +6,7 @@ import { settings } from '@core/settings';
 import { routes } from '@routes/public';
 import { privateRoutes } from '@routes/private';
 import { BaseApp } from '@djangocfg/layouts';
+import { usePathname } from '@djangocfg/nextjs/i18n/navigation';
 import { useLocaleSwitcher } from '@djangocfg/nextjs/i18n/client';
 
 /**
@@ -23,8 +24,14 @@ import { useLocaleSwitcher } from '@djangocfg/nextjs/i18n/client';
 export function AppLayout({ children }: { children: ReactNode }) {
   const { locale, locales, changeLocale } = useLocaleSwitcher();
 
+  // Keep the sign-in flow mounted through success. Only the private subtree
+  // needs a fresh cache on logout or a new session, even for the same user.
+  const pathname = usePathname();
+  const inCabinet = pathname === privateRoutes.dashboard || pathname.startsWith(`${privateRoutes.dashboard}/`);
+
   return (
     <BaseApp
+      queryScope={inCabinet ? 'session' : 'app'}
       project={settings.app.name}
       theme={{ defaultTheme: 'system', storageKey: 'djangocfg-demo-theme' }}
       i18n={{ locale, locales, onLocaleChange: changeLocale }}
