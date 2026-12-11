@@ -16,7 +16,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { USER } from '../../../smoke/harness';
 
 const principal = vi.hoisted(() => ({ id: '7' as string | null, authenticated: true }));
-vi.mock('../../runtime/auth', () => ({ auth: { getSnapshot: () => ({ principalId: principal.id, isAuthenticated: principal.authenticated }) } }));
+const admission = vi.hoisted(() => ({ id: 'a'.repeat(32) as string | undefined, issuer: 'one' }));
+const token = (kind: string) => 'e30.' + btoa(JSON.stringify({
+  user_id: principal.id, token_type: kind, cfg_session_id: admission.id, iss: admission.issuer,
+})) + '.sig';
+vi.mock('../../runtime/auth', () => ({ auth: { getRefreshToken: () => token('refresh'), getSnapshot: () => ({ accessToken: token('access'), principalId: principal.id, isAuthenticated: principal.authenticated }) } }));
 
 function installBrowserStorage() {
   const map = new Map<string, string>();
@@ -48,9 +52,26 @@ describe('profile cache', () => {
     vi.setSystemTime(NOW);
     principal.id = '7';
     principal.authenticated = true;
+    admission.id = 'a'.repeat(32);
+    admission.issuer = 'one';
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it.each(['login', 'issuer', 'legacy'])('rejects a persisted role after same-user %s change', async (change) => {
+    const map = installBrowserStorage();
+    const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
+    setCachedProfile({ ...sampleUser, is_staff: true });
+    expect(getCachedProfile()?.is_staff).toBe(true);
+    if (change === 'issuer') admission.issuer = 'two';
+    else admission.id = change === 'login' ? 'b'.repeat(32) : undefined;
+    expect(getCachedProfile()).toBeNull();
+    expect(map.has(CACHE_KEY)).toBe(false);
+    if (change === 'legacy') {
+      setCachedProfile(sampleUser);
+      expect(map.has(CACHE_KEY)).toBe(false);
+    }
   });
 
   it('round-trips a profile set→get within TTL', async () => {
@@ -103,7 +124,7 @@ describe('profile cache', () => {
     const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
     const { encodeBase64 } = await import('../hooks/useBase64');
     setCachedProfile(sampleUser);
-    map.set(CACHE_KEY, encodeBase64(JSON.stringify({ version: 2, principalId: '7', data: { ...sampleUser, id: 8 }, timestamp: NOW, ttl: 10_000 })));
+    map.set(CACHE_KEY, encodeBase64(JSON.stringify({ version: 3, admission: admission.id, issuer: admission.issuer, principalId: '7', data: { ...sampleUser, id: 8 }, timestamp: NOW, ttl: 10_000 })));
     expect(getCachedProfile()).toBeNull();
     expect(map.has(CACHE_KEY)).toBe(false);
   });

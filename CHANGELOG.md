@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.212] - 2026-12-11
+
+### Added
+- Interactive password, OTP, OAuth and two-factor sign-ins now issue a random
+  `cfg_session_id` in both SimpleJWT tokens. Rotation preserves this identifier
+  so clients can distinguish a fresh login from token renewal. Reserve the
+  claim in custom token configuration. Existing pairs remain valid under
+  their original expiry and revocation rules.
+
 ## [2.4.211] - 2026-12-10
 
 ### Security

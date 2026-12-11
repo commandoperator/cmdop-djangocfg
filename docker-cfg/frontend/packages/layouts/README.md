@@ -220,6 +220,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
 `createAppQueryClient` and `shouldRetryQuery` are exported for an app that builds its own client with the same
 defaults, for example in tests. There is no SWR in layouts: no `swr` prop, no `SWRConfig`, no SWR peer.
 
+For protected route content, opt into BaseApp queryScope="session"
+instead of mounting an extra QueryClientProvider. It owns a new
+default client per auth sessionVersion and retires the old one.
+Keep auth/sign-in flows in app scope; preserve same-identity freshness.
+External clients remain caller-owned and cannot opt into automatic
+rotation. See [the BaseApp query lifecycle](src/layouts/AppLayout/README.md#react-query-and-realtime-refresh)
+for route selection, authorization and cross-context limitations.
+
 ## Realtime
 
 `BaseApp` mounts `RealtimeProvider` from `@djangocfg/realtime` inside the QueryClient and `AuthProvider`. It opens no

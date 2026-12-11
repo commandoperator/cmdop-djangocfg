@@ -38,9 +38,9 @@ def finalize_login(request, result: LoginResult, *, sender: type) -> Dict[str, A
         }
 
     # Remembered sessions are capped at 30 days.
-    from rest_framework_simplejwt.tokens import RefreshToken
+    from ...tokens import SessionRefreshToken
 
-    refresh = RefreshToken.for_user(user)
+    refresh = SessionRefreshToken.for_user(user)
     access = refresh.access_token
 
     from ...signals import user_authenticated

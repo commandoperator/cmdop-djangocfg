@@ -313,8 +313,19 @@ describe('one refresh at a time across tabs (Web Locks)', () => {
     expect(auth.getRefreshToken()).toBe('refresh-2');
   });
 
+  it('does not retry a request across an unproved legacy rotation while waiting for the lock', async () => {
+    const token = (jti: string) => `${b64url({ alg: 'none' })}.${b64url({ user_id: 7, jti })}.sig`;
+    fakeLocks(() => otherTab({ access: token('next-a'), refresh: token('next-r') }));
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({ detail: 'expired' }, 401));
+    vi.stubGlobal('fetch', fetchMock);
+    const { auth, djangoFetch } = await load();
+    auth.setSession({ access: token('old-a'), refresh: token('old-r') });
+    await expect(djangoFetch(PROFILE)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('adopts the tokens another tab rotated while this one waited, without a second refresh call', async () => {
-    const token = (nonce: string) => `${b64url({ alg: 'none' })}.${b64url({ user_id: 7, jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+    const token = (nonce: string) => `${b64url({ alg: 'none' })}.${b64url({ user_id: 7, token_type: nonce.split('-')[1], cfg_session_id: 'a'.repeat(32), jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
     const rotated = { access: token('rotated-access'), refresh: token('rotated-refresh') };
     fakeLocks(() => otherTab(rotated));
     const fetchMock = vi.fn()
@@ -354,10 +365,101 @@ describe('one refresh at a time across tabs (Web Locks)', () => {
 });
 
 describe('principal-bound session identity', () => {
-  const pair = (userId: string | number, nonce: string) => {
-    const token = (kind: string) => `${b64url({ alg: 'none' })}.${b64url({ user_id: userId, token_type: kind, jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+  const pair = (userId: string | number, nonce: string, claims: Record<string, unknown> = {}) => {
+    const token = (kind: string) => `${b64url({ alg: 'none' })}.${b64url({ ...claims, user_id: userId, token_type: kind, jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
     return { access: token('access'), refresh: token('refresh') };
   };
+  const admission = { cfg_session_id: 'a'.repeat(32) };
+  const nextAdmission = { cfg_session_id: 'b'.repeat(32) };
+
+  it.each([
+    ['rotation', admission, admission, 0],
+    ['same issuer', { ...admission, iss: 'one' }, { ...admission, iss: 'one' }, 0],
+    ['new login', admission, nextAdmission, 1],
+    ['changed issuer', admission, { ...admission, iss: 'two' }, 1],
+    ['legacy', {}, {}, 1],
+    ['rollback', admission, {}, 1],
+    ['invalid claim', { cfg_session_id: 'bad' }, { cfg_session_id: 'bad' }, 1],
+  ] as const)('handles external %s without exposing the previous profile', async (_, first, second, delta) => {
+    const { auth } = await load();
+    auth.setSession(pair(7, 'first', first));
+    const version = auth.getSnapshot().sessionVersion;
+    localStorage.setItem('cfg.profile.cache', 'old');
+    otherTab(pair(7, 'second', second));
+    expect(auth.getSnapshot().sessionVersion).toBe(version + delta);
+    expect(localStorage.getItem('cfg.profile.cache')).toBe(delta ? null : 'old');
+  });
+
+  it.each(['access', 'refresh'] as const)('withholds a torn pair written %s first and recovers', async first => {
+    const { auth } = await load();
+    const old = pair(7, 'old', admission);
+    const next = pair(7, 'new', nextAdmission);
+    auth.setSession(old);
+    const refresh = vi.fn(async () => old);
+    auth.setRefreshHandler(refresh);
+    otherTab({ ...old, [first]: next[first] });
+    expect(auth.getSnapshot().isAuthenticated).toBe(false);
+    expect(auth.clientHeaders().Authorization).toBeUndefined();
+    await expect(auth.refreshNow()).resolves.toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(document.cookie).toContain(next[first]);
+    otherTab(next);
+    expect(auth.getToken()).toBe(next.access);
+    expect(auth.getRefreshToken()).toBe(next.refresh);
+  });
+
+  it('withholds conflicting cookies on cold start without deleting either half', async () => {
+    const old = pair(7, 'old', admission);
+    const next = pair(8, 'new', nextAdmission);
+    otherTab({ access: next.access, refresh: old.refresh });
+    const { auth } = await load();
+    expect(auth.getToken()).toBeNull();
+    expect(auth.getRefreshToken()).toBeNull();
+    expect(document.cookie).toContain(next.access);
+    otherTab(next);
+    expect(auth.getSnapshot().principalId).toBe('8');
+  });
+
+  it('retires both a mixed pair and its predecessor even without a storage event', async () => {
+    const { auth } = await load();
+    auth.setSession(pair(7, 'first', admission));
+    const version = auth.getSnapshot().sessionVersion;
+    const next = pair(7, 'second', nextAdmission);
+    document.cookie = `${ACCESS}=${next.access}; Path=/`;
+    expect(auth.getSnapshot().sessionVersion).toBe(version + 1);
+    document.cookie = `${REFRESH}=${next.refresh}; Path=/`;
+    expect(auth.getSnapshot().sessionVersion).toBe(version + 2);
+  });
+
+  it.each(['resolve', 'reject'])('keeps a newer external rotation on late refresh %s', async (outcome) => {
+    const { auth } = await load();
+    auth.setSession(pair(7, 'first', admission));
+    const pending = pendingRefresh();
+    auth.setRefreshHandler(() => pending.promise);
+    const flight = auth.refreshNow();
+    const current = pair(7, 'winner', admission);
+    otherTab(current);
+    if (outcome === 'reject') pending.reject(new Error('stale refresh'));
+    else pending.resolve(pair(7, 'late', admission));
+    await flight;
+    expect(auth.getToken()).toBe(current.access);
+    expect(auth.getRefreshToken()).toBe(current.refresh);
+  });
+
+  it('discards a late refresh across external same-user admission', async () => {
+    const { auth } = await load();
+    auth.setSession(pair(7, 'first', admission));
+    const pending = pendingRefresh();
+    auth.setRefreshHandler(() => pending.promise);
+    const flight = auth.refreshNow();
+    const current = pair(7, 'login', nextAdmission);
+    otherTab(current);
+    pending.resolve(pair(7, 'late', admission));
+    await flight;
+    expect(auth.getToken()).toBe(current.access);
+    expect(auth.getRefreshToken()).toBe(current.refresh);
+  });
+
   function pendingRefresh() {
     let resolve: (value: { access: string; refresh: string }) => void = () => { throw new Error('Not initialized'); };
     let reject: (error: unknown) => void = () => { throw new Error('Not initialized'); };
@@ -376,6 +478,37 @@ describe('principal-bound session identity', () => {
     expect(after.sessionVersion).toBe(before.sessionVersion);
     expect(after.accessToken).not.toBe(before.accessToken);
     expect(auth.getSnapshot()).toBe(after);
+  });
+
+  it('starts a new lifetime on explicit same-principal sign-in, not ordinary refresh', async () => {
+    const { auth } = await load();
+    auth.setSession(pair(7, 'first'));
+    const before = auth.getSnapshot();
+    localStorage.setItem('cfg.profile.cache', 'old-profile-fixture');
+    const admitted = pair(7, 'explicit-login');
+    auth.setSession(admitted, { newSession: true });
+    const after = auth.getSnapshot();
+    expect(after.principalId).toBe('7');
+    expect(after.sessionVersion).toBe(before.sessionVersion + 1);
+    expect(after.accessToken).toBe(admitted.access);
+    expect(localStorage.getItem('cfg.profile.cache')).toBeNull();
+    auth.setRefreshHandler(async () => pair(7, 'ordinary-rotation'));
+    await auth.refreshNow();
+    expect(auth.getSnapshot().sessionVersion).toBe(after.sessionVersion);
+  });
+
+  it('fences an in-flight refresh on explicit new admission of the same principal', async () => {
+    const { auth } = await load();
+    const waiting = pendingRefresh();
+    auth.setSession(pair(7, 'first'));
+    auth.setRefreshHandler(() => waiting.promise);
+    const old = auth.refreshNow();
+    const admitted = pair(7, 'new-login');
+    auth.setSession(admitted, { newSession: true });
+    const version = auth.getSnapshot().sessionVersion;
+    waiting.resolve(pair(7, 'old-refresh'));
+    await expect(old).resolves.toBe(admitted.access);
+    expect(auth.getSnapshot()).toMatchObject({ principalId: '7', sessionVersion: version, accessToken: admitted.access });
   });
 
   it('changes identity for A to B without an anonymous snapshot and again on returning to A', async () => {

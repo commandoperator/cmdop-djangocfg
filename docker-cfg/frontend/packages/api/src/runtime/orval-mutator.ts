@@ -91,9 +91,10 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
   const explicitHeaders = headerPolicy === 'explicit';
   const sessionNeutral = explicitHeaders || isPublic || skipAuthRefresh === true;
   const requestUrl = resolveApiUrl(url, { origin });
-  const mayRefresh = !sessionNeutral && !requestUrl.includes('/token/refresh/');
   const headers = new Headers(requestInit.headers);
   const callerAuthorization = headers.has('Authorization');
+  // A caller-owned credential must never be retried as the ambient user.
+  const mayRefresh = !sessionNeutral && !callerAuthorization && !requestUrl.includes('/token/refresh/');
   const admittedVersion = sessionNeutral ? null : auth.getSnapshot().sessionVersion;
   const assertSessionOwner = () => {
     if (admittedVersion !== null && auth.getSnapshot().sessionVersion !== admittedVersion) {
@@ -105,7 +106,7 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
   // token mints a new one before the request goes out. Not for a sign-in step (`mayRefresh` is false there): a
   // refused refresh would expire the session (and redirect) while the user is signing in.
   let refreshFailed = false;
-  if (mayRefresh && !callerAuthorization && auth.needsRefresh()) {
+  if (mayRefresh && auth.needsRefresh()) {
     try {
       await auth.refreshNow();
     } catch (error) {
@@ -171,7 +172,7 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
 
   if (result.response.status === 401 && !refreshFailed) {
     assertSessionOwner();
-    if (sessionNeutral) {
+    if (sessionNeutral || callerAuthorization) {
       // A refusal from a sign-in step or a public operation is a credential error, not a dead session.
       storeTrace('401.passthrough', { path: tracePath(requestUrl) });
     } else {

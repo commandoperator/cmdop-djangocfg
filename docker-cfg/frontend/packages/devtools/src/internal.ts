@@ -35,8 +35,8 @@ function generateUUID(): string {
 }
 
 export function getSessionId(): string {
-  if (typeof localStorage === 'undefined') return ''
   try {
+    if (typeof localStorage === 'undefined') return ''
     let id = localStorage.getItem(SESSION_KEY)
     if (!id) {
       id = generateUUID()

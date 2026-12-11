@@ -117,6 +117,35 @@ Its defaults: no retry on a 4xx or a non-network error, up to 2 on a network err
 React Query Devtools in development builds only, loaded lazily; the app installs `@tanstack/react-query-devtools`.
 `@tanstack/react-query` is a peer: every app that mounts `BaseApp` lists it. There is no SWR here.
 
+For an authenticated protected route subtree, select the explicit
+queryScope="session" mode on the existing BaseApp. AuthProvider configures
+its cookie namespace before the query scope reads useSession. One owned
+QueryClient is created per local sessionVersion; a changed lifetime
+remounts its query-consuming children, cancels and clears the retired
+client. Ordinary token rotation and warm navigation keep the same client.
+The auth provider itself remains mounted. Realtime consumes the selected
+current client.
+
+Keep queryScope="app" (the compatibility default) for public and
+in-progress sign-in/OTP/OAuth/2FA success routes. Do not render
+protected reads in that unscoped mode without an explicit host-owned
+identity contract. A supplied or outer QueryClient is caller-owned and
+cannot be used with automatic session scope; an auth-disabled app cannot
+select session scope. Use the actual route/security boundary, not a
+session-keyed BaseApp remount. The caller still gates protected reads,
+keys tenant/resource/filter scopes, masks denied results (401/403)
+and removes affected data, and fences late mutation callbacks against
+the current epoch. Cancellation is not reversal of a server write.
+A raw callback can still write its captured retired client; it must not
+update current data, navigate or initiate protected work under another
+identity. The session client checks the owning version before invoking
+each mutation function, including after an asynchronous onMutate or a
+retry delay. A retired invocation fails with AbortError. The guard
+cannot stop work already started inside a custom mutation function.
+Recheck ownership after your own awaits and before side effects.
+External cookie changes require the matching API runtime to establish
+continuity across both JWTs. Server authorization remains mandatory.
+
 A generated query whose view is marked `@invalidated_by("topic")` carries the
 concrete topic names in `meta.realtimeTopics` (the generated
 `runtime/realtime-query.ts`). `RealtimeMount` (`realtime/queryRealtime.ts`,

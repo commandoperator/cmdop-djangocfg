@@ -208,7 +208,7 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
 
       // The ONE write path — atomic pair + session notification.
       authTrace('oauth.session');
-      auth.setSession({ access: response.access, refresh: response.refresh });
+      auth.setSession({ access: response.access, refresh: response.refresh }, { newSession: true });
 
       Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, {
         category: AnalyticsCategory.AUTH,

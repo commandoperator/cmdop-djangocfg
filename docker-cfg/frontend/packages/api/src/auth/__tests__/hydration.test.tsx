@@ -33,12 +33,13 @@ vi.mock('../utils/logger', () => ({
 // A live session in storage. The server snapshot is anonymous, like the real store's.
 const session = { access: 'live-access' as string | null };
 vi.mock('../../runtime/auth', () => {
-  const authed = { status: 'authenticated', isAuthenticated: true, accessToken: 'live-access', principalId: '1', sessionVersion: 1 };
+  const token = (kind: string) => 'e30.' + btoa(JSON.stringify({ user_id: 1, token_type: kind, cfg_session_id: 'a'.repeat(32) })) + '.sig';
+  const authed = { status: 'authenticated', isAuthenticated: true, accessToken: token('access'), principalId: '1', sessionVersion: 1 };
   const anon = { status: 'anonymous', isAuthenticated: false, accessToken: null, principalId: null, sessionVersion: 0 };
   return {
     auth: {
       getToken: () => session.access,
-      getRefreshToken: () => session.access,
+      getRefreshToken: () => session.access ? token('refresh') : null,
       isAuthenticated: () => Boolean(session.access),
       getSnapshot: () => (session.access ? authed : anon),
       getServerSnapshot: () => anon,

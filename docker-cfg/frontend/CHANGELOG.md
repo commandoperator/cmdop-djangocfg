@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- Successful OTP, password, OAuth and two-factor sign-ins start a fresh
+  session even for the same account. The API compares JWT admission
+  identifiers on external cookie changes and withholds conflicting pairs.
+  A superseded refresh cannot overwrite a newer rotation. Legacy tokens
+  still work, but require a fresh profile after reload.
+- Select `queryScope="session"` on an authenticated BaseApp to isolate
+  protected query data and prevent pending mutations from starting or
+  retrying under a replacement session. Keep app scope for sign-in flows.
+  Hosts still own permission checks, tenant keys and post-write effects.
+
 ### Documentation
 - Use existing native Next configuration for the qualified self-hosted
   memory-only payload profile. No additional cache adapter or new

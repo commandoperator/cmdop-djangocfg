@@ -58,7 +58,8 @@ export function useAccountProfile() {
         read.current?.controller.abort();
         read.current = null;
       }
-      const profile = live.isAuthenticated ? getCachedProfile() ?? undefined : undefined;
+      const initialHydration = current.current.version === -1;
+      const profile = initialHydration && live.isAuthenticated ? getCachedProfile() ?? undefined : undefined;
       if (!live.isAuthenticated) clearProfileCache();
       publish({ ...empty(live.sessionVersion), profile });
     }

@@ -144,6 +144,18 @@ describe('generated writes with a call-scoped transport policy', () => {
 });
 
 describe('generated client in the browser: an expired access token', () => {
+  it.each([401, 200])('does not replay a caller credential under the stored account (next response %i)', async next => {
+    const fetchMock = stubFetch(json({ detail: 'denied' }, 401), json(USER, next));
+    const { auth, cfgAccountsProfileRetrieve } = await loadClient();
+    auth.setSession({ access: 'ambient', refresh: 'refresh' });
+    const before = auth.getSnapshot();
+    await expect(cfgAccountsProfileRetrieve({ headers: { authorization: 'Bearer caller' } }))
+      .rejects.toMatchObject({ statusCode: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(requestHeaders(fetchMock, 0).get('Authorization')).toBe('Bearer caller');
+    expect(auth.getSnapshot()).toBe(before);
+  });
+
   it('answers a 401 with one refresh and one retry that carries the new token', async () => {
     const fetchMock = stubFetch(
       json({ detail: 'Token is expired' }, 401),

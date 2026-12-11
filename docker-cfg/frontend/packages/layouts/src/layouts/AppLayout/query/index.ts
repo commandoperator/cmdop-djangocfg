@@ -5,4 +5,4 @@ export {
   createAppQueryClient,
   shouldRetryQuery,
 } from './AppQueryProvider';
-export type { AppQueryProviderProps, QueryDevtoolsLoader } from './AppQueryProvider';
+export type { AppQueryProviderProps, AppQueryScope, QueryDevtoolsLoader } from './AppQueryProvider';

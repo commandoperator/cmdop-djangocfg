@@ -7,7 +7,9 @@ import { authCookieKeys } from '../../runtime/keys';
 import { authLogger as profileLogger } from '../utils/logger';
 import { decodeBase64, encodeBase64 } from './useBase64';
 
-const CACHE_VERSION = 2;
+import { admissionOf } from '../../runtime/session-admission';
+
+const CACHE_VERSION = 3;
 const DEFAULT_TTL = 14_400_000;
 
 export interface ProfileCacheOptions {
@@ -18,6 +20,8 @@ export interface ProfileCacheOptions {
 const CachedProfile = z.object({
   version: z.literal(CACHE_VERSION),
   principalId: z.string().min(1),
+  admission: z.string().regex(/^[0-9a-f]{32}$/),
+  issuer: z.string().nullable(),
   data: User,
   timestamp: z.number().finite(),
   ttl: z.number().finite().nonnegative(),
@@ -31,10 +35,13 @@ function readCache(): z.output<typeof CachedProfile> | null {
       clearProfileCache();
       return null;
     }
+    const binding = admissionOf(current.accessToken, auth.getRefreshToken());
     const raw = localStorage.getItem(authCookieKeys().profileCache);
     if (!raw) return null;
     const parsed = CachedProfile.safeParse(JSON.parse(decodeBase64(raw)));
-    if (!parsed.success || parsed.data.principalId !== current.principalId
+    if (!parsed.success || !binding || binding.principal !== current.principalId
+      || parsed.data.admission !== binding.id || parsed.data.issuer !== (binding.issuer ?? null)
+      || parsed.data.principalId !== current.principalId
       || String(parsed.data.data.id) !== current.principalId) {
       clearProfileCache();
       return null;
@@ -46,7 +53,7 @@ function readCache(): z.output<typeof CachedProfile> | null {
   }
 }
 
-/** Only a live session with the same known principal may reuse a stored profile. */
+/** Only the same live admission and principal may reuse a stored profile. */
 export function getCachedProfile(): User | null {
   const cached = readCache();
   if (!cached) return null;
@@ -63,8 +70,12 @@ export function setCachedProfile(profile: User, options?: ProfileCacheOptions): 
     if (typeof window === 'undefined') return;
     const current = auth.getSnapshot();
     if (!current.isAuthenticated || current.principalId === null || String(profile.id) !== current.principalId) return;
+    const binding = admissionOf(current.accessToken, auth.getRefreshToken());
+    if (!binding || binding.principal !== current.principalId) return;
     const cached: z.input<typeof CachedProfile> = {
       version: CACHE_VERSION,
+      admission: binding.id,
+      issuer: binding.issuer ?? null,
       principalId: current.principalId,
       data: profile,
       timestamp: Date.now(),

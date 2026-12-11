@@ -159,6 +159,28 @@ describe('private requests belong to the admitted session', () => {
     expect(await result).toMatchObject({ name: 'AbortError' });
   });
 
+  it.each([200, 401])('fences late same-principal old-session response %s after explicit admission', async (status) => {
+    const { auth, djangoFetch } = await load();
+    auth.setSession(pair(7, 'first'));
+    const pending = deferred<Response>();
+    const fetchMock = vi.fn(() => pending.promise);
+    vi.stubGlobal('fetch', fetchMock);
+    const expired = vi.fn();
+    const refresh = vi.fn(async () => pair(7, 'unexpected-refresh'));
+    auth.onSessionExpired(expired);
+    auth.setRefreshHandler(refresh);
+    const old = djangoFetch(PROFILE, { method: 'PATCH', body: '{"full_name":"Old session"}' })
+      .catch((error: unknown) => error);
+    const admitted = pair(7, 'new-login');
+    auth.setSession(admitted, { newSession: true });
+    pending.resolve(json(status === 200 ? { id: 7 } : { detail: 'Old session refused' }, status));
+    expect(await old).toMatchObject({ name: 'AbortError' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(expired).not.toHaveBeenCalled();
+    expect(auth.getToken()).toBe(admitted.access);
+  });
+
   it('gives B its own refresh while the old A refresh is still pending', async () => {
     const { auth, djangoFetch, APIError } = await load();
     const a = pair(7, 'a', -60);

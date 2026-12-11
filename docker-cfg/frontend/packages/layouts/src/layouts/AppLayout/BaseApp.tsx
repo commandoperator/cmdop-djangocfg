@@ -132,6 +132,7 @@ export function BaseApp({
   errorTracking,
   errorBoundary,
   queryClient,
+  queryScope,
   queryDevtools,
   devtools: devtoolsConfig,
   i18n,
@@ -144,6 +145,9 @@ export function BaseApp({
   // auth=false disables AuthProvider entirely (public apps with no login)
   const authEnabled = auth !== false;
   const authConfig = auth === false ? undefined : auth;
+  if (!authEnabled && queryScope === 'session') {
+    throw new Error('Session query scope requires an enabled AuthProvider.');
+  }
 
   // ErrorBoundary is enabled by default
   const enableErrorBoundary = errorBoundary?.enabled !== false;
@@ -204,8 +208,8 @@ export function BaseApp({
             : undefined
         }
       >
-        <AppQueryProvider queryClient={queryClient} queryDevtools={queryDevtools}>
-          <AuthProvider config={authEnabled ? authConfig : undefined} enabled={authEnabled}>
+        <AuthProvider config={authEnabled ? authConfig : undefined} enabled={authEnabled}>
+          <AppQueryProvider queryClient={queryClient} queryScope={queryScope} queryDevtools={queryDevtools}>
             <OptionalRealtime config={realtime} apiUrl={realtimeApiUrl}>
             <AnalyticsProvider trackingId={analytics?.googleTrackingId} googlePrivacy={analytics?.googlePrivacy} ingestPath={analytics?.ingestPath}>
               <ErrorTrackingProvider
@@ -238,8 +242,8 @@ export function BaseApp({
               </ErrorTrackingProvider>
             </AnalyticsProvider>
             </OptionalRealtime>
-          </AuthProvider>
-        </AppQueryProvider>
+          </AppQueryProvider>
+        </AuthProvider>
       </UiProviders>
       </NextLinkProvider>
       </NextRouterAdapter>

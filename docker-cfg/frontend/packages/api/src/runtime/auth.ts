@@ -1,3 +1,4 @@
+import { admissionOf, conflictingPair, principalOf, tokenClaims } from './session-admission';
 import { authCookieKeys, CFG_KEYS, cfgStorage, readTimezonePreference, tokenCookieName, tokenStorage } from './keys';
 import { configureAuthCookies, getAuthCookiesConfig } from '../cookies';
 import { getApiOrigin, resolveApiUrl, setApiOrigin } from './api-origin';
@@ -37,7 +38,7 @@ export interface SessionSnapshot {
   accessToken: string | null;
   /** Default SimpleJWT user_id claim, for profile coherence only; the server still authorizes requests. */
   principalId: string | null;
-  /** Changes on account replacement or sign-out, not on a known principal's token rotation. */
+  /** Changes on account replacement, explicit new session admission or sign-out, not ordinary rotation. */
   sessionVersion: number;
 }
 
@@ -84,27 +85,10 @@ const defaultApiKey = (): string | null => {
   }
 };
 
-const tokenClaims = (token: string | null): Record<string, unknown> | null => {
-  if (!token) return null;
-  try {
-    const payload = token.split('.')[1];
-    if (!payload) return null;
-    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    return claims !== null && typeof claims === 'object' && !Array.isArray(claims)
-      ? claims as Record<string, unknown> : null;
-  } catch {
-    return null;
-  }
-};
 /** A JWT's `exp` in ms since epoch; `null` for a token without one (it then counts as live while present). */
 const expiryOf = (token: string | null): number | null => {
   const exp = tokenClaims(token)?.exp;
   return typeof exp === 'number' ? exp * 1000 : null;
-};
-const principalOf = (token: string | null): string | null => {
-  const id = tokenClaims(token)?.user_id;
-  if (typeof id === 'string' && id.trim()) return id;
-  return typeof id === 'number' && Number.isSafeInteger(id) ? String(id) : null;
 };
 const sessionPrincipal = (s: SharedAuthState): string | null => {
   const access = principalOf(s.accessToken);
@@ -146,15 +130,25 @@ const readTokenCookies = () => {
   }
 };
 
+function adoptCookies(s: SharedAuthState, cookies: NonNullable<SharedAuthState['cookieSeen']>): void {
+  const seen = s.cookieSeen;
+  s.cookieSeen = cookies;
+  // Re-read both halves after withholding a torn pair. Otherwise retain
+  // in-memory fallback values for writes rejected by the browser.
+  const both = !seen || conflictingPair(seen.access, seen.refresh);
+  const access = both || seen.access !== cookies.access ? cookies.access : s.accessToken;
+  const refresh = both || seen.refresh !== cookies.refresh ? cookies.refresh : s.refreshToken;
+  const conflict = conflictingPair(access, refresh);
+  s.accessToken = conflict ? null : access;
+  s.refreshToken = conflict ? null : refresh;
+}
+
 /** Runs once per page, for the copy that creates the shared slot. */
 const loadStored = (state: SharedAuthState): void => {
   if (!hasWindow()) return;
   if (getAuthCookiesConfig().mode === 'isolated') state.clearIsolatedSession = () => auth.clearSession();
   if (hasDocument()) {
-    const cookies = readTokenCookies();
-    state.cookieSeen = cookies;
-    state.accessToken = cookies.access;
-    state.refreshToken = cookies.refresh;
+    adoptCookies(state, readTokenCookies());
   } else {
     state.accessToken = tokenStorage().read(authCookieKeys().accessToken, 'cookie');
     state.refreshToken = tokenStorage().read(authCookieKeys().refreshToken, 'cookie');
@@ -167,12 +161,12 @@ const loadStored = (state: SharedAuthState): void => {
 const state = (): SharedAuthState => sharedAuthState(loadStored);
 
 /** Replace the cached snapshot only when the session changed; returns whether it did. */
-function updateSnapshot(s: SharedAuthState): boolean {
+function updateSnapshot(s: SharedAuthState, newSession = false): boolean {
   const isAuthenticated = sessionAlive(s);
   const current = s.snapshot;
   const principalId = isAuthenticated ? sessionPrincipal(s) : null;
   const previous = s.sessionIdentity;
-  const changed = previous.authenticated !== isAuthenticated || previous.principalId !== principalId
+  const changed = (newSession && isAuthenticated) || previous.authenticated !== isAuthenticated || previous.principalId !== principalId
     || (isAuthenticated && principalId === null
       && (previous.accessToken !== s.accessToken || previous.refreshToken !== s.refreshToken));
   const sessionVersion = previous.version + Number(changed);
@@ -236,8 +230,8 @@ const signalOtherTabs = (): void => {
 };
 
 /** After a write by this store: new snapshot, listeners, timer, other tabs. */
-const emit = (s: SharedAuthState): void => {
-  updateSnapshot(s);
+const emit = (s: SharedAuthState, newSession = false): void => {
+  updateSnapshot(s, newSession);
   callListeners(s);
   armExpiryTimer(s);
   signalOtherTabs();
@@ -253,10 +247,13 @@ const syncFromCookies = (s: SharedAuthState): boolean => {
   const cookies = readTokenCookies();
   const seen = s.cookieSeen;
   if (seen && seen.access === cookies.access && seen.refresh === cookies.refresh) return false;
-  s.cookieSeen = cookies;
-  if (!seen || seen.access !== cookies.access) s.accessToken = cookies.access;
-  if (!seen || seen.refresh !== cookies.refresh) s.refreshToken = cookies.refresh;
-  if (!updateSnapshot(s)) return false;
+  const before = admissionOf(s.accessToken, s.refreshToken);
+  adoptCookies(s, cookies);
+  const after = admissionOf(s.accessToken, s.refreshToken);
+  const continuous = before && after && before.id === after.id
+    && before.issuer === after.issuer && before.principal === after.principal;
+  if (!continuous) cfgStorage.remove(authCookieKeys().profileCache, 'local');
+  if (!updateSnapshot(s, !continuous)) return false;
   queueNotify(s);
   armExpiryTimer(s);
   return true;
@@ -432,12 +429,18 @@ export const auth = {
   /**
    * Persist a token pair: the one write path for sign-in flows and the refresh. `refresh: undefined` keeps the
    * current refresh token (an access-only rotation); `null` drops it.
+   * A successful new sign-in passes { newSession: true } even for the same principal.
+   * Ordinary rotation omits it. The hint retires the local lifetime; it grants no authority.
    */
-  setSession(session: { access: string; refresh?: string | null }) {
+  setSession(session: { access: string; refresh?: string | null }, options?: { newSession?: boolean }) {
     const s = state();
+    const newSession = options?.newSession === true;
     storeTrace('store.setSession', {
       refresh: session.refresh === undefined ? 'kept' : session.refresh === null ? 'dropped' : 'set',
     });
+    // Retire the previous stored profile before any subscriber sees the new
+    // admission. A same-user sign-in may have different roles or permissions.
+    if (newSession) cfgStorage.remove(authCookieKeys().profileCache, 'local');
     s.accessToken = session.access;
     persistToken(s, authCookieKeys().accessToken, s.accessToken);
     if (session.refresh !== undefined) {
@@ -445,7 +448,7 @@ export const auth = {
       persistToken(s, authCookieKeys().refreshToken, session.refresh);
     }
     markCookiesSeen(s);
-    emit(s);
+    emit(s, newSession);
   },
   clearSession() {
     const s = state();
@@ -544,6 +547,10 @@ export const auth = {
       const startedAccess = s.accessToken;
       const startedVersion = s.snapshot.sessionVersion;
       storeTrace('refresh.start', { locked: webLocks() !== null });
+      let dispatchedAccess = startedAccess;
+      let dispatchedRefresh = startedRefresh;
+      const superseded = (live: SharedAuthState) =>
+        live.refreshToken !== dispatchedRefresh || live.accessToken !== dispatchedAccess;
       const run = async (): Promise<string | null> => {
         const live = synced();
         if (live.snapshot.sessionVersion !== startedVersion) return live.accessToken;
@@ -554,9 +561,12 @@ export const auth = {
           storeTrace('refresh', { ok: true, adopted: true });
           return live.accessToken;
         }
+        dispatchedAccess = live.accessToken;
+        dispatchedRefresh = current;
         const result = await (live.refreshHandler ?? defaultRefresh)(current);
         // An account change or logout while awaiting the refresh owns the newer session.
-        if (synced().snapshot.sessionVersion !== startedVersion) return auth.getToken();
+        const latest = synced();
+        if (latest.snapshot.sessionVersion !== startedVersion || superseded(latest)) return latest.accessToken;
         if (!result || typeof result.access !== 'string' || !result.access) {
           throw new SessionRefreshRejected('Session refresh returned no access token');
         }
@@ -577,6 +587,10 @@ export const auth = {
       const serialized = async (): Promise<string | null> => (locks ? await locks.request(authCookieKeys().refreshLock, run) : run());
       const inflight = serialized()
         .catch((error: unknown) => {
+          // A competing refresh can win without changing the session version.
+          // Its credentials also survive a late rejection of the old pair.
+          const latest = synced();
+          if (latest.snapshot.sessionVersion === startedVersion && superseded(latest)) return latest.accessToken;
           const kept = isTransientRefreshError(error);
           traceRefreshFailure(error, kept);
           if (!kept && synced().snapshot.sessionVersion === startedVersion) expire(s, 'refresh-failed');

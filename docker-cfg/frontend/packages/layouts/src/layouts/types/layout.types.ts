@@ -24,7 +24,7 @@ export type NextIntlRouting = object & { __nextIntlRouting?: never };
 // Import local provider configs
 import type { ThemeConfig } from './providers.types';
 import type { QueryClient } from '@tanstack/react-query';
-import type { QueryDevtoolsLoader } from '../AppLayout/query/AppQueryProvider';
+import type { AppQueryScope, QueryDevtoolsLoader } from '../AppLayout/query/AppQueryProvider';
 import type { DevtoolsProps } from '@djangocfg/devtools';
 import type { RealtimeConfig } from '@djangocfg/realtime/react';
 
@@ -77,6 +77,16 @@ export interface BaseLayoutProps {
    * is used as it is: its defaults are not merged.
    */
   queryClient?: QueryClient;
+
+  /**
+   * 'app' (default) preserves the existing application-lifetime client.
+   * 'session' owns one new default client per Django auth sessionVersion,
+   * remounting its query-consuming children on identity change.
+   * Select only for protected route content, never an in-progress
+   * sign-in/OTP/OAuth/2FA success flow. Requires auth and no supplied/outer
+   * QueryClient. A host-owned client must manage its own lifetime.
+   */
+  queryScope?: AppQueryScope;
 
   /**
    * React Query Devtools, development builds only, loaded on demand:

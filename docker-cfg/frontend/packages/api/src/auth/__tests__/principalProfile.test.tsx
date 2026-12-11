@@ -19,7 +19,7 @@ vi.mock('../utils/logger', () => ({
 
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const tokenPair = (id: number, nonce: string) => {
-  const jwt = (kind: string) => `${b64({ alg: 'none' })}.${b64({ user_id: id, token_type: kind, jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+  const jwt = (kind: string) => `${b64({ alg: 'none' })}.${b64({ user_id: id, cfg_session_id: id.toString(16).padStart(32, '0'), token_type: kind, jti: nonce, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
   return { access: jwt('access'), refresh: jwt('refresh') };
 };
 const B = { ...USER, id: 8, email: 'bea@example.test', full_name: 'Bea' };
@@ -171,6 +171,48 @@ describe('profiles follow the session principal', () => {
     expect(page.read().auth.user).toBe(previous);
     expect(page.requests).toHaveLength(1);
     expect(page.read().auth.isLoading).toBe(false);
+  });
+
+  it('does not render a previously cached role/profile on a new same-principal sign-in', async () => {
+    const page = await boot();
+    await waitFor(() => expect(page.requests).toHaveLength(1));
+    await page.complete(0, { ...USER, is_staff: true });
+    await waitFor(() => expect(page.read().auth.isAdminUser).toBe(true));
+    const version = page.auth.getSnapshot().sessionVersion;
+    await act(async () => page.auth.setSession(tokenPair(7, 'new-login'), { newSession: true }));
+    expect(page.auth.getSnapshot().sessionVersion).toBe(version + 1);
+    expect(page.read().auth.isAdminUser).toBe(false);
+    expect(page.read().auth.user).toBeNull();
+    expect(page.cache.getCachedProfile()).toBeNull();
+    await waitFor(() => expect(page.requests).toHaveLength(2));
+    await page.complete(1, { ...USER, is_staff: false });
+    await waitFor(() => expect(page.read().auth.user?.id).toBe(7));
+    expect(page.read().auth.isAdminUser).toBe(false);
+  });
+
+  it('admits a real same-principal password sign-in without remounting the auth provider', async () => {
+    const page = await boot();
+    await waitFor(() => expect(page.requests).toHaveLength(1));
+    await page.complete(0, { ...USER, is_staff: true });
+    await waitFor(() => expect(page.read().auth.isAdminUser).toBe(true));
+    const version = page.auth.getSnapshot().sessionVersion;
+    const next = tokenPair(7, 'password-admission');
+    page.fetchMock.mockImplementationOnce(async (input) => {
+      expect(String(input)).toMatch(/\/cfg\/accounts\/token\/$/);
+      return json({ ...next, requires_2fa: false, session_id: null, user: USER });
+    });
+    let pending!: ReturnType<ReturnType<typeof page.read>['auth']['login']>;
+    await act(async () => {
+      pending = page.read().auth.login('ada@example.test', 'fixture-password', { skipRedirect: true });
+    });
+    await waitFor(() => expect(page.requests).toHaveLength(2));
+    expect(page.auth.getSnapshot().sessionVersion).toBe(version + 1);
+    expect(page.read().auth.isAdminUser).toBe(false);
+    expect(page.requests[1]?.authorization).toBe('Bearer ' + next.access);
+    await page.complete(1, { ...USER, is_staff: false });
+    await act(async () => { await expect(pending).resolves.toMatchObject({ success: true }); });
+    expect(page.read().auth.user?.id).toBe(7);
+    expect(page.read().auth.isAdminUser).toBe(false);
   });
 
   it('keeps a fresh opaque-session profile only until that credential changes and never caches it', async () => {

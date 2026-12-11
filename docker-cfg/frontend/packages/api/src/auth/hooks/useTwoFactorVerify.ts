@@ -73,7 +73,7 @@ export const useTwoFactorVerify = (
     // Storage is always localStorage; session length is the server's call.
     // See AccountsContext.verifyOTP.
     authTrace('2fa.session');
-    auth.setSession({ access: response.access_token, refresh: response.refresh_token });
+    auth.setSession({ access: response.access_token, refresh: response.refresh_token }, { newSession: true });
 
     if (response.warning) {
       setWarning(response.warning);

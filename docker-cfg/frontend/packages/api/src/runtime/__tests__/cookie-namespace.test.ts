@@ -262,8 +262,8 @@ describe('isolated session cookies', () => {
     const { purgeLegacyTokenStorage } = await import('../../auth/hooks/legacyStorage');
     const { getCachedProfile, setCachedProfile, clearProfileCache } = await import('../../auth/hooks/useProfileCache');
     localStorage.setItem('cfg.profile.cache', 'unrelated-legacy-cache');
-    const token = 'e30.' + btoa(JSON.stringify({ user_id: 7, exp: Math.floor(Date.now() / 1000) + 3600 })) + '.sig';
-    auth.setSession({ access: token });
+    const token = (kind: string) => 'e30.' + btoa(JSON.stringify({ user_id: 7, token_type: kind, cfg_session_id: 'a'.repeat(32) })) + '.sig';
+    auth.setSession({ access: token('access'), refresh: token('refresh') });
     expect(getCachedProfile()).toBeNull();
     setCachedProfile({ ...USER, language: 'de' });
     expect(getCachedProfile()).toEqual(USER);

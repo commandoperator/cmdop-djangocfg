@@ -23,6 +23,18 @@ you have a specific reason.
 
 ---
 
+## Interactive session identity (release preview)
+
+The issuer change follows django-cfg 2.4.211. New interactive password, OTP, OAuth and two-factor
+sign-ins receive a random `cfg_session_id` in both tokens. SimpleJWT rotation preserves that value.
+A new sign-in by the same user receives a different value. Reserve this claim when adding custom claims.
+
+The [browser runtime](/features/api-generation/runtime#session-scoped-queries-and-writes-release-preview)
+uses this value to decide whether cached state can survive a cookie change. The server still verifies
+the token, applies revocation and checks permissions. Keep claim values out of query keys and logs.
+Existing tokens can lack the claim during upgrades or rollback. A compatible client then fetches a fresh
+profile instead of restoring stored roles and retires private state on external token replacement.
+
 ## Configuration Options
 
 ### Token Lifetimes

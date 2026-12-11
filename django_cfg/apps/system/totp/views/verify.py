@@ -144,9 +144,9 @@ class VerifyViewSet(viewsets.GenericViewSet):
 
         # Issue tokens
         user = session.user
-        from rest_framework_simplejwt.tokens import RefreshToken
+        from django_cfg.apps.system.accounts.tokens import SessionRefreshToken
 
-        refresh = RefreshToken.for_user(user)
+        refresh = SessionRefreshToken.for_user(user)
         access = refresh.access_token
 
         # Import UserSerializer from accounts app
@@ -227,9 +227,9 @@ class VerifyViewSet(viewsets.GenericViewSet):
 
         # Issue tokens
         user = session.user
-        from rest_framework_simplejwt.tokens import RefreshToken
+        from django_cfg.apps.system.accounts.tokens import SessionRefreshToken
 
-        refresh = RefreshToken.for_user(user)
+        refresh = SessionRefreshToken.for_user(user)
         access = refresh.access_token
 
         # Get remaining backup codes

@@ -13,7 +13,7 @@ export { resolveDevtoolsBaseUrl } from './devtoolsBaseUrl';
 export { resolveRealtimeApiUrl } from './realtime/realtimeApiUrl';
 export type { BaseAppProps } from './BaseApp';
 export { createAppQueryClient, shouldRetryQuery } from './query';
-export type { QueryDevtoolsLoader } from './query';
+export type { AppQueryScope, QueryDevtoolsLoader } from './query';
 export { REALTIME_META_KEY, topicsOfQuery } from './realtime/queryRealtime';
 
 export type { I18nLayoutConfig } from '../types';

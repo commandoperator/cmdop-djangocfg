@@ -136,7 +136,7 @@ export function AccountsProvider({ children }: AccountsProviderProps) {
     if (result.access && result.refresh) {
       // The store owns the atomic token pair and notifies every session subscriber.
       authTrace('accounts.otp.session');
-      auth.setSession({ access: result.access, refresh: result.refresh });
+      auth.setSession({ access: result.access, refresh: result.refresh }, { newSession: true });
       try {
         await refreshProfile({ callerId, force: true });
       } catch (profileError) {

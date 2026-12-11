@@ -82,7 +82,7 @@ the runtime, and an app may load the ESM and the CJS build side by side. They al
 import { auth } from '@djangocfg/api';
 
 export function afterSignIn(access: string, refresh: string) {
-  auth.setSession({ access, refresh }); // the one write path after any sign-in flow
+  auth.setSession({ access, refresh }, { newSession: true }); // successful new sign-in
 }
 
 export function onDeadSession() {
@@ -170,6 +170,29 @@ operations and generated sign-in steps remain independent of these account-bound
 
 Key private feature state to the verified account and discard it on sign-out or account replacement. Do not
 put access or refresh tokens in component keys, query keys, analytics or logs.
+
+### Session-scoped queries and writes (release preview)
+
+The following changes require the matching API and layouts packages after Core 2.1.715.
+The matching Django issuer adds a [session identifier](/features/built-in-apps/user-management/accounts/jwt#interactive-session-identity-release-preview)
+after django-cfg 2.4.211. Check the installed versions before enabling this mode.
+
+On a protected route, set `queryScope="session"` on the existing authenticated `BaseApp`.
+It owns one QueryClient per local session lifetime. Keep the default `queryScope="app"` for public routes
+and for OTP, OAuth or two-factor completion screens that must stay mounted during sign-in.
+Select the scope at the route boundary. Keep the auth provider mounted and avoid a second QueryClientProvider.
+An outer or supplied client requires app scope and a host-managed lifecycle.
+
+- A successful sign-in starts a new lifetime even for the same user. Custom sign-in code calls
+  `auth.setSession(pair, { newSession: true })`. Ordinary refresh omits that option.
+- When cookies change elsewhere, both token pairs must agree on user, session identifier and issuer
+  (if configured). Missing, mixed or legacy claims retire the old lifetime. A request waiting for refresh
+  may reject with `AbortError`. Fetch the current profile again. Older profile cache entries are discarded.
+- The session client checks ownership before each mutation attempt, including after an asynchronous
+  `onMutate` or retry delay. A write already sent can still commit. Recheck ownership before navigation
+  or other effects after an await. Review caller overrides of generated request signals and mutation functions.
+- Keep tenant, resource and filter dimensions in query keys. Hide stale protected data immediately on
+  401 or 403. A server-rendered request needs its own client. Never share a private cache across requests.
 
 ## Flags
 
