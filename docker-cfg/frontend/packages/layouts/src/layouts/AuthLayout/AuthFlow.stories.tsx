@@ -681,7 +681,8 @@ export const OAuthLight: Story = {
   beforeEach: oauthApiMock({ providers: ['github', 'google'] }),
   play: async ({ canvasElement }) => {
     await readyButtons(canvasElement, 2);
-    await expect(document.documentElement).not.toHaveClass('dark');
+    // The theme addon applies its class in a preview effect, after the story renders.
+    await waitFor(() => expect(document.documentElement).not.toHaveClass('dark'));
     await expectGoogleBranding(canvasElement, 'light');
     await expectGithubTheming(canvasElement, 'light');
   },
@@ -696,7 +697,8 @@ export const OAuthDark: Story = {
   beforeEach: oauthApiMock({ providers: ['github', 'google'] }),
   play: async ({ canvasElement }) => {
     await readyButtons(canvasElement, 2);
-    await expect(document.documentElement).toHaveClass('dark');
+    // Wait for the actual theme effect, not merely the provider buttons.
+    await waitFor(() => expect(document.documentElement).toHaveClass('dark'));
     await expectGoogleBranding(canvasElement, 'dark');
     await expectGithubTheming(canvasElement, 'dark');
   },

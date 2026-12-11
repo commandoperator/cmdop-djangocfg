@@ -13,6 +13,32 @@ class MyConfig(DjangoConfig):
     redis_url: str = "redis://localhost:6379/0"  # Auto-creates Redis cache
 ```
 
+## Choose the cache owner
+
+Use the existing Django cache API and Django-CFG CacheConfig for shared
+business data. The standard installation already includes django-redis,
+redis-py and hiredis; no additional cache abstraction is needed. Setting
+redis_url configures the default Django cache. Redis must be available at
+the configured endpoint; the Python package does not provision a server.
+
+Keep PostgreSQL and authorized application services authoritative. Cache
+bounded, reusable service results, not authorization decisions or
+credentials. Include all result-changing scope, tenant, locale, filters
+and version in keys, and authorize the request before a cached response
+can be returned. Invalidate after a successful transaction or use a
+reviewed freshness TTL. An upstream failure must not be cached as a
+successful missing object. Measure hits, misses, evictions, payload sizes,
+DB work and request latency.
+
+Next.js can read those results with request-local deduplication instead
+of duplicating the same long-lived data cache. Keep useful public HTML/ISR
+and browser query caching when they provide a different benefit. Do not
+disable caching globally or share private responses through a CDN.
+The qualified native Next memory-only profile stops tested runtime disk
+payload writes, but is not a total memory or route/tag metadata bound.
+Qualify the actual installed version and rendering, image, load and
+security behavior separately.
+
 ## CacheConfig
 
 Type-safe cache backend configuration with environment-aware smart defaults.
@@ -22,7 +48,7 @@ Type-safe cache backend configuration with environment-aware smart defaults.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `redis_url` | `str \| None` | `None` | Redis connection URL (`redis://` or `rediss://`) |
-| `timeout` | `int` | `300` | Default timeout in seconds (≥0) |
+| `timeout` | `int` | `300` | Default timeout in seconds (0 disables retention; positive values expire) |
 | `max_connections` | `int` | `50` | Maximum Redis connections (≥1) |
 | `key_prefix` | `str` | `""` | Cache key prefix |
 | `version` | `int` | `1` | Cache key version (≥1) |
@@ -131,9 +157,104 @@ class MyConfig(DjangoConfig):
 Set `backend_override="django.core.cache.backends.dummy.DummyCache"` to get a no-op cache.
 
 
+## Use an existing named cache for public data
+
+When a product already has an approved disposable-data Redis endpoint,
+configure it using the existing typed alias mechanism:
+
+```python
+import os
+
+from django_cfg import CacheConfig, DjangoConfig
+
+class MyConfig(DjangoConfig):
+    cache_catalogue: CacheConfig = CacheConfig(
+        redis_url=os.environ["CATALOGUE_CACHE_REDIS_URL"],
+        key_prefix="myapp-prod-catalogue",
+        timeout=300,
+        serializer="json",
+    )
+```
+
+Use the standard Django API after the request's access checks:
+
+```python
+from django.core.cache import caches
+from django.db import transaction
+
+catalogue = caches["catalogue"]
+
+def read_public_summary(key, load):
+    # The caller supplies a complete, bounded public projection key.
+    # load must raise on upstream failure; do not cache an error as data.
+    return catalogue.get_or_set(key, load, timeout=300)
+
+def invalidate_after_write(key):
+    transaction.on_commit(lambda: catalogue.delete(key))
+```
+
+The example is for JSON-compatible public projections. Use a namespace
+unique to product/environment/schema. get_or_set does not guarantee only
+one concurrent computation on a cold miss; measure expensive stampedes
+and use an existing bounded lock/single-flight solution only if necessary.
+The invalidation example is not a strict concurrent consistency guarantee.
+No blanket API-view decorator, global cache clear or exception suppression.
+
+## Memory, volumes and lifecycle
+
+Redis keeps cache values in memory. Set a reviewed server memory budget
+and eviction policy; CacheConfig.max_connections is a connection-pool
+limit, not a memory limit. A TTL is expiration, not a byte budget.
+For fully disposable data on a dedicated cache instance, native allkeys-lru
+(or a measured alternative) and no persistence can be appropriate.
+Allow container RAM headroom beyond maxmemory and qualify cold misses
+and recovery. No persistent volume is required just to hold regenerable
+memory cache. Reuse an existing safe cache endpoint first.
+
+Keep RQ jobs, sessions, locks, security throttles and other important
+state outside a disposable eviction domain. Redis DB numbers and prefixes
+separate names, not server memory or eviction. Even volatile-lru can
+remove a TTL-bearing session, lock or throttle. Never change a shared
+Redis eviction or persistence policy to accommodate a new application
+cache without operator and data-owner qualification. Preserve recovery,
+authentication and quota guarantees. Cache-only sessions are lost if
+their cache is reset or evicted.
+
+For unavoidable generated file caches, Django-CFG already supports
+cache_dir (or DJANGO_CFG_CACHE_DIR). Place these outside source and the
+container writable layer using an existing reviewed mount, for example:
+
+```yaml
+services:
+  django:
+    environment:
+      DJANGO_CFG_CACHE_DIR: /var/cache/django-cfg
+    volumes:
+      - type: bind
+        source: "${DJANGO_CACHE_HOST_DIR:?set approved cache directory}"
+        target: /var/cache/django-cfg
+```
+
+Set DJANGO_CACHE_HOST_DIR to the existing operator-approved per-project
+cache directory on the intended filesystem; verify ownership,
+permissions and the actual mount. A named volume is another option
+when the operator controls its physical placement. A mount alone is
+not a quota or an eviction mechanism. Require byte/entry limits, TTL,
+measured capacity and scoped retirement. Do not put database/media/
+backup/queue data into a disposable cache mount. Review actual cache-dir
+contents before retirement: costly LLM results or other nontrivial
+artifacts may require retention. Never mount over application build
+output. The FileBasedCache fallback limits entry count, not total bytes.
+
+See [Django caching](https://docs.djangoproject.com/en/6.0/topics/cache/),
+[django-redis](https://github.com/jazzband/django-redis),
+[Redis eviction](https://redis.io/docs/latest/develop/reference/eviction/),
+[Redis persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)
+and [Docker volumes](https://docs.docker.com/engine/storage/volumes/).
+
 ## Multiple Cache Backends
 
-### Default + Sessions Cache
+### Default + Sessions Cache (logical aliases, not eviction isolation)
 
 ```python
 class MyConfig(DjangoConfig):
@@ -154,6 +275,8 @@ class MyConfig(DjangoConfig):
         key_prefix="sessions"
     )
 ```
+
+The example illustrates aliases only. Different database numbers on one Redis do not protect session data from eviction. Use an approved session endpoint with the required durability or an appropriate database-backed session configuration.
 
 **Generated Django settings:**
 ```python
@@ -275,11 +398,7 @@ class MyConfig(DjangoConfig):
     )
 ```
 
-**Guidelines:**
-
-- **10-20** - Low traffic (< 1000 req/min)
-- **50-100** - Medium traffic (1000-10000 req/min)
-- **100-200** - High traffic (> 10000 req/min)
+Size pools from actual concurrency, worker count, connection budgets and observed wait/latency. Pools multiply across processes; do not infer the correct pool size from requests per minute alone.
 
 ## Security Best Practices
 
@@ -304,18 +423,13 @@ class MyConfig(DjangoConfig):
     )
 ```
 
-### 3. Use Different Databases
+### 3. Separate disposable and protected state
 
-```python
-class MyConfig(DjangoConfig):
-    cache_default: CacheConfig = CacheConfig(
-        redis_url="redis://localhost:6379/0"  # DB 0 for cache
-    )
-
-    cache_sessions: CacheConfig = CacheConfig(
-        redis_url="redis://localhost:6379/1"  # DB 1 for sessions
-    )
-```
+Use distinct names for cache aliases, and an independently reviewed
+memory/eviction domain for disposable cache versus RQ, sessions, locks
+or other protected state. Prefixes or Redis DB numbers alone do not
+provide that isolation. Do not use global cache clear or FLUSHALL in
+a shared instance.
 
 ## Troubleshooting
 

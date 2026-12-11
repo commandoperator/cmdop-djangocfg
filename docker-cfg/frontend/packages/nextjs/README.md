@@ -173,6 +173,19 @@ applied automatically, and changing either requires the application's
 Do not use a finite allowlist that excludes valid catalogue items.
 Do not treat a shared Redis or a custom handler as a metadata fix.
 
+Selective dynamic rendering and explicit data caching are different.
+On the two qualified Next versions, an explicit unstable_cache call
+can write a new FETCH entry even when force-no-store bypasses its
+read. The memory-only native policy prevents those runtime disk writes
+and evicts payloads, but does not turn cached reads into uncached
+loads. If a route must retain no shared data entries, omit the
+explicit persistent cache wrapper for that read; use request-scoped
+deduplication where appropriate. Keep stable family tags and review
+actual invalidation cardinality separately. Never cache an upstream
+failure as a successful missing result. Verify the actual deployed
+standalone config, not merely the source file or dev runtime.
+
+
 ### Security headers & CSP
 
 `createBaseNextConfig()` adds baseline security headers to **every route** out of
