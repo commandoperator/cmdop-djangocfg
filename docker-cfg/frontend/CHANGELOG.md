@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.716] - 2026-12-11
+
 ### Fixed
 - Successful OTP, password, OAuth and two-factor sign-ins start a fresh
   session even for the same account. The API compares JWT admission
