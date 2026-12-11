@@ -106,3 +106,57 @@ describe('bridgeQueryCache', () => {
     untagged.unsubscribe();
   });
 });
+
+it('does not lose a burst while the initial REST snapshot is in flight', async () => {
+  const { server, client, queryClient } = setup();
+  const queryKey = ['/apix/realtime_demo/pings/'];
+  let finish!: (n: number) => void;
+  const first = new Promise<number>((resolve) => { finish = resolve; });
+  const queryFn = vi.fn(async () => 2).mockReturnValueOnce(first);
+  const observer = new QueryObserver(queryClient, {
+    queryKey, queryFn, meta: { realtimeTopics: ['demo.pings'] },
+  });
+  const unsubscribe = observer.subscribe(() => {});
+  const stop = bridgeQueryCache(queryClient, client);
+  await vi.advanceTimersByTimeAsync(10);
+  server.publish('demo.pings', { n: 1 });
+  server.publish('demo.pings', { n: 2 });
+  await settle();
+  finish(0);
+  await settle();
+  expect(queryClient.getQueryData(queryKey)).toBe(2);
+  expect(queryFn).toHaveBeenCalledTimes(2);
+  stop();
+  unsubscribe();
+  client.dispose();
+});
+
+it.each(['inactive', 'stopped', 'failed'] as const)('does not restart an initial read that is %s', async (mode) => {
+  const { server, client, queryClient } = setup();
+  const queryKey = ['slow', mode];
+  let finish!: () => void;
+  const wait = new Promise<void>((resolve) => { finish = resolve; });
+  const queryFn = vi.fn(async () => {
+    await wait;
+    if (mode === 'failed') throw new Error('denied');
+    return 1;
+  });
+  const observer = new QueryObserver(queryClient, {
+    queryKey, queryFn, meta: { realtimeTopics: ['demo.pings'] },
+  });
+  const unsubscribe = observer.subscribe(() => {});
+  const stop = bridgeQueryCache(queryClient, client);
+  await settle();
+  server.publish('demo.pings', { n: 2 });
+  await settle();
+  if (mode === 'inactive') unsubscribe();
+  if (mode === 'stopped') stop();
+  finish();
+  await settle();
+  expect(queryFn).toHaveBeenCalledTimes(1);
+  if (mode === 'inactive') expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+  if (mode === 'failed') expect(queryClient.getQueryState(queryKey)?.status).toBe('error');
+  stop();
+  unsubscribe();
+  client.dispose();
+});

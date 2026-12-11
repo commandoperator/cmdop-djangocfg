@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.717] - 2026-12-11
+
+### Fixed
+- BaseApp reconnects persistent realtime sockets when a signed-in session
+  is replaced, including a fresh login by the same user. Ordinary token
+  refresh keeps the connection.
+- Active topic-tagged queries refetch once after a successful initial read
+  if events arrived while it was pending. Inactive queries become stale.
+
 ## [2.1.716] - 2026-12-11
 
 ### Fixed

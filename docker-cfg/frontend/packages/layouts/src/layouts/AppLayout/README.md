@@ -152,7 +152,9 @@ concrete topic names in `meta.realtimeTopics` (the generated
 `bridgeQueryCache`) watches the QueryCache. While such a query has an observer,
 its topics stay subscribed (released lazily, 1.5 s after the last one goes). A
 message, a gap or a fresh subscription going live invalidates the queries tagged
-with that topic. The page needs no code. A QueryClient passed to a hook as its
+with that topic. If the first snapshot is still loading, the bridge coalesces
+changes into one follow-up read when it succeeds. An inactive query stays
+stale until it is needed again. The page needs no code. A QueryClient passed to a hook as its
 second argument is not this cache, and its queries never refresh this way.
 
 ## Per-route forced theme (optional)

@@ -31,8 +31,15 @@ export function bridgeQueryCache(
   const cache = queryClient.getQueryCache();
   const watched = new Map<string, () => void>();
 
+  // TanStack joins an initial fetch even on invalidation. Its success clears
+  // isInvalidated, so remember one trailing refresh per in-flight snapshot.
+  const pending = new WeakSet<Query>();
   const invalidate = (topic: string) => {
-    void queryClient.invalidateQueries({ predicate: (query) => topicsOfQuery(query).includes(topic) });
+    const matches = { predicate: (query: Query) => topicsOfQuery(query).includes(topic) };
+    for (const query of cache.findAll({ ...matches, fetchStatus: 'fetching' })) {
+      if (query.state.data === undefined) pending.add(query);
+    }
+    void queryClient.invalidateQueries(matches);
   };
 
   const sync = () => {
@@ -55,6 +62,14 @@ export function bridgeQueryCache(
   sync();
   const unsubscribe = cache.subscribe((event) => {
     if (SYNC_EVENTS.has(event.type)) sync();
+    if (event.type !== 'updated' || !pending.has(event.query)) return;
+    const { action, query } = event;
+    if (action.type === 'fetch' || action.type === 'error') pending.delete(query);
+    if (action.type === 'success' && !action.manual) {
+      pending.delete(query);
+      // An inactive query becomes stale without starting a background request.
+      void queryClient.invalidateQueries({ predicate: (candidate) => candidate === query });
+    }
   });
   return () => {
     unsubscribe();

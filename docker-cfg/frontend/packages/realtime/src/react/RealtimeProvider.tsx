@@ -37,8 +37,8 @@ function socketUrl(config: RealtimeConfig): string {
  * provider; on the server it renders its children with no client.
  *
  * Auth: the token from `useAuth().getToken()` goes as the first frame; a
- * session flip (login, logout) reconnects with the new identity; any other
- * session change (a refreshed token) retries a connection stopped by 4401.
+ * new session (including account replacement without logout) reconnects.
+ * A token refresh in the same session retries a connection stopped by 4401.
  * Close 4419 refreshes the token through `useAuth().refreshToken()`.
  */
 export function RealtimeProvider({ children, onGap, ...config }: RealtimeProviderProps) {
@@ -73,11 +73,11 @@ export function RealtimeProvider({ children, onGap, ...config }: RealtimeProvide
         }),
   );
 
-  const status = useRef(session.status);
+  const owner = useRef({ status: session.status, version: session.sessionVersion });
   useEffect(() => {
     if (client === null) return;
-    if (status.current !== session.status) {
-      status.current = session.status;
+    if (owner.current.status !== session.status || owner.current.version !== session.sessionVersion) {
+      owner.current = { status: session.status, version: session.sessionVersion };
       client.authChanged();
     } else {
       client.resume();
