@@ -19,7 +19,13 @@ For Zustand store patterns, persistence, and undo/redo see [Zustand recipe](./re
 add a `QueryClientProvider` of your own, and never create a QueryClient at
 module scope: on the server it would share one cache between requests.
 
-`BaseApp` picks the client in this order:
+For protected routes, Core 2.1.716 supports [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes). Set
+`queryScope="session"` on the existing authenticated `BaseApp`. It creates
+a client for that session and retires it on logout or a new login. It
+rejects external clients. Keep login, OAuth and two-factor completion
+screens in app scope so their success state stays mounted.
+
+In the default app scope, `BaseApp` picks the client in this order:
 
 1. the `queryClient` prop, used as it is (its defaults are not merged);
 2. a QueryClient already provided above `BaseApp`, reused, never nested;

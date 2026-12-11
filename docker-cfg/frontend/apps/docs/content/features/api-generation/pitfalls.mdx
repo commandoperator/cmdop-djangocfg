@@ -54,8 +54,8 @@ export function useAfterLocaleSwitch() {
 
 ## One QueryClient per page
 
-`BaseApp` provides the QueryClient. It reuses one provided above it, and takes yours as the `queryClient` prop. Do
-not:
+In app scope, `BaseApp` can reuse an outer client or accept a supplied `queryClient`.
+In [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes) it owns the client. Avoid these patterns:
 
 - create a QueryClient at module scope. On the server it is shared by every request, so one visitor's data can reach
   another's page;

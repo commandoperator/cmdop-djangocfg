@@ -33,7 +33,8 @@ runtime. This page is for an app that still has code written against the old cli
 2. Regenerate: `make gen`, then `make gen-check` (stamp and schema drift). The type-check gate refuses a tree that does not compile.
 3. Remove SWR: imports, the `swr` dependency, `SWRConfig`, the `swr` prop of `BaseApp`.
 4. Add `@tanstack/react-query` as a direct dependency of every app that mounts `BaseApp` (layouts has it as a peer).
-5. Delete your own `QueryClientProvider` around `BaseApp`, or pass that client as `queryClient`. Delete any
+5. Remove your own `QueryClientProvider` around `BaseApp`. Choose [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes)
+   for protected content. Only app scope accepts a host-owned `queryClient`. Delete any
    module-scope QueryClient and any client passed to a hook as its last argument.
 6. Replace each SWR hook with the generated hook, each SWR key with `get<Op>QueryKey`, each `mutate(key)` with
    `queryClient.invalidateQueries({ queryKey })`.

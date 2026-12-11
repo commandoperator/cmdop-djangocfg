@@ -50,6 +50,14 @@ parameter of the GET. Each message names the route, the view and the fix.
 
 ## Browser Request Issues (TypeScript)
 
+### A request stops with AbortError after another tab signs in
+
+Check whether the session changed while the request was queued or refreshing.
+A protected request cannot continue under the replacement account. Load the
+current profile and query again. Before repeating a write, verify its outcome
+on the server. For a same-user login, check the issuer and client versions
+in the [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes) guide. Keep tokens and claim values out of reports.
+
 ### Requests go to the page's own origin (404 on `/cfg/...` or `/apix/...`)
 
 The browser resolved a relative URL. Check, in this order: the value `BaseApp` gets as `auth.apiUrl`,

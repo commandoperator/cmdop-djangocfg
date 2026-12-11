@@ -155,5 +155,6 @@ A path with no `[workspace]` manifest above it fails the target.
   query key and differ between server and browser.
 - **Per-operation auth.** It comes from the view's OpenAPI `security`, and sign-in steps from
   `extend_schema(extensions=SIGN_IN_STEP)`.
-- **QueryClient defaults** (retry, stale time). They belong to `BaseApp`; see
+- **QueryClient ownership and defaults** (retry, stale time). Select [session scope](/features/api-generation/runtime#session-scoped-queries-and-writes)
+  in `BaseApp` for protected routes. See
   [State management](/frontend/state-management).

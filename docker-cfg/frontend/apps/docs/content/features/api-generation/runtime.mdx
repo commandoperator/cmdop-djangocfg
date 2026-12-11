@@ -159,7 +159,7 @@ replacement cannot prove continuity and starts a new lifetime.
 When A is replaced by B without an anonymous gap, the provider immediately stops exposing A's profile and
 loads B. Profile responses use strict schema validation. Reads and mutations that finish after their owning
 session ends cannot publish a profile or update its cache. The persistent profile cache is accepted only when
-its stored principal and profile id both match the live known principal; legacy or mismatched entries are
+its principal, profile ID, admission and issuer match the live session. Legacy and mismatched entries are
 removed. Custom tokens without the standard claim can use a freshly fetched profile, but do not reuse a
 persistent profile cache. Hydration still begins with the anonymous server snapshot.
 
@@ -171,11 +171,11 @@ operations and generated sign-in steps remain independent of these account-bound
 Key private feature state to the verified account and discard it on sign-out or account replacement. Do not
 put access or refresh tokens in component keys, query keys, analytics or logs.
 
-### Session-scoped queries and writes (release preview)
+### Session-scoped queries and writes
 
-The following changes require the matching API and layouts packages after Core 2.1.715.
-The matching Django issuer adds a [session identifier](/features/built-in-apps/user-management/accounts/jwt#interactive-session-identity-release-preview)
-after django-cfg 2.4.211. Check the installed versions before enabling this mode.
+Use Core 2.1.716 or later with django-cfg 2.4.212 or later for cross-tab session continuity.
+The [JWT issuer](/features/built-in-apps/user-management/accounts/jwt#interactive-session-identity)
+assigns a separate identifier to each successful interactive sign-in.
 
 On a protected route, set `queryScope="session"` on the existing authenticated `BaseApp`.
 It owns one QueryClient per local session lifetime. Keep the default `queryScope="app"` for public routes
@@ -187,7 +187,8 @@ An outer or supplied client requires app scope and a host-managed lifecycle.
   `auth.setSession(pair, { newSession: true })`. Ordinary refresh omits that option.
 - When cookies change elsewhere, both token pairs must agree on user, session identifier and issuer
   (if configured). Missing, mixed or legacy claims retire the old lifetime. A request waiting for refresh
-  may reject with `AbortError`. Fetch the current profile again. Older profile cache entries are discarded.
+  may reject with `AbortError`. While the cookies identify conflicting sessions, the client withholds
+  both tokens until they agree. Fetch the current profile again. Older profile cache entries are discarded.
 - The session client checks ownership before each mutation attempt, including after an asynchronous
   `onMutate` or retry delay. A write already sent can still commit. Recheck ownership before navigation
   or other effects after an await. Review caller overrides of generated request signals and mutation functions.
@@ -198,6 +199,9 @@ An outer or supplied client requires app scope and a host-managed lifecycle.
 
 Pass these flags in a generated operation's options or in a hook's `request` options.
 The generator supplies defaults for operations that require them.
+When you provide an `Authorization` header, a 401 goes back to your caller. The runtime does not
+retry that request with a stored account or sign the stored account out. Use `headerPolicy: 'explicit'`
+when you also need to suppress automatic client headers and cookie credentials.
 
 | Flag | Effect |
 |---|---|

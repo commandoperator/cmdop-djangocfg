@@ -1,0 +1,26 @@
+---
+title: "Release v2.4.212"
+description: Interactive JWTs now carry a stable session identifier. Core 2.1.716 uses it to separate protected queries and persisted profiles across logins.
+---
+
+# Release v2.4.212
+
+11 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.212/).
+
+## Interactive sessions
+
+A new password, OTP, OAuth or two-factor login issues a fresh
+[`cfg_session_id`](/features/built-in-apps/user-management/accounts/jwt#interactive-session-identity).
+Normal SimpleJWT rotation preserves it. Reserve the claim in custom configuration.
+Existing tokens keep their expiry and revocation rules.
+
+## Frontend upgrade
+
+Upgrade the synchronized Core packages to 2.1.716 together. For protected routes, use
+[BaseApp session scope](/features/api-generation/runtime#session-scoped-queries-and-writes).
+Keep the sign-in screen in app scope. When the issuer is older or rolled back, the client
+fetches the profile again and treats external token replacement as a new session.
+
+After upgrading, test a second login by the same user and a switch to another account in
+a second tab. The first account’s data must disappear. Check that normal rotation keeps
+warm queries and that a deferred write cannot start under the new account.
