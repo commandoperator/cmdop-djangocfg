@@ -11,23 +11,21 @@ component showcase.
 - App shell via `BaseApp` from `@djangocfg/layouts` (theme + i18n + auth wiring).
 - `next-intl` routing with `en` / `ru` / `ko`, merging
   `@djangocfg/i18n` base translations with app-specific ones.
-- Auth-gated `/private` and admin-gated `/admin` route groups,
-  built on `useAuth()` from `@djangocfg/api/auth`.
+- A session-scoped query cache for the dashboard and settings under `/private`.
 - The drop-in sign-in flow from `<AuthLayout />` in `@djangocfg/layouts`.
 - `sitemap.ts` / `robots.ts` / `manifest.ts` via `@djangocfg/nextjs`
-  helpers — same pattern as `apps/vamcar`.
+  helpers.
 
-## Page map (5–10 pages)
+## Pages by route, before the locale prefix
 
 ```
 /                      → public landing
 /auth                  → sign-in (AuthLayout from @djangocfg/layouts)
 /realtime              → live topics against apps/realtime_demo (Django ASGI on :8000)
-/private               → dashboard       ─┐
-/private/profile       → account fields    │  guarded by useAuth()
-/private/settings      → theme + locale   ─┘
-/admin                 → redirects to /admin/users
-/admin/users           → admin example    ─ guarded by is_staff
+/assistant             → assistant
+/connect/mcp/authorize → consent when NEXT_PUBLIC_DEMO_PUBLIC_MCP=true
+/private               → dashboard (sign-in required)
+/private/settings      → theme and language (sign-in required)
 /legal/privacy         → placeholder
 /legal/terms           → placeholder
 ```
@@ -49,6 +47,19 @@ internal-rewrite loop observed in standalone production. The shared framework
 routing default is unchanged. The liveness endpoint /healthz bypasses locale
 routing and returns the app's JSON health response, not API readiness.
 
+## Session and language across tabs
+
+[`AppLayout`](app/_layouts/AppLayout.tsx) passes the app’s routing configuration
+to `BaseApp`. It selects `queryScope="session"` for the private root and its
+descendants. Public pages and the sign-in flow stay in app scope, so the
+success screen can finish before redirecting. Keep one provider mounted.
+
+With SSO off, open `/ru/private` and `/en/private` in the same browser after
+sign-in. Settings in the first tab should open `/ru/private/settings` even
+after the second tab changes the locale cookie. On session loss each tab
+should return to its own language’s sign-in page. On account replacement,
+the previous name should disappear while the new profile loads.
+
 ## Single sign-in host (optional)
 
 The demo doubles as the reference for the "one sign-in host for the subdomains" setup
@@ -57,7 +68,7 @@ The demo doubles as the reference for the "one sign-in host for the subdomains" 
 | Where it runs | `NEXT_PUBLIC_SITE_URL` | Behaviour |
 |---|---|---|
 | The sign-in host | `https://auth.example.com` | The form at `/auth`; after sign-in it returns the visitor to a validated `?next=`. Never redirects, needs no session. |
-| Any other app of the family | `https://my.example.com` | No form: a signed-out visitor of `/private` or `/admin` goes to `https://auth.example.com/auth?next=<page>` (the proxy does it before render) and is sent back. |
+| Any other app of the family | `https://my.example.com` | No form: a signed-out visitor of `/private` goes to `https://auth.example.com/auth?next=<page>` (the proxy does it before render) and is sent back. |
 | `localhost` | `http://localhost:3010` | No common domain, so SSO is off and the demo uses its own `/auth` as before (one console line). |
 
 That is all the app code: `auth={{ sso: true }}` in [`AppLayout`](app/_layouts/AppLayout.tsx) and
@@ -73,7 +84,7 @@ redirect loop guard) is in `@djangocfg/api` / `@djangocfg/nextjs`. Register one 
 - **Theme tokens & fonts**: `app/_core/globals.css` (+ `@theme` block)
 - **i18n strings**: `i18n/locales/{en,ru,ko}.ts` (add a locale → also
   update `i18n/request.ts`)
-- **Routes & private menu**: `app/_routes/{public,private,admin}.ts`
+- **Routes & private menu**: `app/_routes/{public,private}.ts`
 
 ## Not included on purpose
 

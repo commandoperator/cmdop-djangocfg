@@ -9,6 +9,8 @@ import { BaseApp } from '@djangocfg/layouts';
 import { usePathname } from '@djangocfg/nextjs/i18n/navigation';
 import { useLocaleSwitcher } from '@djangocfg/nextjs/i18n/client';
 
+import { routing } from '../../i18n/routing';
+
 /**
  * Top-level app shell — wires theme, i18n, and the framework auth
  * context exactly the way every real `@djangocfg/*` Next.js app does.
@@ -29,21 +31,25 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const inCabinet = pathname === privateRoutes.dashboard || pathname.startsWith(`${privateRoutes.dashboard}/`);
 
+  // Each tab owns its locale. SSO still recognizes the shared sign-in path.
+  const sso = process.env.NEXT_PUBLIC_SSO === 'true';
+  const authPath = sso ? routes.auth : `/${locale}${routes.auth}`;
+
   return (
     <BaseApp
       queryScope={inCabinet ? 'session' : 'app'}
       project={settings.app.name}
       theme={{ defaultTheme: 'system', storageKey: 'djangocfg-demo-theme' }}
-      i18n={{ locale, locales, onLocaleChange: changeLocale }}
+      i18n={{ locale, locales, onLocaleChange: changeLocale, routing }}
       auth={{
         apiUrl: settings.api.baseUrl,
         // One sign-in host for the subdomains (README → "Single sign-in host"). Off unless NEXT_PUBLIC_SSO=true; the host is
         // derived from NEXT_PUBLIC_SITE_URL (auth.<apex>), and on that very host the same flag means "I am the sign-in".
-        ...(process.env.NEXT_PUBLIC_SSO === 'true' ? { sso: true as const } : {}),
+        ...(sso ? { sso: true as const } : {}),
         routes: {
-          auth: routes.auth,
-          defaultCallback: privateRoutes.dashboard,
-          defaultAuthCallback: routes.auth,
+          auth: authPath,
+          defaultCallback: `/${locale}${privateRoutes.dashboard}`,
+          defaultAuthCallback: authPath,
         },
       }}
     >

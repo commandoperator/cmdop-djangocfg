@@ -3,7 +3,6 @@
 import { AuthLayout } from '@djangocfg/layouts';
 
 import { settings } from '@core/settings';
-import { privateRoutes } from '@routes/private';
 import { routes } from '@routes/public';
 
 /**
@@ -17,7 +16,6 @@ export default function AuthPage() {
     <AuthLayout
       variant="centered"
       sourceUrl={settings.app.siteUrl || '/'}
-      redirectUrl={privateRoutes.dashboard}
       termsUrl={routes.legal.terms}
       privacyUrl={routes.legal.privacy}
     />

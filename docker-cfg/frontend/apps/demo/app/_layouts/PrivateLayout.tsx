@@ -10,7 +10,6 @@ import {
 import { usePathname } from '@djangocfg/nextjs/i18n/navigation';
 
 import { settings } from '@core/settings';
-import { routes } from '@routes/public';
 import { privateRoutes } from '@routes/private';
 import { useAppTranslations } from '@i18n';
 
@@ -58,7 +57,6 @@ export function PrivateLayout({ children }: { children: ReactNode }) {
     () => ({
       title: settings.app.name,
       brandIcon: 'Boxes',
-      authPath: routes.auth,
       accountAction: 'menu',
       groups: [
         {
