@@ -1,6 +1,6 @@
 import * as zod from 'zod';
 
-import { resolveApiUrl } from './api-origin';
+import { resolveApiUrl, type ResolveApiOptions } from './api-origin';
 import { auth, getRealtimeCid } from './auth';
 import { APIConfigurationError, APIError, NetworkError, isTransientRefreshError } from './errors';
 import { storeTrace, tracePath } from './store-trace';
@@ -31,8 +31,8 @@ export type DjangoRequestInit = RequestInit & {
   headerPolicy?: 'explicit';
   /** A successful response must have this exact status. The operation still resolves to its typed body. */
   expectedStatus?: number;
-  /** `'direct'`: send to the API host (`NEXT_PUBLIC_API_URL` or the explicit origin), never the proxy or static mode. */
-  origin?: 'direct';
+  /** Override the configured base for this operation only. */
+  origin?: ResolveApiOptions['origin'];
   /**
    * `'report'` (default): a schema miss dispatches `zod-validation-error` and returns the data as the server sent
    * it. `'strict'`: the miss rejects with the `ZodError`.

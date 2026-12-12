@@ -53,9 +53,15 @@ as a guest. The normal sign-in page remains available from the app.
 
 1. Use the same Web client and keep its redirect URIs. Register the public
    frontend origin, for example `https://app.example.com`. Declare that exact
-   origin on the Django site. Serve the app and its `/cfg/` API through the
-   same HTTPS origin. Preserve the original host and scheme at your trusted proxy.
-   Cross-origin APIs and cookie-isolated transports cannot carry this binding.
+   origin on the Django site. For a site and API on different domains, use Core
+   2.1.721 or later. On the site's HTTPS host, route both
+   `POST /cfg/accounts/oauth/google/one-tap/challenge/` and
+   `POST /cfg/accounts/oauth/google/one-tap/exchange/` to Django. Preserve the
+   original host, scheme and binding cookie. Forward both requests without
+   redirects or caching. BaseApp uses these paths automatically and continues
+   using the configured API for profile and token refresh. Sites already using
+   a same-origin API prefix keep that prefix. One Tap requires a transport
+   that permits same-origin cookies.
 2. Set `one_tap_enabled=True` on your existing server-side `GoogleOAuthConfig`.
    Keep the client secret on the server. Check your brand, test audience, privacy
    links and consent requirements before loading Google's script.

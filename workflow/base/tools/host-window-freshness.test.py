@@ -220,6 +220,127 @@ class FreshnessTests(unittest.TestCase):
             [self.phase.split("=", 1)], separators=(",", ":")).encode()).hexdigest()
         self.sign()
 
+    def prepare_production(self):
+        self.prepare_retained()
+        runner = self.root / "deploy.py"
+        runner.write_text("import pathlib, sys\npathlib.Path(" + repr(str(self.output)) +
+                          ").write_text('\\n'.join(sys.argv[1:]))\n")
+        self.git("add", runner.name)
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "-qm", "add production controller")
+        scope = self.review["scope"]
+        scope.update(kind="private_production_receiver", runner=runner.name)
+        self.review.update(schema=4, commit=self.git("rev-parse", "HEAD").strip())
+        self.review["runner_files"] = {runner.name: sha(runner), "plan.json": sha(self.root / "plan.json")}
+        config = self.config["release_freshness"]
+        trust = config.pop("retained_integrations")["hv"]
+        trust.update(commit=self.review["commit"], runner_sha256=sha(runner))
+        config["production_receivers"] = {"hv": trust}
+        self.cfg.write_text(json.dumps(self.config))
+
+    def production_phase(self, action):
+        self.review["scope"]["action"] = action
+        self.phase = ("private_production_receiver=/usr/bin/python3 -I -B ./deploy.py " + action
+                      + " --plan ./plan.json --internal-network " + self.review["scope"]["network_id"]
+                      + " --retain-volume fixture-db --production --no-published-ports")
+        self.review["phase_sha256"] = hashlib.sha256(json.dumps(
+            [self.phase.split("=", 1)], separators=(",", ":")).encode()).hexdigest()
+        self.sign()
+
+    def test_private_web_rc_actions_and_refusals(self):
+        self.prepare_production()
+        scope = {"kind": "private_web_rc", "action": "provision-private", "runner": "deploy.py",
+                 "plan": "plan.json", "port": 29562}
+        self.review.update(schema=5, scope=scope)
+        files = self.review["runner_files"]
+        enrollment = {"source": str(self.root), "commit": self.review["commit"], "port": 29562,
+                      "runner": "deploy.py", "runner_sha256": files["deploy.py"],
+                      "plan": "plan.json", "plan_sha256": files["plan.json"]}
+        self.config["release_freshness"]["private_web_rcs"] = {"hv": enrollment}
+        self.cfg.write_text(json.dumps(self.config))
+        for action in ("provision-private", "stop-private", "activate-receiver"):
+            with self.subTest(action=action):
+                scope["action"] = action
+                argv = ["/usr/bin/python3", "-I", "-B", "./deploy.py", action, "--plan", "./plan.json",
+                        "--listen", "127.0.0.1:29562", "--synthetic-only", "--no-public-router"]
+                phase = ["private_web_rc", shlex.join(argv)]
+                self.phase = "=".join(phase)
+                self.review["phase_sha256"] = hashlib.sha256(json.dumps(
+                    [phase], separators=(",", ":")).encode()).hexdigest()
+                self.sign()
+                if action == "activate-receiver":
+                    self.assertFalse(self.run_window(name=action, expected=78)["phases"])
+                else:
+                    self.assertEqual(self.run_window(name=action)["freshness"]["promotion"], "REVIEWED")
+                    self.assertEqual(self.output.read_text().splitlines(), argv[4:])
+                    self.output.unlink()
+                    self.assertFalse(self.run_window(name=action + "-used", expected=78)["phases"])
+                    for field in ("port", "plan_sha256", "runner", "commit", "source"):
+                        changed = {**enrollment, field: 29563 if field == "port" else "other"}
+                        self.config["release_freshness"]["private_web_rcs"]["hv"] = changed
+                        self.cfg.write_text(json.dumps(self.config))
+                        rec = self.run_window(name=action + "-wrong-" + field, expected=78)
+                        self.assertIn("differs from enrollment", rec["result"])
+                    self.config["release_freshness"]["private_web_rcs"]["hv"] = enrollment
+                    self.cfg.write_text(json.dumps(self.config))
+                self.assertFalse(self.output.exists())
+
+    def test_public_web_rc_actions(self):
+        self.prepare_production()
+        scope = {"kind": "public_web_rc", "action": "publish-web", "runner": "deploy.py",
+                 "plan": "plan.json", "host": "rc.example.test"}
+        self.review.update(schema=6, scope=scope)
+        files = self.review["runner_files"]
+        enrollment = {"source": str(self.root), "commit": self.review["commit"], "host": scope["host"],
+                      "web_image": DIGEST, "runner": "deploy.py", "runner_sha256": files["deploy.py"],
+                      "plan": "plan.json", "plan_sha256": files["plan.json"]}
+        self.config["release_freshness"]["public_web_rcs"] = {"hv": enrollment}
+        self.cfg.write_text(json.dumps(self.config))
+        for action, host, ok in [("publish-web", "rc.example.test", True),
+                                 ("restore-private", "rc.example.test", True),
+                                 ("publish-web", "other.example.test", False),
+                                 ("publish-web", "*.example.test", False),
+                                 ("provision-private", "rc.example.test", False)]:
+            scope.update(action=action, host=host)
+            argv = ["/usr/bin/python3", "-I", "-B", "./deploy.py", action, "--plan", "./plan.json", "--host", host]
+            phase = ["public_web_rc", shlex.join(argv)]
+            self.phase = "=".join(phase)
+            self.review["phase_sha256"] = hashlib.sha256(json.dumps(
+                [phase], separators=(",", ":")).encode()).hexdigest()
+            self.sign()
+            rec = self.run_window(name=action + "-" + host, expected=0 if ok else 78)
+            if ok:
+                self.assertEqual(self.output.read_text().splitlines(), argv[4:])
+                self.output.unlink()
+            else:
+                self.assertFalse(rec["phases"])
+                self.assertFalse(self.output.exists())
+
+    def test_production_actions_and_reuse(self):
+        self.prepare_production()
+        for action in ("provision-readback", "activate-receiver", "disable-binding"):
+            with self.subTest(action=action):
+                self.production_phase(action)
+                self.assertEqual(self.run_window(name=action)["freshness"]["promotion"], "REVIEWED")
+                self.assertEqual(self.output.read_text().splitlines(), shlex.split(self.phase.split("=", 1)[1])[4:])
+                self.output.unlink()
+                self.assertFalse(self.run_window(name=action + "-retry", expected=78)["phases"])
+                self.assertFalse(self.output.exists())
+
+    def test_production_rejects_wrong_action_or_integration_enrollment(self):
+        self.prepare_production()
+        self.production_phase("qualify-restart-readback")
+        self.assertFalse(self.run_window(name="wrong-action", expected=78)["phases"])
+        self.production_phase("activate-receiver")
+        cfg = self.config["release_freshness"]
+        cfg["retained_integrations"] = cfg["production_receivers"]
+        self.cfg.write_text(json.dumps(self.config))
+        self.assertFalse(self.run_window(name="shared-resources", expected=78)["phases"])
+        del cfg["production_receivers"]
+        self.cfg.write_text(json.dumps(self.config))
+        self.assertFalse(self.run_window(name="integration-only", expected=78)["phases"])
+        self.assertFalse(self.output.exists())
+
     def test_retained_restart_readback_command(self):
         self.prepare_retained()
         rec = self.run_window()

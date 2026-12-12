@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.721] - 2026-12-12
+
+### Changed
+- Sites with a separate API domain can use Google One Tap through their HTTPS page origin. Forward the two One Tap endpoints to Django. Existing same-origin API prefixes and the destinations for profile and token refresh are preserved.
+
 ## [2.1.720] - 2026-12-12
 
 ### Added

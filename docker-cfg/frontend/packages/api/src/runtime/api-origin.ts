@@ -37,7 +37,7 @@ export interface ApiRuntimeConfig {
   allowRelative?: boolean;
 }
 
-export type ApiOriginMode = 'explicit' | 'static' | 'proxy' | 'env' | 'relative';
+export type ApiOriginMode = 'explicit' | 'static' | 'proxy' | 'env' | 'relative' | 'same-origin';
 
 export interface ApiOriginResolution {
   /** Prepended to the operation path: an absolute origin, a same-origin prefix such as `/apix`, or `''`. */
@@ -46,8 +46,8 @@ export interface ApiOriginResolution {
 }
 
 export interface ResolveApiOptions {
-  /** `'direct'`: skip the proxy, the static mode and relative explicit values; use the API host. */
-  origin?: 'direct';
+  /** `direct` uses the API host. `same-origin` keeps a local API prefix or uses the page root for a remote API. */
+  origin?: 'direct' | 'same-origin';
 }
 
 const ABSOLUTE = /^https?:\/\//i;
@@ -132,6 +132,14 @@ const resolveDirect = (explicit: string | undefined): ApiOriginResolution | null
 
 /** Resolve where a request goes. `null` means nothing is configured for it. */
 export function resolveApiOrigin(options: ResolveApiOptions = {}): ApiOriginResolution | null {
+  if (options.origin === 'same-origin') {
+    if (typeof window === 'undefined') return null;
+    const configured = resolveApiOrigin();
+    if (!configured) return null;
+    const page = window.location.origin;
+    const local = new URL(configured.base || '/', page);
+    return local.origin === page ? configured : { base: page, mode: 'same-origin' };
+  }
   const explicit = explicitOrigin();
   if (options.origin === 'direct' || !isBrowser()) return resolveDirect(explicit);
 
@@ -188,7 +196,11 @@ export function allowsRelativeApiUrl(): boolean {
 
 /** Resolve a generated relative operation path into the URL to fetch. */
 export function resolveApiUrl(url: string, options?: ResolveApiOptions): string {
-  if (ABSOLUTE.test(url)) return url;
+  if (options?.origin === 'same-origin') {
+    if (!url.startsWith('/') || url.startsWith('//') || url.includes('\\')) {
+      throw new APIConfigurationError('Same-origin operations require a root-relative path.');
+    }
+  } else if (ABSOLUTE.test(url)) return url;
   const resolved = resolveApiOrigin(options);
   if (resolved === null) {
     throw new APIConfigurationError(

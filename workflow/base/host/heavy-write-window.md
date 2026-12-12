@@ -240,6 +240,48 @@ implement these arguments and reject unsupported settings. The gate verifies
 input identity and freshness; the runner owns runtime isolation and cleanup.
 All schema 1 freshness, signature, single-use and post-run checks also apply.
 
+For a standing private Web release candidate, schema 5 binds the exact
+source checkout, commit, runner path and SHA-256, plan path and SHA-256,
+and loopback port in `release_freshness.private_web_rcs[project]`. The
+enrollment keys are `source`, `commit`, `runner`, `runner_sha256`, `plan`,
+`plan_sha256` and `port`. Set the signed scope to kind `private_web_rc`,
+action `provision-private` or `stop-private`, and the enrolled runner, plan
+and port. Review the two actions separately. Supply empty write-image and
+rollback lists. Use one phase named `private_web_rc` with this exact argv:
+
+```text
+/usr/bin/python3 -I -B ./RUNNER ACTION --plan ./PLAN --listen 127.0.0.1:PORT --synthetic-only --no-public-router
+```
+
+The receiving project pins the complete Compose inputs and image IDs,
+uses a dedicated synthetic database, and enforces the private topology
+before starting services. Check the actual host binding, disabled public
+router and network membership after startup. On failure the controller
+stops its own candidate. Use the host's private preview for qualification.
+
+A private production receiver on a shared host can use the project's production
+deployment controller under a schema 4 review. The host operator binds its
+commit, runner and plan SHA-256, internal network name and ID, and local volume
+name and creation time in `release_freshness.production_receivers[project]`.
+The fields match the retained resource inventory below. Use a dedicated production
+network and volume. Review the project's rendered service definitions, immutable
+images, backup scope and recovery command in its DEPLOYMENT.md.
+
+The scope kind is `private_production_receiver`. Sign each action separately.
+`provision-readback` prepares the receiver with its ingress closed.
+`activate-receiver` starts its private listener after the project's recovery
+check. `disable-binding` stops delivery while preserving accepted records.
+The host checks the bound resources and invokes the exact argument vector:
+
+```text
+/usr/bin/python3 -I -B ./RUNNER ACTION --plan ./PLAN --internal-network NETWORK_ID --retain-volume VOLUME --production --no-published-ports
+```
+
+The project controller verifies its complete inputs, admission state, allowed
+peers and mounts, and scoped database results for the selected action. Its
+result goes in the existing window receipt. This enrollment applies only to
+the named project and receiver.
+
 For a retained private integration, the operator enrolls one controller and
 one plan per project in `release_freshness.retained_integrations[project]`.
 Required keys are the reviewed Git `commit`, `runner_sha256`, `plan_sha256`, `network`, `network_id`
@@ -329,6 +371,23 @@ trusted reader, signing custody, source-specific admission and
 installed executable before enrolling a production project. Practice
 publication alone does not change the installed host tool or authorize
 a signing key.
+
+### Publish a synthetic Web release candidate on its approved host
+
+Schema 6 admits an existing synthetic Web RC for one public hostname. Enroll the project separately in
+`release_freshness.public_web_rcs` with its absolute `source`, exact `commit`, relative `runner` and
+`plan`, both file SHA-256 values (`runner_sha256` and `plan_sha256`), lowercase `host` and immutable
+`web_image`. Include that image in the signed current images. Use one signed action per window:
+
+```text
+public_web_rc=/usr/bin/python3 -I -B ./RUNNER publish-web --plan ./PLAN --host HOST
+public_web_rc=/usr/bin/python3 -I -B ./RUNNER restore-private --plan ./PLAN --host HOST
+```
+
+The scope fields are `kind`, `action`, `runner`, `plan` and `host`. Both image write claims and rollback
+tag lists are empty. The enrolled product controller owns the Web-only switch, checks the retained
+backend identities and verifies public HTTPS, access isolation and the indexing policy. Verify the
+private restore path before publication.
 
 ### Image retirement release-code pin proof
 

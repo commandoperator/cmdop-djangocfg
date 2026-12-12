@@ -69,7 +69,10 @@ export function startGoogleOneTap(options: GoogleOneTapOptions): () => void {
     if (active()) options.onUnavailable?.();
     stop();
   }
+  // Keep an existing same-origin proxy prefix. Split-origin deployments expose
+  // these two cookie-bound operations at their standard paths on the page host.
   const request = {
+    origin: "same-origin",
     credentials: "same-origin",
     headerPolicy: "explicit",
     redirect: "error",
@@ -79,10 +82,7 @@ export function startGoogleOneTap(options: GoogleOneTapOptions): () => void {
   } as const;
   async function run() {
     if (!active() || status !== "anonymous" || page[slot]) return;
-    const endpoint = new URL(
-      resolveApiUrl(getCfgAccountsOauthGoogleOneTapChallengeCreateUrl()),
-      url
-    );
+    const endpoint = new URL(resolveApiUrl(getCfgAccountsOauthGoogleOneTapChallengeCreateUrl(), request), url);
     if (
       auth.getRequestCredentials("same-origin") === "omit" ||
       endpoint.origin !== page.location.origin ||
