@@ -4,10 +4,11 @@
  */
 import { faker } from "@faker-js/faker";
 
-import type { ConfirmSetupResponse, SetupResponse } from "../../models";
+import type { ConfirmSetupResponse } from "../../models/confirmSetupResponse.zod";
+import type { SetupResponse } from "../../models/setupResponse.zod";
 
 export const getCfgTotpSetupCreateResponseMock = (
-  overrideResponse: Partial<Extract<SetupResponse, object>> = {}
+  overrideResponse: Partial<Extract<SetupResponse, object>> = {},
 ): SetupResponse => ({
   device_id: faker.string.uuid(),
   secret: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -18,12 +19,13 @@ export const getCfgTotpSetupCreateResponseMock = (
 });
 
 export const getCfgTotpSetupConfirmCreateResponseMock = (
-  overrideResponse: Partial<Extract<ConfirmSetupResponse, object>> = {}
+  overrideResponse: Partial<Extract<ConfirmSetupResponse, object>> = {},
 ): ConfirmSetupResponse => ({
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  backup_codes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-    () => faker.string.alpha({ length: { min: 10, max: 20 } })
-  ),
+  backup_codes: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   backup_codes_warning: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });

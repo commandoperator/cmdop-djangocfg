@@ -1,17 +1,15 @@
 """Two-factor authentication session service."""
-import logging
 import json
-
+import logging
 from datetime import timedelta
 from typing import Optional
 
+from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY, get_user_model
 from django.db import transaction
-from django.conf import settings
-from django.utils.crypto import constant_time_compare, salted_hmac
 from django.http import HttpRequest
 from django.utils import timezone
-
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from ..models import DeviceStatus, SessionStatus, TOTPDevice, TwoFactorSession
 from .backup_service import BackupCodeService
@@ -59,10 +57,7 @@ class TwoFactorSessionService:
             lifetime_minutes=lifetime,
         )
 
-        logger.info(
-            f"Created 2FA session {session.id} for user {user.email}, "
-            f"expires in {lifetime} minutes"
-        )
+        logger.info("Created a 2FA challenge valid for %s minutes", lifetime)
         return session
 
     @classmethod
@@ -100,7 +95,7 @@ class TwoFactorSessionService:
         try:
             locked = TwoFactorSession.objects.select_for_update().get(pk=session.pk, purpose="account")
         except TwoFactorSession.DoesNotExist:
-            logger.warning(f"Attempted verification of missing session {session.pk}")
+            logger.warning("Attempted verification of missing session")
             return False
 
         try:
@@ -124,23 +119,16 @@ class TwoFactorSessionService:
         # written for a non-pending session: expiring or counting an attempt
         # on a VERIFIED row would revoke the user's verification.
         if session.status != SessionStatus.PENDING:
-            if session.status == SessionStatus.VERIFIED:
-                logger.warning(
-                    f"Rejected re-verification of already verified session {session.id}"
-                )
-            else:
-                logger.warning(
-                    f"Rejected verification of {session.status} session {session.id}"
-                )
+            logger.warning("Rejected verification of a %s challenge", session.status)
             return False
 
         if session.is_expired:
             session.mark_expired()
-            logger.warning(f"Attempted verification of expired session {session.id}")
+            logger.warning("Attempted verification of expired session")
             return False
 
         if session.is_locked:
-            logger.warning(f"Attempted verification of locked session {session.id}")
+            logger.warning("Attempted verification of locked session")
             return False
 
         # Verify code
@@ -150,24 +138,18 @@ class TwoFactorSessionService:
             # Verify with backup code (consumed at most once)
             is_valid = BackupCodeService.verify_code(session.user, code)
             if is_valid:
-                logger.info(
-                    f"Session {session.id} verified with backup code for user {session.user.email}"
-                )
+                logger.info("2FA challenge verified with backup code")
         else:
             # Verify with TOTP device
             device = TOTPService.get_primary_device(session.user)
             if not device:
-                logger.error(
-                    f"No primary TOTP device found for user {session.user.email}"
-                )
+                logger.error("No primary TOTP device found")
                 session.record_attempt()
                 return False
 
             is_valid = TOTPService.verify_code(device, code)
             if is_valid:
-                logger.info(
-                    f"Session {session.id} verified with TOTP device for user {session.user.email}"
-                )
+                logger.info("2FA challenge verified with TOTP device")
 
         # Update session
         if is_valid:
@@ -177,7 +159,7 @@ class TwoFactorSessionService:
         # Failed verification
         session.record_attempt()
         logger.warning(
-            f"Failed verification attempt for session {session.id}. "
+            "Failed 2FA verification. "
             f"Attempts: {session.attempts}/{session.max_attempts}"
         )
         return False

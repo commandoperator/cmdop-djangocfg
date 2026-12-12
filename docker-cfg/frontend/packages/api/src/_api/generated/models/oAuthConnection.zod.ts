@@ -11,11 +11,15 @@ export const OAuthConnection = zod
       .enum(["github", "google"])
       .describe("* `github` - GitHub\n* `google` - Google")
       .describe(
-        "OAuth provider name (github, google, etc.)\n\n* `github` - GitHub\n* `google` - Google"
+        "OAuth provider name (github, google, etc.)\n\n* `github` - GitHub\n* `google` - Google",
       ),
     provider_display: zod.string(),
-    provider_username: zod.string().describe("Username on the OAuth provider platform"),
-    provider_email: zod.email().describe("Email from OAuth provider (may differ from user.email)"),
+    provider_username: zod
+      .string()
+      .describe("Username on the OAuth provider platform"),
+    provider_email: zod
+      .email()
+      .describe("Email from OAuth provider (may differ from user.email)"),
     provider_avatar_url: zod.url().describe("Avatar URL from OAuth provider"),
     connected_at: zod.iso
       .datetime({ offset: true })

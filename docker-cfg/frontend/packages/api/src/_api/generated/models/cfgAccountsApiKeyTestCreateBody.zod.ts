@@ -10,7 +10,9 @@ export const CfgAccountsApiKeyTestCreateBody = zod
   })
   .describe("Serializer for testing an API key.");
 
-export type CfgAccountsApiKeyTestCreateBody = zod.input<typeof CfgAccountsApiKeyTestCreateBody>;
+export type CfgAccountsApiKeyTestCreateBody = zod.input<
+  typeof CfgAccountsApiKeyTestCreateBody
+>;
 export type CfgAccountsApiKeyTestCreateBodyOutput = zod.output<
   typeof CfgAccountsApiKeyTestCreateBody
 >;

@@ -3,15 +3,17 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
-
 import type {
-  APIKey,
-  APIKeyRegenerate,
-  APIKeyReveal,
-  APIKeyTestRequest,
-  APIKeyTestResult,
-} from "../../models";
+  HttpResponseResolver,
+  PathParams,
+  RequestHandlerOptions,
+} from "msw";
+
+import type { APIKey } from "../../models/aPIKey.zod";
+import type { APIKeyRegenerate } from "../../models/aPIKeyRegenerate.zod";
+import type { APIKeyReveal } from "../../models/aPIKeyReveal.zod";
+import type { APIKeyTestRequest } from "../../models/aPIKeyTestRequest.zod";
+import type { APIKeyTestResult } from "../../models/aPIKeyTestResult.zod";
 
 import {
   getCfgAccountsApiKeyRegenerateCreateResponseMock,
@@ -29,8 +31,9 @@ export {
 
 export const getCfgAccountsApiKeyRetrieveMockHandler = (
   overrideResponse?:
-    APIKey | ((info: Parameters<HttpResponseResolver>[0]) => Promise<APIKey> | APIKey),
-  options?: RequestHandlerOptions
+    | APIKey
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<APIKey> | APIKey),
+  options?: RequestHandlerOptions,
 ) => {
   return http.get(
     "*/cfg/accounts/api-key/",
@@ -41,18 +44,20 @@ export const getCfgAccountsApiKeyRetrieveMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsApiKeyRetrieveResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 
 export const getCfgAccountsApiKeyRegenerateCreateMockHandler = (
   overrideResponse?:
     | APIKeyRegenerate
-    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<APIKeyRegenerate> | APIKeyRegenerate),
-  options?: RequestHandlerOptions
+    | ((
+        info: Parameters<HttpResponseResolver>[0],
+      ) => Promise<APIKeyRegenerate> | APIKeyRegenerate),
+  options?: RequestHandlerOptions,
 ) => {
   return http.post(
     "*/cfg/accounts/api-key/regenerate/",
@@ -63,18 +68,20 @@ export const getCfgAccountsApiKeyRegenerateCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsApiKeyRegenerateCreateResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 
 export const getCfgAccountsApiKeyRevealCreateMockHandler = (
   overrideResponse?:
     | APIKeyReveal
-    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<APIKeyReveal> | APIKeyReveal),
-  options?: RequestHandlerOptions
+    | ((
+        info: Parameters<HttpResponseResolver>[0],
+      ) => Promise<APIKeyReveal> | APIKeyReveal),
+  options?: RequestHandlerOptions,
 ) => {
   return http.post(
     "*/cfg/accounts/api-key/reveal/",
@@ -85,10 +92,10 @@ export const getCfgAccountsApiKeyRevealCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsApiKeyRevealCreateResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 
@@ -96,23 +103,27 @@ export const getCfgAccountsApiKeyTestCreateMockHandler = (
   overrideResponse?:
     | APIKeyTestResult
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, APIKeyTestRequest>>[0]
+        info: Parameters<
+          HttpResponseResolver<PathParams, APIKeyTestRequest>
+        >[0],
       ) => Promise<APIKeyTestResult> | APIKeyTestResult),
-  options?: RequestHandlerOptions
+  options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, APIKeyTestRequest>(
     "*/cfg/accounts/api-key/test/",
-    async (info: Parameters<HttpResponseResolver<PathParams, APIKeyTestRequest>>[0]) => {
+    async (
+      info: Parameters<HttpResponseResolver<PathParams, APIKeyTestRequest>>[0],
+    ) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsApiKeyTestCreateResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 export const getCfgAccountsApiKeyMock = () => [

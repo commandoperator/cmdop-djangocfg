@@ -31,10 +31,12 @@ export const CfgUserUpdateRequest = zod
       .max(cfgUserUpdateRequestTimezoneMax)
       .optional()
       .describe(
-        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header."
+        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header.",
       ),
   })
   .describe("Serializer for updating user profile.");
 
 export type CfgUserUpdateRequest = zod.input<typeof CfgUserUpdateRequest>;
-export type CfgUserUpdateRequestOutput = zod.output<typeof CfgUserUpdateRequest>;
+export type CfgUserUpdateRequestOutput = zod.output<
+  typeof CfgUserUpdateRequest
+>;

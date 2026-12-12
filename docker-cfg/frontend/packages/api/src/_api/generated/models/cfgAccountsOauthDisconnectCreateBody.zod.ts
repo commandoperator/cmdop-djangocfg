@@ -9,7 +9,9 @@ export const CfgAccountsOauthDisconnectCreateBody = zod
     provider: zod
       .enum(["github", "google"])
       .describe("* `github` - GitHub\n* `google` - Google")
-      .describe("OAuth provider to disconnect\n\n* `github` - GitHub\n* `google` - Google"),
+      .describe(
+        "OAuth provider to disconnect\n\n* `github` - GitHub\n* `google` - Google",
+      ),
   })
   .describe("Request to disconnect OAuth provider.");
 

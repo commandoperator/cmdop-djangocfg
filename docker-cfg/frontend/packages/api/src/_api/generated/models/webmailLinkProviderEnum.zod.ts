@@ -39,8 +39,10 @@ export const WebmailLinkProviderEnum = zod
     "sfr",
   ])
   .describe(
-    "* `gmail` - gmail\n* `outlook` - outlook\n* `yahoo` - yahoo\n* `icloud` - icloud\n* `proton` - proton\n* `zoho` - zoho\n* `aol` - aol\n* `fastmail` - fastmail\n* `gmx` - gmx\n* `mailcom` - mailcom\n* `mail_ru` - mail_ru\n* `yandex` - yandex\n* `rambler` - rambler\n* `qq` - qq\n* `netease` - netease\n* `sina` - sina\n* `aliyun` - aliyun\n* `naver` - naver\n* `daum` - daum\n* `web_de` - web_de\n* `tonline` - tonline\n* `seznam` - seznam\n* `wp_pl` - wp_pl\n* `o2_pl` - o2_pl\n* `interia` - interia\n* `libero` - libero\n* `virgilio` - virgilio\n* `orange` - orange\n* `laposte` - laposte\n* `free_fr` - free_fr\n* `sfr` - sfr"
+    "* `gmail` - gmail\n* `outlook` - outlook\n* `yahoo` - yahoo\n* `icloud` - icloud\n* `proton` - proton\n* `zoho` - zoho\n* `aol` - aol\n* `fastmail` - fastmail\n* `gmx` - gmx\n* `mailcom` - mailcom\n* `mail_ru` - mail_ru\n* `yandex` - yandex\n* `rambler` - rambler\n* `qq` - qq\n* `netease` - netease\n* `sina` - sina\n* `aliyun` - aliyun\n* `naver` - naver\n* `daum` - daum\n* `web_de` - web_de\n* `tonline` - tonline\n* `seznam` - seznam\n* `wp_pl` - wp_pl\n* `o2_pl` - o2_pl\n* `interia` - interia\n* `libero` - libero\n* `virgilio` - virgilio\n* `orange` - orange\n* `laposte` - laposte\n* `free_fr` - free_fr\n* `sfr` - sfr",
   );
 
 export type WebmailLinkProviderEnum = zod.input<typeof WebmailLinkProviderEnum>;
-export type WebmailLinkProviderEnumOutput = zod.output<typeof WebmailLinkProviderEnum>;
+export type WebmailLinkProviderEnumOutput = zod.output<
+  typeof WebmailLinkProviderEnum
+>;

@@ -1,6 +1,6 @@
 """The one OAuth flow for every provider: start, consume state, complete, link or create.
 
-Linking rule (one rule, every provider; ``@dev/planned/google-oauth/PLAN.md`` decision 6).
+Authorization code linking rule (all providers; ``@dev/planned/google-oauth/PLAN.md`` decision 6).
 After a verified provider email is in hand:
 
 1. ``OAuthConnection(provider, sub)`` exists: that user signs in, whatever the
@@ -12,7 +12,7 @@ After a verified provider email is in hand:
 3. Staff and superusers are never linked by email: ``link_not_allowed``.
 4. Nobody: create a verified user.
 
-One verified email is one user, so there is no "unverified account" refusal.
+A credential-only Google login requires a linked subject. It cannot link by email.
 """
 
 from __future__ import annotations
@@ -128,11 +128,19 @@ class OAuthService:
     @classmethod
     def complete(cls, provider: OAuthProvider, *, code: str, state: str) -> LoginResult:
         """Callback steps 4-10. Raises ``OAuthError``; the caller does the 2FA branch and token issue."""
+        if state.startswith("ot:"):
+            raise OAuthError(OAuthErrorCode.INVALID_STATE)
         row = cls.consume_state(state, provider.id)
         tokens = provider.exchange_code(
             code=code, redirect_uri=row.redirect_uri, code_verifier=row.code_verifier
         )
         identity = provider.fetch_identity(tokens, nonce=row.nonce)
+        return cls._finish_identity(provider, identity, tokens, source_url=row.source_url)
+
+    @classmethod
+    def _finish_identity(
+        cls, provider: OAuthProvider, identity: OAuthIdentity, tokens: TokenSet | None, *, source_url: str
+    ) -> LoginResult:
 
         if identity.email:
             if not identity.email_verified:
@@ -142,7 +150,7 @@ class OAuthService:
         provider.check_policy(identity)
 
         with sign_in_flow():
-            result = cls.link_or_create(provider, identity, tokens, source_url=row.source_url)
+            result = cls.link_or_create(provider, identity, tokens, source_url=source_url)
         cls._notify(provider, result, identity)
         return result
 
@@ -150,7 +158,7 @@ class OAuthService:
 
     @classmethod
     def link_or_create(
-        cls, provider: OAuthProvider, identity: OAuthIdentity, tokens: TokenSet, *, source_url: str = ""
+        cls, provider: OAuthProvider, identity: OAuthIdentity, tokens: TokenSet | None, *, source_url: str = ""
     ) -> LoginResult:
         """The linking rule, in one transaction. A lost race (unique violation) re-reads once."""
         for attempt in (1, 2):
@@ -177,6 +185,8 @@ class OAuthService:
             .first()
         )
         if connection is not None and connection.user.deleted_at is not None:
+            if tokens is None:
+                raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
             # The account was deleted (anonymised). Free the provider identity for a fresh account.
             connection.delete()
             connection = None
@@ -189,6 +199,12 @@ class OAuthService:
         # 2. A user owns this mailbox: link to it.
         user = users.by_email(email) if email else None
         user_created = False
+        if tokens is None:
+            # Never attach an unrecognised subject to an existing mailbox.
+            if user is not None or not provider.config().one_tap_signup_enabled:
+                raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
+            if not (email.endswith("@gmail.com") or identity.raw.get("hd")):
+                raise OAuthError(OAuthErrorCode.EMAIL_NOT_VERIFIED)
         if user is not None:
             if not user.is_active:
                 raise OAuthError(OAuthErrorCode.ACCOUNT_INACTIVE)
@@ -201,7 +217,7 @@ class OAuthService:
             logger.info("OAuth %s: linking to existing user %s", provider.id, user.pk)
         else:
             # 3. Nobody: create.
-            user = cls._create_user(provider, identity, email, verified, source_url)
+            user = cls._create_user(provider, identity, email, verified, source_url, require_new=tokens is None)
             user_created = True
 
         OAuthConnection.objects.create(
@@ -212,22 +228,24 @@ class OAuthService:
             provider_username=identity.username[:100],
             provider_avatar_url=identity.avatar_url[:500],
             provider_name=identity.name[:200],
-            access_token=tokens.access_token,
-            scopes=tokens.scopes,
+            access_token=tokens.access_token if tokens is not None else "",
+            scopes=tokens.scopes if tokens is not None else [],
             raw_data=identity.raw,
         )
         return LoginResult(user, user_created, True, verified)
 
     @staticmethod
     def _create_user(
-        provider: OAuthProvider, identity: OAuthIdentity, email: str, verified: bool, source_url: str
+        provider: OAuthProvider, identity: OAuthIdentity, email: str, verified: bool, source_url: str, *, require_new: bool
     ) -> CustomUser:
         username = CustomUser.objects.clean_username(identity.username)
-        user, _ = CustomUser.objects.register_user(
+        user, created = CustomUser.objects.register_user(
             # Only reachable for a provider that allows a placeholder (GitHub with no verified email).
             email=email or f"{username or identity.provider_user_id}@{provider.placeholder_domain}",
             source_url=source_url,
         )
+        if require_new and not created:
+            raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
         if identity.name:
             first, _, last = identity.name.partition(" ")
             user.first_name = CustomUser.objects.clean_name(first)
@@ -241,13 +259,14 @@ class OAuthService:
         return user
 
     @staticmethod
-    def _refresh_connection(connection: OAuthConnection, identity: OAuthIdentity, tokens: TokenSet) -> None:
+    def _refresh_connection(connection: OAuthConnection, identity: OAuthIdentity, tokens: TokenSet | None) -> None:
         connection.provider_email = CustomUser.objects.clean_email(identity.email)
         connection.provider_username = identity.username[:100]
         connection.provider_avatar_url = identity.avatar_url[:500]
         connection.provider_name = identity.name[:200]
-        connection.access_token = tokens.access_token
-        connection.scopes = tokens.scopes
+        if tokens is not None:
+            connection.access_token = tokens.access_token
+            connection.scopes = tokens.scopes
         connection.raw_data = identity.raw
         connection.last_login_at = timezone.now()
         connection.save()

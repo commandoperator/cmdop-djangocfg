@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.213] - 2026-12-12
+
+### Added
+- Google One Tap is available as an opt-in for previously linked Google
+  accounts. The challenge binds the browser and site to a single-use nonce.
+  Existing two-factor requirements apply before JWT issuance. The standard
+  Google OAuth button remains available when the prompt is disabled or dismissed.
+
+### Fixed
+- OAuth and two-factor verification logs omit challenge identifiers and email
+  addresses while retaining outcomes and failed attempt counts.
+
 ## [2.4.212] - 2026-12-11
 
 ### Added

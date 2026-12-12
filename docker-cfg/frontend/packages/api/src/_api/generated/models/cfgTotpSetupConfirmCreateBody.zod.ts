@@ -18,5 +18,9 @@ export const CfgTotpSetupConfirmCreateBody = zod
   })
   .describe("Serializer for confirming 2FA setup with first code.");
 
-export type CfgTotpSetupConfirmCreateBody = zod.input<typeof CfgTotpSetupConfirmCreateBody>;
-export type CfgTotpSetupConfirmCreateBodyOutput = zod.output<typeof CfgTotpSetupConfirmCreateBody>;
+export type CfgTotpSetupConfirmCreateBody = zod.input<
+  typeof CfgTotpSetupConfirmCreateBody
+>;
+export type CfgTotpSetupConfirmCreateBodyOutput = zod.output<
+  typeof CfgTotpSetupConfirmCreateBody
+>;

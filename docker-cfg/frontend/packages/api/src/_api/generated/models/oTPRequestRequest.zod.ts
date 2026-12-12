@@ -4,26 +4,32 @@
  */
 import * as zod from "zod";
 
+export const oTPRequestRequestSourceUrlTwoMax = 0;
+
 export const oTPRequestRequestConsentDisclosureVersionMax = 64;
 
 export const OTPRequestRequest = zod
   .object({
     identifier: zod.string().min(1).describe("Email address for OTP delivery"),
     source_url: zod
-      .url()
+      .union([zod.url(), zod.string().max(oTPRequestRequestSourceUrlTwoMax)])
       .optional()
-      .describe("Source URL for tracking registration (e.g., https://app.example.com)"),
+      .describe(
+        "Source URL for tracking registration (e.g., https://app.example.com)",
+      ),
     marketing_consent: zod
       .boolean()
       .nullish()
       .describe(
-        "Marketing-consent choice made at signup (absent/null = not asked, false = declined)"
+        "Marketing-consent choice made at signup (absent/null = not asked, false = declined)",
       ),
     consent_disclosure_version: zod
       .string()
       .max(oTPRequestRequestConsentDisclosureVersionMax)
       .optional()
-      .describe("Version of the consent disclosure text shown (e.g. product-updates-reg-v1)"),
+      .describe(
+        "Version of the consent disclosure text shown (e.g. product-updates-reg-v1)",
+      ),
   })
   .describe("Serializer for OTP request.");
 

@@ -6,12 +6,18 @@ import * as zod from "zod";
 
 export const OAuthAuthorizeResponse = zod
   .object({
-    authorization_url: zod.url().describe("Full URL to redirect user to OAuth provider"),
+    authorization_url: zod
+      .url()
+      .describe("Full URL to redirect user to OAuth provider"),
     state: zod
       .string()
-      .describe("State token for CSRF protection. Store this and verify on callback."),
+      .describe(
+        "State token for CSRF protection. Store this and verify on callback.",
+      ),
   })
   .describe("Response with OAuth authorization URL.");
 
 export type OAuthAuthorizeResponse = zod.input<typeof OAuthAuthorizeResponse>;
-export type OAuthAuthorizeResponseOutput = zod.output<typeof OAuthAuthorizeResponse>;
+export type OAuthAuthorizeResponseOutput = zod.output<
+  typeof OAuthAuthorizeResponse
+>;

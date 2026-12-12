@@ -11,7 +11,9 @@ export const DeviceList = zod
     is_primary: zod.boolean().describe("Primary device used for verification"),
     status: zod
       .enum(["pending", "active", "disabled"])
-      .describe("* `pending` - Pending Confirmation\n* `active` - Active\n* `disabled` - Disabled"),
+      .describe(
+        "* `pending` - Pending Confirmation\n* `active` - Active\n* `disabled` - Disabled",
+      ),
     created_at: zod.iso.datetime({ offset: true }),
     confirmed_at: zod.iso
       .datetime({ offset: true })

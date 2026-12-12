@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.108",
+    "x-cfg-version": "2.4.212",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -517,6 +517,166 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OAuthCallbackRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthTokenResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-cfg-auth": "sign-in",
+        "x-async-capable": false
+      }
+    },
+    "/cfg/accounts/oauth/google/one-tap/challenge/": {
+      "post": {
+        "operationId": "cfg_accounts_oauth_google_one_tap_challenge_create",
+        "tags": [
+          "cfg_accounts_oauth"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleOneTapChallenge"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-cfg-auth": "sign-in",
+        "x-async-capable": false
+      }
+    },
+    "/cfg/accounts/oauth/google/one-tap/exchange/": {
+      "post": {
+        "operationId": "cfg_accounts_oauth_google_one_tap_exchange_create",
+        "tags": [
+          "cfg_accounts_oauth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleOneTapExchangeRequest"
               }
             }
           },
@@ -1324,7 +1484,7 @@
     "/cfg/accounts/token/refresh/": {
       "post": {
         "operationId": "cfg_accounts_token_refresh_create",
-        "description": "Refresh JWT token.\n\nStock SimpleJWT refresh. A ``cnf`` claim left in a token issued by an\nolder release is ignored: the token refreshes like any other.",
+        "description": "Refresh JWT token.\n\nStock SimpleJWT rotation with the existing durable session cutoff.\nLegacy cnf claims are still ignored.",
         "tags": [
           "cfg_accounts_auth"
         ],
@@ -1332,7 +1492,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TokenRefreshRequest"
+                "$ref": "#/components/schemas/SessionBoundRefreshRequest"
               }
             }
           },
@@ -1343,7 +1503,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenRefresh"
+                  "$ref": "#/components/schemas/SessionBoundRefresh"
                 }
               }
             },
@@ -1711,7 +1871,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "Invalid code or session"
+                  "description": "Invalid code, expired or already used session"
                 }
               }
             },
@@ -1776,7 +1936,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "Invalid backup code or session"
+                  "description": "Invalid backup code, expired or already used session"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Too many attempts"
                 }
               }
             },
@@ -2186,6 +2356,49 @@
           "code"
         ]
       },
+      "GoogleOneTapChallenge": {
+        "type": "object",
+        "properties": {
+          "attempt_id": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "client_id",
+          "expires_in",
+          "nonce"
+        ]
+      },
+      "GoogleOneTapExchangeRequest": {
+        "type": "object",
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "credential": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "attempt_id",
+          "credential"
+        ]
+      },
       "MarketingConsentDefaultEnum": {
         "enum": [
           "checked",
@@ -2199,14 +2412,30 @@
         "description": "Request to start OAuth flow.",
         "properties": {
           "redirect_uri": {
-            "type": "string",
-            "format": "uri",
-            "description": "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin."
+            "description": "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin.",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "source_url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Optional source URL for registration tracking"
+            "description": "Optional source URL for registration tracking",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           }
         }
       },
@@ -2246,9 +2475,17 @@
             "maxLength": 64
           },
           "redirect_uri": {
-            "type": "string",
-            "format": "uri",
-            "description": "Ignored. The server reuses the redirect URI stored with the state."
+            "description": "Ignored. The server reuses the redirect URI stored with the state.",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           }
         },
         "required": [
@@ -2521,9 +2758,17 @@
             "description": "Email address for OTP delivery"
           },
           "source_url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Source URL for tracking registration (e.g., https://app.example.com)"
+            "description": "Source URL for tracking registration (e.g., https://app.example.com)",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "marketing_consent": {
             "type": [
@@ -2591,9 +2836,17 @@
             "maxLength": 4
           },
           "source_url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Source URL for tracking login (e.g., https://app.example.com)"
+            "description": "Source URL for tracking login (e.g., https://app.example.com)",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           }
         },
         "required": [
@@ -2777,6 +3030,36 @@
           }
         }
       },
+      "SessionBoundRefresh": {
+        "type": "object",
+        "description": "Preserve stock rotation/blacklist; reject a retired input credential.",
+        "properties": {
+          "refresh": {
+            "type": "string"
+          },
+          "access": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "access",
+          "refresh"
+        ]
+      },
+      "SessionBoundRefreshRequest": {
+        "type": "object",
+        "description": "Preserve stock rotation/blacklist; reject a retired input credential.",
+        "properties": {
+          "refresh": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refresh"
+        ]
+      },
       "SetupRequest": {
         "type": "object",
         "description": "Serializer for starting 2FA setup.",
@@ -2830,34 +3113,6 @@
           "refresh": {
             "type": "string",
             "writeOnly": true,
-            "minLength": 1
-          }
-        },
-        "required": [
-          "refresh"
-        ]
-      },
-      "TokenRefresh": {
-        "type": "object",
-        "properties": {
-          "access": {
-            "type": "string",
-            "readOnly": true
-          },
-          "refresh": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "access",
-          "refresh"
-        ]
-      },
-      "TokenRefreshRequest": {
-        "type": "object",
-        "properties": {
-          "refresh": {
-            "type": "string",
             "minLength": 1
           }
         },

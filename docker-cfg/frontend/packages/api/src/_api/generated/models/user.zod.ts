@@ -27,20 +27,28 @@ export const User = zod
     last_name: zod.string().max(userLastNameMax).nullish(),
     full_name: zod.string().describe("Get user's full name."),
     initials: zod.string().describe("Get user's initials for avatar fallback."),
-    display_username: zod.string().describe("Get formatted username for display."),
+    display_username: zod
+      .string()
+      .describe("Get formatted username for display."),
     company: zod.string().max(userCompanyMax).nullish(),
     phone: zod.string().max(userPhoneMax).nullish(),
     position: zod.string().max(userPositionMax).nullish(),
     language: zod.string().max(userLanguageMax).nullish(),
     timezone: zod.string().max(userTimezoneMax).nullish(),
     avatar: zod.url().nullable(),
-    is_staff: zod.boolean().describe("Designates whether the user can log into this admin site."),
+    is_staff: zod
+      .boolean()
+      .describe("Designates whether the user can log into this admin site."),
     is_superuser: zod
       .boolean()
-      .describe("Designates that this user has all permissions without explicitly assigning them."),
+      .describe(
+        "Designates that this user has all permissions without explicitly assigning them.",
+      ),
     date_joined: zod.iso.datetime({ offset: true }),
     last_login: zod.iso.datetime({ offset: true }).nullable(),
-    unanswered_messages_count: zod.int().default(userUnansweredMessagesCountDefault),
+    unanswered_messages_count: zod
+      .int()
+      .default(userUnansweredMessagesCountDefault),
     api_key: zod.string().nullable(),
   })
   .describe("Serializer for user details.");

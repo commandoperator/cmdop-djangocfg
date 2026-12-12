@@ -20,18 +20,36 @@ export const cfgAccountsProfileUpdatePartialUpdateBodyTimezoneMax = 64;
 
 export const CfgAccountsProfileUpdatePartialUpdateBody = zod
   .object({
-    first_name: zod.string().max(cfgAccountsProfileUpdatePartialUpdateBodyFirstNameMax).optional(),
-    last_name: zod.string().max(cfgAccountsProfileUpdatePartialUpdateBodyLastNameMax).optional(),
-    company: zod.string().max(cfgAccountsProfileUpdatePartialUpdateBodyCompanyMax).optional(),
-    phone: zod.string().max(cfgAccountsProfileUpdatePartialUpdateBodyPhoneMax).optional(),
-    position: zod.string().max(cfgAccountsProfileUpdatePartialUpdateBodyPositionMax).optional(),
-    language: zod.string().max(cfgAccountsProfileUpdatePartialUpdateBodyLanguageMax).optional(),
+    first_name: zod
+      .string()
+      .max(cfgAccountsProfileUpdatePartialUpdateBodyFirstNameMax)
+      .optional(),
+    last_name: zod
+      .string()
+      .max(cfgAccountsProfileUpdatePartialUpdateBodyLastNameMax)
+      .optional(),
+    company: zod
+      .string()
+      .max(cfgAccountsProfileUpdatePartialUpdateBodyCompanyMax)
+      .optional(),
+    phone: zod
+      .string()
+      .max(cfgAccountsProfileUpdatePartialUpdateBodyPhoneMax)
+      .optional(),
+    position: zod
+      .string()
+      .max(cfgAccountsProfileUpdatePartialUpdateBodyPositionMax)
+      .optional(),
+    language: zod
+      .string()
+      .max(cfgAccountsProfileUpdatePartialUpdateBodyLanguageMax)
+      .optional(),
     timezone: zod
       .string()
       .max(cfgAccountsProfileUpdatePartialUpdateBodyTimezoneMax)
       .optional()
       .describe(
-        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header."
+        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header.",
       ),
   })
   .describe("Serializer for updating user profile.");

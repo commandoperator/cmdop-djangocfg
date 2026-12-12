@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict
+from typing import Any
 
 from django_cfg.apps.system.totp.services import TOTPService, TwoFactorSessionService
 from django_cfg.modules.base import BaseCfgModule
@@ -15,7 +15,7 @@ from .service import LoginResult
 logger = logging.getLogger(__name__)
 
 
-def finalize_login(request, result: LoginResult, *, sender: type) -> Dict[str, Any]:
+def finalize_login(request, result: LoginResult, *, sender: type) -> dict[str, Any]:
     """Turn a ``LoginResult`` into the ``OAuthTokenResponse`` body.
 
     With 2FA enabled system-wide and a TOTP device on the user, no token is
@@ -25,7 +25,7 @@ def finalize_login(request, result: LoginResult, *, sender: type) -> Dict[str, A
 
     if BaseCfgModule().is_totp_enabled() and TOTPService.has_active_device(user):
         session = TwoFactorSessionService.create_session(user, request)
-        logger.info("2FA required for OAuth user %s, session %s", user.pk, session.id)
+        logger.info("OAuth login requires a second factor")
         return {
             "requires_2fa": True,
             "session_id": str(session.id),

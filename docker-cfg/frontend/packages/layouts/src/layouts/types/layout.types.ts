@@ -57,6 +57,9 @@ export interface BaseLayoutProps {
   /** Auth configuration. Pass `false` to disable AuthProvider entirely (public apps). */
   auth?: AuthConfig | false;
 
+  /** Optional, consent-gated Google prompt on explicitly listed public pages. */
+  googleOneTap?: import('../AppLayout/GoogleOneTapMount').GoogleOneTapConfig;
+
   /**
    * django-cfg API origin for apps with `auth={false}` (public apps): used as the
    * devtools ingest `baseUrl`, so one value is enough. With auth configured the

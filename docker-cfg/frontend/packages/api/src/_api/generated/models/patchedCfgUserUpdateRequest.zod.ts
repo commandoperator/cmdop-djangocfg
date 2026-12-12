@@ -20,21 +20,37 @@ export const patchedCfgUserUpdateRequestTimezoneMax = 64;
 
 export const PatchedCfgUserUpdateRequest = zod
   .object({
-    first_name: zod.string().max(patchedCfgUserUpdateRequestFirstNameMax).optional(),
-    last_name: zod.string().max(patchedCfgUserUpdateRequestLastNameMax).optional(),
+    first_name: zod
+      .string()
+      .max(patchedCfgUserUpdateRequestFirstNameMax)
+      .optional(),
+    last_name: zod
+      .string()
+      .max(patchedCfgUserUpdateRequestLastNameMax)
+      .optional(),
     company: zod.string().max(patchedCfgUserUpdateRequestCompanyMax).optional(),
     phone: zod.string().max(patchedCfgUserUpdateRequestPhoneMax).optional(),
-    position: zod.string().max(patchedCfgUserUpdateRequestPositionMax).optional(),
-    language: zod.string().max(patchedCfgUserUpdateRequestLanguageMax).optional(),
+    position: zod
+      .string()
+      .max(patchedCfgUserUpdateRequestPositionMax)
+      .optional(),
+    language: zod
+      .string()
+      .max(patchedCfgUserUpdateRequestLanguageMax)
+      .optional(),
     timezone: zod
       .string()
       .max(patchedCfgUserUpdateRequestTimezoneMax)
       .optional()
       .describe(
-        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header."
+        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header.",
       ),
   })
   .describe("Serializer for updating user profile.");
 
-export type PatchedCfgUserUpdateRequest = zod.input<typeof PatchedCfgUserUpdateRequest>;
-export type PatchedCfgUserUpdateRequestOutput = zod.output<typeof PatchedCfgUserUpdateRequest>;
+export type PatchedCfgUserUpdateRequest = zod.input<
+  typeof PatchedCfgUserUpdateRequest
+>;
+export type PatchedCfgUserUpdateRequestOutput = zod.output<
+  typeof PatchedCfgUserUpdateRequest
+>;

@@ -11,11 +11,13 @@ export const DeviceListResponse = zod
         .object({
           id: zod.uuid(),
           name: zod.string().describe("Device name for identification"),
-          is_primary: zod.boolean().describe("Primary device used for verification"),
+          is_primary: zod
+            .boolean()
+            .describe("Primary device used for verification"),
           status: zod
             .enum(["pending", "active", "disabled"])
             .describe(
-              "* `pending` - Pending Confirmation\n* `active` - Active\n* `disabled` - Disabled"
+              "* `pending` - Pending Confirmation\n* `active` - Active\n* `disabled` - Disabled",
             ),
           created_at: zod.iso.datetime({ offset: true }),
           confirmed_at: zod.iso
@@ -27,7 +29,7 @@ export const DeviceListResponse = zod
             .nullable()
             .describe("Last successful verification"),
         })
-        .describe("Serializer for listing TOTP devices.")
+        .describe("Serializer for listing TOTP devices."),
     ),
     has_2fa_enabled: zod.boolean(),
   })

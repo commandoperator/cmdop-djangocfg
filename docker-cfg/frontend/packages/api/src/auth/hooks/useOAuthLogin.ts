@@ -22,6 +22,7 @@ import { type OAuthFailureCode, type OAuthProviderId, readOAuthFailure } from '.
 import { consumeSavedRedirect } from './useAuthRedirect';
 import { useCfgRouter } from './useCfgRouter';
 import { authTrace } from '../trace';
+import { admitOAuthResponse } from './oauthAdmission';
 
 /**
  * The user payload as the OAuth endpoint declares it.
@@ -192,23 +193,16 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
     try {
       const response = await ADAPTERS[provider].callback({ code, state });
 
-      if (response.requires_2fa && response.session_id) {
+      const secondFactor = admitOAuthResponse(response);
+      if (secondFactor) {
         Analytics.event(AnalyticsEvent.AUTH_OAUTH_START, {
           category: AnalyticsCategory.AUTH,
           label: `${provider}-2fa-required`,
         });
-        optionsRef.current.onRequires2FA?.(response.session_id, response.should_prompt_2fa || false);
+        optionsRef.current.onRequires2FA?.(secondFactor, response.should_prompt_2fa || false);
         setLoadingProvider(null);
         return;
       }
-
-      if (!response.access || !response.refresh) {
-        throw new Error('Invalid response from OAuth callback');
-      }
-
-      // The ONE write path — atomic pair + session notification.
-      authTrace('oauth.session');
-      auth.setSession({ access: response.access, refresh: response.refresh }, { newSession: true });
 
       Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, {
         category: AnalyticsCategory.AUTH,

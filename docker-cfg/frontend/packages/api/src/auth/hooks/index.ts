@@ -55,6 +55,7 @@ export {
 // 2FA challenge handoff between the sign-in step and the challenge dialog
 export {
   beginTwoFactorChallenge,
+  dismissOwnedTwoFactorChallenge,
   endTwoFactorChallenge,
   useTwoFactorChallenge,
   type TwoFactorChallenge,
@@ -87,3 +88,4 @@ export {
   type UseDeleteAccountReturn,
   type DeleteAccountResult,
 } from './useDeleteAccount';
+export { startGoogleOneTap, type GoogleOneTapOptions } from './googleOneTap';

@@ -4,10 +4,10 @@
  */
 import { faker } from "@faker-js/faker";
 
-import type { VerifyResponse } from "../../models";
+import type { VerifyResponse } from "../../models/verifyResponse.zod";
 
 export const getCfgTotpVerifyCreateResponseMock = (
-  overrideResponse: Partial<Extract<VerifyResponse, object>> = {}
+  overrideResponse: Partial<Extract<VerifyResponse, object>> = {},
 ): VerifyResponse => ({
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
   access_token: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -62,7 +62,10 @@ export const getCfgTotpVerifyCreateResponseMock = (
       ]),
     },
   },
-  remaining_backup_codes: faker.helpers.arrayElement([faker.number.int(), undefined]),
+  remaining_backup_codes: faker.helpers.arrayElement([
+    faker.number.int(),
+    undefined,
+  ]),
   warning: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
@@ -71,7 +74,7 @@ export const getCfgTotpVerifyCreateResponseMock = (
 });
 
 export const getCfgTotpVerifyBackupCreateResponseMock = (
-  overrideResponse: Partial<Extract<VerifyResponse, object>> = {}
+  overrideResponse: Partial<Extract<VerifyResponse, object>> = {},
 ): VerifyResponse => ({
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
   access_token: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -126,7 +129,10 @@ export const getCfgTotpVerifyBackupCreateResponseMock = (
       ]),
     },
   },
-  remaining_backup_codes: faker.helpers.arrayElement([faker.number.int(), undefined]),
+  remaining_backup_codes: faker.helpers.arrayElement([
+    faker.number.int(),
+    undefined,
+  ]),
   warning: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,

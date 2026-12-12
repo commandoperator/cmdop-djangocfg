@@ -9,4 +9,6 @@ export const TokenBlacklistRequest = zod.object({
 });
 
 export type TokenBlacklistRequest = zod.input<typeof TokenBlacklistRequest>;
-export type TokenBlacklistRequestOutput = zod.output<typeof TokenBlacklistRequest>;
+export type TokenBlacklistRequestOutput = zod.output<
+  typeof TokenBlacklistRequest
+>;

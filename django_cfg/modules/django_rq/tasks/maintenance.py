@@ -91,7 +91,9 @@ def cleanup_old_jobs(
 
         # Clean up finished jobs
         finished_registry = FinishedJobRegistry(queue=queue)
-        finished_job_ids = finished_registry.get_job_ids()
+        if not dry_run:
+            finished_registry.cleanup()
+        finished_job_ids = finished_registry.get_job_ids(cleanup=False)
         stats["finished_total"] = len(finished_job_ids)
         logger.info(f"Checking {len(finished_job_ids)} finished jobs in queue '{queue_name}'")
 
@@ -111,7 +113,9 @@ def cleanup_old_jobs(
 
         # Clean up failed jobs
         failed_registry = FailedJobRegistry(queue=queue)
-        failed_job_ids = failed_registry.get_job_ids()
+        if not dry_run:
+            failed_registry.cleanup()
+        failed_job_ids = failed_registry.get_job_ids(cleanup=False)
         stats["failed_total"] = len(failed_job_ids)
         logger.info(f"Checking {len(failed_job_ids)} failed jobs in queue '{queue_name}'")
 
@@ -237,7 +241,8 @@ def cleanup_orphaned_job_keys(
                 # Add jobs from registries
                 for registry_class in _LIVE_REGISTRIES:
                     registry = registry_class(queue=queue)
-                    registry_job_ids = registry.get_job_ids()
+                    # Cleanup may move a job into a registry already scanned.
+                    registry_job_ids = registry.get_job_ids(cleanup=False)
                     for job_id in registry_job_ids:
                         valid_job_ids.add(f"rq:job:{job_id}")
                         registry_count += 1

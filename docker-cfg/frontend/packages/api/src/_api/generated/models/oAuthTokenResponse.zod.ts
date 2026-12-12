@@ -13,9 +13,18 @@ export const OAuthTokenResponse = zod
       .boolean()
       .default(oAuthTokenResponseRequires2faDefault)
       .describe("True if 2FA verification is required"),
-    session_id: zod.uuid().nullish().describe("2FA session ID (only when requires_2fa=True)"),
-    access: zod.string().nullish().describe("JWT access token (null when requires_2fa=True)"),
-    refresh: zod.string().nullish().describe("JWT refresh token (null when requires_2fa=True)"),
+    session_id: zod
+      .uuid()
+      .nullish()
+      .describe("2FA session ID (only when requires_2fa=True)"),
+    access: zod
+      .string()
+      .nullish()
+      .describe("JWT access token (null when requires_2fa=True)"),
+    refresh: zod
+      .string()
+      .nullish()
+      .describe("JWT refresh token (null when requires_2fa=True)"),
     user: zod
       .record(zod.string(), zod.unknown())
       .nullish()
@@ -34,7 +43,7 @@ export const OAuthTokenResponse = zod
       .describe("True if user should be prompted to enable 2FA"),
   })
   .describe(
-    "Response with JWT tokens after OAuth authentication.\n\nWhen 2FA is required:\n- requires_2fa: True\n- session_id: UUID of 2FA verification session\n- access/refresh/user: null\n\nWhen 2FA is not required:\n- requires_2fa: False\n- session_id: null\n- access/refresh/user: populated"
+    "Response with JWT tokens after OAuth authentication.\n\nWhen 2FA is required:\n- requires_2fa: True\n- session_id: UUID of 2FA verification session\n- access/refresh/user: null\n\nWhen 2FA is not required:\n- requires_2fa: False\n- session_id: null\n- access/refresh/user: populated",
   );
 
 export type OAuthTokenResponse = zod.input<typeof OAuthTokenResponse>;

@@ -6,10 +6,18 @@ import * as zod from "zod";
 
 export const BackupCodesRegenerateResponse = zod
   .object({
-    backup_codes: zod.array(zod.string()).describe("List of new backup codes (save these!)"),
-    warning: zod.string().describe("Warning about previous codes being invalidated"),
+    backup_codes: zod
+      .array(zod.string())
+      .describe("List of new backup codes (save these!)"),
+    warning: zod
+      .string()
+      .describe("Warning about previous codes being invalidated"),
   })
   .describe("Response serializer for backup codes regeneration.");
 
-export type BackupCodesRegenerateResponse = zod.input<typeof BackupCodesRegenerateResponse>;
-export type BackupCodesRegenerateResponseOutput = zod.output<typeof BackupCodesRegenerateResponse>;
+export type BackupCodesRegenerateResponse = zod.input<
+  typeof BackupCodesRegenerateResponse
+>;
+export type BackupCodesRegenerateResponseOutput = zod.output<
+  typeof BackupCodesRegenerateResponse
+>;

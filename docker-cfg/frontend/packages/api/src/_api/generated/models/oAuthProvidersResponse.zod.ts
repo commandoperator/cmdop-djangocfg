@@ -13,17 +13,21 @@ export const OAuthProvidersResponse = zod
             id: zod
               .enum(["github", "google"])
               .describe("* `github` - GitHub\n* `google` - Google")
-              .describe("Provider id\n\n* `github` - GitHub\n* `google` - Google"),
+              .describe(
+                "Provider id\n\n* `github` - GitHub\n* `google` - Google",
+              ),
             name: zod.string().describe("Display name"),
             icon: zod.string().describe("Icon key"),
           })
-          .describe("One enabled sign-in provider.")
+          .describe("One enabled sign-in provider."),
       )
       .describe(
-        "Providers that are configured, in display order. The login screen shows exactly these."
+        "Providers that are configured, in display order. The login screen shows exactly these.",
       ),
   })
   .describe("Response with available OAuth providers.");
 
 export type OAuthProvidersResponse = zod.input<typeof OAuthProvidersResponse>;
-export type OAuthProvidersResponseOutput = zod.output<typeof OAuthProvidersResponse>;
+export type OAuthProvidersResponseOutput = zod.output<
+  typeof OAuthProvidersResponse
+>;

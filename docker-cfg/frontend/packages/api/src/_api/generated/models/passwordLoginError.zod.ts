@@ -11,10 +11,12 @@ export const PasswordLoginError = zod
     retry_after: zod
       .int()
       .nullish()
-      .describe("Seconds until the caller may retry (throttled responses only)"),
+      .describe(
+        "Seconds until the caller may retry (throttled responses only)",
+      ),
   })
   .describe(
-    "Typed error response for password login.\n\nerror_code values:\n  - invalid_credentials — wrong email/password, inactive or deleted account\n  - rate_limited        — IP rate limit hit\n  - locked_out          — too many failed attempts for this email"
+    "Typed error response for password login.\n\nerror_code values:\n  - invalid_credentials — wrong email/password, inactive or deleted account\n  - rate_limited        — IP rate limit hit\n  - locked_out          — too many failed attempts for this email",
   );
 
 export type PasswordLoginError = zod.input<typeof PasswordLoginError>;

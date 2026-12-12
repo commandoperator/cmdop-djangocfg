@@ -3,13 +3,15 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
-
 import type {
-  BackupCodesRegenerateRequest,
-  BackupCodesRegenerateResponse,
-  BackupCodesStatus,
-} from "../../models";
+  HttpResponseResolver,
+  PathParams,
+  RequestHandlerOptions,
+} from "msw";
+
+import type { BackupCodesRegenerateRequest } from "../../models/backupCodesRegenerateRequest.zod";
+import type { BackupCodesRegenerateResponse } from "../../models/backupCodesRegenerateResponse.zod";
+import type { BackupCodesStatus } from "../../models/backupCodesStatus.zod";
 
 import {
   getCfgTotpBackupCodesRegenerateCreateResponseMock,
@@ -25,9 +27,9 @@ export const getCfgTotpBackupCodesRetrieveMockHandler = (
   overrideResponse?:
     | BackupCodesStatus
     | ((
-        info: Parameters<HttpResponseResolver>[0]
+        info: Parameters<HttpResponseResolver>[0],
       ) => Promise<BackupCodesStatus> | BackupCodesStatus),
-  options?: RequestHandlerOptions
+  options?: RequestHandlerOptions,
 ) => {
   return http.get(
     "*/cfg/totp/backup-codes/",
@@ -38,10 +40,10 @@ export const getCfgTotpBackupCodesRetrieveMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpBackupCodesRetrieveResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 
@@ -49,23 +51,30 @@ export const getCfgTotpBackupCodesRegenerateCreateMockHandler = (
   overrideResponse?:
     | BackupCodesRegenerateResponse
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, BackupCodesRegenerateRequest>>[0]
-      ) => Promise<BackupCodesRegenerateResponse> | BackupCodesRegenerateResponse),
-  options?: RequestHandlerOptions
+        info: Parameters<
+          HttpResponseResolver<PathParams, BackupCodesRegenerateRequest>
+        >[0],
+      ) =>
+        Promise<BackupCodesRegenerateResponse> | BackupCodesRegenerateResponse),
+  options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, BackupCodesRegenerateRequest>(
     "*/cfg/totp/backup-codes/regenerate/",
-    async (info: Parameters<HttpResponseResolver<PathParams, BackupCodesRegenerateRequest>>[0]) => {
+    async (
+      info: Parameters<
+        HttpResponseResolver<PathParams, BackupCodesRegenerateRequest>
+      >[0],
+    ) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpBackupCodesRegenerateCreateResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 export const getCfgTotpBackupCodesMock = () => [

@@ -4,12 +4,22 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   beginTwoFactorChallenge,
+  dismissOwnedTwoFactorChallenge,
   endTwoFactorChallenge,
   useTwoFactorChallenge,
 } from '../hooks/useTwoFactorChallenge';
 
 describe('twoFactorChallenge', () => {
   afterEach(() => act(() => endTwoFactorChallenge()));
+
+  it('only dismisses the departing prompt’s own challenge', () => {
+    const { result } = renderHook(() => useTwoFactorChallenge());
+    act(() => beginTwoFactorChallenge({ sessionId: 'new' }));
+    act(() => dismissOwnedTwoFactorChallenge('old'));
+    expect(result.current?.sessionId).toBe('new');
+    act(() => dismissOwnedTwoFactorChallenge('new'));
+    expect(result.current).toBeNull();
+  });
 
   it('starts with no challenge', () => {
     const { result } = renderHook(() => useTwoFactorChallenge());

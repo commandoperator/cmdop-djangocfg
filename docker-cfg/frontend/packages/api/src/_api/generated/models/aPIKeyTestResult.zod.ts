@@ -7,7 +7,10 @@ import * as zod from "zod";
 export const APIKeyTestResult = zod
   .object({
     valid: zod.boolean().describe("Whether the key is valid"),
-    user_id: zod.string().nullable().describe("User ID if valid, null otherwise"),
+    user_id: zod
+      .string()
+      .nullable()
+      .describe("User ID if valid, null otherwise"),
   })
   .describe("Serializer for API key test result.");
 

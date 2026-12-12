@@ -7,9 +7,13 @@ import * as zod from "zod";
 export const APIKeyRegenerate = zod
   .object({
     key: zod.string().describe("New API key (shown only once)"),
-    reissued_at: zod.iso.datetime({ offset: true }).describe("When the key was regenerated"),
+    reissued_at: zod.iso
+      .datetime({ offset: true })
+      .describe("When the key was regenerated"),
   })
-  .describe("Serializer for API key regeneration response (full key shown once).");
+  .describe(
+    "Serializer for API key regeneration response (full key shown once).",
+  );
 
 export type APIKeyRegenerate = zod.input<typeof APIKeyRegenerate>;
 export type APIKeyRegenerateOutput = zod.output<typeof APIKeyRegenerate>;

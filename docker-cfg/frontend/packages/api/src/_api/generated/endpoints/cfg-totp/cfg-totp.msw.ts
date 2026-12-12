@@ -3,13 +3,15 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
-
 import type {
-  CfgTotpDisableResponse200AutoRef,
-  DeviceListResponse,
-  DisableRequest,
-} from "../../models";
+  HttpResponseResolver,
+  PathParams,
+  RequestHandlerOptions,
+} from "msw";
+
+import type { CfgTotpDisableResponse200AutoRef } from "../../models/cfgTotpDisableResponse200AutoRef.zod";
+import type { DeviceListResponse } from "../../models/deviceListResponse.zod";
+import type { DisableRequest } from "../../models/disableRequest.zod";
 
 import {
   getCfgTotpDevicesRetrieveResponseMock,
@@ -25,9 +27,9 @@ export const getCfgTotpDevicesRetrieveMockHandler = (
   overrideResponse?:
     | DeviceListResponse
     | ((
-        info: Parameters<HttpResponseResolver>[0]
+        info: Parameters<HttpResponseResolver>[0],
       ) => Promise<DeviceListResponse> | DeviceListResponse),
-  options?: RequestHandlerOptions
+  options?: RequestHandlerOptions,
 ) => {
   return http.get(
     "*/cfg/totp/devices/",
@@ -38,17 +40,20 @@ export const getCfgTotpDevicesRetrieveMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpDevicesRetrieveResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 
 export const getCfgTotpDevicesDestroyMockHandler = (
   overrideResponse?:
-    void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void),
-  options?: RequestHandlerOptions
+    | void
+    | ((
+        info: Parameters<HttpResponseResolver<{ id: string }>>[0],
+      ) => Promise<void> | void),
+  options?: RequestHandlerOptions,
 ) => {
   return http.delete<{ id: string }>(
     "*/cfg/totp/devices/:id/",
@@ -59,7 +64,7 @@ export const getCfgTotpDevicesDestroyMockHandler = (
 
       return new HttpResponse(null, { status: 204 });
     },
-    options
+    options,
   );
 };
 
@@ -67,23 +72,27 @@ export const getCfgTotpDisableCreateMockHandler = (
   overrideResponse?:
     | CfgTotpDisableResponse200AutoRef
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, DisableRequest>>[0]
-      ) => Promise<CfgTotpDisableResponse200AutoRef> | CfgTotpDisableResponse200AutoRef),
-  options?: RequestHandlerOptions
+        info: Parameters<HttpResponseResolver<PathParams, DisableRequest>>[0],
+      ) =>
+        | Promise<CfgTotpDisableResponse200AutoRef>
+        | CfgTotpDisableResponse200AutoRef),
+  options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, DisableRequest>(
     "*/cfg/totp/disable/",
-    async (info: Parameters<HttpResponseResolver<PathParams, DisableRequest>>[0]) => {
+    async (
+      info: Parameters<HttpResponseResolver<PathParams, DisableRequest>>[0],
+    ) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpDisableCreateResponseMock(),
-        { status: 200 }
+        { status: 200 },
       );
     },
-    options
+    options,
   );
 };
 export const getCfgTotpMock = () => [

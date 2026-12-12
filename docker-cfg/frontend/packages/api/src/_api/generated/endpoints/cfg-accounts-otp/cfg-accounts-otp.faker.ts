@@ -4,28 +4,29 @@
  */
 import { faker } from "@faker-js/faker";
 
-import { MarketingConsentDefaultEnum, WebmailLinkProviderEnum } from "../../models";
-import type {
-  ConsentPolicy,
-  OTPRequestResponse,
-  OTPVerifyResponse,
-  User,
-  WebmailLink,
-} from "../../models";
+import { MarketingConsentDefaultEnum } from "../../models/marketingConsentDefaultEnum.zod";
+import { WebmailLinkProviderEnum } from "../../models/webmailLinkProviderEnum.zod";
+import type { ConsentPolicy } from "../../models/consentPolicy.zod";
+import type { OTPRequestResponse } from "../../models/oTPRequestResponse.zod";
+import type { OTPVerifyResponse } from "../../models/oTPVerifyResponse.zod";
+import type { User } from "../../models/user.zod";
+import type { WebmailLink } from "../../models/webmailLink.zod";
 
 export const getCfgAccountsOtpConsentPolicyRetrieveResponseMock = (
-  overrideResponse: Partial<Extract<ConsentPolicy, object>> = {}
+  overrideResponse: Partial<Extract<ConsentPolicy, object>> = {},
 ): ConsentPolicy => ({
   country: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  marketing_consent_default: faker.helpers.arrayElement(Object.values(MarketingConsentDefaultEnum)),
+  marketing_consent_default: faker.helpers.arrayElement(
+    MarketingConsentDefaultEnum.options,
+  ),
   ...overrideResponse,
 });
 
 export const getCfgAccountsOtpRequestCreateResponseWebmailLinkMock = (
-  overrideResponse: Partial<WebmailLink> = {}
+  overrideResponse: Partial<WebmailLink> = {},
 ): WebmailLink => ({
   ...{
-    provider: faker.helpers.arrayElement(Object.values(WebmailLinkProviderEnum)),
+    provider: faker.helpers.arrayElement(WebmailLinkProviderEnum.options),
     provider_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     url: faker.internet.url(),
     is_search: faker.datatype.boolean(),
@@ -34,20 +35,26 @@ export const getCfgAccountsOtpRequestCreateResponseWebmailLinkMock = (
 });
 
 export const getCfgAccountsOtpRequestCreateResponseMock = (
-  overrideResponse: Partial<Extract<OTPRequestResponse, object>> = {}
+  overrideResponse: Partial<Extract<OTPRequestResponse, object>> = {},
 ): OTPRequestResponse => ({
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
   webmail: faker.helpers.arrayElement([
     { ...getCfgAccountsOtpRequestCreateResponseWebmailLinkMock() },
     null,
   ]),
-  resend_in: faker.helpers.arrayElement([faker.number.int({ min: 0 }), undefined]),
-  expires_in: faker.helpers.arrayElement([faker.number.int({ min: 0 }), undefined]),
+  resend_in: faker.helpers.arrayElement([
+    faker.number.int({ min: 0 }),
+    undefined,
+  ]),
+  expires_in: faker.helpers.arrayElement([
+    faker.number.int({ min: 0 }),
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
 export const getCfgAccountsOtpVerifyCreateResponseUserMock = (
-  overrideResponse: Partial<User> = {}
+  overrideResponse: Partial<User> = {},
 ): User => ({
   ...{
     id: faker.number.int(),
@@ -67,7 +74,10 @@ export const getCfgAccountsOtpVerifyCreateResponseUserMock = (
       faker.string.alpha({ length: { min: 10, max: 100 } }),
       null,
     ]),
-    phone: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    phone: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     position: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 100 } }),
       null,
@@ -98,13 +108,25 @@ export const getCfgAccountsOtpVerifyCreateResponseUserMock = (
 });
 
 export const getCfgAccountsOtpVerifyCreateResponseMock = (
-  overrideResponse: Partial<Extract<OTPVerifyResponse, object>> = {}
+  overrideResponse: Partial<Extract<OTPVerifyResponse, object>> = {},
 ): OTPVerifyResponse => ({
   requires_2fa: faker.datatype.boolean(),
   session_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
-  refresh: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-  access: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-  user: faker.helpers.arrayElement([{ ...getCfgAccountsOtpVerifyCreateResponseUserMock() }, null]),
-  should_prompt_2fa: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  refresh: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  access: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  user: faker.helpers.arrayElement([
+    { ...getCfgAccountsOtpVerifyCreateResponseUserMock() },
+    null,
+  ]),
+  should_prompt_2fa: faker.helpers.arrayElement([
+    faker.datatype.boolean(),
+    undefined,
+  ]),
   ...overrideResponse,
 });

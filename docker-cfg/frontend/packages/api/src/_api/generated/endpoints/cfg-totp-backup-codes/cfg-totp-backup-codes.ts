@@ -18,8 +18,9 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { BackupCodesRegenerateResponse, BackupCodesStatus } from "../../models";
-import type { BackupCodesRegenerateRequest } from "../../models";
+import { BackupCodesRegenerateResponse } from "../../models/backupCodesRegenerateResponse.zod";
+import { BackupCodesStatus } from "../../models/backupCodesStatus.zod";
+import type { BackupCodesRegenerateRequest } from "../../models/backupCodesRegenerateRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";
@@ -39,12 +40,13 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string]
+              (entry) => Array.from(entry) as [string, string],
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -55,7 +57,10 @@ const getHeaders = (
   >;
 };
 
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+const withQueryKey = <T extends object, K>(
+  query: T,
+  queryKey: K,
+): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
@@ -78,7 +83,7 @@ export const getCfgTotpBackupCodesRetrieveUrl = () => {
  * Get backup codes status for user.
  */
 export const cfgTotpBackupCodesRetrieve = async (
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<BackupCodesStatus> => {
   return djangoFetch<BackupCodesStatus>(getCfgTotpBackupCodesRetrieveUrl(), {
     ...options,
@@ -97,17 +102,22 @@ export const getCfgTotpBackupCodesRetrieveQueryOptions = <
   TError = ErrorType<unknown>,
 >(options?: {
   query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>, TError, TData>
+    UseQueryOptions<
+      Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
+      TError,
+      TData
+    >
   >;
   request?: SecondParameter<typeof djangoFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getCfgTotpBackupCodesRetrieveQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getCfgTotpBackupCodesRetrieveQueryKey();
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>> = ({
-    signal,
-  }) => cfgTotpBackupCodesRetrieve({ signal, ...requestOptions });
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>
+  > = ({ signal }) => cfgTotpBackupCodesRetrieve({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
@@ -128,7 +138,11 @@ export function useCfgTotpBackupCodesRetrieve<
 >(
   options: {
     query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
+        TError,
+        TData
+      >
     > &
       Pick<
         DefinedInitialDataOptions<
@@ -140,8 +154,10 @@ export function useCfgTotpBackupCodesRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /** Get backup codes status for user. */
 export function useCfgTotpBackupCodesRetrieve<
   TData = Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
@@ -149,7 +165,11 @@ export function useCfgTotpBackupCodesRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
+        TError,
+        TData
+      >
     > &
       Pick<
         UndefinedInitialDataOptions<
@@ -161,8 +181,10 @@ export function useCfgTotpBackupCodesRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /** Get backup codes status for user. */
 export function useCfgTotpBackupCodesRetrieve<
   TData = Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
@@ -170,12 +192,18 @@ export function useCfgTotpBackupCodesRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /** Get backup codes status for user. */
 export function useCfgTotpBackupCodesRetrieve<
   TData = Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
@@ -183,17 +211,24 @@ export function useCfgTotpBackupCodesRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpBackupCodesRetrieve>>,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
   const queryOptions = getCfgTotpBackupCodesRetrieveQueryOptions(options);
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -210,15 +245,21 @@ export const getCfgTotpBackupCodesRegenerateCreateUrl = () => {
  */
 export const cfgTotpBackupCodesRegenerateCreate = async (
   backupCodesRegenerateRequest: BackupCodesRegenerateRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<BackupCodesRegenerateResponse> => {
-  return djangoFetch<BackupCodesRegenerateResponse>(getCfgTotpBackupCodesRegenerateCreateUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(backupCodesRegenerateRequest),
-    schema: BackupCodesRegenerateResponse,
-  });
+  return djangoFetch<BackupCodesRegenerateResponse>(
+    getCfgTotpBackupCodesRegenerateCreateUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(backupCodesRegenerateRequest),
+      schema: BackupCodesRegenerateResponse,
+    },
+  );
 };
 
 export const getCfgTotpBackupCodesRegenerateCreateMutationKey = () =>
@@ -243,7 +284,9 @@ export const getCfgTotpBackupCodesRegenerateCreateMutationOptions = <
 > => {
   const mutationKey = getCfgTotpBackupCodesRegenerateCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -263,8 +306,10 @@ export const getCfgTotpBackupCodesRegenerateCreateMutationOptions = <
 export type CfgTotpBackupCodesRegenerateCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgTotpBackupCodesRegenerateCreate>>
 >;
-export type CfgTotpBackupCodesRegenerateCreateMutationBody = BodyType<BackupCodesRegenerateRequest>;
-export type CfgTotpBackupCodesRegenerateCreateMutationError = ErrorType<unknown>;
+export type CfgTotpBackupCodesRegenerateCreateMutationBody =
+  BodyType<BackupCodesRegenerateRequest>;
+export type CfgTotpBackupCodesRegenerateCreateMutationError =
+  ErrorType<unknown>;
 export type CfgTotpBackupCodesRegenerateCreateMutationVariables = {
   data: BodyType<BackupCodesRegenerateRequest>;
 };
@@ -288,12 +333,15 @@ export const useCfgTotpBackupCodesRegenerateCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgTotpBackupCodesRegenerateCreate>>,
   TError,
   CfgTotpBackupCodesRegenerateCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgTotpBackupCodesRegenerateCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgTotpBackupCodesRegenerateCreateMutationOptions(options),
+    queryClient,
+  );
 };

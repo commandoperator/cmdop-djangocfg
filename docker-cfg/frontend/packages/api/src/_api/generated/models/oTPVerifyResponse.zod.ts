@@ -26,33 +26,66 @@ export const OTPVerifyResponse = zod
       .boolean()
       .default(oTPVerifyResponseRequires2faDefault)
       .describe("Whether 2FA verification is required"),
-    session_id: zod.uuid().nullish().describe("2FA session ID (if requires_2fa is True)"),
-    refresh: zod.string().nullish().describe("JWT refresh token (if requires_2fa is False)"),
-    access: zod.string().nullish().describe("JWT access token (if requires_2fa is False)"),
+    session_id: zod
+      .uuid()
+      .nullish()
+      .describe("2FA session ID (if requires_2fa is True)"),
+    refresh: zod
+      .string()
+      .nullish()
+      .describe("JWT refresh token (if requires_2fa is False)"),
+    access: zod
+      .string()
+      .nullish()
+      .describe("JWT access token (if requires_2fa is False)"),
     user: zod
       .union([
         zod
           .object({
             id: zod.int(),
             email: zod.email(),
-            first_name: zod.string().max(oTPVerifyResponseUserOneFirstNameMax).nullish(),
-            last_name: zod.string().max(oTPVerifyResponseUserOneLastNameMax).nullish(),
+            first_name: zod
+              .string()
+              .max(oTPVerifyResponseUserOneFirstNameMax)
+              .nullish(),
+            last_name: zod
+              .string()
+              .max(oTPVerifyResponseUserOneLastNameMax)
+              .nullish(),
             full_name: zod.string().describe("Get user's full name."),
-            initials: zod.string().describe("Get user's initials for avatar fallback."),
-            display_username: zod.string().describe("Get formatted username for display."),
-            company: zod.string().max(oTPVerifyResponseUserOneCompanyMax).nullish(),
+            initials: zod
+              .string()
+              .describe("Get user's initials for avatar fallback."),
+            display_username: zod
+              .string()
+              .describe("Get formatted username for display."),
+            company: zod
+              .string()
+              .max(oTPVerifyResponseUserOneCompanyMax)
+              .nullish(),
             phone: zod.string().max(oTPVerifyResponseUserOnePhoneMax).nullish(),
-            position: zod.string().max(oTPVerifyResponseUserOnePositionMax).nullish(),
-            language: zod.string().max(oTPVerifyResponseUserOneLanguageMax).nullish(),
-            timezone: zod.string().max(oTPVerifyResponseUserOneTimezoneMax).nullish(),
+            position: zod
+              .string()
+              .max(oTPVerifyResponseUserOnePositionMax)
+              .nullish(),
+            language: zod
+              .string()
+              .max(oTPVerifyResponseUserOneLanguageMax)
+              .nullish(),
+            timezone: zod
+              .string()
+              .max(oTPVerifyResponseUserOneTimezoneMax)
+              .nullish(),
             avatar: zod.url().nullable(),
             is_staff: zod
               .boolean()
-              .describe("Designates whether the user can log into this admin site."),
+              .describe(
+                "Designates whether the user can log into this admin site.",
+              ),
             is_superuser: zod
               .boolean()
               .describe(
-                "Designates that this user has all permissions without explicitly assigning them."
+                "Designates that this user has all permissions without explicitly assigning them.",
               ),
             date_joined: zod.iso.datetime({ offset: true }),
             last_login: zod.iso.datetime({ offset: true }).nullable(),
@@ -72,7 +105,7 @@ export const OTPVerifyResponse = zod
       .describe("Whether user should be prompted to enable 2FA"),
   })
   .describe(
-    "OTP verification response.\n\nWhen 2FA is required:\n- requires_2fa: True\n- session_id: UUID of 2FA verification session\n- refresh/access/user: null\n\nWhen 2FA is not required:\n- requires_2fa: False\n- session_id: null\n- refresh/access/user: populated"
+    "OTP verification response.\n\nWhen 2FA is required:\n- requires_2fa: True\n- session_id: UUID of 2FA verification session\n- refresh/access/user: null\n\nWhen 2FA is not required:\n- requires_2fa: False\n- session_id: null\n- refresh/access/user: populated",
   );
 
 export type OTPVerifyResponse = zod.input<typeof OTPVerifyResponse>;

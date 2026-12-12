@@ -91,6 +91,15 @@ export function PingList() {
 }
 ```
 
+**Events during the first request.** Since Core 2.1.717, if a burst invalidates a tagged query
+while its first GET is pending, the bridge waits for that GET to succeed and then requests
+one fresh snapshot for an active query. If the last observer has gone, the query stays stale
+until it is used again. A failed first request follows the query's retry policy.
+
+To check this in the demo, delay the first pings response, publish twice in one burst and
+release the response. With the list still mounted, expect two GETs in total and the updated
+count. A second subscription or a manual refetch in the component is unnecessary.
+
 The revalidation on a fresh subscription catches a publication that landed between the fetch and the subscription.
 A resubscribe after a reconnect replays with `since` instead.
 
@@ -124,7 +133,7 @@ const topic = useRealtimeState((s) => s.topics['orders:42']);   // one slice
 - **Lazy.** No socket until the first subscription; closed 30 s after the last one leaves. A topic is unsubscribed 1.5 s after its last subscriber, so a StrictMode remount or a route change costs nothing.
 - **Reconnect.** Full-jitter backoff from the first retry (a random wait under 1 s, 2 s, 4 s … up to 30 s), and at once on `online` or when the page becomes visible. The attempt counter resets only after 10 s live, so a server that accepts and drops at once still backs off. After 1011, 1012 or 1013 the first retry waits a random 0–5 s. 4429 retries after 30 s plus jitter. Topics resubscribe with `since` = their last offset.
 - **Keepalive.** A `ping` every `hello.ping` seconds; no `pong` within 10 s means the path is dead and the client reconnects.
-- **Auth.** The cookie goes with the handshake; the first frame is always `auth`, with the token from `useAuth().getToken()` when there is one. Login or logout reconnects with the new identity. 4419 refreshes the token through `useAuth().refreshToken()` and reconnects at once (stopped when no session is left). Only 4401 and 4403 stop, until the auth state changes.
+- **Auth.** The cookie goes with the handshake; the first frame is always `auth`, with the token from `useAuth().getToken()` when there is one. Login or logout reconnects with the new identity. Since Core 2.1.717, a persistent provider also replaces the socket when you switch accounts or sign in again as the same user. Ordinary token rotation preserves the connection. Check the connection ID in the realtime panel without recording tokens. 4419 refreshes the token through `useAuth().refreshToken()` and reconnects at once (stopped when no session is left). Only 4401 and 4403 stop, until the auth state changes.
 
 ## Issues
 

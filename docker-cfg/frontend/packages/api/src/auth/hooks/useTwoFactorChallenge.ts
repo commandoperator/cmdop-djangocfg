@@ -30,6 +30,11 @@ export const beginTwoFactorChallenge = (challenge: TwoFactorChallenge): void => 
 /** Called when the challenge is verified or abandoned. */
 export const endTwoFactorChallenge = (): void => set(null);
 
+/** A departing prompt must never cancel a newer login. */
+export const dismissOwnedTwoFactorChallenge = (sessionId: string): void => {
+  if (current?.sessionId === sessionId) set(null);
+};
+
 /** The pending challenge, or null. */
 export const useTwoFactorChallenge = (): TwoFactorChallenge | null =>
   useSyncExternalStore(subscribe, () => current, () => null);

@@ -9,7 +9,6 @@ from rest_framework.response import Response
 
 from django_cfg.core.contract import SIGN_IN_STEP
 
-
 from ..models import SessionStatus, TwoFactorSession
 from ..serializers.verify import (
     VerifyBackupSerializer,
@@ -169,7 +168,7 @@ class VerifyViewSet(viewsets.GenericViewSet):
         except ImportError:
             pass
 
-        logger.info(f"Successful 2FA verification for user {user.email}, session {session.id}")
+        logger.info("Successful 2FA verification")
 
         return Response(
             {
@@ -257,10 +256,7 @@ class VerifyViewSet(viewsets.GenericViewSet):
         except ImportError:
             pass
 
-        logger.info(
-            f"Successful backup code verification for user {user.email}, "
-            f"{remaining_codes} codes remaining"
-        )
+        logger.info("Successful backup code verification")
 
         response_data = {
             "message": "Backup code accepted",

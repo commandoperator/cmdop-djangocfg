@@ -10,8 +10,10 @@ export const PasswordLoginRequest = zod
     password: zod.string(),
   })
   .describe(
-    "Validate email+password against live accounts only.\n\nSubclasses SimpleJWT so the field/validation contract stays theirs, but\nreplaces ``validate()`` — the token pair itself is minted by the view via\n``RefreshToken.for_user`` so the token\nlifetime matches OTP, OAuth and TOTP exactly."
+    "Validate email+password against live accounts only.\n\nSubclasses SimpleJWT so the field/validation contract stays theirs, but\nreplaces ``validate()`` — the token pair itself is minted by the view via\n``RefreshToken.for_user`` so the token\nlifetime matches OTP, OAuth and TOTP exactly.",
   );
 
 export type PasswordLoginRequest = zod.input<typeof PasswordLoginRequest>;
-export type PasswordLoginRequestOutput = zod.output<typeof PasswordLoginRequest>;
+export type PasswordLoginRequestOutput = zod.output<
+  typeof PasswordLoginRequest
+>;

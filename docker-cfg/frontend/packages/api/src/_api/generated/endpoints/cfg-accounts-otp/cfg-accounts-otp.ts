@@ -18,8 +18,12 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { ConsentPolicy, OTPRequestResponse, OTPVerifyResponse } from "../../models";
-import type { OTPErrorResponse, OTPRequestRequest, OTPVerifyRequest } from "../../models";
+import { ConsentPolicy } from "../../models/consentPolicy.zod";
+import { OTPRequestResponse } from "../../models/oTPRequestResponse.zod";
+import { OTPVerifyResponse } from "../../models/oTPVerifyResponse.zod";
+import type { OTPErrorResponse } from "../../models/oTPErrorResponse.zod";
+import type { OTPRequestRequest } from "../../models/oTPRequestRequest.zod";
+import type { OTPVerifyRequest } from "../../models/oTPVerifyRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";
@@ -39,12 +43,13 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string]
+              (entry) => Array.from(entry) as [string, string],
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -55,7 +60,10 @@ const getHeaders = (
   >;
 };
 
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+const withQueryKey = <T extends object, K>(
+  query: T,
+  queryKey: K,
+): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
@@ -82,14 +90,17 @@ export const getCfgAccountsOtpConsentPolicyRetrieveUrl = () => {
  * "unchecked".
  */
 export const cfgAccountsOtpConsentPolicyRetrieve = async (
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<ConsentPolicy> => {
-  return djangoFetch<ConsentPolicy>(getCfgAccountsOtpConsentPolicyRetrieveUrl(), {
-    ...options,
-    method: "GET",
+  return djangoFetch<ConsentPolicy>(
+    getCfgAccountsOtpConsentPolicyRetrieveUrl(),
+    {
+      ...options,
+      method: "GET",
 
-    schema: ConsentPolicy,
-  });
+      schema: ConsentPolicy,
+    },
+  );
 };
 
 export const getCfgAccountsOtpConsentPolicyRetrieveQueryKey = () => {
@@ -101,17 +112,23 @@ export const getCfgAccountsOtpConsentPolicyRetrieveQueryOptions = <
   TError = ErrorType<unknown>,
 >(options?: {
   query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOtpConsentPolicyRetrieve>>, TError, TData>
+    UseQueryOptions<
+      Awaited<ReturnType<typeof cfgAccountsOtpConsentPolicyRetrieve>>,
+      TError,
+      TData
+    >
   >;
   request?: SecondParameter<typeof djangoFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getCfgAccountsOtpConsentPolicyRetrieveQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getCfgAccountsOtpConsentPolicyRetrieveQueryKey();
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof cfgAccountsOtpConsentPolicyRetrieve>>> = ({
-    signal,
-  }) => cfgAccountsOtpConsentPolicyRetrieve({ signal, ...requestOptions });
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof cfgAccountsOtpConsentPolicyRetrieve>>
+  > = ({ signal }) =>
+    cfgAccountsOtpConsentPolicyRetrieve({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof cfgAccountsOtpConsentPolicyRetrieve>>,
@@ -154,8 +171,10 @@ export function useCfgAccountsOtpConsentPolicyRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * Marketing-consent checkbox policy for the caller's jurisdiction.
  *
@@ -185,8 +204,10 @@ export function useCfgAccountsOtpConsentPolicyRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * Marketing-consent checkbox policy for the caller's jurisdiction.
  *
@@ -208,8 +229,10 @@ export function useCfgAccountsOtpConsentPolicyRetrieve<
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * Marketing-consent checkbox policy for the caller's jurisdiction.
  *
@@ -231,13 +254,17 @@ export function useCfgAccountsOtpConsentPolicyRetrieve<
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getCfgAccountsOtpConsentPolicyRetrieveQueryOptions(options);
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getCfgAccountsOtpConsentPolicyRetrieveQueryOptions(options);
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -251,13 +278,16 @@ export const getCfgAccountsOtpRequestCreateUrl = () => {
  */
 export const cfgAccountsOtpRequestCreate = async (
   oTPRequestRequest: OTPRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<OTPRequestResponse> => {
   return djangoFetch<OTPRequestResponse>(getCfgAccountsOtpRequestCreateUrl(), {
     skipAuthRefresh: true,
     ...options,
     method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(oTPRequestRequest),
     schema: OTPRequestResponse,
   });
@@ -285,7 +315,9 @@ export const getCfgAccountsOtpRequestCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOtpRequestCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -305,9 +337,13 @@ export const getCfgAccountsOtpRequestCreateMutationOptions = <
 export type CfgAccountsOtpRequestCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgAccountsOtpRequestCreate>>
 >;
-export type CfgAccountsOtpRequestCreateMutationBody = BodyType<OTPRequestRequest>;
-export type CfgAccountsOtpRequestCreateMutationError = ErrorType<OTPErrorResponse>;
-export type CfgAccountsOtpRequestCreateMutationVariables = { data: BodyType<OTPRequestRequest> };
+export type CfgAccountsOtpRequestCreateMutationBody =
+  BodyType<OTPRequestRequest>;
+export type CfgAccountsOtpRequestCreateMutationError =
+  ErrorType<OTPErrorResponse>;
+export type CfgAccountsOtpRequestCreateMutationVariables = {
+  data: BodyType<OTPRequestRequest>;
+};
 
 /** Request OTP code to email. */
 export const useCfgAccountsOtpRequestCreate = <
@@ -323,14 +359,17 @@ export const useCfgAccountsOtpRequestCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOtpRequestCreate>>,
   TError,
   CfgAccountsOtpRequestCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgAccountsOtpRequestCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgAccountsOtpRequestCreateMutationOptions(options),
+    queryClient,
+  );
 };
 export const getCfgAccountsOtpVerifyCreateUrl = () => {
   return `/cfg/accounts/otp/verify/`;
@@ -348,13 +387,16 @@ export const getCfgAccountsOtpVerifyCreateUrl = () => {
  */
 export const cfgAccountsOtpVerifyCreate = async (
   oTPVerifyRequest: OTPVerifyRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<OTPVerifyResponse> => {
   return djangoFetch<OTPVerifyResponse>(getCfgAccountsOtpVerifyCreateUrl(), {
     skipAuthRefresh: true,
     ...options,
     method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(oTPVerifyRequest),
     schema: OTPVerifyResponse,
   });
@@ -382,7 +424,9 @@ export const getCfgAccountsOtpVerifyCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOtpVerifyCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -403,8 +447,11 @@ export type CfgAccountsOtpVerifyCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgAccountsOtpVerifyCreate>>
 >;
 export type CfgAccountsOtpVerifyCreateMutationBody = BodyType<OTPVerifyRequest>;
-export type CfgAccountsOtpVerifyCreateMutationError = ErrorType<OTPErrorResponse>;
-export type CfgAccountsOtpVerifyCreateMutationVariables = { data: BodyType<OTPVerifyRequest> };
+export type CfgAccountsOtpVerifyCreateMutationError =
+  ErrorType<OTPErrorResponse>;
+export type CfgAccountsOtpVerifyCreateMutationVariables = {
+  data: BodyType<OTPVerifyRequest>;
+};
 
 /**
  * Verify OTP code and return JWT tokens or 2FA session.
@@ -429,12 +476,15 @@ export const useCfgAccountsOtpVerifyCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOtpVerifyCreate>>,
   TError,
   CfgAccountsOtpVerifyCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgAccountsOtpVerifyCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgAccountsOtpVerifyCreateMutationOptions(options),
+    queryClient,
+  );
 };

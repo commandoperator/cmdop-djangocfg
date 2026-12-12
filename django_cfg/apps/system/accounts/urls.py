@@ -11,6 +11,7 @@ from .views.oauth import (
     OAuthDisconnectView,
     OAuthProvidersView,
 )
+from .views.one_tap import GoogleOneTapChallengeView, GoogleOneTapExchangeView
 from .views.api_key import APIKeyViewSet
 from .views.profile import (
     AccountDeleteView,
@@ -99,6 +100,8 @@ api_key_patterns = [
 # (oauth/github/*, oauth/google/*): a single oauth/<provider>/ route would
 # change GitHub's generated operation ids.
 oauth_patterns = [
+    path('google/one-tap/challenge/', GoogleOneTapChallengeView.as_view(), name='google_one_tap_challenge'),
+    path('google/one-tap/exchange/', GoogleOneTapExchangeView.as_view(), name='google_one_tap_exchange'),
     path('providers/', OAuthProvidersView.as_view(), name='oauth_providers'),
     *[
         route

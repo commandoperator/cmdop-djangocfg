@@ -4,17 +4,34 @@
  */
 import * as zod from "zod";
 
+export const oAuthAuthorizeRequestRequestRedirectUriTwoMax = 0;
+
+export const oAuthAuthorizeRequestRequestSourceUrlTwoMax = 0;
+
 export const OAuthAuthorizeRequestRequest = zod
   .object({
     redirect_uri: zod
-      .url()
+      .union([
+        zod.url(),
+        zod.string().max(oAuthAuthorizeRequestRequestRedirectUriTwoMax),
+      ])
       .optional()
       .describe(
-        "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin."
+        "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin.",
       ),
-    source_url: zod.url().optional().describe("Optional source URL for registration tracking"),
+    source_url: zod
+      .union([
+        zod.url(),
+        zod.string().max(oAuthAuthorizeRequestRequestSourceUrlTwoMax),
+      ])
+      .optional()
+      .describe("Optional source URL for registration tracking"),
   })
   .describe("Request to start OAuth flow.");
 
-export type OAuthAuthorizeRequestRequest = zod.input<typeof OAuthAuthorizeRequestRequest>;
-export type OAuthAuthorizeRequestRequestOutput = zod.output<typeof OAuthAuthorizeRequestRequest>;
+export type OAuthAuthorizeRequestRequest = zod.input<
+  typeof OAuthAuthorizeRequestRequest
+>;
+export type OAuthAuthorizeRequestRequestOutput = zod.output<
+  typeof OAuthAuthorizeRequestRequest
+>;

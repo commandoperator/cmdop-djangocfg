@@ -127,6 +127,152 @@ class FreshnessTests(unittest.TestCase):
         self.assertFalse(list((self.d / "state/reservations").glob("*.json")))
         return receipt
 
+    def prepare_rehearsal(self):
+        runner = self.root / "probe.sh"
+        runner.write_text("printf '%s\\n' \"$@\" > " + shlex.quote(str(self.output)) + "\n")
+        plan = self.root / "plan.json"
+        plan.write_text("{}")
+        self.git("add", ".")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "-qm", "add rehearsal")
+        self.review.pop("build_only")
+        self.review.update(schema=2, commit=self.git("rev-parse", "HEAD").strip(),
+                           scope={"kind": "isolated_rehearsal", "runner": runner.name,
+                                  "plan": plan.name, "port": 9443},
+                           runner_files={runner.name: sha(runner), plan.name: sha(plan)})
+        self.phase = ("isolated_rehearsal=/bin/sh ./probe.sh --plan ./plan.json "
+                      "--listen https://127.0.0.1:9443 --postgres-storage tmpfs --synthetic-requests 2")
+        self.review["phase_sha256"] = hashlib.sha256(json.dumps(
+            [self.phase.split("=", 1)], separators=(",", ":")).encode()).hexdigest()
+        self.markers(self.pins)
+
+    def test_rehearsal_exact_argv_and_single_use(self):
+        self.prepare_rehearsal()
+        self.sign()
+        rec = self.run_window()
+        self.assertEqual(self.output.read_text().splitlines(), shlex.split(self.phase.split("=", 1)[1])[2:])
+        self.assertEqual(rec["freshness"]["scope"], self.review["scope"])
+        self.assertEqual(rec["freshness"]["promotion"], "REVIEWED")
+        self.assertEqual(self.calls.read_text(), "2")
+        self.output.unlink()
+        self.assertFalse(self.run_window(name="retry", expected=78)["phases"])
+        self.assertFalse(self.output.exists())
+
+    def test_rehearsal_refusals_before_any_phase(self):
+        self.prepare_rehearsal()
+        original = json.dumps(self.review)
+        for case in ("runner", "plan", "phase", "expired", "image", "write", "rollback",
+                     "unbound", "scope", "reader"):
+            with self.subTest(case=case):
+                self.review = json.loads(original)
+                args = ()
+                phase = self.phase
+                if case in ("runner", "plan"):
+                    self.review["runner_files"][self.review["scope"][case]] = "0" * 64
+                elif case == "phase":
+                    phase += " --extra"
+                    self.review["phase_sha256"] = hashlib.sha256(json.dumps(
+                        [phase.split("=", 1)], separators=(",", ":")).encode()).hexdigest()
+                elif case == "expired":
+                    self.review["expires_at"] = stamp(time.time()-1)
+                elif case == "image":
+                    self.review["images"]["runner"]["runner:fixture"] = "sha256:" + "f"*64
+                elif case == "write":
+                    self.review["write_images"] = ["extra:latest"]
+                    args = ("--write-image", "extra:latest")
+                elif case == "rollback":
+                    self.review["rollback"] = ["runner:fixture=extra:backup"]
+                    self.review["write_images"] = ["extra:backup"]
+                    args = ("--rollback", self.review["rollback"][0])
+                elif case == "unbound":
+                    del self.review["runner_files"]["plan.json"]
+                elif case == "scope":
+                    self.review["scope"]["listen"] = "0.0.0.0"
+                else:
+                    self.markers(None)
+                self.sign()
+                rec = self.run_window(name=case, phase=phase, extra=args, expected=78)
+                self.assertFalse(rec["phases"])
+                self.assertFalse(self.output.exists())
+
+    def prepare_retained(self, action="qualify-restart-readback"):
+        self.prepare_rehearsal()
+        scope = self.review["scope"]
+        del scope["port"]
+        scope.update(kind="retained_private_integration", action=action, network="fixture-net",
+                     network_id="a"*64, volume="fixture-db", volume_created_at="2026-12-01T00:00:00Z")
+        self.review["schema"] = 3
+        trust = {k: scope[k] for k in ("network", "network_id", "volume", "volume_created_at")}
+        trust.update(commit=self.review["commit"], runner_sha256=sha(self.root / "probe.sh"), plan_sha256=sha(self.root / "plan.json"))
+        self.config["release_freshness"]["retained_integrations"] = {"hv": trust}
+        self.cfg.write_text(json.dumps(self.config))
+        network = {"Id": scope["network_id"], "Name": scope["network"], "Driver": "bridge",
+                   "Scope": "local", "Internal": True}
+        volume = {"Name": scope["volume"], "Driver": "local", "Scope": "local", "CreatedAt": scope["volume_created_at"], "Options": {}}
+        self.docker.write_text("#!/bin/sh\ncase \"$1\" in\n"
+                               "network) echo '" + json.dumps([network]) + "';;\n"
+                               "volume) echo '" + json.dumps([volume]) + "';;\n"
+                               "image) echo " + DIGEST + ";;\n*) exit 2;;\nesac\n")
+        self.phase = ("retained_private_integration=/bin/sh ./probe.sh " + action
+                      + " --plan ./plan.json --internal-network " + scope["network_id"]
+                      + " --retain-volume fixture-db --synthetic-only --no-published-ports")
+        self.review["phase_sha256"] = hashlib.sha256(json.dumps(
+            [self.phase.split("=", 1)], separators=(",", ":")).encode()).hexdigest()
+        self.sign()
+
+    def test_retained_restart_readback_command(self):
+        self.prepare_retained()
+        rec = self.run_window()
+        self.assertEqual(self.output.read_text().splitlines(), shlex.split(self.phase.split("=", 1)[1])[2:])
+        self.assertEqual(rec["freshness"]["promotion"], "REVIEWED")
+        self.assertEqual(self.calls.read_text(), "2")
+
+    def test_retained_disable_binding_command(self):
+        self.prepare_retained("disable-binding")
+        self.assertEqual(self.run_window()["freshness"]["promotion"], "REVIEWED")
+        self.assertIn("disable-binding", self.output.read_text().splitlines())
+
+    def test_retained_refusals(self):
+        self.prepare_retained()
+        docker = self.docker.read_text()
+        signed = json.dumps(self.review)
+        config = json.dumps(self.config)
+        for case in ("network", "identity", "mount", "enrollment", "action", "resource",
+                     "controller", "plan", "write", "image", "freshness", "phase"):
+            with self.subTest(case=case):
+                self.review = json.loads(signed)
+                self.config = json.loads(config)
+                phase = self.phase
+                self.markers(self.pins)
+                self.docker.write_text(docker)
+                if case == "network":
+                    self.docker.write_text(docker.replace('"Internal": true', '"Internal": false'))
+                elif case == "identity":
+                    self.docker.write_text(docker.replace('"Id": "' + "a"*64, '"Id": "' + "b"*64))
+                elif case == "mount":
+                    self.docker.write_text(docker.replace('"Options": {}', '"Options": {"type":"nfs"}'))
+                elif case == "enrollment":
+                    del self.config["release_freshness"]["retained_integrations"]
+                elif case == "action":
+                    self.review["scope"]["action"] = "remove-volume"
+                elif case == "resource":
+                    self.review["scope"]["volume"] = "other-db"
+                elif case in ("controller", "plan"):
+                    field = "runner" if case == "controller" else "plan"
+                    self.review["runner_files"][self.review["scope"][field]] = "3"*64
+                elif case == "write":
+                    self.review["write_images"] = ["new:tag"]
+                elif case == "image":
+                    self.review["images"]["runner"]["runner:fixture"] = "sha256:" + "4"*64
+                elif case == "freshness":
+                    self.markers(None)
+                else:
+                    phase += " --publish"
+                self.cfg.write_text(json.dumps(self.config))
+                self.sign()
+                self.assertFalse(self.run_window(phase=phase, name=case, expected=78)["phases"])
+                self.assertFalse(self.output.exists())
+
     def test_equal_before_and_after(self):
         self.sign()
         self.markers(self.pins, self.pins)

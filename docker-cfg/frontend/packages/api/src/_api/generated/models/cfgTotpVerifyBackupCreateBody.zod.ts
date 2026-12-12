@@ -18,5 +18,9 @@ export const CfgTotpVerifyBackupCreateBody = zod
   })
   .describe("Serializer for backup code verification during login.");
 
-export type CfgTotpVerifyBackupCreateBody = zod.input<typeof CfgTotpVerifyBackupCreateBody>;
-export type CfgTotpVerifyBackupCreateBodyOutput = zod.output<typeof CfgTotpVerifyBackupCreateBody>;
+export type CfgTotpVerifyBackupCreateBody = zod.input<
+  typeof CfgTotpVerifyBackupCreateBody
+>;
+export type CfgTotpVerifyBackupCreateBodyOutput = zod.output<
+  typeof CfgTotpVerifyBackupCreateBody
+>;

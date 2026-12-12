@@ -199,7 +199,7 @@ class JobService:
                         continue
 
                     if "registry" in reg_data:
-                        job_ids = reg_data["registry"].get_job_ids()
+                        job_ids = reg_data["registry"].get_job_ids(cleanup=False)
                     else:
                         job_ids = reg_data["jobs"]
 
@@ -407,7 +407,7 @@ class JobService:
             try:
                 queue = django_rq.get_queue(queue_name)
                 registry = registry_classes[registry_name](queue_name, connection=queue.connection)
-                job_ids = registry.get_job_ids()
+                job_ids = registry.get_job_ids(cleanup=False)
 
                 for job_id in job_ids:
                     try:
@@ -448,7 +448,9 @@ class JobService:
         try:
             queue = django_rq.get_queue(queue_name)
             failed_registry = queue.failed_job_registry
-            job_ids = failed_registry.get_job_ids()
+            # Preserve expiry handling for the explicit requeue action.
+            failed_registry.cleanup()
+            job_ids = failed_registry.get_job_ids(cleanup=False)
             count = len(job_ids)
 
             for job_id in job_ids:
@@ -506,7 +508,8 @@ class JobService:
         try:
             queue = django_rq.get_queue(queue_name)
             registry = registry_classes[registry_name](queue_name, connection=queue.connection)
-            job_ids = registry.get_job_ids()
+            registry.cleanup()
+            job_ids = registry.get_job_ids(cleanup=False)
             count = len(job_ids)
 
             for job_id in job_ids:

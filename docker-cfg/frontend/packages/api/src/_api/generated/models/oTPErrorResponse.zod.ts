@@ -11,10 +11,12 @@ export const OTPErrorResponse = zod
     retry_after: zod
       .int()
       .nullish()
-      .describe("Seconds until the client may retry (present only for rate-limit errors)"),
+      .describe(
+        "Seconds until the client may retry (present only for rate-limit errors)",
+      ),
   })
   .describe(
-    "Typed error response for OTP operations.\n\nerror_code values:\n  - invalid_identifier   — malformed email\n  - cooldown             — too soon after last request (retry_after = seconds)\n  - hourly_limit         — hourly quota exceeded   (retry_after = seconds until reset)\n  - daily_limit          — daily quota exceeded    (retry_after = seconds until reset)\n  - rate_limited         — IP-level rate limit hit (no retry_after)\n  - user_creation_failed — internal error creating account\n  - send_failed          — transport error (email / SMS)\n  - internal_error       — unexpected server error"
+    "Typed error response for OTP operations.\n\nerror_code values:\n  - invalid_identifier   — malformed email\n  - cooldown             — too soon after last request (retry_after = seconds)\n  - hourly_limit         — hourly quota exceeded   (retry_after = seconds until reset)\n  - daily_limit          — daily quota exceeded    (retry_after = seconds until reset)\n  - rate_limited         — IP-level rate limit hit (no retry_after)\n  - user_creation_failed — internal error creating account\n  - send_failed          — transport error (email / SMS)\n  - internal_error       — unexpected server error",
   );
 
 export type OTPErrorResponse = zod.input<typeof OTPErrorResponse>;

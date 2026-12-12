@@ -10,13 +10,12 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import { PasswordLoginResponse, TokenRefresh } from "../../models";
-import type {
-  PasswordLoginError,
-  PasswordLoginRequest,
-  TokenBlacklistRequest,
-  TokenRefreshRequest,
-} from "../../models";
+import { PasswordLoginResponse } from "../../models/passwordLoginResponse.zod";
+import { SessionBoundRefresh } from "../../models/sessionBoundRefresh.zod";
+import type { PasswordLoginError } from "../../models/passwordLoginError.zod";
+import type { PasswordLoginRequest } from "../../models/passwordLoginRequest.zod";
+import type { SessionBoundRefreshRequest } from "../../models/sessionBoundRefreshRequest.zod";
+import type { TokenBlacklistRequest } from "../../models/tokenBlacklistRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";
@@ -36,12 +35,13 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string]
+              (entry) => Array.from(entry) as [string, string],
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -66,20 +66,24 @@ export const getCfgAccountsTokenCreateUrl = () => {
  */
 export const cfgAccountsTokenCreate = async (
   passwordLoginRequest: PasswordLoginRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<PasswordLoginResponse> => {
   return djangoFetch<PasswordLoginResponse>(getCfgAccountsTokenCreateUrl(), {
     auth: "none",
     skipAuthRefresh: true,
     ...options,
     method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(passwordLoginRequest),
     schema: PasswordLoginResponse,
   });
 };
 
-export const getCfgAccountsTokenCreateMutationKey = () => ["cfgAccountsTokenCreate"] as const;
+export const getCfgAccountsTokenCreateMutationKey = () =>
+  ["cfgAccountsTokenCreate"] as const;
 
 export const getCfgAccountsTokenCreateMutationOptions = <
   TError = ErrorType<PasswordLoginError>,
@@ -100,7 +104,9 @@ export const getCfgAccountsTokenCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsTokenCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -122,7 +128,9 @@ export type CfgAccountsTokenCreateMutationResult = NonNullable<
 >;
 export type CfgAccountsTokenCreateMutationBody = BodyType<PasswordLoginRequest>;
 export type CfgAccountsTokenCreateMutationError = ErrorType<PasswordLoginError>;
-export type CfgAccountsTokenCreateMutationVariables = { data: BodyType<PasswordLoginRequest> };
+export type CfgAccountsTokenCreateMutationVariables = {
+  data: BodyType<PasswordLoginRequest>;
+};
 
 /**
  * Obtain a JWT pair with email + password.
@@ -145,14 +153,17 @@ export const useCfgAccountsTokenCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsTokenCreate>>,
   TError,
   CfgAccountsTokenCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgAccountsTokenCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgAccountsTokenCreateMutationOptions(options),
+    queryClient,
+  );
 };
 export const getCfgAccountsTokenBlacklistCreateUrl = () => {
   return `/cfg/accounts/token/blacklist/`;
@@ -169,13 +180,16 @@ export const getCfgAccountsTokenBlacklistCreateUrl = () => {
  */
 export const cfgAccountsTokenBlacklistCreate = async (
   tokenBlacklistRequest: TokenBlacklistRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<void> => {
   return djangoFetch<void>(getCfgAccountsTokenBlacklistCreateUrl(), {
     auth: "none",
     ...options,
     method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(tokenBlacklistRequest),
   });
 };
@@ -202,7 +216,9 @@ export const getCfgAccountsTokenBlacklistCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsTokenBlacklistCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -222,7 +238,8 @@ export const getCfgAccountsTokenBlacklistCreateMutationOptions = <
 export type CfgAccountsTokenBlacklistCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgAccountsTokenBlacklistCreate>>
 >;
-export type CfgAccountsTokenBlacklistCreateMutationBody = BodyType<TokenBlacklistRequest>;
+export type CfgAccountsTokenBlacklistCreateMutationBody =
+  BodyType<TokenBlacklistRequest>;
 export type CfgAccountsTokenBlacklistCreateMutationError = ErrorType<unknown>;
 export type CfgAccountsTokenBlacklistCreateMutationVariables = {
   data: BodyType<TokenBlacklistRequest>;
@@ -237,7 +254,10 @@ export type CfgAccountsTokenBlacklistCreateMutationVariables = {
  * Then ``user_sessions_revoked`` closes the user's realtime sockets: the
  * other devices refresh their own tokens and reconnect, this one stays out.
  */
-export const useCfgAccountsTokenBlacklistCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+export const useCfgAccountsTokenBlacklistCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsTokenBlacklistCreate>>,
@@ -247,14 +267,17 @@ export const useCfgAccountsTokenBlacklistCreate = <TError = ErrorType<unknown>, 
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsTokenBlacklistCreate>>,
   TError,
   CfgAccountsTokenBlacklistCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgAccountsTokenBlacklistCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgAccountsTokenBlacklistCreateMutationOptions(options),
+    queryClient,
+  );
 };
 export const getCfgAccountsTokenRefreshCreateUrl = () => {
   return `/cfg/accounts/token/refresh/`;
@@ -263,21 +286,27 @@ export const getCfgAccountsTokenRefreshCreateUrl = () => {
 /**
  * Refresh JWT token.
  *
- * Stock SimpleJWT refresh. A ``cnf`` claim left in a token issued by an
- * older release is ignored: the token refreshes like any other.
+ * Stock SimpleJWT rotation with the existing durable session cutoff.
+ * Legacy cnf claims are still ignored.
  */
 export const cfgAccountsTokenRefreshCreate = async (
-  tokenRefreshRequest: TokenRefreshRequest,
-  options?: Parameters<typeof djangoFetch>[1]
-): Promise<TokenRefresh> => {
-  return djangoFetch<TokenRefresh>(getCfgAccountsTokenRefreshCreateUrl(), {
-    auth: "none",
-    ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(tokenRefreshRequest),
-    schema: TokenRefresh,
-  });
+  sessionBoundRefreshRequest: SessionBoundRefreshRequest,
+  options?: Parameters<typeof djangoFetch>[1],
+): Promise<SessionBoundRefresh> => {
+  return djangoFetch<SessionBoundRefresh>(
+    getCfgAccountsTokenRefreshCreateUrl(),
+    {
+      auth: "none",
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(sessionBoundRefreshRequest),
+      schema: SessionBoundRefresh,
+    },
+  );
 };
 
 export const getCfgAccountsTokenRefreshCreateMutationKey = () =>
@@ -302,7 +331,9 @@ export const getCfgAccountsTokenRefreshCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsTokenRefreshCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -322,19 +353,23 @@ export const getCfgAccountsTokenRefreshCreateMutationOptions = <
 export type CfgAccountsTokenRefreshCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgAccountsTokenRefreshCreate>>
 >;
-export type CfgAccountsTokenRefreshCreateMutationBody = BodyType<TokenRefreshRequest>;
+export type CfgAccountsTokenRefreshCreateMutationBody =
+  BodyType<SessionBoundRefreshRequest>;
 export type CfgAccountsTokenRefreshCreateMutationError = ErrorType<unknown>;
 export type CfgAccountsTokenRefreshCreateMutationVariables = {
-  data: BodyType<TokenRefreshRequest>;
+  data: BodyType<SessionBoundRefreshRequest>;
 };
 
 /**
  * Refresh JWT token.
  *
- * Stock SimpleJWT refresh. A ``cnf`` claim left in a token issued by an
- * older release is ignored: the token refreshes like any other.
+ * Stock SimpleJWT rotation with the existing durable session cutoff.
+ * Legacy cnf claims are still ignored.
  */
-export const useCfgAccountsTokenRefreshCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+export const useCfgAccountsTokenRefreshCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsTokenRefreshCreate>>,
@@ -344,12 +379,15 @@ export const useCfgAccountsTokenRefreshCreate = <TError = ErrorType<unknown>, TC
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsTokenRefreshCreate>>,
   TError,
   CfgAccountsTokenRefreshCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgAccountsTokenRefreshCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgAccountsTokenRefreshCreateMutationOptions(options),
+    queryClient,
+  );
 };

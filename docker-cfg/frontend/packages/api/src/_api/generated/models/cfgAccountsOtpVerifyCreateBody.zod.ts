@@ -7,21 +7,33 @@ import * as zod from "zod";
 export const cfgAccountsOtpVerifyCreateBodyOtpMin = 4;
 export const cfgAccountsOtpVerifyCreateBodyOtpMax = 4;
 
+export const cfgAccountsOtpVerifyCreateBodySourceUrlTwoMax = 0;
+
 export const CfgAccountsOtpVerifyCreateBody = zod
   .object({
-    identifier: zod.string().min(1).describe("Email address used for OTP request"),
+    identifier: zod
+      .string()
+      .min(1)
+      .describe("Email address used for OTP request"),
     otp: zod
       .string()
       .min(cfgAccountsOtpVerifyCreateBodyOtpMin)
       .max(cfgAccountsOtpVerifyCreateBodyOtpMax),
     source_url: zod
-      .url()
+      .union([
+        zod.url(),
+        zod.string().max(cfgAccountsOtpVerifyCreateBodySourceUrlTwoMax),
+      ])
       .optional()
-      .describe("Source URL for tracking login (e.g., https://app.example.com)"),
+      .describe(
+        "Source URL for tracking login (e.g., https://app.example.com)",
+      ),
   })
   .describe("Serializer for OTP verification.");
 
-export type CfgAccountsOtpVerifyCreateBody = zod.input<typeof CfgAccountsOtpVerifyCreateBody>;
+export type CfgAccountsOtpVerifyCreateBody = zod.input<
+  typeof CfgAccountsOtpVerifyCreateBody
+>;
 export type CfgAccountsOtpVerifyCreateBodyOutput = zod.output<
   typeof CfgAccountsOtpVerifyCreateBody
 >;

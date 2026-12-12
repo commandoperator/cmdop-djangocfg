@@ -19,4 +19,6 @@ export const CfgTotpVerifyCreateBody = zod
   .describe("Serializer for TOTP code verification during login.");
 
 export type CfgTotpVerifyCreateBody = zod.input<typeof CfgTotpVerifyCreateBody>;
-export type CfgTotpVerifyCreateBodyOutput = zod.output<typeof CfgTotpVerifyCreateBody>;
+export type CfgTotpVerifyCreateBodyOutput = zod.output<
+  typeof CfgTotpVerifyCreateBody
+>;

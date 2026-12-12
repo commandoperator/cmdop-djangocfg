@@ -4,20 +4,22 @@
  */
 import { faker } from "@faker-js/faker";
 
-import { OAuthProviderEnum } from "../../models";
-import type {
-  CfgAccountsOauthConnectionsResponse200AutoRef,
-  CfgAccountsOauthDisconnectResponse200AutoRef,
-  OAuthAuthorizeResponse,
-  OAuthProvidersResponse,
-  OAuthTokenResponse,
-} from "../../models";
+import { OAuthProviderEnum } from "../../models/oAuthProviderEnum.zod";
+import type { CfgAccountsOauthConnectionsResponse200AutoRef } from "../../models/cfgAccountsOauthConnectionsResponse200AutoRef.zod";
+import type { CfgAccountsOauthDisconnectResponse200AutoRef } from "../../models/cfgAccountsOauthDisconnectResponse200AutoRef.zod";
+import type { GoogleOneTapChallenge } from "../../models/googleOneTapChallenge.zod";
+import type { OAuthAuthorizeResponse } from "../../models/oAuthAuthorizeResponse.zod";
+import type { OAuthProvidersResponse } from "../../models/oAuthProvidersResponse.zod";
+import type { OAuthTokenResponse } from "../../models/oAuthTokenResponse.zod";
 
 export const getCfgAccountsOauthConnectionsListResponseMock =
   (): CfgAccountsOauthConnectionsResponse200AutoRef =>
-    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
       id: faker.number.int(),
-      provider: faker.helpers.arrayElement(Object.values(OAuthProviderEnum)),
+      provider: faker.helpers.arrayElement(OAuthProviderEnum.options),
       provider_display: faker.string.alpha({ length: { min: 10, max: 20 } }),
       provider_username: faker.string.alpha({ length: { min: 10, max: 20 } }),
       provider_email: faker.internet.email(),
@@ -27,7 +29,9 @@ export const getCfgAccountsOauthConnectionsListResponseMock =
     }));
 
 export const getCfgAccountsOauthDisconnectCreateResponseMock = (
-  overrideResponse: Partial<Extract<CfgAccountsOauthDisconnectResponse200AutoRef, object>> = {}
+  overrideResponse: Partial<
+    Extract<CfgAccountsOauthDisconnectResponse200AutoRef, object>
+  > = {},
 ): CfgAccountsOauthDisconnectResponse200AutoRef => ({
   message: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -37,7 +41,7 @@ export const getCfgAccountsOauthDisconnectCreateResponseMock = (
 });
 
 export const getCfgAccountsOauthGithubAuthorizeCreateResponseMock = (
-  overrideResponse: Partial<Extract<OAuthAuthorizeResponse, object>> = {}
+  overrideResponse: Partial<Extract<OAuthAuthorizeResponse, object>> = {},
 ): OAuthAuthorizeResponse => ({
   authorization_url: faker.internet.url(),
   state: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -45,12 +49,18 @@ export const getCfgAccountsOauthGithubAuthorizeCreateResponseMock = (
 });
 
 export const getCfgAccountsOauthGithubCallbackCreateResponseMock = (
-  overrideResponse: Partial<Extract<OAuthTokenResponse, object>> = {}
+  overrideResponse: Partial<Extract<OAuthTokenResponse, object>> = {},
 ): OAuthTokenResponse => ({
   requires_2fa: faker.datatype.boolean(),
   session_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
-  access: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-  refresh: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  access: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  refresh: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   user: faker.helpers.arrayElement([
     {
       [faker.string.alphanumeric(5)]: {},
@@ -59,12 +69,15 @@ export const getCfgAccountsOauthGithubCallbackCreateResponseMock = (
   ]),
   is_new_user: faker.datatype.boolean(),
   is_new_connection: faker.datatype.boolean(),
-  should_prompt_2fa: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  should_prompt_2fa: faker.helpers.arrayElement([
+    faker.datatype.boolean(),
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
 export const getCfgAccountsOauthGoogleAuthorizeCreateResponseMock = (
-  overrideResponse: Partial<Extract<OAuthAuthorizeResponse, object>> = {}
+  overrideResponse: Partial<Extract<OAuthAuthorizeResponse, object>> = {},
 ): OAuthAuthorizeResponse => ({
   authorization_url: faker.internet.url(),
   state: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -72,12 +85,18 @@ export const getCfgAccountsOauthGoogleAuthorizeCreateResponseMock = (
 });
 
 export const getCfgAccountsOauthGoogleCallbackCreateResponseMock = (
-  overrideResponse: Partial<Extract<OAuthTokenResponse, object>> = {}
+  overrideResponse: Partial<Extract<OAuthTokenResponse, object>> = {},
 ): OAuthTokenResponse => ({
   requires_2fa: faker.datatype.boolean(),
   session_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
-  access: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-  refresh: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  access: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  refresh: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   user: faker.helpers.arrayElement([
     {
       [faker.string.alphanumeric(5)]: {},
@@ -86,19 +105,61 @@ export const getCfgAccountsOauthGoogleCallbackCreateResponseMock = (
   ]),
   is_new_user: faker.datatype.boolean(),
   is_new_connection: faker.datatype.boolean(),
-  should_prompt_2fa: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  should_prompt_2fa: faker.helpers.arrayElement([
+    faker.datatype.boolean(),
+    undefined,
+  ]),
+  ...overrideResponse,
+});
+
+export const getCfgAccountsOauthGoogleOneTapChallengeCreateResponseMock = (
+  overrideResponse: Partial<Extract<GoogleOneTapChallenge, object>> = {},
+): GoogleOneTapChallenge => ({
+  attempt_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  client_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  nonce: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  expires_in: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getCfgAccountsOauthGoogleOneTapExchangeCreateResponseMock = (
+  overrideResponse: Partial<Extract<OAuthTokenResponse, object>> = {},
+): OAuthTokenResponse => ({
+  requires_2fa: faker.datatype.boolean(),
+  session_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  access: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  refresh: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  user: faker.helpers.arrayElement([
+    {
+      [faker.string.alphanumeric(5)]: {},
+    },
+    null,
+  ]),
+  is_new_user: faker.datatype.boolean(),
+  is_new_connection: faker.datatype.boolean(),
+  should_prompt_2fa: faker.helpers.arrayElement([
+    faker.datatype.boolean(),
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
 export const getCfgAccountsOauthProvidersRetrieveResponseMock = (
-  overrideResponse: Partial<Extract<OAuthProvidersResponse, object>> = {}
+  overrideResponse: Partial<Extract<OAuthProvidersResponse, object>> = {},
 ): OAuthProvidersResponse => ({
-  providers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({
-      id: faker.helpers.arrayElement(Object.values(OAuthProviderEnum)),
-      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    })
-  ),
+  providers: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => ({
+    id: faker.helpers.arrayElement(OAuthProviderEnum.options),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    icon: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
   ...overrideResponse,
 });

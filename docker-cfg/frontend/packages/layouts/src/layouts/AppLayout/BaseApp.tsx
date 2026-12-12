@@ -69,6 +69,7 @@ import { PwaManifestCheck, PwaMetaGuard } from './pwaMeta';
 import { AiAgentMetaGuard } from '../../ai-agents/AiAgentMetaGuard';
 import { AiAgentPolicyProvider } from '../../ai-agents/context';
 import { resolveDevtoolsBaseUrl } from './devtoolsBaseUrl';
+import { GoogleOneTapMount } from './GoogleOneTapMount';
 import { RealtimeMount } from './realtime/RealtimeMount';
 import { AppQueryProvider } from './query/AppQueryProvider';
 import { resolveRealtimeApiUrl } from './realtime/realtimeApiUrl';
@@ -140,6 +141,7 @@ export function BaseApp({
   aiAgents,
   progressBar = true,
   realtime = {},
+  googleOneTap,
   debug,
 }: BaseAppProps) {
   // auth=false disables AuthProvider entirely (public apps with no login)
@@ -233,6 +235,7 @@ export function BaseApp({
                     ) : (
                       children
                     )}
+                    {authEnabled && googleOneTap && <GoogleOneTapMount config={googleOneTap} />}
                     <LocaleSuggestion />
                   </ProjectNameProvider>
                 </LayoutI18nProvider>

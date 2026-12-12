@@ -7,10 +7,16 @@ import * as zod from "zod";
 export const ConfirmSetupResponse = zod
   .object({
     message: zod.string(),
-    backup_codes: zod.array(zod.string()).describe("List of backup recovery codes (save these!)"),
-    backup_codes_warning: zod.string().describe("Warning message about backup codes"),
+    backup_codes: zod
+      .array(zod.string())
+      .describe("List of backup recovery codes (save these!)"),
+    backup_codes_warning: zod
+      .string()
+      .describe("Warning message about backup codes"),
   })
   .describe("Response serializer for setup confirmation.");
 
 export type ConfirmSetupResponse = zod.input<typeof ConfirmSetupResponse>;
-export type ConfirmSetupResponseOutput = zod.output<typeof ConfirmSetupResponse>;
+export type ConfirmSetupResponseOutput = zod.output<
+  typeof ConfirmSetupResponse
+>;

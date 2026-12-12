@@ -18,8 +18,9 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { CfgTotpDisableResponse200AutoRef, DeviceListResponse } from "../../models";
-import type { DisableRequest } from "../../models";
+import { CfgTotpDisableResponse200AutoRef } from "../../models/cfgTotpDisableResponse200AutoRef.zod";
+import { DeviceListResponse } from "../../models/deviceListResponse.zod";
+import type { DisableRequest } from "../../models/disableRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";
@@ -39,12 +40,13 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string]
+              (entry) => Array.from(entry) as [string, string],
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -55,7 +57,10 @@ const getHeaders = (
   >;
 };
 
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+const withQueryKey = <T extends object, K>(
+  query: T,
+  queryKey: K,
+): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
@@ -78,7 +83,7 @@ export const getCfgTotpDevicesRetrieveUrl = () => {
  * List all TOTP devices for user.
  */
 export const cfgTotpDevicesRetrieve = async (
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<DeviceListResponse> => {
   return djangoFetch<DeviceListResponse>(getCfgTotpDevicesRetrieveUrl(), {
     ...options,
@@ -97,16 +102,22 @@ export const getCfgTotpDevicesRetrieveQueryOptions = <
   TError = ErrorType<unknown>,
 >(options?: {
   query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>, TError, TData>
+    UseQueryOptions<
+      Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
+      TError,
+      TData
+    >
   >;
   request?: SecondParameter<typeof djangoFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getCfgTotpDevicesRetrieveQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getCfgTotpDevicesRetrieveQueryKey();
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>> = ({ signal }) =>
-    cfgTotpDevicesRetrieve({ signal, ...requestOptions });
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>
+  > = ({ signal }) => cfgTotpDevicesRetrieve({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
@@ -127,7 +138,11 @@ export function useCfgTotpDevicesRetrieve<
 >(
   options: {
     query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
+        TError,
+        TData
+      >
     > &
       Pick<
         DefinedInitialDataOptions<
@@ -139,8 +154,10 @@ export function useCfgTotpDevicesRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /** List all TOTP devices for user. */
 export function useCfgTotpDevicesRetrieve<
   TData = Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
@@ -148,7 +165,11 @@ export function useCfgTotpDevicesRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
+        TError,
+        TData
+      >
     > &
       Pick<
         UndefinedInitialDataOptions<
@@ -160,8 +181,10 @@ export function useCfgTotpDevicesRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /** List all TOTP devices for user. */
 export function useCfgTotpDevicesRetrieve<
   TData = Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
@@ -169,12 +192,18 @@ export function useCfgTotpDevicesRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /** List all TOTP devices for user. */
 export function useCfgTotpDevicesRetrieve<
   TData = Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
@@ -182,17 +211,24 @@ export function useCfgTotpDevicesRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>, TError, TData>
+      UseQueryOptions<
+        Awaited<ReturnType<typeof cfgTotpDevicesRetrieve>>,
+        TError,
+        TData
+      >
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
   const queryOptions = getCfgTotpDevicesRetrieveQueryOptions(options);
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -208,7 +244,7 @@ export const getCfgTotpDevicesDestroyUrl = (id: string) => {
  */
 export const cfgTotpDevicesDestroy = async (
   id: string,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<void> => {
   return djangoFetch<void>(getCfgTotpDevicesDestroyUrl(id), {
     ...options,
@@ -216,7 +252,8 @@ export const cfgTotpDevicesDestroy = async (
   });
 };
 
-export const getCfgTotpDevicesDestroyMutationKey = () => ["cfgTotpDevicesDestroy"] as const;
+export const getCfgTotpDevicesDestroyMutationKey = () =>
+  ["cfgTotpDevicesDestroy"] as const;
 
 export const getCfgTotpDevicesDestroyMutationOptions = <
   TError = ErrorType<unknown>,
@@ -237,7 +274,9 @@ export const getCfgTotpDevicesDestroyMutationOptions = <
 > => {
   const mutationKey = getCfgTotpDevicesDestroyMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -266,7 +305,10 @@ export type CfgTotpDevicesDestroyMutationVariables = { id: string };
  *
  * Requires verification code if removing the last/primary device.
  */
-export const useCfgTotpDevicesDestroy = <TError = ErrorType<unknown>, TContext = unknown>(
+export const useCfgTotpDevicesDestroy = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgTotpDevicesDestroy>>,
@@ -276,14 +318,17 @@ export const useCfgTotpDevicesDestroy = <TError = ErrorType<unknown>, TContext =
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgTotpDevicesDestroy>>,
   TError,
   CfgTotpDevicesDestroyMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgTotpDevicesDestroyMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgTotpDevicesDestroyMutationOptions(options),
+    queryClient,
+  );
 };
 export const getCfgTotpDisableCreateUrl = () => {
   return `/cfg/totp/disable/`;
@@ -296,18 +341,25 @@ export const getCfgTotpDisableCreateUrl = () => {
  */
 export const cfgTotpDisableCreate = async (
   disableRequest: DisableRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<CfgTotpDisableResponse200AutoRef> => {
-  return djangoFetch<CfgTotpDisableResponse200AutoRef>(getCfgTotpDisableCreateUrl(), {
-    ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(disableRequest),
-    schema: CfgTotpDisableResponse200AutoRef,
-  });
+  return djangoFetch<CfgTotpDisableResponse200AutoRef>(
+    getCfgTotpDisableCreateUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(disableRequest),
+      schema: CfgTotpDisableResponse200AutoRef,
+    },
+  );
 };
 
-export const getCfgTotpDisableCreateMutationKey = () => ["cfgTotpDisableCreate"] as const;
+export const getCfgTotpDisableCreateMutationKey = () =>
+  ["cfgTotpDisableCreate"] as const;
 
 export const getCfgTotpDisableCreateMutationOptions = <
   TError = ErrorType<unknown>,
@@ -328,7 +380,9 @@ export const getCfgTotpDisableCreateMutationOptions = <
 > => {
   const mutationKey = getCfgTotpDisableCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -350,14 +404,19 @@ export type CfgTotpDisableCreateMutationResult = NonNullable<
 >;
 export type CfgTotpDisableCreateMutationBody = BodyType<DisableRequest>;
 export type CfgTotpDisableCreateMutationError = ErrorType<unknown>;
-export type CfgTotpDisableCreateMutationVariables = { data: BodyType<DisableRequest> };
+export type CfgTotpDisableCreateMutationVariables = {
+  data: BodyType<DisableRequest>;
+};
 
 /**
  * Completely disable 2FA for account.
  *
  * Requires verification code.
  */
-export const useCfgTotpDisableCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+export const useCfgTotpDisableCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgTotpDisableCreate>>,
@@ -367,12 +426,15 @@ export const useCfgTotpDisableCreate = <TError = ErrorType<unknown>, TContext = 
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgTotpDisableCreate>>,
   TError,
   CfgTotpDisableCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgTotpDisableCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgTotpDisableCreateMutationOptions(options),
+    queryClient,
+  );
 };

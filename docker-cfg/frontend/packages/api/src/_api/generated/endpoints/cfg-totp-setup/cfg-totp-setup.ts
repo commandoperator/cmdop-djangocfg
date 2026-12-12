@@ -10,8 +10,10 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import { ConfirmSetupResponse, SetupResponse } from "../../models";
-import type { ConfirmSetupRequest, SetupRequest } from "../../models";
+import { ConfirmSetupResponse } from "../../models/confirmSetupResponse.zod";
+import { SetupResponse } from "../../models/setupResponse.zod";
+import type { ConfirmSetupRequest } from "../../models/confirmSetupRequest.zod";
+import type { SetupRequest } from "../../models/setupRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";
@@ -31,12 +33,13 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string]
+              (entry) => Array.from(entry) as [string, string],
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -58,18 +61,22 @@ export const getCfgTotpSetupCreateUrl = () => {
  */
 export const cfgTotpSetupCreate = async (
   setupRequest?: SetupRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<SetupResponse> => {
   return djangoFetch<SetupResponse>(getCfgTotpSetupCreateUrl(), {
     ...options,
     method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(setupRequest),
     schema: SetupResponse,
   });
 };
 
-export const getCfgTotpSetupCreateMutationKey = () => ["cfgTotpSetupCreate"] as const;
+export const getCfgTotpSetupCreateMutationKey = () =>
+  ["cfgTotpSetupCreate"] as const;
 
 export const getCfgTotpSetupCreateMutationOptions = <
   TError = ErrorType<unknown>,
@@ -90,7 +97,9 @@ export const getCfgTotpSetupCreateMutationOptions = <
 > => {
   const mutationKey = getCfgTotpSetupCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -112,14 +121,19 @@ export type CfgTotpSetupCreateMutationResult = NonNullable<
 >;
 export type CfgTotpSetupCreateMutationBody = BodyType<SetupRequest> | undefined;
 export type CfgTotpSetupCreateMutationError = ErrorType<unknown>;
-export type CfgTotpSetupCreateMutationVariables = { data?: BodyType<SetupRequest> };
+export type CfgTotpSetupCreateMutationVariables = {
+  data?: BodyType<SetupRequest>;
+};
 
 /**
  * Start 2FA setup process.
  *
  * Creates a new TOTP device and returns QR code for scanning.
  */
-export const useCfgTotpSetupCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+export const useCfgTotpSetupCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgTotpSetupCreate>>,
@@ -129,14 +143,17 @@ export const useCfgTotpSetupCreate = <TError = ErrorType<unknown>, TContext = un
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgTotpSetupCreate>>,
   TError,
   CfgTotpSetupCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgTotpSetupCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgTotpSetupCreateMutationOptions(options),
+    queryClient,
+  );
 };
 export const getCfgTotpSetupConfirmCreateUrl = () => {
   return `/cfg/totp/setup/confirm/`;
@@ -149,18 +166,22 @@ export const getCfgTotpSetupConfirmCreateUrl = () => {
  */
 export const cfgTotpSetupConfirmCreate = async (
   confirmSetupRequest: ConfirmSetupRequest,
-  options?: Parameters<typeof djangoFetch>[1]
+  options?: Parameters<typeof djangoFetch>[1],
 ): Promise<ConfirmSetupResponse> => {
   return djangoFetch<ConfirmSetupResponse>(getCfgTotpSetupConfirmCreateUrl(), {
     ...options,
     method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(confirmSetupRequest),
     schema: ConfirmSetupResponse,
   });
 };
 
-export const getCfgTotpSetupConfirmCreateMutationKey = () => ["cfgTotpSetupConfirmCreate"] as const;
+export const getCfgTotpSetupConfirmCreateMutationKey = () =>
+  ["cfgTotpSetupConfirmCreate"] as const;
 
 export const getCfgTotpSetupConfirmCreateMutationOptions = <
   TError = ErrorType<unknown>,
@@ -181,7 +202,9 @@ export const getCfgTotpSetupConfirmCreateMutationOptions = <
 > => {
   const mutationKey = getCfgTotpSetupConfirmCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -201,16 +224,22 @@ export const getCfgTotpSetupConfirmCreateMutationOptions = <
 export type CfgTotpSetupConfirmCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgTotpSetupConfirmCreate>>
 >;
-export type CfgTotpSetupConfirmCreateMutationBody = BodyType<ConfirmSetupRequest>;
+export type CfgTotpSetupConfirmCreateMutationBody =
+  BodyType<ConfirmSetupRequest>;
 export type CfgTotpSetupConfirmCreateMutationError = ErrorType<unknown>;
-export type CfgTotpSetupConfirmCreateMutationVariables = { data: BodyType<ConfirmSetupRequest> };
+export type CfgTotpSetupConfirmCreateMutationVariables = {
+  data: BodyType<ConfirmSetupRequest>;
+};
 
 /**
  * Confirm 2FA setup with first valid code.
  *
  * Activates the device and generates backup codes.
  */
-export const useCfgTotpSetupConfirmCreate = <TError = ErrorType<unknown>, TContext = unknown>(
+export const useCfgTotpSetupConfirmCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgTotpSetupConfirmCreate>>,
@@ -220,12 +249,15 @@ export const useCfgTotpSetupConfirmCreate = <TError = ErrorType<unknown>, TConte
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient
+  queryClient?: QueryClient,
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgTotpSetupConfirmCreate>>,
   TError,
   CfgTotpSetupConfirmCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getCfgTotpSetupConfirmCreateMutationOptions(options), queryClient);
+  return useMutation(
+    getCfgTotpSetupConfirmCreateMutationOptions(options),
+    queryClient,
+  );
 };

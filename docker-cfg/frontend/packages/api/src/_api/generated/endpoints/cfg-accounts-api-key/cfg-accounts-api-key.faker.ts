@@ -4,10 +4,13 @@
  */
 import { faker } from "@faker-js/faker";
 
-import type { APIKey, APIKeyRegenerate, APIKeyReveal, APIKeyTestResult } from "../../models";
+import type { APIKey } from "../../models/aPIKey.zod";
+import type { APIKeyRegenerate } from "../../models/aPIKeyRegenerate.zod";
+import type { APIKeyReveal } from "../../models/aPIKeyReveal.zod";
+import type { APIKeyTestResult } from "../../models/aPIKeyTestResult.zod";
 
 export const getCfgAccountsApiKeyRetrieveResponseMock = (
-  overrideResponse: Partial<Extract<APIKey, object>> = {}
+  overrideResponse: Partial<Extract<APIKey, object>> = {},
 ): APIKey => ({
   key: faker.string.alpha({ length: { min: 10, max: 20 } }),
   reissued_at: faker.helpers.arrayElement([
@@ -19,7 +22,7 @@ export const getCfgAccountsApiKeyRetrieveResponseMock = (
 });
 
 export const getCfgAccountsApiKeyRegenerateCreateResponseMock = (
-  overrideResponse: Partial<Extract<APIKeyRegenerate, object>> = {}
+  overrideResponse: Partial<Extract<APIKeyRegenerate, object>> = {},
 ): APIKeyRegenerate => ({
   key: faker.string.alpha({ length: { min: 10, max: 20 } }),
   reissued_at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -27,7 +30,7 @@ export const getCfgAccountsApiKeyRegenerateCreateResponseMock = (
 });
 
 export const getCfgAccountsApiKeyRevealCreateResponseMock = (
-  overrideResponse: Partial<Extract<APIKeyReveal, object>> = {}
+  overrideResponse: Partial<Extract<APIKeyReveal, object>> = {},
 ): APIKeyReveal => ({
   key: faker.string.alpha({ length: { min: 10, max: 20 } }),
   created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -39,9 +42,12 @@ export const getCfgAccountsApiKeyRevealCreateResponseMock = (
 });
 
 export const getCfgAccountsApiKeyTestCreateResponseMock = (
-  overrideResponse: Partial<Extract<APIKeyTestResult, object>> = {}
+  overrideResponse: Partial<Extract<APIKeyTestResult, object>> = {},
 ): APIKeyTestResult => ({
   valid: faker.datatype.boolean(),
-  user_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  user_id: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   ...overrideResponse,
 });

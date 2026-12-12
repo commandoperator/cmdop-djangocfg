@@ -7,7 +7,9 @@ import * as zod from "zod";
 export const APIKeyReveal = zod
   .object({
     key: zod.string().describe("Full API key (current value, not rotated)"),
-    created_at: zod.iso.datetime({ offset: true }).describe("When the key was created"),
+    created_at: zod.iso
+      .datetime({ offset: true })
+      .describe("When the key was created"),
     reissued_at: zod.iso
       .datetime({ offset: true })
       .nullable()

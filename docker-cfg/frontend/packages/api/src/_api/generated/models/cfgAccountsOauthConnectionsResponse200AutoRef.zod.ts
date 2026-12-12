@@ -12,10 +12,12 @@ export const CfgAccountsOauthConnectionsResponse200AutoRef = zod.array(
         .enum(["github", "google"])
         .describe("* `github` - GitHub\n* `google` - Google")
         .describe(
-          "OAuth provider name (github, google, etc.)\n\n* `github` - GitHub\n* `google` - Google"
+          "OAuth provider name (github, google, etc.)\n\n* `github` - GitHub\n* `google` - Google",
         ),
       provider_display: zod.string(),
-      provider_username: zod.string().describe("Username on the OAuth provider platform"),
+      provider_username: zod
+        .string()
+        .describe("Username on the OAuth provider platform"),
       provider_email: zod
         .email()
         .describe("Email from OAuth provider (may differ from user.email)"),
@@ -27,7 +29,7 @@ export const CfgAccountsOauthConnectionsResponse200AutoRef = zod.array(
         .datetime({ offset: true })
         .describe("Last time this OAuth connection was used for login"),
     })
-    .describe("Serializer for OAuth connection info (user-facing).")
+    .describe("Serializer for OAuth connection info (user-facing)."),
 );
 
 export type CfgAccountsOauthConnectionsResponse200AutoRef = zod.input<

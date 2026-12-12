@@ -6,15 +6,19 @@ import * as zod from "zod";
 
 export const ConsentPolicy = zod
   .object({
-    country: zod.string().describe("Country code seen by the edge (CF-IPCountry), '' if unknown"),
+    country: zod
+      .string()
+      .describe("Country code seen by the edge (CF-IPCountry), '' if unknown"),
     marketing_consent_default: zod
       .enum(["checked", "unchecked"])
       .describe("* `checked` - checked\n* `unchecked` - unchecked")
       .describe(
-        "Default state for the marketing-consent checkbox\n\n* `checked` - checked\n* `unchecked` - unchecked"
+        "Default state for the marketing-consent checkbox\n\n* `checked` - checked\n* `unchecked` - unchecked",
       ),
   })
-  .describe("Marketing-consent UI policy derived from the request's geo context.");
+  .describe(
+    "Marketing-consent UI policy derived from the request's geo context.",
+  );
 
 export type ConsentPolicy = zod.input<typeof ConsentPolicy>;
 export type ConsentPolicyOutput = zod.output<typeof ConsentPolicy>;

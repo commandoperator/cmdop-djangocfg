@@ -34,6 +34,7 @@ import { APIError } from '../../runtime/errors';
 import { CFG_KEYS } from '../../runtime/keys';
 import { applyRoleLogPolicy } from '../../log-control';
 import { useCfgRouter, useCfgStored, useQueryParams, useSession } from '../hooks';
+import { suppressGoogleAutoSelect } from '../hooks/googleOneTap';
 import { clearProfileCache } from '../hooks/useProfileCache';
 import { purgeLegacyTokenStorage } from '../hooks/legacyStorage';
 import { useAuthRedirectManager } from '../hooks/useAuthRedirect';
@@ -616,6 +617,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
 
   const logout = useCallback((): void => {
     authTrace('logout');
+    suppressGoogleAutoSelect();
     Analytics.event(AnalyticsEvent.AUTH_LOGOUT, {
       category: AnalyticsCategory.AUTH,
     });

@@ -17,5 +17,9 @@ export const BackupCodesRegenerateRequest = zod
   })
   .describe("Serializer for regenerating backup codes.");
 
-export type BackupCodesRegenerateRequest = zod.input<typeof BackupCodesRegenerateRequest>;
-export type BackupCodesRegenerateRequestOutput = zod.output<typeof BackupCodesRegenerateRequest>;
+export type BackupCodesRegenerateRequest = zod.input<
+  typeof BackupCodesRegenerateRequest
+>;
+export type BackupCodesRegenerateRequestOutput = zod.output<
+  typeof BackupCodesRegenerateRequest
+>;

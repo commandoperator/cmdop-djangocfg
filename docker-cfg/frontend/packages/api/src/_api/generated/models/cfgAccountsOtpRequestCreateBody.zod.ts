@@ -4,30 +4,41 @@
  */
 import * as zod from "zod";
 
+export const cfgAccountsOtpRequestCreateBodySourceUrlTwoMax = 0;
+
 export const cfgAccountsOtpRequestCreateBodyConsentDisclosureVersionMax = 64;
 
 export const CfgAccountsOtpRequestCreateBody = zod
   .object({
     identifier: zod.string().min(1).describe("Email address for OTP delivery"),
     source_url: zod
-      .url()
+      .union([
+        zod.url(),
+        zod.string().max(cfgAccountsOtpRequestCreateBodySourceUrlTwoMax),
+      ])
       .optional()
-      .describe("Source URL for tracking registration (e.g., https://app.example.com)"),
+      .describe(
+        "Source URL for tracking registration (e.g., https://app.example.com)",
+      ),
     marketing_consent: zod
       .boolean()
       .nullish()
       .describe(
-        "Marketing-consent choice made at signup (absent/null = not asked, false = declined)"
+        "Marketing-consent choice made at signup (absent/null = not asked, false = declined)",
       ),
     consent_disclosure_version: zod
       .string()
       .max(cfgAccountsOtpRequestCreateBodyConsentDisclosureVersionMax)
       .optional()
-      .describe("Version of the consent disclosure text shown (e.g. product-updates-reg-v1)"),
+      .describe(
+        "Version of the consent disclosure text shown (e.g. product-updates-reg-v1)",
+      ),
   })
   .describe("Serializer for OTP request.");
 
-export type CfgAccountsOtpRequestCreateBody = zod.input<typeof CfgAccountsOtpRequestCreateBody>;
+export type CfgAccountsOtpRequestCreateBody = zod.input<
+  typeof CfgAccountsOtpRequestCreateBody
+>;
 export type CfgAccountsOtpRequestCreateBodyOutput = zod.output<
   typeof CfgAccountsOtpRequestCreateBody
 >;

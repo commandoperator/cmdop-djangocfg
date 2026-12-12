@@ -6,7 +6,9 @@ import * as zod from "zod";
 
 export const DeviceStatusEnum = zod
   .enum(["pending", "active", "disabled"])
-  .describe("* `pending` - Pending Confirmation\n* `active` - Active\n* `disabled` - Disabled");
+  .describe(
+    "* `pending` - Pending Confirmation\n* `active` - Active\n* `disabled` - Disabled",
+  );
 
 export type DeviceStatusEnum = zod.input<typeof DeviceStatusEnum>;
 export type DeviceStatusEnumOutput = zod.output<typeof DeviceStatusEnum>;
