@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.215] - 2026-12-12
+
+### Changed
+- The signed-in profile returns the name from the user's linked Google account
+  when their local first and last names are empty. Existing accounts pick up
+  the change on the next profile read.
+
 ## [2.4.214] - 2026-12-12
 
 ### Added

@@ -4,6 +4,10 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Changed
+- Account menus and the Settings dialog show the profile name first, with
+  the formatted handle as a fallback.
+
 ## [2.1.718] - 2026-12-12
 
 ### Added

@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { AccountAvatarTrigger, AccountFooterTrigger, AccountMenu, accountInitials } from './index';
 
-let currentUser: { email: string; display_username: string; avatar: null } | null = null;
+let currentUser: { email: string; full_name?: string; display_username: string; avatar: null } | null = null;
 vi.mock('@djangocfg/api/auth', () => ({
   useAuth: () => ({ user: currentUser, routes: { auth: '/auth' }, logout: () => {} }),
 }));
@@ -109,12 +109,13 @@ describe('AccountMenu', () => {
   });
 
   it('card header: initials, name, email and plan above a scrolling body; Sign out pinned in the footer', async () => {
-    currentUser = { email: 'jane@b.c', display_username: 'Jane Cooper', avatar: null };
+    currentUser = { email: 'jane@b.c', display_username: 'Generated42', full_name: 'Jane Cooper', avatar: null };
     await mount(<AccountMenu groups={GROUPS} identity="card" plan="Pro"><AccountAvatarTrigger /></AccountMenu>);
     await openMenu();
     const header = menuEl()!.querySelector('[data-slot="account-header"]')!;
     expect(header.textContent).toContain('JC');
     expect(header.textContent).toContain('Jane Cooper');
+    expect(header.textContent).not.toContain('Generated42');
     expect(header.textContent).toContain('jane@b.c');
     expect(header.textContent).toContain('Pro');
     const scroll = menuEl()!.querySelector('[data-slot="menu-scroll"]')!;
@@ -140,7 +141,7 @@ describe('AccountMenu', () => {
   });
 
   it('avatar fallback shows the initial', async () => {
-    currentUser = { email: 'zed@b.c', display_username: 'Zed', avatar: null };
+    currentUser = { email: 'zed@b.c', display_username: 'Zed', full_name: 'zed@b.c', avatar: null };
     await mount(<AccountMenu><AccountAvatarTrigger /></AccountMenu>);
     // Drawn by CSS from data-initials, never a text node (axe label-content-name-mismatch on the labelled button).
     expect(host!.querySelector('[data-initials]')?.getAttribute('data-initials')).toBe('Z');

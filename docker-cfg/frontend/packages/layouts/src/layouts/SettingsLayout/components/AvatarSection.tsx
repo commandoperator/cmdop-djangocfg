@@ -7,6 +7,7 @@ import { toast } from '@djangocfg/ui-core/hooks';
 import { useAuth } from '@djangocfg/api/auth';
 import { Avatar, AvatarFallback, Button } from '@djangocfg/ui-core/components';
 
+import { profileName } from '../../../components/account/profileName';
 import { useSettingsCopy } from '../i18n';
 import { profileLogger } from '../../../utils/logger';
 
@@ -66,7 +67,7 @@ export const AvatarSection = () => {
   };
 
   const displayUrl = previewUrl ?? user?.avatar ?? null;
-  const displayName = user?.display_username || user?.email || '';
+  const displayName = user ? profileName(user) : '';
   // Server computes `initials` for the avatar fallback — use it verbatim
   // instead of re-deriving (keeps the letters consistent with the backend).
   const initials = user?.initials || 'UN';
@@ -111,7 +112,7 @@ export const AvatarSection = () => {
       {displayName && (
         <div className="text-center">
           <p className="text-sm font-medium text-foreground">{displayName}</p>
-          {user?.email && user.display_username && (
+          {user?.email && user.email !== displayName && (
             <p className="text-xs text-muted-foreground">{user.email}</p>
           )}
         </div>

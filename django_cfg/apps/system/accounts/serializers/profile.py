@@ -2,12 +2,13 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from ..models import CustomUser, RegistrationSource, UserRegistrationSource
+from ..models.oauth import OAuthProvider
 
 
 class UserSerializer(serializers.ModelSerializer):
     """Serializer for user details."""
 
-    full_name = serializers.ReadOnlyField()
+    full_name = serializers.SerializerMethodField()
     initials = serializers.ReadOnlyField()
     display_username = serializers.ReadOnlyField()
     avatar = serializers.SerializerMethodField()
@@ -58,6 +59,16 @@ class UserSerializer(serializers.ModelSerializer):
             "unanswered_messages_count",
             "api_key",
         ]
+
+    def get_full_name(self, obj: CustomUser) -> str:
+        """Get the profile name, falling back to a linked Google name and then email."""
+        name = " ".join(part.strip() for part in (obj.first_name, obj.last_name) if part and part.strip())
+        if name:
+            return name
+        names = obj.oauth_connections.filter(provider=OAuthProvider.GOOGLE).exclude(
+            provider_name=""
+        ).order_by("-last_login_at", "-pk").values_list("provider_name", flat=True)
+        return next((value.strip() for value in names if value.strip()), obj.email)
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_api_key(self, obj):

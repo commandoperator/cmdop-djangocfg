@@ -94,7 +94,8 @@ An existing second factor is still required before issuing application tokens.
 
 When Google supplies a name during account creation, Django uses it for the
 profile. Linking an existing account records the provider name on the OAuth
-connection and preserves the existing profile. An email-only login supplies
+connection. From Django CFG 2.4.215 the signed-in profile uses that name when
+the local first and last names are empty. An email-only login supplies
 no Google profile name. For the signed-in header, see
 [account names and menu settings](/frontend/recipes/settings-launchers#account-name-and-typography).
 

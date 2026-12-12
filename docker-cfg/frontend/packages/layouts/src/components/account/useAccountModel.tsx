@@ -7,6 +7,8 @@
 
 import React from 'react';
 
+import { profileName } from './profileName';
+
 import { useAuth } from '@djangocfg/api/auth';
 import type { MenuItem } from '@djangocfg/ui-core/components';
 
@@ -61,7 +63,7 @@ export function useAccountModel({
     if (user) {
       return {
         source: 'user',
-        displayName: user.display_username || user.email || 'User',
+        displayName: profileName(user) || 'User',
         email: user.email ?? null,
         avatarUrl: avatarUrl || user.avatar || '',
         plan,

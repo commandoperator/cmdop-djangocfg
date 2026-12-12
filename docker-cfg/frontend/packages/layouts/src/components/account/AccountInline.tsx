@@ -45,7 +45,9 @@ export function AccountInline({ groups, authPath, i18n, plan, avatarUrl }: Accou
         <UserAvatar src={account.avatarUrl} name={account.displayName} size="md" decorative />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground truncate">{account.displayName}</p>
-          <p className="text-xs text-muted-foreground truncate">{account.email}</p>
+          {account.email && account.email !== account.displayName && (
+            <p className="text-xs text-muted-foreground truncate">{account.email}</p>
+          )}
           {account.plan ? <p className="text-xs text-muted-foreground truncate">{account.plan}</p> : null}
         </div>
       </div>

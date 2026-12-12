@@ -59,11 +59,15 @@ page and that closing it returns the visitor to that page on both devices.
 
 ### Account name and typography
 
-In layouts 2.1.718 the identity card uses the profile's `display_username`,
-with email as a fallback. Django formats the username first, so a generated
-handle can appear even when `first_name` and `last_name` are present. For a
-custom display label, use the populated profile name fields first and fall
-back to the handle when both are empty. Keep the sign-in identifier stable.
+With layouts 2.1.719 the account menu and Settings show the profile's
+`full_name` when it contains a name. Django CFG 2.4.215 uses the local first
+and last names, then the name on the user's linked Google account. Editing
+the local name takes precedence on the next profile read. If the profile only
+has an email address, the widget uses the formatted handle, then the email.
+This works for existing accounts and preserves their sign-in identifiers.
+
+Layouts 2.1.718 reads `display_username` first, so it can show a generated
+handle even when the profile already contains a name.
 
 The identity card uses `text-sm` for the name and `text-xs` for the email.
 If both lines render at paragraph size, inspect their computed font size and
