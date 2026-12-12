@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.718] - 2026-12-12
+
+### Added
+- BaseApp can offer Google One Tap on selected public pages through the
+  `googleOneTap` option. The shared API exchanges the credential with
+  Django-CFG and BaseApp handles the site's second-factor challenge when required.
+  Dismissing the prompt leaves the visitor on the current page as a guest.
+
 ## [2.1.717] - 2026-12-11
 
 ### Fixed
