@@ -72,6 +72,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
     setMenuSections(all.filter((s) => !s.hidden).map(({ id, label, icon }) => ({ id, label, icon })));
   }, [builtins, enableDeleteAccount, appSections, copy, setMenuSections]);
 
+  // A menu may outlive its dialog across shell changes.
+  useEffect(() => () => setMenuSections([]), [setMenuSections]);
+
   const resolveSection = useCallback(
     (id: string | null) => (id && knownIds.has(id) ? id : null),
     [knownIds],

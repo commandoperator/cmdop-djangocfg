@@ -105,6 +105,8 @@ export interface UserMenuLocaleConfig {
 }
 
 export interface UserMenuConfig {
+  /** Show the Settings action when the mounted dialog exposes Account. Defaults to true. */
+  settings?: boolean;
   /** Menu groups for authenticated users */
   groups?: UserMenuGroup[];
   /** Auth page path (for sign in button) */

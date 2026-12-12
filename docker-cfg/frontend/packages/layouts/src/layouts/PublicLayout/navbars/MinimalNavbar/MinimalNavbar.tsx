@@ -105,11 +105,7 @@ function MinimalActions({
       <div className="hidden lg:flex">
         <UserMenu
           variant="desktop"
-          groups={ctx.userMenu?.groups}
-          authPath={ctx.userMenu?.authPath}
-          i18n={ctx.userMenu?.i18n}
-          plan={ctx.userMenu?.plan}
-          avatarUrl={ctx.userMenu?.avatarUrl}
+          {...ctx.userMenu}
         />
       </div>
 

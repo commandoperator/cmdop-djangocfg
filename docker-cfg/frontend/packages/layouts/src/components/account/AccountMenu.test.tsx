@@ -3,11 +3,14 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { UserMenu } from '../../layouts/PublicLayout/components/UserMenu';
+import { SettingsDialog } from '../../layouts/SettingsLayout/SettingsDialog';
 import { AccountAvatarTrigger, AccountFooterTrigger, AccountMenu, accountInitials } from './index';
 
 let currentUser: { email: string; full_name?: string; display_username: string; avatar: null } | null = null;
 vi.mock('@djangocfg/api/auth', () => ({
-  useAuth: () => ({ user: currentUser, routes: { auth: '/auth' }, logout: () => {} }),
+  useCfgRouter: () => ({ push: () => {} }),
+  useAuth: () => ({ user: currentUser, isAuthenticated: Boolean(currentUser), routes: { auth: '/auth' }, logout: () => {} }),
 }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push: () => {}, replace: () => {} }) }));
 
@@ -146,5 +149,49 @@ describe('AccountMenu', () => {
     // Drawn by CSS from data-initials, never a text node (axe label-content-name-mismatch on the labelled button).
     expect(host!.querySelector('[data-initials]')?.getAttribute('data-initials')).toBe('Z');
     expect(host!.querySelector('[data-sidebar="topbar-account"]')?.textContent).toBe('');
+  });
+});
+
+describe('public UserMenu settings', () => {
+  it.each(['desktop', 'mobile'] as const)('%s opens the mounted Account dialog and closes on the same page', async (variant) => {
+    currentUser = { email: 'a@b.c', display_username: 'Mark', avatar: null };
+    const pathname = location.pathname;
+    const closeDrawer = vi.fn();
+    await mount(<>
+      <UserMenu variant={variant} onOpenSettings={closeDrawer} groups={GROUPS} />
+      <SettingsDialog builtins={{ account: false }}
+        sections={[{ id: 'account', label: 'Account', content: <p>Account panel</p> }]} />
+    </>);
+    if (variant === 'desktop') await openMenu();
+    const actions = [...document.querySelectorAll<HTMLElement>('button, [role="menuitem"]')];
+    const launchers = actions.filter((el) => el.textContent?.trim() === 'Settings');
+    expect(launchers).toHaveLength(1);
+    await act(async () => launchers[0]!.click());
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Account panel');
+    expect(closeDrawer).toHaveBeenCalledTimes(1);
+    expect(location.hash).toBe('#settings/account');
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(location.pathname).toBe(pathname);
+  });
+
+  it.each(['desktop', 'mobile'] as const)('%s keeps the sign-in action for guests', async (variant) => {
+    await mount(<><UserMenu variant={variant} authPath="/auth" /><SettingsDialog /></>);
+    expect(host!.querySelector('a[href="/auth"]')).not.toBeNull();
+    expect(host!.textContent).not.toContain('Settings');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('hides Settings when Account is disabled, the menu opts out, or its dialog unmounts', async () => {
+    currentUser = { email: 'a@b.c', display_username: 'Mark', avatar: null };
+    const hasAction = () => [...host!.querySelectorAll('button')].some((el) => el.textContent === 'Settings');
+    await mount(<><UserMenu variant="mobile" /><SettingsDialog builtins={{ account: false }} /></>);
+    expect(hasAction()).toBe(false);
+    await act(async () => root!.render(<><UserMenu variant="mobile" settings={false} /><SettingsDialog /></>));
+    expect(hasAction()).toBe(false);
+    await act(async () => root!.render(<><UserMenu variant="mobile" /><SettingsDialog /></>));
+    expect(hasAction()).toBe(true);
+    await act(async () => root!.render(<><UserMenu variant="mobile" /></>));
+    expect(hasAction()).toBe(false);
   });
 });

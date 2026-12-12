@@ -1,6 +1,6 @@
 /**
  * User menu for the public navbar and its phone drawer. A thin wrapper over the shared account menu
- * (`components/account`): `desktop` is the avatar dropdown, `mobile` the inline list. Props are unchanged.
+ * (`components/account`): `desktop` is the avatar dropdown, `mobile` the inline list.
  *
  * @example
  * <UserMenu groups={[{ title: 'Account', items: [{ label: 'Profile', href: '/profile' }] }]} authPath="/auth" />
@@ -8,43 +8,53 @@
 
 'use client';
 
+import { Settings } from 'lucide-react';
 import React from 'react';
 
-import { AccountAvatarTrigger, AccountInline, AccountMenu } from '../../../components/account';
-import type { UserMenuGroup, UserMenuLocaleConfig } from '../../types';
+import { useAppT } from '@djangocfg/i18n';
 
-export interface UserMenuProps {
-  /** Display variant */
+import { AccountAvatarTrigger, AccountInline, AccountMenu } from '../../../components/account';
+import { useSettingsDialogStore } from '../../SettingsLayout/store';
+import type { UserMenuConfig, UserMenuItem } from '../../types';
+
+export interface UserMenuProps extends UserMenuConfig {
   variant?: 'desktop' | 'mobile';
-  /** Menu groups for authenticated users */
-  groups?: UserMenuGroup[];
-  /** Auth page path (for sign in button) */
-  authPath?: string;
-  /** Disable the sign-in button (guest state, auth not available) */
+  /** Disable the sign-in button (guest state, auth not available). */
   disableAuth?: boolean;
-  /**
-   * Language switching inside this menu (desktop: submenu; mobile: button row).
-   * Prefer this over nesting `<LocaleSwitcher />` in the same dropdown: nested menus close each other.
-   */
-  i18n?: UserMenuLocaleConfig;
-  /** Plan or role line in the menu header. */
-  plan?: string | null;
-  /** Avatar image; overrides the user's own. Without either, initials. */
-  avatarUrl?: string | null;
+  /** Close a host drawer when switching to the settings dialog. */
+  onOpenSettings?: () => void;
 }
 
-export function UserMenu({ variant = 'desktop', groups, authPath, disableAuth = false, i18n, plan, avatarUrl }: UserMenuProps) {
+export function UserMenu({
+  variant = 'desktop', groups, authPath, disableAuth = false, i18n, plan, avatarUrl,
+  settings = true, onOpenSettings,
+}: UserMenuProps) {
+  const t = useAppT();
+  const hasAccount = useSettingsDialogStore((state) => state.sections.some((section) => section.id === 'account'));
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
   if (!mounted) return null;
 
+  let menuGroups = groups;
+  if (settings && hasAccount) {
+    const settingsAction: UserMenuItem = {
+      label: t('layouts.profile.settings'),
+      icon: Settings,
+      onClick: () => {
+        onOpenSettings?.();
+        useSettingsDialogStore.getState().open('account');
+      },
+    };
+    menuGroups = [...(groups ?? []), { items: [settingsAction] }];
+  }
+
   if (variant === 'mobile') {
-    return <AccountInline groups={groups} authPath={authPath} i18n={i18n} plan={plan} avatarUrl={avatarUrl} />;
+    return <AccountInline groups={menuGroups} authPath={authPath} i18n={i18n} plan={plan} avatarUrl={avatarUrl} />;
   }
 
   return (
     <AccountMenu
-      groups={groups}
+      groups={menuGroups}
       i18n={i18n}
       plan={plan}
       avatarUrl={avatarUrl}

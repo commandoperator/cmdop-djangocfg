@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.720] - 2026-12-12
+
+### Added
+- Public user menus open the mounted Account settings dialog on desktop and mobile.
+  Set `settings={false}` on the menu to use a custom launcher.
+
 ## [2.1.719] - 2026-12-12
 
 ### Changed

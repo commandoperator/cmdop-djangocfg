@@ -28,34 +28,30 @@ const href = settingsHref<AppSection>('billing');       // "#settings/billing", 
 
 ## Open settings from a public account menu
 
-A custom public shell owns the dialog mount. Place one `SettingsDialog` in
-the shell shared by the desktop header and the phone drawer. Keep it mounted
-when either menu closes. `UserMenu` accepts a click handler in each group on
-both devices. Use it to open the account section without navigating away.
+From layouts 2.1.720, a signed-in visitor can select **Settings** from the
+avatar menu or mobile menu to open Account on the current page. Mount one
+dialog in the shell that contains both menus. The item appears when Account
+is registered and follows the app language.
 
 ```tsx
-'use client';
+import { SettingsDialog, UserMenu } from '@djangocfg/layouts';
 
-import { SettingsDialog, UserMenu, useSettingsDialog } from '@djangocfg/layouts';
-
-export function HeaderAccount({ mobile }: { mobile: boolean }) {
-  const { open, sections } = useSettingsDialog<'account'>();
-  const hasAccount = sections.some(section => section.id === 'account');
-  const groups = hasAccount
-    ? [{ items: [{ label: 'Settings', onClick: () => open('account') }] }]
-    : [];
-
-  return <UserMenu variant={mobile ? 'mobile' : 'desktop'} groups={groups} />;
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <header><UserMenu /></header>
+      {children}
+      <SettingsDialog />
+    </>
+  );
 }
-
-// Render <SettingsDialog /> once alongside the header, outside the dropdown or drawer.
 ```
 
-Use your translated Settings label and keep the site's other menu groups.
-The public menu in layouts 2.1.718 renders the groups you supply. Opening the
-dialog with the hook requires a mounted dialog. A guest sees the ordinary
-sign-in action. Verify that selecting Settings opens Account on the current
-page and that closing it returns the visitor to that page on both devices.
+If your layout already mounts the dialog, use that instance. The built-in
+mobile drawer closes when the visitor selects Settings. In a custom drawer,
+use `<UserMenu variant="mobile" onOpenSettings={closeDrawer} />`.
+For an existing custom Settings item, remove it or set `settings={false}`
+on the menu to keep the custom launcher. Guests see the sign-in action.
 
 ### Account name and typography
 
