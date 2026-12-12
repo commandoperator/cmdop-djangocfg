@@ -43,7 +43,7 @@ python manage.py oauth_check
 
 <Callout type="info">
   Use Django-CFG 2.4.214 or later for existing verified Gmail accounts and a frontend
-  package with the BaseApp googleOneTap option. Keep the ordinary Google button available.
+  core package at version 2.1.718 or later with the BaseApp googleOneTap option. Keep the ordinary Google button available.
 </Callout>
 
 With `one_tap_signup_enabled=True`, when a new visitor chooses **Continue**, Django creates their account and signs
@@ -91,6 +91,12 @@ the existing email ownership check. Existing accounts usually require independen
 `one_tap_link_verified_gmail` to accept the exact Gmail address on an active,
 previously verified, non-staff account with no existing Google connection.
 An existing second factor is still required before issuing application tokens.
+
+When Google supplies a name during account creation, Django uses it for the
+profile. Linking an existing account records the provider name on the OAuth
+connection and preserves the existing profile. An email-only login supplies
+no Google profile name. For the signed-in header, see
+[account names and menu settings](/frontend/recipes/settings-launchers#account-name-and-typography).
 
 Register both the JavaScript origin and the exact redirect URI in the same
 Google Web client. The redirect URI includes the path and provider query

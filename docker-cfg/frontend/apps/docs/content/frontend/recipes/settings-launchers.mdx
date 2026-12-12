@@ -26,6 +26,51 @@ const { open } = useSettingsDialog<AppSection>();       // open('biling') is a c
 const href = settingsHref<AppSection>('billing');       // "#settings/billing", for a link or a route table
 ```
 
+## Open settings from a public account menu
+
+A custom public shell owns the dialog mount. Place one `SettingsDialog` in
+the shell shared by the desktop header and the phone drawer. Keep it mounted
+when either menu closes. `UserMenu` accepts a click handler in each group on
+both devices. Use it to open the account section without navigating away.
+
+```tsx
+'use client';
+
+import { SettingsDialog, UserMenu, useSettingsDialog } from '@djangocfg/layouts';
+
+export function HeaderAccount({ mobile }: { mobile: boolean }) {
+  const { open, sections } = useSettingsDialog<'account'>();
+  const hasAccount = sections.some(section => section.id === 'account');
+  const groups = hasAccount
+    ? [{ items: [{ label: 'Settings', onClick: () => open('account') }] }]
+    : [];
+
+  return <UserMenu variant={mobile ? 'mobile' : 'desktop'} groups={groups} />;
+}
+
+// Render <SettingsDialog /> once alongside the header, outside the dropdown or drawer.
+```
+
+Use your translated Settings label and keep the site's other menu groups.
+The public menu in layouts 2.1.718 renders the groups you supply. Opening the
+dialog with the hook requires a mounted dialog. A guest sees the ordinary
+sign-in action. Verify that selecting Settings opens Account on the current
+page and that closing it returns the visitor to that page on both devices.
+
+### Account name and typography
+
+In layouts 2.1.718 the identity card uses the profile's `display_username`,
+with email as a fallback. Django formats the username first, so a generated
+handle can appear even when `first_name` and `last_name` are present. For a
+custom display label, use the populated profile name fields first and fall
+back to the handle when both are empty. Keep the sign-in identifier stable.
+
+The identity card uses `text-sm` for the name and `text-xs` for the email.
+If both lines render at paragraph size, inspect their computed font size and
+line height in the browser. A host `p` rule in a later cascade layer wins
+over both utilities. Scope reading typography to article content or put the
+element defaults in the Tailwind base layer before utilities.
+
 ## Typed section ids
 
 `useSettingsDialog()` takes any string unless you give it the union. `defineSettingsSections` keeps each `id` as a
