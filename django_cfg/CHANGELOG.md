@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.214] - 2026-12-12
+
+### Added
+- Sites can enable `GoogleOAuthConfig.one_tap_link_verified_gmail` to sign in
+  an existing eligible user from BaseApp when their verified Gmail address
+  exactly matches the signed Google identity. Existing MFA applies.
+
 ## [2.4.213] - 2026-12-12
 
 ### Added

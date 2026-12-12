@@ -200,9 +200,20 @@ class OAuthService:
         user = users.by_email(email) if email else None
         user_created = False
         if tokens is None:
-            # Never attach an unrecognised subject to an existing mailbox.
-            if user is not None or not provider.config().one_tap_signup_enabled:
+            if user is None and not provider.config().one_tap_signup_enabled:
                 raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
+            if user is not None:
+                user = users.select_for_update().get(pk=user.pk)
+                if (
+                    not provider.config().one_tap_link_verified_gmail
+                    or not verified
+                    or not email.endswith("@gmail.com")
+                    or users.clean_email(user.email) != email
+                    or not user.is_email_verified
+                    or user.deleted_at is not None
+                    or OAuthConnection.objects.filter(user=user, provider=provider.id).exists()
+                ):
+                    raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
             if not (email.endswith("@gmail.com") or identity.raw.get("hd")):
                 raise OAuthError(OAuthErrorCode.EMAIL_NOT_VERIFIED)
         if user is not None:
