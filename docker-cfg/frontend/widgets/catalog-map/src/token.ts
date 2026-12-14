@@ -25,20 +25,24 @@ export async function fetchMapKitToken(url: string, fetcher: typeof fetch = fetc
   return body.token;
 }
 
-let initialisedWith: string | null = null;
+let initialised = false;
 
 /**
  * Initialise MapKit once per page with a token URL. Every map on the page shares the SDK, so the first map
  * initialises it and the others reuse it. A failed fetch is reported to `onError` (the map shows its fallback).
+ *
+ * `sdkHasToken`: the shared loader script already carries a hand-issued token (another map on the page passed
+ * `token`), so MapKit initialised itself and a second `init` would replace that token. Then this does nothing.
  */
 export function initMapKitWithTokenUrl(
   sdk: MapKitInit,
   url: string,
   language: string,
   onError: (error: unknown) => void,
+  sdkHasToken = false,
 ): void {
-  if (initialisedWith === url) return;
-  initialisedWith = url;
+  if (initialised || sdkHasToken) return;
+  initialised = true;
   sdk.init({
     language,
     authorizationCallback(done) {
@@ -47,7 +51,7 @@ export function initMapKitWithTokenUrl(
   });
 }
 
-/** Tests only: forget which URL initialised the SDK. */
+/** Tests only: forget that the SDK was initialised. */
 export function resetMapKitTokenUrl(): void {
-  initialisedWith = null;
+  initialised = false;
 }

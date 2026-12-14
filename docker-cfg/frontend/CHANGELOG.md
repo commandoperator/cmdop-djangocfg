@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- `@djangocfg/widget-catalog-map`: a page with a `token` map and a `tokenUrl` map keeps the hand-issued token; the `tokenUrl` map no longer re-initialises MapKit over it. MapKit is initialised from a token URL once per page, even when maps name different URLs.
+
 ## [2.1.724] - 2026-12-14
 
 ### Added

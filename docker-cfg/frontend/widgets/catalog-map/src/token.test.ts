@@ -52,4 +52,17 @@ describe("MapKit token from a URL", () => {
       globalThis.fetch = original;
     }
   });
+
+  it("leaves the SDK alone when the page's loader script already carries a hand-issued token", () => {
+    const init = vi.fn();
+    initMapKitWithTokenUrl({ init }, "/t", "en", () => undefined, true);
+    expect(init).not.toHaveBeenCalled();
+  });
+
+  it("initialises only once even when two maps name different token URLs", () => {
+    const init = vi.fn();
+    initMapKitWithTokenUrl({ init }, "/a", "en", () => undefined);
+    initMapKitWithTokenUrl({ init }, "/b", "en", () => undefined);
+    expect(init).toHaveBeenCalledTimes(1);
+  });
 });

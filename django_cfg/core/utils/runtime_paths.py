@@ -73,6 +73,15 @@ def warn_once(key: str, message: str) -> bool:
     return True
 
 
+def info_once(key: str, message: str) -> bool:
+    """Log ``message`` at INFO the first time ``key`` is seen. Returns True if it logged."""
+    if key in _warned:
+        return False
+    _warned.add(key)
+    _log.info(message)
+    return True
+
+
 def _reset_warnings() -> None:
     """Forget which warnings were issued (tests)."""
     _warned.clear()
@@ -206,11 +215,15 @@ def _inside_project(path: Path) -> bool:
 def resolve_monitor_log_dir() -> Optional[Path]:
     """
     Directory of the monitor-event file (``djangocfg/monitor.log``), or ``None`` when no
-    file can be written and events go to stdout only (one warning).
+    file can be written and events go to stdout only.
 
     Order: ``logging.dir`` / ``DJANGO_CFG_LOG_DIR``, then ``/var/log/<app>``, then the
     per-user state dir. The two defaults are skipped when they sit inside the project
     tree. Creates nothing.
+
+    Stdout only is the normal mode of a read-only container, so with nothing configured
+    it is one INFO line. A configured directory that cannot be written is a WARNING: the
+    operator asked for a file.
     """
     configured = resolve_log_dir()
     if configured is not None:
@@ -224,14 +237,19 @@ def resolve_monitor_log_dir() -> Optional[Path]:
     for candidate in (SYSTEM_LOG_ROOT / app, user_state_log_dir()):
         if not _inside_project(candidate) and usable_dir(candidate):
             return candidate
-    warn_once(
-        "monitor-dir-none",
-        f"django-cfg found no writable directory for the monitor event log (tried {SYSTEM_LOG_ROOT / app} and "
-        f"{user_state_log_dir()}); monitor events go to stdout only. Set {ENV_LOG_DIR} or logging.dir to a directory "
-        f"outside the project tree. In Docker, mount a named volume there so the file survives a recreated "
-        f"container: {ENV_LOG_DIR}=/var/log/app with `volumes: [app-logs:/var/log/app]`, the directory owned by "
-        f"the app user. Browser errors stay queryable without a file: DjangoConfig.frontend_errors.",
-    )
+    if configured is not None:
+        warn_once(
+            "monitor-dir-none",
+            f"django-cfg found no writable directory for the monitor event log (configured {configured}, then "
+            f"{SYSTEM_LOG_ROOT / app} and {user_state_log_dir()}); monitor events go to stdout only. In Docker, "
+            f"mount a volume at {configured} owned by the app user.",
+        )
+    else:
+        info_once(
+            "monitor-dir-none",
+            f"django-cfg monitor events go to stdout (no writable log directory). To keep a file as well, set "
+            f"{ENV_LOG_DIR} or logging.dir to a writable directory outside the project tree.",
+        )
     return None
 
 

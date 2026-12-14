@@ -34,7 +34,7 @@ Logging follows 12-factor: **stdout/stderr by default, a file only when you ask*
 | `DJANGO_CFG_LOG_LEVEL=DEBUG` | `django_cfg` at `DEBUG` | none |
 | `logging.dir` / `DJANGO_CFG_LOG_DIR=/var/log/app` | as above | `django.log`, `djangocfg/monitor.log` there |
 
-In every mode monitor events also go to `djangocfg/monitor.log` (10 MB x 5) in `/var/log/<app>` if writable, else `~/.local/state/<app>/log` (`~/Library/Logs/<app>` on macOS); if neither is writable, stdout only and one warning.
+In every mode monitor events also go to `djangocfg/monitor.log` (10 MB x 5) in `/var/log/<app>` if writable, else `~/.local/state/<app>/log` (`~/Library/Logs/<app>` on macOS); if neither is writable, stdout only. That is the normal mode of a read-only container: one `INFO` line, which the default `WARNING` level hides. Set `DJANGO_CFG_LOG_DIR` to keep a file as well.
 
 ```bash
 DJANGO_CFG_LOG_FORMAT=json      # one JSON object per line (default: json off a terminal, text at one)
@@ -306,7 +306,7 @@ from django_cfg.core.utils.runtime_paths import resolve_monitor_log_dir
 print(resolve_monitor_log_dir())   # None = nothing writable: monitor events on stdout only
 ```
 
-The directory is created when the first record is written. If it is not writable, django-cfg logs one warning (`cannot write ...`, or `no writable directory for the monitor event log`) and continues on stdout; fix the permissions of the mounted volume or the user the container runs as.
+The directory is created when the first record is written. If a directory you configured (`DJANGO_CFG_LOG_DIR` / `logging.dir`) is not writable, django-cfg logs one warning (`cannot write ...`, then `no writable directory for the monitor event log` when the defaults fail too) and continues on stdout; fix the permissions of the mounted volume or the user the container runs as. With nothing configured, stdout only is not a warning. To keep the file across recreated Docker containers, set `DJANGO_CFG_LOG_DIR=/var/log/app` and mount a named volume there (`volumes: [app-logs:/var/log/app]`), owned by the app user.
 
 ### Colors Not Showing
 

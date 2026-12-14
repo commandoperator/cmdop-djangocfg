@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.220] - 2026-12-15
+
+### Changed
+- Monitor event log with nowhere to write and nothing configured (the read-only container): events go to stdout with one `INFO` line instead of a warning. A configured `DJANGO_CFG_LOG_DIR` / `logging.dir` that cannot be written still warns.
+
 ## [2.4.219] - 2026-12-14
 
 ### Fixed

@@ -128,7 +128,11 @@ export function CatalogMap(props: CatalogMapProps) {
         throw error;
       }
       if (disposed) return;
-      if (!fixedToken && tokenUrl) initMapKitWithTokenUrl(sdk, tokenUrl, locale ?? "en", fail);
+      // A map with a hand-issued token on the same page already authorised the shared SDK through the
+      // script's data-token; initialising again would replace that token.
+      if (!fixedToken && tokenUrl) {
+        initMapKitWithTokenUrl(sdk, tokenUrl, locale ?? "en", fail, Boolean(script?.dataset.token));
+      }
       sdk.addEventListener("error", fail);
       const instance = new sdk.Map(node, {
         visibleMapRect: cameraRect(
