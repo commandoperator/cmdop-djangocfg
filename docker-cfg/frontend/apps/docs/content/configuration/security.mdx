@@ -527,7 +527,7 @@ Env: `EDGE__TRUST`, `EDGE__TRUSTED_PROXIES` (comma-separated or JSON), `EDGE__SE
 
 - A proxy of yours on a **public** address must be in `trusted_proxies`, or every request appears to come from it.
 - Keep the origin locked to Cloudflare's ranges as well; the hop check is the second layer.
-- `manage.py cfg_edge_ranges --refresh` updates the bundled Cloudflare ranges; checks W040 and W041 warn about a missing secret and stale ranges.
+- `manage.py cfg_edge_ranges --refresh` stores fresh Cloudflare ranges in the database (django-cfg also schedules it daily with django_rq); checks W040 and W041 warn about a missing secret and stale ranges.
 
 The hop walk, `request.edge`, `get_client_ip()` and the Cloudflare zone setup are on [Visitor Geo](/features/modules/django-visitor-geo#edge-trust).
 

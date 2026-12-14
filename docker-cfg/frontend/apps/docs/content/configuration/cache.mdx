@@ -71,7 +71,7 @@ The Redis database number in `redis_url` must be 0-15. `key_prefix` may contain 
 |----------|---------|-------|
 | `redis_url` set | `django_redis.cache.RedisCache` | Production recommended |
 | Development or `debug` (no Redis) | `LocMemCache` | Fast, in-memory, per-process |
-| Production (no Redis) | `FileBasedCache` | Under `cache_dir` |
+| Production (no Redis) | `FileBasedCache` | Under `cache_dir`, per container: `check` warns (`django_cfg.W063`); an error from the next release. Keep it on purpose with `backend_override` |
 | `backend_override` set | that backend | e.g. `DummyCache` in tests |
 
 ## Cache Priority
@@ -199,6 +199,24 @@ one concurrent computation on a cold miss; measure expensive stampedes
 and use an existing bounded lock/single-flight solution only if necessary.
 The invalidation example is not a strict concurrent consistency guarantee.
 No blanket API-view decorator, global cache clear or exception suppression.
+
+## Reference data lives in the database
+
+Data that a scheduled job fetches and every process must see is not a cache file. From 2.4.218 the LLM price
+catalogue and Cloudflare's edge ranges are one row each in `django_cfg_refreshed_data` (admin: **Refreshed data**,
+read-only):
+
+- every container (API, worker, scheduler) reads the same row; a refresh reaches running processes without a
+  restart: within 5 minutes for the price catalogue, 1 minute for the edge ranges;
+- only the scheduled job fetches; a request never touches the network for them;
+- a failed refresh keeps the last good payload and records the error on the row;
+- with django_rq on, django-cfg schedules both jobs itself and `manage.py check` lists them (`django_cfg.I061`).
+  Opt out with `DjangoRQConfig(refreshed_data_schedules=False)` and run `llm_models_refresh` /
+  `cfg_edge_ranges --refresh` from your own scheduler. With django_rq off, `check` warns (`django_cfg.W061`).
+
+Upgrading needs only `migrate`. An existing `openrouter_models_v3.json` in the cache dir is imported once.
+The cache dir is now disposable: no shared volume is required, and the `django_cfg.W060` check is gone. A volume
+still helps if you want warm LLM response caches across recreates.
 
 ## Memory, volumes and lifecycle
 

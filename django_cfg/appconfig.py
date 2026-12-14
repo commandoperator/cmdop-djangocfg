@@ -67,9 +67,9 @@ class DjangoCfgConfig(AppConfig):
         except Exception as exc:  # noqa: BLE001
             logger.warning("django_cfg realtime check not registered: %s", exc)
         try:
-            from django_cfg.startup import cache_dir  # noqa: F401  (registers the check)
+            from django_cfg.startup import refreshed  # noqa: F401  (registers the checks)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("django_cfg cache_dir check not registered: %s", exc)
+            logger.warning("django_cfg refreshed-data checks not registered: %s", exc)
         from django_cfg.startup.drf_patch import patch_drf_authentication
         from django_cfg.startup.mime_types import register_media_types
         from django_cfg.startup.type_stubs import install_type_stubs

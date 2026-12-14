@@ -352,10 +352,14 @@ class APIFrameworksGenerator:
             auto_drf = DRFConfig()
             drf_extensions = auto_drf.get_rest_framework_settings()
 
-            # Only apply pagination settings
+            # Pagination, and the schema class: drf_spectacular is always installed and django-cfg's own
+            # views (accounts, API key, ...) are always mounted, so DRF's own AutoSchema fails
+            # `check --deploy` with drf_spectacular.E001 on every one of them (a project without
+            # `openapi_client`, CRM production Web, 2.4.217).
             pagination_settings = {
                 'DEFAULT_PAGINATION_CLASS': drf_extensions['DEFAULT_PAGINATION_CLASS'],
                 'PAGE_SIZE': drf_extensions['PAGE_SIZE'],
+                'DEFAULT_SCHEMA_CLASS': drf_extensions['DEFAULT_SCHEMA_CLASS'],
             }
             settings["REST_FRAMEWORK"] = pagination_settings
 

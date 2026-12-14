@@ -21,7 +21,7 @@ Django LLM provides multiple caching layers:
 |-------|---------|-------------|
 | LLM Cache | Text responses | 1 hour |
 | Image Cache | Images & vision responses | 168 hours (7 days) |
-| Models Cache | Model pricing | 24 hours |
+| Models catalogue | Model pricing | Stored in the database, refreshed every 6 h by the django-cfg schedule ([reference data](/configuration/cache#reference-data-lives-in-the-database)) |
 
 ## Where the cache lives
 
@@ -36,16 +36,13 @@ Every cache resolves through one setting, so nothing is written into the project
 
 `project` is the top package of `DJANGO_SETTINGS_MODULE`, else the working directory name, so two projects on one machine do not share a cache. A directory is created when the first file is written; if it is not writable, django-cfg falls back to the system temp dir and logs one warning.
 
-```bash
-# Containers: keep the models catalogue (563 KB) across restarts
-DJANGO_CFG_CACHE_DIR=/app/.cache      # mount a volume here
-```
+The price catalogue is not in this directory any more: it is a database row every container reads
+(see [reference data](/configuration/cache#reference-data-lives-in-the-database)). What stays here is disposable:
+response, image and translation caches. A volume only keeps them warm across recreates.
 
 <Callout type="warning">
 `CMDOP_LLM_CACHE_DIR` is deprecated (one warning). It named the LLM cache folder
-itself; `DJANGO_CFG_CACHE_DIR` names the **root** that holds all caches. Without a
-volume the default dir resets on container restart and the models catalogue is
-fetched again.
+itself; `DJANGO_CFG_CACHE_DIR` names the **root** that holds all caches.
 </Callout>
 
 **Upgrading:** for one release, if no override is set and `./.cache` exists in the working directory, it is still used, with one warning. Set `DJANGO_CFG_CACHE_DIR` to keep it explicit; the fallback is removed in the next release.

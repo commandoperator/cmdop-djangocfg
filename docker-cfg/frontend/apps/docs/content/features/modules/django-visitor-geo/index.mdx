@@ -250,21 +250,23 @@ visitor_geo = VisitorGeoConfig(fallback="geoip2", geoip_path="/var/lib/geoip")  
 
 ## Cloudflare ranges: `cfg_edge_ranges`
 
-Cloudflare's published ranges ship inside django-cfg. The runtime never fetches them.
+Cloudflare's published ranges ship inside django-cfg, and a refreshed copy is stored in the database
+(`django_cfg_refreshed_data`). A request never fetches them. With django_rq on, django-cfg refreshes them daily
+itself; running processes follow the stored copy within a minute, no restart.
 
 ```bash
-python manage.py cfg_edge_ranges            # count, source (bundled date or refreshed file) and every range
-python manage.py cfg_edge_ranges --refresh  # fetch api.cloudflare.com/client/v4/ips into the cache dir
+python manage.py cfg_edge_ranges            # count, source (database with its date and last error, or bundled) and every range
+python manage.py cfg_edge_ranges --refresh  # fetch api.cloudflare.com/client/v4/ips into the database now
 ```
 
-`--refresh` refuses a list shorter than 10 ranges. A refreshed copy wins over the bundled one. Restart the app processes to pick it up. Cloudflare changes its ranges rarely and announces changes first; a range missing from your copy makes real traffic untrusted (geo goes empty, nothing breaks).
+`--refresh` refuses a list shorter than 10 ranges; a failure keeps the stored ranges and records the error. Cloudflare changes its ranges rarely and announces changes first; a range missing from your copy makes real traffic untrusted (geo goes empty, nothing breaks).
 
 ## System checks
 
 | Code | When |
 |---|---|
 | `django_cfg.W040` | `edge.trust="secret"` with no `edge.secret`: no request is ever trusted |
-| `django_cfg.W041` | `edge.trust="cloudflare"`, the bundled ranges are older than 180 days and no refreshed copy exists. Run `cfg_edge_ranges --refresh` or update django-cfg |
+| `django_cfg.W041` | `edge.trust="cloudflare"` and the ranges are old: the stored copy is older than 14 days (the daily refresh fails or does not run; the last error is shown), or none is stored and the bundled copy is older than 180 days. Run `cfg_edge_ranges --refresh` |
 | `django_cfg.W042` | `visitor_geo.level="city"` with `coords_precision=2` (about 1 km, close to an address) |
 
 ## Configuration reference

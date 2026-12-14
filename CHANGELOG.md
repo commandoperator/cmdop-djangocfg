@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.218] - 2026-12-14
+
+### Added
+- Refreshed data: the LLM price catalogue and Cloudflare's edge ranges are one
+  row each in `django_cfg_refreshed_data` (new always-installed app
+  `django_cfg.apps.system.refreshed`, migration `0001`; admin: Refreshed data,
+  read-only). Every container reads the same row and follows a refresh without a
+  restart (prices within 5 minutes, ranges within 1 minute, checked in the
+  background); a request never fetches them. A failed refresh keeps the good
+  payload and records the error on the row. An existing
+  `openrouter_models_v3.json` is imported once.
+- django-cfg schedules both refreshes itself with django_rq (`llm_models_refresh`
+  every 6 h with an OpenRouter key, `cfg_edge_ranges --refresh` daily with
+  `edge.trust="cloudflare"`). Opt out: `DjangoRQConfig(refreshed_data_schedules=False)`.
+  `check` lists them (`django_cfg.I061`) and warns when nothing runs them
+  (`django_cfg.W061`).
+- `django_cfg.W063`: production or staging without Redis (the default cache is
+  then a per-container file cache, so rate limits are not shared). A warning in
+  this release, an error in the next; `cache_default=CacheConfig(backend_override=...)`
+  keeps a chosen backend.
+
+### Changed
+- `django_cfg.W041` also fires when the stored Cloudflare ranges are older than
+  14 days (the scheduled refresh fails or does not run), with the last error.
+- The cache dir is disposable: no shared volume is needed for the price
+  catalogue any more.
+
+### Removed
+- `django_cfg.W060` (container-local cache dir): nothing that must be shared
+  lives in the cache dir now.
+
+
+### Fixed
+- `manage.py check --deploy` no longer fails with `drf_spectacular.E001` on
+  django-cfg's own views (`APIKeyViewSet` and others) in a project without
+  `openapi_client` and without `drf`: the generated `REST_FRAMEWORK` carried only
+  pagination, so DRF used its own `AutoSchema`. It now also sets
+  `DEFAULT_SCHEMA_CLASS` to drf-spectacular's. The 2.4.217 preload fix covered
+  only projects with `openapi_client`.
+
 ## [2.4.217] - 2026-12-14
 
 ### Added

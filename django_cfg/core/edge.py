@@ -76,24 +76,111 @@ def _in(ip: IPAddress, networks: Iterable[IPNetwork]) -> bool:
 
 
 def ranges_cache_path() -> Path:
+    """The cache file older releases wrote; read once, as a seed, when the database has no row yet."""
     from .utils.runtime_paths import resolve_cache_dir
 
     return resolve_cache_dir("edge", RANGES_FILE)
 
 
+#: How often a process looks at the stored ranges again (seconds). Short: they decide the client IP.
+RANGES_CHECK_INTERVAL_S = 60.0
+#: The refreshed ranges are expected to be younger than this; ``check`` warns otherwise (django_cfg.W041).
+RANGES_MAX_AGE_DAYS = 14
+
+_ranges_slot = None
+
+
+def _slot():
+    global _ranges_slot
+    if _ranges_slot is None:
+        from ..apps.system.refreshed.store import KEY_EDGE_CLOUDFLARE, Slot
+
+        _ranges_slot = Slot(KEY_EDGE_CLOUDFLARE, RANGES_CHECK_INTERVAL_S)
+    return _ranges_slot
+
+
+def _valid_cidrs(cidrs) -> Optional[Tuple[str, ...]]:
+    try:
+        lines = tuple(str(c).strip() for c in cidrs if str(c).strip())
+        if len(lines) < 10:
+            return None
+        _networks(lines)
+        return lines
+    except (TypeError, ValueError):
+        return None
+
+
 @lru_cache(maxsize=1)
-def cloudflare_networks() -> Tuple[IPNetwork, ...]:
-    """Bundled Cloudflare ranges, or the refreshed copy in the cache dir when one exists and parses."""
-    cidrs: Tuple[str, ...] = CLOUDFLARE_IPV4 + CLOUDFLARE_IPV6
+def _legacy_file_cidrs() -> Optional[Tuple[str, ...]]:
+    """The ranges an older release wrote into the cache dir, if any (read once per process)."""
     try:
         path = ranges_cache_path()
-        if path.is_file():
-            lines = tuple(line.strip() for line in path.read_text().splitlines() if line.strip() and not line.startswith("#"))
-            if lines:
-                return _networks(lines)
-    except (OSError, ValueError) as exc:
-        logger.warning("django-cfg edge: ignoring refreshed Cloudflare ranges (%s); using the bundled copy", exc)
-    return _networks(cidrs)
+        if not path.is_file():
+            return None
+        lines = [line.strip() for line in path.read_text().splitlines() if line.strip() and not line.startswith("#")]
+    except OSError:
+        return None
+    cidrs = _valid_cidrs(lines)
+    if cidrs is None:
+        logger.warning("django-cfg edge: ignoring the refreshed Cloudflare ranges in %s; using the bundled copy", path)
+    return cidrs
+
+
+def ranges_source() -> Tuple[Tuple[str, ...], str]:
+    """The ranges in use and where they came from: ``database``, ``cache file`` or ``bundled``.
+
+    The stored row wins. A process holds it in memory and looks at the row again every
+    ``RANGES_CHECK_INTERVAL_S`` in the background, so a refresh reaches running processes without a restart.
+    """
+    try:
+        snap = _slot().get()
+    except Exception:  # noqa: BLE001 - never let the store break client-IP resolution
+        snap = None
+    if snap is not None:
+        cidrs = _valid_cidrs((snap.payload or {}).get("cidrs") or [])
+        if cidrs:
+            return cidrs, "database"
+    legacy = _legacy_file_cidrs()
+    if legacy:
+        return legacy, "cache file"
+    return CLOUDFLARE_IPV4 + CLOUDFLARE_IPV6, "bundled"
+
+
+def cloudflare_networks() -> Tuple[IPNetwork, ...]:
+    """Cloudflare's ranges as networks: the stored ones, else an old cache file, else the bundled copy."""
+    return _networks(ranges_source()[0])
+
+
+def refresh_cloudflare_ranges() -> int:
+    """Fetch Cloudflare's published ranges and store them (the scheduled job and ``cfg_edge_ranges --refresh``).
+
+    Raises on a failed fetch or a suspicious list; the stored ranges stay as they were and the error is recorded.
+    Returns the number of ranges stored.
+    """
+    import json
+
+    from ..apps.system.refreshed import store
+    from . import egress
+
+    try:
+        with egress.urlopen(CLOUDFLARE_API, timeout=15) as response:
+            result = json.load(response)["result"]
+        cidrs = [str(c) for c in list(result["ipv4_cidrs"]) + list(result["ipv6_cidrs"])]
+        for cidr in cidrs:
+            ipaddress.ip_network(cidr)
+        if len(cidrs) < 10:
+            raise ValueError(f"refusing a suspiciously short list ({len(cidrs)} ranges)")
+    except Exception as exc:
+        store.record_error(store.KEY_EDGE_CLOUDFLARE, f"{type(exc).__name__}: {exc}")
+        raise
+    payload = {"cidrs": cidrs, "etag": str(result.get("etag", ""))}
+    if not store.write(store.KEY_EDGE_CLOUDFLARE, payload):
+        raise RuntimeError("the database is not available: the ranges were fetched but not stored")
+    _slot().check()
+    return len(cidrs)
+
+
+CLOUDFLARE_API = "https://api.cloudflare.com/client/v4/ips"
 
 
 def get_edge_config() -> "EdgeConfig":

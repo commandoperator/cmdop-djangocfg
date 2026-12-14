@@ -355,6 +355,15 @@ class DjangoRQConfig(BaseModel):
     )
 
     # Automatic cleanup configuration
+    refreshed_data_schedules: bool = Field(
+        default=True,
+        description=(
+            "Schedule django-cfg's own refreshes: the OpenRouter price catalogue (with an OpenRouter key, every 6 h) "
+            "and Cloudflare's edge ranges (with edge.trust='cloudflare', daily). `manage.py check` lists them "
+            "(django_cfg.I061). False: run `llm_models_refresh` / `cfg_edge_ranges --refresh` yourself."
+        ),
+    )
+
     enable_auto_cleanup: bool = Field(
         default=True,
         description=(
@@ -544,6 +553,14 @@ class DjangoRQConfig(BaseModel):
                     schedules.extend(currency_schedules)
             except Exception:
                 pass
+
+        # Refreshed data: the LLM price catalogue and Cloudflare's ranges (opt-out: refreshed_data_schedules)
+        try:
+            from django_cfg.apps.system.refreshed.schedules import get_rq_schedules as refreshed_schedules
+
+            schedules.extend(refreshed_schedules(config))
+        except Exception:
+            pass
 
         # Ready assistant chat: reaper and pruner
         if getattr(config, 'chat', None):

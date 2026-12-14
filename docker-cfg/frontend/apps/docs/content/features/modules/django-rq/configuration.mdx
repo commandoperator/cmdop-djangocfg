@@ -146,6 +146,7 @@ Main configuration model for Django-RQ:
 | `prometheus_enabled` | `bool` | `True` | Enable Prometheus metrics |
 | `commit_mode` | `str` | `"auto"` | When to enqueue jobs relative to DB transactions (v4+) |
 | `enable_auto_cleanup` | `bool` | `True` | Enable automatic cleanup of old jobs |
+| `refreshed_data_schedules` | `bool` | `True` | Schedule django-cfg's own refreshes: the OpenRouter price catalogue (with a key, every 6 h) and Cloudflare's ranges (with `edge.trust="cloudflare"`, daily) |
 | `cleanup_max_age_days` | `int` | `7` | Maximum age in days before cleanup |
 | `exception_handlers` | `List[str]` | `[]` | Exception handler function paths |
 | `api_token` | `Optional[str]` | `None` | API token for authentication |
@@ -167,6 +168,10 @@ When `enable_auto_cleanup=True` (default), Django-RQ automatically adds:
 **Production & Development:**
 - `cleanup_old_jobs` - Runs daily (86400s), removes jobs older than `cleanup_max_age_days`
 - `cleanup_orphaned_job_keys` - Runs weekly (604800s), removes orphaned Redis keys
+
+**Reference data** (when `refreshed_data_schedules=True`, default; `manage.py check` lists them as `django_cfg.I061`):
+- `refresh_llm_models` - every 6 h, with an OpenRouter key: the price catalogue into the database
+- `refresh_edge_ranges` - daily, with `edge.trust="cloudflare"`: Cloudflare's ranges into the database
 
 **Development Only:**
 - `demo_scheduler_heartbeat` - Runs every minute (60s), verifies scheduler is working

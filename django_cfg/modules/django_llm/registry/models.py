@@ -163,6 +163,9 @@ class ModelsCache:
     FETCH_DEADLINE_S = 30.0
     # After a failed or stale fetch, wait this long before the next attempt in this process.
     RETRY_INTERVAL_S = 600.0
+    # How often a process looks at the stored catalogue again (the scheduled refresh writes it).
+    STORE_CHECK_INTERVAL_S = 300.0
+    _slot = None  # store.Slot, created on first use (process-wide)
 
     # Process-wide, per cache file: every ``ModelsCache()`` shares one catalogue and one fetch in flight. Callers
     # create instances freely (one per priced run); without this each new instance started its own blocking fetch.
@@ -209,9 +212,60 @@ class ModelsCache:
         if shared.get("models"):
             self.models = shared["models"]
             self.last_fetch_time = shared.get("fetch_time")
-        else:
-            # Load from file cache on initialization (a stale file too: see ``_load_from_file``)
-            self._load_from_file()
+        elif not self._sync_from_store():
+            # No stored catalogue: an older release's cache file is the seed (a stale file too: see
+            # ``_load_from_file``), imported once into the database so every process gets it.
+            if self._load_from_file():
+                self._import_file_into_store()
+
+    # --- the stored catalogue (django_cfg_refreshed_data) ------------------------------------------------------
+
+    @staticmethod
+    def _store_slot():
+        if ModelsCache._slot is None:
+            from django_cfg.apps.system.refreshed.store import KEY_LLM_MODELS, Slot
+
+            ModelsCache._slot = Slot(KEY_LLM_MODELS, ModelsCache.STORE_CHECK_INTERVAL_S)
+        return ModelsCache._slot
+
+    def _sync_from_store(self) -> bool:
+        """Adopt the stored catalogue when it is newer than the one held. True when the catalogue changed.
+
+        The scheduled ``llm_models_refresh`` writes the row; every process follows it within
+        ``STORE_CHECK_INTERVAL_S`` (the check runs in the background once a catalogue is held).
+        """
+        try:
+            snap = self._store_slot().get()
+        except Exception:  # noqa: BLE001 - pricing never fails on the store
+            return False
+        if snap is None:
+            return False
+        fetched = snap.fetched_at.astimezone().replace(tzinfo=None)
+        if self.models and self.last_fetch_time is not None and fetched <= self.last_fetch_time:
+            return False
+        if not self._apply_payload(snap.payload):
+            return False
+        self.last_fetch_time = fetched
+        self.cache[self.models_cache_key] = {"models": self.models, "fetch_time": self.last_fetch_time}
+        self._publish()
+        return True
+
+    def _store(self, source: str = "fetched") -> bool:
+        from django_cfg.apps.system.refreshed import store
+
+        if not store.write(store.KEY_LLM_MODELS, self._payload(), fetched_at=self.last_fetch_time, source=source):
+            return False
+        try:
+            self._store_slot().check()
+        except Exception:  # noqa: BLE001
+            pass
+        return True
+
+    def _import_file_into_store(self) -> None:
+        from django_cfg.apps.system.refreshed import store
+
+        if self.models and store.read(store.KEY_LLM_MODELS) is None and self._store(source="imported"):
+            logger.info("Imported the OpenRouter catalogue from %s into the database", self.cache_file)
 
     def _load_from_file(self) -> bool:
         """Load models from file cache"""
@@ -233,41 +287,8 @@ class ModelsCache:
                     logger.info("Using a stale OpenRouter catalogue from %s (%.1f h old) until a refresh succeeds",
                                 self.cache_file, age.total_seconds() / 3600)
 
-            # Parse models
-            models_data = data.get('models', {})
-            self.models = {}
-
-            for model_id, model_data in models_data.items():
-                try:
-                    pricing = ModelPricing(
-                        prompt_price=float(model_data['pricing'].get('prompt_price') or 0.0),
-                        completion_price=float(model_data['pricing'].get('completion_price') or 0.0),
-                        currency=model_data['pricing']['currency'],
-                        image_price=model_data['pricing'].get('image_price', 0.0)
-                    )
-
-                    model_info = OpenRouterModel(
-                        id=model_data['id'],
-                        name=model_data['name'],
-                        description=model_data.get('description'),
-                        context_length=model_data['context_length'],
-                        pricing=pricing,
-                        provider=model_data['provider'],
-                        tags=model_data.get('tags', []),
-                        is_available=model_data.get('is_available', True),
-                        input_modalities=model_data.get('input_modalities', []),
-                        output_modalities=model_data.get('output_modalities', []),
-                        max_completion_tokens=model_data.get('max_completion_tokens'),
-                        is_moderated=model_data.get('is_moderated', False),
-                        supported_parameters=model_data.get('supported_parameters', []),
-                        is_embedding=model_data.get('is_embedding', False)
-                    )
-
-                    self.models[model_id] = model_info
-
-                except Exception as e:
-                    logger.warning(f"Failed to parse cached model {model_id}: {e}")
-                    continue
+            if not self._apply_payload(data):
+                return False
 
             if fetch_time_str:
                 self.last_fetch_time = datetime.fromisoformat(fetch_time_str)
@@ -286,52 +307,83 @@ class ModelsCache:
             logger.warning(f"Failed to load models from file cache: {e}")
             return False
 
-    def _save_to_file(self) -> bool:
-        """Save models to file cache"""
-        try:
-            # Prepare data for serialization
-            models_data = {}
-            for model_id, model_info in self.models.items():
-                models_data[model_id] = {
-                    'id': model_info.id,
-                    'name': model_info.name,
-                    'description': model_info.description,
-                    'context_length': model_info.context_length,
-                    'pricing': {
-                        'prompt_price': model_info.pricing.prompt_price,
-                        'completion_price': model_info.pricing.completion_price,
-                        'currency': model_info.pricing.currency,
-                        'image_price': model_info.pricing.image_price
-                    },
-                    'provider': model_info.provider,
-                    'tags': model_info.tags,
-                    'is_available': model_info.is_available,
-                    'input_modalities': model_info.input_modalities,
-                    'output_modalities': model_info.output_modalities,
-                    'max_completion_tokens': model_info.max_completion_tokens,
-                    'is_moderated': model_info.is_moderated,
-                    'supported_parameters': model_info.supported_parameters,
-                    'is_embedding': model_info.is_embedding
-                }
+    def _apply_payload(self, data: Dict[str, Any]) -> bool:
+        """Parse a stored catalogue (``_payload`` shape) into ``self.models``. False when it holds no model."""
+        parsed: Dict[str, OpenRouterModel] = {}
+        for model_id, model_data in ((data or {}).get('models') or {}).items():
+            try:
+                pricing = ModelPricing(
+                    prompt_price=float(model_data['pricing'].get('prompt_price') or 0.0),
+                    completion_price=float(model_data['pricing'].get('completion_price') or 0.0),
+                    currency=model_data['pricing']['currency'],
+                    image_price=model_data['pricing'].get('image_price', 0.0)
+                )
+                parsed[model_id] = OpenRouterModel(
+                    id=model_data['id'],
+                    name=model_data['name'],
+                    description=model_data.get('description'),
+                    context_length=model_data['context_length'],
+                    pricing=pricing,
+                    provider=model_data['provider'],
+                    tags=model_data.get('tags', []),
+                    is_available=model_data.get('is_available', True),
+                    input_modalities=model_data.get('input_modalities', []),
+                    output_modalities=model_data.get('output_modalities', []),
+                    max_completion_tokens=model_data.get('max_completion_tokens'),
+                    is_moderated=model_data.get('is_moderated', False),
+                    supported_parameters=model_data.get('supported_parameters', []),
+                    is_embedding=model_data.get('is_embedding', False)
+                )
+            except Exception as e:
+                logger.warning(f"Failed to parse cached model {model_id}: {e}")
+        if not parsed:
+            return False
+        self.models = parsed
+        return True
 
-            data = {
-                'models': models_data,
-                'fetch_time': self.last_fetch_time.isoformat() if self.last_fetch_time else None,
-                'cache_ttl': self.cache_ttl,
-                'total_models': len(self.models)
+    def _payload(self) -> Dict[str, Any]:
+        """The catalogue as stored (the database row and the cache file share this shape)."""
+        models_data = {}
+        for model_id, model_info in self.models.items():
+            models_data[model_id] = {
+                'id': model_info.id,
+                'name': model_info.name,
+                'description': model_info.description,
+                'context_length': model_info.context_length,
+                'pricing': {
+                    'prompt_price': model_info.pricing.prompt_price,
+                    'completion_price': model_info.pricing.completion_price,
+                    'currency': model_info.pricing.currency,
+                    'image_price': model_info.pricing.image_price
+                },
+                'provider': model_info.provider,
+                'tags': model_info.tags,
+                'is_available': model_info.is_available,
+                'input_modalities': model_info.input_modalities,
+                'output_modalities': model_info.output_modalities,
+                'max_completion_tokens': model_info.max_completion_tokens,
+                'is_moderated': model_info.is_moderated,
+                'supported_parameters': model_info.supported_parameters,
+                'is_embedding': model_info.is_embedding
             }
+        return {
+            'models': models_data,
+            'fetch_time': self.last_fetch_time.isoformat() if self.last_fetch_time else None,
+            'cache_ttl': self.cache_ttl,
+            'total_models': len(self.models)
+        }
 
-            # Write to file atomically
+    def _save_to_file(self) -> bool:
+        """Save models to the cache file: only when the database cannot take them (no table yet, no DB)."""
+        try:
             # One temp name per process: every worker of a fresh container saves at the same moment, and a shared
             # `.tmp` made the loser's rename fail with ENOENT (mls, 2.3.406 start-up, four errors).
             temp_file = self.cache_file.with_suffix(f'.{os.getpid()}.tmp')
             with open(temp_file, 'w', encoding='utf-8') as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-
+                json.dump(self._payload(), f, indent=2, ensure_ascii=False)
             temp_file.replace(self.cache_file)
             logger.debug(f"Saved {len(self.models)} models to file cache")
             return True
-
         except Exception as e:
             logger.error(f"Failed to save models to file cache: {e}")
             return False
@@ -403,8 +455,8 @@ class ModelsCache:
                         "fetch_time": self.last_fetch_time
                     }
 
-                    # Save to file
-                    self._save_to_file()
+                    # The database when this thread may use it, else the cache file
+                    self._store() or self._save_to_file()
                     self._publish()
 
                     logger.info(f"Fetched {len(self.models)} models from OpenRouter")
@@ -484,17 +536,20 @@ class ModelsCache:
     def _ensure_models(self) -> None:
         """Make sure there is a catalogue to price with, without blocking a request on the network.
 
-        - A fresh catalogue (memory or disk): nothing to do.
-        - A stale one: used as is; one background refresh is started (at most every ``RETRY_INTERVAL_S``).
-        - None at all (a cold node with no cache file): a background fetch is started and this call waits for it at
+        - The stored catalogue (database row) is followed first: the scheduled ``llm_models_refresh`` (registered by
+          django-cfg when django_rq is on) keeps it fresh, so with a working scheduler this process never fetches.
+        - A fresh catalogue: nothing to do.
+        - A stale one (no scheduler, or it keeps failing): used as is; one background refresh is started (at most
+          every ``RETRY_INTERVAL_S``).
+        - None at all (a cold node, empty database): a background fetch is started and this call waits for it at
           most ``SYNC_WAIT_S``. A run priced before it lands is unpriced (``None``), never priced at 0.
-
-        Run ``manage.py llm_models_refresh`` from the scheduler so a request never has to start the fetch.
         """
         shared = self._shared_state()
         if not self.models and shared.get("models"):
             self.models = shared["models"]
             self.last_fetch_time = shared.get("fetch_time")
+        # The scheduled refresh writes the database row: follow it, so a fresh row means no fetch here.
+        self._sync_from_store()
         if self.models and not self._is_stale():
             return
         thread = self._start_background_refresh()
@@ -578,10 +633,13 @@ class ModelsCache:
                     "models": self.models,
                     "fetch_time": self.last_fetch_time,
                 }
-                self._save_to_file()
+                self._store() or self._save_to_file()
                 self._publish()
                 logger.info("Fetched %d models from OpenRouter (sync)", len(models))
         except Exception as e:
+            from django_cfg.apps.system.refreshed import store
+
+            store.record_error(store.KEY_LLM_MODELS, f"{type(e).__name__}: {e}")
             if self.models and self.last_fetch_time:
                 age_h = (datetime.now() - self.last_fetch_time).total_seconds() / 3600
                 logger.warning("OpenRouter catalogue fetch failed (%s); keeping the %d-model catalogue from %.1f h ago",

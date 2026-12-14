@@ -1,16 +1,16 @@
 """System checks for `config.edge` and `config.visitor_geo`.
 
 django_cfg.W040  edge.trust="secret" without edge.secret: no request is ever trusted, geo is always empty.
-django_cfg.W041  The bundled Cloudflare ranges are older than 180 days and no refreshed copy exists:
-                 a new Cloudflare range would be treated as an unknown proxy. Run `manage.py cfg_edge_ranges --refresh`
-                 or update django-cfg.
+django_cfg.W041  The Cloudflare ranges in use are old: the stored copy is older than 14 days (its scheduled refresh
+                 keeps failing or does not run), or there is none and the bundled copy is older than 180 days.
+                 A new Cloudflare range would be treated as an unknown proxy. Run `manage.py cfg_edge_ranges --refresh`.
 django_cfg.W042  visitor_geo.level="city" with coords_precision 2: about 1 km, close to an address. Use 1 unless
                  the product needs it.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 from django.core.checks import Tags, Warning, register
 
@@ -30,16 +30,31 @@ def check_edge(app_configs, **kwargs):
             id="django_cfg.W040",
         ))
     if edge.trust == "cloudflare":
-        try:
-            refreshed = ranges_cache_path().is_file()
-        except Exception:  # noqa: BLE001
-            refreshed = False
-        if not refreshed and (date.today() - date.fromisoformat(FETCHED)).days > 180:
-            problems.append(Warning(
-                f"Bundled Cloudflare ranges date from {FETCHED}.",
-                hint="Run `manage.py cfg_edge_ranges --refresh` (or update django-cfg).",
-                id="django_cfg.W041",
-            ))
+        from django_cfg.apps.system.refreshed import store
+        from django_cfg.core.edge import RANGES_MAX_AGE_DAYS
+
+        stored = store.read(store.KEY_EDGE_CLOUDFLARE)
+        if stored is not None:
+            age = (datetime.now(timezone.utc) - stored.fetched_at).days
+            if age > RANGES_MAX_AGE_DAYS:
+                failure = f" Last refresh failed: {stored.error}" if stored.error else ""
+                problems.append(Warning(
+                    f"The stored Cloudflare ranges are {age} days old.{failure}",
+                    hint="Check that rqcron runs (django-cfg schedules the refresh daily), or run "
+                         "`manage.py cfg_edge_ranges --refresh`.",
+                    id="django_cfg.W041",
+                ))
+        else:
+            try:
+                refreshed = ranges_cache_path().is_file()
+            except Exception:  # noqa: BLE001
+                refreshed = False
+            if not refreshed and (date.today() - date.fromisoformat(FETCHED)).days > 180:
+                problems.append(Warning(
+                    f"Bundled Cloudflare ranges date from {FETCHED}.",
+                    hint="Run `manage.py cfg_edge_ranges --refresh` (or update django-cfg).",
+                    id="django_cfg.W041",
+                ))
     geo = get_visitor_geo_config()
     if geo.level == "city" and geo.coords_precision >= 2:
         problems.append(Warning(

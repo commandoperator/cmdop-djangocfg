@@ -100,6 +100,8 @@ class InstalledAppsBuilder:
                 # accounts — every project sends mail, and the copy has to be
                 # editable before anyone thinks to enable a feature flag.
                 apps.append("django_cfg.apps.system.mailer")
+                # Refreshed data: the reference data scheduled jobs fetch (LLM prices, Cloudflare ranges).
+                apps.append("django_cfg.apps.system.refreshed")
             apps.append(app)
 
         return apps
