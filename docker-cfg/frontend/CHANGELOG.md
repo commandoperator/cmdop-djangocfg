@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.724] - 2026-12-14
+
 ### Added
 - `@djangocfg/widget-catalog-map` 0.1.0 (independent widget): Apple Maps (MapKit JS) for catalogue search, with density grouping, visible-area search, a drawn boundary, a listing card and unit list, and `LocationMap` for one place. Pass a hand-issued `token`, or `tokenUrl` to django-cfg's `/cfg/maps/apple/token/`; MapKit fetches a fresh short-lived token whenever it needs one. `createNextConfig` transpiles it. `@djangocfg/widget-map` is unchanged and stays for its current users.
 
