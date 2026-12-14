@@ -313,7 +313,7 @@ export const tr: I18nTranslations = {
         signingInBody: "Lütfen bekleyin, {provider} ile girişinizi tamamlıyoruz.",
         notice: {
           useOtherMethod: "Bu hesap için başka bir oturum açma yöntemi kullanın.",
-          linkNotAllowedTitle: "Bu adres için e-posta kodunu kullanın",
+          linkNotAllowedTitle: "Önce e-posta koduyla giriş yapın",
           retry: "{provider} ile tekrar dene",
           dismiss: "Kapat",
           originNotAllowedHint: "Geliştiriciler için: {origin}, Django sitesinin origin'i değil. Sitenin origins listesine ekleyin ve {origin}/auth?provider={id} adresini sağlayıcıda yönlendirme URI'si olarak kaydedin.",
@@ -326,7 +326,7 @@ export const tr: I18nTranslations = {
           email_not_verified: "Sağlayıcı e-posta adresinizi doğrulamamış. Orada doğrulayın veya başka bir giriş yöntemi kullanın.",
           hosted_domain_not_allowed: "Bu alan adındaki hesaplar burada giriş yapamaz.",
           account_inactive: "Bu hesap devre dışı. Lütfen destekle iletişime geçin.",
-          link_not_allowed: "Bu hesap için {provider} ile giriş kullanılamıyor. Bunun yerine e-postayla kod alın.",
+          link_not_allowed: "{provider} bu hesaba henüz bağlı değil. E-postayla gelen kodla giriş yapın, ardından Ayarlar > Güvenlik bölümünden {provider} hesabını bağlayın.",
           rate_limited: "Çok fazla deneme. Biraz bekleyip tekrar deneyin.",
           provider_unavailable: "Sağlayıcı şu an kullanılamıyor. Birazdan tekrar deneyin.",
           not_configured: "Bu sitede {provider} ile giriş kullanılamıyor. Bunun yerine e-posta kullanın.",

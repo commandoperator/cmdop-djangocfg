@@ -51,6 +51,17 @@ export const es: SettingsCopy = {
     disabling: "Desactivando…",
     disable: "Desactivar 2FA",
   },
+  connections: {
+    title: "Métodos de inicio de sesión",
+    connected: "Conectado: {{email}}",
+    notConnected: "No conectado",
+    connect: "Conectar",
+    disconnect: "Desconectar",
+    codeHint: "Introduce el código de tu app de autenticación para conectar {{provider}}.",
+    continue: "Continuar",
+    cancel: "Cancelar",
+    needsTwoFactor: "Primero activa la autenticación en dos pasos arriba.",
+  },
   apiKey: {
     title: "Clave API",
     description: "Tu clave API personal para el acceso programático",

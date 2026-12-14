@@ -81,11 +81,21 @@ After a verified email is in hand:
 1. A connection for this provider account (`provider` + Google `sub` / GitHub numeric id) exists: that user signs in. The provider's email changing later does not matter.
 2. Otherwise the user who owns the mailbox is found by the **canonical email** (`email_key`, see below), not soft-deleted:
    - inactive: `account_inactive`;
-   - staff or superuser: `link_not_allowed` (never linked by email; they sign in the way they do today);
+   - staff or superuser: `link_not_allowed` (never linked by email). They sign in by email code and connect the provider themselves, see [Connecting a provider to a signed-in account](#connecting-a-provider-to-a-signed-in-account);
    - otherwise the connection is added to that user, whatever `is_email_verified` said. If that account had never been verified, its password is made unusable in the same transaction, so a password set before the email was proven cannot survive the proof.
 3. Nobody owns the mailbox: a new user is created with a verified email.
 
 A user who deleted their account (soft delete) loses the stale connection and can register again.
+
+### Connecting a provider to a signed-in account
+
+From 2.4.217 a signed-in user connects Google or GitHub explicitly. This is the only way a staff or superuser account gets a provider sign-in (and Google One Tap): the mailbox alone never makes a provider an admin login.
+
+1. `POST <provider>/link/` with `{code}`. When the account has an authenticator, `code` is its current code and must verify. A staff or superuser account without an authenticator is refused (`second_factor_required`); a regular account without one needs no code. An account that already has this provider answers `already_linked`.
+2. The browser goes to the provider. The state row carries the user's id (`link_user_id`, migration `0032`).
+3. Back on `/auth`, `POST <provider>/link/complete/` with `{code, state}`. Only the same signed-in user can spend that state, so a victim's browser can never finish an attacker's link. The anonymous `callback/` refuses a link state and `link/complete/` refuses a sign-in state. An identity already connected to another account never changes owner (`already_linked`). No tokens are issued: the session stays as it was.
+
+After that, sign-in finds the account by the connection (step 1 of the linking rule), and a second factor on the account still applies. The built-in UI is Settings > Account > **Sign-in methods**: the authenticator code is asked inline, then the page returns to Settings after the provider; a refused link returns there too and shows why.
 
 ### `email_key`
 
@@ -119,6 +129,8 @@ All under `/cfg/accounts/oauth/`, tag `cfg_accounts_oauth`.
 | POST | `github/callback/` · `google/callback/` | 10/min/IP | public | body `{code, state}` → the `otp/verify/` token body |
 | GET | `connections/` | — | required | the user's connections |
 | POST | `disconnect/` | — | required | `{provider}`; the user can still sign in by email code |
+| POST | `github/link/` · `google/link/` | 10/min/user | required | body `{code?, redirect_uri?}` → `{authorization_url, state}`; `code` is the authenticator's current code |
+| POST | `github/link/complete/` · `google/link/complete/` | 10/min/user | required | body `{code, state}` → the new connection; no tokens |
 
 The callback body: `requires_2fa`, `session_id` (when 2FA), `access`, `refresh`, `user`, `is_new_user`, `is_new_connection`, `should_prompt_2fa`. A user with a TOTP device gets `requires_2fa: true` and no tokens, for either provider.
 
@@ -141,7 +153,9 @@ Every failure is `{ "error": "<code>", "error_description": "<text>" }`. The cod
 | `email_not_verified` | 400 | the provider does not vouch for the email |
 | `hosted_domain_not_allowed` | 403 | `hd` not in `allowed_hosted_domains` |
 | `account_inactive` | 403 | the matching user is disabled |
-| `link_not_allowed` | 403 | the mailbox belongs to staff or a superuser |
+| `link_not_allowed` | 403 | the mailbox belongs to staff or a superuser: sign in by email code and [connect the provider](#connecting-a-provider-to-a-signed-in-account) |
+| `second_factor_required` | 403 | `link/`: the authenticator code is missing or wrong, or a staff account has no authenticator |
+| `already_linked` | 409 | `link/`, `link/complete/`: the account already has this provider, or the identity belongs to another account |
 | `rate_limited` | 429 | too many requests from this IP |
 | `provider_unavailable` | 502 | the provider or its key endpoint did not answer |
 | `server_error` | 500 | anything unexpected |

@@ -41,6 +41,10 @@ const sdk = {
   cfgAccountsOauthGithubCallbackCreate: vi.fn(),
   cfgAccountsOauthGoogleAuthorizeCreate: vi.fn(),
   cfgAccountsOauthGoogleCallbackCreate: vi.fn(),
+  cfgAccountsOauthGithubLinkCreate: vi.fn(),
+  cfgAccountsOauthGithubLinkCompleteCreate: vi.fn(),
+  cfgAccountsOauthGoogleLinkCreate: vi.fn(),
+  cfgAccountsOauthGoogleLinkCompleteCreate: vi.fn(),
   cfgAccountsOauthProvidersRetrieve: vi.fn(),
 };
 vi.mock('../../_api/endpoints', () => sdk);
@@ -246,6 +250,75 @@ describe('useOAuthLogin', () => {
 
       expect(result.current.errorCode).toBeNull();
       expect(result.current.error).toBe('boom');
+    });
+  });
+
+  describe('explicit link by the signed-in user', () => {
+    const LINK_RETURN_KEY = 'cfg.auth.oauth_link_return';
+    const LINK_ERROR_KEY = 'cfg.auth.oauth_link_error';
+
+    it('starts with the second-factor code, keeps the session and remembers where it began', async () => {
+      sdk.cfgAccountsOauthGoogleLinkCreate.mockResolvedValue({ authorization_url: 'about:blank#go', state: 'ln-1' });
+      window.history.replaceState(null, '', '/private/settings?tab=account');
+      const { startOAuthLink } = await import('../hooks/useOAuthLogin');
+
+      await startOAuthLink('google', '123456');
+
+      expect(sdk.cfgAccountsOauthGoogleLinkCreate).toHaveBeenCalledWith({ code: '123456' });
+      expect(clearSession).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(STATE_KEY)).toBe('ln-1');
+      expect(sessionStorage.getItem(LINK_RETURN_KEY)).toBe('/private/settings?tab=account');
+    });
+
+    it('finishes through link/complete, never the sign-in callback, and returns without a new session', async () => {
+      sessionStorage.setItem(STATE_KEY, 'ln-1');
+      sessionStorage.setItem(PROVIDER_KEY, 'google');
+      sessionStorage.setItem(LINK_RETURN_KEY, '/private/settings');
+      sdk.cfgAccountsOauthGoogleLinkCompleteCreate.mockResolvedValue({ provider: 'google' });
+      const onSuccess = vi.fn();
+      const { result } = await loadHook({ onSuccess });
+
+      await act(async () => {
+        await result.current.complete('google', 'code-1', 'ln-1');
+      });
+
+      expect(sdk.cfgAccountsOauthGoogleLinkCompleteCreate).toHaveBeenCalledWith({ code: 'code-1', state: 'ln-1' });
+      expect(sdk.cfgAccountsOauthGoogleCallbackCreate).not.toHaveBeenCalled();
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(tokens.access).toBeNull();
+      expect(hardPush).toHaveBeenCalledWith('/private/settings');
+      expect(sessionStorage.getItem(LINK_RETURN_KEY)).toBeNull();
+      expect(sessionStorage.getItem(STATE_KEY)).toBeNull();
+    });
+
+    it('goes back to settings with the reason when the link is refused', async () => {
+      sessionStorage.setItem(STATE_KEY, 'ln-1');
+      sessionStorage.setItem(PROVIDER_KEY, 'google');
+      sessionStorage.setItem(LINK_RETURN_KEY, '/private/settings');
+      sdk.cfgAccountsOauthGoogleLinkCompleteCreate.mockRejectedValue(
+        new APIError(409, { error: 'already_linked', error_description: 'Already connected' }, '/x'),
+      );
+      const { result } = await loadHook();
+
+      await act(async () => {
+        await result.current.complete('google', 'code-1', 'ln-1');
+      });
+
+      expect(hardPush).toHaveBeenCalledWith('/private/settings');
+      expect(JSON.parse(sessionStorage.getItem(LINK_ERROR_KEY) ?? '{}')).toMatchObject({ code: 'already_linked' });
+    });
+
+    it('a stray link state from another browser is refused before any request', async () => {
+      sessionStorage.setItem(LINK_RETURN_KEY, '/private/settings');
+      const { result } = await loadHook();
+
+      await act(async () => {
+        await result.current.complete('google', 'code-1', 'attacker-state');
+      });
+
+      expect(sdk.cfgAccountsOauthGoogleLinkCompleteCreate).not.toHaveBeenCalled();
+      expect(result.current.errorCode).toBe('invalid_state');
+      expect(sessionStorage.getItem(LINK_RETURN_KEY)).toBeNull();
     });
   });
 });

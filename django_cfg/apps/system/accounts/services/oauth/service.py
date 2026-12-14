@@ -62,8 +62,14 @@ class OAuthService:
     # ------------------------------------------------------------------ start
 
     @classmethod
-    def start(cls, provider: OAuthProvider, *, redirect_uri: str, source_url: str = "") -> Tuple[str, str]:
-        """Create the attempt's state row; return ``(authorization_url, state)``."""
+    def start(
+        cls, provider: OAuthProvider, *, redirect_uri: str, source_url: str = "", link_user_id: int | None = None
+    ) -> Tuple[str, str]:
+        """Create the attempt's state row; return ``(authorization_url, state)``.
+
+        ``link_user_id``: an explicit link by that signed-in user (``start_link``), completed only by
+        ``complete_link`` for the same user; the anonymous sign-in callback refuses such a state.
+        """
         if not provider.is_enabled():
             raise OAuthError(provider.disabled_code)
         cls.purge_expired(limit=PURGE_BATCH)
@@ -76,6 +82,7 @@ class OAuthService:
             provider=provider.id,
             redirect_uri=redirect_uri,
             source_url=source_url,
+            link_user_id=link_user_id,
             code_verifier=verifier,
             nonce=nonce,
             expires_at=timezone.now() + timedelta(seconds=provider.state_ttl_seconds),
@@ -131,11 +138,88 @@ class OAuthService:
         if state.startswith("ot:"):
             raise OAuthError(OAuthErrorCode.INVALID_STATE)
         row = cls.consume_state(state, provider.id)
+        if row.link_user_id is not None:
+            # A link attempt never signs anyone in: it belongs to complete_link and its user.
+            raise OAuthError(OAuthErrorCode.INVALID_STATE)
         tokens = provider.exchange_code(
             code=code, redirect_uri=row.redirect_uri, code_verifier=row.code_verifier
         )
         identity = provider.fetch_identity(tokens, nonce=row.nonce)
         return cls._finish_identity(provider, identity, tokens, source_url=row.source_url)
+
+    # ------------------------------------------------------------- explicit link
+
+    @staticmethod
+    def confirm_second_factor(user, code: str) -> None:
+        """The signed-in user re-proves a second factor before connecting a sign-in method.
+
+        Sign-in matching never links a staff or superuser account by email (a mailbox would become an
+        admin login). An explicit link is the owner's own act: with an authenticator it needs a fresh code;
+        staff and superusers must have one; other users without one link on their session alone.
+        """
+        from django_cfg.apps.system.totp.services.totp_service import TOTPService
+
+        device = TOTPService.get_primary_device(user)
+        if device is None:
+            if user.is_staff or user.is_superuser:
+                raise OAuthError(
+                    OAuthErrorCode.SECOND_FACTOR_REQUIRED,
+                    "Turn on two-factor authentication before connecting a sign-in method to this account",
+                )
+            return
+        if not code or not TOTPService.verify_code(device, code):
+            raise OAuthError(OAuthErrorCode.SECOND_FACTOR_REQUIRED)
+
+    @classmethod
+    def start_link(cls, provider: OAuthProvider, user, *, redirect_uri: str, code: str) -> Tuple[str, str]:
+        """An explicit link for the signed-in ``user``: second factor first, then a user-bound state."""
+        if not user.is_active:
+            raise OAuthError(OAuthErrorCode.ACCOUNT_INACTIVE)
+        cls.confirm_second_factor(user, code)
+        if OAuthConnection.objects.filter(user=user, provider=provider.id).exists():
+            raise OAuthError(OAuthErrorCode.ALREADY_LINKED)
+        return cls.start(provider, redirect_uri=redirect_uri, link_user_id=user.pk)
+
+    @classmethod
+    def complete_link(cls, provider: OAuthProvider, user, *, code: str, state: str) -> OAuthConnection:
+        """Finish an explicit link: only the user who started it, and no identity changes owner."""
+        if state.startswith("ot:"):
+            raise OAuthError(OAuthErrorCode.INVALID_STATE)
+        row = cls.consume_state(state, provider.id)
+        if row.link_user_id is None or row.link_user_id != user.pk:
+            raise OAuthError(OAuthErrorCode.INVALID_STATE)
+        tokens = provider.exchange_code(
+            code=code, redirect_uri=row.redirect_uri, code_verifier=row.code_verifier
+        )
+        identity = provider.fetch_identity(tokens, nonce=row.nonce)
+        provider.check_policy(identity)
+        email = CustomUser.objects.clean_email(identity.email) if identity.email else ""
+        with transaction.atomic():
+            owner = CustomUser.objects.select_for_update().filter(pk=user.pk, is_active=True, deleted_at__isnull=True).first()
+            if owner is None:
+                raise OAuthError(OAuthErrorCode.ACCOUNT_INACTIVE)
+            if OAuthConnection.objects.filter(provider=provider.id, provider_user_id=identity.provider_user_id).exists():
+                raise OAuthError(OAuthErrorCode.ALREADY_LINKED)
+            if OAuthConnection.objects.filter(user=owner, provider=provider.id).exists():
+                raise OAuthError(OAuthErrorCode.ALREADY_LINKED)
+            try:
+                with transaction.atomic():
+                    connection = OAuthConnection.objects.create(
+                        user=owner,
+                        provider=provider.id,
+                        provider_user_id=identity.provider_user_id,
+                        provider_email=email,
+                        provider_username=identity.username[:100],
+                        provider_avatar_url=identity.avatar_url[:500],
+                        provider_name=identity.name[:200],
+                        access_token=tokens.access_token,
+                        scopes=tokens.scopes,
+                        raw_data=identity.raw,
+                    )
+            except IntegrityError:
+                raise OAuthError(OAuthErrorCode.ALREADY_LINKED) from None
+        logger.info("OAuth %s: user %s linked an identity explicitly", provider.id, owner.pk)
+        return connection
 
     @classmethod
     def _finish_identity(

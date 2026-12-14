@@ -51,6 +51,17 @@ export const sv: SettingsCopy = {
     disabling: "Stänger av…",
     disable: "Stäng av 2FA",
   },
+  connections: {
+    title: "Inloggningsmetoder",
+    connected: "Kopplat: {{email}}",
+    notConnected: "Inte kopplat",
+    connect: "Koppla",
+    disconnect: "Koppla från",
+    codeHint: "Ange koden från din autentiseringsapp för att koppla {{provider}}.",
+    continue: "Fortsätt",
+    cancel: "Avbryt",
+    needsTwoFactor: "Aktivera först tvåfaktorsautentisering ovan.",
+  },
   apiKey: {
     title: "API-nyckel",
     description: "Din personliga API-nyckel för programmatisk åtkomst",

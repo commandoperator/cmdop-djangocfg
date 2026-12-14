@@ -313,7 +313,7 @@ export const nl: I18nTranslations = {
         signingInBody: "Even geduld, we ronden je aanmelding via {provider} af.",
         notice: {
           useOtherMethod: "Gebruik een andere aanmeldmethode voor dit account.",
-          linkNotAllowedTitle: "Gebruik de e-mailcode voor dit adres",
+          linkNotAllowedTitle: "Log eerst in met een e-mailcode",
           retry: "{provider} opnieuw proberen",
           dismiss: "Sluiten",
           originNotAllowedHint: "Voor ontwikkelaars: {origin} is geen origin van de Django-site. Voeg hem toe aan de origins van de site en registreer {origin}/auth?provider={id} als redirect-URI bij de provider.",
@@ -326,7 +326,7 @@ export const nl: I18nTranslations = {
           email_not_verified: "De provider heeft je e-mailadres niet geverifieerd. Verifieer het daar of log op een andere manier in.",
           hosted_domain_not_allowed: "Accounts van dit domein kunnen hier niet inloggen.",
           account_inactive: "Dit account is uitgeschakeld. Neem contact op met support.",
-          link_not_allowed: "Inloggen met {provider} is niet beschikbaar voor dit account. Vraag in plaats daarvan een code per e-mail aan.",
+          link_not_allowed: "{provider} is nog niet aan dit account gekoppeld. Log in met een code per e-mail en koppel {provider} daarna via Instellingen, onder Beveiliging.",
           rate_limited: "Te veel pogingen. Wacht even en probeer het opnieuw.",
           provider_unavailable: "De provider is nu niet beschikbaar. Probeer het zo opnieuw.",
           not_configured: "Inloggen met {provider} is op deze site niet beschikbaar. Gebruik in plaats daarvan e-mail.",

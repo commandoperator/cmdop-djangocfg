@@ -16,7 +16,10 @@ import type { GoogleOneTapExchangeRequest } from "../../models/googleOneTapExcha
 import type { OAuthAuthorizeRequestRequest } from "../../models/oAuthAuthorizeRequestRequest.zod";
 import type { OAuthAuthorizeResponse } from "../../models/oAuthAuthorizeResponse.zod";
 import type { OAuthCallbackRequestRequest } from "../../models/oAuthCallbackRequestRequest.zod";
+import type { OAuthConnection } from "../../models/oAuthConnection.zod";
 import type { OAuthDisconnectRequestRequest } from "../../models/oAuthDisconnectRequestRequest.zod";
+import type { OAuthLinkCompleteRequestRequest } from "../../models/oAuthLinkCompleteRequestRequest.zod";
+import type { OAuthLinkStartRequestRequest } from "../../models/oAuthLinkStartRequestRequest.zod";
 import type { OAuthProvidersResponse } from "../../models/oAuthProvidersResponse.zod";
 import type { OAuthTokenResponse } from "../../models/oAuthTokenResponse.zod";
 
@@ -25,8 +28,12 @@ import {
   getCfgAccountsOauthDisconnectCreateResponseMock,
   getCfgAccountsOauthGithubAuthorizeCreateResponseMock,
   getCfgAccountsOauthGithubCallbackCreateResponseMock,
+  getCfgAccountsOauthGithubLinkCompleteCreateResponseMock,
+  getCfgAccountsOauthGithubLinkCreateResponseMock,
   getCfgAccountsOauthGoogleAuthorizeCreateResponseMock,
   getCfgAccountsOauthGoogleCallbackCreateResponseMock,
+  getCfgAccountsOauthGoogleLinkCompleteCreateResponseMock,
+  getCfgAccountsOauthGoogleLinkCreateResponseMock,
   getCfgAccountsOauthGoogleOneTapChallengeCreateResponseMock,
   getCfgAccountsOauthGoogleOneTapExchangeCreateResponseMock,
   getCfgAccountsOauthProvidersRetrieveResponseMock,
@@ -37,8 +44,12 @@ export {
   getCfgAccountsOauthDisconnectCreateResponseMock,
   getCfgAccountsOauthGithubAuthorizeCreateResponseMock,
   getCfgAccountsOauthGithubCallbackCreateResponseMock,
+  getCfgAccountsOauthGithubLinkCreateResponseMock,
+  getCfgAccountsOauthGithubLinkCompleteCreateResponseMock,
   getCfgAccountsOauthGoogleAuthorizeCreateResponseMock,
   getCfgAccountsOauthGoogleCallbackCreateResponseMock,
+  getCfgAccountsOauthGoogleLinkCreateResponseMock,
+  getCfgAccountsOauthGoogleLinkCompleteCreateResponseMock,
   getCfgAccountsOauthGoogleOneTapChallengeCreateResponseMock,
   getCfgAccountsOauthGoogleOneTapExchangeCreateResponseMock,
   getCfgAccountsOauthProvidersRetrieveResponseMock,
@@ -162,6 +173,66 @@ export const getCfgAccountsOauthGithubCallbackCreateMockHandler = (
   );
 };
 
+export const getCfgAccountsOauthGithubLinkCreateMockHandler = (
+  overrideResponse?:
+    | OAuthAuthorizeResponse
+    | ((
+        info: Parameters<
+          HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
+        >[0],
+      ) => Promise<OAuthAuthorizeResponse> | OAuthAuthorizeResponse),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post<PathParams, OAuthLinkStartRequestRequest>(
+    "*/cfg/accounts/oauth/github/link/",
+    async (
+      info: Parameters<
+        HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
+      >[0],
+    ) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCfgAccountsOauthGithubLinkCreateResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCfgAccountsOauthGithubLinkCompleteCreateMockHandler = (
+  overrideResponse?:
+    | OAuthConnection
+    | ((
+        info: Parameters<
+          HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
+        >[0],
+      ) => Promise<OAuthConnection> | OAuthConnection),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post<PathParams, OAuthLinkCompleteRequestRequest>(
+    "*/cfg/accounts/oauth/github/link/complete/",
+    async (
+      info: Parameters<
+        HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
+      >[0],
+    ) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCfgAccountsOauthGithubLinkCompleteCreateResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getCfgAccountsOauthGoogleAuthorizeCreateMockHandler = (
   overrideResponse?:
     | OAuthAuthorizeResponse
@@ -215,6 +286,66 @@ export const getCfgAccountsOauthGoogleCallbackCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGoogleCallbackCreateResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCfgAccountsOauthGoogleLinkCreateMockHandler = (
+  overrideResponse?:
+    | OAuthAuthorizeResponse
+    | ((
+        info: Parameters<
+          HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
+        >[0],
+      ) => Promise<OAuthAuthorizeResponse> | OAuthAuthorizeResponse),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post<PathParams, OAuthLinkStartRequestRequest>(
+    "*/cfg/accounts/oauth/google/link/",
+    async (
+      info: Parameters<
+        HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
+      >[0],
+    ) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCfgAccountsOauthGoogleLinkCreateResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCfgAccountsOauthGoogleLinkCompleteCreateMockHandler = (
+  overrideResponse?:
+    | OAuthConnection
+    | ((
+        info: Parameters<
+          HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
+        >[0],
+      ) => Promise<OAuthConnection> | OAuthConnection),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post<PathParams, OAuthLinkCompleteRequestRequest>(
+    "*/cfg/accounts/oauth/google/link/complete/",
+    async (
+      info: Parameters<
+        HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
+      >[0],
+    ) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCfgAccountsOauthGoogleLinkCompleteCreateResponseMock(),
         { status: 200 },
       );
     },
@@ -304,8 +435,12 @@ export const getCfgAccountsOauthMock = () => [
   getCfgAccountsOauthDisconnectCreateMockHandler(),
   getCfgAccountsOauthGithubAuthorizeCreateMockHandler(),
   getCfgAccountsOauthGithubCallbackCreateMockHandler(),
+  getCfgAccountsOauthGithubLinkCreateMockHandler(),
+  getCfgAccountsOauthGithubLinkCompleteCreateMockHandler(),
   getCfgAccountsOauthGoogleAuthorizeCreateMockHandler(),
   getCfgAccountsOauthGoogleCallbackCreateMockHandler(),
+  getCfgAccountsOauthGoogleLinkCreateMockHandler(),
+  getCfgAccountsOauthGoogleLinkCompleteCreateMockHandler(),
   getCfgAccountsOauthGoogleOneTapChallengeCreateMockHandler(),
   getCfgAccountsOauthGoogleOneTapExchangeCreateMockHandler(),
   getCfgAccountsOauthProvidersRetrieveMockHandler(),

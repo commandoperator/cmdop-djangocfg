@@ -313,7 +313,7 @@ export const no: I18nTranslations = {
         signingInBody: "Vent litt mens vi fullfører innloggingen via {provider}.",
         notice: {
           useOtherMethod: "Bruk en annen innloggingsmetode for denne kontoen.",
-          linkNotAllowedTitle: "Bruk e-postkoden for denne adressen",
+          linkNotAllowedTitle: "Logg inn med en e-postkode først",
           retry: "Prøv {provider} igjen",
           dismiss: "Lukk",
           originNotAllowedHint: "For utviklere: {origin} er ikke en origin for Django-nettstedet. Legg den til i nettstedets origins, og registrer {origin}/auth?provider={id} som redirect-URI hos leverandøren.",
@@ -326,7 +326,7 @@ export const no: I18nTranslations = {
           email_not_verified: "Leverandøren har ikke bekreftet e-postadressen din. Bekreft den der, eller bruk en annen innloggingsmåte.",
           hosted_domain_not_allowed: "Kontoer fra dette domenet kan ikke logge inn her.",
           account_inactive: "Denne kontoen er deaktivert. Kontakt kundestøtte.",
-          link_not_allowed: "Innlogging med {provider} er ikke tilgjengelig for denne kontoen. Få en kode på e-post i stedet.",
+          link_not_allowed: "{provider} er ikke koblet til denne kontoen ennå. Logg inn med en kode på e-post, og koble deretter til {provider} under Innstillinger > Sikkerhet.",
           rate_limited: "For mange forsøk. Vent litt og prøv igjen.",
           provider_unavailable: "Leverandøren er utilgjengelig akkurat nå. Prøv igjen om litt.",
           not_configured: "Innlogging med {provider} er ikke tilgjengelig på dette nettstedet. Bruk e-post i stedet.",

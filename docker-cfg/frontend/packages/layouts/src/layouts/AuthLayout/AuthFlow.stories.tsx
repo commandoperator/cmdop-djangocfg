@@ -962,6 +962,8 @@ const ERROR_COPY: Record<OAuthServerErrorCode, keyof typeof en.layouts.auth.oaut
   provider_unavailable: 'provider_unavailable',
   server_error: 'generic',
   not_found: 'generic',
+  second_factor_required: 'generic',
+  already_linked: 'generic',
 };
 
 /**

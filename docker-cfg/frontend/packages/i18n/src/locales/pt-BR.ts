@@ -313,7 +313,7 @@ export const ptBR: I18nTranslations = {
         signingInBody: "Aguarde enquanto concluímos seu login com {provider}.",
         notice: {
           useOtherMethod: "Use outro método para entrar nesta conta.",
-          linkNotAllowedTitle: "Use o código por e-mail para este endereço",
+          linkNotAllowedTitle: "Entre primeiro com um código por e-mail",
           retry: "Tentar {provider} novamente",
           dismiss: "Fechar",
           originNotAllowedHint: "Para desenvolvedores: {origin} não é uma origem do site Django. Adicione-a às origens do site e registre {origin}/auth?provider={id} como URI de redirecionamento no provedor.",
@@ -326,7 +326,7 @@ export const ptBR: I18nTranslations = {
           email_not_verified: "O provedor não verificou seu e-mail. Verifique lá ou use outro método de login.",
           hosted_domain_not_allowed: "Contas deste domínio não podem entrar aqui.",
           account_inactive: "Esta conta está desativada. Entre em contato com o suporte.",
-          link_not_allowed: "O login com {provider} não está disponível para esta conta. Receba um código por e-mail.",
+          link_not_allowed: "{provider} ainda não está conectado a esta conta. Entre com um código por e-mail e depois conecte {provider} em Configurações, na seção Segurança.",
           rate_limited: "Muitas tentativas. Aguarde um momento e tente novamente.",
           provider_unavailable: "O provedor está indisponível no momento. Tente novamente em instantes.",
           not_configured: "O login com {provider} não está disponível neste site. Use o e-mail.",

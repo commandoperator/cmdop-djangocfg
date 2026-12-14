@@ -62,6 +62,9 @@ const RULES: Record<OAuthFailureCode, Rule> = {
   server_error: retry('generic'),
   not_found: retry('generic'),
   unknown_provider: retry('generic'),
+  // Only the explicit link in settings answers these; it shows the server's sentence, not this table.
+  second_factor_required: nothing('generic'),
+  already_linked: nothing('generic'),
 };
 
 /** The sentence for a code; the generic one when the cause is unknown. */

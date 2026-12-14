@@ -51,6 +51,17 @@ export const pl: SettingsCopy = {
     disabling: "Wyłączanie…",
     disable: "Wyłącz 2FA",
   },
+  connections: {
+    title: "Metody logowania",
+    connected: "Połączono: {{email}}",
+    notConnected: "Nie połączono",
+    connect: "Połącz",
+    disconnect: "Odłącz",
+    codeHint: "Wpisz kod z aplikacji uwierzytelniającej, aby połączyć {{provider}}.",
+    continue: "Dalej",
+    cancel: "Anuluj",
+    needsTwoFactor: "Najpierw włącz powyżej uwierzytelnianie dwuskładnikowe.",
+  },
   apiKey: {
     title: "Klucz API",
     description: "Twój osobisty klucz API do dostępu programistycznego",

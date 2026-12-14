@@ -313,7 +313,7 @@ export const en: I18nTranslations = {
         signingInBody: "Please wait while we complete your {provider} sign-in.",
         notice: {
           useOtherMethod: "Use another sign-in method for this account.",
-          linkNotAllowedTitle: "Use the email code for this address",
+          linkNotAllowedTitle: "Sign in with an email code first",
           retry: "Try {provider} again",
           dismiss: "Dismiss",
           originNotAllowedHint: "For developers: {origin} is not an origin of the Django site. Add it to the site's origins and register {origin}/auth?provider={id} as a redirect URI at the provider.",
@@ -326,7 +326,7 @@ export const en: I18nTranslations = {
           email_not_verified: "The provider has not verified your email address. Verify it there, or use another sign-in method.",
           hosted_domain_not_allowed: "Accounts from this domain cannot sign in here.",
           account_inactive: "This account is disabled. Please contact support.",
-          link_not_allowed: "{provider} sign-in is not available for this account. Get a code by email instead.",
+          link_not_allowed: "{provider} is not connected to this account yet. Sign in with a code by email, then connect {provider} in Settings, under Security.",
           rate_limited: "Too many attempts. Please wait a moment and try again.",
           provider_unavailable: "The provider is unavailable right now. Please try again shortly.",
           not_configured: "{provider} sign-in is not available on this site. Use email instead.",

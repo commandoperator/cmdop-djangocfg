@@ -313,7 +313,7 @@ export const ar: I18nTranslations = {
         signingInBody: "يرجى الانتظار بينما نُكمل تسجيل دخولك عبر {provider}.",
         notice: {
           useOtherMethod: "استخدم طريقة تسجيل دخول أخرى لهذا الحساب.",
-          linkNotAllowedTitle: "استخدم رمز البريد الإلكتروني لهذا العنوان",
+          linkNotAllowedTitle: "سجّل الدخول أولاً برمز البريد الإلكتروني",
           retry: "حاول مع {provider} مرة أخرى",
           dismiss: "إغلاق",
           originNotAllowedHint: "للمطورين: {origin} ليس أحد origins موقع Django. أضفه إلى origins الموقع وسجّل {origin}/auth?provider={id} كعنوان إعادة توجيه لدى المزوّد.",
@@ -326,7 +326,7 @@ export const ar: I18nTranslations = {
           email_not_verified: "لم يتحقق المزوّد من بريدك الإلكتروني. تحقق منه هناك أو استخدم طريقة أخرى.",
           hosted_domain_not_allowed: "لا يمكن للحسابات من هذا النطاق تسجيل الدخول هنا.",
           account_inactive: "هذا الحساب معطّل. يرجى التواصل مع الدعم.",
-          link_not_allowed: "تسجيل الدخول عبر {provider} غير متاح لهذا الحساب. احصل على رمز عبر البريد الإلكتروني بدلاً من ذلك.",
+          link_not_allowed: "{provider} غير مرتبط بهذا الحساب بعد. سجّل الدخول برمز يصلك بالبريد الإلكتروني، ثم اربط {provider} من الإعدادات، في قسم الأمان.",
           rate_limited: "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
           provider_unavailable: "المزوّد غير متاح حاليًا. حاول مرة أخرى بعد قليل.",
           not_configured: "تسجيل الدخول عبر {provider} غير متاح على هذا الموقع. استخدم البريد الإلكتروني بدلًا من ذلك.",

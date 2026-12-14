@@ -51,6 +51,17 @@ export const zh: SettingsCopy = {
     disabling: "正在关闭…",
     disable: "关闭双重验证",
   },
+  connections: {
+    title: "登录方式",
+    connected: "已关联：{{email}}",
+    notConnected: "未关联",
+    connect: "关联",
+    disconnect: "取消关联",
+    codeHint: "输入身份验证器应用中的验证码以关联 {{provider}}。",
+    continue: "继续",
+    cancel: "取消",
+    needsTwoFactor: "请先在上方开启双重验证。",
+  },
   apiKey: {
     title: "API 密钥",
     description: "用于程序化访问的个人 API 密钥",

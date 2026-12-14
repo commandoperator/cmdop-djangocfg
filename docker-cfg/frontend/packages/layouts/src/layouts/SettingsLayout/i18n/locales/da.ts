@@ -51,6 +51,17 @@ export const da: SettingsCopy = {
     disabling: "Slår fra…",
     disable: "Slå 2FA fra",
   },
+  connections: {
+    title: "Loginmetoder",
+    connected: "Forbundet: {{email}}",
+    notConnected: "Ikke forbundet",
+    connect: "Forbind",
+    disconnect: "Afbryd",
+    codeHint: "Indtast koden fra din godkendelsesapp for at forbinde {{provider}}.",
+    continue: "Fortsæt",
+    cancel: "Annuller",
+    needsTwoFactor: "Slå først tofaktorgodkendelse til ovenfor.",
+  },
   apiKey: {
     title: "API-nøgle",
     description: "Din personlige API-nøgle til programmatisk adgang",

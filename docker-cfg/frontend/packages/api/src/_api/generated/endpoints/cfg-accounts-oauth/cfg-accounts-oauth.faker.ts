@@ -9,6 +9,7 @@ import type { CfgAccountsOauthConnectionsResponse200AutoRef } from "../../models
 import type { CfgAccountsOauthDisconnectResponse200AutoRef } from "../../models/cfgAccountsOauthDisconnectResponse200AutoRef.zod";
 import type { GoogleOneTapChallenge } from "../../models/googleOneTapChallenge.zod";
 import type { OAuthAuthorizeResponse } from "../../models/oAuthAuthorizeResponse.zod";
+import type { OAuthConnection } from "../../models/oAuthConnection.zod";
 import type { OAuthProvidersResponse } from "../../models/oAuthProvidersResponse.zod";
 import type { OAuthTokenResponse } from "../../models/oAuthTokenResponse.zod";
 
@@ -76,6 +77,28 @@ export const getCfgAccountsOauthGithubCallbackCreateResponseMock = (
   ...overrideResponse,
 });
 
+export const getCfgAccountsOauthGithubLinkCreateResponseMock = (
+  overrideResponse: Partial<Extract<OAuthAuthorizeResponse, object>> = {},
+): OAuthAuthorizeResponse => ({
+  authorization_url: faker.internet.url(),
+  state: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getCfgAccountsOauthGithubLinkCompleteCreateResponseMock = (
+  overrideResponse: Partial<Extract<OAuthConnection, object>> = {},
+): OAuthConnection => ({
+  id: faker.number.int(),
+  provider: faker.helpers.arrayElement(OAuthProviderEnum.options),
+  provider_display: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  provider_username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  provider_email: faker.internet.email(),
+  provider_avatar_url: faker.internet.url(),
+  connected_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  last_login_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  ...overrideResponse,
+});
+
 export const getCfgAccountsOauthGoogleAuthorizeCreateResponseMock = (
   overrideResponse: Partial<Extract<OAuthAuthorizeResponse, object>> = {},
 ): OAuthAuthorizeResponse => ({
@@ -109,6 +132,28 @@ export const getCfgAccountsOauthGoogleCallbackCreateResponseMock = (
     faker.datatype.boolean(),
     undefined,
   ]),
+  ...overrideResponse,
+});
+
+export const getCfgAccountsOauthGoogleLinkCreateResponseMock = (
+  overrideResponse: Partial<Extract<OAuthAuthorizeResponse, object>> = {},
+): OAuthAuthorizeResponse => ({
+  authorization_url: faker.internet.url(),
+  state: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getCfgAccountsOauthGoogleLinkCompleteCreateResponseMock = (
+  overrideResponse: Partial<Extract<OAuthConnection, object>> = {},
+): OAuthConnection => ({
+  id: faker.number.int(),
+  provider: faker.helpers.arrayElement(OAuthProviderEnum.options),
+  provider_display: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  provider_username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  provider_email: faker.internet.email(),
+  provider_avatar_url: faker.internet.url(),
+  connected_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  last_login_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   ...overrideResponse,
 });
 

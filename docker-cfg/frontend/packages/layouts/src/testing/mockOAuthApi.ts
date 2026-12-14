@@ -29,6 +29,8 @@ const STATUS: Record<OAuthServerErrorCode, number> = {
   provider_unavailable: 502,
   server_error: 500,
   not_found: 404,
+  second_factor_required: 403,
+  already_linked: 409,
 };
 
 /** Every code the server can answer with, for parametrised stories. */

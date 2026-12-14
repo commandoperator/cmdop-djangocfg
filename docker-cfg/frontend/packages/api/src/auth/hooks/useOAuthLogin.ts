@@ -5,13 +5,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   cfgAccountsOauthGithubAuthorizeCreate,
   cfgAccountsOauthGithubCallbackCreate,
+  cfgAccountsOauthGithubLinkCompleteCreate,
+  cfgAccountsOauthGithubLinkCreate,
   cfgAccountsOauthGoogleAuthorizeCreate,
   cfgAccountsOauthGoogleCallbackCreate,
+  cfgAccountsOauthGoogleLinkCompleteCreate,
+  cfgAccountsOauthGoogleLinkCreate,
 } from '../../_api/endpoints';
 import type {
   OAuthAuthorizeRequestRequest,
   OAuthAuthorizeResponse,
   OAuthCallbackRequestRequest,
+  OAuthConnection,
+  OAuthLinkCompleteRequestRequest,
+  OAuthLinkStartRequestRequest,
   OAuthTokenResponse,
 } from '../../_api/models';
 import { auth } from '../../runtime/auth';
@@ -35,6 +42,8 @@ export type OAuthUser = NonNullable<OAuthTokenResponse['user']>;
 interface OAuthAdapter {
   authorize: (body: OAuthAuthorizeRequestRequest) => Promise<OAuthAuthorizeResponse>;
   callback: (body: OAuthCallbackRequestRequest) => Promise<OAuthTokenResponse>;
+  link: (body: OAuthLinkStartRequestRequest) => Promise<OAuthAuthorizeResponse>;
+  linkComplete: (body: OAuthLinkCompleteRequestRequest) => Promise<OAuthConnection>;
 }
 
 /**
@@ -47,12 +56,16 @@ const ADAPTERS: Record<OAuthProviderId, OAuthAdapter> = {
       cfgAccountsOauthGithubAuthorizeCreate(body),
     callback: async (body) =>
       cfgAccountsOauthGithubCallbackCreate(body),
+    link: async (body) => cfgAccountsOauthGithubLinkCreate(body),
+    linkComplete: async (body) => cfgAccountsOauthGithubLinkCompleteCreate(body),
   },
   google: {
     authorize: async (body) =>
       cfgAccountsOauthGoogleAuthorizeCreate(body),
     callback: async (body) =>
       cfgAccountsOauthGoogleCallbackCreate(body),
+    link: async (body) => cfgAccountsOauthGoogleLinkCreate(body),
+    linkComplete: async (body) => cfgAccountsOauthGoogleLinkCompleteCreate(body),
   },
 };
 
@@ -65,8 +78,27 @@ export const isOAuthProviderId = (value: unknown): value is OAuthProviderId =>
 const STATE_KEY = CFG_KEYS.oauthState.key;
 const PROVIDER_KEY = CFG_KEYS.oauthProvider.key;
 
+const LINK_RETURN_KEY = CFG_KEYS.oauthLinkReturn.key;
+
+/**
+ * Connect `provider` to the signed-in account: the server checks the second factor
+ * (`code`, the authenticator's current code when the account has one), then the
+ * browser leaves for the provider. The session is kept; on return `/auth` finishes
+ * the link and comes back here. Throws the API error (e.g. `second_factor_required`).
+ */
+export const startOAuthLink = async (provider: OAuthProviderId, code = ''): Promise<void> => {
+  const response = await ADAPTERS[provider].link({ code });
+  if (!response.authorization_url || !response.state) throw new Error('Failed to get authorization URL');
+  const { pathname, search, hash } = window.location;
+  cfgStorage.write(STATE_KEY, response.state);
+  cfgStorage.write(PROVIDER_KEY, provider);
+  cfgStorage.write(LINK_RETURN_KEY, pathname + search + hash);
+  window.location.href = response.authorization_url;
+};
+
 /** Forget the stored state: the attempt is over without an exchange (Cancel, a provider error). */
 export const clearOAuthAttempt = (): void => {
+  cfgStorage.remove(LINK_RETURN_KEY);
   cfgStorage.remove(STATE_KEY);
   cfgStorage.remove(PROVIDER_KEY);
 };
@@ -183,10 +215,28 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
     // valid code and state for the attacker's account. Spent before any await.
     const storedState = cfgStorage.read(STATE_KEY);
     const storedProvider = cfgStorage.read(PROVIDER_KEY);
+    const linkReturn = cfgStorage.read(LINK_RETURN_KEY);
     clearOAuthAttempt();
     if (!storedState || storedState !== state || (storedProvider && storedProvider !== provider)) {
       authLogger.warn(`${provider} OAuth callback rejected: state does not match this browser`);
       fail(provider, 'Invalid sign-in attempt. Please try again.', 'invalid_state');
+      return;
+    }
+
+    if (linkReturn) {
+      // An explicit link started in settings: no new session, back to where it began.
+      try {
+        await ADAPTERS[provider].linkComplete({ code, state });
+        authLogger.info(`${provider} connected to the signed-in account`);
+        routerRef.current.hardPush(linkReturn);
+      } catch (err) {
+        authLogger.error(`${provider} OAuth link error:`, err);
+        const failure = readOAuthFailure(err, 'Could not connect the account');
+        // Back to the settings page in every case; it shows why.
+        cfgStorage.write(CFG_KEYS.oauthLinkError.key, JSON.stringify(failure));
+        setLoadingProvider(null);
+        routerRef.current.hardPush(linkReturn);
+      }
       return;
     }
 

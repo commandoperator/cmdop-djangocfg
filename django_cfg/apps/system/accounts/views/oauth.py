@@ -23,6 +23,8 @@ from django_cfg.core.contract import SIGN_IN_STEP
 
 from ..models.oauth import OAuthConnection
 from ..serializers.oauth import (
+    OAuthLinkCompleteRequestSerializer,
+    OAuthLinkStartRequestSerializer,
     OAuthAuthorizeRequestSerializer,
     OAuthAuthorizeResponseSerializer,
     OAuthCallbackRequestSerializer,
@@ -149,6 +151,98 @@ class OAuthCallbackView(APIView):
         return Response(body)
 
 
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
+class OAuthLinkStartView(APIView):
+    """The signed-in user connects ``provider_id`` to this account (second factor first)."""
+
+    permission_classes = [IsAuthenticated]
+    provider_id = ""
+
+    def post(self, request):
+        provider = get_provider(self.provider_id)
+        if not provider.is_enabled():
+            return error_response(provider.disabled_code)
+        if getattr(request, "limited", False):
+            return error_response(OAuthErrorCode.RATE_LIMITED)
+        serializer = OAuthLinkStartRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            redirect_uri = resolve_redirect_uri(request, provider.id, serializer.validated_data.get("redirect_uri", ""))
+            authorization_url, state = OAuthService.start_link(
+                provider, request.user, redirect_uri=redirect_uri, code=serializer.validated_data.get("code", "")
+            )
+        except OAuthError as exc:
+            logger.warning("OAuth %s link start refused: %s", provider.id, exc.code.value)
+            return error_response(exc.code, exc.description)
+        except Exception:
+            logger.exception("OAuth %s link start failed", provider.id)
+            return error_response(OAuthErrorCode.SERVER_ERROR)
+        return Response({"authorization_url": authorization_url, "state": state})
+
+
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
+class OAuthLinkCompleteView(APIView):
+    """Finish the link for the same signed-in user; never signs anyone in."""
+
+    permission_classes = [IsAuthenticated]
+    provider_id = ""
+
+    def post(self, request):
+        provider = get_provider(self.provider_id)
+        if not provider.is_enabled():
+            return error_response(provider.disabled_code)
+        if getattr(request, "limited", False):
+            return error_response(OAuthErrorCode.RATE_LIMITED)
+        serializer = OAuthLinkCompleteRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(OAuthErrorCode.INVALID_STATE)
+        try:
+            connection = OAuthService.complete_link(
+                provider, request.user,
+                code=serializer.validated_data["code"], state=serializer.validated_data["state"],
+            )
+        except OAuthError as exc:
+            logger.warning("OAuth %s link refused: %s", provider.id, exc.code.value)
+            return error_response(exc.code, exc.description)
+        except Exception:
+            logger.exception("OAuth %s link failed", provider.id)
+            return error_response(OAuthErrorCode.SERVER_ERROR)
+        return Response(OAuthConnectionSerializer(connection).data)
+
+
+LINK_ERRORS = {code: OAuthErrorSerializer for code in (400, 403, 409, 429, 502, 503)}
+
+
+def make_link_views(provider) -> Tuple[Type[APIView], Type[APIView]]:
+    """The explicit link start and complete views of one provider."""
+    start = type(f"{provider.name}LinkStartView", (OAuthLinkStartView,),
+                 {"provider_id": provider.id, "__doc__": f"Connect {provider.name} to the signed-in account."})
+    complete = type(f"{provider.name}LinkCompleteView", (OAuthLinkCompleteView,),
+                    {"provider_id": provider.id, "__doc__": f"Finish connecting {provider.name}."})
+    start = method_decorator(ratelimit(key="user_or_ip", rate="10/m", block=False), name="post")(start)
+    complete = method_decorator(ratelimit(key="user_or_ip", rate="10/m", block=False), name="post")(complete)
+    start = extend_schema_view(post=extend_schema(
+        tags=["cfg_accounts_oauth"], request=OAuthLinkStartRequestSerializer,
+        responses={200: OAuthAuthorizeResponseSerializer, **LINK_ERRORS},
+        summary=f"Start connecting {provider.name}",
+        description=(
+            f"The signed-in user connects {provider.name} to this account. With an authenticator app the "
+            "current code is required; staff accounts need one. Redirect to the returned URL; on return "
+            "call link complete, not the sign-in callback."
+        ),
+    ))(start)
+    complete = extend_schema_view(post=extend_schema(
+        tags=["cfg_accounts_oauth"], request=OAuthLinkCompleteRequestSerializer,
+        responses={200: OAuthConnectionSerializer, **LINK_ERRORS},
+        summary=f"Finish connecting {provider.name}",
+        description="Consumes the link state of the same signed-in user and stores the connection.",
+    ))(complete)
+    return start, complete
+
+
+LINK_VIEWS: Dict[str, Tuple[Type[APIView], Type[APIView]]] = {}
+
+
 def make_views(provider) -> Tuple[Type[APIView], Type[APIView]]:
     """The authorize and callback view classes of one provider, documented for OpenAPI."""
     authorize = type(
@@ -201,6 +295,7 @@ def make_views(provider) -> Tuple[Type[APIView], Type[APIView]]:
 PROVIDER_VIEWS: Dict[str, Tuple[Type[APIView], Type[APIView]]] = {
     provider.id: make_views(provider) for provider in all_providers()
 }
+LINK_VIEWS.update({provider.id: make_link_views(provider) for provider in all_providers()})
 
 
 @extend_schema(tags=["cfg_accounts_oauth"])

@@ -51,6 +51,17 @@ export const ar: SettingsCopy = {
     disabling: "جارٍ الإيقاف…",
     disable: "إيقاف المصادقة الثنائية",
   },
+  connections: {
+    title: "طرق تسجيل الدخول",
+    connected: "مرتبط: {{email}}",
+    notConnected: "غير مرتبط",
+    connect: "ربط",
+    disconnect: "إلغاء الربط",
+    codeHint: "أدخل الرمز من تطبيق المصادقة لربط {{provider}}.",
+    continue: "متابعة",
+    cancel: "إلغاء",
+    needsTwoFactor: "فعّل المصادقة الثنائية أعلاه أولاً.",
+  },
   apiKey: {
     title: "مفتاح API",
     description: "مفتاح API الشخصي للوصول البرمجي",

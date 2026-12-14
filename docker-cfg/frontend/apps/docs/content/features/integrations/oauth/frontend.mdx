@@ -11,6 +11,8 @@ The package APIs (`useAuthForm`, `AuthLayout`, the callback component) are descr
 
 ## Buttons and branding
 
+Settings > Account shows **Sign-in methods** (each configured provider with Connect / Disconnect; the authenticator code is asked inline before Connect), see [connecting a provider](/features/built-in-apps/user-management/accounts/oauth#connecting-a-provider-to-a-signed-in-account).
+
 `AuthLayout` renders the buttons itself, providers first, then "or", then the email field. No prop is needed: the list comes from the server. The optional `oauthProviders` prop only narrows it. A failed list request is retried twice (1s, 2s) before the screen settles on the email form alone, so a flaky mobile connection does not hide the buttons; the form holds their room meanwhile. Every provider button looks the same (one component, theme tokens, light and dark; only the mark and the name differ, and the Google "G" keeps its own colours); button text and error messages are translated in all 17 shipped locales. `enableGithubAuth` is deprecated and does nothing. Hook API: [useOAuthLogin](/features/built-in-apps/user-management/accounts/frontend#useoauthlogin--oauth).
 
 ## When a sign-in fails

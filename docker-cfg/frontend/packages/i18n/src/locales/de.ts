@@ -313,7 +313,7 @@ export const de: I18nTranslations = {
         signingInBody: "Bitte warten, wir schließen Ihre Anmeldung über {provider} ab.",
         notice: {
           useOtherMethod: "Verwende für dieses Konto eine andere Anmeldemethode.",
-          linkNotAllowedTitle: "Für diese Adresse den E-Mail-Code verwenden",
+          linkNotAllowedTitle: "Melden Sie sich zuerst mit einem E-Mail-Code an",
           retry: "{provider} erneut versuchen",
           dismiss: "Schließen",
           originNotAllowedHint: "Für Entwickler: {origin} ist kein Origin der Django-Site. Fügen Sie ihn den Origins der Site hinzu und registrieren Sie {origin}/auth?provider={id} beim Anbieter als Redirect-URI.",
@@ -326,7 +326,7 @@ export const de: I18nTranslations = {
           email_not_verified: "Der Anbieter hat Ihre E-Mail-Adresse nicht bestätigt. Bestätigen Sie sie dort oder wählen Sie eine andere Anmeldeart.",
           hosted_domain_not_allowed: "Konten dieser Domain können sich hier nicht anmelden.",
           account_inactive: "Dieses Konto ist deaktiviert. Bitte wenden Sie sich an den Support.",
-          link_not_allowed: "Die Anmeldung über {provider} ist für dieses Konto nicht verfügbar. Fordern Sie stattdessen einen Code per E-Mail an.",
+          link_not_allowed: "{provider} ist mit diesem Konto noch nicht verbunden. Melden Sie sich mit einem Code per E-Mail an und verbinden Sie {provider} dann unter Einstellungen > Sicherheit.",
           rate_limited: "Zu viele Versuche. Bitte warten Sie kurz und versuchen Sie es erneut.",
           provider_unavailable: "Der Anbieter ist gerade nicht erreichbar. Bitte versuchen Sie es gleich noch einmal.",
           not_configured: "Die Anmeldung mit {provider} ist auf dieser Website nicht verfügbar. Nutzen Sie stattdessen die E-Mail.",

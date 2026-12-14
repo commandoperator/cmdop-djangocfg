@@ -49,22 +49,15 @@ it('delays feedback until the credential is being exchanged and avoids flashing 
   act(() => vi.advanceTimersByTime(1000));
   expect(container.textContent).toBe('');
 });
-it.each(['sign in', 'dismiss'])('offers a neutral choice after refusal: %s', action => {
+it.each(['link_not_allowed', 'failed'] as const)('goes straight to sign-in when One Tap cannot finish: %s', state => {
   act(() => options.onExchangeStateChange?.('pending'));
   act(() => vi.advanceTimersByTime(300));
   expect(container.querySelector('[role=status]')?.textContent).toBe('layouts.auth.oauth.signingIn');
-  act(() => options.onExchangeStateChange?.('link_not_allowed'));
-  expect(container.querySelector('[role=status]')?.textContent).toBe('layouts.auth.oauth.notice.useOtherMethod');
-  expect(auth.push).not.toHaveBeenCalled();
-  const buttons = Array.from(container.querySelectorAll('button'));
-  expect(buttons.map(b => b.textContent)).toEqual(['layouts.auth.goToSignIn', 'layouts.auth.oauth.notice.dismiss']);
-  act(() => buttons[action === 'sign in' ? 0 : 1]!.click());
+  act(() => options.onExchangeStateChange?.(state));
+  expect(auth.save).toHaveBeenCalledWith('/cars?q=ev#results');
+  expect(auth.push).toHaveBeenCalledTimes(1);
+  expect(auth.push).toHaveBeenCalledWith('/account/login');
+  // No notice to find and click.
   expect(container.textContent).toBe('');
-  if (action === 'sign in') {
-    expect(auth.save).toHaveBeenCalledWith('/cars?q=ev#results');
-    expect(auth.push).toHaveBeenCalledWith('/account/login');
-  } else {
-    expect(auth.push).not.toHaveBeenCalled();
-    expect(auth.save).not.toHaveBeenCalled();
-  }
+  expect(container.querySelector('button')).toBeNull();
 });

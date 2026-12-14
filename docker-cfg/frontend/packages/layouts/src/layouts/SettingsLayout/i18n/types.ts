@@ -50,6 +50,17 @@ export interface SettingsCopy {
     disabling: string;
     disable: string;
   };
+  connections: {
+    title: string;
+    connected: string;
+    notConnected: string;
+    connect: string;
+    disconnect: string;
+    codeHint: string;
+    continue: string;
+    cancel: string;
+    needsTwoFactor: string;
+  };
   apiKey: {
     title: string;
     description: string;

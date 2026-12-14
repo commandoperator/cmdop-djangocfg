@@ -313,7 +313,7 @@ export const ko: I18nTranslations = {
         signingInBody: "{provider} 로그인을 완료하는 동안 잠시 기다려 주세요.",
         notice: {
           useOtherMethod: "이 계정에는 다른 로그인 방법을 사용하세요.",
-          linkNotAllowedTitle: "이 주소는 이메일 코드를 사용하세요",
+          linkNotAllowedTitle: "먼저 이메일 코드로 로그인하세요",
           retry: "{provider}로 다시 시도",
           dismiss: "닫기",
           originNotAllowedHint: "개발자용: {origin}은(는) Django 사이트의 origin이 아닙니다. 사이트 origins에 추가하고, 제공업체에 {origin}/auth?provider={id}를 리디렉션 URI로 등록하세요.",
@@ -326,7 +326,7 @@ export const ko: I18nTranslations = {
           email_not_verified: "제공업체에서 이메일 주소가 확인되지 않았습니다. 그곳에서 확인하거나 다른 로그인 방법을 사용해 주세요.",
           hosted_domain_not_allowed: "이 도메인의 계정은 여기서 로그인할 수 없습니다.",
           account_inactive: "이 계정은 비활성화되었습니다. 지원팀에 문의해 주세요.",
-          link_not_allowed: "이 계정은 {provider} 로그인을 사용할 수 없습니다. 대신 이메일로 코드를 받으세요.",
+          link_not_allowed: "{provider}이(가) 아직 이 계정에 연결되지 않았습니다. 이메일로 받은 코드로 로그인한 뒤 설정의 보안 항목에서 {provider}을(를) 연결하세요.",
           rate_limited: "시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
           provider_unavailable: "제공업체를 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
           not_configured: "이 사이트에서는 {provider} 로그인을 사용할 수 없습니다. 대신 이메일을 사용해 주세요.",

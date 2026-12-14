@@ -51,6 +51,17 @@ export const ptBR: SettingsCopy = {
     disabling: "Desativando…",
     disable: "Desativar 2FA",
   },
+  connections: {
+    title: "Métodos de login",
+    connected: "Conectado: {{email}}",
+    notConnected: "Não conectado",
+    connect: "Conectar",
+    disconnect: "Desconectar",
+    codeHint: "Digite o código do seu app autenticador para conectar {{provider}}.",
+    continue: "Continuar",
+    cancel: "Cancelar",
+    needsTwoFactor: "Ative primeiro a autenticação de dois fatores acima.",
+  },
   apiKey: {
     title: "Chave de API",
     description: "Sua chave de API pessoal para acesso programático",

@@ -22,6 +22,7 @@ import { CfgAccountsOauthConnectionsResponse200AutoRef } from "../../models/cfgA
 import { CfgAccountsOauthDisconnectResponse200AutoRef } from "../../models/cfgAccountsOauthDisconnectResponse200AutoRef.zod";
 import { GoogleOneTapChallenge } from "../../models/googleOneTapChallenge.zod";
 import { OAuthAuthorizeResponse } from "../../models/oAuthAuthorizeResponse.zod";
+import { OAuthConnection } from "../../models/oAuthConnection.zod";
 import { OAuthProvidersResponse } from "../../models/oAuthProvidersResponse.zod";
 import { OAuthTokenResponse } from "../../models/oAuthTokenResponse.zod";
 import type { GoogleOneTapExchangeRequest } from "../../models/googleOneTapExchangeRequest.zod";
@@ -29,6 +30,8 @@ import type { OAuthAuthorizeRequestRequest } from "../../models/oAuthAuthorizeRe
 import type { OAuthCallbackRequestRequest } from "../../models/oAuthCallbackRequestRequest.zod";
 import type { OAuthDisconnectRequestRequest } from "../../models/oAuthDisconnectRequestRequest.zod";
 import type { OAuthError } from "../../models/oAuthError.zod";
+import type { OAuthLinkCompleteRequestRequest } from "../../models/oAuthLinkCompleteRequestRequest.zod";
+import type { OAuthLinkStartRequestRequest } from "../../models/oAuthLinkStartRequestRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";
@@ -253,7 +256,9 @@ export function useCfgAccountsOauthConnectionsList<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -585,6 +590,223 @@ export const useCfgAccountsOauthGithubCallbackCreate = <
     queryClient,
   );
 };
+export const getCfgAccountsOauthGithubLinkCreateUrl = () => {
+  return `/cfg/accounts/oauth/github/link/`;
+};
+
+/**
+ * The signed-in user connects GitHub to this account. With an authenticator app the current code is required; staff accounts need one. Redirect to the returned URL; on return call link complete, not the sign-in callback.
+ * @summary Start connecting GitHub
+ */
+export const cfgAccountsOauthGithubLinkCreate = async (
+  oAuthLinkStartRequestRequest?: OAuthLinkStartRequestRequest,
+  options?: Parameters<typeof djangoFetch>[1],
+): Promise<OAuthAuthorizeResponse> => {
+  return djangoFetch<OAuthAuthorizeResponse>(
+    getCfgAccountsOauthGithubLinkCreateUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(oAuthLinkStartRequestRequest),
+      schema: OAuthAuthorizeResponse,
+    },
+  );
+};
+
+export const getCfgAccountsOauthGithubLinkCreateMutationKey = () =>
+  ["cfgAccountsOauthGithubLinkCreate"] as const;
+
+export const getCfgAccountsOauthGithubLinkCreateMutationOptions = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCreate>>,
+    TError,
+    CfgAccountsOauthGithubLinkCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof djangoFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCreate>>,
+  TError,
+  CfgAccountsOauthGithubLinkCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCfgAccountsOauthGithubLinkCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCreate>>,
+    CfgAccountsOauthGithubLinkCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return cfgAccountsOauthGithubLinkCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CfgAccountsOauthGithubLinkCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCreate>>
+>;
+export type CfgAccountsOauthGithubLinkCreateMutationBody =
+  BodyType<OAuthLinkStartRequestRequest> | undefined;
+export type CfgAccountsOauthGithubLinkCreateMutationError =
+  ErrorType<OAuthError>;
+export type CfgAccountsOauthGithubLinkCreateMutationVariables = {
+  data?: BodyType<OAuthLinkStartRequestRequest>;
+};
+
+/**
+ * The signed-in user connects GitHub to this account. With an authenticator app the current code is required; staff accounts need one. Redirect to the returned URL; on return call link complete, not the sign-in callback.
+ * @summary Start connecting GitHub
+ */
+export const useCfgAccountsOauthGithubLinkCreate = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCreate>>,
+      TError,
+      CfgAccountsOauthGithubLinkCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof djangoFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCreate>>,
+  TError,
+  CfgAccountsOauthGithubLinkCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCfgAccountsOauthGithubLinkCreateMutationOptions(options),
+    queryClient,
+  );
+};
+export const getCfgAccountsOauthGithubLinkCompleteCreateUrl = () => {
+  return `/cfg/accounts/oauth/github/link/complete/`;
+};
+
+/**
+ * Consumes the link state of the same signed-in user and stores the connection.
+ * @summary Finish connecting GitHub
+ */
+export const cfgAccountsOauthGithubLinkCompleteCreate = async (
+  oAuthLinkCompleteRequestRequest: OAuthLinkCompleteRequestRequest,
+  options?: Parameters<typeof djangoFetch>[1],
+): Promise<OAuthConnection> => {
+  return djangoFetch<OAuthConnection>(
+    getCfgAccountsOauthGithubLinkCompleteCreateUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(oAuthLinkCompleteRequestRequest),
+      schema: OAuthConnection,
+    },
+  );
+};
+
+export const getCfgAccountsOauthGithubLinkCompleteCreateMutationKey = () =>
+  ["cfgAccountsOauthGithubLinkCompleteCreate"] as const;
+
+export const getCfgAccountsOauthGithubLinkCompleteCreateMutationOptions = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>,
+    TError,
+    CfgAccountsOauthGithubLinkCompleteCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof djangoFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>,
+  TError,
+  CfgAccountsOauthGithubLinkCompleteCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCfgAccountsOauthGithubLinkCompleteCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>,
+    CfgAccountsOauthGithubLinkCompleteCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return cfgAccountsOauthGithubLinkCompleteCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CfgAccountsOauthGithubLinkCompleteCreateMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>
+  >;
+export type CfgAccountsOauthGithubLinkCompleteCreateMutationBody =
+  BodyType<OAuthLinkCompleteRequestRequest>;
+export type CfgAccountsOauthGithubLinkCompleteCreateMutationError =
+  ErrorType<OAuthError>;
+export type CfgAccountsOauthGithubLinkCompleteCreateMutationVariables = {
+  data: BodyType<OAuthLinkCompleteRequestRequest>;
+};
+
+/**
+ * Consumes the link state of the same signed-in user and stores the connection.
+ * @summary Finish connecting GitHub
+ */
+export const useCfgAccountsOauthGithubLinkCompleteCreate = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>,
+      TError,
+      CfgAccountsOauthGithubLinkCompleteCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof djangoFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>,
+  TError,
+  CfgAccountsOauthGithubLinkCompleteCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCfgAccountsOauthGithubLinkCompleteCreateMutationOptions(options),
+    queryClient,
+  );
+};
 export const getCfgAccountsOauthGoogleAuthorizeCreateUrl = () => {
   return `/cfg/accounts/oauth/google/authorize/`;
 };
@@ -801,6 +1023,223 @@ export const useCfgAccountsOauthGoogleCallbackCreate = <
 > => {
   return useMutation(
     getCfgAccountsOauthGoogleCallbackCreateMutationOptions(options),
+    queryClient,
+  );
+};
+export const getCfgAccountsOauthGoogleLinkCreateUrl = () => {
+  return `/cfg/accounts/oauth/google/link/`;
+};
+
+/**
+ * The signed-in user connects Google to this account. With an authenticator app the current code is required; staff accounts need one. Redirect to the returned URL; on return call link complete, not the sign-in callback.
+ * @summary Start connecting Google
+ */
+export const cfgAccountsOauthGoogleLinkCreate = async (
+  oAuthLinkStartRequestRequest?: OAuthLinkStartRequestRequest,
+  options?: Parameters<typeof djangoFetch>[1],
+): Promise<OAuthAuthorizeResponse> => {
+  return djangoFetch<OAuthAuthorizeResponse>(
+    getCfgAccountsOauthGoogleLinkCreateUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(oAuthLinkStartRequestRequest),
+      schema: OAuthAuthorizeResponse,
+    },
+  );
+};
+
+export const getCfgAccountsOauthGoogleLinkCreateMutationKey = () =>
+  ["cfgAccountsOauthGoogleLinkCreate"] as const;
+
+export const getCfgAccountsOauthGoogleLinkCreateMutationOptions = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCreate>>,
+    TError,
+    CfgAccountsOauthGoogleLinkCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof djangoFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCreate>>,
+  TError,
+  CfgAccountsOauthGoogleLinkCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCfgAccountsOauthGoogleLinkCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCreate>>,
+    CfgAccountsOauthGoogleLinkCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return cfgAccountsOauthGoogleLinkCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CfgAccountsOauthGoogleLinkCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCreate>>
+>;
+export type CfgAccountsOauthGoogleLinkCreateMutationBody =
+  BodyType<OAuthLinkStartRequestRequest> | undefined;
+export type CfgAccountsOauthGoogleLinkCreateMutationError =
+  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleLinkCreateMutationVariables = {
+  data?: BodyType<OAuthLinkStartRequestRequest>;
+};
+
+/**
+ * The signed-in user connects Google to this account. With an authenticator app the current code is required; staff accounts need one. Redirect to the returned URL; on return call link complete, not the sign-in callback.
+ * @summary Start connecting Google
+ */
+export const useCfgAccountsOauthGoogleLinkCreate = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCreate>>,
+      TError,
+      CfgAccountsOauthGoogleLinkCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof djangoFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCreate>>,
+  TError,
+  CfgAccountsOauthGoogleLinkCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCfgAccountsOauthGoogleLinkCreateMutationOptions(options),
+    queryClient,
+  );
+};
+export const getCfgAccountsOauthGoogleLinkCompleteCreateUrl = () => {
+  return `/cfg/accounts/oauth/google/link/complete/`;
+};
+
+/**
+ * Consumes the link state of the same signed-in user and stores the connection.
+ * @summary Finish connecting Google
+ */
+export const cfgAccountsOauthGoogleLinkCompleteCreate = async (
+  oAuthLinkCompleteRequestRequest: OAuthLinkCompleteRequestRequest,
+  options?: Parameters<typeof djangoFetch>[1],
+): Promise<OAuthConnection> => {
+  return djangoFetch<OAuthConnection>(
+    getCfgAccountsOauthGoogleLinkCompleteCreateUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(oAuthLinkCompleteRequestRequest),
+      schema: OAuthConnection,
+    },
+  );
+};
+
+export const getCfgAccountsOauthGoogleLinkCompleteCreateMutationKey = () =>
+  ["cfgAccountsOauthGoogleLinkCompleteCreate"] as const;
+
+export const getCfgAccountsOauthGoogleLinkCompleteCreateMutationOptions = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>,
+    TError,
+    CfgAccountsOauthGoogleLinkCompleteCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof djangoFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>,
+  TError,
+  CfgAccountsOauthGoogleLinkCompleteCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCfgAccountsOauthGoogleLinkCompleteCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>,
+    CfgAccountsOauthGoogleLinkCompleteCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return cfgAccountsOauthGoogleLinkCompleteCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CfgAccountsOauthGoogleLinkCompleteCreateMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>
+  >;
+export type CfgAccountsOauthGoogleLinkCompleteCreateMutationBody =
+  BodyType<OAuthLinkCompleteRequestRequest>;
+export type CfgAccountsOauthGoogleLinkCompleteCreateMutationError =
+  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleLinkCompleteCreateMutationVariables = {
+  data: BodyType<OAuthLinkCompleteRequestRequest>;
+};
+
+/**
+ * Consumes the link state of the same signed-in user and stores the connection.
+ * @summary Finish connecting Google
+ */
+export const useCfgAccountsOauthGoogleLinkCompleteCreate = <
+  TError = ErrorType<OAuthError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>,
+      TError,
+      CfgAccountsOauthGoogleLinkCompleteCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof djangoFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>,
+  TError,
+  CfgAccountsOauthGoogleLinkCompleteCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCfgAccountsOauthGoogleLinkCompleteCreateMutationOptions(options),
     queryClient,
   );
 };
@@ -1173,7 +1612,9 @@ export function useCfgAccountsOauthProvidersRetrieve<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

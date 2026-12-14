@@ -334,7 +334,9 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
   useEffect(() => {
     if (!isAuthenticated || pendingManualNavRef.current) return;
     // `sso_error`: the follower could not see the shared session; leaving would send the visitor straight back.
-    if (pathname === routes.auth && !queryParams.get('flow') && !queryParams.get('sso_error')) {
+    // `provider`: a provider round trip is landing here (an explicit link by this signed-in user):
+    // OAuthCallback finishes it and navigates; leaving now would drop the code.
+    if (pathname === routes.auth && !queryParams.get('flow') && !queryParams.get('sso_error') && !queryParams.get('provider')) {
       const saved = redirectManager.hasRedirect() ? redirectManager.getRedirect() : null;
       if (saved) redirectManager.clearRedirect();
       authTrace('leave-auth', { to: saved || routes.defaultCallback, saved: Boolean(saved) });

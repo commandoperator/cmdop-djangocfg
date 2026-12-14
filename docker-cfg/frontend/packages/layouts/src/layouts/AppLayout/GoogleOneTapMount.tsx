@@ -14,7 +14,7 @@ import {
 } from "@djangocfg/api/auth";
 
 import { useAppT } from "@djangocfg/i18n";
-import { Button, Preloader } from "@djangocfg/ui-core/components";
+import { Preloader } from "@djangocfg/ui-core/components";
 
 import { TwoFactorChallengeDialog } from "../../snippets/TwoFactor";
 
@@ -84,43 +84,30 @@ export function GoogleOneTapMount({ config }: { config: GoogleOneTapConfig }) {
     }
   }, [owned, challenge, config.consent, status]);
 
+  // One Tap could not finish (the account needs another method, or the exchange failed): take the
+  // person straight to the sign-in page, back here afterwards. A notice they must notice and click
+  // was easy to miss and only added a step (owner, 2026-12-14).
+  useEffect(() => {
+    if (!eligible || (exchange !== "link_not_allowed" && exchange !== "failed")) return;
+    const { pathname: path, search, hash } = window.location;
+    saveRedirectUrl(path + search + hash);
+    setExchange("idle");
+    router.push(routes.auth);
+  }, [eligible, exchange, router, routes.auth, saveRedirectUrl]);
+
   if (owned && owned === challenge?.sessionId) {
     return <TwoFactorChallengeDialog onVerified={() => window.location.reload()} />;
   }
-  if (!eligible || exchange === "idle") return null;
-
-  function signIn() {
-    const { pathname, search, hash } = window.location;
-    saveRedirectUrl(pathname + search + hash);
-    setExchange("idle");
-    router.push(routes.auth);
-  }
+  if (!eligible || exchange !== "pending") return null;
 
   return (
     <div className="fixed inset-x-4 bottom-4 z-50 mx-auto w-fit max-w-sm rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-lg">
-      {exchange === "pending" ? (
-        <Preloader
-          variant="inline"
-          size="sm"
-          text={t("layouts.auth.oauth.signingIn")}
-          spinnerClassName="motion-reduce:animate-none"
-        />
-      ) : (
-        <div role="status">
-          {t(exchange === "link_not_allowed" ? "layouts.auth.oauth.notice.useOtherMethod" : "ui.errors.generic")}
-        </div>
-      )}
-      {exchange !== "pending" && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" onClick={signIn}>{t("layouts.auth.goToSignIn")}</Button>
-          {exchange === "failed" && (
-            <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
-              {t("layouts.auth.oauth.notice.retry", { provider: "Google" })}
-            </Button>
-          )}
-          <Button size="sm" variant="ghost" onClick={() => setExchange("idle")}>{t("layouts.auth.oauth.notice.dismiss")}</Button>
-        </div>
-      )}
+      <Preloader
+        variant="inline"
+        size="sm"
+        text={t("layouts.auth.oauth.signingIn")}
+        spinnerClassName="motion-reduce:animate-none"
+      />
     </div>
   );
 }

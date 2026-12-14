@@ -30,6 +30,8 @@ class OAuthErrorCode(str, Enum):
     PROVIDER_UNAVAILABLE = "provider_unavailable"
     SERVER_ERROR = "server_error"
     NOT_FOUND = "not_found"  # disconnect: no such connection
+    SECOND_FACTOR_REQUIRED = "second_factor_required"  # explicit link: a fresh authenticator code
+    ALREADY_LINKED = "already_linked"  # explicit link: identity or provider already connected
 
 
 def oauth_error_choices() -> List[tuple]:
@@ -58,6 +60,8 @@ HTTP_STATUS: Dict[OAuthErrorCode, int] = {
     OAuthErrorCode.PROVIDER_UNAVAILABLE: 502,
     OAuthErrorCode.SERVER_ERROR: 500,
     OAuthErrorCode.NOT_FOUND: 404,
+    OAuthErrorCode.SECOND_FACTOR_REQUIRED: 403,
+    OAuthErrorCode.ALREADY_LINKED: 409,
 }
 
 # User-safe text per code. Never provider internals.
@@ -78,6 +82,8 @@ DESCRIPTIONS: Dict[OAuthErrorCode, str] = {
     OAuthErrorCode.PROVIDER_UNAVAILABLE: "The provider is temporarily unavailable",
     OAuthErrorCode.SERVER_ERROR: "Authentication failed",
     OAuthErrorCode.NOT_FOUND: "Connection not found",
+    OAuthErrorCode.SECOND_FACTOR_REQUIRED: "Confirm with the code from your authenticator app",
+    OAuthErrorCode.ALREADY_LINKED: "This sign-in method is already connected",
 }
 
 

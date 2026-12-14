@@ -8,6 +8,7 @@ import { Button, SettingRow, SettingsBlock } from '@djangocfg/ui-core/components
 
 import { AvatarSection } from '../components/AvatarSection';
 import { useProfileSave } from '../hooks/useProfileSave';
+import { ConnectionsSection } from '../components/ConnectionsSection';
 import { TwoFactorSection } from '../components/TwoFactorSection';
 import { useSettingsCopy } from '../i18n';
 import { DeleteAccountRow } from './DeleteAccountRow';
@@ -86,6 +87,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
       </SettingsBlock>
 
       {enableSecurity && <TwoFactorSection />}
+      {enableSecurity && <ConnectionsSection />}
 
       <SettingsBlock title={labels.actions}>
         <SettingRow

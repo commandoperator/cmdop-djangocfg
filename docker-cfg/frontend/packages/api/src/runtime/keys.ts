@@ -269,6 +269,10 @@ export const CFG_KEYS = {
   redirectUrlTs: { key: 'cfg.auth.redirect_url_ts', store: 'session', personal: true },
   oauthState: { key: 'cfg.auth.oauth_state', store: 'session', personal: true },
   oauthProvider: { key: 'cfg.auth.oauth_provider', store: 'session', personal: true },
+  // An explicit link by the signed-in user: where to return once the provider answered.
+  oauthLinkReturn: { key: 'cfg.auth.oauth_link_return', store: 'session', personal: true },
+  // Why that link failed, shown once on the page it returned to.
+  oauthLinkError: { key: 'cfg.auth.oauth_link_error', store: 'session', personal: true },
   oauthProviders: { key: 'cfg.auth.oauth_providers', store: 'session', personal: false },
   profileCache: { key: 'cfg.profile.cache', store: 'local', personal: true },
   monitorSessionId: { key: 'cfg.monitor.session_id', store: 'local', personal: false },

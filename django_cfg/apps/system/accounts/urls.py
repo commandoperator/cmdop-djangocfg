@@ -6,6 +6,7 @@ from rest_framework_simplejwt.views import TokenRefreshView, TokenBlacklistView
 from .serializers.session import SessionBoundRefreshSerializer
 from .views import OTPViewSet, PasswordLoginView
 from .views.oauth import (
+    LINK_VIEWS,
     PROVIDER_VIEWS,
     OAuthConnectionsView,
     OAuthDisconnectView,
@@ -109,6 +110,14 @@ oauth_patterns = [
         for route in (
             path(f'{provider_id}/authorize/', authorize_view.as_view(), name=f'{provider_id}_authorize'),
             path(f'{provider_id}/callback/', callback_view.as_view(), name=f'{provider_id}_callback'),
+        )
+    ],
+    *[
+        route
+        for provider_id, (start_view, complete_view) in LINK_VIEWS.items()
+        for route in (
+            path(f'{provider_id}/link/', start_view.as_view(), name=f'{provider_id}_link'),
+            path(f'{provider_id}/link/complete/', complete_view.as_view(), name=f'{provider_id}_link_complete'),
         )
     ],
     path('connections/', OAuthConnectionsView.as_view(), name='oauth_connections'),

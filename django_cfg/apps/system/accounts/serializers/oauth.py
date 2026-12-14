@@ -67,6 +67,29 @@ class OAuthCallbackRequestSerializer(serializers.Serializer):
         help_text="Ignored. The server reuses the redirect URI stored with the state."
     )
 
+class OAuthLinkStartRequestSerializer(serializers.Serializer):
+    """Start an explicit link of a sign-in method to the signed-in account."""
+
+    code = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=16,
+        help_text="Current code from the user's authenticator app; required when the account has one",
+    )
+    redirect_uri = serializers.URLField(
+        required=False,
+        allow_blank=True,
+        help_text="As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin",
+    )
+
+
+class OAuthLinkCompleteRequestSerializer(serializers.Serializer):
+    """Finish an explicit link: the provider's code and the state from link start."""
+
+    code = serializers.CharField(max_length=2048, help_text="Authorization code from the provider callback")
+    state = serializers.CharField(max_length=64, help_text="State from link start; single use, bound to this user")
+
+
 class OAuthTokenResponseSerializer(serializers.Serializer):
     """
     Response with JWT tokens after OAuth authentication.

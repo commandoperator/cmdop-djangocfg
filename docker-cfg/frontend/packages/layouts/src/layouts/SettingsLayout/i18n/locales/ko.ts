@@ -51,6 +51,17 @@ export const ko: SettingsCopy = {
     disabling: "해제 중…",
     disable: "2단계 인증 해제",
   },
+  connections: {
+    title: "로그인 방법",
+    connected: "연결됨: {{email}}",
+    notConnected: "연결 안 됨",
+    connect: "연결",
+    disconnect: "연결 해제",
+    codeHint: "{{provider}}을(를) 연결하려면 인증 앱의 코드를 입력하세요.",
+    continue: "계속",
+    cancel: "취소",
+    needsTwoFactor: "먼저 위에서 2단계 인증을 켜세요.",
+  },
   apiKey: {
     title: "API 키",
     description: "프로그래밍 방식 접근을 위한 개인 API 키",

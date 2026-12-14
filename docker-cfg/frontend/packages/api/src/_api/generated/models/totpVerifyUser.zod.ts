@@ -25,7 +25,11 @@ export const TotpVerifyUser = zod
     email: zod.email(),
     first_name: zod.string().max(totpVerifyUserFirstNameMax).nullish(),
     last_name: zod.string().max(totpVerifyUserLastNameMax).nullish(),
-    full_name: zod.string().describe("Get user's full name."),
+    full_name: zod
+      .string()
+      .describe(
+        "Get the profile name, falling back to a linked Google name and then email.",
+      ),
     initials: zod.string().describe("Get user's initials for avatar fallback."),
     display_username: zod
       .string()

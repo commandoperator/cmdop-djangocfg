@@ -51,6 +51,17 @@ export const ja: SettingsCopy = {
     disabling: "無効化中…",
     disable: "2段階認証を無効にする",
   },
+  connections: {
+    title: "ログイン方法",
+    connected: "接続済み: {{email}}",
+    notConnected: "未接続",
+    connect: "接続",
+    disconnect: "接続解除",
+    codeHint: "{{provider}} を接続するには、認証アプリのコードを入力してください。",
+    continue: "続行",
+    cancel: "キャンセル",
+    needsTwoFactor: "先に上の二要素認証を有効にしてください。",
+  },
   apiKey: {
     title: "APIキー",
     description: "プログラムからアクセスするための個人用APIキー",

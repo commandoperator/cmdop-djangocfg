@@ -51,6 +51,17 @@ export const nl: SettingsCopy = {
     disabling: "Uitschakelen…",
     disable: "2FA uitschakelen",
   },
+  connections: {
+    title: "Inlogmethoden",
+    connected: "Gekoppeld: {{email}}",
+    notConnected: "Niet gekoppeld",
+    connect: "Koppelen",
+    disconnect: "Ontkoppelen",
+    codeHint: "Voer de code uit je authenticator-app in om {{provider}} te koppelen.",
+    continue: "Doorgaan",
+    cancel: "Annuleren",
+    needsTwoFactor: "Schakel eerst hierboven tweestapsverificatie in.",
+  },
   apiKey: {
     title: "API-sleutel",
     description: "Je persoonlijke API-sleutel voor programmatische toegang",

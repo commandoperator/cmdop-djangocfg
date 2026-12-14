@@ -313,7 +313,7 @@ export const pl: I18nTranslations = {
         signingInBody: "Poczekaj, kończymy logowanie przez {provider}.",
         notice: {
           useOtherMethod: "Wybierz inną metodę logowania do tego konta.",
-          linkNotAllowedTitle: "Użyj kodu z e-maila dla tego adresu",
+          linkNotAllowedTitle: "Najpierw zaloguj się kodem z e-maila",
           retry: "Spróbuj ponownie przez {provider}",
           dismiss: "Zamknij",
           originNotAllowedHint: "Dla programistów: {origin} nie jest originem witryny Django. Dodaj go do originów witryny i zarejestruj {origin}/auth?provider={id} jako redirect URI u dostawcy.",
@@ -326,7 +326,7 @@ export const pl: I18nTranslations = {
           email_not_verified: "Dostawca nie zweryfikował Twojego adresu e-mail. Zweryfikuj go tam lub wybierz inny sposób logowania.",
           hosted_domain_not_allowed: "Konta z tej domeny nie mogą się tutaj logować.",
           account_inactive: "To konto jest wyłączone. Skontaktuj się z pomocą techniczną.",
-          link_not_allowed: "Logowanie przez {provider} jest niedostępne dla tego konta. Zamiast tego odbierz kod e-mailem.",
+          link_not_allowed: "{provider} nie jest jeszcze połączony z tym kontem. Zaloguj się kodem z e-maila, a potem połącz {provider} w Ustawieniach, w sekcji Bezpieczeństwo.",
           rate_limited: "Zbyt wiele prób. Poczekaj chwilę i spróbuj ponownie.",
           provider_unavailable: "Dostawca jest teraz niedostępny. Spróbuj ponownie za chwilę.",
           not_configured: "Logowanie przez {provider} nie jest dostępne w tej witrynie. Użyj e-maila.",

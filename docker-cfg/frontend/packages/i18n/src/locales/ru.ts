@@ -313,7 +313,7 @@ export const ru: I18nTranslations = {
         signingInBody: "Подождите, мы завершаем вход через {provider}.",
         notice: {
           useOtherMethod: "Для этого аккаунта нужен другой способ входа.",
-          linkNotAllowedTitle: "Для этого адреса вход по коду из письма",
+          linkNotAllowedTitle: "Сначала войдите по коду из письма",
           retry: "Повторить вход через {provider}",
           dismiss: "Закрыть",
           originNotAllowedHint: "Для разработчиков: {origin} не входит в origins сайта Django. Добавьте его в origins сайта и зарегистрируйте {origin}/auth?provider={id} как redirect URI у провайдера.",
@@ -326,7 +326,7 @@ export const ru: I18nTranslations = {
           email_not_verified: "Провайдер не подтвердил вашу почту. Подтвердите её там или войдите другим способом.",
           hosted_domain_not_allowed: "Аккаунты с этим доменом не могут войти здесь.",
           account_inactive: "Аккаунт отключён. Обратитесь в поддержку.",
-          link_not_allowed: "Вход через {provider} недоступен для этого аккаунта. Получите код по почте.",
+          link_not_allowed: "{provider} ещё не подключён к этому аккаунту. Войдите по коду из письма, затем подключите {provider} в настройках, в разделе «Безопасность».",
           rate_limited: "Слишком много попыток. Подождите немного и повторите.",
           provider_unavailable: "Провайдер сейчас недоступен. Попробуйте чуть позже.",
           not_configured: "Вход через {provider} недоступен на этом сайте. Войдите по почте.",

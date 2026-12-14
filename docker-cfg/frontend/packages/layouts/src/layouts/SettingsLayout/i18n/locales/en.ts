@@ -51,6 +51,17 @@ export const en: SettingsCopy = {
     disabling: "Disabling…",
     disable: "Disable 2FA",
   },
+  connections: {
+    title: "Sign-in methods",
+    connected: "Connected: {{email}}",
+    notConnected: "Not connected",
+    connect: "Connect",
+    disconnect: "Disconnect",
+    codeHint: "Enter the code from your authenticator app to connect {{provider}}.",
+    continue: "Continue",
+    cancel: "Cancel",
+    needsTwoFactor: "Turn on two-factor authentication above first.",
+  },
   apiKey: {
     title: "API key",
     description: "Your personal API key for programmatic access",

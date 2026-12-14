@@ -51,6 +51,17 @@ export const ru: SettingsCopy = {
     disabling: "Отключаем…",
     disable: "Отключить 2FA",
   },
+  connections: {
+    title: "Способы входа",
+    connected: "Подключён: {{email}}",
+    notConnected: "Не подключён",
+    connect: "Подключить",
+    disconnect: "Отключить",
+    codeHint: "Введите код из приложения-аутентификатора, чтобы подключить {{provider}}.",
+    continue: "Продолжить",
+    cancel: "Отмена",
+    needsTwoFactor: "Сначала включите двухфакторную аутентификацию выше.",
+  },
   apiKey: {
     title: "API-ключ",
     description: "Ваш личный API-ключ для программного доступа",

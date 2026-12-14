@@ -52,7 +52,11 @@ export const OTPVerifyResponse = zod
               .string()
               .max(oTPVerifyResponseUserOneLastNameMax)
               .nullish(),
-            full_name: zod.string().describe("Get user's full name."),
+            full_name: zod
+              .string()
+              .describe(
+                "Get the profile name, falling back to a linked Google name and then email.",
+              ),
             initials: zod
               .string()
               .describe("Get user's initials for avatar fallback."),

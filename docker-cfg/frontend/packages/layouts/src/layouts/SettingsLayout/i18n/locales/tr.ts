@@ -51,6 +51,17 @@ export const tr: SettingsCopy = {
     disabling: "Kapatılıyor…",
     disable: "2FA'yı kapat",
   },
+  connections: {
+    title: "Giriş yöntemleri",
+    connected: "Bağlı: {{email}}",
+    notConnected: "Bağlı değil",
+    connect: "Bağla",
+    disconnect: "Bağlantıyı kes",
+    codeHint: "{{provider}} hesabını bağlamak için doğrulama uygulamanızdaki kodu girin.",
+    continue: "Devam",
+    cancel: "İptal",
+    needsTwoFactor: "Önce yukarıdan iki adımlı doğrulamayı açın.",
+  },
   apiKey: {
     title: "API anahtarı",
     description: "Programatik erişim için kişisel API anahtarınız",

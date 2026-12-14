@@ -245,6 +245,12 @@ class OAuthState(models.Model):
         help_text="Optional source URL for tracking"
     )
 
+    link_user_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text="Set for an explicit link by a signed-in user: only that user may complete it, never a sign-in"
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         help_text="When this state was created"

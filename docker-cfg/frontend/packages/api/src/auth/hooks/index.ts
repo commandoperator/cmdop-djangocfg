@@ -25,12 +25,14 @@ export {
   useOAuthLogin,
   isOAuthProviderId,
   clearOAuthAttempt,
+  startOAuthLink,
   OAUTH_PROVIDER_IDS,
   type OAuthUser,
   type UseOAuthLoginOptions,
   type UseOAuthLoginReturn,
 } from './useOAuthLogin';
 export { useOAuthProviders, type UseOAuthProvidersReturn } from './useOAuthProviders';
+export { useOAuthConnections, type UseOAuthConnectionsReturn } from './useOAuthConnections';
 /** @deprecated Use `useOAuthLogin`. Removed in the next minor. */
 export { useGithubAuth, type UseGithubAuthOptions, type UseGithubAuthReturn } from './useGithubAuth';
 

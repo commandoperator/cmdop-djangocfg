@@ -88,9 +88,12 @@ Automatic selection is disabled. Closing or blocking it leaves normal sign-in
 available. A fresh document can start a new attempt.
 
 From Core 2.1.722, BaseApp shows a nonblocking progress message during the
-credential exchange if it takes longer than 300 ms. When Django returns
-`link_not_allowed`, the visitor can open the project's configured sign-in
-page or dismiss the notice. The message is the same for all affected accounts.
+credential exchange if it takes longer than 300 ms. From 2.1.723, when the
+exchange cannot finish (`link_not_allowed` or a failure), BaseApp opens the
+project's configured sign-in page at once and returns to the current page
+afterwards; there is no notice to dismiss. A staff or superuser account uses
+One Tap after connecting Google in Settings, see
+[connecting a provider](/features/built-in-apps/user-management/accounts/oauth#connecting-a-provider-to-a-signed-in-account).
 An exchange requiring a second factor opens the existing verification dialog.
 
 ### First sign-in on a new site

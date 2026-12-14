@@ -313,7 +313,7 @@ export const sv: I18nTranslations = {
         signingInBody: "Vänta medan vi slutför inloggningen via {provider}.",
         notice: {
           useOtherMethod: "Använd en annan inloggningsmetod för det här kontot.",
-          linkNotAllowedTitle: "Använd e-postkoden för den här adressen",
+          linkNotAllowedTitle: "Logga in med en e-postkod först",
           retry: "Försök med {provider} igen",
           dismiss: "Stäng",
           originNotAllowedHint: "För utvecklare: {origin} är inte en origin för Django-webbplatsen. Lägg till den i webbplatsens origins och registrera {origin}/auth?provider={id} som redirect-URI hos leverantören.",
@@ -326,7 +326,7 @@ export const sv: I18nTranslations = {
           email_not_verified: "Leverantören har inte verifierat din e-postadress. Verifiera den där eller använd ett annat inloggningssätt.",
           hosted_domain_not_allowed: "Konton från den här domänen kan inte logga in här.",
           account_inactive: "Det här kontot är inaktiverat. Kontakta support.",
-          link_not_allowed: "Inloggning med {provider} är inte tillgänglig för det här kontot. Få en kod via e-post i stället.",
+          link_not_allowed: "{provider} är inte kopplat till det här kontot ännu. Logga in med en kod via e-post och koppla sedan {provider} under Inställningar > Säkerhet.",
           rate_limited: "För många försök. Vänta en stund och försök igen.",
           provider_unavailable: "Leverantören är inte tillgänglig just nu. Försök igen om en stund.",
           not_configured: "Inloggning med {provider} är inte tillgänglig på den här webbplatsen. Använd e-post i stället.",
