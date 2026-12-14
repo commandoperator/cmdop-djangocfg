@@ -42,6 +42,11 @@ export type CatalogMapProps = {
   focusOnSelection?: boolean;
   /** Lets the host keep a usable list when the map cannot be displayed. */
   onAvailabilityChange?: (available: boolean, retry?: () => void) => void;
+  /**
+   * Text of a group marker for `count` items, e.g. `(n) => \`${n} homes\``. Default: the bare number. Marker colours
+   * come from `--catalog-map-pin-*` and `--catalog-map-cluster-*` CSS variables (see README).
+   */
+  clusterLabel?: (count: number) => string;
   onPick: (group: string | null) => void;
   /** Distinct host groups sharing one published location. */
   onPickGroups?: (groups: readonly string[]) => void;

@@ -18,6 +18,7 @@ import type {
 import { BoundaryEditor } from "./boundary-editor";
 import { initMapKitWithTokenUrl } from "./token";
 import { maxBoundaryPoints } from "./types";
+import { clusterText, paintMarker } from "./marker-style";
 import { cameraZoom, resolveNavigation, worldPerPixel } from "./camera";
 
 import {
@@ -148,14 +149,30 @@ export function CatalogMap(props: CatalogMapProps) {
         isRotationEnabled: false,
         showsZoomControl: true,
         selectableMapFeatures: [],
+        // A group is drawn like a pin, labelled by the host, in place of MapKit's default marker. Its members
+        // travel in `data` as well, in case MapKit keeps them only on its own cluster object.
         annotationForCluster(cluster) {
-          const weight = cluster.memberAnnotations.reduce(
+          const members = cluster.memberAnnotations;
+          const weight = members.reduce(
             (sum, member) => sum + (member.data as CatalogMarker).count,
             0,
           );
-          cluster.glyphText = String(weight);
-          cluster.accessibilityLabel = String(weight);
-          return cluster;
+          const text = clusterText(weight, current.current.clusterLabel);
+          return new sdk!.Annotation(
+            cluster.coordinate,
+            () => {
+              const chip = document.createElement("span");
+              chip.textContent = text;
+              paintMarker(chip, "cluster");
+              return chip;
+            },
+            {
+              title: text,
+              accessibilityLabel: text,
+              data: { members },
+              calloutEnabled: false,
+            },
+          );
         },
       });
       map = instance;
@@ -224,7 +241,9 @@ export function CatalogMap(props: CatalogMapProps) {
           instance.selectedAnnotation = null;
           return;
         }
-        const members = annotation.memberAnnotations;
+        const members = annotation.memberAnnotations?.length
+          ? annotation.memberAnnotations
+          : (annotation.data as { members?: Annotation[] } | undefined)?.members;
         const first = (members?.[0] ?? annotation).data as DisplayMarker;
         const { onPickGroups, markers } = current.current;
         const groups = onPickGroups
@@ -300,13 +319,16 @@ export function CatalogMap(props: CatalogMapProps) {
         new session.sdk.Coordinate(marker.latitude, marker.longitude),
         () => {
           const chip = document.createElement("span");
-          chip.textContent = marker.label || "•";
-          chip.style.cssText =
-            "display:block;padding:4px 8px;border:1px solid white;border-radius:16px;color:white;font:600 13px system-ui;white-space:nowrap";
+          chip.textContent = marker.bucket
+            ? clusterText(marker.count, current.current.clusterLabel)
+            : marker.label || "•";
           const highlighted =
             current.current.hoveredId ?? current.current.activeId;
-          chip.style.backgroundColor =
-            !marker.bucket && highlighted === marker.id ? "#91351a" : "#176479";
+          paintMarker(
+            chip,
+            marker.bucket ? "cluster" : "pin",
+            !marker.bucket && highlighted === marker.id,
+          );
           if (!marker.bucket)
             chip.addEventListener("pointerenter", () =>
               current.current.onHover?.(marker.id),
@@ -346,10 +368,10 @@ export function CatalogMap(props: CatalogMapProps) {
     const pin = annotations.current.get("pin:" + (hoveredId ?? activeId ?? ""));
     if (!pin) return;
     pin.clusteringIdentifier = null;
-    if (pin.element) pin.element.style.backgroundColor = "#91351a";
+    if (pin.element) paintMarker(pin.element, "pin", true);
     return () => {
       pin.clusteringIdentifier = "catalog";
-      if (pin.element) pin.element.style.backgroundColor = "#176479";
+      if (pin.element) paintMarker(pin.element, "pin");
     };
   }, [activeId, hoveredId, session, display]);
 

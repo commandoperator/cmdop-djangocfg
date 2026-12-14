@@ -32,6 +32,27 @@ Pass a new `navigation` command when a buyer chooses a place. An explicit `{ lat
 
 `onPick` returns a group key or null. Resolve a group with multiple homes to a choice in the list. Use the chosen home's marker ID for `activeId` and use `hoveredId` for transient highlighting. `onSettle` supplies west,south,east,north and the camera. `onAvailabilityChange` lets a mobile host expose the same results when the SDK is unavailable.
 
+## Marker look
+
+Pins and group markers are pills drawn by the widget. Set these CSS variables on any ancestor of the map to theme
+them; each falls back to the default shown.
+
+| Variable | Default | Applies to |
+|---|---|---|
+| `--catalog-map-pin-background` | `#176479` | pin |
+| `--catalog-map-pin-color` | `white` | pin text |
+| `--catalog-map-pin-border` | `white` | pin outline (1 px) |
+| `--catalog-map-pin-active-background` | `#91351a` | hovered or selected pin |
+| `--catalog-map-pin-active-color`, `--catalog-map-pin-active-border` | the pin's | hovered or selected pin |
+| `--catalog-map-cluster-background`, `-color`, `-border` | the pin's | group marker |
+| `--catalog-map-pin-padding` | `4px 8px` | both |
+| `--catalog-map-pin-radius` | `16px` | both |
+| `--catalog-map-pin-font` | `600 13px system-ui` | both |
+| `--catalog-map-pin-shadow` | `none` | both |
+
+The elements carry `catalog-map-pin` (plus `data-active` when highlighted) and `catalog-map-cluster`. Word a group's
+label with `clusterLabel`, e.g. ``clusterLabel={(n) => `${n} homes`}``; the default is the bare number.
+
 ## Apartments in a development
 
 Use `CatalogMapUnitList` from `@djangocfg/widget-catalog-map/card` when the catalogue identifies several apartments in one development. Supply its project name, subtitle and one row per stable listing ID. The host formats the unit label, price and facts in the local currency and measurement system. Omit unavailable facts. Each row opens its dossier directly. `onOpen(id, trigger)` supplies the originating button for restoring focus on Back. Bind `onHighlight` to the map hover state and `activeId` to the selected listing. Keep the map mounted and pass `focusOnSelection={false}` while comparing apartments at the same point.

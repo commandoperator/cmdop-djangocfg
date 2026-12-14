@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.727] - 2026-12-14
+
+### Added
+- `@djangocfg/widget-catalog-map` 0.2.0: themable markers. Pins and group markers carry the classes `catalog-map-pin` (with `data-active` when highlighted) and `catalog-map-cluster`, and take their colours from `--catalog-map-pin-*` and `--catalog-map-cluster-*` CSS variables. The defaults keep the current look. A new `clusterLabel(count)` prop words a group's label, e.g. "4 homes"; without it the label is the bare number.
+
+### Changed
+- `@djangocfg/widget-catalog-map`: a group of nearby pins is drawn as a pill like the pins, no longer as MapKit's default red marker.
+
 ## [2.1.726] - 2026-12-14
 
 ## [2.1.725] - 2026-12-14
