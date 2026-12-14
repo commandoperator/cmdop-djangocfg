@@ -312,6 +312,7 @@ export const sv: I18nTranslations = {
         signingIn: "Loggar in…",
         signingInBody: "Vänta medan vi slutför inloggningen via {provider}.",
         notice: {
+          useOtherMethod: "Använd en annan inloggningsmetod för det här kontot.",
           linkNotAllowedTitle: "Använd e-postkoden för den här adressen",
           retry: "Försök med {provider} igen",
           dismiss: "Stäng",

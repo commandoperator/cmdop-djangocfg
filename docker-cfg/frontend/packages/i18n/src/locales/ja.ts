@@ -312,6 +312,7 @@ export const ja: I18nTranslations = {
         signingIn: "ログインしています…",
         signingInBody: "{provider}でのログインを完了するまでお待ちください。",
         notice: {
+          useOtherMethod: "このアカウントには別のログイン方法を使用してください。",
           linkNotAllowedTitle: "このアドレスにはメールコードをご利用ください",
           retry: "{provider} でもう一度試す",
           dismiss: "閉じる",

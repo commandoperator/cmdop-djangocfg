@@ -6,7 +6,6 @@ import logging
 from typing import Any, Dict
 
 from django.http import JsonResponse
-from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import Throttled
 from rest_framework.views import APIView
 
@@ -33,7 +32,6 @@ from django_cfg.modules.django_mcp.services.context import MCPContext
 logger = logging.getLogger(__name__)
 
 
-@extend_schema(exclude=True)
 class MCPView(APIView):
     """
     Main MCP endpoint that handles JSON-RPC 2.0 requests.
@@ -42,6 +40,10 @@ class MCPView(APIView):
     JSON-RPC calls into Django model queries, tool executions, and
     introspection operations.
     """
+    # Out of every OpenAPI document whatever the project's DEFAULT_SCHEMA_CLASS: DRF drops a view whose
+    # schema is None before drf-spectacular asserts its AutoSchema (check --deploy, drf_spectacular.E001).
+    schema = None
+
     authentication_classes = []  # Custom auth handled in dispatch
     permission_classes = []  # Permissions checked per-method
     throttle_classes = [MCPRateThrottle]

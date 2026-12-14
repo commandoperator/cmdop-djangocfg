@@ -8,7 +8,6 @@ publish what the keyed endpoint withholds.
 
 import logging
 from django.http import JsonResponse
-from drf_spectacular.utils import extend_schema
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
@@ -21,7 +20,6 @@ from django_cfg.modules.django_mcp.throttling import MCPRateThrottle
 logger = logging.getLogger(__name__)
 
 
-@extend_schema(exclude=True)
 class MCPInfoView(APIView):
     """
     GET /cfg/mcp/info/
@@ -50,6 +48,10 @@ class MCPInfoView(APIView):
         "total_tools": 24
     }
     """
+    # Out of every OpenAPI document whatever the project's DEFAULT_SCHEMA_CLASS: DRF drops a view whose
+    # schema is None before drf-spectacular asserts its AutoSchema (check --deploy, drf_spectacular.E001).
+    schema = None
+
     # The VIEW stays reachable without DRF auth: it must be able to answer 401
     # itself. A permission class here would produce DRF's own 403, which tells
     # an MCP client nothing about the header it should have sent.

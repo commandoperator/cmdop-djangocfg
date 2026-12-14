@@ -312,6 +312,7 @@ export const ar: I18nTranslations = {
         signingIn: "جارٍ تسجيل الدخول…",
         signingInBody: "يرجى الانتظار بينما نُكمل تسجيل دخولك عبر {provider}.",
         notice: {
+          useOtherMethod: "استخدم طريقة تسجيل دخول أخرى لهذا الحساب.",
           linkNotAllowedTitle: "استخدم رمز البريد الإلكتروني لهذا العنوان",
           retry: "حاول مع {provider} مرة أخرى",
           dismiss: "إغلاق",

@@ -312,6 +312,7 @@ export const zh: I18nTranslations = {
         signingIn: "正在登录…",
         signingInBody: "请稍候，我们正在完成通过 {provider} 的登录。",
         notice: {
+          useOtherMethod: "请使用其他方式登录此账号。",
           linkNotAllowedTitle: "此地址请使用邮件验证码",
           retry: "重新尝试 {provider}",
           dismiss: "关闭",

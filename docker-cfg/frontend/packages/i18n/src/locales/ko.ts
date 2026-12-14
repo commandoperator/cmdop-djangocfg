@@ -312,6 +312,7 @@ export const ko: I18nTranslations = {
         signingIn: "로그인하는 중…",
         signingInBody: "{provider} 로그인을 완료하는 동안 잠시 기다려 주세요.",
         notice: {
+          useOtherMethod: "이 계정에는 다른 로그인 방법을 사용하세요.",
           linkNotAllowedTitle: "이 주소는 이메일 코드를 사용하세요",
           retry: "{provider}로 다시 시도",
           dismiss: "닫기",

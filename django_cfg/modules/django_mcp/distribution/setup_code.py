@@ -26,7 +26,6 @@ from django.core.cache import cache
 from django.http import HttpResponseNotFound, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -125,9 +124,12 @@ def _setup():
     return (mcp, profile) if profile is not None else (None, None)
 
 
-@extend_schema(exclude=True)
 class SetupCodeView(APIView):
     """``POST /agent-setup/code``: the signed-in person's press on the setup pill. Answers ``{code, expires_in}``."""
+
+    # Out of every OpenAPI document whatever the project's DEFAULT_SCHEMA_CLASS: DRF drops a view whose
+    # schema is None before drf-spectacular asserts its AutoSchema (check --deploy, drf_spectacular.E001).
+    schema = None
 
     permission_classes = [IsAuthenticated]
 

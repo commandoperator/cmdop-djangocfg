@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.216] - 2026-12-14
+
+### Fixed
+- `manage.py check --deploy` no longer fails with `drf_spectacular.E001` on the
+  MCP setup-code view when the project's `DEFAULT_SCHEMA_CLASS` is not a
+  drf-spectacular schema. The MCP framework views (setup code, endpoint, info,
+  consent approval, install script, skill) now set `schema = None`, so they stay
+  out of every OpenAPI document whatever the project's schema class.
+
 ## [2.4.215] - 2026-12-12
 
 ### Changed

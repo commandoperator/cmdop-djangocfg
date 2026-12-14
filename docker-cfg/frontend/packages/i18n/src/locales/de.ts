@@ -312,6 +312,7 @@ export const de: I18nTranslations = {
         signingIn: "Anmeldung läuft…",
         signingInBody: "Bitte warten, wir schließen Ihre Anmeldung über {provider} ab.",
         notice: {
+          useOtherMethod: "Verwende für dieses Konto eine andere Anmeldemethode.",
           linkNotAllowedTitle: "Für diese Adresse den E-Mail-Code verwenden",
           retry: "{provider} erneut versuchen",
           dismiss: "Schließen",

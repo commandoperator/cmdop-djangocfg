@@ -312,6 +312,7 @@ export const pl: I18nTranslations = {
         signingIn: "Logowanie…",
         signingInBody: "Poczekaj, kończymy logowanie przez {provider}.",
         notice: {
+          useOtherMethod: "Wybierz inną metodę logowania do tego konta.",
           linkNotAllowedTitle: "Użyj kodu z e-maila dla tego adresu",
           retry: "Spróbuj ponownie przez {provider}",
           dismiss: "Zamknij",

@@ -312,6 +312,7 @@ export const it: I18nTranslations = {
         signingIn: "Accesso in corso…",
         signingInBody: "Attendi, stiamo completando l'accesso con {provider}.",
         notice: {
+          useOtherMethod: "Usa un altro metodo per accedere a questo account.",
           linkNotAllowedTitle: "Usa il codice via email per questo indirizzo",
           retry: "Riprova con {provider}",
           dismiss: "Chiudi",

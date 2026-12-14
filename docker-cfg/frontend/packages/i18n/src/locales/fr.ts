@@ -312,6 +312,7 @@ export const fr: I18nTranslations = {
         signingIn: "Connexion en cours…",
         signingInBody: "Veuillez patienter, nous terminons votre connexion avec {provider}.",
         notice: {
+          useOtherMethod: "Utilisez un autre mode de connexion pour ce compte.",
           linkNotAllowedTitle: "Utilisez le code par e-mail pour cette adresse",
           retry: "Réessayer avec {provider}",
           dismiss: "Fermer",

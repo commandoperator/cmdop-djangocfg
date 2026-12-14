@@ -309,9 +309,10 @@ export const ru: I18nTranslations = {
         or: "или",
       },
       oauth: {
-        signingIn: "Выполняем вход…",
+        signingIn: "Входим…",
         signingInBody: "Подождите, мы завершаем вход через {provider}.",
         notice: {
+          useOtherMethod: "Для этого аккаунта нужен другой способ входа.",
           linkNotAllowedTitle: "Для этого адреса вход по коду из письма",
           retry: "Повторить вход через {provider}",
           dismiss: "Закрыть",

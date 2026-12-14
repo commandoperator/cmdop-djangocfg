@@ -312,6 +312,7 @@ export const es: I18nTranslations = {
         signingIn: "Iniciando sesión…",
         signingInBody: "Espera mientras completamos tu inicio de sesión con {provider}.",
         notice: {
+          useOtherMethod: "Usa otro método para iniciar sesión en esta cuenta.",
           linkNotAllowedTitle: "Usa el código por correo para esta dirección",
           retry: "Probar {provider} de nuevo",
           dismiss: "Cerrar",

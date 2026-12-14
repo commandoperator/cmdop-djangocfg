@@ -312,6 +312,7 @@ export const tr: I18nTranslations = {
         signingIn: "Giriş yapılıyor…",
         signingInBody: "Lütfen bekleyin, {provider} ile girişinizi tamamlıyoruz.",
         notice: {
+          useOtherMethod: "Bu hesap için başka bir oturum açma yöntemi kullanın.",
           linkNotAllowedTitle: "Bu adres için e-posta kodunu kullanın",
           retry: "{provider} ile tekrar dene",
           dismiss: "Kapat",

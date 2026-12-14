@@ -39,7 +39,6 @@ from django.http import HttpResponseRedirect, JsonResponse
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
-from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -670,7 +669,6 @@ def _with_params(uri: str, params: dict) -> str:
     return f"{uri}{'&' if '?' in uri else '?'}{urlencode({k: v for k, v in params.items() if v})}"
 
 
-@extend_schema(exclude=True)
 class ApproveView(APIView):
     """The consent page posts here with the signed-in user's own credentials.
 
@@ -682,6 +680,10 @@ class ApproveView(APIView):
     ``false`` denies, anything else (missing, ``"true"``, ``1``, ``null``) is a
     400 with no redirect, so a page cannot grant by omission.
     """
+
+    # Out of every OpenAPI document whatever the project's DEFAULT_SCHEMA_CLASS: DRF drops a view whose
+    # schema is None before drf-spectacular asserts its AutoSchema (check --deploy, drf_spectacular.E001).
+    schema = None
 
     permission_classes = [IsAuthenticated]
     profile: Optional[str] = None

@@ -417,6 +417,7 @@ export interface I18nTranslations {
         /** The inline notice shown on the sign-in form after a provider round trip failed */
         notice: {
           /** Title of the notice for `link_not_allowed` (staff accounts sign in by email code) */
+          useOtherMethod: string
           linkNotAllowedTitle: string
           /** {provider} is the provider's brand name */
           retry: string

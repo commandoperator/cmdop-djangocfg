@@ -312,6 +312,7 @@ export const da: I18nTranslations = {
         signingIn: "Logger ind…",
         signingInBody: "Vent et øjeblik, mens vi gennemfører dit login via {provider}.",
         notice: {
+          useOtherMethod: "Brug en anden loginmetode til denne konto.",
           linkNotAllowedTitle: "Brug e-mailkoden til denne adresse",
           retry: "Prøv {provider} igen",
           dismiss: "Luk",

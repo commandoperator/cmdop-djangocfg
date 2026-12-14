@@ -12,7 +12,6 @@ import logging
 from typing import Any, Optional
 
 from django.http import HttpResponse, JsonResponse
-from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
@@ -86,9 +85,12 @@ class _DistributionView(APIView):
         return response
 
 
-@extend_schema(exclude=True)
 class MCPInstallScriptView(_DistributionView):
     """GET <endpoint>/install.sh"""
+
+    # Out of every OpenAPI document whatever the project's DEFAULT_SCHEMA_CLASS: DRF drops a view whose
+    # schema is None before drf-spectacular asserts its AutoSchema (check --deploy, drf_spectacular.E001).
+    schema = None
 
     def get(self, request):
         ctx = self._context(request)
@@ -106,9 +108,12 @@ class MCPInstallScriptView(_DistributionView):
         return self._respond(body, script.CONTENT_TYPE, _PUBLIC_CACHE)
 
 
-@extend_schema(exclude=True)
 class MCPSkillView(_DistributionView):
     """GET <endpoint>/SKILL.md"""
+
+    # Out of every OpenAPI document whatever the project's DEFAULT_SCHEMA_CLASS: DRF drops a view whose
+    # schema is None before drf-spectacular asserts its AutoSchema (check --deploy, drf_spectacular.E001).
+    schema = None
 
     def get(self, request):
         ctx = self._context(request)

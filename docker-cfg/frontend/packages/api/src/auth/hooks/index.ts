@@ -88,4 +88,4 @@ export {
   type UseDeleteAccountReturn,
   type DeleteAccountResult,
 } from './useDeleteAccount';
-export { startGoogleOneTap, type GoogleOneTapOptions } from './googleOneTap';
+export { startGoogleOneTap, type GoogleOneTapOptions, type GoogleOneTapExchangeState } from './googleOneTap';

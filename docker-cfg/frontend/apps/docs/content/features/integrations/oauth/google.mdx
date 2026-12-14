@@ -87,6 +87,12 @@ integration. The browser decides whether and where to display the prompt.
 Automatic selection is disabled. Closing or blocking it leaves normal sign-in
 available. A fresh document can start a new attempt.
 
+From Core 2.1.722, BaseApp shows a nonblocking progress message during the
+credential exchange if it takes longer than 300 ms. When Django returns
+`link_not_allowed`, the visitor can open the project's configured sign-in
+page or dismiss the notice. The message is the same for all affected accounts.
+An exchange requiring a second factor opens the existing verification dialog.
+
 ### First sign-in on a new site
 
 Test directly from a public BaseApp route with an unused Google identity.

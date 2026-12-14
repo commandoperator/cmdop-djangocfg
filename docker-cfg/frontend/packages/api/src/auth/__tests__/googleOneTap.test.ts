@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { startGoogleOneTap, suppressGoogleAutoSelect } from "../hooks/googleOneTap";
 
+import { APIError } from "../../runtime/errors";
+
 const stub = vi.hoisted(() => ({
   snapshot: { status: "anonymous", sessionVersion: 1 },
   setSession: vi.fn(),
@@ -17,6 +19,7 @@ const stub = vi.hoisted(() => ({
   signedIn: vi.fn(),
   otp: vi.fn(),
   unavailable: vi.fn(),
+  feedback: vi.fn(),
 }));
 vi.mock("../../_api/endpoints", () => ({
   cfgAccountsOauthGoogleOneTapChallengeCreate: stub.challenge,
@@ -38,6 +41,7 @@ const options = {
   onSignedIn: stub.signedIn,
   onSecondFactor: stub.otp,
   onUnavailable: stub.unavailable,
+  onExchangeStateChange: stub.feedback,
 };
 let stop: () => void;
 beforeEach(() => {
@@ -84,6 +88,7 @@ it("claims once and admits exactly one session for duplicate callbacks", async (
   respond();
   respond();
   await vi.waitFor(() => expect(stub.signedIn).toHaveBeenCalledOnce());
+  expect(stub.feedback.mock.calls).toEqual([["pending"], ["idle"]]);
   expect(stub.challenge).toHaveBeenCalledOnce();
   expect(stub.exchange).toHaveBeenCalledOnce();
   expect(stub.setSession).toHaveBeenCalledExactlyOnceWith(
@@ -97,6 +102,7 @@ it("hands off the second factor without admitting a pair", async () => {
   stub.exchange.mockResolvedValue({ requires_2fa: true, session_id: "otp" });
   (await start())();
   await vi.waitFor(() => expect(stub.otp).toHaveBeenCalledWith("otp"));
+  expect(stub.feedback.mock.calls).toEqual([["pending"], ["idle"]]);
   expect(stub.setSession).not.toHaveBeenCalled();
 });
 it("discards a response after another login won", async () => {
@@ -118,4 +124,19 @@ it("skips the SDK when the transport cannot carry the binding cookie", async () 
   await vi.waitFor(() => expect(stub.unavailable).toHaveBeenCalledOnce());
   expect(stub.challenge).not.toHaveBeenCalled();
   expect(document.querySelector("script")).toBeNull();
+});
+
+it.each([
+  [403, "link_not_allowed", "link_not_allowed"],
+  [403, "account_inactive", "failed"],
+  [502, "provider_unavailable", "failed"],
+])("reports only the public fallback for %s/%s", async (status, code, expected) => {
+  stub.exchange.mockRejectedValue(new APIError(Number(status), { error: code }, "/exchange/"));
+  const respond = await start();
+  expect(stub.feedback).not.toHaveBeenCalled();
+  respond();
+  await vi.waitFor(() => expect(stub.feedback).toHaveBeenLastCalledWith(expected));
+  expect(stub.feedback).toHaveBeenCalledWith("pending");
+  expect(stub.unavailable).toHaveBeenCalledOnce();
+  expect(stub.setSession).not.toHaveBeenCalled();
 });

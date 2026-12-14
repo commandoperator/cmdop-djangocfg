@@ -312,6 +312,7 @@ export const ptBR: I18nTranslations = {
         signingIn: "Entrando…",
         signingInBody: "Aguarde enquanto concluímos seu login com {provider}.",
         notice: {
+          useOtherMethod: "Use outro método para entrar nesta conta.",
           linkNotAllowedTitle: "Use o código por e-mail para este endereço",
           retry: "Tentar {provider} novamente",
           dismiss: "Fechar",

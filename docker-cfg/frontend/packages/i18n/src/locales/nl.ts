@@ -312,6 +312,7 @@ export const nl: I18nTranslations = {
         signingIn: "Bezig met inloggen…",
         signingInBody: "Even geduld, we ronden je aanmelding via {provider} af.",
         notice: {
+          useOtherMethod: "Gebruik een andere aanmeldmethode voor dit account.",
           linkNotAllowedTitle: "Gebruik de e-mailcode voor dit adres",
           retry: "{provider} opnieuw proberen",
           dismiss: "Sluiten",

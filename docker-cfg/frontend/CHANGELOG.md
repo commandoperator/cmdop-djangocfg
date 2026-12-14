@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Changed
+- BaseApp shows progress while Google One Tap completes. When linking requires another sign-in method, visitors can open the configured sign-in page or continue browsing.
+
 ## [2.1.721] - 2026-12-12
 
 ### Changed

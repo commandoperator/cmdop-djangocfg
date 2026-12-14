@@ -7,6 +7,7 @@ import {
 } from "../../_api/endpoints";
 import { resolveApiUrl } from "../../runtime/api-origin";
 import { auth } from "../../runtime/auth";
+import { APIError } from "../../runtime/errors";
 import { admitOAuthResponse } from "./oauthAdmission";
 
 interface Identity {
@@ -25,12 +26,15 @@ const slot = Symbol.for("djangocfg.google-one-tap.owner");
 const sdk = "https://accounts.google.com/gsi/client";
 type Page = Window & { [slot]?: boolean; google?: { accounts?: { id?: Identity } } };
 
+export type GoogleOneTapExchangeState = "idle" | "pending" | "link_not_allowed" | "failed";
+
 export interface GoogleOneTapOptions {
   /** Use a CSP nonce only for the GIS script element. */
   scriptNonce?: string;
   onSecondFactor: (sessionId: string) => void;
   onSignedIn: () => void;
   onUnavailable?: () => void;
+  onExchangeStateChange?: (state: GoogleOneTapExchangeState) => void;
 }
 
 /** One GIS owner per document. Call only after consent and anonymous hydration. */
@@ -54,6 +58,7 @@ export function startGoogleOneTap(options: GoogleOneTapOptions): () => void {
   function stop() {
     if (signal.aborted) return;
     controller.abort();
+    if (consumed) options.onExchangeStateChange?.("idle");
     unsubscribe?.();
     page.clearTimeout(timer);
     page.removeEventListener("pagehide", stop);
@@ -108,12 +113,23 @@ export function startGoogleOneTap(options: GoogleOneTapOptions): () => void {
     async function accept(credential?: string) {
       if (!active() || consumed || !credential) return;
       consumed = true;
+      options.onExchangeStateChange?.("pending");
+      page.clearTimeout(timer);
+      timer = page.setTimeout(() => exchangeFailed(), 30000);
       const result = await exchange({ attempt_id: attempt.attempt_id, credential }, request);
       if (!active()) return;
       const secondFactor = admitOAuthResponse(result);
       stop();
       if (secondFactor) options.onSecondFactor(secondFactor);
       else options.onSignedIn();
+    }
+    function exchangeFailed(error?: unknown) {
+      if (!active()) return stop();
+      const blocked = error instanceof APIError && error.statusCode === 403
+        && error.details?.error === "link_not_allowed";
+      stop();
+      options.onExchangeStateChange?.(blocked ? "link_not_allowed" : "failed");
+      options.onUnavailable?.();
     }
     script = document.createElement("script");
     script.src = sdk;
@@ -130,7 +146,7 @@ export function startGoogleOneTap(options: GoogleOneTapOptions): () => void {
           nonce: attempt.nonce,
           auto_select: false,
           callback: ({ credential }) => {
-            void accept(credential).catch(unavailable);
+            void accept(credential).catch(exchangeFailed);
           },
         });
         identity.prompt();
