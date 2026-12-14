@@ -71,6 +71,7 @@ class DjangoCfgConfig(AppConfig):
         except Exception as exc:  # noqa: BLE001
             logger.warning("django_cfg refreshed-data checks not registered: %s", exc)
         from django_cfg.startup.drf_patch import patch_drf_authentication
+        from django_cfg.startup.storage_dirs import ensure_storage_dirs
         from django_cfg.startup.mime_types import register_media_types
         from django_cfg.startup.type_stubs import install_type_stubs
 
@@ -80,5 +81,6 @@ class DjangoCfgConfig(AppConfig):
             register_media_types,
             install_type_stubs,
             patch_drf_authentication,
+            ensure_storage_dirs,
         ):
             _run_hook(hook)

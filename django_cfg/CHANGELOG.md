@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.219] - 2026-12-14
+
+### Fixed
+- Settings import no longer creates `STATIC_ROOT` and `MEDIA_ROOT`, so it works on a read-only tree (a fresh image,
+  `check` before the volume exists). Startup creates them best effort; `collectstatic` and file storage create them
+  when they write. A failed settings step now names a filesystem error's path and reason
+  (`Failed to generate static settings (OSError at /app/staticfiles: Read-only file system)`); other errors still
+  show only their type.
+
+### Added
+- Apple Maps tokens: `DjangoConfig(apple_maps=AppleMapsConfig(team_id, key_id, private_key, allowed_origins))` and
+  `GET /cfg/maps/apple/token/`, which signs a short-lived MapKit JS token (ES256, at most 30 minutes) for the
+  request's `Origin` when it is allowed (403 otherwise; 404 without the config). The key is read from the project's
+  secret store; it must be an EC P-256 `.p8`. Used by `@djangocfg/widget-catalog-map` (`tokenUrl`). Hand-issued
+  tokens keep working.
+
 ## [2.4.218] - 2026-12-14
 
 ### Added

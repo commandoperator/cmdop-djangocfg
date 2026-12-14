@@ -4,7 +4,16 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- `@djangocfg/widget-catalog-map` 0.1.0 (independent widget): Apple Maps (MapKit JS) for catalogue search, with density grouping, visible-area search, a drawn boundary, a listing card and unit list, and `LocationMap` for one place. Pass a hand-issued `token`, or `tokenUrl` to django-cfg's `/cfg/maps/apple/token/`; MapKit fetches a fresh short-lived token whenever it needs one. `createNextConfig` transpiles it. `@djangocfg/widget-map` is unchanged and stays for its current users.
+
 ## [2.1.723] - 2026-12-14
+
+### Added
+- Settings > Account > Sign-in methods: connect or disconnect Google and GitHub for the signed-in account. When the account has an authenticator, its code is asked first. This is how a staff account starts using Google and One Tap.
+
+### Changed
+- When One Tap cannot finish, BaseApp opens the sign-in page and returns afterwards; the notice is gone. The sign-in form's `link_not_allowed` message says to sign in by email code and connect the provider in Settings.
 
 ## [2.1.722] - 2026-12-14
 

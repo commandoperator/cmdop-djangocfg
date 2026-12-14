@@ -1,0 +1,78 @@
+---
+title: Apple Maps
+description: MapKit JS tokens signed per page origin, and the catalogue map widget that uses them.
+---
+
+# Apple Maps
+
+`@djangocfg/widget-catalog-map` draws Apple Maps (MapKit JS 6) for a catalogue search and for a single place. MapKit
+JS needs a token bound to the page's origin. Instead of issuing one by hand for every site, preview and `localhost`,
+give django-cfg one MapKit key: it signs a short-lived token for each allowed origin.
+
+## Turn it on
+
+1. In the Apple Developer account, create a **MapKit JS** key. Note its **Key ID** and your **Team ID** and download
+   the `.p8` file (it is shown once). The account owner does this.
+2. Put the `.p8` text in the project's secret store, never in git. On a Docker host, mount it as
+   `/run/secrets/mapkit_p8` (file mode `0600`); Key ID and Team ID can live in the environment.
+3. Configure the origins that may get a token:
+
+```python
+from pathlib import Path
+
+from django_cfg import AppleMapsConfig, DjangoConfig
+
+config = DjangoConfig(
+    # ...
+    apple_maps=AppleMapsConfig(
+        team_id=env.mapkit.team_id,
+        key_id=env.mapkit.key_id,
+        private_key=Path("/run/secrets/mapkit_p8").read_text(),
+        allowed_origins=["https://example.com", "https://www.example.com", "http://localhost:3000"],
+    ),
+)
+```
+
+4. Pass `tokenUrl` to the widget:
+
+```tsx
+import { CatalogMap } from "@djangocfg/widget-catalog-map";
+
+<CatalogMap tokenUrl={`${apiUrl}/cfg/maps/apple/token/`} initialCamera={camera} markers={markers} onPick={pick} />
+```
+
+MapKit asks the URL again whenever it needs a fresh token. A hand-issued `token` still works and wins over `tokenUrl`.
+
+## The endpoint
+
+`GET /cfg/maps/apple/token/` answers `{"token": "…", "expires_at": 1765700000}`.
+
+| Case | Answer |
+|---|---|
+| `apple_maps` not configured | 404 `{"error": "not_configured"}` |
+| `Origin` (or, without it, the `Referer`'s origin) in `allowed_origins` | 200, `Access-Control-Allow-Origin` for that origin, `Cache-Control: no-cache` |
+| any other origin, or none | 403 `{"error": "origin_not_allowed"}`, no CORS header |
+| more than 60 requests a minute from one IP | 429 `{"error": "rate_limited"}` |
+
+The token is an ES256 JWT with `kid` = Key ID, `iss` = Team ID and `origin` = the page origin. It lives
+`token_ttl_seconds` (default and maximum 1800). It is public on purpose (an anonymous page needs one) and useless on any
+other origin; the endpoint reads no cookies.
+
+## Configuration
+
+| Field | Meaning |
+|---|---|
+| `team_id` | Apple Developer Team ID (10 characters) |
+| `key_id` | The MapKit JS key's ID (10 characters) |
+| `private_key` | The `.p8` text; must be an EC P-256 key. Kept as a secret (never printed) |
+| `allowed_origins` | Required. Exact origins (`scheme://host[:port]`), normalised; no paths |
+| `token_ttl_seconds` | 60 to 1800, default 1800 |
+
+## The widget
+
+`CatalogMap` takes display markers, a camera and callbacks; it groups dense pins, searches the visible area, lets the
+buyer draw a search boundary, and falls back to "Map unavailable" with **Retry map** when the SDK or the token fails,
+so the host's results list keeps working. `LocationMap` shows one place. `@djangocfg/widget-catalog-map/card` exports a
+listing card and a unit list; `/boundary` exports the boundary helpers. The full contract is in the widget's
+README; stories are under **Widgets → Catalog Map** in Storybook. `@djangocfg/widget-map` (MapLibre) stays for its
+current users.

@@ -1,0 +1,118 @@
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
+import { CatalogMap } from "./catalog-map";
+import type { CatalogMarker } from "./types";
+
+const camera = { latitude: 13.743, longitude: 100.54, zoom: 13 };
+const markers: CatalogMarker[] = [
+  { id: "a", group: "13.743,100.540", ...camera, label: "฿3.1M", count: 1 },
+  {
+    id: "b",
+    group: "13.743,100.540",
+    latitude: 13.7431,
+    longitude: 100.5402,
+    label: "฿3.6M",
+    count: 1,
+  },
+  {
+    id: "c",
+    group: "13.735,100.553",
+    latitude: 13.735,
+    longitude: 100.553,
+    label: "฿5.2M",
+    count: 1,
+  },
+];
+
+function MarketExample({
+  token,
+  tokenUrl,
+  points,
+}: {
+  token: string;
+  tokenUrl?: string;
+  points: CatalogMarker[];
+}) {
+  const [group, setGroup] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  return (
+    <section
+      style={{ display: "flex", flexWrap: "wrap", fontFamily: "system-ui" }}
+    >
+      <div style={{ flex: "3 1 320px", height: "65vh" }}>
+        <CatalogMap
+          token={token}
+          tokenUrl={tokenUrl}
+          markers={points}
+          initialCamera={camera}
+          activeId={selected}
+          onPick={(key) => {
+            setGroup(key);
+            setSelected(null);
+          }}
+        />
+      </div>
+      <aside style={{ flex: "1 1 200px", padding: 16 }}>
+        <h2>Bangkok properties</h2>
+        {group && (
+          <button onClick={() => setGroup(null)}>All properties</button>
+        )}
+        <ul>
+          {points
+            .filter((p) => !group || p.group === group)
+            .map((p) => (
+              <li key={p.id}>
+                <button
+                  aria-pressed={selected === p.id}
+                  onClick={() => setSelected(p.id)}
+                >
+                  Unit {p.id} · {p.label}
+                </button>
+              </li>
+            ))}
+        </ul>
+      </aside>
+    </section>
+  );
+}
+
+// Vite exposes VITE_* variables to Storybook; read them without depending on Vite's types.
+const storybookEnv = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+
+const meta = {
+  title: "Widgets/Catalog Map/Catalogue map",
+  component: MarketExample,
+  // A hand-issued token for this Storybook's origin, or a django-cfg token URL (`/cfg/maps/apple/token/`).
+  args: {
+    token: storybookEnv.VITE_APPLE_MAPS_TOKEN ?? "",
+    tokenUrl: storybookEnv.VITE_APPLE_MAPS_TOKEN_URL || undefined,
+    points: markers,
+  },
+  argTypes: { token: { control: false }, tokenUrl: { control: false }, points: { control: false } },
+} satisfies Meta<typeof MarketExample>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const LiveBangkok: Story = {};
+export const DenseCell: Story = {
+  args: {
+    points: Array.from({ length: 120 }, (_, i) => ({
+      ...markers[0]!,
+      id: String(i + 1),
+      label: "฿" + (3 + i / 10).toFixed(1) + "M",
+    })),
+  },
+};
+export const MissingToken: Story = {
+  args: { token: "", tokenUrl: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Map unavailable",
+    );
+    const unit = canvas.getByRole("button", { name: /Unit b/ });
+    await userEvent.click(unit);
+    await expect(unit).toHaveAttribute("aria-pressed", "true");
+  },
+};

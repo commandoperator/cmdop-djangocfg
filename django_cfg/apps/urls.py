@@ -117,6 +117,8 @@ urlpatterns = [
     path('cfg/openapi/', include('django_cfg.modules.django_generator.urls')),
     path('cfg/accounts/', include('django_cfg.apps.system.accounts.urls')),
     path('cfg/totp/', include('django_cfg.apps.system.totp.urls')),
+    # MapKit JS tokens: 404 unless DjangoConfig.apple_maps is set.
+    path('cfg/maps/', include('django_cfg.apps.api.maps.urls')),
 ]
 
 # Business apps (conditional based on config)

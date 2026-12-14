@@ -1,0 +1,86 @@
+{
+  "name": "@djangocfg/widget-catalog-map",
+  "version": "0.1.0",
+  "description": "Apple Maps (MapKit JS) for catalogue search: density grouping, area search, a drawn boundary and a single-place map; tokens hand-issued or signed per origin by django-cfg",
+  "keywords": [
+    "map",
+    "apple-maps",
+    "mapkit",
+    "catalogue",
+    "geojson",
+    "react",
+    "typescript"
+  ],
+  "author": {
+    "name": "DjangoCFG",
+    "url": "https://djangocfg.cmdop.ai"
+  },
+  "homepage": "https://djangocfg.cmdop.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/commandoperator/cmdop-djangocfg.git",
+    "directory": "docker-cfg/frontend/widgets/catalog-map"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./boundary": {
+      "types": "./src/boundary.ts",
+      "default": "./src/boundary.ts"
+    },
+    "./card": {
+      "types": "./src/listing-card.tsx",
+      "default": "./src/listing-card.tsx"
+    }
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/**/*.stories.tsx",
+    "!src/fixtures",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "tsc --noEmit",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@apple/mapkit-loader": "1.0.0",
+    "@turf/boolean-point-in-polygon": "^7.4.0",
+    "@turf/helpers": "^7.4.0",
+    "@turf/kinks": "^7.4.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@djangocfg/typescript-config": "workspace:*",
+    "@storybook/react-vite": "^10.6.9",
+    "@types/node": "^25.9.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "^10.6.9",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
+  }
+}

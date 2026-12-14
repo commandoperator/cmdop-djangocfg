@@ -5,5 +5,6 @@ export default {
   'auth': { display: 'hidden' },
   'auth-system': { display: 'hidden' },
   'oauth': 'OAuth',
+  'apple-maps': 'Apple Maps',
   'cmdop': 'CMDOP',
 }

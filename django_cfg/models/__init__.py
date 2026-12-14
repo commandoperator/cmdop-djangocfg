@@ -31,6 +31,7 @@ from .api.keys import ApiKeys
 from .infrastructure.egress import EgressConfig
 from .django.llm import LLMGovernanceConfig
 from .api.limits import LimitsConfig
+from .api.apple_maps import AppleMapsConfig
 from .api.oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .api.twofactor import TwoFactorConfig
 from .api.account_emails import AccountEmailsConfig
@@ -129,6 +130,7 @@ __all__ = [
     # OAuth
     "GitHubOAuthConfig",
     "GoogleOAuthConfig",
+    "AppleMapsConfig",
     "OAuthConfig",
     # 2FA
     "TwoFactorConfig",

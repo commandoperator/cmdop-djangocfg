@@ -101,6 +101,19 @@ class ConfigurationError(DjangoCfgException):
         )
 
 
+def describe_generation_error(error: BaseException) -> str:
+    """The error's type, plus the path and reason of a filesystem error. Never the message of other errors.
+
+    Messages may carry secrets (a DSN, a key), so they stay out; a path and an ``strerror`` such as
+    "Read-only file system" do not, and without them a failed mkdir is a guessing game.
+    """
+    name = type(error).__name__
+    if isinstance(error, OSError) and error.filename:
+        reason = f": {error.strerror}" if error.strerror else ""
+        return f"{name} at {error.filename}{reason}"
+    return name
+
+
 class SettingsGenerationError(ConfigurationError):
     """A failed generation step, without the underlying exception's data."""
 

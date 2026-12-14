@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.218"
+__version__ = "2.4.219"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -78,6 +78,7 @@ from .models.api.keys import ApiKeys
 from .models.infrastructure.egress import EgressConfig
 from .models.django.llm import LLMGovernanceConfig
 from .models.api.limits import LimitsConfig
+from .models.api.apple_maps import AppleMapsConfig
 from .models.api.oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .models.api.twofactor import TwoFactorConfig
 from .models.django.admin_access import AdminAccessConfig
@@ -275,7 +276,7 @@ __all__ = [
     "DatabaseConfig", "CacheConfig", "SecurityConfig", "LoggingConfig",
     # API
     "DRFConfig", "SpectacularConfig", "SwaggerUISettings", "RedocUISettings",
-    "JWTConfig", "GitHubOAuthConfig", "GoogleOAuthConfig", "OAuthConfig", "LimitsConfig",
+    "JWTConfig", "AppleMapsConfig", "GitHubOAuthConfig", "GoogleOAuthConfig", "OAuthConfig", "LimitsConfig",
     "ApiKeys", "EgressConfig", "LLMGovernanceConfig", "TwoFactorConfig", "AccountEmailsConfig",
     # Django models
     "EnvironmentConfig", "AxesConfig",

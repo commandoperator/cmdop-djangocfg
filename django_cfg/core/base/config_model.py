@@ -59,6 +59,7 @@ from ...models import (
     TelegramConfig,
     TwoFactorConfig,
 )
+from ...models.api.apple_maps import AppleMapsConfig
 from ...modules.django_dashboard.models import DashboardConfig
 from ...modules.django_logging.__cfg__ import DjangoLoggingConfig
 from ..exceptions import ConfigurationError
@@ -468,6 +469,14 @@ class DjangoConfig(BaseModel):
         description=(
             "Google sign-in. None = built from GOOGLE_OAUTH__CLIENT_ID / GOOGLE_OAUTH__CLIENT_SECRET "
             "when both are set; otherwise off."
+        ),
+    )
+
+    apple_maps: Optional[AppleMapsConfig] = Field(
+        default=None,
+        description=(
+            "Apple Maps (MapKit JS): sign short-lived tokens for allowed page origins at /cfg/maps/apple/token/. "
+            "None: the endpoint answers 404 and hand-issued tokens are the only way."
         ),
     )
 

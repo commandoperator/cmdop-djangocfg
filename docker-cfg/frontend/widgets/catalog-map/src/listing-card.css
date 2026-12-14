@@ -1,0 +1,119 @@
+.catalog-map-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #bac8c7;
+  border-radius: 12px;
+  background: var(--card, white);
+  color: var(--card-foreground, #163435);
+}
+.catalog-map-card[data-selected] {
+  outline: 2px solid #176479;
+  outline-offset: -2px;
+}
+.catalog-map-card-select {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  text-align: start;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.catalog-map-card-image {
+  display: block;
+  aspect-ratio: 16/9;
+  background: var(--muted, #e5ebea);
+}
+.catalog-map-card-image img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.catalog-map-card-info {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.catalog-map-card-info b {
+  font-size: 1.1em;
+}
+.catalog-map-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.catalog-map-card footer button {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.catalog-map-card-select:focus-visible {
+  outline-offset: -4px;
+}
+
+.catalog-map-units {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border, #c5d1cf);
+  border-radius: 14px;
+  background: var(--card, white);
+  color: var(--card-foreground, #163435);
+}
+.catalog-map-units h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.catalog-map-units > p,
+.catalog-map-unit-facts {
+  color: var(--muted-foreground, #465d59);
+  font-size: 0.875rem;
+}
+.catalog-map-units ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.catalog-map-units li {
+  border-top: 1px solid var(--border, #dae2e0);
+}
+.catalog-map-units li :is(a, button) {
+  box-sizing: border-box;
+  text-decoration: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 6px;
+  display: grid;
+  gap: 4px;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.catalog-map-unit-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 12px;
+}
+.catalog-map-unit-main b {
+  font-variant-numeric: tabular-nums;
+}
+.catalog-map-units li :is(a, button)[data-brushed],
+.catalog-map-units li :is(a, button):hover,
+.catalog-map-units li :is(a, button)[aria-current] {
+  background: var(--muted, #ecf4f3);
+}
+.catalog-map-units li :is(a, button):focus-visible {
+  outline: 2px solid var(--ring, #176479);
+  outline-offset: -2px;
+}

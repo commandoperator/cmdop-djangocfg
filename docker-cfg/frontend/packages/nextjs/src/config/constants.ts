@@ -54,6 +54,7 @@ export const DEFAULT_TRANSPILE_PACKAGES = [
   '@djangocfg/widget-forms',
   '@djangocfg/widget-kit',
   '@djangocfg/widget-map',
+  '@djangocfg/widget-catalog-map',
   '@djangocfg/widget-mcp',
   '@djangocfg/widget-media',
   '@djangocfg/widget-ogimage',

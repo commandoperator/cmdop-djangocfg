@@ -85,9 +85,8 @@ class StaticFilesGenerator:
         static_root = base_dir / "staticfiles"
         media_root = base_dir / "media"
 
-        # Ensure directories exist so WhiteNoise doesn't warn at startup
-        static_root.mkdir(parents=True, exist_ok=True)
-        media_root.mkdir(parents=True, exist_ok=True)
+        # No mkdir here: settings import must work on a read-only tree. AppConfig.ready creates both, best effort
+        # (django_cfg.startup.storage_dirs); collectstatic and file storage create them when they write.
 
         settings.update({
             "STATIC_ROOT": static_root,
