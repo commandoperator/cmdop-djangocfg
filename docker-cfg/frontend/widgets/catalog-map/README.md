@@ -16,6 +16,11 @@ MapKit JS needs a token bound to the page's origin. Pass one of:
   Apple. The endpoint answers 404 while the project has no key configured.
 - `token="…"`: a hand-issued token for the origin. It wins over `tokenUrl`.
 
+A project with no django-cfg backend signs hand-issued tokens itself, one per origin (a `localhost` port and each
+production domain), with `scripts/mapkit-token.mjs` in this package's source: `node scripts/mapkit-token.mjs --key
+<file.p8> --key-id <ID> --team-id <ID> --origin https://example.com [--days 365]`. It prints the token only; the key
+never leaves the machine it runs on. Sign a new token before `--days` runs out.
+
 Neither: the map shows its unavailable state beside a working results list; single-place maps drop out and keep their
 text. In Storybook set `VITE_APPLE_MAPS_TOKEN` (or `VITE_APPLE_MAPS_TOKEN_URL`) and open
 **Widgets → Catalog Map**. The missing-token stories work offline.
@@ -70,6 +75,19 @@ items get no ring. Theme the ring with these variables; MapKit draws it, so they
 | `--catalog-map-area-stroke` | `#176479` | ring line |
 | `--catalog-map-area-fill` | none | ring fill |
 | `--catalog-map-area-width` | `1.5` | ring line width in pixels |
+
+## Itineraries
+
+For a short list whose items must each stay visible, such as the numbered stops of a trip, pass `cluster={false}`: no
+pin joins a group at any zoom. `route={ids}` draws a line through those pins in the order given (ids with no marker
+are skipped). Number the stops through `label` ("1", "2", ...) and round them with `--catalog-map-pin-radius: 50%`.
+The selected stop is `activeId`; a tap on a pin reports its `group` through `onPick`, so give each stop its own id as
+`group`. Story: **Widgets → Catalog Map → Itinerary**.
+
+| Variable | Default | Applies to |
+|---|---|---|
+| `--catalog-map-route-stroke` | `#176479` | route line |
+| `--catalog-map-route-width` | `3` | route line width in pixels |
 
 ## Resizing
 

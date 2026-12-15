@@ -85,6 +85,7 @@ export const FilterButton = React.forwardRef<HTMLButtonElement, FilterButtonProp
         data-slot="filter-pill"
         data-active={active || undefined}
         data-answered={answered || undefined}
+        data-icon={Icon ? '' : undefined}
         aria-label={name}
         className={cn(
           // The shape is themable: a product that bans pills sets

@@ -218,6 +218,34 @@ export { DatePicker, DateRangePicker } from './data/calendar';
 export type { DatePickerProps, DateRangePickerProps, DateRange } from './data/calendar';
 export { Toggle, toggleVariants } from './data/toggle';
 export { FilterBar } from './layout/filter-bar';
+export {
+  PanelLayoutProvider,
+  usePanel,
+  usePanelLayout,
+  usePanelLayoutOptional,
+  resolvePanels,
+  applyPanelAction,
+  nextChoiceAt,
+  isShownOpen,
+  readPanelCookie,
+  parsePanelChoices,
+  serializePanelChoices,
+} from './layout/panel-layout';
+export type {
+  PanelLayoutProviderProps,
+  UsePanelResult,
+  PanelSpec,
+  PanelState,
+  PanelMode,
+  CollapsedMode,
+  ModeByDevice,
+  PanelChoice,
+  PanelChoices,
+  PanelAction,
+  PageKind,
+  YieldReason,
+  ResolveInput,
+} from './layout/panel-layout';
 export type { FilterBarProps } from './layout/filter-bar';
 export { FilterButton } from './forms/filter-button';
 export { FilterMenu } from './forms/filter-menu';

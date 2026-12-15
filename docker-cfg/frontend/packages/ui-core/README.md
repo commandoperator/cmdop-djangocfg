@@ -56,7 +56,7 @@ import { UiProviders, Button, Card } from '@djangocfg/ui-core';
 | `components/feedback/` | Alert · Toast (sonner) · Banner · Empty · Preloader · Spinner |
 | `components/overlay/` | Dialog · AlertDialog · Drawer · Sheet · ResponsiveSheet · SidePanel · Popover · Tooltip · HoverCard |
 | `components/navigation/` | **MenuBuilder** · DropdownMenu · ContextMenu · Menubar · NavigationMenu · Sidebar · Tabs · Breadcrumb · Pagination · Stepper · Accordion · Collapsible · Disclosure · Command · Link · PopoverRowButton |
-| `components/layout/` | Card · Stack · Section · KeyValue · Separator · ScrollArea · Resizable · AspectRatio · Sticky · FilterBar · Skeleton |
+| `components/layout/` | Card · Stack · Section · KeyValue · Separator · ScrollArea · Resizable · AspectRatio · Sticky · FilterBar · Skeleton · **PanelLayoutProvider** |
 | `components/effects/` | GlowBackground · Swap |
 | `components/specialized/` | CopyButton · CopyField · Kbd · Flag · ImageWithFallback · Item · TokenIcon · Portal · Presence · Primitive · VisuallyHidden |
 | `components/boundary/` | Boundary (error boundary, mounted by `UiProviders`) |
@@ -117,6 +117,51 @@ fields (`DateField` / `TimeField` / `DateTimeField`) have their own reference in
 [`forms/datetime-field/README.md`](src/components/forms/datetime-field/README.md).
 `MoneyField` carries an amount as integer minor units, not a float — see
 [`forms/money-field/README.md`](src/components/forms/money-field/README.md).
+
+## Panel layout (several panels, one width)
+
+`PanelLayoutProvider` decides which of several panels (a menu, a page side panel, an assistant) get the row when they
+do not all fit. Each panel declares its rules; the user's own choices sit on top; a pure function
+(`resolvePanels`, unit-tested) turns both plus the width into what each panel shows.
+
+```tsx
+const PANELS: PanelSpec[] = [
+  { id: 'menu', defaultOpen: { home: true }, size: 256, railSize: 48, priority: 1,
+    collapsedMode: 'rail', closedMode: { default: 'rail', phone: 'hidden' },
+    yieldsTo: ['chat'], shortcut: SIDEBAR_KEYBOARD_SHORTCUT },
+  { id: 'map', defaultOpen: true, size: 420, priority: 2, collapsedMode: 'hidden' },
+  { id: 'chat', size: 400, priority: 3, collapsedMode: { default: 'floating', phone: 'sheet' } },
+];
+
+<PanelLayoutProvider panels={PANELS} page="home" contentMinWidth={600}
+  initialChoices={readPanelCookie(cookieHeader, 'panel_layout')}>
+  <SidebarProvider panel="menu">…</SidebarProvider>
+</PanelLayoutProvider>
+
+const map = usePanel('map'); // { mode, visible, wanted, yielded, pinned, width, open(), close(), toggle(), pin(), unpin(), toggleProps, panelProps }
+{map.yielded === 'space' && <Button onClick={map.open}>Show map</Button>}
+```
+
+Rules:
+
+- **Defaults** per page kind (`defaultOpen: { home: true }`). On a phone nothing opens by default and only the panel
+  the user opened last is shown (as `phoneMode`, a sheet by default).
+- **Explicit choices win.** A user's open, close or pin beats the default. A `yieldsTo` collapse (the menu gives way
+  when chat opens) applies only to a panel the user has not touched since the cause opened, and never to a pinned one;
+  it is undone when the cause closes.
+- **A wanted panel is never dropped.** When the row is too narrow, panels give way by `priority` (lowest first,
+  pinned ones after the rest, the one the user opened most recently last). A panel that gave way shows its
+  `collapsedMode` with `yielded: 'space'` and comes back when the width returns.
+- **Storage:** one cookie per app (`cookieName`, default `panel_layout`), for the browser session unless
+  `cookieMaxAge` is set. Read it on the server and pass `initialChoices` so the first render matches.
+- **Layout without JS state:** the wrapper sets `--panel-<id>-w` (inline px) and `data-panel-<id>="<mode>"`.
+- **Accessibility:** spread `toggleProps` (aria-expanded, aria-controls) on the toggle and `panelProps` (id, hidden)
+  on the panel. A panel that collapses on its own hands focus from inside it to its toggle. `shortcut` binds
+  Mod+key. `usePanelLayout().reducedMotion` and `data-reduced-motion` on the wrapper tell transitions to stand down.
+- **Sidebar:** `<SidebarProvider panel="menu">` lets the arbiter own the sidebar's desktop state, cookie and
+  shortcut. Without `panel` (or outside a provider) the sidebar behaves exactly as before; the phone drawer stays its
+  own.
+- `width` takes a measured container width when the row is not the viewport.
 
 ## Hooks (`/hooks`)
 

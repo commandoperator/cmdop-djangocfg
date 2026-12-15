@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { CatalogMap } from "./catalog-map";
@@ -212,4 +212,52 @@ export const MissingToken: Story = {
     await userEvent.click(unit);
     await expect(unit).toHaveAttribute("aria-pressed", "true");
   },
+};
+
+// An itinerary: numbered stops in visiting order. Stops 2 and 3 are 150 m apart and would group; `cluster={false}`
+// keeps each on its own, and `route` joins them in order.
+const stops: CatalogMarker[] = [
+  { id: "s1", group: "s1", latitude: 13.7500, longitude: 100.4914, label: "1", count: 1 },
+  { id: "s2", group: "s2", latitude: 13.7466, longitude: 100.4930, label: "2", count: 1 },
+  { id: "s3", group: "s3", latitude: 13.7453, longitude: 100.4935, label: "3", count: 1 },
+  { id: "s4", group: "s4", latitude: 13.7437, longitude: 100.4889, label: "4", count: 1 },
+  { id: "s5", group: "s5", latitude: 13.7400, longitude: 100.5090, label: "5", count: 1 },
+];
+
+function ItineraryExample({ token, tokenUrl }: { token: string; tokenUrl?: string }) {
+  const [active, setActive] = useState<string | null>("s1");
+  return (
+    <div
+      style={
+        {
+          height: "65vh",
+          "--catalog-map-pin-radius": "50%",
+          "--catalog-map-pin-padding": "6px 11px",
+          "--catalog-map-pin-background": "white",
+          "--catalog-map-pin-color": "#115d50",
+          "--catalog-map-pin-border": "#115d50",
+          "--catalog-map-pin-active-background": "#115d50",
+          "--catalog-map-pin-active-color": "white",
+          "--catalog-map-route-stroke": "#115d50",
+        } as CSSProperties
+      }
+    >
+      <CatalogMap
+        token={token}
+        tokenUrl={tokenUrl}
+        markers={stops}
+        initialCamera={{ latitude: 13.745, longitude: 100.497, zoom: 14 }}
+        navigation={{ markerIds: stops.map((s) => s.id), maxZoom: 15 }}
+        cluster={false}
+        route={stops.map((s) => s.id)}
+        activeId={active}
+        focusOnSelection={false}
+        onPick={setActive}
+      />
+    </div>
+  );
+}
+
+export const Itinerary: Story = {
+  render: (args) => <ItineraryExample token={args.token} tokenUrl={args.tokenUrl} />,
 };

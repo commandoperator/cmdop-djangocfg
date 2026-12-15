@@ -53,6 +53,16 @@ export type CatalogMapProps = {
    */
   groupAreas?: boolean;
   /**
+   * Group nearby pins into one marker. On by default; `false` keeps every pin on its own at every zoom, for a short
+   * list whose items must each stay visible, such as the numbered stops of an itinerary.
+   */
+  cluster?: boolean;
+  /**
+   * Marker ids in visiting order: draws a line through those pins, in that order (unknown ids are skipped). Pair it
+   * with `cluster={false}`. The line takes `--catalog-map-route-stroke` and `--catalog-map-route-width` (see README).
+   */
+  route?: readonly string[];
+  /**
    * The mouse wheel (and a trackpad's scroll and pinch) over the map zooms it around the pointer, also on a page that
    * scrolls. MapKit itself leaves the wheel to the page whenever the page can scroll. Off by default. Use it where the
    * map sits beside a list that scrolls on its own, so the page still scrolls everywhere but over the map.

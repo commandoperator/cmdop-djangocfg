@@ -20,6 +20,14 @@ export interface FilterBarProps extends React.HTMLAttributes<HTMLDivElement> {
    * @default '2.375rem'
    */
   height?: string
+  /**
+   * Whether unanswered pills drop their label to the icon when the row is
+   * narrow (`max-width: 32rem`). A pill without an icon never collapses. Turn it
+   * off where the words matter more than one line, e.g. a portal's phone filters
+   * that wrap to a second line anyway.
+   * @default true
+   */
+  collapse?: boolean
 }
 
 /**
@@ -34,11 +42,12 @@ export interface FilterBarProps extends React.HTMLAttributes<HTMLDivElement> {
  * in one, `Button size="sm"` in the other — to make the heights agree.
  */
 export const FilterBar = React.forwardRef<HTMLDivElement, FilterBarProps>(
-  ({ className, overflow = 'wrap', height, style, ...props }, ref) => (
+  ({ className, overflow = 'wrap', height, collapse = true, style, ...props }, ref) => (
     <div
       ref={ref}
       data-slot="filter-bar"
       data-overflow={overflow}
+      data-collapse={collapse ? undefined : 'off'}
       className={cn('filter-bar', className)}
       style={height ? ({ '--filter-control-h': height, ...style } as React.CSSProperties) : style}
       {...props}

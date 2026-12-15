@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.733] - 2026-12-15
+
+### Added
+- `@djangocfg/ui-core` `PanelLayoutProvider`, `usePanel`, `usePanelLayout`: a layout arbiter for several panels sharing one width (a menu, a page side panel, an assistant). Panels declare a per-page default, size, priority, what giving way looks like (`rail`, `hidden`, `floating`, `sheet`) and which panels they yield to; the user's open/close/pin wins and is kept in a session cookie (server-readable with `readPanelCookie`). A wanted panel that does not fit is shown collapsed and comes back when the width returns. The rules are a pure, unit-tested `resolvePanels`. `SidebarProvider` takes `panel="menu"` to let the arbiter own its desktop state; without it nothing changes.
+
+### Changed
+- `@djangocfg/ui-core` `FilterBar`: in a narrow row (32rem) only a pill WITH an icon drops its label to the icon; a pill without one keeps its words instead of shrinking to a bare chevron. New `collapse` prop (default `true`): `<FilterBar collapse={false}>` (`data-collapse="off"`) keeps every label and lets the row wrap. `FilterButton` marks an icon with `data-icon`.
+
 ## [2.1.732] - 2026-12-15
 
 ### Changed

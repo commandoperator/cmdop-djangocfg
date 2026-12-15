@@ -13,6 +13,7 @@ import type {
   Camera,
   CatalogMapNavigation,
   CatalogMapProps,
+  CatalogMapPoint,
   CatalogMarker,
 } from "./types";
 import { BoundaryEditor } from "./boundary-editor";
@@ -28,6 +29,7 @@ import {
 } from "./camera";
 import { groupArea, metersPerPixel } from "./group-area";
 import { installTwoFingerPan } from "./two-finger";
+import { routePath } from "./route";
 
 import {
   coincidentGroups,
@@ -636,7 +638,10 @@ export function CatalogMap(props: CatalogMapProps) {
           title: marker.label,
           accessibilityLabel: marker.label || marker.group,
           data: marker,
-          clusteringIdentifier: marker.bucket ? null : "catalog",
+          clusteringIdentifier:
+            marker.bucket || current.current.cluster === false
+              ? null
+              : "catalog",
           calloutEnabled: false,
         },
       );
@@ -654,10 +659,20 @@ export function CatalogMap(props: CatalogMapProps) {
     session.syncAreas();
   }, [session, display, markerEpoch]);
 
-  const { groupAreas } = props;
+  const { groupAreas, cluster } = props;
   useEffect(() => {
     session?.syncAreas();
   }, [session, groupAreas]);
+
+  // Grouping can be switched off after the pins exist; the active pin stays out of its group either way.
+  useEffect(() => {
+    if (!session) return;
+    const activeKey = "pin:" + (current.current.activeId ?? "");
+    for (const [key, pin] of annotations.current) {
+      if (!key.startsWith("pin:") || key === activeKey) continue;
+      pin.clusteringIdentifier = cluster === false ? null : "catalog";
+    }
+  }, [session, cluster, display]);
 
   useEffect(() => {
     const entries = annotations.current;
@@ -671,7 +686,8 @@ export function CatalogMap(props: CatalogMapProps) {
     pin.clusteringIdentifier = null;
     if (pin.element) paintMarker(pin.element, "pin", true);
     return () => {
-      pin.clusteringIdentifier = "catalog";
+      pin.clusteringIdentifier =
+        current.current.cluster === false ? null : "catalog";
       if (pin.element) paintMarker(pin.element, "pin");
     };
   }, [activeId, session, display]);
@@ -694,6 +710,48 @@ export function CatalogMap(props: CatalogMapProps) {
         paintMarker(target.element, kind, !group && current.current.activeId === hoveredId);
     };
   }, [hoveredId, activeId, session, display]);
+
+  // A route: one line through the given pins, in order, under the pins.
+  const routeKey = JSON.stringify(routePath(markers, props.route ?? []));
+  useEffect(() => {
+    const path = JSON.parse(routeKey) as CatalogMapPoint[];
+    if (!session || !path.length) return;
+    let disposed = false;
+    let line: Overlay | null = null;
+    const { sdk, map, node } = session;
+    async function draw() {
+      if (!sdk.load) throw new Error("MapKit cannot load overlays.");
+      await sdk.load(["overlays"]);
+      if (disposed) return;
+      const css = getComputedStyle(node);
+      const width = Number.parseFloat(
+        css.getPropertyValue("--catalog-map-route-width"),
+      );
+      line = new sdk.PolylineOverlay(
+        path.map((p) => new sdk.Coordinate(p.latitude, p.longitude)),
+        {
+          enabled: false,
+          style: new sdk.Style({
+            strokeColor:
+              css.getPropertyValue("--catalog-map-route-stroke").trim() ||
+              "#176479",
+            strokeOpacity: 0.85,
+            lineWidth: Number.isFinite(width) ? width : 3,
+            lineJoin: "round",
+            lineCap: "round",
+          }),
+        },
+      );
+      map.addOverlay(line);
+    }
+    void draw().catch(() => {
+      if (!disposed) setFailure({ token, locale });
+    });
+    return () => {
+      disposed = true;
+      if (line && sdk.maps.includes(map)) map.removeOverlay(line);
+    };
+  }, [routeKey, session, token, locale]);
 
   const boundaryPoints = props.boundary?.points;
   const drawing = !!props.boundary?.onAddPoint;

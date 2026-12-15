@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../
 import { Separator } from '../../layout/separator';
 import { Skeleton } from '../../layout/skeleton';
 import { Link } from '../link';
+import { usePanelLayoutOptional } from '../../layout/panel-layout';
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -50,6 +51,12 @@ const SidebarProvider = React.forwardRef<
     defaultOpen?: boolean
     open?: boolean
     onOpenChange?: (open: boolean) => void
+    /**
+     * Inside a `PanelLayoutProvider`: the id of the panel this sidebar is. The arbiter then owns the desktop open
+     * state, its cookie and the shortcut (declare `shortcut: SIDEBAR_KEYBOARD_SHORTCUT` on that panel); this
+     * provider's own `open`, `defaultOpen` and cookie are not used. The phone drawer stays local.
+     */
+    panel?: string
   }
 >(
   (
@@ -57,6 +64,7 @@ const SidebarProvider = React.forwardRef<
       defaultOpen = true,
       open: openProp,
       onOpenChange: setOpenProp,
+      panel,
       className,
       style,
       children,
@@ -67,11 +75,19 @@ const SidebarProvider = React.forwardRef<
     const isMobile = useIsMobile()
     const [openMobile, setOpenMobile] = React.useState(false)
 
+    const layout = usePanelLayoutOptional()
+    const bound = panel && layout?.states[panel] ? layout : null
+    const act = bound?.act
+
     const [_open, _setOpen] = React.useState(defaultOpen)
-    const open = openProp ?? _open
+    const open = bound ? bound.states[panel!]!.mode === "open" : (openProp ?? _open)
     const setOpen = React.useCallback(
       (value: boolean | ((value: boolean) => boolean)) => {
         const openState = typeof value === "function" ? value(open) : value
+        if (act) {
+          act(panel!, openState ? "open" : "close")
+          return
+        }
         if (setOpenProp) {
           setOpenProp(openState)
         } else {
@@ -79,16 +95,19 @@ const SidebarProvider = React.forwardRef<
         }
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
-      [setOpenProp, open]
+      [setOpenProp, open, act, panel]
     )
 
     const toggleSidebar = React.useCallback(() => {
-      return isMobile
-        ? setOpenMobile((open) => !open)
-        : setOpen((open) => !open)
-    }, [isMobile, setOpen, setOpenMobile])
+      if (isMobile) return setOpenMobile((open) => !open)
+      // Bound: toggle what the arbiter shows (a menu yielded to a rail opens).
+      if (act) return act(panel!, "toggle")
+      return setOpen((open) => !open)
+    }, [isMobile, setOpen, setOpenMobile, act, panel])
 
     React.useEffect(() => {
+      // Bound to an arbiter panel, the arbiter owns the shortcut; two listeners would toggle twice.
+      if (act) return
       const handleKeyDown = (event: KeyboardEvent) => {
         if (
           event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
@@ -101,7 +120,7 @@ const SidebarProvider = React.forwardRef<
 
       window.addEventListener("keydown", handleKeyDown)
       return () => window.removeEventListener("keydown", handleKeyDown)
-    }, [toggleSidebar])
+    }, [toggleSidebar, act])
 
     const state = open ? "expanded" : "collapsed"
 
