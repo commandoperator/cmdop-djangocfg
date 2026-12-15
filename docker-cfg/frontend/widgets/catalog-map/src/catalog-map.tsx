@@ -43,21 +43,33 @@ function membersOf(cluster: Annotation): readonly Annotation[] {
   return (cluster.data as { members?: Annotation[] } | undefined)?.members ?? [];
 }
 
-/** Whether a group's element is laid out at its coordinate on the current camera. */
-function placed(map: AppleMap, annotation: Annotation): boolean {
+/**
+ * How far, in pixels, a group's element sits from its coordinate on the current camera; null when it is not laid out
+ * there (hidden, or left behind at an old position).
+ */
+function placement(map: AppleMap, annotation: Annotation): number | null {
   const box = annotation.element?.getBoundingClientRect();
-  if (!box?.width) return false;
+  if (!box?.width) return null;
   const point = map.convertCoordinateToPointOnPage(annotation.coordinate);
-  const x = point.x - window.scrollX;
-  const y = point.y - window.scrollY;
-  const slack = box.height;
-  return (
-    x >= box.left - slack &&
-    x <= box.right + slack &&
-    y >= box.top - slack &&
-    y <= box.bottom + slack
-  );
+  const offset = annotation.anchorOffset;
+  // MapKit draws the element's bottom centre at the coordinate, moved AGAINST its anchor offset (measured).
+  const dx = point.x - offset.x - window.scrollX - (box.left + box.right) / 2;
+  const dy =
+    point.y - offset.y - box.height / 2 - window.scrollY - (box.top + box.bottom) / 2;
+  const error = Math.hypot(dx, dy);
+  if (error > box.width / 2 + box.height) return null;
+  // Leftover groups near the same spot lie under the one MapKit shows, so the shown one is the element on top at
+  // its centre. Off screen nothing is on top; placement has to do.
+  const x = (box.left + box.right) / 2;
+  const y = (box.top + box.bottom) / 2;
+  if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight)
+    return error;
+  const top = document.elementFromPoint(x, y);
+  return top && annotation.element?.contains(top) ? error : null;
 }
+
+/** Groups remembered for rings; MapKit may show an old group object again, so a few hundred are kept. */
+const maxTrackedGroups = 300;
 
 /** Smallest ring radius on screen, so a group at one place is still circled around its marker. */
 const minAreaPixels = 36;
@@ -106,6 +118,8 @@ export function CatalogMap(props: CatalogMapProps) {
   } | null>(null);
   const retry = useCallback(() => setFailure(null), []);
   const annotations = useRef(new Map<string, Annotation>());
+  // Bumped when a map created hidden first gets a size, so its markers are built again at their real size.
+  const [markerEpoch, setMarkerEpoch] = useState(0);
   const {
     token: fixedToken,
     tokenUrl,
@@ -150,60 +164,75 @@ export function CatalogMap(props: CatalogMapProps) {
     let disposed = false;
     let map: AppleMap | undefined;
     let sdk: MapKit | undefined;
+    let lastCamera: Camera | null = null;
+    let resizes: ResizeObserver | undefined;
+    let resizing = 0;
     // Groups MapKit drew, and the dashed rings around the ones still on the map.
     const clusters = new Set<Annotation>();
     let rings: Overlay[] = [];
-    const misses = new Map<Annotation, number>();
     let frame = 0;
     let retry = 0;
+    let retries = 0;
     let overlaysReady = false;
+    // While MapKit is still placing groups (a camera animation), look again a few times.
     const retryAreas = () => {
+      if (retries >= 8) return;
+      retries += 1;
       window.clearTimeout(retry);
-      retry = window.setTimeout(syncAreas, 120);
+      retry = window.setTimeout(drawSoon, 120);
     };
-    const syncAreas = () => {
+    const drawSoon = () => {
       if (frame || disposed) return;
       frame = window.setTimeout(() => {
         frame = 0;
         void drawAreas().catch(() => {});
       });
     };
+    const syncAreas = () => {
+      retries = 0;
+      drawSoon();
+    };
     const drawAreas = async () => {
       const instance = map;
       if (!instance || !sdk || disposed) return;
-      // MapKit leaves a replaced group's element in the page and stops moving it, and keeps its `map`. A group is
-      // drawn only while its element sits where its coordinate is now. A new group may not be placed yet: look again
-      // shortly, and forget a group only after it has been out of place a few times.
-      // MapKit's groups never share a pin, so a pin belongs to the newest group that holds it, and a group that lost
-      // any pin to a newer one is gone.
-      const owner = new Map<Annotation, Annotation>();
-      for (const cluster of clusters)
-        for (const member of membersOf(cluster)) owner.set(member, cluster);
-      const live: Annotation[] = [];
-      let pending = false;
-      for (const cluster of clusters) {
-        if (!membersOf(cluster).every((member) => owner.get(member) === cluster)) {
-          clusters.delete(cluster);
-          misses.delete(cluster);
-        } else if (cluster.map !== instance) {
-          clusters.delete(cluster);
-          misses.delete(cluster);
-        } else if (placed(instance, cluster)) {
-          misses.delete(cluster);
-          live.push(cluster);
-        } else {
-          const count = (misses.get(cluster) ?? 0) + 1;
-          if (count >= 3) {
-            clusters.delete(cluster);
-            misses.delete(cluster);
-          } else {
-            misses.set(cluster, count);
-            pending = true;
-          }
-        }
+      if (!current.current.groupAreas) {
+        // Off (the default): no rings and nothing to look at again. Groups stay remembered (cheap), so turning
+        // the rings on while the map is open draws them at once.
+        for (const cluster of clusters)
+          if (cluster.anchorOffset.x || cluster.anchorOffset.y)
+            cluster.anchorOffset = new DOMPoint(0, 0);
+        if (rings.length) instance.removeOverlays(rings);
+        rings = [];
+        return;
       }
-      if (pending) retryAreas();
-      const wanted = current.current.groupAreas && live.length > 0;
+      // MapKit leaves groups it no longer shows in the page and may show the same group object again later, so no
+      // group is forgotten while its map lives. A group is drawn while its element sits at its coordinate; when two
+      // such groups share a pin (one is a leftover near the same spot), the better placed one wins. A group out of
+      // place may still be moving there, so the map is looked at again shortly.
+      const placedNow: { cluster: Annotation; error: number }[] = [];
+      const unplaced: Annotation[] = [];
+      for (const cluster of clusters) {
+        // MapKit may take a shown group's element off the page for a moment, so that is no sign it is gone.
+        if (cluster.map !== instance) {
+          clusters.delete(cluster);
+          continue;
+        }
+        const error = placement(instance, cluster);
+        if (error === null) unplaced.push(cluster);
+        else placedNow.push({ cluster, error });
+      }
+      placedNow.sort((a, b) => a.error - b.error);
+      const claimed = new Set<Annotation>();
+      const live: Annotation[] = [];
+      for (const { cluster } of placedNow) {
+        const members = membersOf(cluster);
+        if (members.some((member) => claimed.has(member))) continue;
+        members.forEach((member) => claimed.add(member));
+        live.push(cluster);
+      }
+      // A group out of place may still be moving in; the retries are bounded.
+      if (unplaced.length) retryAreas();
+      const wanted = live.length > 0;
       if (wanted && !overlaysReady) {
         if (!sdk.load) return;
         await sdk.load(["overlays"]);
@@ -225,12 +254,26 @@ export function CatalogMap(props: CatalogMapProps) {
           pixel * minAreaPixels,
         );
         if (!area) continue;
+        const centre = new sdk.Coordinate(area.latitude, area.longitude);
         rings.push(
-          new sdk.CircleOverlay(
-            new sdk.Coordinate(area.latitude, area.longitude),
-            area.radius,
-            { style, enabled: false },
-          ),
+          new sdk.CircleOverlay(centre, area.radius, { style, enabled: false }),
+        );
+        // The group's label sits on the top of its ring, leaving the middle (where the base map names the place)
+        // clear. MapKit draws the element's bottom centre at the coordinate moved against the anchor offset, so the
+        // offset is the way from the ring's top point back to the coordinate, less half the label.
+        const at = instance.convertCoordinateToPointOnPage(cluster.coordinate);
+        const middle = instance.convertCoordinateToPointOnPage(centre);
+        const radius =
+          area.radius /
+          metersPerPixel(
+            instance.visibleMapRect.size.width,
+            node.clientWidth,
+            area.latitude,
+          );
+        const height = cluster.element?.getBoundingClientRect().height ?? 0;
+        cluster.anchorOffset = new DOMPoint(
+          at.x - middle.x,
+          at.y - (middle.y - radius) - height / 2,
         );
       }
       if (rings.length) instance.addOverlays(rings);
@@ -305,7 +348,10 @@ export function CatalogMap(props: CatalogMapProps) {
             },
           );
           clusters.add(group);
-          syncAreas();
+          // Oldest first: past a long session of zooming, forget the oldest leftovers.
+          if (clusters.size > maxTrackedGroups)
+            clusters.delete(clusters.values().next().value!);
+          if (current.current.groupAreas) syncAreas();
           return group;
         },
       });
@@ -324,7 +370,19 @@ export function CatalogMap(props: CatalogMapProps) {
           node.clientWidth,
           instance.visibleMapRect.size.width,
         );
-        if (!Number.isFinite(zoom)) return;
+        // Mid-resize (an animated column) the box is not the one the visitor will look at: report once it settles.
+        if (
+          resizing ||
+          !Number.isFinite(zoom) ||
+          !node.clientWidth ||
+          !node.clientHeight
+        )
+          return;
+        lastCamera = {
+          latitude: instance.center.latitude,
+          longitude: instance.center.longitude,
+          zoom,
+        };
         const { origin, size } = instance.visibleMapRect;
         setView({
           x: origin.x,
@@ -415,6 +473,43 @@ export function CatalogMap(props: CatalogMapProps) {
       window.clearTimeout(timeout);
       setSession({ sdk, map: instance, node, syncAreas });
       report();
+      // The host may resize the map (a collapsible column, a sticky panel). Keep the centre and zoom level, so the
+      // map shows more or less around the same place, and redraw the rings. A hidden map (no width) keeps the last
+      // camera for when it opens again.
+      const startedHidden = !node.clientWidth || !node.clientHeight;
+      resizes = new ResizeObserver(() => {
+        // A map created hidden (no size, e.g. display:none on a phone) has never had a real camera: open it where
+        // the host asked the first time it gets a size.
+        if (!lastCamera && node.clientWidth && node.clientHeight) {
+          // MapKit measured the markers while the map had no size and keeps those sizes: build them again.
+          if (startedHidden) {
+            instance.removeAnnotations(instance.annotations);
+            annotations.current.clear();
+            clusters.clear();
+            setMarkerEpoch((epoch) => epoch + 1);
+          }
+          const { navigation, initialCamera, markers } = current.current;
+          lastCamera =
+            resolveNavigation(
+              navigation ?? initialCamera,
+              markers,
+              node.clientWidth,
+              node.clientHeight,
+            ) ?? initialCamera;
+        }
+        window.clearTimeout(resizing);
+        resizing = window.setTimeout(() => {
+          resizing = 0;
+          if (disposed) return;
+          if (lastCamera && node.clientWidth && node.clientHeight)
+            instance.visibleMapRect = cameraRect(sdk!, node, lastCamera);
+          report();
+          syncAreas();
+        }, 150);
+        if (!lastCamera || !node.clientWidth || !node.clientHeight) return;
+        instance.visibleMapRect = cameraRect(sdk!, node, lastCamera);
+      });
+      resizes.observe(node);
     };
     void start().catch(fail);
     return () => {
@@ -423,6 +518,8 @@ export function CatalogMap(props: CatalogMapProps) {
       window.clearTimeout(frame);
       window.clearTimeout(retry);
       sdk?.removeEventListener("error", fail);
+      resizes?.disconnect();
+      window.clearTimeout(resizing);
       map?.destroy();
       setSession(null);
     };
@@ -495,7 +592,7 @@ export function CatalogMap(props: CatalogMapProps) {
     if (removed.length) session.map.removeAnnotations(removed);
     if (added.length) session.map.addAnnotations(added);
     session.syncAreas();
-  }, [session, display]);
+  }, [session, display, markerEpoch]);
 
   const { groupAreas } = props;
   useEffect(() => {

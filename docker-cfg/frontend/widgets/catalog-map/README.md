@@ -57,7 +57,8 @@ label with `clusterLabel`, e.g. ``clusterLabel={(n) => `${n} homes`}``; the defa
 
 Pass `groupAreas` to draw a dashed ring around each group of nearby pins, marking the area its items lie in. The ring
 holds every item of the group with some room to spare, is never smaller than the group marker, and follows the groups
-as the camera moves. Use it when published locations are approximate. The density cells of inventories over 1,000
+as the camera moves. The group's label sits on the top of its ring, leaving the middle clear for the base map's place
+names. Use it when published locations are approximate. The density cells of inventories over 1,000
 items get no ring. Theme the ring with these variables; MapKit draws it, so they are read when the ring is drawn.
 
 | Variable | Default | Applies to |
@@ -65,6 +66,12 @@ items get no ring. Theme the ring with these variables; MapKit draws it, so they
 | `--catalog-map-area-stroke` | `#176479` | ring line |
 | `--catalog-map-area-fill` | none | ring fill |
 | `--catalog-map-area-width` | `1.5` | ring line width in pixels |
+
+## Resizing
+
+The map fills its parent. When the host resizes it, for example a map column that collapses with an animated width,
+the map keeps its centre and zoom level and reports the new viewport through `onSettle` once the size stops changing.
+Keep the map mounted while collapsed (zero width, `inert`) and it opens again where it was, without reloading MapKit.
 
 ## Apartments in a development
 

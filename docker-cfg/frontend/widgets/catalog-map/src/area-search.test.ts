@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   areaSearchReducer as reduce,
+  canApplyArea,
   initialAreaSearch as initial,
 } from "./area-search";
 import { bali } from "./fixtures/markets";
@@ -31,8 +32,24 @@ describe("catalogue area search", () => {
     expect(reduce(moved, { type: "clear" })).toEqual({
       ...initial,
       liveBbox: canggu,
+      quietBbox: canggu,
     });
     expect(reduce(moved, { type: "reset" })).toEqual(initial);
+  });
+  it("offers no search for the opening view or a resize, only after the visitor moves", () => {
+    const camera = { latitude: -8.5, longitude: 115.26, zoom: 13 };
+    const opened = reduce(initial, { type: "settle", bbox: ubud, camera });
+    expect(canApplyArea(opened)).toBe(false);
+    const resized = reduce(opened, { type: "settle", bbox: "115.2,-8.52,115.3,-8.47", camera });
+    expect(canApplyArea(resized)).toBe(false);
+    const moved = reduce(resized, {
+      type: "settle",
+      bbox: canggu,
+      camera: { ...camera, longitude: 115.14 },
+    });
+    expect(canApplyArea(moved)).toBe(true);
+    const cleared = reduce(reduce(moved, { type: "apply" }), { type: "clear" });
+    expect(canApplyArea(cleared)).toBe(false);
   });
   it("includes unplaced homes again after clearing bounds", () => {
     expect(homesInViewport(bali.homes, ubud).map((h) => h.id)).toEqual([

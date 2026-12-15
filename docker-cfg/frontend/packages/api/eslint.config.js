@@ -28,6 +28,14 @@ export default [
     ignores: ['dist/**', 'node_modules/**', 'src/_api/generated/**'],
   },
   {
+    // `scripts/` runs under Node, not in the browser: the shared preset defines
+    // only browser globals, so `process` and `Buffer` read as undefined there.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: { process: 'readonly', Buffer: 'readonly', console: 'readonly' },
+    },
+  },
+  {
     rules: {
       // ERROR, not warn, for the reason recorded in @djangocfg/layouts' config:
       // a hook below an early return is a guaranteed production crash (React

@@ -4,6 +4,16 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.730] - 2026-12-15
+
+### Fixed
+- `@djangocfg/widget-catalog-map` 0.3.1: with `groupAreas`, a group keeps its ring after a camera animation, and a group MapKit no longer shows leaves no ring behind.
+- `@djangocfg/widget-catalog-map` 0.3.1: a map created hidden (no size, e.g. `display: none` on a phone) opens at the host's camera when it is shown, not over the open sea, and its markers are built again at their real size (MapKit had measured them at none, cutting their text).
+- `@djangocfg/widget-catalog-map` 0.3.1: `useCatalogMapAreaSearch` no longer offers "search this area" for the view the map opened on, or when the map is only resized (a collapsing column, a side panel); only after the visitor moves the map. Pass the map's `onSettle` arguments through unchanged.
+
+### Changed
+- `@djangocfg/widget-catalog-map` 0.3.1: with `groupAreas`, a group's label sits on the top of its ring, so the middle, where the base map names the place, stays clear. When the host resizes the map (a collapsible column), it keeps its centre and zoom level; a map collapsed to no width opens again where it was.
+
 ## [2.1.729] - 2026-12-15
 
 ### Changed

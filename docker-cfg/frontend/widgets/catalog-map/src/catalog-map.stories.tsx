@@ -132,6 +132,60 @@ export const GroupAreas: Story = {
     ),
   },
 };
+// A list beside a map that the host collapses with an animated width; the map keeps its place and rings.
+function CollapsibleExample({
+  token,
+  tokenUrl,
+  startHidden = false,
+}: {
+  token: string;
+  tokenUrl?: string;
+  /** Mount the map hidden with display:none, as a phone layout does, and show it on demand. */
+  startHidden?: boolean;
+}) {
+  const [open, setOpen] = useState(!startHidden);
+  return (
+    <section style={{ fontFamily: "system-ui" }}>
+      <button type="button" onClick={() => setOpen((value) => !value)}>
+        {open ? "Hide map" : "Show map"}
+      </button>
+      <div style={{ display: "flex", height: "70vh", marginTop: 8 }}>
+        <ul style={{ flex: "1 1 0", margin: 0, overflow: "auto" }}>
+          {(GroupAreas.args?.points ?? []).map((p) => (
+            <li key={p.id}>{p.label}</li>
+          ))}
+        </ul>
+        <div
+          inert={!open}
+          aria-hidden={!open}
+          style={
+            startHidden
+              ? { width: "60%", display: open ? "block" : "none" }
+              : { width: open ? "60%" : 0, transition: "width 300ms ease", overflow: "hidden" }
+          }
+        >
+          <CatalogMap
+            token={token}
+            tokenUrl={tokenUrl}
+            markers={GroupAreas.args?.points ?? []}
+            initialCamera={GroupAreas.args!.initialCamera!}
+            groupAreas
+            clusterLabel={(n) => `${n} homes`}
+            onPick={() => {}}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+export const CollapsibleMap: Story = {
+  render: (args) => <CollapsibleExample token={args.token} tokenUrl={args.tokenUrl} />,
+};
+export const MapStartsHidden: Story = {
+  render: (args) => (
+    <CollapsibleExample token={args.token} tokenUrl={args.tokenUrl} startHidden />
+  ),
+};
 export const MissingToken: Story = {
   args: { token: "", tokenUrl: undefined },
   play: async ({ canvasElement }) => {
