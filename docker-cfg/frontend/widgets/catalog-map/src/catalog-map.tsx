@@ -774,7 +774,9 @@ export function CatalogMap(props: CatalogMapProps) {
       map.addOverlay(line);
     }
     // The route is decoration: if MapKit cannot draw it, the pins and the map stay, without the line.
-    void draw().catch(() => undefined);
+    void draw().catch((error: unknown) => {
+      console.warn("catalog-map: route line could not be drawn", error);
+    });
     return () => {
       disposed = true;
       if (line && sdk.maps.includes(map)) map.removeOverlay(line);

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-catalog-map",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Apple Maps (MapKit JS) for catalogues and itineraries: grouped or numbered pins, a route line, a card beside the selected pin, area search, a drawn boundary and a single-place map; tokens hand-issued per origin or signed by django-cfg",
   "keywords": [
     "map",

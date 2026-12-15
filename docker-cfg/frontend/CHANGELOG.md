@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.735] - 2026-12-15
+
+### Fixed
+- `@djangocfg/widget-catalog-map` 0.5.1: a `route` line MapKit cannot draw no longer takes the whole map into its failure state; the map and pins stay, without the line, and the console says why (`catalog-map: route line could not be drawn`).
+
 ## [2.1.734] - 2026-12-15
 
 ### Added

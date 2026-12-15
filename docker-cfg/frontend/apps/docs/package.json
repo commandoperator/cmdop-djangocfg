@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "kill-port": "lsof -ti:3778 | xargs kill -9 2>/dev/null || true",
-    "dev": "next dev -p 3778",
+    "dev": "next dev -H 127.0.0.1 -p 3778",
     "prebuild": "pnpm sitemap",
     "build": "NODE_OPTIONS='--max-old-space-size=8192' next build",
     "build:static": "pnpm check:links && pnpm sitemap && BUILD_DOCS_STATIC=1 NODE_OPTIONS='--max-old-space-size=8192' next build --webpack && pnpm seo knowledge --output out",
-    "start": "next start -p 3778",
+    "start": "next start -H 127.0.0.1 -p 3778",
     "check": "tsc --noEmit",
     "seo": "tsx ../../packages/seo-engine/cli.ts",
     "sitemap": "tsx ../../packages/seo-engine/cli.ts sitemap",
