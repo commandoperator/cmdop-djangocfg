@@ -29,6 +29,12 @@ const LIBRARY_NOISE: RegExp[] = [
   // input-otp probes `:autofill`, which older engines reject, then installs
   // the `-webkit-autofill` rule that actually applies. Nothing is broken.
   /input-otp could not insert CSS rule/i,
+  // Google One Tap logs this to console.error when its own cancel() aborts
+  // the pending FedCM navigator.credentials.get() (the visitor left or signed
+  // in while the prompt was open). A handled cancel, not a bug. Only
+  // AbortError: other [GSI_LOGGER] lines (client_id, NotAllowedError,
+  // NetworkError) are real configuration or browser failures and are kept.
+  /\[GSI_LOGGER\]: FedCM get\(\) rejects with AbortError/i,
 ]
 
 // React's streaming-SSR runtime: the inline `$RS` (reveal segment), `$RC`
@@ -52,7 +58,7 @@ export function isStreamingRuntimeNoise(stack?: string): boolean {
   return firstFrame !== undefined && STREAMING_RUNTIME_FRAME.test(firstFrame)
 }
 
-function isNoise(msg: string, stack?: string): boolean {
+export function isNoise(msg: string, stack?: string): boolean {
   if (HYDRATION_NOISE.some((p) => p.test(msg))) return true
   if (LIBRARY_NOISE.some((p) => p.test(msg))) return true
   if (isStreamingRuntimeNoise(stack)) return true

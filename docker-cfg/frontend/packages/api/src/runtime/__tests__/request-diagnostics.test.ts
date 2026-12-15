@@ -88,8 +88,53 @@ describe('generated operation diagnostics in the browser', () => {
     })));
     const { djangoFetch } = await load();
     await expect(djangoFetch(PATH, { schema: z.object({ ok: z.boolean() }) })).rejects.toMatchObject({ name: 'APIError', statusCode: 200 });
-    expect(events[0]).toMatchObject({ statusCode: 200, error: 'HTTP 200: response was not valid JSON' });
-    expect(String(log.mock.calls[0]?.[0])).not.toContain('private body');
+    expect(events[0]).toMatchObject({
+      statusCode: 200,
+      content_type: 'text/html',
+      received_bytes: 25,
+      body_start: '<html>private body</html>',
+    });
+    expect(String(events[0]?.error)).toContain('HTTP 200: response was not valid JSON; content-type text/html, received 25 bytes');
+    expect(String(log.mock.calls[0]?.[0])).toContain('body starts "<html>private body</html>"');
+  });
+
+  it('cuts the body start to 64 characters and collapses whitespace', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = '<!doctype html>\n\n  <title>Just a moment...</title>' + 'x'.repeat(200);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } })));
+    const { djangoFetch } = await load();
+    await djangoFetch(PATH, { schema: z.object({ ok: z.boolean() }) }).catch(() => {});
+    expect(events[0]?.body_start).toHaveLength(64);
+    expect(String(events[0]?.body_start)).toMatch(/^<!doctype html> <title>Just a moment\.\.\.<\/title>x+$/);
+    expect(events[0]).toMatchObject({ content_type: 'text/html' });
+  });
+
+  it('never sends the body start of an authorized request', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>account page</html>', {
+      headers: { 'content-type': 'text/html' },
+    })));
+    const { djangoFetch } = await load();
+    await djangoFetch(PATH, {
+      headers: { Authorization: 'Bearer test-token' },
+      schema: z.object({ ok: z.boolean() }),
+    }).catch(() => {});
+    expect(events[0]).toMatchObject({ content_type: 'text/html', received_bytes: 25 });
+    expect(events[0]).not.toHaveProperty('body_start');
+    expect(JSON.stringify(events)).not.toContain('account page');
+    expect(String(log.mock.calls[0]?.[0])).not.toContain('account page');
+  });
+
+  it('reports a truncated JSON body by its lengths, never its content', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"ok": tr', {
+      headers: { 'content-type': 'application/json', 'content-length': '120' },
+    })));
+    const { djangoFetch } = await load();
+    await djangoFetch(PATH, { schema: z.object({ ok: z.boolean() }) }).catch(() => {});
+    expect(events[0]).toMatchObject({ content_type: 'application/json', content_length: 120, received_bytes: 9 });
+    expect(events[0]).not.toHaveProperty('body_start');
+    expect(String(events[0]?.error)).toContain('content-type application/json, content-length 120, received 9 bytes');
   });
 
   it('reports an unconfigured origin before fetch without logging configuration values', async () => {

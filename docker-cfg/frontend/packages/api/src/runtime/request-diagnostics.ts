@@ -38,6 +38,48 @@ export function printDiagnostic(
   } catch { /* Observability must never change the request result. */ }
 }
 
+/** What a 2xx response that was not JSON looked like: enough to tell an HTML page from truncation. */
+interface ResponseShape {
+  contentType: string;
+  contentLength?: number;
+  receivedBytes: number;
+  preview?: string;
+}
+
+const responseShapes = new WeakMap<object, ResponseShape>();
+
+/**
+ * Remember the shape of a non-JSON 2xx response for its failure report. The
+ * body start (64 characters, whitespace and controls collapsed) is kept only
+ * when the response does not claim JSON and `mayPreview` says the request
+ * carried no Authorization of its own: such a page is a CDN, WAF or SPA
+ * fallback, not account data.
+ */
+export function recordResponseShape(error: object, response: Response, text: string, mayPreview: boolean): void {
+  try {
+    const contentType = (response.headers.get('content-type') || '').split(';', 1)[0]!.trim().toLowerCase().slice(0, 100);
+    const declared = Number(response.headers.get('content-length'));
+    const shape: ResponseShape = {
+      contentType: contentType || 'none',
+      receivedBytes: typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(text).length : text.length,
+      ...(response.headers.has('content-length') && Number.isFinite(declared) && { contentLength: declared }),
+    };
+    if (mayPreview && !/json/.test(contentType) && text) {
+      // eslint-disable-next-line no-control-regex -- controls must never reach the console line
+      shape.preview = text.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, 64);
+    }
+    responseShapes.set(error, shape);
+  } catch { /* Diagnostics never change the request result. */ }
+}
+
+function describeShape(shape: ResponseShape): string {
+  let text = `; content-type ${shape.contentType}`;
+  if (shape.contentLength !== undefined) text += `, content-length ${shape.contentLength}`;
+  text += `, received ${shape.receivedBytes} bytes`;
+  if (shape.preview) text += `, body starts ${JSON.stringify(shape.preview)}`;
+  return text;
+}
+
 interface RequestDiagnostic {
   reference: string;
   url: string;
@@ -45,6 +87,10 @@ interface RequestDiagnostic {
   error: string;
   statusCode?: number;
   possibly_cors?: boolean;
+  content_type?: string;
+  content_length?: number;
+  received_bytes?: number;
+  body_start?: string;
   timestamp: Date;
 }
 
@@ -52,7 +98,8 @@ interface RequestDiagnostic {
  * Report only the final failure of an operation. Ordinary HTTP client refusals
  * belong to the calling form/auth flow; they get a console line, not a global
  * toast or another monitoring alert. Never log exception messages, raw bodies,
- * headers or input values. Browser fetch cannot prove that CORS caused a failure.
+ * headers or input values; the one exception is the 64-character start of a
+ * non-JSON 2xx page on a request without Authorization (recordResponseShape). Browser fetch cannot prove that CORS caused a failure.
  */
 export function reportRequestFailure(error: unknown, method: string, url: string): void {
   if (typeof window === 'undefined') return;
@@ -61,11 +108,14 @@ export function reportRequestFailure(error: unknown, method: string, url: string
     let statusCode: number | undefined;
     let possiblyCors = false;
     let endpoint = url;
+    let shape: ResponseShape | undefined;
     if (error instanceof APIError) {
       statusCode = error.statusCode;
       endpoint = error.url || url;
       if (statusCode >= 200 && statusCode < 300) {
         detail = `HTTP ${statusCode}: response was not valid JSON`;
+        shape = responseShapes.get(error);
+        if (shape) detail += describeShape(shape);
       } else {
         detail = `HTTP ${statusCode}`;
         const fields = Object.keys(error.fieldErrors);
@@ -108,6 +158,12 @@ export function reportRequestFailure(error: unknown, method: string, url: string
       const event: RequestDiagnostic = {
         reference, url: safeUrl, method, error: detail, statusCode,
         ...(possiblyCors && { possibly_cors: true }),
+        ...(shape && {
+          content_type: shape.contentType,
+          ...(shape.contentLength !== undefined && { content_length: shape.contentLength }),
+          received_bytes: shape.receivedBytes,
+          ...(shape.preview && { body_start: shape.preview }),
+        }),
         timestamp: new Date(),
       };
       window.dispatchEvent(new CustomEvent<RequestDiagnostic>('network-error', { detail: event }));

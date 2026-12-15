@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.729] - 2026-12-15
+
+### Changed
+- `@djangocfg/api`: the request-failure report for a 2xx response that was not valid JSON now says what came back: the content type, the declared `Content-Length` and the bytes actually received (to tell an HTML page from a truncated body), and, only for a response that does not claim JSON on a request without `Authorization`, the first 64 characters of the body. The same values ride on the `network-error` event as `content_type`, `content_length`, `received_bytes` and `body_start`.
+- `@djangocfg/devtools`: Google One Tap's `[GSI_LOGGER]: FedCM get() rejects with AbortError` (its own cancel() aborting a pending sign-in prompt) is no longer reported as a console error. Other `[GSI_LOGGER]` lines, such as a wrong client ID, `NotAllowedError` or `NetworkError`, are still reported.
+
 ## [2.1.728] - 2026-12-15
 
 ### Added

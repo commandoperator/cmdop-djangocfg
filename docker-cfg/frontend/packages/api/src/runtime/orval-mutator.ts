@@ -5,7 +5,7 @@ import { auth, getRealtimeCid } from './auth';
 import { APIConfigurationError, APIError, NetworkError, isTransientRefreshError } from './errors';
 import { storeTrace, tracePath } from './store-trace';
 import { dispatchValidationError } from './validation-events';
-import { reportRequestFailure } from './request-diagnostics';
+import { recordResponseShape, reportRequestFailure } from './request-diagnostics';
 
 export type BodyType<BodyData> = BodyData;
 export type ErrorType<Error> = Error;
@@ -40,15 +40,15 @@ export type DjangoRequestInit = RequestInit & {
   validation?: 'strict' | 'report';
 };
 
-const parseBody = async (response: Response): Promise<{ body: unknown; json: boolean }> => {
-  if ([204, 205, 304].includes(response.status)) return { body: undefined, json: false };
+const parseBody = async (response: Response): Promise<{ body: unknown; json: boolean; text: string }> => {
+  if ([204, 205, 304].includes(response.status)) return { body: undefined, json: false, text: '' };
   const text = await response.text();
-  if (!text) return { body: undefined, json: false };
+  if (!text) return { body: undefined, json: false, text };
   const type = response.headers.get('content-type') ?? '';
   if (type.includes('json')) {
-    try { return { body: JSON.parse(text), json: true }; } catch { return { body: text, json: false }; }
+    try { return { body: JSON.parse(text), json: true, text }; } catch { return { body: text, json: false, text }; }
   }
-  return { body: text, json: false };
+  return { body: text, json: false, text };
 };
 
 const isAbortError = (error: unknown): boolean =>
@@ -128,7 +128,7 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     }
   }
 
-  const perform = async (): Promise<{ response: Response; body: unknown; json: boolean }> => {
+  const perform = async (): Promise<{ response: Response; body: unknown; json: boolean; text: string }> => {
     // An awaited refresh must never dispatch this payload under a replacement account.
     assertSessionOwner();
     requestInit.signal?.throwIfAborted();
@@ -139,8 +139,8 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
         headers,
         credentials: auth.getRequestCredentials(requestInit.credentials ?? (explicitHeaders ? 'omit' : undefined)),
       });
-      const { body, json } = await parseBody(response);
-      return { response, body, json };
+      const { body, json, text } = await parseBody(response);
+      return { response, body, json, text };
     } catch (error) {
       // Body-stream failures matter too. Preserve the caller's original
       // abort reason, including an explicit AbortSignal.timeout().
@@ -209,13 +209,17 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     // (audit E7): report it as the response it was.
     if (!result.json) {
       const type = result.response.headers.get('content-type') || 'no content type';
-      throw new APIError(
+      const error = new APIError(
         result.response.status,
         result.body,
         requestUrl,
         `Expected a JSON response from ${method} ${path}, received ${type}`,
         result.response.statusText,
       );
+      // Tell an HTML/WAF page from a truncated JSON body (2026-12-15). The body start only for a
+      // response that does not claim JSON and only on a request sent without credentials of its own.
+      recordResponseShape(error, result.response, result.text, !headers.has('Authorization'));
+      throw error;
     }
 
     dispatchValidationError({
