@@ -4,11 +4,19 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.740] - 2026-12-15
+
+### Fixed
+- `@djangocfg/ui-core` macOS window on a phone: a pane's toolbar whose search wraps to a second line grows (`height: auto; min-height: --mac-toolbar-height`) instead of keeping 52px and covering the list's first rows. Story `Phone Toolbar Search`.
+
+### Deprecated
+- `@djangocfg/ui-core` macOS window: the columns (`SplitView`, `Pane`, `PaneScroll`) and the Mail parts (`MessageList`, `MessageRow`, `ComposeFields`, `ComposeField`, `FormatBar`, `ComposeBody`) move to the product that uses them; they stay exported until it no longer imports them, then are removed. Columns in the framework: `PanelLayoutProvider`. The macOS controls stay: `SourceList`, `WindowToolbar`, `Capsule`/`RoundButton`, `ToolbarSearch`, `MacForm`, `MacTable`, `PopupSelect`, `SegmentedControl`, `NoSelection`.
+
 ## [2.1.739] - 2026-12-15
 
 ### Added
-- `@djangocfg/widget-video` (new): a universal video player (`VideoPlayer`: Video.js v10 skin, HLS or file, quality, subtitles, picture-in-picture, iPhone fullscreen, self-healing playback, vertical clips in their own shape) and `VideoStories` (vertical clips and photos as stories). Styles: `@djangocfg/widget-video/styles`.
-- `@djangocfg/widget-visual` gallery plays video items in that player (lightbox, lazy); cards, grid and thumbnails show a play mark and the length; items take `duration`, `subtitles`, `title`, `caption`.
+- `@djangocfg/widget-video` (new, in the repository; its first npm version is still to be published): a universal video player (`VideoPlayer`: Video.js v10 skin, HLS or file, quality, subtitles, picture-in-picture, iPhone fullscreen, self-healing playback, vertical clips in their own shape) and `VideoStories` (vertical clips and photos as stories). Styles: `@djangocfg/widget-video/styles`.
+- `@djangocfg/widget-visual` gallery plays video items in that player (in the repository; ships with widget-video's first version) (lightbox, lazy); cards, grid and thumbnails show a play mark and the length; items take `duration`, `subtitles`, `title`, `caption`.
 
 ### Fixed
 - `@djangocfg/ui-core` `SourceList` footer had no padding (the list reset `.mac-source ul` out-ranked `.mac-source-footer`, which is itself a `<ul>`): its items now sit at the same inset as the list's. New `footerDivider` (default `true`).

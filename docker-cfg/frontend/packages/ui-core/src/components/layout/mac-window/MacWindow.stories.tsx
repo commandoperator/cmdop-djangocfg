@@ -326,3 +326,26 @@ export const SidebarFooter: Story = {
     </div>
   ),
 }
+
+/** A phone list whose toolbar carries a title and a search: the search wraps to its own line and the toolbar grows, never covering the rows. */
+export const PhoneToolbarSearch: Story = {
+  render: () => (
+    <SplitView columns="1fr" aria-label="Clients">
+      <Pane aria-label="Clients">
+        <WindowToolbar label="Clients">
+          <ToolbarTitle title="Clients" subtitle="128 people" />
+          <ToolbarSpacer />
+          <ToolbarSearch placeholder="Search clients" />
+        </WindowToolbar>
+        <PaneScroll aria-label="Client list">
+          <MessageList label="Clients">
+            {MESSAGES.map((item) => (
+              <MessageRow key={item.id} title={item.from} meta={item.date} subject={item.subject} preview={item.preview} onSelect={() => {}} />
+            ))}
+          </MessageList>
+        </PaneScroll>
+      </Pane>
+    </SplitView>
+  ),
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+};

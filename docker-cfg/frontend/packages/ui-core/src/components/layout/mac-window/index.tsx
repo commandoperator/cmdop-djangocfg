@@ -23,6 +23,7 @@ export interface SplitViewProps extends React.HTMLAttributes<HTMLDivElement> {
  * (minus `--layout-bar-height`; override with `--mac-split-height`) and every column scrolls on its own, never the
  * page. Under 760px it becomes one column and the page scrolls: mark the columns that step aside there with
  * `narrow="hide"`.
+ * @deprecated Moves to the product that uses it (2026-12-15). The framework's column layout is `PanelLayoutProvider`; removed in a later release.
  */
 export const SplitView = React.forwardRef<HTMLDivElement, SplitViewProps>(({ columns, className, style, ...props }, ref) => (
   <div ref={ref} className={cn('mac-split', className)} style={{ gridTemplateColumns: columns, ...style }} {...props} />
@@ -35,13 +36,13 @@ export interface PaneProps extends React.HTMLAttributes<HTMLElement> {
   narrow?: 'show' | 'hide'
 }
 
-/** A column whose head (a `WindowToolbar`, filters) stays put while its `PaneScroll` body scrolls. */
+/** A column whose head (a `WindowToolbar`, filters) stays put while its `PaneScroll` body scrolls. @deprecated Moves to the product that uses it (2026-12-15). The framework's column layout is `PanelLayoutProvider`; removed in a later release. */
 export const Pane = React.forwardRef<HTMLElement, PaneProps>(({ as: Tag = 'section', narrow, className, ...props }, ref) => (
   <Tag ref={ref as React.Ref<HTMLDivElement>} data-narrow={narrow} className={cn('mac-pane', className)} {...props} />
 ))
 Pane.displayName = 'Pane'
 
-/** The scrolling body of a `Pane`. It takes focus, so text-only content scrolls with the arrow keys. */
+/** The scrolling body of a `Pane`. It takes focus, so text-only content scrolls with the arrow keys. @deprecated Moves to the product that uses it (2026-12-15). The framework's column layout is `PanelLayoutProvider`; removed in a later release. */
 export const PaneScroll = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, tabIndex = 0, ...props }, ref) => (
     <div ref={ref} tabIndex={tabIndex} className={cn('mac-pane-scroll', className)} {...props} />
@@ -240,7 +241,7 @@ ToolbarSearch.displayName = 'ToolbarSearch'
 
 // ── Message list (Mail) ─────────────────────────────────────────────────────────────────────────────────
 
-/** The list of `MessageRow`s, with inset hairlines between rows. */
+/** The list of `MessageRow`s, with inset hairlines between rows. @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
 export function MessageList({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return <ul aria-label={label} className={cn('mac-messages', className)}>{children}</ul>
 }
@@ -265,6 +266,7 @@ export interface MessageRowProps {
   footer?: React.ReactNode
 }
 
+/** @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
 export function MessageRow({ title, meta, subject, preview, unread, current, onSelect, unreadLabel = 'unread', accessory, footer }: MessageRowProps) {
   return (
     <li>
@@ -357,6 +359,7 @@ export type ComposeFieldsProps = React.HTMLAttributes<HTMLElement> & {
   as?: 'div' | 'dl'
 }
 
+/** @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
 export function ComposeFields({ as = 'div', className, children, ...props }: ComposeFieldsProps) {
   const Tag = as
   return (
@@ -366,7 +369,7 @@ export function ComposeFields({ as = 'div', className, children, ...props }: Com
   )
 }
 
-/** One header row (To, Cc, Subject, From): the grey label inline, the value after it, a full-width hairline below. */
+/** One header row (To, Cc, Subject, From): the grey label inline, the value after it, a full-width hairline below. @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
 export function ComposeField({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   const list = React.useContext(ListRows)
   if (list) {
@@ -385,11 +388,12 @@ export function ComposeField({ label, htmlFor, children }: { label: string; html
   )
 }
 
-/** The format bar row. An editor's own toolbar placed inside loses its frame and fill (e.g. the widget-editor toolbar). */
+/** The format bar row. An editor's own toolbar placed inside loses its frame and fill (e.g. the widget-editor toolbar). @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
 export function FormatBar({ label = 'Format', className, children }: { label?: string; className?: string; children: React.ReactNode }) {
   return <div role="group" aria-label={label} className={cn('mac-format-bar', className)}>{children}</div>
 }
 
+/** @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
 export function ComposeBody({ className, children }: { className?: string; children: React.ReactNode }) {
   return <div className={cn('mac-compose-body', className)}>{children}</div>
 }

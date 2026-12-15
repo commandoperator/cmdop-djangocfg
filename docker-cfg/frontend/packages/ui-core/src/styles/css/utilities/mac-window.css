@@ -103,7 +103,12 @@ button.mac-source-heading:focus-visible { outline: 2px solid var(--sidebar-ring)
 .mac-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: var(--touch-safe-font-size, var(--font-size-base)); color: var(--foreground); }
 .mac-search input::placeholder { color: var(--muted-foreground); }
 .mac-search:has(input:focus-visible) { box-shadow: var(--mac-focus); }
-@media (max-width: 760px) { .mac-toolbar { flex-wrap: wrap; } .mac-search { max-width: none; order: 10; } }
+@media (max-width: 760px) {
+  .mac-toolbar { flex-wrap: wrap; }
+  .mac-search { max-width: none; order: 10; }
+  /* A pane's toolbar wraps too (search on its own line), so it grows instead of keeping 52px and covering the list. */
+  .mac-pane > .mac-toolbar { height: auto; min-height: var(--mac-toolbar-height, 52px); flex-wrap: wrap; }
+}
 
 /* ── Message list (Mail) ──────────────────────────────────────────────────────────────────────────────── */
 .mac-messages { margin: 0; padding: 0 6px; list-style: none; }
