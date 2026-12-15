@@ -40,6 +40,8 @@ function MarketExample({
 }) {
   const [group, setGroup] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [hoveredGroup, setHoveredGroup] = useState<readonly string[] | null>(null);
   return (
     <section
       style={{ display: "flex", flexWrap: "wrap", fontFamily: "system-ui" }}
@@ -55,6 +57,9 @@ function MarketExample({
           twoFingerPan={groupAreas}
           clusterLabel={groupAreas ? (n) => `${n} homes` : undefined}
           activeId={selected}
+          hoveredId={hovered}
+          onHover={setHovered}
+          onHoverGroup={setHoveredGroup}
           onPick={(key) => {
             setGroup(key);
             setSelected(null);
@@ -74,6 +79,12 @@ function MarketExample({
                 <button
                   aria-pressed={selected === p.id}
                   onClick={() => setSelected(p.id)}
+                  onMouseEnter={() => setHovered(p.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  style={{
+                    fontWeight:
+                      hovered === p.id || hoveredGroup?.includes(p.id) ? 700 : undefined,
+                  }}
                 >
                   Unit {p.id} · {p.label}
                 </button>

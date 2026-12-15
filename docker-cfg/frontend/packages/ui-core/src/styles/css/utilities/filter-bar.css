@@ -5,6 +5,11 @@
  * reads `--filter-control-h`, which is what stops a caller restyling somebody
  * else's component to make one row line up. Both product frontends were doing
  * exactly that: one overrode `SelectTrigger`, the other `Button size="sm"`.
+ *
+ * The pill's corner is `--filter-control-radius` (default 9999px, a pill). It is
+ * deliberately NOT set here: a value on `.filter-bar` would shadow the one a
+ * product theme sets on `:root`. Set it in the theme, e.g.
+ * `:root, .dark { --filter-control-radius: var(--radius); }`.
  */
 .filter-bar {
   /* Named so a host can set the row's density once, here, rather than per

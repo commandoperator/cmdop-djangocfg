@@ -87,7 +87,9 @@ export const FilterButton = React.forwardRef<HTMLButtonElement, FilterButtonProp
         data-answered={answered || undefined}
         aria-label={name}
         className={cn(
-          'filter-pill inline-flex shrink-0 items-center gap-2 rounded-full',
+          // The shape is themable: a product that bans pills sets
+          // `--filter-control-radius` once on `:root`; the default stays a pill.
+          'filter-pill inline-flex shrink-0 items-center gap-2 rounded-[var(--filter-control-radius,9999px)]',
           'h-[var(--filter-control-h,2.375rem)] px-3.5',
           'text-sm font-medium whitespace-nowrap',
           'transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',

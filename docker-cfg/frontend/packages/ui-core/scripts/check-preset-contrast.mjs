@@ -98,6 +98,15 @@ const PAIRS = [
   ["on-warning", "warning"],
   ["on-info", "info"],
   ["on-destructive", "destructive"],
+  // Primary as TEXT: a link or a ghost "Back" on the page, a card and the grouped
+  // grey of a sidebar or settings page. Added 2026-12-15: the light macOS blue
+  // passed on the page (4.59:1) and as a fill under white, and failed as a link
+  // on --sidebar-background (4.29:1) — the iOS/macOS grouped layout — because no
+  // pair here ever read --primary as a foreground.
+  ["primary", "background"],
+  ["primary", "card"],
+  ["primary", "sidebar-background"],
+  ["sidebar-primary", "sidebar-background"],
 ];
 
 function parseBlocks(css) {

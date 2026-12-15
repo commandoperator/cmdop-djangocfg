@@ -70,5 +70,10 @@ export type CatalogMapProps = {
   /** Distinct host groups sharing one published location. */
   onPickGroups?: (groups: readonly string[]) => void;
   onHover?: (id: string | null) => void;
+  /**
+   * The pointer entered a group marker: the ids of the items it holds, or null when it left. Lets the host highlight
+   * their cards. A hovered item inside a group (`hoveredId`) highlights that group in turn.
+   */
+  onHoverGroup?: (ids: readonly string[] | null) => void;
   onSettle?: (bbox: string, camera: Camera) => void;
 };

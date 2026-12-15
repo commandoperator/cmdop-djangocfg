@@ -32,7 +32,9 @@
 // Layout components
 export * from './layouts';
 
-// Typed theme style bridge + presets (BaseApp `theme.style`)
+// Preset ids and their order, for metadata and pickers. The preset itself is
+// chosen by a CSS import in the app (see README "Theme"); BaseApp's `theme`
+// prop holds only defaultTheme and storageKey.
 export * from './theme';
 
 // Snippets - Reusable UI components (includes Analytics)

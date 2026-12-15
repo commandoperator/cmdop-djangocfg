@@ -13,13 +13,24 @@ give django-cfg one MapKit key: it signs a short-lived token for each allowed or
 
 1. In the Apple Developer account, create a **MapKit JS** key. Note its **Key ID** and your **Team ID** and download
    the `.p8` file (it is shown once). The account owner does this.
-2. Put the `.p8` text in the project's secret store, never in git. On a Docker host, mount it as
-   `/run/secrets/mapkit_p8` (file mode `0600`); Key ID and Team ID can live in the environment.
+2. Place the `.p8` file on the host, outside every repository, and give the app container read access to it. The key
+   stays a file: django-cfg is given only its path and reads it when it signs. It never goes into git, the
+   environment, a `.env` file or the config's text. The account owner places it; nobody copies it elsewhere.
+   - In the container: `/run/secrets/mapkit_p8`, read-only.
+   - On the host: the project's own secrets directory, for example `/srv/<project>/secrets/mapkit_p8`, mode `0400`,
+     owned by the user the app runs as in the container, mounted read-only:
+
+     ```yaml
+     services:
+       django:
+         volumes:
+           - /srv/<project>/secrets/mapkit_p8:/run/secrets/mapkit_p8:ro
+     ```
+
+   Key ID and Team ID are identifiers, not secrets.
 3. Configure the origins that may get a token:
 
 ```python
-from pathlib import Path
-
 from django_cfg import AppleMapsConfig, DjangoConfig
 
 config = DjangoConfig(
@@ -27,7 +38,7 @@ config = DjangoConfig(
     apple_maps=AppleMapsConfig(
         team_id=env.mapkit.team_id,
         key_id=env.mapkit.key_id,
-        private_key=Path("/run/secrets/mapkit_p8").read_text(),
+        private_key_path="/run/secrets/mapkit_p8",
         allowed_origins=["https://example.com", "https://www.example.com", "http://localhost:3000"],
     ),
 )
@@ -53,10 +64,17 @@ MapKit asks the URL again whenever it needs a fresh token. A hand-issued `token`
 | `Origin` (or, without it, the `Referer`'s origin) in `allowed_origins` | 200, `Access-Control-Allow-Origin` for that origin, `Cache-Control: no-cache` |
 | any other origin, or none | 403 `{"error": "origin_not_allowed"}`, no CORS header |
 | more than 60 requests a minute from one IP | 429 `{"error": "rate_limited"}` |
+| allowed origin, but the key file is missing, unreadable or not a MapKit key | 503 `{"error": "key_unavailable"}` |
 
 The token is an ES256 JWT with `kid` = Key ID, `iss` = Team ID and `origin` = the page origin. It lives
 `token_ttl_seconds` (default and maximum 1800). It is public on purpose (an anonymous page needs one) and useless on any
-other origin; the endpoint reads no cookies.
+other origin; the endpoint reads no cookies. The answer is never cached and varies by `Origin`, so one site's token is
+never served to another.
+
+A missing or broken key does not stop the project: the endpoint answers 503 and `manage.py check` shows
+`django_cfg.W064` with the path and the reason (missing, unreadable, not an EC P-256 key, or a path inside the project
+tree). The file is read again when it changes, so placing or replacing it needs no restart. The key never appears in a
+response, a log line or the config's `repr`.
 
 ## Configuration
 
@@ -64,7 +82,7 @@ other origin; the endpoint reads no cookies.
 |---|---|
 | `team_id` | Apple Developer Team ID (10 characters) |
 | `key_id` | The MapKit JS key's ID (10 characters) |
-| `private_key` | The `.p8` text; must be an EC P-256 key. Kept as a secret (never printed) |
+| `private_key_path` | Absolute path of the `.p8` file (EC P-256), outside the repository; the text itself is refused |
 | `allowed_origins` | Required. Exact origins (`scheme://host[:port]`), normalised; no paths |
 | `token_ttl_seconds` | 60 to 1800, default 1800 |
 

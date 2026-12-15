@@ -50,7 +50,11 @@ them; each falls back to the default shown.
 | `--catalog-map-pin-font` | `600 13px system-ui` | both |
 | `--catalog-map-pin-shadow` | `none` | both |
 
-The elements carry `catalog-map-pin` (plus `data-active` when highlighted) and `catalog-map-cluster`. Word a group's
+The elements carry `catalog-map-pin` and `catalog-map-cluster`, plus `data-active` when highlighted. A hovered item
+(`hoveredId`) lights up where it is shown: its own pin, or the whole group it sits in, which stays whole so nothing on
+the map moves; style that group with `--catalog-map-cluster-active-background`, `-color` and `-border` (default: the
+highlighted pin's). `onHoverGroup(ids)` reports the items of a group under the pointer, so the host can highlight their
+cards. The selected item (`activeId`) still leaves its group and shows on its own. Word a group's
 label with `clusterLabel`, e.g. ``clusterLabel={(n) => `${n} homes`}``; the default is the bare number.
 
 ## Group areas

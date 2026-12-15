@@ -12,7 +12,7 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
 
-from .tokens import get_apple_maps_config, request_origin, sign_token
+from .tokens import KeyUnavailable, get_apple_maps_config, request_origin, sign_token
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -29,7 +29,11 @@ class AppleMapsTokenView(View):
         origin = request_origin(request.headers.get("Origin", ""), request.headers.get("Referer", ""))
         if origin is None or origin not in config.allowed_origins:
             return JsonResponse({"error": "origin_not_allowed"}, status=403)
-        token, expires = sign_token(config, origin)
+        try:
+            token, expires = sign_token(config, origin)
+        except KeyUnavailable:
+            # The reason (missing, unreadable, not a key) is in `manage.py check` (django_cfg.W064), not here.
+            return self._cors(JsonResponse({"error": "key_unavailable"}, status=503), origin)
         return self._cors(JsonResponse({"token": token, "expires_at": expires}), origin)
 
     def options(self, request: HttpRequest, *args, **kwargs) -> JsonResponse:

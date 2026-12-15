@@ -27,6 +27,7 @@ import {
   zoomRectAround,
 } from "./camera";
 import { groupArea, metersPerPixel } from "./group-area";
+import { installTwoFingerPan } from "./two-finger";
 
 import {
   coincidentGroups,
@@ -42,7 +43,10 @@ type Session = {
   node: HTMLDivElement;
   /** Redraw the group rings once MapKit has placed its groups. */
   syncAreas: () => void;
+  /** The group MapKit shows a pin in now, if any. */
+  groupOf: (pin: Annotation) => Annotation | null;
 };
+
 
 /** The pins a group stands for, as `annotationForCluster` recorded them. */
 function membersOf(cluster: Annotation): readonly Annotation[] {
@@ -340,12 +344,20 @@ export function CatalogMap(props: CatalogMapProps) {
             0,
           );
           const text = clusterText(weight, current.current.clusterLabel);
+          const ids = members.map((member) => (member.data as CatalogMarker).id);
           const group = new sdk!.Annotation(
             cluster.coordinate,
             () => {
               const chip = document.createElement("span");
               chip.textContent = text;
-              paintMarker(chip, "cluster");
+              const hovered = current.current.hoveredId;
+              paintMarker(chip, "cluster", !!hovered && ids.includes(hovered));
+              chip.addEventListener("pointerenter", () =>
+                current.current.onHoverGroup?.(ids),
+              );
+              chip.addEventListener("pointerleave", () =>
+                current.current.onHoverGroup?.(null),
+              );
               return chip;
             },
             {
@@ -479,7 +491,21 @@ export function CatalogMap(props: CatalogMapProps) {
         });
       });
       window.clearTimeout(timeout);
-      setSession({ sdk, map: instance, node, syncAreas });
+      // The shown group holding a pin: MapKit keeps old group objects around, so the one laid out at its place wins.
+      const groupOf = (pin: Annotation) => {
+        let best: Annotation | null = null;
+        let bestError = Infinity;
+        for (const cluster of clusters) {
+          if (cluster.map !== instance || !membersOf(cluster).includes(pin)) continue;
+          const error = placement(instance, cluster);
+          if (error !== null && error < bestError) {
+            best = cluster;
+            bestError = error;
+          }
+        }
+        return best;
+      };
+      setSession({ sdk, map: instance, node, syncAreas, groupOf });
       report();
       // The host may resize the map (a collapsible column, a sticky panel). Keep the centre and zoom level, so the
       // map shows more or less around the same place, and redraw the rings. A hidden map (no width) keeps the last
@@ -638,8 +664,9 @@ export function CatalogMap(props: CatalogMapProps) {
     return () => entries.clear();
   }, [session]);
 
+  // The selected item leaves its group, so it shows on its own.
   useEffect(() => {
-    const pin = annotations.current.get("pin:" + (hoveredId ?? activeId ?? ""));
+    const pin = annotations.current.get("pin:" + (activeId ?? ""));
     if (!pin) return;
     pin.clusteringIdentifier = null;
     if (pin.element) paintMarker(pin.element, "pin", true);
@@ -647,7 +674,26 @@ export function CatalogMap(props: CatalogMapProps) {
       pin.clusteringIdentifier = "catalog";
       if (pin.element) paintMarker(pin.element, "pin");
     };
-  }, [activeId, hoveredId, session, display]);
+  }, [activeId, session, display]);
+
+  // A hovered item lights up where it is shown: its own pin, or the whole group it is in. The group stays whole, so
+  // nothing on the map moves while the pointer runs down a list.
+  useEffect(() => {
+    if (!session || !hoveredId) return;
+    const pin = annotations.current.get("pin:" + hoveredId);
+    if (!pin) return;
+    const group =
+      hoveredId !== activeId && placement(session.map, pin) === null
+        ? session.groupOf(pin)
+        : null;
+    const target = group ?? pin;
+    const kind = group ? "cluster" : "pin";
+    if (target.element) paintMarker(target.element, kind, true);
+    return () => {
+      if (target.element)
+        paintMarker(target.element, kind, !group && current.current.activeId === hoveredId);
+    };
+  }, [hoveredId, activeId, session, display]);
 
   const boundaryPoints = props.boundary?.points;
   const drawing = !!props.boundary?.onAddPoint;
@@ -749,60 +795,10 @@ export function CatalogMap(props: CatalogMapProps) {
       });
   }, [session, navigation, activeId, focusZoom, focusOnSelection, markers]);
 
-  // MapKit takes every touch on the map (touch-action: none). With `twoFingerPan` the browser keeps one-finger drags
-  // and scrolls the page, which cancels MapKit's pointer. Two fingers stay MapKit's: the page may pinch (iOS cancels
-  // MapKit's pointers on a pinch the page may not take), but the widget stops it, so MapKit pans and zooms. A tap
-  // never moves, so it still reaches the pins.
   const twoFingerPan = Boolean(props.twoFingerPan);
   useEffect(() => {
     if (!session || !twoFingerPan) return;
-    const { map, node } = session;
-    const element = map.element as HTMLElement;
-    const previous = element.style.touchAction;
-    element.style.touchAction = "pan-x pan-y pinch-zoom";
-    let hint = 0;
-    let shown = false;
-    const onMove = (event: TouchEvent) => {
-      if (event.touches.length > 1) {
-        if (event.cancelable) event.preventDefault();
-        window.clearTimeout(hint);
-        setTouchHint(false);
-        return;
-      }
-      if (shown) return;
-      shown = true;
-      window.clearTimeout(hint);
-      setTouchHint(true);
-    };
-    const onStart = (event: TouchEvent) => {
-      if (event.touches.length > 1 && event.cancelable) event.preventDefault();
-    };
-    // Safari's own pinch gesture, which would zoom the page.
-    const onGesture = (event: Event) => event.preventDefault();
-    // The hint stays while the finger is down and a moment after, long enough to read.
-    const onEnd = (event: TouchEvent) => {
-      if (event.touches.length || !shown) return;
-      shown = false;
-      window.clearTimeout(hint);
-      hint = window.setTimeout(() => setTouchHint(false), 1200);
-    };
-    node.addEventListener("touchstart", onStart, { passive: false });
-    node.addEventListener("touchmove", onMove, { passive: false });
-    node.addEventListener("gesturestart", onGesture);
-    node.addEventListener("gesturechange", onGesture);
-    node.addEventListener("touchend", onEnd);
-    node.addEventListener("touchcancel", onEnd);
-    return () => {
-      element.style.touchAction = previous;
-      node.removeEventListener("touchstart", onStart);
-      node.removeEventListener("touchmove", onMove);
-      node.removeEventListener("gesturestart", onGesture);
-      node.removeEventListener("gesturechange", onGesture);
-      node.removeEventListener("touchend", onEnd);
-      node.removeEventListener("touchcancel", onEnd);
-      window.clearTimeout(hint);
-      setTouchHint(false);
-    };
+    return installTwoFingerPan(session.map.element as HTMLElement, session.node, setTouchHint);
   }, [session, twoFingerPan]);
 
   return (

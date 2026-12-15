@@ -30,16 +30,24 @@ const cluster = {
   border: `var(--catalog-map-cluster-border,${pin.border})`,
 };
 
+// A highlighted group (it holds the hovered item) takes the highlighted pin's look unless themed on its own.
+const clusterActive = {
+  background: `var(--catalog-map-cluster-active-background,${active.background})`,
+  color: `var(--catalog-map-cluster-active-color,${active.color})`,
+  border: `var(--catalog-map-cluster-active-border,${active.border})`,
+};
+
 export function markerStyle(kind: MarkerKind, highlighted = false): string {
-  const look = kind === "cluster" ? cluster : highlighted ? active : pin;
+  const look =
+    kind === "cluster" ? (highlighted ? clusterActive : cluster) : highlighted ? active : pin;
   return `${base}background:${look.background};color:${look.color};border:1px solid ${look.border};`;
 }
 
-/** Class name and style for a marker element; `data-active` marks the highlighted pin for host CSS. */
+/** Class name and style for a marker element; `data-active` marks the highlighted pin or group for host CSS. */
 export function paintMarker(element: HTMLElement, kind: MarkerKind, highlighted = false) {
   element.className = kind === "cluster" ? "catalog-map-cluster" : "catalog-map-pin";
   element.style.cssText = markerStyle(kind, highlighted);
-  if (kind === "pin" && highlighted) element.dataset.active = "";
+  if (highlighted) element.dataset.active = "";
   else delete element.dataset.active;
 }
 

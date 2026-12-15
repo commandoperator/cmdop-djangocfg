@@ -13,9 +13,15 @@ describe("markerStyle", () => {
   });
 
   it("lets a group fall back to the pin's look", () => {
-    const style = markerStyle("cluster", true);
+    const style = markerStyle("cluster");
     expect(style).toContain("var(--catalog-map-cluster-background,var(--catalog-map-pin-background,#176479))");
     expect(style).not.toContain("active");
+  });
+
+  it("lights a group holding the hovered item like a highlighted pin", () => {
+    expect(markerStyle("cluster", true)).toContain(
+      "var(--catalog-map-cluster-active-background,var(--catalog-map-pin-active-background,#91351a))",
+    );
   });
 });
 

@@ -67,6 +67,10 @@ class DjangoCfgConfig(AppConfig):
         except Exception as exc:  # noqa: BLE001
             logger.warning("django_cfg realtime check not registered: %s", exc)
         try:
+            from django_cfg.startup import apple_maps  # noqa: F401  (registers the check)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("django_cfg apple_maps check not registered: %s", exc)
+        try:
             from django_cfg.startup import refreshed  # noqa: F401  (registers the checks)
         except Exception as exc:  # noqa: BLE001
             logger.warning("django_cfg refreshed-data checks not registered: %s", exc)

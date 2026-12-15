@@ -6,8 +6,10 @@
   --card-foreground: hsl(0 0% 7%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(0 0% 7%);
-  /* Apple system-blue hue, lowered just enough for white small text (4.95:1). */
-  --primary: hsl(211 100% 44%);
+  /* Apple system-blue hue, lowered for small text both ways: white on it (5.34:1)
+     and it as a link on the grouped sidebar grey (4.61:1; 44% gave 4.27:1,
+     2026-12-15). */
+  --primary: hsl(211 100% 42%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(240 12% 95%);
   --secondary-foreground: hsl(0 0% 7%);
@@ -29,7 +31,7 @@
   --overlay: hsl(240 6% 10% / 0.32);
   --sidebar-background: hsl(240 12% 94%);
   --sidebar-foreground: hsl(0 0% 7%);
-  --sidebar-primary: hsl(211 100% 44%);
+  --sidebar-primary: hsl(211 100% 42%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   /* 88%, not 93% (2026-08-03). The sidebar sits on 94%, so a 93% hover was a
      ONE-point step — invisible — while the dark pair (5% -> 16%) gets eleven.

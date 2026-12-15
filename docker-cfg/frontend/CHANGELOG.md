@@ -4,6 +4,20 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Changed
+- `@djangocfg/ui-core` macOS preset, light: `--primary` and `--sidebar-primary` go from `hsl(211 100% 44%)` to `hsl(211 100% 42%)`, so the blue passes AA as small text on the grouped sidebar grey too (4.61:1, was 4.29:1: a link or a "Back" button on a grey settings page failed axe). White on it improves to 5.34:1. `check:contrast` now checks primary as text on the page, a card and the sidebar background.
+- `@djangocfg/ui-core`: `FilterButton`'s corner radius is the token `--filter-control-radius` (default 9999px, the pill as before). A product that bans pills sets it once in its theme, e.g. `:root, .dark { --filter-control-radius: var(--radius); }`, instead of a class per call.
+- `@djangocfg/widget-catalog-map` 0.4.0 (minor: default behaviour changes): a hovered item inside a group now lights the whole group
+  (`data-active` on `.catalog-map-cluster`, `--catalog-map-cluster-active-*`, falling back to the highlighted pin's look)
+  instead of being pulled out of it, so the map no longer regroups while the pointer runs down a list. New
+  `onHoverGroup(ids)` reports the items of a hovered group. The selected item still shows on its own.
+  Upgrade note: `data-active` now also lands on `.catalog-map-cluster`; a host rule on `[data-active]` without the
+  pin class starts styling groups too, so scope it to `.catalog-map-pin[data-active]` where only pins are meant.
+  Hover now lights the group; to get the old behaviour (the hovered item leaves its group and shows on its own),
+  pass the hovered id as `activeId` and set `focusOnSelection={false}`, so the map does not move to it.
+- The two-finger touch handlers moved to `two-finger.ts`, with tests: two fingers are kept from the page, one finger
+  scrolls it and shows the hint, removal restores the map's touch-action.
+
 ## [2.1.731] - 2026-12-15
 
 ### Added

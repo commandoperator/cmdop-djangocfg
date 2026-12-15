@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.221] - 2026-12-15
+
+### Removed
+- **Breaking:** `AppleMapsConfig.private_key` is removed; use `private_key_path`. Passing the old field fails at
+  config load with a message that names `private_key_path`. (Added in 2.4.219; no project used it.)
+
+### Changed
+- Apple Maps: the MapKit JS key is read from a file. `AppleMapsConfig.private_key` (the key's text, added in 2.4.219
+  and used by no project) is replaced by `private_key_path`, an absolute path outside the repository (e.g. a
+  read-only mount at `/run/secrets/mapkit_p8`); the text itself is refused. The file is read when the endpoint signs
+  and again when it changes. A missing, unreadable or wrong key no longer stops the project: `GET
+  /cfg/maps/apple/token/` answers 503 `{"error": "key_unavailable"}` for an allowed origin, and `manage.py check`
+  warns with `django_cfg.W064` (path and reason, never the key; also for a path inside the project tree).
+
 ## [2.4.220] - 2026-12-15
 
 ### Changed
