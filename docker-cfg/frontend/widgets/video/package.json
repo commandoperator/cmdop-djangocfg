@@ -1,7 +1,6 @@
 {
   "name": "@djangocfg/widget-video",
   "version": "0.1.0",
-  "private": true,
   "description": "A video player for every site: Video.js v10 skin, HLS through hls.js, self-healing playback (long pause, expired source, stall, offline), quality, audio and subtitle choice, picture-in-picture",
   "keywords": [
     "video-player",

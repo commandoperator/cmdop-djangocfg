@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.742] - 2026-12-15
+
+### Added
+- `@djangocfg/widget-video` is on npm: 0.1.0 published by the owner, from this release on CI publishes it (0.1.1). Contents: see 2.1.739.
+- `@djangocfg/widget-visual` moves to 0.2 (this release publishes 0.2.1): the gallery plays video items in `@djangocfg/widget-video` (2.1.739), loads pictures lazily once and takes the app's own image element through `GalleryImageRenderer` (2.1.741). New dependency `@djangocfg/widget-video`.
+
 ## [2.1.741] - 2026-12-15
 
 ### Removed (breaking)
