@@ -219,6 +219,19 @@ export type { DatePickerProps, DateRangePickerProps, DateRange } from './data/ca
 export { Toggle, toggleVariants } from './data/toggle';
 export { FilterBar } from './layout/filter-bar';
 export {
+  SplitView, Pane, PaneScroll,
+  SourceList, SourceSection, SourceItem,
+  WindowToolbar, ToolbarTitle, ToolbarSpacer, Capsule, CapsuleButton, RoundButton, ToolbarSearch,
+  MessageList, MessageRow,
+  MacForm, MacFormSection, MacFormRow,
+  ComposeFields, ComposeField, FormatBar, ComposeBody,
+  NoSelection,
+} from './layout/mac-window';
+export type {
+  SplitViewProps, PaneProps, SourceListProps, SourceSectionProps, SourceItemProps, WindowToolbarProps,
+  IconButtonProps, ToolbarSearchProps, MessageRowProps,
+} from './layout/mac-window';
+export {
   PanelLayoutProvider,
   usePanel,
   usePanelLayout,

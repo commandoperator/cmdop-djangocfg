@@ -138,6 +138,24 @@ export { proxy as default, config } from '@djangocfg/nextjs/i18n/proxy';
 
 Handles locale prefix routing (`/en/catalog`, `/ru/catalog`). Default `localePrefix: 'as-needed'` omits the default locale from the URL.
 
+### Local dev host: `localhost`, not `127.0.0.1`
+
+With `localePrefix: 'as-needed'` (the default) or `'never'`, the proxy rewrites `/catalog` to the locale path
+internally. Next.js 16 turns a `127.x` host into `localhost` inside its URL handling, so on a dev server bound to
+`127.0.0.1` the rewrite targets `http://localhost:<port>/en/catalog`, Next treats it as an external URL, and the
+page ends in a 307/308 loop.
+
+Bind such an app to `localhost` and open it there:
+
+```json
+"dev": "next dev -H localhost -p 3010",
+"start": "next start -H localhost -p 3010"
+```
+
+Its canonical local origin is then `http://localhost:<port>`: sign hand-issued MapKit tokens and list allowed
+origins for that origin. An app without locale rewrites (`localePrefix: 'always'` with the prefix in every link, or
+no i18n proxy) can bind `127.0.0.1`.
+
 ## Setup: next.config.ts
 
 ```typescript

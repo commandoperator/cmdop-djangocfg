@@ -107,6 +107,10 @@ const PAIRS = [
   ["primary", "card"],
   ["primary", "sidebar-background"],
   ["sidebar-primary", "sidebar-background"],
+  // The macOS window kit (2026-12-15): source-list headings and counts on the
+  // sidebar grey, and white on a selected message row.
+  ["muted-foreground", "sidebar-background"],
+  ["selection-foreground", "selection"],
 ];
 
 function parseBlocks(css) {
@@ -116,8 +120,10 @@ function parseBlocks(css) {
   const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const result = new Map();
   // `:root, .light` is one block: `.light` scopes the light values to a subtree of a dark page.
+  // A later block of the same selector (a preset's `@media` block for phone type sizes) adds to the first; it must
+  // not replace it, or every colour of the preset would silently fall back to the base theme.
   for (const match of uncommented.matchAll(/(:root|\.dark)(?:\s*,\s*\.light)?\s*\{([\s\S]*?)\}/g)) {
-    const tokens = new Map();
+    const tokens = result.get(match[1]) ?? new Map();
     for (const declaration of match[2].matchAll(/--([\w-]+):\s*([^;]+);/g)) {
       tokens.set(declaration[1], declaration[2].trim());
     }

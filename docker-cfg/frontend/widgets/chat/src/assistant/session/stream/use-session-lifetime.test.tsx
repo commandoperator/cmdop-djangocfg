@@ -99,7 +99,7 @@ async function host(depsFor: (account: string) => SessionDeps) {
   }
   function Lifetime({ account, open }: { account: string; open: boolean }) {
     const session = useSession(depsFor(account));
-    return createElement(ChatProvider, { adapter: session.adapter, children: createElement(Probe, { session, open }) });
+    return <ChatProvider adapter={session.adapter}><Probe session={session} open={open} /></ChatProvider>;
   }
   return {
     async render(account: string | null, version = 1, open = true) {
@@ -338,7 +338,7 @@ test('unmounting a provider does not dispose a caller-owned shared store', async
   document.body.append(node);
   const root = createRoot(node);
   roots.push(root);
-  await act(async () => { root.render(createElement(ChatProvider, { adapter, store, children: null })); });
+  await act(async () => { root.render(<ChatProvider adapter={adapter} store={store}>{null}</ChatProvider>); });
   const sending = store.send({ text: 'Owned by the caller' });
   const signal = await opened.promise;
   await act(async () => { root.render(null); });

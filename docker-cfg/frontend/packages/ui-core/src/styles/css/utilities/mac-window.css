@@ -1,0 +1,157 @@
+/**
+ * The macOS window kit: Mail / Finder building blocks on theme tokens (no colours of its own; light and dark come
+ * from the preset). Made for the `macos` preset and readable on any other. Components: `components/layout/mac-window`.
+ *
+ * In @layer components, so a caller's utilities still win.
+ */
+@layer components {
+
+/* ── Columns: one row as tall as the view; each column scrolls itself, never the page ───────────────────── */
+.mac-split {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: var(--mac-split-height, calc(100dvh - var(--layout-bar-height, 0px)));
+  min-height: 480px;
+  overflow: hidden;
+  background: var(--background);
+}
+.mac-split > * { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.mac-split > * + * { border-left: 1px solid var(--border); }
+.mac-split > .mac-pane, .mac-split > .mac-source { overflow: hidden; }
+.mac-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--background); }
+.mac-pane > * { flex: none; }
+.mac-pane > .mac-pane-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.mac-pane-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* Narrow: one column at a time (a pane marked data-narrow="hide" steps aside), and the page scrolls. */
+@media (max-width: 760px) {
+  .mac-split { display: block; height: auto; min-height: calc(100dvh - var(--layout-bar-height, 0px)); }
+  .mac-split, .mac-split > *, .mac-split .mac-pane > .mac-pane-scroll { overflow: visible; }
+  .mac-split > * + * { border-left: 0; }
+  .mac-split > [data-narrow="hide"] { display: none; }
+}
+
+/* ── Source list (Mail's sidebar) ───────────────────────────────────────────────────────────────────────── */
+.mac-source { display: flex; flex-direction: column; min-height: 0; background: var(--sidebar-background); color: var(--sidebar-foreground); }
+.mac-source-header { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; font-size: var(--font-size-base); font-weight: 600; }
+.mac-source-body { flex: 1; overflow: auto; padding: 4px 10px 12px; }
+.mac-source-footer { padding: 8px 10px 12px; border-top: 1px solid var(--sidebar-border); }
+.mac-source-section + .mac-source-section { margin-top: 12px; }
+.mac-source-heading {
+  display: flex; align-items: center; gap: 4px; width: 100%; margin: 0; padding: 4px 8px;
+  border: 0; background: none; font: inherit; font-size: var(--font-size-xs); font-weight: 600;
+  color: var(--muted-foreground); text-align: left;
+}
+button.mac-source-heading { cursor: default; border-radius: 5px; }
+button.mac-source-heading:focus-visible { outline: 2px solid var(--sidebar-ring); outline-offset: -2px; }
+.mac-source-chevron { width: 12px; height: 12px; margin-left: auto; transition: transform 150ms ease; opacity: 0; }
+.mac-source-heading:hover .mac-source-chevron, .mac-source-heading:focus-visible .mac-source-chevron,
+.mac-source-heading[aria-expanded="false"] .mac-source-chevron { opacity: 1; }
+.mac-source-heading[aria-expanded="false"] .mac-source-chevron { transform: rotate(-90deg); }
+.mac-source ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.mac-source-item {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 7px;
+  width: 100%; min-height: var(--mac-row-min, 28px); padding: 3px 8px; border: 0; border-radius: 6px; background: none;
+  font: inherit; font-size: var(--font-size-base); color: inherit; text-align: left; text-decoration: none; cursor: default;
+}
+.mac-source-item:focus-visible { outline: 2px solid var(--sidebar-ring); outline-offset: -2px; }
+.mac-source-item:not([aria-current]):not(:disabled):hover { background: color-mix(in oklab, var(--sidebar-accent) 55%, transparent); }
+.mac-source-item[aria-current] { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
+.mac-source-item:disabled { opacity: 0.45; }
+/* Mail tints every sidebar symbol with the accent, selected or not. */
+.mac-source-icon { display: grid; place-items: center; color: var(--sidebar-primary); }
+.mac-source-icon svg { width: 16px; height: 16px; stroke-width: 1.75; }
+.mac-source-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mac-source-count { color: var(--muted-foreground); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+/* On the selection the muted grey falls under 4.5:1: the count takes the row's ink. */
+.mac-source-item[aria-current] .mac-source-count { color: inherit; }
+
+/* ── Window toolbar ────────────────────────────────────────────────────────────────────────────────────── */
+.mac-toolbar { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px 8px 16px; }
+.mac-toolbar-spacer { flex: 1; }
+.mac-toolbar-title { min-width: 0; line-height: 1.2; }
+.mac-toolbar-title :is(h1, h2) { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-base); font-weight: 700; }
+.mac-toolbar-title p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-xs); color: var(--muted-foreground); }
+.mac-capsule { display: inline-flex; align-items: center; height: 32px; padding: 0 2px; border-radius: 9999px; background: var(--muted); }
+.mac-capsule-divider { width: 1px; height: 16px; background: var(--border); }
+.mac-capsule-button, .mac-round-button {
+  display: inline-grid; place-items: center; height: 28px; min-width: 34px; padding: 0 8px; border: 0; border-radius: 9999px;
+  background: none; color: var(--foreground); cursor: default;
+}
+.mac-capsule-button svg, .mac-round-button svg { width: 16px; height: 16px; stroke-width: 1.75; }
+.mac-capsule-button:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.mac-capsule-button:disabled, .mac-round-button:disabled { opacity: 0.4; }
+.mac-capsule-button[aria-pressed="true"], .mac-capsule-button[aria-expanded="true"] { color: var(--primary); }
+.mac-capsule-button:focus-visible, .mac-round-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.mac-round-button { width: 32px; height: 32px; min-width: 32px; padding: 0; background: var(--muted); }
+.mac-round-button:hover:not(:disabled) { background: color-mix(in oklab, var(--muted) 80%, var(--foreground) 10%); }
+.mac-round-button[data-tone="primary"] { background: var(--selection, var(--primary)); color: var(--selection-foreground, var(--primary-foreground)); }
+.mac-search {
+  display: flex; align-items: center; gap: 6px; height: 32px; width: 100%; max-width: 240px; padding: 0 12px;
+  border-radius: 9999px; background: var(--muted); color: var(--muted-foreground);
+}
+.mac-search svg { width: 14px; height: 14px; flex: none; }
+.mac-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: var(--touch-safe-font-size, var(--font-size-base)); color: var(--foreground); }
+.mac-search input::placeholder { color: var(--muted-foreground); }
+.mac-search:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+@media (max-width: 760px) { .mac-toolbar { flex-wrap: wrap; } .mac-search { max-width: none; order: 10; } }
+
+/* ── Message list (Mail) ──────────────────────────────────────────────────────────────────────────────── */
+.mac-messages { margin: 0; padding: 0 6px; list-style: none; }
+.mac-message {
+  position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 4px; row-gap: 1px;
+  width: 100%; padding: 9px 12px 10px 4px; border: 0; border-radius: 7px; background: none;
+  font: inherit; font-size: var(--font-size-base); color: var(--foreground); text-align: left; cursor: default;
+}
+/* Inset hairline between rows, from the text, not the gutter; none next to a selection. */
+.mac-messages > li + li > .mac-message::before {
+  content: ""; position: absolute; top: 0; left: 22px; right: 12px; height: 1px; background: var(--divider);
+}
+.mac-messages > li:has(> [aria-current]) + li > .mac-message::before,
+.mac-messages > li + li > .mac-message[aria-current]::before { display: none; }
+.mac-message:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.mac-message-dot-cell { grid-row: 1; grid-column: 1; display: grid; place-items: center; }
+.mac-message-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.mac-message-title { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mac-message-meta { grid-column: 3; grid-row: 1; padding-left: 8px; font-size: var(--font-size-sm); color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mac-message-subject { grid-column: 2 / 4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mac-message-preview {
+  grid-column: 2 / 4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  color: var(--muted-foreground); line-height: 1.35;
+}
+.mac-message[aria-current] { background: var(--selection, var(--primary)); color: var(--selection-foreground, var(--primary-foreground)); }
+.mac-message[aria-current] :is(.mac-message-meta, .mac-message-preview) { color: inherit; }
+.mac-message[aria-current] .mac-message-dot { background: currentColor; }
+
+/* ── Form (Contacts): grey right-aligned labels in a column, values left ───────────────────────────────── */
+.mac-form { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); column-gap: 12px; row-gap: 6px; padding: 16px 20px; font-size: var(--font-size-base); }
+.mac-form-section { display: contents; }
+.mac-form-section + .mac-form-section::before { content: ""; grid-column: 1 / -1; height: 1px; margin: 8px 0; background: var(--divider); }
+.mac-form-section-title { grid-column: 2; margin: 0 0 2px; font-size: var(--font-size-sm); font-weight: 600; color: var(--muted-foreground); }
+.mac-form-label { grid-column: 1; padding-top: 2px; color: var(--muted-foreground); text-align: right; white-space: nowrap; }
+.mac-form-value { grid-column: 2; min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .mac-form { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .mac-form-label, .mac-form-value, .mac-form-section-title { grid-column: 1; text-align: left; }
+  .mac-form-value { padding-bottom: 8px; }
+}
+
+/* ── Compose (Mail): label inline, full-width hairlines, a format bar ─────────────────────────────────── */
+.mac-compose { display: flex; flex-direction: column; min-height: 0; background: var(--background); }
+.mac-compose-field {
+  display: flex; align-items: center; gap: 6px; min-height: var(--mac-row-min, 32px); padding: 2px 16px;
+  border-bottom: 1px solid var(--divider); font-size: var(--font-size-base);
+}
+.mac-compose-label { flex: none; color: var(--muted-foreground); }
+.mac-compose-value { flex: 1; min-width: 0; }
+.mac-compose-value :is(input, select) { width: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: var(--touch-safe-font-size, var(--font-size-base)); color: var(--foreground); }
+.mac-compose-field:focus-within { box-shadow: inset 0 -2px 0 var(--ring); }
+.mac-format-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 36px; padding: 2px 12px; border-bottom: 1px solid var(--divider); }
+/* An editor toolbar placed in the bar loses its own frame and fill, so it reads as Mail's format bar. */
+.mac-format-bar > * { border: 0; background: none; box-shadow: none; }
+.mac-compose-body { flex: 1; min-height: 160px; padding: 12px 16px; overflow: auto; }
+
+/* ── No selection (Mail's empty reader) ───────────────────────────────────────────────────────────────── */
+.mac-no-selection { display: grid; place-items: center; height: 100%; min-height: 200px; padding: 24px; }
+.mac-no-selection p { margin: 0; font-size: calc(var(--font-size-xl) * 1.5); font-weight: 500; color: var(--muted-foreground); text-align: center; }
+
+}

@@ -40,8 +40,14 @@
      rail hover actually lands on; the contrast rule below only ever compared
      --muted with --background, so this pair passed every gate while looking
      flat on screen. */
-  --sidebar-accent: hsl(211 50% 88%);
-  --sidebar-accent-foreground: hsl(211 100% 36%);
+  /* Neutral grey since 2026-12-15 (owner: macOS Mail's source list has ONE grey
+     rounded selection, not a blue tint; the blue is the icons'). Still a nine-point
+     step from the sidebar's 94%. */
+  --sidebar-accent: hsl(240 5% 85%);
+  --sidebar-accent-foreground: hsl(0 0% 7%);
+  /* A selected list row (Mail's message list): solid blue, white text, 5.34:1. */
+  --selection: hsl(211 100% 42%);
+  --selection-foreground: hsl(0 0% 100%);
   --sidebar-border: hsl(240 3% 82%);
   --sidebar-ring: hsl(211 100% 50%);
   --chart-1: hsl(211 100% 50%);
@@ -134,6 +140,9 @@
   --sidebar-primary-foreground: hsl(0 0% 9%);
   --sidebar-accent: hsl(0 0% 19%);
   --sidebar-accent-foreground: hsl(0 0% 97.6%);
+  /* Deeper than the bright dark --primary so white text holds (5.88:1). */
+  --selection: hsl(211 90% 40%);
+  --selection-foreground: hsl(0 0% 100%);
   --sidebar-border: hsl(0 0% 18%);
   --sidebar-ring: hsl(211 100% 58%);
   --chart-1: hsl(211 100% 58%);
@@ -172,4 +181,17 @@
   --radius-2xl: calc(0.625rem + 8px);
   --radius-3xl: calc(0.625rem + 12px);
   --radius-4xl: calc(0.625rem + 16px);
+}
+
+/* A phone gets the same product, one column, with phone-sized type (Apple's body is 15-17 pt on a phone; 13 pt is a
+   desktop size) and 44 px touch rows (the mac-window rows read --mac-row-min). Desktop sizes stay above. */
+@media (max-width: 639px) {
+  :root {
+    --font-size-base: 0.9375rem;
+    --font-size-sm: 0.8125rem;
+    --font-size-xs: 0.75rem;
+    --font-size-lg: 1.0625rem;
+    --font-size-xl: 1.25rem;
+    --mac-row-min: 44px;
+  }
 }

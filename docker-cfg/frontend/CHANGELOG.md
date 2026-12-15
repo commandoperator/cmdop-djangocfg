@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.737] - 2026-12-15
+
+### Added
+- `@djangocfg/ui-core` macOS window kit (macOS Mail / Finder, not iOS): `SplitView`/`Pane`/`PaneScroll` (columns that scroll on their own, one column under 760px), `SourceList`/`SourceSection`/`SourceItem` (collapsible grey headings, blue symbols, grey counts, one neutral selection), `WindowToolbar`/`ToolbarTitle`/`Capsule`/`CapsuleButton`/`RoundButton`/`ToolbarSearch`, `MessageList`/`MessageRow` (unread dot, two-line preview, solid selection), `MacForm`/`MacFormSection`/`MacFormRow` (Contacts-style labels), `ComposeFields`/`ComposeField`/`FormatBar`/`ComposeBody`, `NoSelection`. Story "macOS window". New tokens `--selection` / `--selection-foreground` (`bg-selection`).
+
+### Changed
+- `macos` preset: `--sidebar-accent` is neutral grey (macOS source-list selection) instead of a blue tint; `--selection` 5.34:1 light / 5.88:1 dark with white; under 640px the type scale grows to 15px body and kit rows to 44px. `check-preset-contrast` checks the selection and muted text on the sidebar, and a preset's repeated `:root` block (a `@media` one) now adds to its tokens instead of replacing them.
+
+### Documentation
+- `@djangocfg/nextjs` i18n: run an app with the locale proxy (`localePrefix` `as-needed`, the default, or `never`) on `localhost`, not `127.0.0.1`; Next.js 16 turns a `127.x` host into `localhost`, so the locale rewrite looks external and loops 307/308 (docs recipe "Internationalization", package README).
+
 ## [2.1.736] - 2026-12-15
 
 ### Added

@@ -56,7 +56,7 @@ import { UiProviders, Button, Card } from '@djangocfg/ui-core';
 | `components/feedback/` | Alert · Toast (sonner) · Banner · Empty · Preloader · Spinner |
 | `components/overlay/` | Dialog · AlertDialog · Drawer · Sheet · ResponsiveSheet · SidePanel · Popover · Tooltip · HoverCard |
 | `components/navigation/` | **MenuBuilder** · DropdownMenu · ContextMenu · Menubar · NavigationMenu · Sidebar · Tabs · Breadcrumb · Pagination · Stepper · Accordion · Collapsible · Disclosure · Command · Link · PopoverRowButton |
-| `components/layout/` | Card · Stack · Section · KeyValue · Separator · ScrollArea · Resizable · AspectRatio · Sticky · FilterBar · Skeleton · **PanelLayoutProvider** |
+| `components/layout/` | Card · Stack · Section · KeyValue · Separator · ScrollArea · Resizable · AspectRatio · Sticky · FilterBar · Skeleton · **PanelLayoutProvider** · **macOS window kit** |
 | `components/effects/` | GlowBackground · Swap |
 | `components/specialized/` | CopyButton · CopyField · Kbd · Flag · ImageWithFallback · Item · TokenIcon · Portal · Presence · Primitive · VisuallyHidden |
 | `components/boundary/` | Boundary (error boundary, mounted by `UiProviders`) |
@@ -162,6 +162,26 @@ Rules:
   shortcut. Without `panel` (or outside a provider) the sidebar behaves exactly as before; the phone drawer stays its
   own.
 - `width` takes a measured container width when the row is not the viewport.
+
+## macOS window kit
+
+macOS Mail / Finder building blocks (desktop first, not iOS Settings), on theme tokens, made for the `macos` preset.
+Story: Packages/UI Core/Layout/macOS window.
+
+| Part | What it is |
+| --- | --- |
+| `SplitView columns="220px 340px 1fr"` · `Pane` · `PaneScroll` | Columns as tall as the screen, each scrolling on its own, never the page; under 760px one column (`narrow="hide"` steps a column aside) and the page scrolls |
+| `SourceList` · `SourceSection` (`collapsible`) · `SourceItem` (`icon`, `count`, `current`) | Mail's sidebar: small grey headings with a disclosure chevron, blue symbols, grey counts, one neutral grey selection |
+| `WindowToolbar` · `ToolbarTitle` (title + grey subtitle) · `ToolbarSpacer` · `Capsule` · `CapsuleButton` · `RoundButton` (`tone="primary"` for Send) · `ToolbarSearch` | The 52px unified toolbar: capsule groups of icon buttons, a round button, a pill search |
+| `MessageList` · `MessageRow` (`title`, `meta`, `subject`, `preview`, `unread`, `current`) | Mail's rows: bold sender, grey date, subject, two grey preview lines, unread dot in the gutter, inset hairlines; the selected row is solid `--selection` with white text |
+| `MacForm` · `MacFormSection` · `MacFormRow` | A record as Contacts shows it: grey right-aligned labels in a column, values left, hairline section breaks; label above value on a phone |
+| `ComposeFields` · `ComposeField` · `FormatBar` · `ComposeBody` | Mail's compose: To/Cc/Subject rows with full-width hairlines, a format bar (an editor's own toolbar placed inside loses its frame), the body |
+| `NoSelection` | "No Message Selected": large, light grey, centred |
+
+Tokens: `--selection` / `--selection-foreground` (a selected row; `bg-selection`, `text-selection-foreground`; a
+preset without them selects with `--primary`). The `macos` preset sets them to 4.5:1 or better both ways, makes
+`--sidebar-accent` neutral grey, and on a phone (under 640px) raises the type scale to 15px body and rows to 44px
+(`--mac-row-min`).
 
 ## Hooks (`/hooks`)
 

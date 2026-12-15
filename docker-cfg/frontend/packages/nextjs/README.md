@@ -305,6 +305,10 @@ export const config = {
 };
 ```
 
+> **Local dev host.** With `localePrefix: 'as-needed'` (default) or `'never'`, run the app on `localhost`
+> (`next dev -H localhost -p <port>`), not `127.0.0.1`: Next.js 16 rewrites a `127.x` host to `localhost`, so the
+> locale rewrite looks external and loops 307/308. See the docs recipe "Internationalization".
+
 #### 2. Create i18n request config
 
 ```tsx
