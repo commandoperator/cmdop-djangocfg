@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-catalog-map",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Apple Maps (MapKit JS) for catalogue search: density grouping, area search, a drawn boundary and a single-place map; tokens hand-issued or signed per origin by django-cfg",
   "keywords": [
     "map",

@@ -29,10 +29,14 @@ function MarketExample({
   token,
   tokenUrl,
   points,
+  groupAreas,
+  initialCamera = camera,
 }: {
   token: string;
   tokenUrl?: string;
   points: CatalogMarker[];
+  groupAreas?: boolean;
+  initialCamera?: typeof camera;
 }) {
   const [group, setGroup] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -45,7 +49,9 @@ function MarketExample({
           token={token}
           tokenUrl={tokenUrl}
           markers={points}
-          initialCamera={camera}
+          initialCamera={initialCamera}
+          groupAreas={groupAreas}
+          clusterLabel={groupAreas ? (n) => `${n} homes` : undefined}
           activeId={selected}
           onPick={(key) => {
             setGroup(key);
@@ -102,6 +108,28 @@ export const DenseCell: Story = {
       id: String(i + 1),
       label: "฿" + (3 + i / 10).toFixed(1) + "M",
     })),
+  },
+};
+// Three neighbourhoods a few kilometres apart: at city zoom each one is a group with a dashed ring around it.
+const neighbourhoods = [
+  { latitude: 13.744, longitude: 100.534 },
+  { latitude: 13.722, longitude: 100.58 },
+  { latitude: 13.79, longitude: 100.55 },
+];
+export const GroupAreas: Story = {
+  args: {
+    groupAreas: true,
+    initialCamera: { latitude: 13.75, longitude: 100.555, zoom: 11.5 },
+    points: neighbourhoods.flatMap((centre, n) =>
+      Array.from({ length: 3 + n * 2 }, (_, i) => ({
+        id: `${n}-${i}`,
+        group: `${n}-${i}`,
+        latitude: centre.latitude + Math.sin(i * 2.1) * 0.003,
+        longitude: centre.longitude + Math.cos(i * 2.1) * 0.003,
+        label: "฿" + (3 + i / 2).toFixed(1) + "M",
+        count: 1,
+      })),
+    ),
   },
 };
 export const MissingToken: Story = {

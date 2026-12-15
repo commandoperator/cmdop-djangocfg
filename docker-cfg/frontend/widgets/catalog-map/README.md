@@ -53,6 +53,19 @@ them; each falls back to the default shown.
 The elements carry `catalog-map-pin` (plus `data-active` when highlighted) and `catalog-map-cluster`. Word a group's
 label with `clusterLabel`, e.g. ``clusterLabel={(n) => `${n} homes`}``; the default is the bare number.
 
+## Group areas
+
+Pass `groupAreas` to draw a dashed ring around each group of nearby pins, marking the area its items lie in. The ring
+holds every item of the group with some room to spare, is never smaller than the group marker, and follows the groups
+as the camera moves. Use it when published locations are approximate. The density cells of inventories over 1,000
+items get no ring. Theme the ring with these variables; MapKit draws it, so they are read when the ring is drawn.
+
+| Variable | Default | Applies to |
+|---|---|---|
+| `--catalog-map-area-stroke` | `#176479` | ring line |
+| `--catalog-map-area-fill` | none | ring fill |
+| `--catalog-map-area-width` | `1.5` | ring line width in pixels |
+
 ## Apartments in a development
 
 Use `CatalogMapUnitList` from `@djangocfg/widget-catalog-map/card` when the catalogue identifies several apartments in one development. Supply its project name, subtitle and one row per stable listing ID. The host formats the unit label, price and facts in the local currency and measurement system. Omit unavailable facts. Each row opens its dossier directly. `onOpen(id, trigger)` supplies the originating button for restoring focus on Back. Bind `onHighlight` to the map hover state and `activeId` to the selected listing. Keep the map mounted and pass `focusOnSelection={false}` while comparing apartments at the same point.

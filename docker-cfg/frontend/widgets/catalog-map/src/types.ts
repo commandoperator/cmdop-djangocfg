@@ -47,6 +47,11 @@ export type CatalogMapProps = {
    * come from `--catalog-map-pin-*` and `--catalog-map-cluster-*` CSS variables (see README).
    */
   clusterLabel?: (count: number) => string;
+  /**
+   * Draw a dashed ring around each group of nearby pins, marking the area its items lie in. Off by default. The ring
+   * takes `--catalog-map-area-stroke`, `--catalog-map-area-fill` and `--catalog-map-area-width` (see README).
+   */
+  groupAreas?: boolean;
   onPick: (group: string | null) => void;
   /** Distinct host groups sharing one published location. */
   onPickGroups?: (groups: readonly string[]) => void;

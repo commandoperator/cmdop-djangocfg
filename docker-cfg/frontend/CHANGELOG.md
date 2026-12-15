@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.728] - 2026-12-15
+
+### Added
+- `@djangocfg/widget-catalog-map` 0.3.0: a `groupAreas` prop draws a dashed ring around each group of nearby pins, marking the area its items lie in. The ring follows the groups as the camera moves and takes its colour, fill and width from `--catalog-map-area-stroke`, `--catalog-map-area-fill` and `--catalog-map-area-width`. Off by default.
+
 ## [2.1.727] - 2026-12-14
 
 ### Added

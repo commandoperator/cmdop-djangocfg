@@ -20,6 +20,7 @@ import { initMapKitWithTokenUrl } from "./token";
 import { maxBoundaryPoints } from "./types";
 import { clusterText, paintMarker } from "./marker-style";
 import { cameraZoom, resolveNavigation, worldPerPixel } from "./camera";
+import { groupArea, metersPerPixel } from "./group-area";
 
 import {
   coincidentGroups,
@@ -29,7 +30,52 @@ import {
   type Viewport,
 } from "./density";
 
-type Session = { sdk: MapKit; map: AppleMap; node: HTMLDivElement };
+type Session = {
+  sdk: MapKit;
+  map: AppleMap;
+  node: HTMLDivElement;
+  /** Redraw the group rings once MapKit has placed its groups. */
+  syncAreas: () => void;
+};
+
+/** The pins a group stands for, as `annotationForCluster` recorded them. */
+function membersOf(cluster: Annotation): readonly Annotation[] {
+  return (cluster.data as { members?: Annotation[] } | undefined)?.members ?? [];
+}
+
+/** Whether a group's element is laid out at its coordinate on the current camera. */
+function placed(map: AppleMap, annotation: Annotation): boolean {
+  const box = annotation.element?.getBoundingClientRect();
+  if (!box?.width) return false;
+  const point = map.convertCoordinateToPointOnPage(annotation.coordinate);
+  const x = point.x - window.scrollX;
+  const y = point.y - window.scrollY;
+  const slack = box.height;
+  return (
+    x >= box.left - slack &&
+    x <= box.right + slack &&
+    y >= box.top - slack &&
+    y <= box.bottom + slack
+  );
+}
+
+/** Smallest ring radius on screen, so a group at one place is still circled around its marker. */
+const minAreaPixels = 36;
+
+function areaStyle(sdk: MapKit, node: HTMLElement) {
+  const css = getComputedStyle(node);
+  const read = (name: string) => css.getPropertyValue(name).trim();
+  const fill = read("--catalog-map-area-fill");
+  const width = Number.parseFloat(read("--catalog-map-area-width"));
+  return new sdk.Style({
+    strokeColor: read("--catalog-map-area-stroke") || "#176479",
+    strokeOpacity: 0.9,
+    fillColor: fill && fill !== "none" ? fill : "#000000",
+    fillOpacity: fill && fill !== "none" ? 1 : 0,
+    lineWidth: Number.isFinite(width) ? width : 1.5,
+    lineDash: [6, 5],
+  });
+}
 
 function cameraRect(sdk: MapKit, node: HTMLElement, camera: Camera) {
   const center = new sdk.Coordinate(
@@ -104,6 +150,91 @@ export function CatalogMap(props: CatalogMapProps) {
     let disposed = false;
     let map: AppleMap | undefined;
     let sdk: MapKit | undefined;
+    // Groups MapKit drew, and the dashed rings around the ones still on the map.
+    const clusters = new Set<Annotation>();
+    let rings: Overlay[] = [];
+    const misses = new Map<Annotation, number>();
+    let frame = 0;
+    let retry = 0;
+    let overlaysReady = false;
+    const retryAreas = () => {
+      window.clearTimeout(retry);
+      retry = window.setTimeout(syncAreas, 120);
+    };
+    const syncAreas = () => {
+      if (frame || disposed) return;
+      frame = window.setTimeout(() => {
+        frame = 0;
+        void drawAreas().catch(() => {});
+      });
+    };
+    const drawAreas = async () => {
+      const instance = map;
+      if (!instance || !sdk || disposed) return;
+      // MapKit leaves a replaced group's element in the page and stops moving it, and keeps its `map`. A group is
+      // drawn only while its element sits where its coordinate is now. A new group may not be placed yet: look again
+      // shortly, and forget a group only after it has been out of place a few times.
+      // MapKit's groups never share a pin, so a pin belongs to the newest group that holds it, and a group that lost
+      // any pin to a newer one is gone.
+      const owner = new Map<Annotation, Annotation>();
+      for (const cluster of clusters)
+        for (const member of membersOf(cluster)) owner.set(member, cluster);
+      const live: Annotation[] = [];
+      let pending = false;
+      for (const cluster of clusters) {
+        if (!membersOf(cluster).every((member) => owner.get(member) === cluster)) {
+          clusters.delete(cluster);
+          misses.delete(cluster);
+        } else if (cluster.map !== instance) {
+          clusters.delete(cluster);
+          misses.delete(cluster);
+        } else if (placed(instance, cluster)) {
+          misses.delete(cluster);
+          live.push(cluster);
+        } else {
+          const count = (misses.get(cluster) ?? 0) + 1;
+          if (count >= 3) {
+            clusters.delete(cluster);
+            misses.delete(cluster);
+          } else {
+            misses.set(cluster, count);
+            pending = true;
+          }
+        }
+      }
+      if (pending) retryAreas();
+      const wanted = current.current.groupAreas && live.length > 0;
+      if (wanted && !overlaysReady) {
+        if (!sdk.load) return;
+        await sdk.load(["overlays"]);
+        overlaysReady = true;
+        if (disposed || map !== instance) return;
+      }
+      if (rings.length) instance.removeOverlays(rings);
+      rings = [];
+      if (!wanted) return;
+      const style = areaStyle(sdk, node);
+      const pixel = metersPerPixel(
+        instance.visibleMapRect.size.width,
+        node.clientWidth,
+        instance.center.latitude,
+      );
+      for (const cluster of live) {
+        const area = groupArea(
+          membersOf(cluster).map((member) => member.coordinate),
+          pixel * minAreaPixels,
+        );
+        if (!area) continue;
+        rings.push(
+          new sdk.CircleOverlay(
+            new sdk.Coordinate(area.latitude, area.longitude),
+            area.radius,
+            { style, enabled: false },
+          ),
+        );
+      }
+      if (rings.length) instance.addOverlays(rings);
+    };
     const fail = () => {
       if (!disposed) setFailure({ token, locale });
     };
@@ -158,7 +289,7 @@ export function CatalogMap(props: CatalogMapProps) {
             0,
           );
           const text = clusterText(weight, current.current.clusterLabel);
-          return new sdk!.Annotation(
+          const group = new sdk!.Annotation(
             cluster.coordinate,
             () => {
               const chip = document.createElement("span");
@@ -173,6 +304,9 @@ export function CatalogMap(props: CatalogMapProps) {
               calloutEnabled: false,
             },
           );
+          clusters.add(group);
+          syncAreas();
+          return group;
         },
       });
       map = instance;
@@ -209,6 +343,7 @@ export function CatalogMap(props: CatalogMapProps) {
         );
       };
       instance.addEventListener("region-change-end", report);
+      instance.addEventListener("region-change-end", syncAreas);
       instance.addEventListener("single-tap", (event: Event) => {
         if (
           current.current.boundary?.onDrawStroke &&
@@ -278,13 +413,15 @@ export function CatalogMap(props: CatalogMapProps) {
         });
       });
       window.clearTimeout(timeout);
-      setSession({ sdk, map: instance, node });
+      setSession({ sdk, map: instance, node, syncAreas });
       report();
     };
     void start().catch(fail);
     return () => {
       disposed = true;
       window.clearTimeout(timeout);
+      window.clearTimeout(frame);
+      window.clearTimeout(retry);
       sdk?.removeEventListener("error", fail);
       map?.destroy();
       setSession(null);
@@ -357,7 +494,13 @@ export function CatalogMap(props: CatalogMapProps) {
     }
     if (removed.length) session.map.removeAnnotations(removed);
     if (added.length) session.map.addAnnotations(added);
+    session.syncAreas();
   }, [session, display]);
+
+  const { groupAreas } = props;
+  useEffect(() => {
+    session?.syncAreas();
+  }, [session, groupAreas]);
 
   useEffect(() => {
     const entries = annotations.current;
@@ -401,15 +544,15 @@ export function CatalogMap(props: CatalogMapProps) {
       const options = { style, enabled: false };
       if (drawing) {
         const last = coordinates[coordinates.length - 1]!;
-        const metersPerPixel =
-          (map.visibleMapRect.size.width *
-            40075017 *
-            Math.cos((last.latitude * Math.PI) / 180)) /
-          Math.max(node.clientWidth, 1);
+        const pixel = metersPerPixel(
+          map.visibleMapRect.size.width,
+          node.clientWidth,
+          last.latitude,
+        );
         overlays.push(
           new sdk.CircleOverlay(
             last,
-            Math.max(0.1, metersPerPixel * 4),
+            Math.max(0.1, pixel * 4),
             options,
           ),
         );
