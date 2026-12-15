@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.732] - 2026-12-15
+
 ### Changed
 - `@djangocfg/ui-core` macOS preset, light: `--primary` and `--sidebar-primary` go from `hsl(211 100% 44%)` to `hsl(211 100% 42%)`, so the blue passes AA as small text on the grouped sidebar grey too (4.61:1, was 4.29:1: a link or a "Back" button on a grey settings page failed axe). White on it improves to 5.34:1. `check:contrast` now checks primary as text on the page, a card and the sidebar background.
 - `@djangocfg/ui-core`: `FilterButton`'s corner radius is the token `--filter-control-radius` (default 9999px, the pill as before). A product that bans pills sets it once in its theme, e.g. `:root, .dark { --filter-control-radius: var(--radius); }`, instead of a class per call.
