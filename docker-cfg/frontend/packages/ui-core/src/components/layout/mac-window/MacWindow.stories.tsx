@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import {
-  LayoutGrid, Rows3,
+  LayoutGrid, Paperclip, Rows3, Settings,
   Archive, ArrowUp, Bold, Filter, Flag, Forward, Inbox, Italic, List, MoreHorizontal, Reply, ReplyAll, Send,
   SquarePen, Star, Trash2, Underline, Users,
 } from 'lucide-react';
@@ -39,7 +39,7 @@ function MailWindow({ composing = false }: { composing?: boolean }) {
   const unread = MESSAGES.filter((item) => item.unread).length;
   return (
     <SplitView columns="220px 340px minmax(0, 1fr)" aria-label="Mail">
-      <SourceList label="Mailboxes" narrow="hide" header="Mail">
+      <SourceList label="Mailboxes" narrow="hide" header="Mail" footer={<SourceItem icon={<Settings />} label="Settings" onSelect={() => {}} />}>
         <SourceSection title="Favorites" collapsible>
           <SourceItem icon={<Inbox />} label="Inbox" count={unread} current={box === 'inbox'} onSelect={() => setBox('inbox')} />
           <SourceItem icon={<Send />} label="Sent" current={box === 'sent'} onSelect={() => setBox('sent')} />
@@ -72,6 +72,8 @@ function MailWindow({ composing = false }: { composing?: boolean }) {
                 unread={item.unread}
                 current={item.id === selected}
                 onSelect={() => setSelected(item.id)}
+                accessory={item.id === 'm2' ? <Paperclip aria-label="Attachment" style={{ width: 12, height: 12 }} /> : undefined}
+                footer={item.id === 'm1' ? <span>Needs reply</span> : item.id === 'm2' ? <span>Draft ready</span> : undefined}
               />
             ))}
           </MessageList>
@@ -115,12 +117,12 @@ function MailWindow({ composing = false }: { composing?: boolean }) {
           ) : message ? (
             <>
               <MacForm aria-label="Sender">
-                <MacFormSection>
+                <MacFormSection as="dl">
                   <MacFormRow label="From">{message.from}</MacFormRow>
                   <MacFormRow label="Subject">{message.subject}</MacFormRow>
                   <MacFormRow label="Date">{message.date}</MacFormRow>
                 </MacFormSection>
-                <MacFormSection title="Contact">
+                <MacFormSection title="Contact" as="dl">
                   <MacFormRow label="Phone">+1 555 0100</MacFormRow>
                   <MacFormRow label="Stage">Negotiation</MacFormRow>
                 </MacFormSection>
@@ -283,3 +285,44 @@ function ControlsDemo() {
 }
 
 export const Controls: Story = { render: () => <ControlsDemo /> };
+
+/** A read-only envelope as a description list (`ComposeFields as="dl"`): each label is paired with its value for screen readers. */
+export const ReadOnlyEnvelope: Story = {
+  render: () => (
+    <Pane aria-label="Review" style={{ maxWidth: 640 }}>
+      <ComposeFields as="dl" aria-label="Envelope">
+        <ComposeField label="From">Anna Petrova</ComposeField>
+        <ComposeField label="To">Marco Rossi</ComposeField>
+        <ComposeField label="Subject">Contract draft</ComposeField>
+      </ComposeFields>
+      <MacForm as="dl" aria-label="Lead">
+        <MacFormRow label="Email">marco@example.com</MacFormRow>
+        <MacFormRow label="Stage">Negotiation</MacFormRow>
+      </MacForm>
+    </Pane>
+  ),
+}
+
+/** The sidebar's footer: the same inset as the list's items. `footerDivider={false}` drops the band above it, as Mail does. */
+export const SidebarFooter: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 24, height: 360 }}>
+      {[true, false].map((divider) => (
+        <div key={String(divider)} style={{ width: 240, display: 'flex', border: '1px solid var(--border)' }}>
+          <SourceList
+            label={divider ? 'With divider' : 'Without divider'}
+            header={divider ? 'With divider' : 'Without divider'}
+            footerDivider={divider}
+            footer={<SourceItem icon={<Settings />} label="Settings" onSelect={() => {}} />}
+            style={{ flex: 1 }}
+          >
+            <SourceSection title="Favorites">
+              <SourceItem icon={<Inbox />} label="Inbox" count={2} current onSelect={() => {}} />
+              <SourceItem icon={<Send />} label="Sent" onSelect={() => {}} />
+            </SourceSection>
+          </SourceList>
+        </div>
+      ))}
+    </div>
+  ),
+}

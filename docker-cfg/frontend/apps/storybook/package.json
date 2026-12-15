@@ -28,6 +28,7 @@
     "@djangocfg/widget-diagram": "workspace:*",
     "@djangocfg/widget-editor": "workspace:*",
     "@djangocfg/widget-map": "workspace:*",
+    "@djangocfg/widget-video": "workspace:*",
     "@hookform/resolvers": "^7.0.2",
     "@rjsf/utils": "^6.11.0",
     "lucide-react": "^1.68.0",

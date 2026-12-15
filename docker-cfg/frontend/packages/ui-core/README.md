@@ -171,11 +171,11 @@ Story: Packages/UI Core/Layout/macOS window.
 | Part | What it is |
 | --- | --- |
 | `SplitView columns="220px 340px 1fr"` · `Pane` · `PaneScroll` | Columns as tall as the screen, each scrolling on its own, never the page; under 760px one column (`narrow="hide"` steps a column aside) and the page scrolls |
-| `SourceList` · `SourceSection` (`collapsible`) · `SourceItem` (`icon`, `count`, `current`) | Mail's sidebar: small grey headings with a disclosure chevron, blue symbols, grey counts, one neutral grey selection |
+| `SourceList` · `SourceSection` (`collapsible`) · `SourceItem` (`icon`, `count`, `current`) | Mail's sidebar: small grey headings with a disclosure chevron, blue symbols, grey counts, one neutral grey selection. `SourceList footer` pins items under the list (same inset); `footerDivider={false}` drops the band above it, as Mail |
 | `WindowToolbar` · `ToolbarTitle` (title + grey subtitle) · `ToolbarSpacer` · `Capsule` · `CapsuleButton` · `RoundButton` (`tone="primary"` for Send) · `ToolbarSearch` | The 52px unified toolbar: capsule groups of icon buttons, a round button, a pill search |
-| `MessageList` · `MessageRow` (`title`, `meta`, `subject`, `preview`, `unread`, `current`) | Mail's rows: bold sender, grey date, subject, two grey preview lines, unread dot in the gutter, inset hairlines; the selected row is solid `--selection` with white text |
-| `MacForm` · `MacFormSection` · `MacFormRow` | A record as Contacts shows it: grey right-aligned labels in a column, values left, hairline section breaks; label above value on a phone |
-| `ComposeFields` · `ComposeField` · `FormatBar` · `ComposeBody` | Mail's compose: To/Cc/Subject rows with full-width hairlines, a format bar (an editor's own toolbar placed inside loses its frame), the body |
+| `MessageList` · `MessageRow` (`title`, `meta`, `subject`, `preview`, `unread`, `current`, `accessory`, `footer`) | Mail's rows: bold sender, grey date, subject, two grey preview lines, unread dot in the gutter, inset hairlines; the selected row is solid `--selection` with white text |
+| `MacForm` · `MacFormSection` · `MacFormRow` | A record as Contacts shows it: grey right-aligned labels in a column, values left, hairline section breaks; label above value on a phone. `as="dl"` (on `MacForm`, or on a `MacFormSection` for titled groups): read-only facts as `<dt>`/`<dd>` pairs |
+| `ComposeFields` · `ComposeField` · `FormatBar` · `ComposeBody` | `ComposeFields as="dl"`: a read-only envelope as a description list. Mail's compose: To/Cc/Subject rows with full-width hairlines, a format bar (an editor's own toolbar placed inside loses its frame), the body |
 | `NoSelection` | "No Message Selected": large, light grey, centred |
 | `MacTable` (`columns`, `rows`, `rowKey`, `sort`/`onSortChange`, `selectedKey`/`onSelect`, `striped`, `columnDividers`, `empty`) | Finder list / NSTableView: small grey header with a hairline, sortable headers with a chevron, 26px rows (44px on a phone), tabular numbers right, solid selection, ↑ ↓ / Enter, sticky header inside a `PaneScroll` |
 | `PopupSelect` (`label`, `value`, `onValueChange`, `options`) | NSPopUpButton: a compact native select with a double chevron ("Show: All") |
@@ -184,7 +184,7 @@ Story: Packages/UI Core/Layout/macOS window.
 Tokens: `--selection` / `--selection-foreground` (a selected row; `bg-selection`, `text-selection-foreground`; a
 preset without them selects with `--primary`). The `macos` preset sets them to 4.5:1 or better both ways, makes
 `--sidebar-accent` neutral grey, and on a phone (under 640px) raises the type scale to 15px body and rows to 44px
-(`--mac-row-min`). Every pane head is `--mac-toolbar-height` (52px) with a hairline, so heads line up across the window, and the content starts 6px under it. Focus is a soft accent halo, drawn for the keyboard only (`:focus-visible`).
+(`--mac-row-min`). The kit's CSS sits in plain `@layer components` (`styles` and `styles/full` import it so; a page that imports only `styles/utilities` adds `@import "@djangocfg/ui-core/styles/mac-window" layer(components);`), so an app's own components layer overrides `.mac-*`. Every pane head is `--mac-toolbar-height` (52px) with a hairline, so heads line up across the window, and the content starts 6px under it. Focus is a soft accent halo, drawn for the keyboard only (`:focus-visible`).
 
 ## Hooks (`/hooks`)
 

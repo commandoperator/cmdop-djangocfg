@@ -1,10 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useEffect, useState } from 'react';
+import { syntheticClip } from '@djangocfg/widget-video/testing';
 import {
   Gallery,
   GalleryCompact,
   GalleryGrid,
+  GalleryLightbox,
   type GalleryMediaItem,
 } from '.';
+
+// Public test media: MDN's CC0 clip and Mux's HLS test stream.
+const CLIP = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+const HLS = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+
+/** A vertical poster drawn inline (a reel's first frame stand-in). */
+const REEL_POSTER =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 960"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3a5f"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs><rect width="540" height="960" fill="url(#g)"/><circle cx="270" cy="430" r="64" fill="#fff" opacity=".85"/></svg>',
+  );
 
 const CAT: GalleryMediaItem = { id: '1', src: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=900', alt: 'Cat' };
 const DOG: GalleryMediaItem = { id: '2', src: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=900', alt: 'Dog' };
@@ -21,10 +35,12 @@ const MIXED: GalleryMediaItem[] = [
     id: 'v1',
     type: 'video',
     src: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=900',
-    videoSrc:
-      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    videoSrc: CLIP,
     videoType: 'video/mp4',
-    alt: 'Big Buck Bunny',
+    duration: 5,
+    alt: 'A flower opening',
+    title: 'A flower opening',
+    caption: 'Five seconds, CC0 sample clip.',
   },
   DOG,
   BIRDS,
@@ -32,10 +48,10 @@ const MIXED: GalleryMediaItem[] = [
     id: 'v2',
     type: 'video',
     src: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=900',
-    videoSrc:
-      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-    videoType: 'video/mp4',
-    alt: 'Elephants Dream',
+    videoSrc: HLS,
+    duration: 634,
+    alt: 'An animated short (HLS)',
+    title: 'An animated short',
   },
   MOUNTAINS,
 ];
@@ -162,7 +178,8 @@ export const Lightbox: Story = {
 };
 
 /**
- * Mixed media — `type: "video"` items render inline video players inside the gallery.
+ * Mixed media — video items show their poster with a play mark and length; the lightbox plays them in the django-cfg
+ * video player (file or HLS), with the arrows still changing slides.
  */
 export const MixedMedia: Story = {
   render: () => (
@@ -177,6 +194,54 @@ export const MixedMedia: Story = {
         enableKeyboard
         aspectRatio={16 / 9}
       />
+    </div>
+  ),
+};
+
+/** Photos and vertical reels in one list: a reel opens in the lightbox at its own 9:16 shape, never in a wide letterbox. */
+function ReelsLightbox() {
+  const [items, setItems] = useState<GalleryMediaItem[] | null>(null);
+  const [index, setIndex] = useState(1);
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    let url: string | null = null;
+    void syntheticClip({ width: 540, height: 960, seconds: 4, label: 'Reel' }).then((made) => {
+      url = made;
+      setItems([
+        CAT,
+        { id: 'reel', type: 'video', src: REEL_POSTER, videoSrc: made ?? CLIP, width: 540, height: 960, duration: 4, alt: 'A guest reel', title: 'Guests at the top', caption: 'Recorded on day three.' },
+        MOUNTAINS,
+        { id: 'wide', type: 'video', src: MOUNTAINS.src, videoSrc: CLIP, duration: 5, alt: 'A flower opening', title: 'A flower opening' },
+      ]);
+    });
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, []);
+  if (!items) return <p className="text-sm text-muted-foreground">Recording a reel…</p>;
+  return (
+    <>
+      <button type="button" className="rounded-md border px-3 py-1.5 text-sm" onClick={() => setOpen(true)}>
+        Open the lightbox
+      </button>
+      <GalleryLightbox open={open} onClose={() => setOpen(false)} images={items} currentIndex={index} onIndexChange={setIndex} title="Guest reviews" />
+    </>
+  );
+}
+
+export const ReelsInLightbox: Story = { render: () => <ReelsLightbox />, parameters: { layout: 'padded' } };
+
+export const ReelsInLightboxPhone: Story = {
+  render: () => <ReelsLightbox />,
+  parameters: { layout: 'padded' },
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+};
+
+/** The grid marks videos with a play disc and their length. */
+export const GridWithVideo: Story = {
+  render: () => (
+    <div className="w-[820px]">
+      <GalleryGrid images={MIXED} onImageClick={() => {}} />
     </div>
   ),
 };

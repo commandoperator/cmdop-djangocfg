@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/ui-core",
-  "version": "2.1.738",
+  "version": "2.1.739",
   "description": "Pure React UI component library without Next.js dependencies - for Electron, Vite, CRA apps",
   "keywords": [
     "ui-components",
@@ -107,6 +107,7 @@
     "./styles/theme": "./src/styles/css/theme.css",
     "./styles/base": "./src/styles/css/base.css",
     "./styles/utilities": "./src/styles/css/utilities.css",
+    "./styles/mac-window": "./src/styles/css/utilities/mac-window.css",
     "./styles/palette": {
       "types": "./src/styles/palette/index.ts",
       "import": "./src/styles/palette/index.ts",

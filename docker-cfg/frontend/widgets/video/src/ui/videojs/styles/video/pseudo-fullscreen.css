@@ -1,0 +1,35 @@
+/*
+ * Pseudo-fullscreen (iPhone, `core/pseudoFullscreen.ts`): the skin's container pinned to the viewport instead of iOS's native player.
+ * Unlayered on purpose, so it wins over the container's Tailwind utilities (`relative`, `rounded-*`) and the host's `aspect-video`.
+ *
+ * The box sits inside the safe area (notch, Dynamic Island, home indicator), so the controls, title, pause shelf and end screen never hide
+ * under them; a black shadow fills the strips outside it. `position: fixed` only reaches the viewport when no ancestor has a transform,
+ * `translate`, filter or `contain`, and its z-index only beats the site chrome when no ancestor makes a lower stacking context: the host
+ * clears both on `html[data-video-pseudo-fullscreen]` (see the package README).
+ */
+.media-skin[data-pseudo-fullscreen] {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  left: env(safe-area-inset-left, 0px);
+  bottom: auto;
+  z-index: 1250;
+  width: auto;
+  max-width: none;
+  height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  border-radius: 0;
+  background: #000;
+  box-shadow: 0 0 0 100vmax #000;
+  overscroll-behavior: contain;
+  --media-object-fit: contain;
+  --media-video-border-radius: 0;
+}
+
+/* The inline frame's hairline, hidden in real fullscreen too. */
+.media-skin[data-pseudo-fullscreen]::after {
+  display: none;
+}

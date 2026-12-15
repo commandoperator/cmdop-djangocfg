@@ -1,0 +1,62 @@
+@layer components {
+  @scope (.media-skin) {
+    :scope {
+      --media-caption-track-duration: var(--media-duration-controls);
+      --media-caption-track-delay: 25ms;
+      --media-caption-track-y: calc(var(--media-spacing) * -3);
+    }
+
+    video::-webkit-media-text-track-container {
+      z-index: 20;
+      font-family: inherit;
+      scale: 0.98;
+      translate: 0 var(--media-caption-track-y);
+      transition: translate var(--media-caption-track-duration) ease-out;
+      transition-delay: var(--media-caption-track-delay);
+    }
+
+    :scope[data-controls-visible] {
+      --media-caption-track-y: var(--media-caption-controls-y);
+    }
+
+    /*
+     * One readable cue for every film: white on a translucent black box with a dark outline, so it holds on light and dark scenes.
+     * No font-size: the browser scales cues with the video box (inline, fullscreen, phone), which `px` or `vw` would break.
+     * Only properties that ::cue allows (color, background, text-shadow, font, line-height).
+     */
+    video::cue {
+      color: #fff;
+      background-color: rgb(0 0 0 / 0.65);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-weight: 500;
+      line-height: 1.35;
+      text-shadow: 0 0 2px #000, 0 0 4px #000;
+    }
+
+    @media (prefers-contrast: more) {
+      video::cue {
+        background-color: #000;
+        text-shadow: none;
+      }
+    }
+
+    /* Compat combines the offset and scale into one transform for browsers without individual transform properties. */
+    :scope[data-theme="compat"] video::-webkit-media-text-track-container {
+      scale: none;
+      translate: none;
+      transform: translateY(var(--media-caption-track-y, 0px)) scale(0.98);
+      transition-property: transform;
+    }
+
+    /* Matches the `--container-media-2xl` control layout breakpoint. */
+    @container media-root (width < 42rem) {
+      :scope[data-theme="default"][data-controls-visible] video {
+        --media-caption-track-y: calc(var(--media-spacing) * -14);
+      }
+
+      :scope[data-theme="neutral"][data-controls-visible] video {
+        --media-caption-track-y: calc(var(--media-spacing) * -17);
+      }
+    }
+  }
+}

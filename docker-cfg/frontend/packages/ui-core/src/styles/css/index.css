@@ -32,3 +32,6 @@
 
 /* Custom utilities — emitted unlayered; see header note. */
 @import "./utilities.css";
+
+/* The macOS window kit, in plain `components` so an app's own components layer can override it. */
+@import "./utilities/mac-window.css" layer(components);

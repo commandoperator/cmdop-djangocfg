@@ -27,6 +27,7 @@
 @import "@djangocfg/payments/styles";
 @import "@djangocfg/devtools/styles";
 @import "@djangocfg/realtime/styles";
+@import "@djangocfg/widget-video/styles";
 
 /* @source is a statement: it must come AFTER every @import, or Vite drops the imports that follow it (the widget stylesheets) with no error in the page. */
 /* Widget class detection. Widgets ship SOURCE, so Tailwind must be told to

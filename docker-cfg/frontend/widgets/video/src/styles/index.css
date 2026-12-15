@@ -1,0 +1,18 @@
+/*
+ * Player styles: the entry apps import (`@import "@djangocfg/widget-video/styles"`), after the design system's own stylesheet.
+ * `tailwind.css` is the skin's Tailwind theme and utilities; `video/base.css` its tokens (--media-*), imported by the
+ * skin component itself. `@source` is here because the package ships source and Tailwind purges what it was not told to scan.
+ */
+@import "../ui/videojs/styles/tailwind.css";
+@import "./stories.css";
+@source "../**/*.{ts,tsx}";
+
+/* The waiting screen's shimmer band (`PlayerPlaceholder`): slides along its hairline, start to end. */
+@keyframes video-shimmer {
+  from {
+    transform: translateX(-200%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

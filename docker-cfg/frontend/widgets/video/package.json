@@ -1,0 +1,88 @@
+{
+  "name": "@djangocfg/widget-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A video player for every site: Video.js v10 skin, HLS through hls.js, self-healing playback (long pause, expired source, stall, offline), quality, audio and subtitle choice, picture-in-picture",
+  "keywords": [
+    "video-player",
+    "hls",
+    "videojs",
+    "media",
+    "react",
+    "typescript"
+  ],
+  "author": {
+    "name": "DjangoCFG",
+    "url": "https://djangocfg.cmdop.ai"
+  },
+  "homepage": "https://djangocfg.cmdop.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/commandoperator/cmdop-djangocfg.git",
+    "directory": "docker-cfg/frontend/widgets/video"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core/index.ts",
+    "./styles": "./src/styles/index.css",
+    "./testing": "./src/synthetic-clip.ts",
+    "./i18n": "./src/i18n/index.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/**/*.stories.tsx",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "tsc --noEmit",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@videojs/core": "10.1.0",
+    "@videojs/hlsjs-video": "10.1.0",
+    "@videojs/react": "10.1.0",
+    "cn": "^0.5.0",
+    "hls.js": "^1.7.3"
+  },
+  "peerDependencies": {
+    "@djangocfg/i18n": "workspace:*",
+    "@djangocfg/ui-core": "workspace:*",
+    "lucide-react": "^1.68.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@djangocfg/i18n": "workspace:*",
+    "@djangocfg/typescript-config": "workspace:*",
+    "@djangocfg/ui-core": "workspace:*",
+    "@storybook/react-vite": "^10.6.9",
+    "@types/node": "^25.9.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "lucide-react": "1.68.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "^10.6.9",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
+}

@@ -58,17 +58,19 @@ export interface SourceListProps extends Omit<React.HTMLAttributes<HTMLElement>,
   header?: React.ReactNode
   /** Items pinned under the list (settings, help). */
   footer?: React.ReactNode
+  /** The hairline band above the footer. Default `true`; Mail's sidebar has none (`false`). */
+  footerDivider?: boolean
   narrow?: 'show' | 'hide'
   children: React.ReactNode
 }
 
 /** Mail's sidebar: small grey group headings, accent-tinted symbols, grey counts, one neutral selection. */
-export function SourceList({ label, header, footer, narrow, className, children, ...props }: SourceListProps) {
+export function SourceList({ label, header, footer, footerDivider = true, narrow, className, children, ...props }: SourceListProps) {
   return (
     <nav aria-label={label} data-narrow={narrow} className={cn('mac-source', className)} {...props}>
       {header ? <div className="mac-source-header">{header}</div> : null}
       <div className="mac-source-body">{children}</div>
-      {footer ? <ul className="mac-source-footer">{footer}</ul> : null}
+      {footer ? <ul className="mac-source-footer" data-divider={footerDivider ? undefined : 'false'}>{footer}</ul> : null}
     </nav>
   )
 }
@@ -257,9 +259,13 @@ export interface MessageRowProps {
   onSelect?: () => void
   /** Spoken after the title for an unread row. Default "unread". */
   unreadLabel?: string
+  /** After the meta on the first line: a count, an attachment mark. Not interactive (the row is one button). */
+  accessory?: React.ReactNode
+  /** Under the preview: short tags ("Draft ready"). Not interactive. Both slots turn white with the selection. */
+  footer?: React.ReactNode
 }
 
-export function MessageRow({ title, meta, subject, preview, unread, current, onSelect, unreadLabel = 'unread' }: MessageRowProps) {
+export function MessageRow({ title, meta, subject, preview, unread, current, onSelect, unreadLabel = 'unread', accessory, footer }: MessageRowProps) {
   return (
     <li>
       <button type="button" className="mac-message" aria-current={current ? 'true' : undefined} onClick={onSelect}>
@@ -270,9 +276,15 @@ export function MessageRow({ title, meta, subject, preview, unread, current, onS
           {title}
           {unread ? <span className="sr-only">, {unreadLabel}</span> : null}
         </span>
-        {meta ? <span className="mac-message-meta">{meta}</span> : null}
+        {meta || accessory ? (
+          <span className="mac-message-meta">
+            {meta}
+            {accessory ? <span className="mac-message-accessory">{accessory}</span> : null}
+          </span>
+        ) : null}
         {subject ? <span className="mac-message-subject">{subject}</span> : null}
         {preview ? <span className="mac-message-preview">{preview}</span> : null}
+        {footer ? <span className="mac-message-footer">{footer}</span> : null}
       </button>
     </li>
   )
@@ -281,22 +293,54 @@ export function MessageRow({ title, meta, subject, preview, unread, current, onS
 // ── Form (Contacts) ─────────────────────────────────────────────────────────────────────────────────────
 
 /** A record as macOS Contacts shows it: grey right-aligned labels in a column, values beside them. */
-export function MacForm({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mac-form', className)} {...props}>{children}</div>
+/** Rows render as `<dt>` / `<dd>` pairs when a `MacForm as="dl"` or a `MacFormSection as="dl"` is above them. */
+const ListRows = React.createContext(false)
+
+export type MacFormProps = React.HTMLAttributes<HTMLElement> & {
+  /**
+   * `dl`: read-only facts as a description list, so a screen reader pairs each label with its value. Put rows directly
+   * inside (use `MacFormSection as="dl"` in a plain form for titled groups instead).
+   */
+  as?: 'div' | 'dl'
 }
 
-/** A group of rows; a hairline separates it from the one before. */
-export function MacFormSection({ title, children }: { title?: string; children: React.ReactNode }) {
+export function MacForm({ as = 'div', className, children, ...props }: MacFormProps) {
+  const Tag = as
+  return (
+    <ListRows.Provider value={as === 'dl'}>
+      <Tag className={cn('mac-form', className)} {...props}>{children}</Tag>
+    </ListRows.Provider>
+  )
+}
+
+/** A group of rows; a hairline separates it from the one before. `as="dl"`: its rows are a description list. */
+export function MacFormSection({ title, as = 'div', children }: { title?: string; as?: 'div' | 'dl'; children: React.ReactNode }) {
   return (
     <div className="mac-form-section" role="group" aria-label={title}>
       {title ? <p className="mac-form-section-title">{title}</p> : null}
-      {children}
+      {as === 'dl' ? (
+        <ListRows.Provider value>
+          <dl className="mac-form-list">{children}</dl>
+        </ListRows.Provider>
+      ) : (
+        children
+      )}
     </div>
   )
 }
 
 /** One row: the label, and the value (text, a link, or a field; give a field `aria-label` or an `id` + `htmlFor`). */
 export function MacFormRow({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
+  const list = React.useContext(ListRows)
+  const name = htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label
+  if (list) {
+    return (
+      <div className="mac-form-row">
+        <dt className="mac-form-label">{name}</dt>
+        <dd className="mac-form-value">{children}</dd>
+      </div>
+    )
+  }
   return (
     <>
       {htmlFor ? <label className="mac-form-label" htmlFor={htmlFor}>{label}</label> : <span className="mac-form-label">{label}</span>}
@@ -308,12 +352,31 @@ export function MacFormRow({ label, htmlFor, children }: { label: string; htmlFo
 // ── Compose (Mail) ──────────────────────────────────────────────────────────────────────────────────────
 
 /** Mail's compose sheet: header fields, a format bar, the body. Put a `WindowToolbar` with a `RoundButton tone="primary"` (Send) above. */
-export function ComposeFields({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mac-compose', className)} {...props}>{children}</div>
+export type ComposeFieldsProps = React.HTMLAttributes<HTMLElement> & {
+  /** `dl`: a read-only envelope (To, Cc, Subject, From) as a description list. Fields only: no format bar or body inside. */
+  as?: 'div' | 'dl'
+}
+
+export function ComposeFields({ as = 'div', className, children, ...props }: ComposeFieldsProps) {
+  const Tag = as
+  return (
+    <ListRows.Provider value={as === 'dl'}>
+      <Tag className={cn('mac-compose', className)} {...props}>{children}</Tag>
+    </ListRows.Provider>
+  )
 }
 
 /** One header row (To, Cc, Subject, From): the grey label inline, the value after it, a full-width hairline below. */
 export function ComposeField({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
+  const list = React.useContext(ListRows)
+  if (list) {
+    return (
+      <div className="mac-compose-field">
+        <dt className="mac-compose-label">{htmlFor ? <label htmlFor={htmlFor}>{label}:</label> : `${label}:`}</dt>
+        <dd className="mac-compose-value">{children}</dd>
+      </div>
+    )
+  }
   return (
     <div className="mac-compose-field">
       {htmlFor ? <label className="mac-compose-label" htmlFor={htmlFor}>{label}:</label> : <span className="mac-compose-label">{label}:</span>}

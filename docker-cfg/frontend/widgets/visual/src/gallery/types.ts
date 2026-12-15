@@ -25,8 +25,16 @@ export interface GalleryMediaItem {
   type?: GalleryMediaType
   /** Video URL (required if type is 'video') */
   videoSrc?: string
-  /** Video MIME type */
+  /** Video MIME type (`application/vnd.apple.mpegurl` plays as HLS; an `.m3u8` URL does too). */
   videoType?: string
+  /** Video length in seconds: shown on the tile and thumbnail. */
+  duration?: number
+  /** Video subtitles (WebVTT). */
+  subtitles?: readonly { src: string; lang: string; label: string; default?: boolean }[]
+  /** Shown in the lightbox head for this item (falls back to the gallery's `title`). */
+  title?: string
+  /** One line under the picture in the lightbox. */
+  caption?: string
 }
 
 /**

@@ -129,6 +129,9 @@ export const GalleryLightbox = memo(function GalleryLightbox({
     if (!open) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Inside the video player its own keys rule (←/→ seek, Space plays); Escape still closes.
+      const inPlayer = (e.target as HTMLElement | null)?.closest?.('.media-skin')
+      if (inPlayer && e.key !== 'Escape' && e.key !== 'Tab') return
       switch (e.key) {
         case 'Escape':
           e.preventDefault()
@@ -274,9 +277,9 @@ export const GalleryLightbox = memo(function GalleryLightbox({
           {/* Title & Counter — liquid-glass pill so it reads on both the light
               and dark scrim (glass-liquid is token-driven, foreground text
               flips with the theme). */}
-          {(title || hasMultiple) ? (
+          {(title || currentImage?.title || hasMultiple) ? (
             <div className="glass-liquid rounded-2xl px-3 py-1.5 text-foreground">
-              {title && <div className="font-medium">{title}</div>}
+              {(currentImage?.title || title) && <div className="font-medium">{currentImage?.title || title}</div>}
               {hasMultiple && (
                 <div className="text-sm text-foreground/70" aria-live="polite">
                   {currentIndex + 1} / {images.length}
@@ -359,19 +362,50 @@ export const GalleryLightbox = memo(function GalleryLightbox({
                 touchAction: 'none',
               }}
             >
-              <GalleryMedia
-                media={currentImage}
-                // pointer-events disabled for images so the zoom wrapper gets clicks;
-                // video needs pointer events for its native/overlay controls
-                className={cn('w-full h-full', !isVideo && 'pointer-events-none')}
-                objectFit="contain"
-                showLoading
-                priority
-                autoPlay
-              />
+              {isVideo ? (
+                // The player's own drags (seek, volume) must not turn into a slide swipe.
+                <div
+                  className="w-full h-full"
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onTouchMove={(e) => e.stopPropagation()}
+                  onTouchEnd={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <GalleryMedia
+                    media={currentImage}
+                    mode="stage"
+                    // Header and thumbnails stay visible: the player takes the height between them.
+                    // The caption line sits under the player, never over its controls.
+                    maxHeight={`calc(100dvh - ${(showThumbnails && hasMultiple ? 11 : 6) + (currentImage.caption ? 3 : 0)}rem)`}
+                    hotkeys="player"
+                    className="w-full h-full"
+                    autoPlay
+                  />
+                </div>
+              ) : (
+                <GalleryMedia
+                  media={currentImage}
+                  // pointer-events disabled for images so the zoom wrapper gets clicks
+                  className="w-full h-full pointer-events-none"
+                  objectFit="contain"
+                  showLoading
+                  priority
+                />
+              )}
             </div>
           )}
         </div>
+
+        {currentImage?.caption && !isZoomed && (
+          <p
+            className={cn(
+              'pointer-events-none absolute left-1/2 z-10 max-w-[min(90vw,48rem)] -translate-x-1/2 rounded-xl px-3 py-1.5 text-center text-sm text-foreground glass-liquid',
+              showThumbnails && hasMultiple ? 'bottom-24' : 'bottom-4'
+            )}
+          >
+            {currentImage.caption}
+          </p>
+        )}
 
         {/* Navigation Arrows */}
         {hasMultiple && !isZoomed && (

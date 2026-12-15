@@ -2,9 +2,9 @@
  * The macOS window kit: Mail / Finder building blocks on theme tokens (no colours of its own; light and dark come
  * from the preset). Made for the `macos` preset and readable on any other. Components: `components/layout/mac-window`.
  *
- * In @layer components, so a caller's utilities still win.
+ * Imported into `@layer components` by index.css and full.css (never from utilities.css: that would nest it as
+ * `utilities.components`, above every app's own components layer). A caller's components and utilities both win.
  */
-@layer components {
 
 /* macOS focus: a soft accent halo, drawn for the keyboard only (:focus-visible), never after a mouse click. */
 .mac-split, .mac-toolbar, .mac-table-wrap, .mac-segmented, .mac-popup { --mac-focus: 0 0 0 3px color-mix(in oklab, var(--ring) 45%, transparent); }
@@ -38,6 +38,8 @@
 .mac-source-header { display: flex; align-items: center; gap: 8px; min-height: var(--mac-toolbar-height, 52px); padding: 0 16px; font-size: var(--font-size-base); font-weight: 600; }
 .mac-source-body { flex: 1; overflow: auto; padding: 4px 10px 12px; }
 .mac-source-footer { padding: 8px 10px 12px; border-top: 1px solid var(--sidebar-border); }
+/* Mail's sidebar has no band above its footer. */
+.mac-source-footer[data-divider="false"] { border-top: 0; }
 .mac-source-section + .mac-source-section { margin-top: 12px; }
 .mac-source-heading {
   display: flex; align-items: center; gap: 4px; width: 100%; margin: 0; padding: 4px 8px;
@@ -50,7 +52,8 @@ button.mac-source-heading:focus-visible { outline: 2px solid var(--sidebar-ring)
 .mac-source-heading:hover .mac-source-chevron, .mac-source-heading:focus-visible .mac-source-chevron,
 .mac-source-heading[aria-expanded="false"] .mac-source-chevron { opacity: 1; }
 .mac-source-heading[aria-expanded="false"] .mac-source-chevron { transform: rotate(-90deg); }
-.mac-source ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+/* (0,0,1): a list's reset must never beat a part's own padding (the footer is itself a <ul>). */
+:where(.mac-source) ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
 .mac-source-item {
   display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 7px;
   width: 100%; min-height: var(--mac-row-min, 28px); padding: 3px 8px; border: 0; border-radius: 6px; background: none;
@@ -132,6 +135,9 @@ button.mac-source-heading:focus-visible { outline: 2px solid var(--sidebar-ring)
 /* ── Form (Contacts): grey right-aligned labels in a column, values left ───────────────────────────────── */
 .mac-form { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); column-gap: 12px; row-gap: 6px; padding: 16px 20px; font-size: var(--font-size-base); }
 .mac-form-section { display: contents; }
+/* Description-list rows (`as="dl"`): the row and the list take no box of their own, so dt/dd sit in the form's grid. */
+.mac-form-list, .mac-form-row { display: contents; }
+:is(.mac-form, .mac-compose) :is(dt, dd) { margin: 0; }
 .mac-form-section + .mac-form-section::before { content: ""; grid-column: 1 / -1; height: 1px; margin: 8px 0; background: var(--divider); }
 .mac-form-section-title { grid-column: 2; margin: 0 0 2px; font-size: var(--font-size-sm); font-weight: 600; color: var(--muted-foreground); }
 .mac-form-label { grid-column: 1; padding-top: 2px; color: var(--muted-foreground); text-align: right; white-space: nowrap; }
@@ -212,5 +218,10 @@ button.mac-source-heading:focus-visible { outline: 2px solid var(--sidebar-ring)
 .mac-segment[aria-checked="true"] { background: var(--card); box-shadow: 0 1px 2px hsl(0 0% 0% / 0.12), 0 0 0 0.5px hsl(0 0% 0% / 0.06); font-weight: 600; }
 .mac-segment:focus-visible { outline: 0; box-shadow: var(--mac-focus); }
 .mac-segmented[aria-readonly="true"] .mac-segment { pointer-events: none; }
+/* Dark: the raised segment is a clearly lighter capsule (3.2:1 against the track), as macOS draws it. */
+.dark .mac-segment[aria-checked="true"] { background: hsl(0 0% 40%); color: hsl(0 0% 98%); box-shadow: 0 1px 2px hsl(0 0% 0% / 0.4); }
 
-}
+/* MessageRow slots: an accessory after the meta, a footer under the preview; both take the selection colours. */
+.mac-message-accessory { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; color: var(--muted-foreground); font-size: var(--font-size-xs); }
+.mac-message-footer { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; color: var(--muted-foreground); font-size: var(--font-size-xs); }
+.mac-message[aria-current] :is(.mac-message-accessory, .mac-message-footer) { color: inherit; }

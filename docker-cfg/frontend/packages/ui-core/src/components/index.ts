@@ -232,6 +232,7 @@ export type {
   SplitViewProps, PaneProps, SourceListProps, SourceSectionProps, SourceItemProps, WindowToolbarProps,
   IconButtonProps, ToolbarSearchProps, MessageRowProps,
   MacTableColumn, MacTableSort, MacTableProps, PopupSelectProps, SegmentedControlProps,
+  MacFormProps, ComposeFieldsProps,
 } from './layout/mac-window';
 export {
   PanelLayoutProvider,

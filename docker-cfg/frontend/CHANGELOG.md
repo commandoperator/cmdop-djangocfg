@@ -4,6 +4,22 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.739] - 2026-12-15
+
+### Added
+- `@djangocfg/widget-video` (new): a universal video player (`VideoPlayer`: Video.js v10 skin, HLS or file, quality, subtitles, picture-in-picture, iPhone fullscreen, self-healing playback, vertical clips in their own shape) and `VideoStories` (vertical clips and photos as stories). Styles: `@djangocfg/widget-video/styles`.
+- `@djangocfg/widget-visual` gallery plays video items in that player (lightbox, lazy); cards, grid and thumbnails show a play mark and the length; items take `duration`, `subtitles`, `title`, `caption`.
+
+### Fixed
+- `@djangocfg/ui-core` `SourceList` footer had no padding (the list reset `.mac-source ul` out-ranked `.mac-source-footer`, which is itself a `<ul>`): its items now sit at the same inset as the list's. New `footerDivider` (default `true`).
+- `@djangocfg/widget-video` `VideoPlayer`: a source ready at once (a blob, a cached file) no longer stays on "Loading".
+- `@djangocfg/ui-core` macOS window kit CSS is in plain `@layer components` again: it was imported through `utilities.css` and landed in `utilities.components`, which beat every app's `@layer components` override. New export `styles/mac-window` for pages that import only `styles/utilities`.
+- macos preset, dark: the current segment of `SegmentedControl` is a clearly lighter capsule (3.2:1 against the track).
+
+### Added
+- `MessageRow` `accessory` (after the date) and `footer` (under the preview) slots; both take the selection colours.
+- `MacForm as="dl"`, `MacFormSection as="dl"` and `ComposeFields as="dl"`: read-only records and envelopes as description lists (`<dt>`/`<dd>` pairs, same look), so a screen reader pairs each label with its value.
+
 ## [2.1.738] - 2026-12-15
 
 ### Added

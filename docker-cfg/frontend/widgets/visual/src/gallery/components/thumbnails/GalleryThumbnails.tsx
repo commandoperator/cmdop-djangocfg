@@ -5,6 +5,7 @@ import { cn } from '@djangocfg/ui-core/lib'
 import { useImageLoadState } from '../../hooks/useImageLoadState'
 import type { GalleryThumbnailsProps } from '../../types'
 import { normalizeImageUrl } from '../../utils'
+import { VideoBadge } from '../shared/VideoBadge'
 import { ImageSpinner } from '../shared'
 
 // Lazy load virtualized thumbnails - only for 50+ images
@@ -122,7 +123,7 @@ const GalleryThumbnailsRegular = memo(function GalleryThumbnailsRegular({
 
 // Extracted thumbnail button component
 interface ThumbnailButtonProps {
-  image: { id: string; src: string; thumbnail?: string; alt?: string }
+  image: { id: string; src: string; thumbnail?: string; alt?: string; type?: 'image' | 'video' }
   index: number
   isActive: boolean
   size: 'sm' | 'md' | 'lg'
@@ -161,7 +162,7 @@ const ThumbnailButton = memo(
             : 'border-transparent hover:border-muted-foreground/30'
         )}
         onClick={handleClick}
-        aria-label={`View image ${index + 1}`}
+        aria-label={`View ${image.type === 'video' ? 'video' : 'image'} ${index + 1}`}
         aria-current={isActive ? 'true' : undefined}
       >
         {/* Loading spinner */}
@@ -182,6 +183,8 @@ const ThumbnailButton = memo(
           loading="lazy"
           onLoad={handleLoad}
         />
+
+        {image.type === 'video' && <VideoBadge size="sm" />}
 
         {/* Active overlay */}
         {isActive && (

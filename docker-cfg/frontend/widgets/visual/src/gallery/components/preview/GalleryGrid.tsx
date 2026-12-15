@@ -2,10 +2,10 @@
 
 import { memo, useCallback, useMemo } from 'react'
 import { cn } from '@djangocfg/ui-core/lib'
-import { Play } from 'lucide-react'
 import { useImageLoadState } from '../../hooks/useImageLoadState'
 import type { GalleryMediaItem } from '../../types'
 import { normalizeImageUrl } from '../../utils'
+import { VideoBadge } from '../shared/VideoBadge'
 import { ImageSpinner } from '../shared'
 
 export type GalleryGridLayout =
@@ -386,7 +386,7 @@ const GridItem = memo(function GridItem({
       )}
       style={style}
       onClick={handleClick}
-      aria-label={`View image ${index + 1}`}
+      aria-label={`View ${isVideo ? 'video' : 'image'} ${index + 1}`}
     >
       {/* Loading spinner - shows until image loads */}
       {!isLead && !isLoaded && !hasError && (
@@ -416,13 +416,7 @@ const GridItem = memo(function GridItem({
       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
 
       {/* Video indicator */}
-      {isVideo && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-12 h-12 rounded-full bg-black/60 flex items-center justify-center">
-            <Play className="w-6 h-6 text-white ml-0.5" />
-          </div>
-        </div>
-      )}
+      {isVideo && <VideoBadge duration={image.duration} />}
 
       {/* "+N more" badge */}
       {showBadge && badgeCount > 0 && (
