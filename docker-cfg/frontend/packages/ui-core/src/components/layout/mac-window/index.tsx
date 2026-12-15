@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from 'react'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, ChevronUp, ChevronsUpDown, Search } from 'lucide-react'
 
 import { cn } from '../../../lib/utils'
 
@@ -338,6 +338,209 @@ export function NoSelection({ children }: { children: React.ReactNode }) {
   return (
     <div className="mac-no-selection" role="status">
       <p>{children}</p>
+    </div>
+  )
+}
+
+// ── Table (Finder list / NSTableView) ───────────────────────────────────────────────────────────────────
+
+export interface MacTableColumn<Row> {
+  key: string
+  header: string
+  /** The cell; absent: `row[key]` as text. */
+  render?: (row: Row) => React.ReactNode
+  /** Right-aligned, tabular figures. */
+  numeric?: boolean
+  align?: 'start' | 'end'
+  /** The header sorts by this column (`onSortChange`). */
+  sortable?: boolean
+  /** A CSS width (`"8rem"`, `"20%"`). */
+  width?: string
+}
+
+export type MacTableSort = { key: string; direction: 'ascending' | 'descending' }
+
+export interface MacTableProps<Row> {
+  /** The table's accessible name. */
+  label: string
+  columns: readonly MacTableColumn<Row>[]
+  rows: readonly Row[]
+  rowKey: (row: Row) => string
+  sort?: MacTableSort
+  onSortChange?: (sort: MacTableSort) => void
+  /** The selected row (solid `--selection`). */
+  selectedKey?: string | null
+  /** Makes rows selectable: click, or Enter / Space on a focused row; ↑ ↓ move between rows. */
+  onSelect?: (key: string) => void
+  /** Alternating row stripes, as Finder. */
+  striped?: boolean
+  /** Hairline column dividers (off by default, as macOS). */
+  columnDividers?: boolean
+  /** Shown as one row when there are no rows. */
+  empty?: React.ReactNode
+  className?: string
+}
+
+/**
+ * A macOS list table: small grey semibold header with a hairline, sortable headers with a chevron, compact 26px rows
+ * (44px on a phone), tabular numbers on the right, a solid selection, a sticky header inside a scrolling pane.
+ */
+export function MacTable<Row>({
+  label, columns, rows, rowKey, sort, onSortChange, selectedKey, onSelect, striped, columnDividers, empty, className,
+}: MacTableProps<Row>) {
+  const move = (event: React.KeyboardEvent<HTMLTableRowElement>, key: string) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      onSelect?.(key)
+      return
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    const target = (event.key === 'ArrowDown' ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling) as HTMLTableRowElement | null
+    if (target?.dataset.key) {
+      target.focus()
+      onSelect?.(target.dataset.key)
+    }
+  }
+  return (
+    <div className={cn('mac-table-wrap', className)}>
+      <table className="mac-table" aria-label={label} data-striped={striped || undefined} data-dividers={columnDividers || undefined}>
+        <colgroup>
+          {columns.map((column) => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}
+        </colgroup>
+        <thead>
+          <tr>
+            {columns.map((column) => {
+              const sorted = sort?.key === column.key ? sort.direction : undefined
+              const align = column.align ?? (column.numeric ? 'end' : 'start')
+              return (
+                <th key={column.key} scope="col" data-align={align} aria-sort={column.sortable ? (sorted ?? 'none') : undefined}>
+                  {column.sortable && onSortChange ? (
+                    <button
+                      type="button"
+                      className="mac-table-sort"
+                      onClick={() => onSortChange({ key: column.key, direction: sorted === 'ascending' ? 'descending' : 'ascending' })}
+                    >
+                      {column.header}
+                      {sorted ? (sorted === 'ascending' ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />) : null}
+                    </button>
+                  ) : (
+                    column.header
+                  )}
+                </th>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr className="mac-table-empty"><td colSpan={columns.length}>{empty ?? 'No items'}</td></tr>
+          ) : (
+            rows.map((row) => {
+              const key = rowKey(row)
+              const selected = selectedKey === key
+              return (
+                <tr
+                  key={key}
+                  data-key={key}
+                  data-selectable={onSelect ? true : undefined}
+                  aria-selected={onSelect ? selected : undefined}
+                  tabIndex={onSelect ? (selected || (!selectedKey && row === rows[0]) ? 0 : -1) : undefined}
+                  onClick={onSelect ? () => onSelect(key) : undefined}
+                  onKeyDown={onSelect ? (event) => move(event, key) : undefined}
+                >
+                  {columns.map((column) => (
+                    <td key={column.key} data-align={column.align ?? (column.numeric ? 'end' : 'start')} data-numeric={column.numeric || undefined}>
+                      {column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? '')}
+                    </td>
+                  ))}
+                </tr>
+              )
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+// ── Popup button (NSPopUpButton) ────────────────────────────────────────────────────────────────────────
+
+export interface PopupSelectProps {
+  /** Shown before the button in grey ("Show:"), also its accessible name. */
+  label: string
+  /** Hide the visible label (the name stays for screen readers). */
+  hideLabel?: boolean
+  value: string
+  onValueChange: (value: string) => void
+  options: readonly { value: string; label: string }[]
+  disabled?: boolean
+  className?: string
+}
+
+/** A compact macOS popup button: a native select (keyboard, screen readers, the system menu) with a double chevron. */
+export function PopupSelect({ label, hideLabel, value, onValueChange, options, disabled, className }: PopupSelectProps) {
+  const id = React.useId()
+  return (
+    <span className={cn('mac-popup', className)}>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mac-popup-label'}>{label}</label>
+      <span className="mac-popup-box">
+        <select id={id} value={value} disabled={disabled} onChange={(event) => onValueChange(event.target.value)}>
+          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        <ChevronsUpDown className="mac-popup-chevrons" aria-hidden />
+      </span>
+    </span>
+  )
+}
+
+// ── Segmented control (NSSegmentedControl) ──────────────────────────────────────────────────────────────
+
+export interface SegmentedControlProps {
+  /** The group's accessible name. */
+  label: string
+  value: string
+  /** Absent: read-only (shows the value, takes no input). */
+  onValueChange?: (value: string) => void
+  /** An icon-only segment needs `label` for its name. */
+  options: readonly { value: string; label: string; icon?: React.ReactNode; iconOnly?: boolean }[]
+  className?: string
+}
+
+/** A connected capsule of choices with the current one raised; ← → move the choice. */
+export function SegmentedControl({ label, value, onValueChange, options, className }: SegmentedControlProps) {
+  const readOnly = !onValueChange
+  const step = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (readOnly || (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft')) return
+    event.preventDefault()
+    const next = options[(index + (event.key === 'ArrowRight' ? 1 : options.length - 1)) % options.length]!
+    onValueChange?.(next.value)
+    const group = event.currentTarget.parentElement
+    ;(group?.querySelector(`[data-value="${CSS.escape(next.value)}"]`) as HTMLElement | null)?.focus()
+  }
+  return (
+    <div role="radiogroup" aria-label={label} aria-readonly={readOnly || undefined} className={cn('mac-segmented', className)}>
+      {options.map((option, index) => {
+        const checked = option.value === value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            aria-label={option.iconOnly ? option.label : undefined}
+            title={option.iconOnly ? option.label : undefined}
+            data-value={option.value}
+            tabIndex={checked ? 0 : -1}
+            className="mac-segment"
+            onClick={readOnly ? undefined : () => onValueChange?.(option.value)}
+            onKeyDown={(event) => step(event, index)}
+          >
+            {option.icon}
+            {option.iconOnly ? null : option.label}
+          </button>
+        )
+      })}
     </div>
   )
 }

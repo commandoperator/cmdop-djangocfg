@@ -177,11 +177,14 @@ Story: Packages/UI Core/Layout/macOS window.
 | `MacForm` · `MacFormSection` · `MacFormRow` | A record as Contacts shows it: grey right-aligned labels in a column, values left, hairline section breaks; label above value on a phone |
 | `ComposeFields` · `ComposeField` · `FormatBar` · `ComposeBody` | Mail's compose: To/Cc/Subject rows with full-width hairlines, a format bar (an editor's own toolbar placed inside loses its frame), the body |
 | `NoSelection` | "No Message Selected": large, light grey, centred |
+| `MacTable` (`columns`, `rows`, `rowKey`, `sort`/`onSortChange`, `selectedKey`/`onSelect`, `striped`, `columnDividers`, `empty`) | Finder list / NSTableView: small grey header with a hairline, sortable headers with a chevron, 26px rows (44px on a phone), tabular numbers right, solid selection, ↑ ↓ / Enter, sticky header inside a `PaneScroll` |
+| `PopupSelect` (`label`, `value`, `onValueChange`, `options`) | NSPopUpButton: a compact native select with a double chevron ("Show: All") |
+| `SegmentedControl` (`label`, `value`, `onValueChange`, `options`) | NSSegmentedControl: a connected capsule with the current segment raised; read-only without `onValueChange`; ← → move |
 
 Tokens: `--selection` / `--selection-foreground` (a selected row; `bg-selection`, `text-selection-foreground`; a
 preset without them selects with `--primary`). The `macos` preset sets them to 4.5:1 or better both ways, makes
 `--sidebar-accent` neutral grey, and on a phone (under 640px) raises the type scale to 15px body and rows to 44px
-(`--mac-row-min`).
+(`--mac-row-min`). Every pane head is `--mac-toolbar-height` (52px) with a hairline, so heads line up across the window, and the content starts 6px under it. Focus is a soft accent halo, drawn for the keyboard only (`:focus-visible`).
 
 ## Hooks (`/hooks`)
 

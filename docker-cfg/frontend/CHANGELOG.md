@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.738] - 2026-12-15
+
+### Added
+- `@djangocfg/ui-core` macOS window kit, second part: `MacTable` (Finder list: sortable headers with a chevron, stripes, tabular numbers, solid selection, keyboard ↑ ↓ / Enter, sticky header, empty row), `PopupSelect` (NSPopUpButton), `SegmentedControl` (NSSegmentedControl, read-only without a handler). Every pane head is `--mac-toolbar-height` (52px) with a hairline, content 6px below; the kit's focus is a soft accent halo for the keyboard only.
+
 ## [2.1.737] - 2026-12-15
 
 ### Added

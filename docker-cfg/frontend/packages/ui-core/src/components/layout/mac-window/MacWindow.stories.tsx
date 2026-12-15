@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import {
+  LayoutGrid, Rows3,
   Archive, ArrowUp, Bold, Filter, Flag, Forward, Inbox, Italic, List, MoreHorizontal, Reply, ReplyAll, Send,
   SquarePen, Star, Trash2, Underline, Users,
 } from 'lucide-react';
@@ -9,6 +10,7 @@ import {
   Capsule, CapsuleButton, ComposeBody, ComposeField, ComposeFields, FormatBar, MacForm, MacFormRow, MacFormSection,
   MessageList, MessageRow, NoSelection, Pane, PaneScroll, RoundButton, SourceItem, SourceList, SourceSection,
   SplitView, ToolbarSearch, ToolbarSpacer, ToolbarTitle, WindowToolbar,
+  MacTable, PopupSelect, SegmentedControl, type MacTableSort,
 } from '@djangocfg/ui-core/components';
 
 const meta = {
@@ -182,3 +184,102 @@ export const PhoneDark: Story = {
   render: () => <MailWindow />,
   globals: { viewport: { value: 'iphone14', isRotated: false }, theme: 'dark' },
 };
+
+type Member = { id: string; name: string; email: string; role: string; deals: number };
+const MEMBERS: Member[] = [
+  { id: 'u1', name: 'Anna Petrova', email: 'anna@example.com', role: 'Owner', deals: 42 },
+  { id: 'u2', name: 'Marco Rossi', email: 'marco@example.com', role: 'Agent', deals: 17 },
+  { id: 'u3', name: 'Lena Kim', email: 'lena@example.com', role: 'Agent', deals: 8 },
+  { id: 'u4', name: 'Tom Baker', email: 'tom@example.com', role: 'Viewer', deals: 0 },
+];
+
+function TeamTable({ striped = true }: { striped?: boolean }) {
+  const [sort, setSort] = React.useState<MacTableSort>({ key: 'name', direction: 'ascending' });
+  const [selected, setSelected] = React.useState<string | null>('u2');
+  const [show, setShow] = React.useState('all');
+  const [view, setView] = React.useState('list');
+  const rows = [...MEMBERS]
+    .filter((member) => show === 'all' || member.role.toLowerCase() === show)
+    .sort((a, b) => {
+      const key = sort.key as keyof Member;
+      const order = a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0;
+      return sort.direction === 'ascending' ? order : -order;
+    });
+  return (
+    <Pane aria-label="Team" style={{ height: 420 }}>
+      <WindowToolbar label="Team members">
+        <ToolbarTitle title="Team" subtitle={`${rows.length} members`} />
+        <ToolbarSpacer />
+        <PopupSelect
+          label="Show:"
+          value={show}
+          onValueChange={setShow}
+          options={[{ value: 'all', label: 'All' }, { value: 'agent', label: 'Agents' }, { value: 'viewer', label: 'Viewers' }]}
+        />
+        <SegmentedControl
+          label="View"
+          value={view}
+          onValueChange={setView}
+          options={[
+            { value: 'list', label: 'List', icon: <Rows3 />, iconOnly: true },
+            { value: 'grid', label: 'Grid', icon: <LayoutGrid />, iconOnly: true },
+          ]}
+        />
+      </WindowToolbar>
+      <PaneScroll aria-label="Team members list">
+        <MacTable
+          label="Team members"
+          rowKey={(member) => member.id}
+          rows={rows}
+          sort={sort}
+          onSortChange={setSort}
+          selectedKey={selected}
+          onSelect={setSelected}
+          striped={striped}
+          empty="No members"
+          columns={[
+            { key: 'name', header: 'Name', sortable: true, width: '30%' },
+            { key: 'email', header: 'Email', sortable: true },
+            { key: 'role', header: 'Role', sortable: true, width: '7rem' },
+            { key: 'deals', header: 'Deals', numeric: true, sortable: true, width: '5rem' },
+          ]}
+        />
+      </PaneScroll>
+    </Pane>
+  );
+}
+
+/** A Finder-style table: sortable headers, stripes, tabular numbers, solid selection (↑ ↓ to move). A popup button and a segmented control in the head. */
+export const Table: Story = { render: () => <TeamTable /> };
+
+export const TableDark: Story = { render: () => <TeamTable />, globals: { theme: 'dark' } };
+
+export const TablePhone: Story = {
+  render: () => <TeamTable striped={false} />,
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+};
+
+/** The controls alone: an interactive and a read-only segmented control, a popup button. */
+function ControlsDemo() {
+    const [period, setPeriod] = React.useState('week');
+    const [stage, setStage] = React.useState('lead');
+    return (
+      <div style={{ display: 'grid', gap: 16, padding: 24, justifyItems: 'start' }}>
+        <SegmentedControl
+          label="Period"
+          value={period}
+          onValueChange={setPeriod}
+          options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]}
+        />
+        <SegmentedControl label="Plan (read-only)" value="pro" options={[{ value: 'free', label: 'Free' }, { value: 'pro', label: 'Pro' }]} />
+        <PopupSelect
+          label="Stage:"
+          value={stage}
+          onValueChange={setStage}
+          options={[{ value: 'lead', label: 'Lead' }, { value: 'deal', label: 'Deal' }, { value: 'won', label: 'Won' }]}
+        />
+      </div>
+    );
+}
+
+export const Controls: Story = { render: () => <ControlsDemo /> };

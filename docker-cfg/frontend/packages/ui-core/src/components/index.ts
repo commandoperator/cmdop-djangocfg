@@ -226,10 +226,12 @@ export {
   MacForm, MacFormSection, MacFormRow,
   ComposeFields, ComposeField, FormatBar, ComposeBody,
   NoSelection,
+  MacTable, PopupSelect, SegmentedControl,
 } from './layout/mac-window';
 export type {
   SplitViewProps, PaneProps, SourceListProps, SourceSectionProps, SourceItemProps, WindowToolbarProps,
   IconButtonProps, ToolbarSearchProps, MessageRowProps,
+  MacTableColumn, MacTableSort, MacTableProps, PopupSelectProps, SegmentedControlProps,
 } from './layout/mac-window';
 export {
   PanelLayoutProvider,
