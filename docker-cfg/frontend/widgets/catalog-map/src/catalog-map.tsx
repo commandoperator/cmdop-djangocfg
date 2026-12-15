@@ -19,7 +19,13 @@ import { BoundaryEditor } from "./boundary-editor";
 import { initMapKitWithTokenUrl } from "./token";
 import { maxBoundaryPoints } from "./types";
 import { clusterText, paintMarker } from "./marker-style";
-import { cameraZoom, resolveNavigation, worldPerPixel } from "./camera";
+import {
+  cameraZoom,
+  resolveNavigation,
+  wheelPixels,
+  worldPerPixel,
+  zoomRectAround,
+} from "./camera";
 import { groupArea, metersPerPixel } from "./group-area";
 
 import {
@@ -117,6 +123,7 @@ export function CatalogMap(props: CatalogMapProps) {
     locale?: string;
   } | null>(null);
   const retry = useCallback(() => setFailure(null), []);
+  const [touchHint, setTouchHint] = useState(false);
   const annotations = useRef(new Map<string, Annotation>());
   // Bumped when a map created hidden first gets a size, so its markers are built again at their real size.
   const [markerEpoch, setMarkerEpoch] = useState(0);
@@ -167,6 +174,7 @@ export function CatalogMap(props: CatalogMapProps) {
     let lastCamera: Camera | null = null;
     let resizes: ResizeObserver | undefined;
     let resizing = 0;
+    let removeWheel: (() => void) | undefined;
     // Groups MapKit drew, and the dashed rings around the ones still on the map.
     const clusters = new Set<Annotation>();
     let rings: Overlay[] = [];
@@ -510,6 +518,31 @@ export function CatalogMap(props: CatalogMapProps) {
         instance.visibleMapRect = cameraRect(sdk!, node, lastCamera);
       });
       resizes.observe(node);
+      // MapKit leaves the wheel to the page whenever the page can scroll. When the host asks, the wheel over the map
+      // zooms it around the pointer instead (a trackpad pinch arrives as a wheel event with ctrlKey).
+      const onWheel = (event: WheelEvent) => {
+        if (!current.current.wheelZoom || !node.clientWidth) return;
+        event.preventDefault();
+        const box = node.getBoundingClientRect();
+        const pixels = wheelPixels(event.deltaY, event.deltaMode, box.height);
+        const factor = 2 ** (pixels * (event.ctrlKey ? 0.01 : 0.002));
+        const { origin, size } = instance.visibleMapRect;
+        const next = zoomRectAround(
+          { x: origin.x, y: origin.y, width: size.width, height: size.height },
+          factor,
+          (event.clientX - box.left) / box.width,
+          (event.clientY - box.top) / box.height,
+          worldPerPixel(20) * node.clientWidth,
+        );
+        instance.visibleMapRect = new sdk!.MapRect(
+          next.x,
+          next.y,
+          next.width,
+          next.height,
+        );
+      };
+      node.addEventListener("wheel", onWheel, { passive: false });
+      removeWheel = () => node.removeEventListener("wheel", onWheel);
     };
     void start().catch(fail);
     return () => {
@@ -519,6 +552,7 @@ export function CatalogMap(props: CatalogMapProps) {
       window.clearTimeout(retry);
       sdk?.removeEventListener("error", fail);
       resizes?.disconnect();
+      removeWheel?.();
       window.clearTimeout(resizing);
       map?.destroy();
       setSession(null);
@@ -715,6 +749,62 @@ export function CatalogMap(props: CatalogMapProps) {
       });
   }, [session, navigation, activeId, focusZoom, focusOnSelection, markers]);
 
+  // MapKit takes every touch on the map (touch-action: none). With `twoFingerPan` the browser keeps one-finger drags
+  // and scrolls the page, which cancels MapKit's pointer. Two fingers stay MapKit's: the page may pinch (iOS cancels
+  // MapKit's pointers on a pinch the page may not take), but the widget stops it, so MapKit pans and zooms. A tap
+  // never moves, so it still reaches the pins.
+  const twoFingerPan = Boolean(props.twoFingerPan);
+  useEffect(() => {
+    if (!session || !twoFingerPan) return;
+    const { map, node } = session;
+    const element = map.element as HTMLElement;
+    const previous = element.style.touchAction;
+    element.style.touchAction = "pan-x pan-y pinch-zoom";
+    let hint = 0;
+    let shown = false;
+    const onMove = (event: TouchEvent) => {
+      if (event.touches.length > 1) {
+        if (event.cancelable) event.preventDefault();
+        window.clearTimeout(hint);
+        setTouchHint(false);
+        return;
+      }
+      if (shown) return;
+      shown = true;
+      window.clearTimeout(hint);
+      setTouchHint(true);
+    };
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+    };
+    // Safari's own pinch gesture, which would zoom the page.
+    const onGesture = (event: Event) => event.preventDefault();
+    // The hint stays while the finger is down and a moment after, long enough to read.
+    const onEnd = (event: TouchEvent) => {
+      if (event.touches.length || !shown) return;
+      shown = false;
+      window.clearTimeout(hint);
+      hint = window.setTimeout(() => setTouchHint(false), 1200);
+    };
+    node.addEventListener("touchstart", onStart, { passive: false });
+    node.addEventListener("touchmove", onMove, { passive: false });
+    node.addEventListener("gesturestart", onGesture);
+    node.addEventListener("gesturechange", onGesture);
+    node.addEventListener("touchend", onEnd);
+    node.addEventListener("touchcancel", onEnd);
+    return () => {
+      element.style.touchAction = previous;
+      node.removeEventListener("touchstart", onStart);
+      node.removeEventListener("touchmove", onMove);
+      node.removeEventListener("gesturestart", onGesture);
+      node.removeEventListener("gesturechange", onGesture);
+      node.removeEventListener("touchend", onEnd);
+      node.removeEventListener("touchcancel", onEnd);
+      window.clearTimeout(hint);
+      setTouchHint(false);
+    };
+  }, [session, twoFingerPan]);
+
   return (
     <div style={{ position: "relative", height: "100%", width: "100%" }}>
       <div
@@ -736,6 +826,26 @@ export function CatalogMap(props: CatalogMapProps) {
             limit={maxBoundaryPoints}
           />
         )}
+      {touchHint && (
+        <div
+          className="catalog-map-touch-hint"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "grid",
+            placeContent: "center",
+            padding: 24,
+            textAlign: "center",
+            pointerEvents: "none",
+            color: "var(--catalog-map-hint-color, #ffffff)",
+            background: "var(--catalog-map-hint-background, rgba(0, 0, 0, 0.45))",
+            font: "600 15px/1.3 system-ui, sans-serif",
+          }}
+        >
+          {props.twoFingerHint ?? "Use two fingers to move the map"}
+        </div>
+      )}
       {(!session || failed || !token) && (
         <div
           role="status"

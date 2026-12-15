@@ -73,6 +73,20 @@ The map fills its parent. When the host resizes it, for example a map column tha
 the map keeps its centre and zoom level and reports the new viewport through `onSettle` once the size stops changing.
 Keep the map mounted while collapsed (zero width, `inert`) and it opens again where it was, without reloading MapKit.
 
+## Map inside a scrolling page
+
+MapKit leaves the mouse wheel to the page whenever the page can scroll, so a map beside a long list never zooms with the
+wheel; on a touch screen it takes every touch on the map, so a map inside a scrolling page traps the scroll. Two props
+fix this where the map sits in a page that scrolls:
+
+- `wheelZoom`: the wheel (and a trackpad's scroll or pinch) over the map zooms it around the pointer. The page still
+  scrolls everywhere else.
+- `twoFingerPan`: on a touch screen one finger scrolls the page over the map and two fingers move and zoom it. A drag
+  with one finger shows `twoFingerHint` (default "Use two fingers to move the map") over the map while the finger is
+  down; style it with `--catalog-map-hint-color` and `--catalog-map-hint-background`. A tap still picks a pin or a group.
+
+Both are off by default. Leave them off for a map that fills the screen.
+
 ## Apartments in a development
 
 Use `CatalogMapUnitList` from `@djangocfg/widget-catalog-map/card` when the catalogue identifies several apartments in one development. Supply its project name, subtitle and one row per stable listing ID. The host formats the unit label, price and facts in the local currency and measurement system. Omit unavailable facts. Each row opens its dossier directly. `onOpen(id, trigger)` supplies the originating button for restoring focus on Back. Bind `onHighlight` to the map hover state and `activeId` to the selected listing. Keep the map mounted and pass `focusOnSelection={false}` while comparing apartments at the same point.

@@ -51,3 +51,30 @@ export function resolveNavigation(
     ),
   };
 }
+
+/** A map rectangle in MapKit's unit-square world. */
+export type WorldRect = { x: number; y: number; width: number; height: number };
+
+/**
+ * Zoom `rect` by `factor` (above 1 zooms out) around the point at fractions `fx`, `fy` of its width and height, which
+ * stays put on screen. Clamped between `minWidth` and the whole world.
+ */
+export function zoomRectAround(
+  rect: WorldRect,
+  factor: number,
+  fx: number,
+  fy: number,
+  minWidth: number,
+): WorldRect {
+  const width = Math.min(1, Math.max(minWidth, rect.width * factor));
+  const scale = width / rect.width;
+  const height = rect.height * scale;
+  const px = rect.x + fx * rect.width;
+  const py = rect.y + fy * rect.height;
+  return { x: px - fx * width, y: py - fy * height, width, height };
+}
+
+/** Pixels a wheel event scrolls, whatever unit it reports in. */
+export function wheelPixels(deltaY: number, deltaMode: number, pageHeight: number) {
+  return deltaMode === 1 ? deltaY * 16 : deltaMode === 2 ? deltaY * pageHeight : deltaY;
+}

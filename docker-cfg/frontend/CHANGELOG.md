@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.731] - 2026-12-15
+
+### Added
+
+- `@djangocfg/widget-catalog-map` 0.3.2: `wheelZoom` zooms the map with the wheel over it, also on a page that scrolls
+  (MapKit leaves the wheel to the page there). `twoFingerPan`, for touch screens: one finger scrolls the page over the
+  map, two fingers move and zoom it, with a short `twoFingerHint`. Both off by default.
+
 ## [2.1.730] - 2026-12-15
 
 ### Fixed

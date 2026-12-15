@@ -51,6 +51,8 @@ function MarketExample({
           markers={points}
           initialCamera={initialCamera}
           groupAreas={groupAreas}
+          wheelZoom={groupAreas}
+          twoFingerPan={groupAreas}
           clusterLabel={groupAreas ? (n) => `${n} homes` : undefined}
           activeId={selected}
           onPick={(key) => {
@@ -170,6 +172,8 @@ function CollapsibleExample({
             markers={GroupAreas.args?.points ?? []}
             initialCamera={GroupAreas.args!.initialCamera!}
             groupAreas
+            wheelZoom
+            twoFingerPan
             clusterLabel={(n) => `${n} homes`}
             onPick={() => {}}
           />

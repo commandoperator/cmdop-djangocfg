@@ -52,6 +52,20 @@ export type CatalogMapProps = {
    * takes `--catalog-map-area-stroke`, `--catalog-map-area-fill` and `--catalog-map-area-width` (see README).
    */
   groupAreas?: boolean;
+  /**
+   * The mouse wheel (and a trackpad's scroll and pinch) over the map zooms it around the pointer, also on a page that
+   * scrolls. MapKit itself leaves the wheel to the page whenever the page can scroll. Off by default. Use it where the
+   * map sits beside a list that scrolls on its own, so the page still scrolls everywhere but over the map.
+   */
+  wheelZoom?: boolean;
+  /**
+   * On a touch screen one finger scrolls the page over the map and two fingers move and zoom the map, with a short
+   * hint when one finger tries. MapKit itself takes every touch on the map, so a map inside a scrolling page traps the
+   * scroll. Off by default. A tap still picks a pin or a group.
+   */
+  twoFingerPan?: boolean;
+  /** The hint shown when one finger drags over a `twoFingerPan` map. Default "Use two fingers to move the map". */
+  twoFingerHint?: string;
   onPick: (group: string | null) => void;
   /** Distinct host groups sharing one published location. */
   onPickGroups?: (groups: readonly string[]) => void;
