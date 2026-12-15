@@ -18,7 +18,7 @@ export { scriptedTransport, type ScriptStep } from './session';
 export { useAssistantCopy, useAssistantLocale, ASSISTANT_DICTIONARIES, type AssistantCopy } from './shell';
 export { askAssistant } from './shell';
 export { ChatDock } from './shell';
-export { AssistantFrame, DOCK_FROM, type FrameLabels } from './shell';
+export { AssistantFrame, DOCK_FROM, type FrameLabels, frameSurface, placementForPanelMode, type AssistantPlacement } from './shell';
 export { AssistantNotice, type AssistantNoticeProps, type PanelLook } from './shell';
 export { AssistantHelp, useHelpRows, type HelpRow } from './shell';
 export { MessageFooter } from './shell';

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { test } from 'vitest';
 
-import { columnLimit } from './panel-state';
+import { columnLimit, frameSurface, placementForPanelMode } from './panel-state';
 import { headerActions, headingNode } from './header-slots';
 
 test('the column keeps the stage: the cap, or the room the page can spare', () => {
@@ -24,4 +24,19 @@ test('Help can be left out, and then an empty header has no controls to divide',
   assert.equal(headerActions(null, undefined), undefined);
   assert.equal(renderToStaticMarkup(<>{headerActions(false, <i>menu</i>)}</>), '<i>menu</i>');
   assert.equal(renderToStaticMarkup(<>{headerActions(<u>help</u>, <i>menu</i>)}</>), '<u>help</u><i>menu</i>');
+});
+
+test('a host placement decides the surface; without one the window width does', () => {
+  assert.deepEqual(frameSurface({ wide: true }), { column: true, tablet: undefined });
+  assert.deepEqual(frameSurface({ wide: false, tablet: 'sheet' }), { column: false, tablet: 'sheet' });
+  assert.deepEqual(frameSurface({ placement: 'column', wide: false }), { column: true, tablet: undefined }, 'arbiter says column on a narrow window');
+  assert.deepEqual(frameSurface({ placement: 'window', wide: true, tablet: 'sheet' }), { column: false, tablet: 'window' }, 'arbiter says window on a wide one');
+  assert.deepEqual(frameSurface({ placement: 'sheet', wide: true }), { column: false, tablet: 'sheet' });
+});
+
+test('panel modes map to placements', () => {
+  assert.equal(placementForPanelMode('open'), 'column');
+  assert.equal(placementForPanelMode('floating'), 'window');
+  assert.equal(placementForPanelMode('sheet'), 'sheet');
+  assert.equal(placementForPanelMode('hidden'), 'window');
 });

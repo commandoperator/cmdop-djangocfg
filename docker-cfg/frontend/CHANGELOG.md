@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.736] - 2026-12-15
+
+### Added
+- `@djangocfg/widget-chat` 0.1.85: `AssistantFrame` `placement` (`column` / `window` / `sheet`) lets a `PanelLayoutProvider` decide where the assistant lives; `placementForPanelMode(usePanel('chat').mode)` maps the arbiter's modes. Without it the window width (`dockFrom`) decides as before.
+
 ## [2.1.735] - 2026-12-15
 
 ### Fixed

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.85] - 2026-12-15
+
+- **`AssistantFrame` takes `placement`.** `'column' | 'window' | 'sheet'` decides where the open assistant lives instead of the window width (`dockFrom` is then ignored; a phone under 768 px still gets the sheet). Made for a layout arbiter: `placement={placementForPanelMode(usePanel('chat').mode)}` with `docked={chat.wanted}`, so a host no longer fakes it with `dockFrom={0}` / a huge `dockFrom`. New exports `placementForPanelMode`, `frameSurface`, `AssistantPlacement`. Without `placement` nothing changes.
+
 ## [0.1.84] - 2026-12-09
 
 - **A public chat asks for sign-in as soon as guests are out.** `AssistantFrame` / `ChatDock` take `guestAccess={{ baseUrl, mount, store }}` (the visitor connection). For a guest the frame asks `GET <mount>/visitor/` when it opens (django-cfg 2.4.203+); when the visitors' budget of the day is spent it shows the sign-in view at once (the `lock` options: your words, your `onSignIn`, or your `content` block), new copy `guestClosedTitle` / `guestClosedBody` in 17 locales. A `sign_in_required` refusal mid-chat closes it too: `signInOnRefusal` now calls `closeGuestChat`, and its default opener uses the layouts `AuthDialog` only when one is mounted (before, with none mounted it did nothing and its promise never settled). Signed-in readers are never gated; an older server reads as open. New exports: `GuestGate`, `closeGuestChat`, `reopenGuestChat`, `useGuestAccess`, `useGuestAccessCheck`, `fetchGuestAccess`, `readGuestAccess`.

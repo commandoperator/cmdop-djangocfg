@@ -99,3 +99,25 @@ export function columnLimit({ minWidth, maxWidth, viewport, stageMin }: { minWid
   if (!stageMin || !viewport) return maxWidth;
   return Math.max(minWidth, Math.min(maxWidth, viewport - stageMin));
 }
+
+/** Where the open assistant lives: a column beside the page, a floating window over it, or a full-screen sheet. */
+export type AssistantPlacement = 'column' | 'window' | 'sheet';
+
+/**
+ * The surface for an open assistant. A host-given `placement` wins (a layout arbiter decided); without one the
+ * window's width decides: a column from `dockFrom` up, below it the dock with the host's `tablet` choice.
+ */
+export function frameSurface({ placement, wide, tablet }: { placement?: AssistantPlacement; wide: boolean; tablet?: 'window' | 'sheet' }): { column: boolean; tablet?: 'window' | 'sheet' } {
+  if (placement === 'column') return { column: true, tablet };
+  if (placement === 'window' || placement === 'sheet') return { column: false, tablet: placement };
+  return { column: wide, tablet };
+}
+
+/**
+ * The placement for a `PanelLayoutProvider` panel's mode (`usePanel('chat').mode` from `@djangocfg/ui-core`): `open`
+ * is a column, `floating` a window, `sheet` a sheet. A collapsed or closed mode keeps the window (the frame is then
+ * normally closed anyway).
+ */
+export function placementForPanelMode(mode: string): AssistantPlacement {
+  return mode === 'open' ? 'column' : mode === 'sheet' ? 'sheet' : 'window';
+}

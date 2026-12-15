@@ -14,7 +14,7 @@ import { ChatDock } from './chat-dock';
 import { headerActions, headingNode } from './header-slots';
 import { noticeNode } from './assistant-notice';
 import { panelLookClass, type PanelLook } from './panel-look';
-import { columnLimit, useMediaQuery, useViewportWidth } from './panel-state';
+import { columnLimit, frameSurface, useMediaQuery, useViewportWidth, type AssistantPlacement } from './panel-state';
 
 export interface FrameLabels {
   /** Name of the column and its heading (the host's brand). */
@@ -35,6 +35,12 @@ interface Props extends PanelLook {
    * with the frame's own title, close and actions, so a host renders no dock of its own. `0`: never self-dock, always a column (the host then draws its own dock below its own width).
    */
   dockFrom?: number;
+  /**
+   * Where the open assistant lives, decided by the host instead of the window's width: `column`, `window` (the
+   * floating window; a phone under 768 px still gets the sheet) or `sheet`. Use it under a layout arbiter:
+   * `placement={placementForPanelMode(usePanel('chat').mode)}` with `docked={chat.wanted}`. Absent: `dockFrom` decides.
+   */
+  placement?: AssistantPlacement;
   /** Show the signed-out view (big icon, reason, "Sign in") instead of the chat to a reader who is not signed in, from the django-cfg auth state. Same in the column and in the dock. */
   requireAuth?: boolean;
   /** Words, icon, destination or a whole block for the signed-out view. */
@@ -109,14 +115,16 @@ const RESTORE_GRACE_MS = 800;
  * reflows), with a short fade. `--assistant-w` is a registered length (`layout.css`), so fixed host elements follow the same curve. The column stays mounted until the
  * close finishes. Resizing by hand and the first paint after a page load are not animated.
  */
-export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAuth, lock, guestAccess, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, header, tone, density, notice, children }: Props) {
+export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, placement, requireAuth, lock, guestAccess, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, header, tone, density, notice, children }: Props) {
   useHotkey(hotkey || ASSISTANT_TOGGLE, () => onOpenChange?.(!wanted), {
     enabled: Boolean(hotkey) && onOpenChange !== undefined,
     inInput: true,
     preventDefault: true,
     description: 'Open or close the assistant',
   });
-  const wide = useMediaQuery(`(min-width: ${dockFrom}px)`);
+  const wideWindow = useMediaQuery(`(min-width: ${dockFrom}px)`);
+  const surface = frameSurface({ placement, wide: wideWindow, tablet });
+  const wide = surface.column;
   // `wanted` means open: the column needs the room, the dock does not.
   const docked = wanted && wide;
   // The dock stays mounted while the window is narrow and is driven by `open`: unmounting it on close would cut the exit animation.
@@ -169,7 +177,7 @@ export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, requireAu
     <div className={`assistant-frame flex${className ? ` ${className}` : ''}`} data-moving={moving ? 'true' : 'false'} style={style}>
       <div className={fill ? 'relative flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0 flex-1'}>{children}</div>
       {overlay ? (
-        <ChatDock open={wanted} onOpenChange={(open) => !open && onClose()} title={labels.title} closeLabel={labels.close} actions={actions ?? published} heading={heading} help={help} tablet={tablet} windowBottom={windowBottom} closeOnNavigate={closeOnNavigate} header={header} tone={tone} density={density} notice={notice}>
+        <ChatDock open={wanted} onOpenChange={(open) => !open && onClose()} title={labels.title} closeLabel={labels.close} actions={actions ?? published} heading={heading} help={help} tablet={surface.tablet} windowBottom={windowBottom} closeOnNavigate={closeOnNavigate} header={header} tone={tone} density={density} notice={notice}>
           <GatedBody requireAuth={requireAuth} lock={lock} guestAccess={guestAccess}>{content ?? <AssistantSlot className="h-full min-h-0" />}</GatedBody>
         </ChatDock>
       ) : null}
