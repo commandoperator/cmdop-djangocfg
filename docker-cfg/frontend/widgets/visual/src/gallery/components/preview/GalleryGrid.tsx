@@ -7,6 +7,7 @@ import type { GalleryMediaItem } from '../../types'
 import { normalizeImageUrl } from '../../utils'
 import { VideoBadge } from '../shared/VideoBadge'
 import { ImageSpinner } from '../shared'
+import { useGalleryImageRenderer } from '../media/imageRenderer'
 
 export type GalleryGridLayout =
   | 'auto'
@@ -363,6 +364,7 @@ const GridItem = memo(function GridItem({
   const handleClick = useCallback(() => {
     onClick(index)
   }, [onClick, index])
+  const render = useGalleryImageRenderer()
 
   // The first tile is the page's LCP. Hidden until `onLoad`, it cannot paint
   // before hydration however early the bytes arrive: Lighthouse put 2.2 s of
@@ -395,22 +397,36 @@ const GridItem = memo(function GridItem({
         </div>
       )}
 
-      <img
-        ref={imgRef}
-        src={normalizeImageUrl(image.thumbnail || image.src)}
-        alt={image.alt || `Image ${index + 1}`}
-        className={cn(
+      {render ? render({
+        src: normalizeImageUrl(image.thumbnail || image.src),
+        alt: image.alt || `Image ${index + 1}`,
+        fit: 'cover',
+        priority: isLead,
+        className: cn(
           'w-full h-full object-cover transition-all duration-300 group-hover:scale-105',
-          // Hide until loaded, then fade in
           !isLead && !isLoaded && 'opacity-0',
           (isLead || isLoaded) && 'opacity-100'
-        )}
-        style={staggerDelay > 0 && isLoaded ? { animationDelay } : undefined}
-        loading={isLead ? 'eager' : 'lazy'}
-        fetchPriority={isLead ? 'high' : 'auto'}
-        onLoad={handleLoad}
-        onError={handleError}
-      />
+        ),
+        onLoad: handleLoad,
+        onError: handleError,
+      }) : (
+        <img
+          ref={imgRef}
+          src={normalizeImageUrl(image.thumbnail || image.src)}
+          alt={image.alt || `Image ${index + 1}`}
+          className={cn(
+            'w-full h-full object-cover transition-all duration-300 group-hover:scale-105',
+            // Hide until loaded, then fade in
+            !isLead && !isLoaded && 'opacity-0',
+            (isLead || isLoaded) && 'opacity-100'
+          )}
+          style={staggerDelay > 0 && isLoaded ? { animationDelay } : undefined}
+          loading={isLead ? 'eager' : 'lazy'}
+          fetchPriority={isLead ? 'high' : 'auto'}
+          onLoad={handleLoad}
+          onError={handleError}
+        />
+      )}
 
       {/* Hover overlay */}
       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />

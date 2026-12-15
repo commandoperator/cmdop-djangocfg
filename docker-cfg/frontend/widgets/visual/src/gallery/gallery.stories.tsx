@@ -5,6 +5,7 @@ import {
   Gallery,
   GalleryCompact,
   GalleryGrid,
+  GalleryImageRenderer,
   GalleryLightbox,
   type GalleryMediaItem,
 } from '.';
@@ -244,4 +245,29 @@ export const GridWithVideo: Story = {
       <GalleryGrid images={MIXED} onImageClick={() => {}} />
     </div>
   ),
+};
+
+/**
+ * The app's own image element. A Next.js app passes `next/image` here; this story's renderer stands in for it: it
+ * asks for a width-sized URL (as an optimizer would) and marks each picture, so you see the gallery used it.
+ */
+export const CustomImageRenderer: Story = {
+  render: () => (
+    <GalleryImageRenderer
+      render={({ src, alt, fit, priority, className, onLoad, onError }) => (
+        <img
+          src={src.replace('w=900', fit === 'contain' ? 'w=1600' : 'w=600')}
+          alt={alt}
+          loading={priority ? 'eager' : 'lazy'}
+          data-renderer="app"
+          className={className}
+          onLoad={onLoad}
+          onError={onError}
+        />
+      )}
+    >
+      <GalleryGrid images={IMAGES} />
+    </GalleryImageRenderer>
+  ),
+  parameters: { layout: 'padded' },
 };

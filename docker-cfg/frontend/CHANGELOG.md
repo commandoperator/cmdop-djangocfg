@@ -4,6 +4,22 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.741] - 2026-12-15
+
+### Removed (breaking)
+- `@djangocfg/ui-core` macOS window, deprecated in 2.1.740. The only product that used them owns its copies and confirmed in writing that it no longer imports them. Columns in the framework: `PanelLayoutProvider`. The macOS controls stay (`SourceList`, `WindowToolbar`, `Capsule`/`CapsuleButton`/`RoundButton`, `ToolbarSearch`, `MacForm`, `MacTable`, `PopupSelect`, `SegmentedControl`, `NoSelection`).
+  - Exports: `SplitView`, `Pane`, `PaneScroll`, `MessageList`, `MessageRow`, `ComposeFields`, `ComposeField`, `FormatBar`, `ComposeBody`; types `SplitViewProps`, `PaneProps`, `MessageRowProps`, `ComposeFieldsProps`.
+  - CSS classes: `.mac-split`, `.mac-pane`, `.mac-pane-scroll`, `.mac-messages`, `.mac-message` and its parts (`-dot-cell`, `-dot`, `-title`, `-meta`, `-subject`, `-preview`, `-accessory`, `-footer`), `.mac-compose`, `.mac-compose-field`, `.mac-compose-label`, `.mac-compose-value`, `.mac-compose-body`, `.mac-format-bar`; the `data-narrow` rule and the `--mac-split-height` variable.
+
+### Fixed
+- `@djangocfg/ui-core` `ImageWithFallback` loads its image once, through the rendered `<img>`: `loading="lazy"`, `srcSet` and `sizes` now take effect (a detached preloader fetched the full `src` first, eagerly, and `onLoad` fired twice); the server sends the `<img>` itself instead of a placeholder. While loading it shows a muted pulse and the `placeholder`/`blurDataURL` as its background.
+- `@djangocfg/widget-visual` (ships with its next version, after widget-video's first publish): gallery pictures (carousel, compact, lightbox) are lazy `<img>` elements loaded once, not an eager preload of every original painted as a CSS background.
+
+### Added
+- `@djangocfg/ui-core` `SourceItem` `onSelect` receives the click event, so a link item (`href`) can send a plain click to the app's router and leave a modifier click to the browser. Story `Sidebar Links`.
+- `@djangocfg/nextjs` `createBaseNextConfig`: in a static export, `images.unoptimized: false` is ignored with a warning (no optimizer server) unless `images.loaderFile` is set. README "Images": how a server app opts in to Next's optimizer with the native `images` key (default stays off).
+- `@djangocfg/widget-visual` (ships with its next version) `GalleryImageRenderer`: the app's own image element (e.g. `next/image`) for gallery pictures, without a Next.js dependency in the widget.
+
 ## [2.1.740] - 2026-12-15
 
 ### Fixed

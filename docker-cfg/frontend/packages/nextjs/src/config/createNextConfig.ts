@@ -255,7 +255,9 @@ export function createBaseNextConfig(
       ...options.env,
     },
 
-    // Images configuration
+    // Images: the built-in optimizer is off by default (each miss is an encode in the app process and it keeps its
+    // own disk cache). A server app opts in with the native key, `images: { unoptimized: false, remotePatterns }`,
+    // deep-merged over this; a static export cannot run it and stays unoptimized (see below).
     images: {
       unoptimized: true,
     },
@@ -523,6 +525,13 @@ export function createBaseNextConfig(
 
   // Deep merge only valid Next.js options with base config
   let finalConfig = deepMerge(baseConfig, nextConfigOptions);
+
+  // A static export has no server to run the optimizer: `next build` would fail. Keep it unoptimized unless the app
+  // brings its own loader, and say so instead of failing the build.
+  if (isStaticBuild && finalConfig.images?.unoptimized === false && !finalConfig.images.loaderFile && !finalConfig.images.loader) {
+    console.warn('[djangocfg] images.unoptimized: false is ignored in a static export (no optimizer server); set images.loaderFile to use an image CDN.');
+    finalConfig = { ...finalConfig, images: { ...finalConfig.images, unoptimized: true } };
+  }
 
   // Apply PWA wrapper only if explicitly configured (opt-in)
   // PWA requires sw.ts file in the app, so apps must explicitly enable it

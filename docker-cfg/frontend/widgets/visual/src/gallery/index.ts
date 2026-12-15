@@ -39,6 +39,9 @@ export type {
   UseImageDimensionsOptions,
 } from './hooks'
 
+// The app's own image element (e.g. next/image), without a Next.js dependency here
+export { GalleryImageRenderer, type GalleryRenderImage, type GalleryRenderImageProps } from './components/media'
+
 // Utils
 export {
   getOrientation,

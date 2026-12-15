@@ -140,6 +140,31 @@ You do not need to list those packages yourself. Your `transpilePackages` entrie
 are added to, not substituted for, the framework defaults. A host not using
 `createBaseNextConfig()` must explicitly transpile source-only packages it imports.
 
+### Images
+
+Use the official `next/image` with a correct `sizes`, a responsive layout and lazy loading (its default); do not
+generate size sets by hand. The factory keeps Next's built-in optimizer **off** (`images.unoptimized: true`): each
+cache miss is an encode in the app process and it keeps its own disk cache, so a server app turns it on deliberately,
+with the native key, measured on its own load:
+
+```ts
+createBaseNextConfig({
+  images: {
+    unoptimized: false,
+    remotePatterns: [{ protocol: 'https', hostname: 'media.example.com' }], // exact hosts, never '**'
+    minimumCacheTTL: 86_400, // let the CDN keep /_next/image responses
+  },
+});
+```
+
+- Your `images` is deep-merged over the default, so the rest of your image settings stay as written.
+- A static export has no optimizer server: `unoptimized: false` is ignored there with a warning, unless you set
+  `images.loaderFile` (an image CDN).
+- Keep `dangerouslyAllowSVG` off. Behind a CDN, check that `/_next/image` responses are cached; an edge miss is an
+  origin encode.
+- Plain-React widgets never import `next/image`: the gallery takes the app's element through `GalleryImageRenderer`
+  (`@djangocfg/widget-visual/gallery`); `ImageWithFallback` (ui-core) is a plain `<img>`.
+
 ### Self-hosted runtime cache
 
 For a single production standalone service with measured runtime cache

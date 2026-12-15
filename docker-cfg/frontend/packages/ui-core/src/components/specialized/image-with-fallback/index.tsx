@@ -1,175 +1,131 @@
 /**
- * Enhanced Image with Fallback Component
- * 
- * Advanced image component with loading states, error handling, and customizable fallbacks
+ * Image with fallback
+ *
+ * A plain `<img>` (no Next.js dependency) with a loading look and an icon or custom fallback when the image fails.
+ * The browser loads the image once, through the rendered `<img>` itself, so `loading="lazy"`, `srcSet` and `sizes`
+ * work as on any image. In a Next.js app with the optimizer on, use `next/image` instead.
  */
 
 import { Car, ImageIcon, MapPin, Package, User } from 'lucide-react';
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
-import { useImageLoader } from '../../../hooks';
 import { cn } from '../../../lib/utils';
 
 export interface ImageWithFallbackProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'onLoad' | 'onError'> {
   src?: string;
   alt?: string;
   className?: string;
-  
+
   // Fallback options
   fallbackIcon?: 'car' | 'image' | 'user' | 'package' | 'location';
   fallbackContent?: React.ReactNode;
+  /** While loading, the box shows a muted pulsing background (and the placeholder, if given). Default true. */
   showLoadingState?: boolean;
-  
-  // Loading placeholder
+
+  // Loading placeholder, painted as the image's background until it loads
   placeholder?: string;
   blurDataURL?: string;
-  
-  // Callbacks. Fired from two sources with different event shapes: the
-  // preloader (`useImageLoader`) passes a DOM `Event` from a detached
-  // `new Image()`, the rendered <img> passes a React synthetic event. Narrow
-  // before touching anything beyond `type`/`target`.
+
+  // Callbacks, from the rendered <img>. The type still admits a DOM `Event` (the 2.1.x preloader passed one), so
+  // existing handlers keep compiling; now every call carries the React event of the <img>.
   onLoad?: (event: Event | React.SyntheticEvent<HTMLImageElement>) => void;
   onError?: (event: Event | React.SyntheticEvent<HTMLImageElement>) => void;
+  /** Called when a new `src` starts loading. */
   onLoadStart?: () => void;
-  
+
   // Performance
   priority?: boolean;
+  /** Accepted for next/image API parity; a plain <img> has nothing to optimize. */
   unoptimized?: boolean;
 }
+
+type Phase = 'loading' | 'loaded' | 'error';
+
+const ICONS = { car: Car, user: User, package: Package, location: MapPin, image: ImageIcon } as const;
 
 export const ImageWithFallback = forwardRef<HTMLImageElement, ImageWithFallbackProps>(({
   src,
   alt = '',
   className,
-  
-  // Fallback options
-  fallbackIcon = 'sparkles',
+  fallbackIcon = 'image',
   fallbackContent,
   showLoadingState = true,
-  
-  // Loading placeholder
   placeholder,
   blurDataURL,
-  
-  // Callbacks
   onLoad,
   onError,
   onLoadStart,
-  
-  // Performance
   priority = false,
-  // Accepted for next/image API parity; a plain <img> has nothing to
-  // optimize. Destructured so it never reaches the DOM as an attribute.
   unoptimized: _unoptimized = false,
-  
-  // Standard img attributes
-  width,
-  height,
-  sizes,
   loading = priority ? 'eager' : 'lazy',
   decoding = 'async',
+  style,
   ...imgProps
 }, ref) => {
-  const { isLoading, isLoaded, hasError } = useImageLoader(src, {
-    onLoadStart,
-    onLoad,
-    onError,
-  });
+  const [phase, setPhase] = useState<Phase>('loading');
+  const element = useRef<HTMLImageElement>(null);
+  useImperativeHandle(ref, () => element.current as HTMLImageElement);
 
-  // Get fallback icon
-  const getFallbackIcon = () => {
-    switch (fallbackIcon) {
-      case 'car': return Car;
-      case 'user': return User;
-      case 'package': return Package;
-      case 'location': return MapPin;
-      case 'image':
-      default: return ImageIcon;
-    }
-  };
+  const onLoadStartRef = useRef(onLoadStart);
+  onLoadStartRef.current = onLoadStart;
 
-  const FallbackIcon = getFallbackIcon();
+  // A new source starts over. An image the browser already has (cache, or loaded before hydration) may have fired
+  // `load` before React listened: read its state from the element instead of waiting for an event that never comes.
+  useEffect(() => {
+    if (!src) return;
+    onLoadStartRef.current?.();
+    const img = element.current;
+    if (img?.complete) setPhase(img.naturalWidth > 0 ? 'loaded' : 'error');
+    else setPhase('loading');
+  }, [src]);
 
-  // Custom fallback content
-  if (hasError || !src) {
+  const handleLoad = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {
+    setPhase('loaded');
+    onLoad?.(event);
+  }, [onLoad]);
+
+  const handleError = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {
+    setPhase('error');
+    onError?.(event);
+  }, [onError]);
+
+  if (!src || phase === 'error') {
     if (fallbackContent) {
-      return (
-        <div className={cn('flex items-center justify-center', className)}>
-          {fallbackContent}
-        </div>
-      );
+      return <div className={cn('flex items-center justify-center', className)}>{fallbackContent}</div>;
     }
-
+    const FallbackIcon = ICONS[fallbackIcon] ?? ImageIcon;
     return (
       <div
-        className={cn(
-          'flex items-center justify-center bg-muted/30 text-muted-foreground/50',
-          'transition-colors duration-200',
-          className
-        )}
+        className={cn('flex items-center justify-center bg-muted/30 text-muted-foreground/50 transition-colors duration-200', className)}
       >
         <FallbackIcon className="h-8 w-8" />
       </div>
     );
   }
 
-  // Loading state
-  if (isLoading && showLoadingState) {
-    return (
-      <div className={cn('relative overflow-hidden', className)}>
-        {/* Blur placeholder if available */}
-        {(placeholder || blurDataURL) && (
-          <img
-            src={placeholder || blurDataURL}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover blur-sm scale-110"
-            aria-hidden="true"
-          />
-        )}
-        
-        {/* Loading overlay */}
-        <div className={cn(
-          'absolute inset-0 flex items-center justify-center',
-          'bg-muted/20 text-muted-foreground/30 animate-pulse',
-          'backdrop-blur-sm'
-        )}>
-          <FallbackIcon className="h-6 w-6" />
-        </div>
-      </div>
-    );
-  }
+  const loadingLook = showLoadingState && phase === 'loading';
+  const backdrop = placeholder || blurDataURL;
 
-  // Successfully loaded image
-  if (isLoaded) {
-    return (
-      <img
-        ref={ref}
-        src={src}
-        alt={alt}
-        width={width}
-        height={height}
-        sizes={sizes}
-        loading={loading}
-        decoding={decoding}
-        className={cn('object-cover transition-opacity duration-300', className)}
-        onLoad={onLoad}
-        onError={onError}
-        {...imgProps}
-      />
-    );
-  }
-
-  // Initial render fallback
   return (
-    <div
+    <img
+      ref={element}
+      src={src}
+      alt={alt}
+      loading={loading}
+      decoding={decoding}
+      data-phase={phase}
       className={cn(
-        'flex items-center justify-center bg-muted/20 text-muted-foreground/30',
-        'transition-colors duration-200',
-        className
+        'object-cover transition-opacity duration-300',
+        loadingLook && 'animate-pulse bg-muted/20',
+        className,
       )}
-    >
-      <FallbackIcon className="h-6 w-6" />
-    </div>
+      style={loadingLook && backdrop
+        ? { backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', ...style }
+        : style}
+      onLoad={handleLoad}
+      onError={handleError}
+      {...imgProps}
+    />
   );
 });
 

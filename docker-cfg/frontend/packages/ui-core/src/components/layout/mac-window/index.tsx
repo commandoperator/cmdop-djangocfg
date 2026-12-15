@@ -11,45 +11,6 @@ import { cn } from '../../../lib/utils'
  * interactive without a handler.
  */
 
-// ── Columns ────────────────────────────────────────────────────────────────────────────────────────────
-
-export interface SplitViewProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** The columns' widths, as `grid-template-columns` (e.g. `"220px 360px 1fr"`). */
-  columns: string
-}
-
-/**
- * The window's columns (sidebar · list · content, and an optional side panel). The view is as tall as the screen
- * (minus `--layout-bar-height`; override with `--mac-split-height`) and every column scrolls on its own, never the
- * page. Under 760px it becomes one column and the page scrolls: mark the columns that step aside there with
- * `narrow="hide"`.
- * @deprecated Moves to the product that uses it (2026-12-15). The framework's column layout is `PanelLayoutProvider`; removed in a later release.
- */
-export const SplitView = React.forwardRef<HTMLDivElement, SplitViewProps>(({ columns, className, style, ...props }, ref) => (
-  <div ref={ref} className={cn('mac-split', className)} style={{ gridTemplateColumns: columns, ...style }} {...props} />
-))
-SplitView.displayName = 'SplitView'
-
-export interface PaneProps extends React.HTMLAttributes<HTMLElement> {
-  as?: 'section' | 'article' | 'aside' | 'main' | 'div'
-  /** Under 760px (one column): `hide` steps this column aside, so the phone shows one column at a time. */
-  narrow?: 'show' | 'hide'
-}
-
-/** A column whose head (a `WindowToolbar`, filters) stays put while its `PaneScroll` body scrolls. @deprecated Moves to the product that uses it (2026-12-15). The framework's column layout is `PanelLayoutProvider`; removed in a later release. */
-export const Pane = React.forwardRef<HTMLElement, PaneProps>(({ as: Tag = 'section', narrow, className, ...props }, ref) => (
-  <Tag ref={ref as React.Ref<HTMLDivElement>} data-narrow={narrow} className={cn('mac-pane', className)} {...props} />
-))
-Pane.displayName = 'Pane'
-
-/** The scrolling body of a `Pane`. It takes focus, so text-only content scrolls with the arrow keys. @deprecated Moves to the product that uses it (2026-12-15). The framework's column layout is `PanelLayoutProvider`; removed in a later release. */
-export const PaneScroll = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, tabIndex = 0, ...props }, ref) => (
-    <div ref={ref} tabIndex={tabIndex} className={cn('mac-pane-scroll', className)} {...props} />
-  ),
-)
-PaneScroll.displayName = 'PaneScroll'
-
 // ── Source list (Mail's sidebar) ────────────────────────────────────────────────────────────────────────
 
 export interface SourceListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'children'> {
@@ -116,7 +77,12 @@ export interface SourceItemProps {
   /** A grey number on the right (unread, total). */
   count?: React.ReactNode
   current?: boolean
-  onSelect?: () => void
+  /**
+   * The click. It carries the event, so a link item can hand a plain click to the app's router
+   * (`if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); router.push(href) }`)
+   * and leave a modifier click (new tab) to the browser.
+   */
+  onSelect?: (event: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void
   /** Renders a link instead of a button (`<a href>`); `current` then sets `aria-current="page"`. */
   href?: string
 }
@@ -239,59 +205,6 @@ export const ToolbarSearch = React.forwardRef<HTMLInputElement, ToolbarSearchPro
 )
 ToolbarSearch.displayName = 'ToolbarSearch'
 
-// ── Message list (Mail) ─────────────────────────────────────────────────────────────────────────────────
-
-/** The list of `MessageRow`s, with inset hairlines between rows. @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
-export function MessageList({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
-  return <ul aria-label={label} className={cn('mac-messages', className)}>{children}</ul>
-}
-
-export interface MessageRowProps {
-  /** Bold first line: the sender or the name. */
-  title: string
-  /** Grey, right: the date or time. */
-  meta?: React.ReactNode
-  subject?: React.ReactNode
-  /** Two grey lines at most. */
-  preview?: React.ReactNode
-  unread?: boolean
-  /** Solid selection (`--selection`, white text). */
-  current?: boolean
-  onSelect?: () => void
-  /** Spoken after the title for an unread row. Default "unread". */
-  unreadLabel?: string
-  /** After the meta on the first line: a count, an attachment mark. Not interactive (the row is one button). */
-  accessory?: React.ReactNode
-  /** Under the preview: short tags ("Draft ready"). Not interactive. Both slots turn white with the selection. */
-  footer?: React.ReactNode
-}
-
-/** @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
-export function MessageRow({ title, meta, subject, preview, unread, current, onSelect, unreadLabel = 'unread', accessory, footer }: MessageRowProps) {
-  return (
-    <li>
-      <button type="button" className="mac-message" aria-current={current ? 'true' : undefined} onClick={onSelect}>
-        <span className="mac-message-dot-cell">
-          {unread ? <span className="mac-message-dot" /> : null}
-        </span>
-        <span className="mac-message-title">
-          {title}
-          {unread ? <span className="sr-only">, {unreadLabel}</span> : null}
-        </span>
-        {meta || accessory ? (
-          <span className="mac-message-meta">
-            {meta}
-            {accessory ? <span className="mac-message-accessory">{accessory}</span> : null}
-          </span>
-        ) : null}
-        {subject ? <span className="mac-message-subject">{subject}</span> : null}
-        {preview ? <span className="mac-message-preview">{preview}</span> : null}
-        {footer ? <span className="mac-message-footer">{footer}</span> : null}
-      </button>
-    </li>
-  )
-}
-
 // ── Form (Contacts) ─────────────────────────────────────────────────────────────────────────────────────
 
 /** A record as macOS Contacts shows it: grey right-aligned labels in a column, values beside them. */
@@ -349,53 +262,6 @@ export function MacFormRow({ label, htmlFor, children }: { label: string; htmlFo
       <div className="mac-form-value">{children}</div>
     </>
   )
-}
-
-// ── Compose (Mail) ──────────────────────────────────────────────────────────────────────────────────────
-
-/** Mail's compose sheet: header fields, a format bar, the body. Put a `WindowToolbar` with a `RoundButton tone="primary"` (Send) above. */
-export type ComposeFieldsProps = React.HTMLAttributes<HTMLElement> & {
-  /** `dl`: a read-only envelope (To, Cc, Subject, From) as a description list. Fields only: no format bar or body inside. */
-  as?: 'div' | 'dl'
-}
-
-/** @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
-export function ComposeFields({ as = 'div', className, children, ...props }: ComposeFieldsProps) {
-  const Tag = as
-  return (
-    <ListRows.Provider value={as === 'dl'}>
-      <Tag className={cn('mac-compose', className)} {...props}>{children}</Tag>
-    </ListRows.Provider>
-  )
-}
-
-/** One header row (To, Cc, Subject, From): the grey label inline, the value after it, a full-width hairline below. @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
-export function ComposeField({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
-  const list = React.useContext(ListRows)
-  if (list) {
-    return (
-      <div className="mac-compose-field">
-        <dt className="mac-compose-label">{htmlFor ? <label htmlFor={htmlFor}>{label}:</label> : `${label}:`}</dt>
-        <dd className="mac-compose-value">{children}</dd>
-      </div>
-    )
-  }
-  return (
-    <div className="mac-compose-field">
-      {htmlFor ? <label className="mac-compose-label" htmlFor={htmlFor}>{label}:</label> : <span className="mac-compose-label">{label}:</span>}
-      <div className="mac-compose-value">{children}</div>
-    </div>
-  )
-}
-
-/** The format bar row. An editor's own toolbar placed inside loses its frame and fill (e.g. the widget-editor toolbar). @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
-export function FormatBar({ label = 'Format', className, children }: { label?: string; className?: string; children: React.ReactNode }) {
-  return <div role="group" aria-label={label} className={cn('mac-format-bar', className)}>{children}</div>
-}
-
-/** @deprecated Mail-specific: moves to the product that uses it (2026-12-15); removed in a later release. */
-export function ComposeBody({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn('mac-compose-body', className)}>{children}</div>
 }
 
 // ── No selection ────────────────────────────────────────────────────────────────────────────────────────

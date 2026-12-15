@@ -1,17 +1,22 @@
 'use client'
 
-import { memo, useMemo } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@djangocfg/ui-core/lib'
 import { useAppT } from '@djangocfg/i18n'
-import { useImageLoader } from '@djangocfg/ui-core/hooks'
 import { ImageOff } from 'lucide-react'
 import type { GalleryImageProps } from '../../types'
 import { normalizeImageUrl } from '../../utils'
 import { ImageSpinner } from '../shared'
+import { useGalleryImageRenderer } from './imageRenderer'
+
+type Phase = 'loading' | 'loaded' | 'error'
 
 /**
- * GalleryImage - Single image with loading state and error handling
- * Uses CSS background-image for cover mode, <img> for contain mode
+ * GalleryImage - one picture with a loading spinner and an error state.
+ *
+ * The picture is a real element, loaded once by the browser: a lazy `<img>` (eager with `priority`), or the app's
+ * renderer from `GalleryImageRenderer` (e.g. `next/image`). `cover` fills the box (cards, grid, thumbnails),
+ * `contain` shows the whole picture (lightbox).
  */
 export const GalleryImage = memo(function GalleryImage({
   image,
@@ -19,36 +24,31 @@ export const GalleryImage = memo(function GalleryImage({
   onLoad,
   onError,
   onClick,
-  // Accepted but not yet honoured: the fetch is driven by `useImageLoader`'s
-  // `Image()`, which has no priority hint to forward. Threading one through is
-  // a change to that hook, not to this component.
-  priority: _priority = false,
+  priority = false,
   objectFit = 'cover',
   className,
 }: GalleryImageProps) {
   const t = useAppT()
   const failedToLoadText = useMemo(() => t('tools.image.failedToLoad'), [t])
-  const normalizedSrc = useMemo(() => normalizeImageUrl(image.src), [image.src])
-  const callbacks = useMemo(() => ({ onLoad, onError }), [onLoad, onError])
-  const { isLoading, isLoaded, hasError } = useImageLoader(normalizedSrc, callbacks)
+  const src = useMemo(() => normalizeImageUrl(image.src), [image.src])
+  const alt = image.alt || 'Gallery image'
+  const render = useGalleryImageRenderer()
+  const [phase, setPhase] = useState<Phase>('loading')
+  const element = useRef<HTMLImageElement>(null)
 
-  const backgroundStyle = useMemo(() =>
-    isLoaded && objectFit === 'cover' ? {
-      backgroundImage: `url(${normalizedSrc})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
-    } : undefined
-  , [isLoaded, normalizedSrc, objectFit])
+  // A new picture starts over; one the browser already has may have fired `load` before React listened.
+  useEffect(() => {
+    const img = element.current
+    if (img?.complete) setPhase(img.naturalWidth > 0 ? 'loaded' : 'error')
+    else setPhase('loading')
+  }, [src])
 
-  if (hasError) {
+  const loaded = useCallback(() => { setPhase('loaded'); onLoad?.() }, [onLoad])
+  const failed = useCallback(() => { setPhase('error'); onError?.() }, [onError])
+
+  if (phase === 'error') {
     return (
-      <div
-        className={cn(
-          'flex items-center justify-center bg-muted',
-          className
-        )}
-      >
+      <div className={cn('flex items-center justify-center bg-muted', className)}>
         <div className="text-center text-muted-foreground">
           <ImageOff className="w-12 h-12 mx-auto mb-2 opacity-50" />
           <p className="text-sm">{failedToLoadText}</p>
@@ -57,50 +57,39 @@ export const GalleryImage = memo(function GalleryImage({
     )
   }
 
-  // Use <img> tag for contain mode (lightbox)
-  if (objectFit === 'contain') {
-    return (
-      <div
-        className={cn(
-          'relative w-full h-full flex items-center justify-center bg-muted',
-          className
-        )}
-        onClick={onClick}
-      >
-        {/* Loading spinner */}
-        {isLoading && showLoading && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <ImageSpinner size="lg" />
-          </div>
-        )}
-        {isLoaded && (
-          <img
-            src={normalizedSrc}
-            alt={image.alt || 'Gallery image'}
-            className="max-w-full max-h-full object-contain animate-in fade-in-0 duration-300"
-          />
-        )}
-      </div>
+  const contain = objectFit === 'contain'
+  const pictureClass = contain
+    ? 'max-w-full max-h-full object-contain'
+    : 'absolute inset-0 h-full w-full object-cover'
+  const picture = render
+    ? render({ src, alt, fit: contain ? 'contain' : 'cover', priority, className: pictureClass, onLoad: loaded, onError: failed })
+    : (
+      <img
+        ref={element}
+        src={src}
+        alt={alt}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={priority ? 'high' : undefined}
+        className={cn(pictureClass, 'transition-opacity duration-300', phase === 'loading' && 'opacity-0')}
+        onLoad={loaded}
+        onError={failed}
+      />
     )
-  }
 
-  // Use background-image for cover mode (thumbnails, grid)
   return (
     <div
       className={cn(
         'relative w-full h-full bg-muted',
-        isLoaded && 'animate-in fade-in-0 duration-300',
+        contain && 'flex items-center justify-center',
         className
       )}
-      style={backgroundStyle}
       onClick={onClick}
-      role="img"
-      aria-label={image.alt || 'Gallery image'}
     >
-      {/* Loading spinner */}
-      {isLoading && showLoading && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <ImageSpinner size="md" />
+      {picture}
+      {phase === 'loading' && showLoading && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <ImageSpinner size={contain ? 'lg' : 'md'} />
         </div>
       )}
     </div>

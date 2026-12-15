@@ -8,7 +8,7 @@ import { X, ChevronLeft, ChevronRight, Download, Share2, ZoomIn, ZoomOut } from 
 import { useSwipe } from '../../hooks/useSwipe'
 import { usePreloadImages } from '../../hooks/usePreloadImages'
 import { useZoom } from '../../hooks/useZoom'
-import { GalleryMedia } from '../media'
+import { GalleryMedia, useGalleryImageRenderer } from '../media'
 import { GalleryThumbnails } from '../thumbnails'
 import type { GalleryLightboxProps } from '../../types'
 
@@ -75,7 +75,9 @@ export const GalleryLightbox = memo(function GalleryLightbox({
   const resetZoom = zoom.reset
 
   // Preload adjacent images when lightbox is open
-  usePreloadImages(open ? images : [], currentIndex, 2)
+  // Neighbours are warmed only for the gallery's own <img>: an app renderer (next/image) asks for other URLs.
+  const appRenderer = useGalleryImageRenderer() !== null
+  usePreloadImages(open && !appRenderer ? images : [], currentIndex, 2)
 
   // Handle client-side mounting for portal
   useEffect(() => {
