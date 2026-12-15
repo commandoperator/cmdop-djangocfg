@@ -29,7 +29,8 @@ import {
 } from "./camera";
 import { groupArea, metersPerPixel } from "./group-area";
 import { installTwoFingerPan } from "./two-finger";
-import { routePath } from "./route";
+import { curvedPath, routePath } from "./route";
+import { PinCard } from "./pin-card";
 
 import {
   coincidentGroups,
@@ -130,6 +131,18 @@ export function CatalogMap(props: CatalogMapProps) {
   } | null>(null);
   const retry = useCallback(() => setFailure(null), []);
   const [touchHint, setTouchHint] = useState(false);
+  // The selected item whose card the user closed; picking a pin opens it again.
+  const [closedCard, setClosedCard] = useState<string | null>(null);
+  const closedCardRef = useRef(closedCard);
+  closedCardRef.current = closedCard;
+  const closeCard = useCallback(() => {
+    const id = current.current.activeId;
+    // Nothing to close (no card, or already closed): no second onCardClose for every later tap on the map.
+    if (!id || !current.current.renderCard || closedCardRef.current === id) return;
+    setClosedCard(id);
+    current.current.onCardClose?.();
+  }, []);
+  const cardHandlers = useRef({ close: closeCard, open: () => setClosedCard(null) });
   const annotations = useRef(new Map<string, Annotation>());
   // Bumped when a map created hidden first gets a size, so its markers are built again at their real size.
   const [markerEpoch, setMarkerEpoch] = useState(0);
@@ -437,11 +450,15 @@ export function CatalogMap(props: CatalogMapProps) {
               (event as MapEvent).pointOnPage,
             );
           add({ latitude, longitude });
-        } else current.current.onPick(null);
+        } else {
+          cardHandlers.current.close();
+          current.current.onPick(null);
+        }
       });
       instance.addEventListener("select", (event: Event) => {
         const annotation = (event as MapAnnotationSelectionEvent).annotation;
         if (!annotation) return;
+        cardHandlers.current.open();
         if (
           current.current.boundary?.onDrawStroke &&
           current.current.boundary.onAddPoint
@@ -657,6 +674,16 @@ export function CatalogMap(props: CatalogMapProps) {
     if (removed.length) session.map.removeAnnotations(removed);
     if (added.length) session.map.addAnnotations(added);
     session.syncAreas();
+    if (current.current.pinAnchor === "center") {
+      // Centre round pins on their point once MapKit has laid them out (it puts the bottom edge there).
+      const frame = requestAnimationFrame(() => {
+        for (const [key, pin] of entries) {
+          const height = key.startsWith("pin:") ? pin.element?.offsetHeight : 0;
+          if (height) pin.anchorOffset = new DOMPoint(0, -height / 2);
+        }
+      });
+      return () => cancelAnimationFrame(frame);
+    }
   }, [session, display, markerEpoch]);
 
   const { groupAreas, cluster } = props;
@@ -712,7 +739,9 @@ export function CatalogMap(props: CatalogMapProps) {
   }, [hoveredId, activeId, session, display]);
 
   // A route: one line through the given pins, in order, under the pins.
-  const routeKey = JSON.stringify(routePath(markers, props.route ?? []));
+  const routeKey = JSON.stringify(
+    curvedPath(routePath(markers, props.route ?? []), props.routeCurve ?? 0),
+  );
   useEffect(() => {
     const path = JSON.parse(routeKey) as CatalogMapPoint[];
     if (!session || !path.length) return;
@@ -744,14 +773,13 @@ export function CatalogMap(props: CatalogMapProps) {
       );
       map.addOverlay(line);
     }
-    void draw().catch(() => {
-      if (!disposed) setFailure({ token, locale });
-    });
+    // The route is decoration: if MapKit cannot draw it, the pins and the map stay, without the line.
+    void draw().catch(() => undefined);
     return () => {
       disposed = true;
       if (line && sdk.maps.includes(map)) map.removeOverlay(line);
     };
-  }, [routeKey, session, token, locale]);
+  }, [routeKey, session]);
 
   const boundaryPoints = props.boundary?.points;
   const drawing = !!props.boundary?.onAddPoint;
@@ -880,6 +908,30 @@ export function CatalogMap(props: CatalogMapProps) {
             limit={maxBoundaryPoints}
           />
         )}
+      {session &&
+        !failed &&
+        activeId &&
+        activeId !== closedCard &&
+        props.renderCard &&
+        (() => {
+          const item = markers.find((marker) => marker.id === activeId);
+          const content = item ? props.renderCard(activeId) : null;
+          return item && content ? (
+            <PinCard
+              key={activeId}
+              sdk={session.sdk}
+              map={session.map}
+              node={session.node}
+              latitude={item.latitude}
+              longitude={item.longitude}
+              lift={props.pinAnchor === "center" ? 18 : 36}
+              drop={props.pinAnchor === "center" ? 18 : 0}
+              onClose={closeCard}
+            >
+              {content}
+            </PinCard>
+          ) : null;
+        })()}
       {touchHint && (
         <div
           className="catalog-map-touch-hint"

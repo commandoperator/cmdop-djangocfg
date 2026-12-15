@@ -224,6 +224,14 @@ const stops: CatalogMarker[] = [
   { id: "s5", group: "s5", latitude: 13.7400, longitude: 100.5090, label: "5", count: 1 },
 ];
 
+const stopNames: Record<string, string> = {
+  s1: "Grand Palace",
+  s2: "Wat Pho",
+  s3: "Tha Tien pier",
+  s4: "Wat Arun",
+  s5: "Yaowarat",
+};
+
 function ItineraryExample({ token, tokenUrl }: { token: string; tokenUrl?: string }) {
   const [active, setActive] = useState<string | null>("s1");
   return (
@@ -231,8 +239,11 @@ function ItineraryExample({ token, tokenUrl }: { token: string; tokenUrl?: strin
       style={
         {
           height: "65vh",
+          "--catalog-map-pin-size": "30px",
+          "--catalog-map-pin-padding": "0",
           "--catalog-map-pin-radius": "50%",
-          "--catalog-map-pin-padding": "6px 11px",
+          "--catalog-map-pin-border-width": "2px",
+          "--catalog-map-pin-shadow": "0 2px 6px rgba(0, 0, 0, 0.25)",
           "--catalog-map-pin-background": "white",
           "--catalog-map-pin-color": "#115d50",
           "--catalog-map-pin-border": "#115d50",
@@ -249,10 +260,25 @@ function ItineraryExample({ token, tokenUrl }: { token: string; tokenUrl?: strin
         initialCamera={{ latitude: 13.745, longitude: 100.497, zoom: 14 }}
         navigation={{ markerIds: stops.map((s) => s.id), maxZoom: 15 }}
         cluster={false}
+        pinAnchor="center"
         route={stops.map((s) => s.id)}
         activeId={active}
         focusOnSelection={false}
-        onPick={setActive}
+        onPick={(id) => id && setActive(id)}
+        renderCard={(id) => {
+          const day = stops.findIndex((s) => s.id === id) + 1;
+          return (
+            <div style={{ padding: "14px 16px" }}>
+              <div style={{ color: "#115d50", fontSize: 12, fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase" }}>
+                Day {day}
+              </div>
+              <div style={{ margin: "2px 0 10px", fontSize: 16, fontWeight: 650 }}>{stopNames[id]}</div>
+              <a href="#details" style={{ color: "#115d50", fontWeight: 600, textDecoration: "none" }}>
+                Details →
+              </a>
+            </div>
+          );
+        }}
       />
     </div>
   );

@@ -1,9 +1,16 @@
 # @djangocfg/widget-catalog-map
 
-Apple Maps (MapKit JS 6) for a catalogue search: pins with density grouping, the visible-area search, a drawn search
-boundary, a listing card and unit list, and `LocationMap` for one place. The host supplies display markers, a camera
-and callbacks for selection and settled bounds. Marker IDs identify a pin within a response; the group key resolves a
-click to a published catalogue cell. In production on property portals since 2026-12-14. `@djangocfg/widget-map`
+Apple Maps (MapKit JS 6) for catalogues and itineraries:
+
+- **Catalogue search:** pins grouped by density, the visible-area search, a drawn search boundary, a listing card and
+  unit list. In production on property portals since 2026-12-14.
+- **Itineraries:** numbered pins that never group (`cluster={false}`) joined by a route line (`route`).
+- **A card beside the selected pin** (`renderCard`), with content from the host, for both.
+- **`LocationMap`** for one place.
+
+The host supplies display markers, a camera and callbacks for selection and settled bounds. Marker IDs identify a pin
+within a response; the group key resolves a click to a published catalogue cell. A token comes hand-issued for one
+origin (`scripts/mapkit-token.mjs`) or signed per origin by django-cfg (see Tokens). `@djangocfg/widget-map`
 (MapLibre) stays for its current users.
 
 ## Tokens
@@ -54,6 +61,8 @@ them; each falls back to the default shown.
 | `--catalog-map-pin-radius` | `16px` | both |
 | `--catalog-map-pin-font` | `600 13px system-ui` | both |
 | `--catalog-map-pin-shadow` | `none` | both |
+| `--catalog-map-pin-size` | none | both: fixed height and minimum width, for round pins |
+| `--catalog-map-pin-border-width` | `1px` | both |
 
 The elements carry `catalog-map-pin` and `catalog-map-cluster`, plus `data-active` when highlighted. A hovered item
 (`hoveredId`) lights up where it is shown: its own pin, or the whole group it sits in, which stays whole so nothing on
@@ -80,7 +89,10 @@ items get no ring. Theme the ring with these variables; MapKit draws it, so they
 
 For a short list whose items must each stay visible, such as the numbered stops of a trip, pass `cluster={false}`: no
 pin joins a group at any zoom. `route={ids}` draws a line through those pins in the order given (ids with no marker
-are skipped). Number the stops through `label` ("1", "2", ...) and round them with `--catalog-map-pin-radius: 50%`.
+are skipped). Number the stops through `label` ("1", "2", ...) and make them circles with `--catalog-map-pin-size: 30px`,
+`--catalog-map-pin-padding: 0` and `--catalog-map-pin-radius: 50%`, and pass `pinAnchor="center"` so each circle sits on
+its point and the route runs through the circles' middles. Legs are straight; `routeCurve` (for example 0.2) bows each
+one into an arc.
 The selected stop is `activeId`; a tap on a pin reports its `group` through `onPick`, so give each stop its own id as
 `group`. Story: **Widgets → Catalog Map → Itinerary**.
 
@@ -88,6 +100,23 @@ The selected stop is `activeId`; a tap on a pin reports its `group` through `onP
 |---|---|---|
 | `--catalog-map-route-stroke` | `#176479` | route line |
 | `--catalog-map-route-width` | `3` | route line width in pixels |
+
+## A card beside the selected pin
+
+`renderCard={(id) => <YourCard id={id} />}` draws the host's card for the selected item (`activeId`) over the map,
+next to its pin: above it, or below when there is no room, kept inside the map, following the pin while the camera
+moves. The host renders the content; the widget gives the frame. Escape or a tap on the map outside the card closes it
+and calls `onCardClose`; the selection stays, and picking a pin again opens the card again. Return null for an item
+that has no card. Useful where the list beside the map may be off screen, as on a phone.
+
+| Variable | Default | Applies to |
+|---|---|---|
+| `--catalog-map-card-width` | `min(280px, 100% - 16px)` | card |
+| `--catalog-map-card-background` | `#ffffff` | card |
+| `--catalog-map-card-color` | `#1d2321` | card text |
+| `--catalog-map-card-font` | `14px/1.4 system-ui` | card text |
+| `--catalog-map-card-radius` | `12px` | card |
+| `--catalog-map-card-shadow` | `0 8px 28px rgba(16, 24, 22, 0.2)` | card |
 
 ## Resizing
 

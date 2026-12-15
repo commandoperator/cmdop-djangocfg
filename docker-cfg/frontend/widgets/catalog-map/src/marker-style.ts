@@ -5,7 +5,9 @@
 export type MarkerKind = "pin" | "cluster";
 
 const base =
-  "display:block;white-space:nowrap;cursor:pointer;" +
+  // A grid centres the label; with a size set (min-width = height) a short label makes a true circle.
+  "display:grid;place-items:center;box-sizing:border-box;white-space:nowrap;cursor:pointer;" +
+  "min-width:var(--catalog-map-pin-size,0);height:var(--catalog-map-pin-size,auto);" +
   "padding:var(--catalog-map-pin-padding,4px 8px);" +
   "border-radius:var(--catalog-map-pin-radius,16px);" +
   "font:var(--catalog-map-pin-font,600 13px system-ui);" +
@@ -40,7 +42,7 @@ const clusterActive = {
 export function markerStyle(kind: MarkerKind, highlighted = false): string {
   const look =
     kind === "cluster" ? (highlighted ? clusterActive : cluster) : highlighted ? active : pin;
-  return `${base}background:${look.background};color:${look.color};border:1px solid ${look.border};`;
+  return `${base}background:${look.background};color:${look.color};border:var(--catalog-map-pin-border-width,1px) solid ${look.border};`;
 }
 
 /** Class name and style for a marker element; `data-active` marks the highlighted pin or group for host CSS. */

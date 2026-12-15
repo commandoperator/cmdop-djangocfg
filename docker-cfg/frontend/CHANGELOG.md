@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.734] - 2026-12-15
+
+### Added
+- `@djangocfg/widget-catalog-map` 0.5.0: itineraries. `cluster={false}` keeps every pin on its own; `route={markerIds}` draws a line through pins in order, with straight legs (`routeCurve` bows them into arcs); `pinAnchor="center"` with `--catalog-map-pin-size` / `--catalog-map-pin-border-width` for round pins the route runs through; `renderCard(id)` draws the host's card beside the selected pin (Escape or a tap outside closes it, `onCardClose`). All optional; without them the map behaves as 0.4.0.
+
 ## [2.1.733] - 2026-12-15
 
 ### Added

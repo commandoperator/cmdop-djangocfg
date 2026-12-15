@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export const maxBoundaryPoints = 64;
 export type CatalogMapPoint = { latitude: number; longitude: number };
 export type Camera = { latitude: number; longitude: number; zoom: number };
@@ -62,6 +64,21 @@ export type CatalogMapProps = {
    * with `cluster={false}`. The line takes `--catalog-map-route-stroke` and `--catalog-map-route-width` (see README).
    */
   route?: readonly string[];
+  /** How far each leg of the `route` bows, as a share of its length. Default 0: straight lines. */
+  routeCurve?: number;
+  /**
+   * Where a pin sits on its point. `"bottom"` (default) puts the pin's bottom edge on it, like a price tag pointing at
+   * a home. `"center"` centres the pin on it: use it for round pins, so a `route` runs through their middles.
+   */
+  pinAnchor?: "bottom" | "center";
+  /**
+   * A card for the selected item (`activeId`), drawn over the map beside its pin and following it as the camera
+   * moves. The host renders the content (photo, title, a link); the widget gives the frame, styled with
+   * `--catalog-map-card-*` (see README). Escape or a tap on the map outside it closes the card and calls `onCardClose`;
+   * the selection itself stays, and picking a pin again opens the card again. Return null for an item with no card.
+   */
+  renderCard?: (id: string) => ReactNode;
+  onCardClose?: () => void;
   /**
    * The mouse wheel (and a trackpad's scroll and pinch) over the map zooms it around the pointer, also on a page that
    * scrolls. MapKit itself leaves the wheel to the page whenever the page can scroll. Off by default. Use it where the
