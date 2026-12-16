@@ -119,6 +119,7 @@ export const ko: I18nTranslations = {
       seeAll: "전체 보기",
       goBack: "뒤로 가기",
       remove: "제거",
+      removeItem: "{item} 제거",
       previousSlide: "이전 슬라이드",
       nextSlide: "다음 슬라이드",
     },

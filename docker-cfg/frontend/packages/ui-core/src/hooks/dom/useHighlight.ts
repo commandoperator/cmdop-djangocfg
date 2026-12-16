@@ -22,17 +22,29 @@ import * as React from 'react'
  *    ways: selection at index 84, `scrollTop` 0. So the scroll is driven from
  *    the OPEN transition, after a paint, rather than left to the library.
  *
+ * 3. **Filtering moves it onto a row that is there** (`visible`). With
+ *    `shouldFilter={false}` the picker filters the rows itself, and cmdk keeps
+ *    the highlight on a value whose row the search just removed: Enter then
+ *    selects nothing. Type "ban", press Enter, and Banana is not picked
+ *    (2026-12-16, every multi-select). Pass the values of the rows on screen
+ *    (enabled ones, in order); when the highlighted one is not among them, the
+ *    first one is highlighted.
+ *
  * Ongoing arrow-key movement stays cmdk's own job; this only handles the jump
  * that opening owes the user.
  *
  * ```tsx
- * const highlight = useHighlight(open, value)
+ * const highlight = useHighlight(open, value, visibleValues(filteredOptions))
  * <Command value={highlight.value} onValueChange={highlight.setValue}>
  *   <CommandList ref={highlight.listRef}>…</CommandList>
  * </Command>
  * ```
  */
-export function useHighlight(open: boolean, selected: string | null | undefined) {
+export function useHighlight(
+  open: boolean,
+  selected: string | null | undefined,
+  visible?: readonly string[],
+) {
   const [value, setValue] = React.useState("")
   const listRef = React.useRef<HTMLDivElement | null>(null)
 
@@ -45,6 +57,16 @@ export function useHighlight(open: boolean, selected: string | null | undefined)
     if (!open) return
     setValue(selectedRef.current ?? "")
   }, [open])
+
+  // Keyed on the contents, not the array: callers build `visible` on every render.
+  const visibleKey = visible ? visible.join("\u0000") : null
+  const visibleRef = React.useRef(visible)
+  visibleRef.current = visible
+  React.useEffect(() => {
+    const rows = visibleRef.current
+    if (!open || !rows || rows.length === 0) return
+    setValue((current) => (rows.includes(current) ? current : rows[0]!))
+  }, [open, visibleKey])
 
   // Deliberately NOT `requestAnimationFrame`: a background tab never runs one,
   // so a popover opened in an inactive window would stay parked at the top
@@ -65,4 +87,17 @@ export function useHighlight(open: boolean, selected: string | null | undefined)
   }, [open, value])
 
   return { value, setValue, listRef }
+}
+
+/** The values `useHighlight` may land on: enabled options, groups flattened, in display order. */
+export function visibleValues(
+  items: ReadonlyArray<{ value: string; disabled?: boolean } | { options: ReadonlyArray<{ value: string; disabled?: boolean }> }>,
+): string[] {
+  const out: string[] = []
+  for (const item of items) {
+    if ('options' in item) {
+      for (const option of item.options) if (!option.disabled) out.push(option.value)
+    } else if (!item.disabled) out.push(item.value)
+  }
+  return out
 }

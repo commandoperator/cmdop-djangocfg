@@ -41,6 +41,11 @@ function storybookProject({
     ],
     test: {
       name,
+      // Pinned, not left to the default (15 s in browser mode, Vitest 5): a story whose play waits on something that
+      // never comes fails by name at 15 s. It cannot stop a synchronous infinite loop: the timer runs in the frozen
+      // page, so that case is bounded by the Stage 2 run timeout instead (devops/stage2, STORIES_TIMEOUT_S).
+      // Measured 2026-12-16: a never-settling promise failed at 15.07 s; a 10-minute busy loop ran its 10 minutes.
+      testTimeout: 15_000,
       browser: {
         enabled: true,
         // Media stories start playback from a synthesized click, which is not a real user gesture; without this flag

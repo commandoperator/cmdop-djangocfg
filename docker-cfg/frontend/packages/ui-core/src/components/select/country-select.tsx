@@ -5,6 +5,7 @@ import * as React from 'react';
 import { countries, type TCountryCode } from 'countries-list';
 
 import { cn } from '../../lib/utils';
+import type { FieldLabelProps } from './types';
 import { Badge } from '../data/badge';
 import { Checkbox } from '../forms/checkbox';
 import {
@@ -27,7 +28,7 @@ export interface CountryOption {
 
 export type CountrySelectVariant = 'dropdown' | 'inline';
 
-export interface CountrySelectProps {
+export interface CountrySelectProps extends FieldLabelProps {
   /** Selected country codes (ISO 3166-1 alpha-2) */
   value?: string[];
   /** Callback when selection changes */
@@ -117,6 +118,7 @@ export interface CountrySelectProps {
  * ```
  */
 export function CountrySelect({
+  id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby,
   value = [],
   onChange,
   multiple = false,
@@ -138,7 +140,6 @@ export function CountrySelect({
   moreItemsLabel = (count: number) => `+${count} more`,
 }: CountrySelectProps) {
   const [open, setOpen] = React.useState(false)
-  const highlight = useHighlight(open, value[0])
   const [search, setSearch] = React.useState("")
 
   // Resolve defaults
@@ -182,6 +183,8 @@ export function CountrySelect({
         c.code.toLowerCase().includes(searchLower)
     )
   }, [allCountries, search])
+  // Keeps Enter on a row the search left on screen (see useHighlight, `visible`).
+  const highlight = useHighlight(open, value[0], filteredCountries.map((c) => c.code))
 
   const handleSelect = React.useCallback((code: string) => {
     if (multiple) {
@@ -346,6 +349,7 @@ export function CountrySelect({
     >
       <PopoverTrigger asChild>
         <ComboboxField
+          id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledby}
           open={open}
           size={size}
           className={cn(
@@ -361,7 +365,12 @@ export function CountrySelect({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </ComboboxField>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] p-0"
+        align="start"
+        // The popover is a dialog; without a name a screen reader announces "dialog" alone (axe aria-dialog-name).
+        aria-label={resolvedSearchPlaceholder}
+      >
         {/* Controlled highlight. `onValueChange` is mandatory alongside it:
             with a controlled `value` cmdk stores nothing itself and delegates
             every move, so without it the arrow keys would not move the row. */}

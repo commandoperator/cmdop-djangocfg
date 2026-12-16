@@ -5,6 +5,7 @@ import * as React from 'react';
 
 import { useAppT } from '@djangocfg/i18n';
 import { cn } from '../../lib/utils';
+import type { FieldLabelProps } from './types';
 import { Badge } from '../data/badge';
 import { Button } from '../forms/button';
 import {
@@ -13,7 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
 import { selectTriggerClass } from './trigger'
 import type { FieldControlSize } from '../forms/control-size';
-import { useHighlight } from '../../hooks';
+import { useHighlight, visibleValues } from '../../hooks';
 
 export interface ComboboxAsyncOption {
   value: string
@@ -24,7 +25,7 @@ export interface ComboboxAsyncOption {
   disabled?: boolean
 }
 
-export interface ComboboxAsyncProps {
+export interface ComboboxAsyncProps extends FieldLabelProps {
   /**
    * Options currently visible in the dropdown.
    *
@@ -93,6 +94,7 @@ export interface ComboboxAsyncProps {
  * its built-in client-side filtering is the right tool there.
  */
 export function ComboboxAsync({
+  id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby,
   options,
   value,
   onValueChange,
@@ -113,7 +115,7 @@ export function ComboboxAsync({
 }: ComboboxAsyncProps) {
   const t = useAppT()
   const [open, setOpen] = React.useState(false)
-  const highlight = useHighlight(open, value)
+  const highlight = useHighlight(open, value, visibleValues(options))
 
   const resolvedPlaceholder = placeholder ?? t('ui.select.placeholder')
   const resolvedSearchPlaceholder = searchPlaceholder ?? t('ui.select.search')
@@ -163,6 +165,7 @@ export function ComboboxAsync({
           variant="outline"
           size={size}
           role="combobox"
+          id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledby}
           aria-expanded={open}
           className={cn(
             selectTriggerClass(size),
@@ -193,7 +196,12 @@ export function ComboboxAsync({
           </div>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] p-0"
+        align="start"
+        // The popover is a dialog; without a name a screen reader announces "dialog" alone (axe aria-dialog-name).
+        aria-label={resolvedSearchPlaceholder}
+      >
         {/* Controlled so the highlight starts on the current selection rather
             than the first row. `onValueChange` is mandatory with a controlled
             `value`: cmdk then stores nothing itself and delegates every move to

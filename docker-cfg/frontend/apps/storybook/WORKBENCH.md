@@ -237,6 +237,15 @@ features: { componentsManifest: true },   // feeds the MCP docs tools
   Deliberate image-failure scenarios must assert their fallback replaces the
   broken image; do not waive the global check. The canonical contract smoke
   tests exercise a real static SVG and a broken-image fixture.
+- Render-loop guard (`preview/render-loop-guard.tsx`, 2026-12-16): the innermost global decorator wraps each story in
+  a `React.Profiler`. More than 300 commits a second for three seconds running means a loop (a burst at mount is not: the chat
+  capabilities overview commits ~700 times in its first second, then settles): the guard unmounts the story (the page
+  stays usable), shows why in its place, and the preview `afterEach` fails that story by name. Before it, an effect
+  loop froze the browser and the runner reported only "Failed to run" for the whole file. Per story:
+  `parameters: { renderLoop: { limit: N } }` for a story that really commits that often, `renderLoop: false` to turn
+  it off (only with a reason). Self-test: `stories/_smoke/RenderLoop.stories.tsx`.
+- Console gate, per story: `parameters: { consoleAllowed: [/pattern/] }` only for a story whose subject is the
+  message (the render-loop self-test expects React's "Maximum update depth exceeded"). Never a global suppression.
 
 - Accessibility is blocking where it matters: `parameters.a11y.test = 'error'` on
   baseline stories. On first runs axe found real defects that unit tests and

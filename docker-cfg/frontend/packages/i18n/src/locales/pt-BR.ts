@@ -119,6 +119,7 @@ export const ptBR: I18nTranslations = {
       seeAll: "Ver tudo",
       goBack: "Voltar",
       remove: "Remover",
+      removeItem: "Remover {item}",
       previousSlide: "Slide anterior",
       nextSlide: "Próximo slide",
     },

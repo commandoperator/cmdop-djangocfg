@@ -84,3 +84,6 @@ export type {
   BadgeStyle,
   SelectAnimationConfig,
 } from './types';
+
+// Naming a picker's field (id / aria-label / aria-labelledby)
+export type { FieldLabelProps } from './types';

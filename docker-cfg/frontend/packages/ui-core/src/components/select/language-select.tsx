@@ -5,6 +5,7 @@ import * as React from 'react';
 import { languages, type TLanguageCode } from 'countries-list';
 
 import { cn } from '../../lib/utils';
+import type { FieldLabelProps } from './types';
 import { LanguageFlag } from '../specialized/flag';
 
 import { Badge } from '../data/badge';
@@ -32,7 +33,7 @@ export type LanguageSelectVariant = 'dropdown' | 'inline';
  *  `default` = 40px form control; `sm` = 32px compact (settings rows, chips). */
 export type LanguageSelectSize = FieldControlSize;
 
-export interface LanguageSelectProps {
+export interface LanguageSelectProps extends FieldLabelProps {
   /** Selected language codes (ISO 639-1) */
   value?: string[];
   /** Callback when selection changes */
@@ -126,6 +127,7 @@ export interface LanguageSelectProps {
  * ```
  */
 export function LanguageSelect({
+  id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby,
   value = [],
   onChange,
   multiple = false,
@@ -149,7 +151,6 @@ export function LanguageSelect({
   moreItemsLabel = (count: number) => `+${count} more`,
 }: LanguageSelectProps) {
   const [open, setOpen] = React.useState(false)
-  const highlight = useHighlight(open, value[0])
   const [search, setSearch] = React.useState("")
 
   // Resolve defaults
@@ -193,6 +194,8 @@ export function LanguageSelect({
         l.code.toLowerCase().includes(searchLower)
     )
   }, [allLanguages, search])
+  // Keeps Enter on a row the search left on screen (see useHighlight, `visible`).
+  const highlight = useHighlight(open, value[0], filteredLanguages.map((l) => l.code))
 
   const handleSelect = React.useCallback((code: string) => {
     if (multiple) {
@@ -384,6 +387,7 @@ export function LanguageSelect({
     >
       <PopoverTrigger asChild>
         <ComboboxField
+          id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledby}
           open={open}
           size={triggerSize}
           className={cn(selectTriggerClass(size === 'default' ? undefined : size), triggerSizeClass, className)}
@@ -401,6 +405,8 @@ export function LanguageSelect({
       <PopoverContent
         className="w-auto min-w-[var(--radix-popover-trigger-width)] p-0 [--lang-min:11rem] [min-width:max(var(--radix-popover-trigger-width),var(--lang-min))]"
         align="start"
+        // The popover is a dialog; without a name a screen reader announces "dialog" alone (axe aria-dialog-name).
+        aria-label={resolvedSearchPlaceholder}
       >
         {/* Controlled highlight. `onValueChange` is mandatory alongside it:
             with a controlled `value` cmdk stores nothing itself and delegates

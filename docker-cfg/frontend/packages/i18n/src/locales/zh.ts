@@ -119,6 +119,7 @@ export const zh: I18nTranslations = {
       seeAll: "查看全部",
       goBack: "返回",
       remove: "删除",
+      removeItem: "移除 {item}",
       previousSlide: "上一张",
       nextSlide: "下一张",
     },

@@ -119,6 +119,7 @@ export const tr: I18nTranslations = {
       seeAll: "Tümünü gör",
       goBack: "Geri dön",
       remove: "Kaldır",
+      removeItem: "{item} öğesini kaldır",
       previousSlide: "Önceki slayt",
       nextSlide: "Sonraki slayt",
     },

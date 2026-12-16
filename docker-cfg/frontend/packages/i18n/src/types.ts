@@ -175,6 +175,8 @@ export interface I18nTranslations {
       seeAll: string
       goBack: string
       remove: string
+      /** A remove button that names its item, e.g. a chip's "Remove Apple". `{item}` is the item's label. */
+      removeItem: string
       previousSlide: string
       nextSlide: string
     }

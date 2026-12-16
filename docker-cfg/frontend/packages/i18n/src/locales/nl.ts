@@ -119,6 +119,7 @@ export const nl: I18nTranslations = {
       seeAll: "Alles bekijken",
       goBack: "Terug",
       remove: "Verwijderen",
+      removeItem: "{item} verwijderen",
       previousSlide: "Vorige dia",
       nextSlide: "Volgende dia",
     },

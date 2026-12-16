@@ -10,6 +10,7 @@ import { storyLifecycle } from './preview/lifecycle';
 import { disableMediaCaptureUnderTest } from './preview/headless-media';
 import { beginConsoleCapture, endConsoleCapture } from './preview/console-gate';
 import { checkStoryImages } from './preview/image-gate';
+import { beginRenderLoopWatch, endRenderLoopWatch, withRenderLoopGuard } from './preview/render-loop-guard';
 
 disableMediaCaptureUnderTest();
 
@@ -33,12 +34,14 @@ disableMediaCaptureUnderTest();
 const preview: Preview = {
   beforeEach: (context) => {
     beginConsoleCapture();
+    beginRenderLoopWatch();
     return storyLifecycle(context);
   },
   // `afterEach`, not the `beforeEach` cleanup: Storybook runs this inside the
   // story's own lifecycle, so a console write fails the story that made it
   // rather than the one that happens to run next.
   afterEach: async (context) => {
+    endRenderLoopWatch(context);
     endConsoleCapture(context);
     await checkStoryImages(context);
   },
@@ -82,7 +85,10 @@ const preview: Preview = {
   },
   initialGlobals: { preset: 'default', device: 'off', displayMode: 'auto', safeArea: 'none' },
   globalTypes: { preset: presetGlobalType, device: deviceGlobalType, displayMode: displayModeGlobalType, safeArea: safeAreaGlobalType },
+  // Storybook applies decorators in array order, the first one innermost: the render-loop guard measures the story
+  // itself, not the providers around it.
   decorators: [
+    withRenderLoopGuard,
     withPreset,
     withDisplayMode,
     withThemeFromJSXProvider({

@@ -119,6 +119,7 @@ export const ar: I18nTranslations = {
       seeAll: "عرض الكل",
       goBack: "رجوع",
       remove: "إزالة",
+      removeItem: "إزالة {item}",
       previousSlide: "الشريحة السابقة",
       nextSlide: "الشريحة التالية",
     },

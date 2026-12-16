@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.749] - 2026-12-16
+
+### Added
+- Storybook workbench: a render-loop guard on every story. More than 300 commits a second for three seconds running unmounts the story and fails its test by name, instead of freezing the browser (the 2026-12-16 `MultiSelectPro` fault was reported only as "Failed to run"). Per story `parameters.renderLoop` (`{ limit }` or `false`); the console gate takes a per-story `parameters.consoleAllowed`.
+- `@djangocfg/ui-core` select safety tests: server render, bad input and no nested buttons for all eight pickers (`select-safety.test.tsx`); keyboard picking, chip removal and a parent re-rendering with new literals in the browser (`Select/Safety` stories). Each was checked against the fault it guards.
+
+### Fixed
+- `@djangocfg/ui-core` pickers: type, then Enter, picks the match. With their own filtering (`shouldFilter={false}`) the highlight stayed on a row the search had removed, so Enter picked nothing (every multi-select, and async lists whose rows arrive after the typing). `useHighlight` takes the visible rows (`visibleValues`) and moves the highlight onto the first one.
+- `@djangocfg/ui-core` `MultiSelectPro` / `MultiSelectProAsync`: no "Select all" row while searching (Enter after typing took it instead of the match). "Select all" adds to the selection instead of replacing it: with a server-fed page it used to drop every earlier choice.
+- `@djangocfg/ui-core` pickers are nameable and named: `id`, `aria-label` and `aria-labelledby` (new `FieldLabelProps`) reach the field, so a `<label htmlFor>` works; their popover dialogs carry a name. Chip remove buttons say what they remove ("Remove Apple", new i18n key `ui.actions.removeItem` in all locales) instead of a bare "Remove".
+
 ## [2.1.748] - 2026-12-16
 
 ### Fixed

@@ -119,6 +119,7 @@ export const ja: I18nTranslations = {
       seeAll: "すべて見る",
       goBack: "戻る",
       remove: "削除",
+      removeItem: "{item} を削除",
       previousSlide: "前のスライド",
       nextSlide: "次のスライド",
     },

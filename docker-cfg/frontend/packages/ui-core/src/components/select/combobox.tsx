@@ -4,8 +4,9 @@ import { Check, ChevronsUpDown } from 'lucide-react';
 import * as React from 'react';
 
 import { useAppT } from '@djangocfg/i18n';
-import { useStoredValue, type StorageType, type UseStoredValueOptions, useHighlight } from '../../hooks';
+import { useStoredValue, type StorageType, type UseStoredValueOptions, useHighlight, visibleValues } from '../../hooks';
 import { cn } from '../../lib/utils';
+import type { FieldLabelProps } from './types';
 import { Badge } from '../data/badge';
 import { Button } from '../forms/button';
 import {
@@ -29,7 +30,7 @@ export interface ComboboxOption {
   }
 }
 
-export interface ComboboxProps {
+export interface ComboboxProps extends FieldLabelProps {
   options: ComboboxOption[]
   value?: string
   onValueChange?: (value: string) => void
@@ -91,6 +92,7 @@ export interface ComboboxProps {
 }
 
 export function Combobox({
+  id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby,
   options,
   value: controlledValue,
   onValueChange,
@@ -133,7 +135,6 @@ export function Combobox({
   // The effective selected value: prefer controlled, fall back to internal
   const value = controlledValue !== undefined ? controlledValue : internalValue;
 
-  const highlight = useHighlight(open, value)
 
   // autoSelectFromOptions: when options become available, validate stored value.
   // Runs whenever options change (async loads, filters, etc.)
@@ -203,6 +204,8 @@ export function Combobox({
         option.description?.toLowerCase().includes(searchLower)
     )
   }, [options, search, filterFunction])
+  // Keeps Enter on a row the search left on screen (see useHighlight, `visible`).
+  const highlight = useHighlight(open, value, visibleValues(filteredOptions))
 
   // A selection closes the controlled popover directly, so both close paths
   // must discard the temporary query rather than relying on Radix's callback.
@@ -261,6 +264,7 @@ export function Combobox({
             variant="outline"
             size={size}
             role="combobox"
+            id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledby}
             aria-expanded={open}
             className={cn(
               selectTriggerClass(size),

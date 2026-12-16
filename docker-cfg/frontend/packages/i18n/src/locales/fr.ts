@@ -119,6 +119,7 @@ export const fr: I18nTranslations = {
       seeAll: "Voir tout",
       goBack: "Retour",
       remove: "Supprimer",
+      removeItem: "Retirer {item}",
       previousSlide: "Diapositive précédente",
       nextSlide: "Diapositive suivante",
     },

@@ -93,10 +93,14 @@ export function beginConsoleCapture(): void {
  * a console warning, not break the page someone is looking at.
  */
 export function endConsoleCapture(context: StoryContext): void {
-  if (captured.length === 0) return;
-
-  const lines = captured.join('\n');
+  // Per story: `parameters: { consoleAllowed: [/pattern/] }`, for a story whose subject IS the message (a self-test
+  // that provokes a React warning on purpose). Same rule as ALLOWED: each entry carries its reason.
+  const local = (context.parameters?.['consoleAllowed'] as RegExp[] | undefined) ?? [];
+  const kept = captured.filter((line) => !local.some((pattern) => pattern.test(line)));
   captured = [];
+  if (kept.length === 0) return;
+
+  const lines = kept.join('\n');
 
   if (!('__vitest_browser__' in globalThis)) return;
 

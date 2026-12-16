@@ -9,8 +9,10 @@ import { Badge } from '../data/badge';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '../navigation/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
 import { ComboboxField } from './combobox-field';
+import { useHighlight, visibleValues } from '../../hooks';
 import { Separator } from '../layout/separator';
 import { cn } from '../../lib';
+import type { FieldLabelProps } from './types';
 import { SELECT_TRIGGER_MULTI_CLASS } from './trigger'
 import { CONTROL_SIZE, type FieldControlSize } from '../forms/control-size';
 
@@ -94,7 +96,7 @@ const popoverAnimations = {
 
 // ==================== PROPS ====================
 
-export interface MultiSelectProProps extends VariantProps<typeof multiSelectVariants> {
+export interface MultiSelectProProps extends VariantProps<typeof multiSelectVariants>, FieldLabelProps {
   options: MultiSelectProOption[] | MultiSelectProGroup[]
   onValueChange?: (value: string[]) => void
   defaultValue?: string[]
@@ -152,6 +154,7 @@ function deduplicateOptions(options: MultiSelectProOption[]): MultiSelectProOpti
 export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectProProps>(
   (
     {
+      id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby,
       options,
       onValueChange,
       defaultValue = [],
@@ -196,7 +199,7 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
       clearAll: t('ui.select.clearAll'),
       noResults: t('ui.select.noResults'),
       moreItems: (count: number) => t('ui.select.moreItems', { count }),
-      remove: (label: string) => t('ui.actions.remove', { item: label }),
+      remove: (label: string) => t('ui.actions.removeItem', { item: label }),
     }), [placeholder, t])
 
     // Process options
@@ -314,7 +317,12 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
 
     // Select all
     const handleSelectAll = React.useCallback(() => {
-      const allValues = flatOptions.filter((o) => !o.disabled).map((o) => o.value)
+      // Adds to the selection, never replaces it: with a server-fed or filtered list, `flatOptions` is only what is
+      // loaded now, and replacing dropped every earlier choice (2026-12-16).
+      const allValues = Array.from(new Set([
+        ...selectedValues,
+        ...flatOptions.filter((o) => !o.disabled).map((o) => o.value),
+      ]))
       setSelectedValues(allValues)
       onValueChange?.(allValues)
 
@@ -330,7 +338,7 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
       })
 
       announce(`Selected all ${allValues.length} options`)
-    }, [flatOptions, onValueChange, announce])
+    }, [flatOptions, selectedValues, onValueChange, announce])
 
     // Clear all
     const handleClearAll = React.useCallback(() => {
@@ -378,6 +386,8 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
           option.value.toLowerCase().includes(searchLower)
       )
     }, [options, search])
+    // Keeps Enter on a row the search left on screen (see useHighlight, `visible`).
+    const highlight = useHighlight(open, null, visibleValues(filteredOptions))
 
     // Selected options for display - use cache as fallback
     const selectedOptions = React.useMemo(
@@ -575,7 +585,9 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
             <ComboboxField
               ref={buttonRef}
               open={open}
-              aria-label={placeholder}
+              id={id}
+              aria-label={ariaLabel ?? placeholder}
+              aria-labelledby={ariaLabelledby}
               className={cn(multiSelectVariants({ variant }), size && cn(CONTROL_SIZE[size].minHeight, CONTROL_SIZE[size].field, 'py-2'), className)}
               disabled={disabled}
             >
@@ -609,6 +621,8 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
             </ComboboxField>
           </PopoverTrigger>
           <PopoverContent
+            // The popover is a dialog; without a name a screen reader announces "dialog" alone (axe aria-dialog-name).
+            aria-label={translations.search}
             className={cn(
               "w-[var(--radix-popover-trigger-width)] p-0",
               animConfig.popoverAnimation ? popoverAnimations[animConfig.popoverAnimation] : "",
@@ -619,7 +633,7 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
               animationDuration: `${animConfig.duration}s`,
             }}
           >
-            <Command shouldFilter={false}>
+            <Command shouldFilter={false} value={highlight.value} onValueChange={highlight.setValue}>
               {searchable && (
                 <CommandInput
                   placeholder={translations.search}
@@ -627,8 +641,10 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
                   onValueChange={setSearch}
                 />
               )}
-              <CommandList>
-                {!hideSelectAll && !isGroupedOptions(options) && (
+              <CommandList ref={highlight.listRef}>
+                {/* Not while searching: cmdk highlights the first row on every keystroke, so typing then Enter took
+                    "Select all" instead of the match (2026-12-16). */}
+                {!hideSelectAll && !isGroupedOptions(options) && !search && (
                   <>
                     <CommandGroup>
                       <CommandItem

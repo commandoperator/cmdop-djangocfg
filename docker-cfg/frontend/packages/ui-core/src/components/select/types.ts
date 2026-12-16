@@ -55,3 +55,13 @@ export interface SelectAnimationConfig {
   duration?: number;
   delay?: number;
 }
+
+/**
+ * Names a picker's field for assistive tech. A role="combobox" field needs a name: point a visible
+ * `<label htmlFor>` at `id`, or pass `aria-labelledby` / `aria-label` (axe aria-input-field-name, 2026-12-16).
+ */
+export interface FieldLabelProps {
+  id?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
+}

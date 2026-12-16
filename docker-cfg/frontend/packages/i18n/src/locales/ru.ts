@@ -119,6 +119,7 @@ export const ru: I18nTranslations = {
       seeAll: "Смотреть все",
       goBack: "Назад",
       remove: "Удалить",
+      removeItem: "Удалить {item}",
       previousSlide: "Предыдущий слайд",
       nextSlide: "Следующий слайд",
     },

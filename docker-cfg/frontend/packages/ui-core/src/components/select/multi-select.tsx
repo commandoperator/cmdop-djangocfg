@@ -4,8 +4,9 @@ import { Check, ChevronsUpDown, X } from 'lucide-react';
 import * as React from 'react';
 
 import { useAppT } from '@djangocfg/i18n';
-import { useStoredValue, type StorageType, type UseStoredValueOptions } from '../../hooks';
+import { useStoredValue, type StorageType, type UseStoredValueOptions, useHighlight, visibleValues } from '../../hooks';
 import { cn } from '../../lib/utils';
+import type { FieldLabelProps } from './types';
 import { Badge } from '../data/badge';
 import {
     Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
@@ -22,7 +23,7 @@ export interface MultiSelectOption {
   disabled?: boolean
 }
 
-export interface MultiSelectProps {
+export interface MultiSelectProps extends FieldLabelProps {
   options: MultiSelectOption[]
   value?: string[]
   onChange?: (value: string[]) => void
@@ -65,6 +66,7 @@ export interface MultiSelectProps {
 const EMPTY_ARRAY: string[] = [];
 
 export function MultiSelect({
+  id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby,
   options,
   value: controlledValue,
   onChange,
@@ -156,6 +158,8 @@ export function MultiSelect({
         option.description?.toLowerCase().includes(searchLower)
     )
   }, [options, search])
+  // Keeps Enter on a row the search left on screen (see useHighlight, `visible`).
+  const highlight = useHighlight(open, null, visibleValues(filteredOptions))
 
   const handleSelect = React.useCallback((optionValue: string) => {
     const newValue = value.includes(optionValue)
@@ -195,7 +199,7 @@ export function MultiSelect({
               className="ml-1 rounded-full hover:bg-muted-foreground/20"
               onClick={(e) => handleRemove(option.value, e)}
               disabled={disabled}
-              aria-label={t('ui.actions.remove', { item: option.label })}
+              aria-label={t('ui.actions.removeItem', { item: option.label })}
             >
               <X className="h-3 w-3" />
             </button>
@@ -222,6 +226,7 @@ export function MultiSelect({
     >
       <PopoverTrigger asChild>
         <ComboboxField
+          id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledby}
           open={open}
           size={size}
           className={cn(
@@ -236,8 +241,13 @@ export function MultiSelect({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </ComboboxField>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-        <Command shouldFilter={false} className="flex flex-col">
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] p-0"
+        align="start"
+        // The popover is a dialog; without a name a screen reader announces "dialog" alone (axe aria-dialog-name).
+        aria-label={resolvedSearchPlaceholder}
+      >
+        <Command shouldFilter={false} className="flex flex-col" value={highlight.value} onValueChange={highlight.setValue}>
           <CommandInput
             placeholder={resolvedSearchPlaceholder}
             className="shrink-0"
@@ -249,7 +259,7 @@ export function MultiSelect({
               the scrolling to a container cmdk cannot see.
               The min-height keeps the panel from collapsing to a sliver while a
               narrow search still matches one row. */}
-          <CommandList className="min-h-[100px]">
+          <CommandList ref={highlight.listRef} className="min-h-[100px]">
               {filteredOptions.length === 0 ? (
                 <CommandEmpty>{resolvedEmptyText}</CommandEmpty>
               ) : (
