@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.746] - 2026-12-16
+
+### Added
+- `@djangocfg/ui-core` `SidebarProvider` `mobileBreakpoint` (`'md' | 'lg' | 'xl'`, default `'md'`): below it the sidebar is a drawer. `lg` keeps tablets on the phone navigation and starts the side panel at 1024px. The provider, `useSidebar().isMobile`, `SidebarTrigger` and the desktop panel's CSS all follow it; the default is unchanged (the same query as `useIsMobile()`). Also `sidebarMobileQuery()` and type `SidebarMobileBreakpoint`. Story `Sidebar / Tablet Drawer` runs at a new 768×1024 `ipadMini` Storybook viewport.
+
 ## [2.1.745] - 2026-12-16
 
 ### Added

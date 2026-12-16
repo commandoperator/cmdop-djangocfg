@@ -201,6 +201,9 @@ Rules:
 - **Sidebar:** `<SidebarProvider panel="menu">` lets the arbiter own the sidebar's desktop state, cookie and
   shortcut. Without `panel` (or outside a provider) the sidebar behaves exactly as before; the phone drawer stays its
   own.
+- **Sidebar breakpoint:** `<SidebarProvider mobileBreakpoint="lg">` keeps tablets on the drawer and starts the side
+  panel at 1024px (`md`, 768px, is the default and matches `useIsMobile()`; `xl` is also accepted).
+  `useSidebar().isMobile` and `SidebarTrigger` follow it. Story: `Navigation / Sidebar / Tablet Drawer`.
 - `width` takes a measured container width when the row is not the viewport.
 
 ## macOS window kit

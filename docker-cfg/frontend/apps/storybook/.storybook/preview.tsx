@@ -45,7 +45,7 @@ const preview: Preview = {
   parameters: {
     layout: 'padded',
     backgrounds: { disabled: true },
-    // Phone presets for the PWA / drawer review (see the Display mode and Safe area toolbar items).
+    // Phone and tablet presets for the PWA / drawer review (see the Display mode and Safe area toolbar items).
     viewport: {
       options: {
         iphone14: { name: 'iPhone 14 (390x844)', styles: { width: '390px', height: '844px' }, type: 'mobile' },
@@ -53,6 +53,7 @@ const preview: Preview = {
         iphone16: { name: 'iPhone 16 Pro (402x874)', styles: { width: '402px', height: '874px' }, type: 'mobile' },
         iphone14ProMax: { name: 'iPhone Pro Max (430x932)', styles: { width: '430px', height: '932px' }, type: 'mobile' },
         iphone13mini: { name: 'iPhone mini (375x812)', styles: { width: '375px', height: '812px' }, type: 'mobile' },
+        ipadMini: { name: 'iPad mini (768x1024)', styles: { width: '768px', height: '1024px' }, type: 'tablet' },
       },
     },
     nextjs: { appDirectory: true },

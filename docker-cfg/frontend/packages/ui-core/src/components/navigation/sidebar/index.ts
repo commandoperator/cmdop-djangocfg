@@ -23,5 +23,7 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   SIDEBAR_KEYBOARD_SHORTCUT,
+  sidebarMobileQuery,
   useSidebar,
 } from './sidebar';
+export type { SidebarMobileBreakpoint } from './sidebar';

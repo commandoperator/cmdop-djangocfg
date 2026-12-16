@@ -5,7 +5,7 @@ import { Menu, PanelLeft } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '../../../lib';
-import { useIsMobile } from '../../../hooks/media';
+import { BREAKPOINTS, useMediaQuery } from '../../../hooks/media';
 import { Slot } from '@radix-ui/react-slot';
 
 import { Button } from '../../forms/button';
@@ -24,6 +24,22 @@ const SIDEBAR_WIDTH_ICON = "3rem"
 /** Key of the sidebar toggle (with Cmd or Ctrl). Exported so labels cannot diverge from the binding. */
 export const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
+/**
+ * Below which Tailwind breakpoint the sidebar is a drawer. `md` (768) is the default and matches `useIsMobile()`;
+ * `lg` (1024) keeps tablets on the drawer too. Only breakpoints from `md` up: the desktop markup is also hidden by CSS
+ * below its breakpoint, so that the server render (desktop) never shows on a phone before hydration.
+ */
+export type SidebarMobileBreakpoint = "md" | "lg" | "xl"
+
+/** The media query that puts the sidebar in drawer mode; for `md` the same query as `useIsMobile()`. */
+export function sidebarMobileQuery(breakpoint: SidebarMobileBreakpoint = "md"): string {
+  return `(max-width: ${BREAKPOINTS[breakpoint] - 1}px)`
+}
+
+// Static class names per breakpoint, so Tailwind sees them.
+const DESKTOP_BLOCK: Record<SidebarMobileBreakpoint, string> = { md: "md:block", lg: "lg:block", xl: "xl:block" }
+const DESKTOP_FLEX: Record<SidebarMobileBreakpoint, string> = { md: "md:flex", lg: "lg:flex", xl: "xl:flex" }
+
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
   open: boolean
@@ -31,6 +47,8 @@ type SidebarContextProps = {
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
+  /** The breakpoint from which the sidebar is a desktop panel (`SidebarProvider`'s `mobileBreakpoint`). */
+  mobileBreakpoint: SidebarMobileBreakpoint
   toggleSidebar: () => void
 }
 
@@ -57,6 +75,11 @@ const SidebarProvider = React.forwardRef<
      * provider's own `open`, `defaultOpen` and cookie are not used. The phone drawer stays local.
      */
     panel?: string
+    /**
+     * Below this breakpoint the sidebar is a drawer (default `md`, 768px). Use `lg` when tablets should get the
+     * phone navigation and the side panel starts at 1024px.
+     */
+    mobileBreakpoint?: SidebarMobileBreakpoint
   }
 >(
   (
@@ -65,6 +88,7 @@ const SidebarProvider = React.forwardRef<
       open: openProp,
       onOpenChange: setOpenProp,
       panel,
+      mobileBreakpoint = "md",
       className,
       style,
       children,
@@ -72,7 +96,7 @@ const SidebarProvider = React.forwardRef<
     },
     ref
   ) => {
-    const isMobile = useIsMobile()
+    const isMobile = useMediaQuery(sidebarMobileQuery(mobileBreakpoint))
     const [openMobile, setOpenMobile] = React.useState(false)
 
     const layout = usePanelLayoutOptional()
@@ -130,11 +154,12 @@ const SidebarProvider = React.forwardRef<
         open,
         setOpen,
         isMobile,
+        mobileBreakpoint,
         openMobile,
         setOpenMobile,
         toggleSidebar,
       }),
-      [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+      [state, open, setOpen, isMobile, mobileBreakpoint, openMobile, setOpenMobile, toggleSidebar]
     )
 
     return (
@@ -183,7 +208,7 @@ const Sidebar = React.forwardRef<
     },
     ref
   ) => {
-    const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+    const { isMobile, mobileBreakpoint, state, openMobile, setOpenMobile } = useSidebar()
 
     if (collapsible === "none") {
       return (
@@ -264,7 +289,7 @@ const Sidebar = React.forwardRef<
     return (
       <div
         ref={ref}
-        className="group peer hidden text-sidebar-foreground md:block"
+        className={cn("group peer hidden text-sidebar-foreground", DESKTOP_BLOCK[mobileBreakpoint])}
         data-state={state}
         data-collapsible={collapsible}
         data-variant={variant}
@@ -281,7 +306,8 @@ const Sidebar = React.forwardRef<
         />
         <div
           className={cn(
-            "fixed inset-y-0 z-10 hidden h-[var(--app-height,100svh)] transition-[left,right,width] duration-200 ease-linear md:flex",
+            "fixed inset-y-0 z-10 hidden h-[var(--app-height,100svh)] transition-[left,right,width] duration-200 ease-linear",
+            DESKTOP_FLEX[mobileBreakpoint],
             side === "left"
               ? state === "collapsed" && collapsible === "offcanvas"
                 ? "left-[calc(var(--sidebar-width)*-1)]"
@@ -327,8 +353,8 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar, openMobile, open: isOpenDesktop } = useSidebar()
-  const isMobile = useIsMobile()
+  // The provider's breakpoint, not a fixed one: the trigger must match the sidebar it toggles.
+  const { toggleSidebar, openMobile, open: isOpenDesktop, isMobile } = useSidebar()
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     onClick?.(event)

@@ -244,3 +244,61 @@ export const MobileKeyboard: Story = {
     await waitFor(() => expect(opener).toHaveFocus());
   },
 };
+
+function BreakpointNavigation() {
+  return (
+    <>
+      <Sidebar collapsible="icon">
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {navItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild tooltip={item.title}>
+                      <a href={item.href}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </a>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+      <Shell>On a 768px tablet this sidebar is a drawer: the side panel starts at 1024px.</Shell>
+    </>
+  );
+}
+
+/**
+ * `mobileBreakpoint="lg"`: tablets get the phone navigation (a drawer behind the menu button) and the side panel
+ * starts at 1024px. The default `md` switches at 768px, as `useIsMobile()` does.
+ */
+export const TabletDrawer: Story = {
+  tags: ['contract'],
+  globals: { viewport: { value: 'ipadMini', isRotated: false } },
+  render: () => (
+    <div className="h-[480px] w-full overflow-hidden">
+      <SidebarProvider mobileBreakpoint="lg">
+        <BreakpointNavigation />
+      </SidebarProvider>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const view = canvasElement.ownerDocument.defaultView!;
+    const canvas = within(canvasElement);
+    // Whatever width the runner gives, the trigger follows the provider's breakpoint, not the fixed 768px one.
+    if (view.matchMedia('(max-width: 1023px)').matches) {
+      const opener = await canvas.findByRole('button', { name: 'Open menu' });
+      expect(canvasElement.querySelector('[data-side]')).toBeNull();
+      await userEvent.click(opener);
+      const drawer = await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Sidebar' });
+      await expect(within(drawer).getByRole('link', { name: 'Users' })).toBeVisible();
+    } else {
+      await expect(await canvas.findByRole('button', { name: 'Toggle sidebar' })).toBeInTheDocument();
+    }
+  },
+};

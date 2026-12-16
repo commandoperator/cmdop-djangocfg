@@ -181,8 +181,10 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   SIDEBAR_KEYBOARD_SHORTCUT,
+  sidebarMobileQuery,
   useSidebar,
 } from './navigation/sidebar';
+export type { SidebarMobileBreakpoint } from './navigation/sidebar';
 export { Stepper, StepperContent, StepperDescription, StepperIndicator, StepperItem, StepperList, StepperNext, StepperPrev, StepperSeparator, StepperTitle, StepperTrigger, useStepper } from './navigation/stepper';
 export type { StepperProps } from './navigation/stepper';
 
