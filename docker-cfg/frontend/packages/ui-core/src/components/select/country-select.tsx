@@ -6,13 +6,13 @@ import { countries, type TCountryCode } from 'countries-list';
 
 import { cn } from '../../lib/utils';
 import { Badge } from '../data/badge';
-import { Button } from '../forms/button';
 import { Checkbox } from '../forms/checkbox';
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
 } from '../navigation/command';
 import { Input } from '../forms/input';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
+import { ComboboxField } from './combobox-field';
 import { ScrollArea } from '../layout/scroll-area';
 import { Flag } from '../specialized/flag';
 import { selectTriggerClass } from './trigger';
@@ -345,11 +345,9 @@ export function CountrySelect({
       }}
     >
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
+        <ComboboxField
+          open={open}
           size={size}
-          role="combobox"
-          aria-expanded={open}
           className={cn(
             // One country is one row, the height of every other field; only the badge list grows.
             selectTriggerClass(size, multiple),
@@ -361,7 +359,7 @@ export function CountrySelect({
             {displayValue}
           </div>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
+        </ComboboxField>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
         {/* Controlled highlight. `onValueChange` is mandatory alongside it:

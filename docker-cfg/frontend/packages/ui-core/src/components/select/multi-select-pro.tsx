@@ -6,9 +6,9 @@ import * as React from 'react';
 
 import { useAppT } from '@djangocfg/i18n';
 import { Badge } from '../data/badge';
-import { Button } from '../forms/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '../navigation/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
+import { ComboboxField } from './combobox-field';
 import { Separator } from '../layout/separator';
 import { cn } from '../../lib';
 import { SELECT_TRIGGER_MULTI_CLASS } from './trigger'
@@ -183,7 +183,7 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
     const [open, setOpen] = React.useState(false)
     const [selectedValues, setSelectedValues] = React.useState<string[]>(defaultValue)
     const [search, setSearch] = React.useState("")
-    const buttonRef = React.useRef<HTMLButtonElement>(null)
+    const buttonRef = React.useRef<HTMLDivElement>(null)
     const [announcements, setAnnouncements] = React.useState<string>("")
     // Cache selected options to persist them when they disappear from current options
     const [selectedOptionsCache, setSelectedOptionsCache] = React.useState<Map<string, MultiSelectProOption>>(new Map())
@@ -246,12 +246,19 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
       [animation, animationConfig]
     )
 
-    // Reset on defaultValue change
+    // Reset on defaultValue change.
+    // Keyed on the serialized contents, not the array identity (as MultiSelectProAsync does): the `= []` default and
+    // an inline literal are a new array on every render, and resetting on identity set state on every render, an
+    // endless loop that froze the page.
+    const defaultValueKey = JSON.stringify(defaultValue)
+    const defaultValueRef = React.useRef(defaultValue)
+    defaultValueRef.current = defaultValue
+
     React.useEffect(() => {
       if (resetOnDefaultValueChange) {
-        setSelectedValues(defaultValue)
+        setSelectedValues(defaultValueRef.current)
       }
-    }, [defaultValue, resetOnDefaultValueChange])
+    }, [defaultValueKey, resetOnDefaultValueChange])
 
     // Announce changes for screen readers
     // One timer, cleared on unmount: the announcement is transient UI state,
@@ -565,11 +572,9 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
           modal={modalPopover}
         >
           <PopoverTrigger asChild>
-            <Button
+            <ComboboxField
               ref={buttonRef}
-              variant="outline"
-              role="combobox"
-              aria-expanded={open}
+              open={open}
               aria-label={placeholder}
               className={cn(multiSelectVariants({ variant }), size && cn(CONTROL_SIZE[size].minHeight, CONTROL_SIZE[size].field, 'py-2'), className)}
               disabled={disabled}
@@ -601,7 +606,7 @@ export const MultiSelectPro = React.forwardRef<MultiSelectProRef, MultiSelectPro
                 )}
                 <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
               </div>
-            </Button>
+            </ComboboxField>
           </PopoverTrigger>
           <PopoverContent
             className={cn(

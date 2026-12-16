@@ -83,6 +83,7 @@ export const StringDate: Story = {
   },
 };
 
+/** `inputFormat` is deprecated and ignored: a non-ISO string is not parsed, and the card says so instead of throwing. */
 export const StringWithFormat: Story = {
   args: {
     date: '15.03.2024 14:30',

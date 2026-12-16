@@ -8,7 +8,6 @@ import { cn } from '../../lib/utils';
 import { LanguageFlag } from '../specialized/flag';
 
 import { Badge } from '../data/badge';
-import { Button } from '../forms/button';
 import { Checkbox } from '../forms/checkbox';
 import { CONTROL_SIZE, type FieldControlSize } from '../forms/control-size';
 import {
@@ -16,6 +15,7 @@ import {
 } from '../navigation/command';
 import { Input } from '../forms/input';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
+import { ComboboxField } from './combobox-field';
 import { ScrollArea } from '../layout/scroll-area';
 import { selectTriggerClass } from './trigger';
 import { useHighlight } from '../../hooks';
@@ -383,11 +383,9 @@ export function LanguageSelect({
       }}
     >
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
+        <ComboboxField
+          open={open}
           size={triggerSize}
-          role="combobox"
-          aria-expanded={open}
           className={cn(selectTriggerClass(size === 'default' ? undefined : size), triggerSizeClass, className)}
           disabled={disabled}
         >
@@ -395,7 +393,7 @@ export function LanguageSelect({
             {displayValue}
           </div>
           <ChevronsUpDown className={cn("ml-2 shrink-0 opacity-50", size === 'sm' ? "h-3.5 w-3.5" : "h-4 w-4")} />
-        </Button>
+        </ComboboxField>
       </PopoverTrigger>
       {/* The list must stay readable even when the trigger is a narrow
           status-bar/settings pill: grow to the trigger width but never below a

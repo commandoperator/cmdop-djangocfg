@@ -179,6 +179,9 @@ function applyCustomFormat(date: Date, pattern: string, timeZone?: string): stri
   return pattern.replace(/YYYY|MM|DD|HH|mm|ss/g, (t) => tokens[t] ?? t);
 }
 
+/** What an unparseable `date` shows (moment's wording, which call sites may already match). */
+const INVALID_DATE = "Invalid date";
+
 function formatDate(
   date: Date,
   format: "relative" | "auto" | "datetime" | "custom",
@@ -186,6 +189,8 @@ function formatDate(
   outputFormat?: string,
   timeZone?: string
 ): string {
+  // Intl throws a RangeError on an invalid date; render what moment did instead of taking the page down.
+  if (Number.isNaN(date.getTime())) return INVALID_DATE;
   switch (format) {
     case "relative":
       return getRelativeTime(date, locale);
@@ -205,7 +210,8 @@ const RelativeTimeCard = React.forwardRef<
   (
     {
       date,
-      inputFormat,
+      // Deprecated and ignored (see the prop); taken out so it never reaches the DOM.
+      inputFormat: _inputFormat,
       format = "relative",
       outputFormat,
       updateInterval = 60000,

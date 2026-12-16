@@ -7,11 +7,11 @@ import { useAppT } from '@djangocfg/i18n';
 import { useStoredValue, type StorageType, type UseStoredValueOptions } from '../../hooks';
 import { cn } from '../../lib/utils';
 import { Badge } from '../data/badge';
-import { Button } from '../forms/button';
 import {
     Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList
 } from '../navigation/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../overlay/popover';
+import { ComboboxField } from './combobox-field';
 import { selectTriggerClass } from './trigger'
 import type { FieldControlSize } from '../forms/control-size';
 
@@ -221,11 +221,9 @@ export function MultiSelect({
       }}
     >
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
+        <ComboboxField
+          open={open}
           size={size}
-          role="combobox"
-          aria-expanded={open}
           className={cn(
             selectTriggerClass(size, true),
             className
@@ -236,7 +234,7 @@ export function MultiSelect({
             {displayValue}
           </div>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
+        </ComboboxField>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
         <Command shouldFilter={false} className="flex flex-col">

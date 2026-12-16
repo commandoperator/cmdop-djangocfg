@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.748] - 2026-12-16
+
+### Fixed
+- `@djangocfg/ui-core` `CountrySelect`, `LanguageSelect`, `MultiSelect`, `MultiSelectPro` and `MultiSelectProAsync`: the closed field is now a focusable `div role="combobox"` (new internal `ComboboxField`) instead of a `<button>`, so the chips' remove buttons are no longer a button inside a button (invalid HTML, a screen-reader trap and a React error). It looks the same; Enter and Space toggle the list, ArrowDown opens it, disabled is `aria-disabled`. The imperative `focus()` handle still works. **Consumers:** a `ref` to the trigger of `MultiSelectPro`/`MultiSelectProAsync` now points to a `div`, not a `button`. Code that reads button-only properties from it (`.form`, `.type`, `.disabled`) must change; `focus()` and `click()` work as before.
+- `@djangocfg/ui-core` `MultiSelectPro` no longer freezes the page when `defaultValue` is omitted or passed as an inline array: the reset follows the contents, not the array identity (as `MultiSelectProAsync` already did).
+- `@djangocfg/ui-core` `RelativeTimeCard` renders an unparseable `date` as "Invalid date" in every format instead of throwing a `RangeError`.
+
+
 ## [2.1.747] - 2026-12-16
 
 ### Added

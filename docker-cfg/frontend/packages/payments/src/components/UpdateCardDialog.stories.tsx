@@ -93,7 +93,8 @@ export const Success: Story = {
     );
     // The consent sentence is not decoration: Stripe infers the off-session
     // mandate from the text on screen, so its absence is a defect.
-    await expect(within(dialog).getByText(/authorise us to charge it/i)).toBeInTheDocument();
+    // The form (and the sentence) appears once the setup intent exists; the dialog opens on a spinner first.
+    await expect(await within(dialog).findByText(/authorise us to charge it/i)).toBeInTheDocument();
 
     const save = await waitFor(() => within(dialog).getByRole('button', { name: 'Save card' }));
     await userEvent.click(save);

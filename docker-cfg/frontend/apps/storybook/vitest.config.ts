@@ -43,7 +43,9 @@ function storybookProject({
       name,
       browser: {
         enabled: true,
-        provider: playwright({}),
+        // Media stories start playback from a synthesized click, which is not a real user gesture; without this flag
+        // Chromium refuses every play() with NotAllowedError (widgets/player element stories).
+        provider: playwright({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } }),
         headless: true,
         instances: [{ browser: 'chromium' as const }],
       },

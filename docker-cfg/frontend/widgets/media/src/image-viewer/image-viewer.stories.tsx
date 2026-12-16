@@ -59,7 +59,7 @@ export const LightboxWithSave: Story = {
   args: { images: GENERATED, lightbox: true, onRequestClose: () => {} },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const save = await canvas.findByRole("button", { name: "Save image" });
+    const save = await canvas.findByRole("button", { name: "Download" });
     await expect(save).toBeVisible();
   },
 };

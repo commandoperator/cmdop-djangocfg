@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRight, AtSign, Copy, Eye, EyeOff, Mail, Search } from 'lucide-react';
 import {
-  Button,
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -138,10 +137,9 @@ export const WithInlineButton: Story = {
         <Mail className="h-4 w-4 text-muted-foreground" />
       </InputGroupAddon>
       <InputGroupInput placeholder="you@example.com" />
-      <InputGroupButton>
-        <Button size="sm">
-          Send <ArrowRight className="ml-1 h-3 w-3" />
-        </Button>
+      {/* InputGroupButton IS the button: a Button inside it would be a button in a button. */}
+      <InputGroupButton variant="default" size="sm">
+        Send <ArrowRight className="ml-1 h-3 w-3" />
       </InputGroupButton>
     </InputGroup>
   ),
