@@ -14,6 +14,7 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 } from '../../navigation/dropdown-menu';
 import { Flag } from '../../specialized/flag';
+import type { FieldLabelProps } from '../../select/types'
 
 // Get country name from country code using browser's built-in Intl.DisplayNames
 const getCountryName = (countryCode: CountryCode): string => {
@@ -37,7 +38,8 @@ const getAllCountries = () => {
 
 const COUNTRIES = getAllCountries()
 
-export interface PhoneInputProps {
+/** `id`, `aria-label` and `aria-labelledby` reach the number field, so a `<label htmlFor>` names it. */
+export interface PhoneInputProps extends FieldLabelProps {
   value?: string
   onChange?: (value: string | undefined) => void
   defaultCountry?: CountryCode

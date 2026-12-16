@@ -106,14 +106,16 @@ export const SettingRow = React.forwardRef<HTMLDivElement, SettingRowProps>(
     },
     ref,
   ) => {
+    // The row's label names its control (a switch has no text of its own; axe button-name, 2026-12-16).
+    const labelId = React.useId();
     const control = resolveControl({
       value, editable, onSave, placeholder, type,
-      toggle, checked, onToggle, action, children, disabled,
+      toggle, checked, onToggle, action, children, disabled, labelId,
     });
 
     const labelBlock = (
       <div className={cn('min-w-0', stacked ? 'w-full' : 'flex-1')}>
-        <div className="text-sm text-foreground">{label}</div>
+        <div id={labelId} className="text-sm text-foreground">{label}</div>
         {description && (
           // `div`, not `p`: `description` is arbitrary ReactNode and consumers
           // legitimately embed block-level nodes (e.g. a `<Badge>` status pill,
@@ -149,6 +151,27 @@ export const SettingRow = React.forwardRef<HTMLDivElement, SettingRowProps>(
       );
     }
 
+    // Clickable row with a control: only the label part is the button. A control inside a button row would be a
+    // button in a button (invalid HTML, a hydration error), and a click on the switch would also fire the row.
+    if (onClick && control != null) {
+      return (
+        <div ref={ref} className={base}>
+          <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            className={cn(
+              'min-w-0 flex-1 rounded-control text-left transition-colors',
+              disabled ? 'cursor-default opacity-60' : 'hover:bg-accent/40',
+            )}
+          >
+            {labelBlock}
+          </button>
+          <div className={cn('shrink-0', stacked ? 'mt-3 w-full' : 'flex items-center')}>{control}</div>
+        </div>
+      );
+    }
+
     // Clickable (non-navigation) row.
     if (onClick) {
       return (
@@ -164,7 +187,6 @@ export const SettingRow = React.forwardRef<HTMLDivElement, SettingRowProps>(
           )}
         >
           {labelBlock}
-          {control != null && <div className="flex shrink-0 items-center">{control}</div>}
         </button>
       );
     }
@@ -195,15 +217,17 @@ interface ControlArgs {
   action?: React.ReactNode;
   children?: React.ReactNode;
   disabled?: boolean;
+  labelId: string;
 }
 
 function resolveControl(a: ControlArgs): React.ReactNode {
   if (a.toggle) {
-    return <Switch checked={a.checked} onCheckedChange={a.onToggle} disabled={a.disabled} />;
+    return <Switch checked={a.checked} onCheckedChange={a.onToggle} disabled={a.disabled} aria-labelledby={a.labelId} />;
   }
   if (a.value !== undefined && a.editable && a.onSave) {
     return (
       <EditableValue
+        labelId={a.labelId}
         value={a.value}
         placeholder={a.placeholder ?? ''}
         type={a.type}
@@ -223,6 +247,7 @@ function resolveControl(a: ControlArgs): React.ReactNode {
 // ── Inline editable value ──────────────────────────────────────────────────────
 
 interface EditableValueProps {
+  labelId: string;
   value: string;
   placeholder: string;
   type: 'text' | 'phone';
@@ -230,18 +255,24 @@ interface EditableValueProps {
   disabled?: boolean;
 }
 
-function EditableValue({ value, placeholder, type, onSave, disabled }: EditableValueProps) {
+function EditableValue({ labelId, value, placeholder, type, onSave, disabled }: EditableValueProps) {
+  // The text being edited. `Editable` is controlled here: without its own draft the field was frozen on `value` and
+  // nothing typed could be saved (the account name fields, 2026-12-16). A new `value` from outside resets it.
+  const [draft, setDraft] = React.useState(value);
+  React.useEffect(() => setDraft(value), [value]);
   const submit = (next: string) => {
     if (next !== value) onSave(next);
   };
 
   if (type === 'phone') {
-    return <PhoneEditable value={value} placeholder={placeholder} onSubmit={submit} disabled={disabled} />;
+    return <PhoneEditable labelId={labelId} value={value} placeholder={placeholder} onSubmit={submit} disabled={disabled} />;
   }
 
   return (
     <Editable
-      value={value}
+      value={draft}
+      onValueChange={setDraft}
+      onValueCancel={() => setDraft(value)}
       placeholder={placeholder}
       onValueSubmit={submit}
       readOnly={disabled}
@@ -260,19 +291,20 @@ function EditableValue({ value, placeholder, type, onSave, disabled }: EditableV
         {value || placeholder}
       </EditablePreview>
       {/* EditableInput renders the global Input styling at `sm` density. */}
-      <EditableInput inputSize="sm" className="w-56" />
+      <EditableInput inputSize="sm" className="w-56" aria-labelledby={labelId} />
     </Editable>
   );
 }
 
 interface PhoneEditableProps {
+  labelId: string;
   value: string;
   placeholder: string;
   onSubmit: (next: string) => void;
   disabled?: boolean;
 }
 
-function PhoneEditable({ value, placeholder, onSubmit, disabled }: PhoneEditableProps) {
+function PhoneEditable({ labelId, value, placeholder, onSubmit, disabled }: PhoneEditableProps) {
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState(value);
   const wrapRef = React.useRef<HTMLDivElement>(null);
@@ -304,7 +336,7 @@ function PhoneEditable({ value, placeholder, onSubmit, disabled }: PhoneEditable
         }
       }}
     >
-      <PhoneInput value={draft} onChange={(v) => setDraft(v ?? '')} placeholder={placeholder} />
+      <PhoneInput value={draft} onChange={(v) => setDraft(v ?? '')} placeholder={placeholder} aria-labelledby={labelId} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   Editable,
   EditableInput,
@@ -92,4 +93,60 @@ function TextareaDemo() {
 
 export const Textarea: Story = {
   render: () => <TextareaDemo />,
+};
+
+function RerenderParent({ children }: { children: React.ReactNode }) {
+  const [tick, setTick] = useState(0);
+  return (
+    <div className="space-y-2">
+      <button type="button" onClick={() => setTick((t) => t + 1)}>
+        Re-render parent {tick}
+      </button>
+      {children}
+    </div>
+  );
+}
+
+async function rerenderParent(canvasElement: HTMLElement) {
+  const button = within(canvasElement).getByRole('button', { name: /Re-render parent/ });
+  for (let i = 0; i < 3; i++) await userEvent.click(button);
+}
+
+/**
+ * Safety (packages/@dev/planned/complex-components-safety, step 3): Enter edits, Enter submits, Escape cancels, and a
+ * parent re-render keeps the value.
+ */
+export const Safety: Story = {
+  tags: ['contract'],
+  parameters: {
+    a11y: { test: 'error' },
+    // React 19 logs this when Enter removes the focused input inside the test runner's act(); a plain <input> that
+    // unmounts on Enter logs it too (checked 2026-12-16), so it is the harness, not the component.
+    consoleAllowed: [/suspended inside an `act` scope/],
+  },
+  render: () => (
+    <RerenderParent>
+      <EditableHost defaultValue="Ada" />
+    </RerenderParent>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const preview = canvas.getByText('Ada');
+    preview.focus();
+    await userEvent.keyboard('{Enter}');
+    const input = await canvas.findByRole('textbox');
+    await waitFor(() => expect(input).toHaveFocus());
+    await userEvent.clear(input);
+    await userEvent.keyboard('Grace{Enter}');
+    await waitFor(() => expect(canvas.queryByRole('textbox')).toBeNull());
+    await expect(canvas.getByText('Grace')).toBeInTheDocument();
+    canvas.getByText('Grace').focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.clear(await canvas.findByRole('textbox'));
+    await userEvent.keyboard('Nobody{Escape}');
+    await waitFor(() => expect(canvas.queryByRole('textbox')).toBeNull());
+    await expect(canvas.getByText('Grace')).toBeInTheDocument();
+    await rerenderParent(canvasElement);
+    await expect(canvas.getByText('Grace')).toBeInTheDocument();
+  },
 };

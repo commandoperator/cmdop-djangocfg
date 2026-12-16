@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Label, PhoneInput } from '@djangocfg/ui-core/components';
 import type { PhoneInputProps } from '@djangocfg/ui-core/components';
 
@@ -33,7 +34,7 @@ function PhoneHost(args: PhoneInputProps) {
   return (
     <div className="w-80 space-y-2">
       <Label htmlFor="phone">Phone number</Label>
-      <PhoneInput {...args} value={value} onChange={setValue} />
+      <PhoneInput id="phone" {...args} value={value} onChange={setValue} />
       <p className="text-sm text-muted-foreground">
         Value: <code className="font-mono">{value || '—'}</code>
       </p>
@@ -59,4 +60,24 @@ export const PreFilled: Story = {
 export const Disabled: Story = {
   args: { defaultCountry: 'US', value: '+14155552671', disabled: true },
   render: (args) => <PhoneHost {...args} />,
+};
+
+
+/**
+ * Safety (complex-components-safety, step 3): typing an international number fills the value in E.164, Backspace
+ * edits it, and the field stays named by its label.
+ */
+export const Safety: Story = {
+  tags: ['contract'],
+  parameters: { a11y: { test: 'error' } },
+  render: () => <PhoneHost />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('textbox', { name: 'Phone number' });
+    await userEvent.click(input);
+    await userEvent.keyboard('+4915112345678');
+    await waitFor(() => expect(canvas.getByText('+4915112345678')).toBeInTheDocument());
+    await userEvent.keyboard('{Backspace}');
+    await waitFor(() => expect(canvas.getByText('+491511234567')).toBeInTheDocument());
+  },
 };

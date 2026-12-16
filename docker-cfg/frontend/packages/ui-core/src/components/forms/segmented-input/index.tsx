@@ -86,6 +86,9 @@ const SegmentedInput = React.forwardRef<HTMLDivElement, SegmentedInputProps>(
       size = "default",
       name,
       className,
+      id,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       ...props
     },
     ref
@@ -158,6 +161,9 @@ const SegmentedInput = React.forwardRef<HTMLDivElement, SegmentedInputProps>(
               const newValue = cleanedValue.slice(0, index) + cleanedValue.slice(index + 1);
               updateValue(newValue);
             } else if (index > 0) {
+              // An empty cell (the one after the last typed digit): Backspace removes the digit before it, as in any
+              // code field. It only moved the focus, so the first press seemed to do nothing (2026-12-16).
+              updateValue(cleanedValue.slice(0, index - 1) + cleanedValue.slice(index));
               focusSegment(index - 1);
             }
             break;
@@ -270,6 +276,10 @@ const SegmentedInput = React.forwardRef<HTMLDivElement, SegmentedInputProps>(
           onFocus={() => handleFocus(i)}
           onBlur={handleBlur}
           {...props}
+          // The group carries the field's name; each cell says which character it is. These were spread onto every
+          // cell: no cell had a name of its own (axe label), and an `id` repeated on each (2026-12-16).
+          id={i === 0 ? id : undefined}
+          aria-label={`${i + 1} / ${length}`}
         />
       );
 
@@ -291,6 +301,9 @@ const SegmentedInput = React.forwardRef<HTMLDivElement, SegmentedInputProps>(
       <>
         <div
           ref={rootRef}
+          role="group"
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledby}
           className={cn(
             "flex items-center gap-2 has-[:disabled]:opacity-50",
             fluid && "w-full",

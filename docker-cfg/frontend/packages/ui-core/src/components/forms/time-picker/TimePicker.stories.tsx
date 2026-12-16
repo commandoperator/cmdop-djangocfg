@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { TimePicker } from '@djangocfg/ui-core/components';
 
 const meta = {
@@ -80,4 +81,50 @@ export const MinuteStep: Story = {
 
 export const WithRange: Story = {
   render: () => <TimeHost min="09:00" max="17:00" />,
+};
+
+function RerenderParent({ children }: { children: React.ReactNode }) {
+  const [tick, setTick] = useState(0);
+  return (
+    <div className="space-y-2">
+      <button type="button" onClick={() => setTick((t) => t + 1)}>
+        Re-render parent {tick}
+      </button>
+      {children}
+    </div>
+  );
+}
+
+async function rerenderParent(canvasElement: HTMLElement) {
+  const button = within(canvasElement).getByRole('button', { name: /Re-render parent/ });
+  for (let i = 0; i < 3; i++) await userEvent.click(button);
+}
+
+/**
+ * Safety (complex-components-safety, step 3): Enter opens the picker, an hour and a minute are picked and applied, the
+ * field shows them, and a parent re-render keeps them.
+ */
+export const Safety: Story = {
+  tags: ['contract'],
+  parameters: { a11y: { test: 'error' } },
+  render: () => (
+    <RerenderParent>
+      <TimeHost />
+    </RerenderParent>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getAllByRole('button').find((b) => !/Re-render/.test(b.textContent ?? ''))!;
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const dialog = await body.findByRole('dialog');
+    await userEvent.click(within(dialog).getAllByRole('button', { name: '09' })[0]!);
+    await userEvent.click(within(dialog).getByRole('button', { name: '30' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(trigger).toHaveTextContent('09:30'));
+    await rerenderParent(canvasElement);
+    await expect(trigger).toHaveTextContent('09:30');
+  },
 };
