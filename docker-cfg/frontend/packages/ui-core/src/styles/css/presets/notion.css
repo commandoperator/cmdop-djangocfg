@@ -62,6 +62,13 @@
   --chart-3: hsl(277 30% 55%);
   --chart-4: hsl(31 65% 51%);
   --chart-5: hsl(5 62% 59%);
+  /* Text on --chart-N (labels inside bars, slices, rings): white or ink, whichever has the higher
+   * APCA contrast on that colour. Guarded by chart-foreground.test.ts. */
+  --chart-1-foreground: hsl(0 0% 100%);
+  --chart-2-foreground: hsl(0 0% 100%);
+  --chart-3-foreground: hsl(0 0% 100%);
+  --chart-4-foreground: hsl(0 0% 100%);
+  --chart-5-foreground: hsl(0 0% 100%);
   /* Status tints are Notion's *BacPri / *TexPri / *BorPri triples. */
   --warning: hsl(39 60% 51%);
   --warning-background: hsl(52 70% 96%);
@@ -171,6 +178,9 @@
   --sidebar-border: hsl(0 0% 18%);
   --sidebar-ring: hsl(209 74% 52%);
   --chart-1: hsl(209 74% 58%);
+  /* Text on --chart-N (labels inside bars, slices, rings): white or ink, whichever has the higher
+   * APCA contrast on that colour. Guarded by chart-foreground.test.ts. */
+  --chart-1-foreground: hsl(0 0% 100%);
   /* Dark popups: a 1px #383836 ring plus a soft drop. */
   --popup-shadow: 0 0 0 1px hsl(60 2% 22%), 0 14px 28px -6px rgb(0 0 0 / 0.2), 0 2px 4px -1px rgb(0 0 0 / 0.12);
 }

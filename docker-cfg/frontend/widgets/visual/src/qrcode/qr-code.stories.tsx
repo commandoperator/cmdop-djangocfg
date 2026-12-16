@@ -90,13 +90,14 @@ export const CustomColors: Story = {
 export const WithDownload: Story = {
   render: () => (
     <div className="flex flex-col items-center gap-4">
+      {/* The download button reads the code from its QRCode, so it sits inside it. */}
       <QRCode value="https://djangocfg.dev" size={200}>
         <QRCodeCanvas />
         <QRCodeSkeleton />
+        <QRCodeDownload format="png" filename="djangocfg-qr">
+          Download PNG
+        </QRCodeDownload>
       </QRCode>
-      <QRCodeDownload format="png" filename="djangocfg-qr">
-        Download PNG
-      </QRCodeDownload>
     </div>
   ),
 };

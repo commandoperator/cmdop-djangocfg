@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { syntheticClip } from '@djangocfg/widget-video/testing';
 import {
   Gallery,
@@ -270,4 +271,78 @@ export const CustomImageRenderer: Story = {
     </GalleryImageRenderer>
   ),
   parameters: { layout: 'padded' },
+};
+
+/** A landscape photo stand-in drawn inline, so the gesture test needs no network. */
+const landscape = (from: string, to: string) =>
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#g)"/><path d="M0 700 L400 420 L700 640 L1050 380 L1600 720 V1000 H0Z" fill="#3f4a3c"/></svg>`,
+  );
+
+const LANDSCAPES: GalleryMediaItem[] = [
+  { id: 'l1', src: landscape('#cfd8e3', '#8fa3b8'), alt: 'Lakes between the hills', title: 'Lakes between the hills' },
+  { id: 'l2', src: landscape('#e8d9c4', '#b48a5a'), alt: 'Tundra at dusk', title: 'Tundra at dusk' },
+];
+
+function GestureLightbox() {
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      {!open && <button type="button" onClick={() => setOpen(true)}>Open</button>}
+      <GalleryLightbox open={open} onClose={() => setOpen(false)} images={LANDSCAPES} currentIndex={index} onIndexChange={setIndex} />
+    </>
+  );
+}
+
+/**
+ * The lightbox is always dark, and leaving zoom is as easy as entering it: click (not drag) the zoomed photo,
+ * double-click, double-tap, pinch back out on a trackpad or with fingers, or press Esc. Swipe down closes on touch.
+ */
+export const LightboxZoomGestures: Story = {
+  render: () => <GestureLightbox />,
+  parameters: { layout: 'fullscreen' },
+  play: async () => {
+    const dialog = await waitFor(() => {
+      const found = document.body.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    expect(dialog.classList.contains('dark')).toBe(true);
+
+    const stage = () => dialog.querySelector<HTMLElement>('.cursor-zoom-in, .cursor-zoom-out')!;
+    const zoomed = () => stage().classList.contains('cursor-zoom-out');
+
+    // Click in, click out.
+    await userEvent.click(stage());
+    await waitFor(() => expect(zoomed()).toBe(true));
+    await userEvent.click(stage());
+    await waitFor(() => expect(zoomed()).toBe(false));
+
+    // A double-click toggles once: in, then out.
+    await userEvent.dblClick(stage());
+    await waitFor(() => expect(zoomed()).toBe(true));
+    await userEvent.dblClick(stage());
+    await waitFor(() => expect(zoomed()).toBe(false));
+
+    // Trackpad pinch (ctrl + wheel) opens the zoom and pinching back out lands on fit, without zooming the page.
+    const rect = stage().getBoundingClientRect();
+    const pinch = (deltaY: number) => {
+      const event = new WheelEvent('wheel', {
+        deltaY,
+        ctrlKey: true,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        bubbles: true,
+        cancelable: true,
+      });
+      stage().dispatchEvent(event);
+      return event;
+    };
+    for (let i = 0; i < 6; i++) expect(pinch(-15).defaultPrevented).toBe(true);
+    await waitFor(() => expect(zoomed()).toBe(true));
+    for (let i = 0; i < 20; i++) pinch(15);
+    await waitFor(() => expect(zoomed()).toBe(false));
+  },
 };

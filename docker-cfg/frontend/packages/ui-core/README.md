@@ -145,6 +145,12 @@ const config = {
   `theme: { light, dark }`. Colours are set as style properties. A key outside `[A-Za-z0-9_-]`, or a colour
   containing `; { } < > \`, is skipped with a development warning. Use the `--chart-1..5` tokens, so presets and
   dark mode apply.
+- **Label colours go in `fill`, not a class.** Recharts 3.11 writes a label's colour as an inline style, so
+  `<LabelList className="fill-foreground" />` (the shadcn examples' spelling) has no effect:
+  write `<LabelList fill="var(--foreground)" />`. Axis ticks are handled by the container (`muted-foreground`).
+- **Text on a series colour** (a label inside a bar, slice or ring) uses that colour's pair:
+  `fill="var(--chart-2-foreground)"`. Every theme and preset sets the five pairs, white or ink
+  by APCA contrast. Text beside the chart uses `fill-foreground` / `fill-muted-foreground`.
 - **Accessible alternative.** `ChartValues` renders the same data as a table: hidden for screen readers (default),
   or `mode="details"` behind a disclosure. A purely decorative chart whose numbers are already in the text is
   `aria-hidden` and needs none.

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 import {
   Area,
   AreaChart,
@@ -267,4 +268,48 @@ export const NarrowColumn: Story = {
       </div>
     </div>
   ),
+};
+
+/** Colour the theme gives a token, as the browser computes it for an SVG `fill` in this chart. */
+function tokenFill(svg: SVGSVGElement, token: string): string {
+  const probe = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  probe.style.fill = `var(${token})`;
+  svg.appendChild(probe);
+  const value = getComputedStyle(probe).fill;
+  probe.remove();
+  return value;
+}
+
+/**
+ * Guards the container's styling of Recharts parts. Recharts writes some colours inline and renames its classes
+ * between versions (3.11 moved the tick text out of `.recharts-cartesian-axis-tick`), and a selector that stops
+ * matching fails silently. This story fails instead.
+ */
+export const ThemedParts: Story = {
+  render: () => (
+    <div className="w-[640px]">
+      <ChartContainer config={revenueConfig}>
+        <BarChart data={monthlyRevenue} accessibilityLayer>
+          <CartesianGrid vertical={false} />
+          <XAxis dataKey="month" tickLine={false} axisLine={false} />
+          <YAxis tickLine={false} axisLine={false} />
+          <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
+        </BarChart>
+      </ChartContainer>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const svg = await waitFor(() => {
+      const found = canvasElement.querySelector<SVGSVGElement>('svg.recharts-surface');
+      expect(found?.querySelector('.recharts-cartesian-axis-tick-value')).toBeTruthy();
+      return found!;
+    });
+    const muted = tokenFill(svg, '--muted-foreground');
+    const ticks = svg.querySelectorAll('.recharts-cartesian-axis-tick-value');
+    expect(ticks.length).toBeGreaterThan(0);
+    for (const tick of ticks) expect(getComputedStyle(tick).fill).toBe(muted);
+    for (const line of svg.querySelectorAll('.recharts-cartesian-grid line')) {
+      expect(getComputedStyle(line).stroke).not.toBe('rgb(204, 204, 204)');
+    }
+  },
 };

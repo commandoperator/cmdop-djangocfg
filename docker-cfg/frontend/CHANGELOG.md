@@ -4,6 +4,19 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.745] - 2026-12-16
+
+### Added
+- `@djangocfg/ui-core` theme tokens `--chart-1-foreground` … `--chart-5-foreground` (Tailwind `fill-chart-N-foreground`, `text-chart-N-foreground`): the text colour for a label drawn on that chart colour. Set in the light and dark themes and in every preset that changes the chart colours, white or ink by APCA contrast; a test checks the pair and its contrast.
+
+### Changed
+- `@djangocfg/widget-visual` gallery lightbox is always dark (the theme's dark tokens, scoped to it), whatever the page theme.
+
+### Fixed
+- `@djangocfg/widget-visual` 0.2.1 gallery lightbox: a click on the zoomed photo returns to fit (every press was taken for a drag, so the click was dropped), a double-click toggles once, a trackpad pinch zooms around the pointer and back out to fit (it was not handled, and could zoom the page), a two-finger scroll pans while zoomed, a finger pinch below fit springs back, and swipe down closes on touch. Pan stays inside the photo, and the photo sits straight on the scrim (no grey panel around its letterbox).
+- `@djangocfg/ui-core/chart` axis ticks take the theme's `muted-foreground` again. Recharts 3.11 writes a tick's colour as an inline style (`#666`), and no longer nests the tick text where the container's selector looked, so ticks were the same grey in both themes; the rules now target the `*-tick-value` text with `!important`, for radar ticks too. The README notes that a label's colour goes in `fill`, not a class.
+- `@djangocfg/ui-core/chart` axis and radar labels may draw past the edge of the chart surface instead of being cut off (`overflow-visible` on the Recharts SVG), so long angle labels and end-of-bar values stay whole on a narrow chart.
+
 ## [2.1.744] - 2026-12-16
 
 ### Fixed

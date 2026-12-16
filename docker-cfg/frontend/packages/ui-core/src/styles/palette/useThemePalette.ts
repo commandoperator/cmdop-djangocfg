@@ -48,6 +48,11 @@ const SSR_FALLBACK: Record<string, string> = {
   'chart-3':              '#8b5cf6',
   'chart-4':              '#f59e0b',
   'chart-5':              '#ef4444',
+  'chart-1-foreground':   '#ffffff',
+  'chart-2-foreground':   '#171717',
+  'chart-3-foreground':   '#ffffff',
+  'chart-4-foreground':   '#171717',
+  'chart-5-foreground':   '#ffffff',
 };
 
 /**

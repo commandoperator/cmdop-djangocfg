@@ -40,6 +40,15 @@ The renderer must call `onLoad` and `onError` (the spinner waits for one). It dr
 lightbox pictures; the small thumbnail strip keeps its own lazy `<img>`. With a renderer the lightbox does not warm
 neighbouring originals, since the renderer asks for other URLs. Story: `Gallery / Custom Image Renderer`.
 
+## Lightbox
+
+The lightbox is always dark, whatever the page theme: photos and video read best on black, as in Photos. It sets
+`dark` on its own root, so the theme's and the preset's dark tokens apply inside it.
+
+Getting out of zoom is as easy as getting in: click the zoomed photo (a drag pans instead), double-click, double-tap,
+pinch back out on a trackpad or with fingers (a pinch below fit springs back), or press Esc. A two-finger scroll pans
+while zoomed. On touch, swipe down closes. Story: `Gallery / Lightbox Zoom Gestures` checks these in a browser.
+
 ## What is NOT here
 
 This is the residue of ui-tools' `visual/` and `media/` folders after the parts

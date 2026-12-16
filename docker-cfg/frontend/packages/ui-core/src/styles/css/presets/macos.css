@@ -55,6 +55,13 @@
   --chart-3: hsl(262 60% 56%);
   --chart-4: hsl(35 100% 48%);
   --chart-5: hsl(2 100% 59%);
+  /* Text on --chart-N (labels inside bars, slices, rings): white or ink, whichever has the higher
+   * APCA contrast on that colour. Guarded by chart-foreground.test.ts. */
+  --chart-1-foreground: hsl(0 0% 100%);
+  --chart-2-foreground: hsl(0 0% 100%);
+  --chart-3-foreground: hsl(0 0% 100%);
+  --chart-4-foreground: hsl(0 0% 9%);
+  --chart-5-foreground: hsl(0 0% 100%);
   --warning: hsl(35 100% 48%);
   --warning-background: hsl(35 100% 95%);
   --warning-foreground: hsl(28 80% 30%);
@@ -150,6 +157,13 @@
   --chart-3: hsl(262 60% 65%);
   --chart-4: hsl(35 100% 56%);
   --chart-5: hsl(3 100% 62%);
+  /* Text on --chart-N (labels inside bars, slices, rings): white or ink, whichever has the higher
+   * APCA contrast on that colour. Guarded by chart-foreground.test.ts. */
+  --chart-1-foreground: hsl(0 0% 100%);
+  --chart-2-foreground: hsl(0 0% 9%);
+  --chart-3-foreground: hsl(0 0% 100%);
+  --chart-4-foreground: hsl(0 0% 9%);
+  --chart-5-foreground: hsl(0 0% 100%);
   --warning: hsl(35 100% 56%);
   --warning-background: hsl(35 70% 10%);
   --warning-foreground: hsl(35 95% 70%);

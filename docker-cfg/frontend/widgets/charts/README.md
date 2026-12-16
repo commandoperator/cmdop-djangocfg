@@ -46,6 +46,13 @@ import { BarChart, Trend } from "@djangocfg/widget-charts/series";
   may set its own `color`: a token (`chart-1` … `chart-5`, `primary`, `success`, `warning`, `destructive`, `info`)
   or any CSS colour.
 
+## Gallery (Storybook)
+
+**Widgets / Charts / Gallery** holds the complete shadcn/ui chart gallery, 70 examples, on the ui-core foundation:
+forms the ready charts don't cover (labels, negative bars, step lines, custom ticks, interactive period switch,
+radial text, tooltip variants). Copy from it; it is not exported and not in the npm package. Provenance and the
+small changes: [`src/gallery/README.md`](src/gallery/README.md).
+
 ## One colour vocabulary
 
 `Sparkline`, `SmoothLine`, `MiniChart`, `Trend` and the series charts take the same tokens (`ChartColorToken`,

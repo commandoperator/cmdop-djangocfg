@@ -22,6 +22,13 @@
   --chart-3: hsl(262 83% 58%);
   --chart-4: hsl(26 90% 57%);
   --chart-5: hsl(346 77% 50%);
+  /* Text on --chart-N (labels inside bars, slices, rings): white or ink, whichever has the higher
+   * APCA contrast on that colour. Guarded by chart-foreground.test.ts. */
+  --chart-1-foreground: hsl(0 0% 100%);
+  --chart-2-foreground: hsl(0 0% 100%);
+  --chart-3-foreground: hsl(0 0% 100%);
+  --chart-4-foreground: hsl(0 0% 100%);
+  --chart-5-foreground: hsl(0 0% 100%);
 }
 
 .dark {
@@ -45,4 +52,11 @@
   --chart-3: hsl(262 83% 65%);
   --chart-4: hsl(26 90% 60%);
   --chart-5: hsl(346 77% 58%);
+  /* Text on --chart-N (labels inside bars, slices, rings): white or ink, whichever has the higher
+   * APCA contrast on that colour. Guarded by chart-foreground.test.ts. */
+  --chart-1-foreground: hsl(0 0% 9%);
+  --chart-2-foreground: hsl(0 0% 9%);
+  --chart-3-foreground: hsl(0 0% 100%);
+  --chart-4-foreground: hsl(0 0% 9%);
+  --chart-5-foreground: hsl(0 0% 100%);
 }

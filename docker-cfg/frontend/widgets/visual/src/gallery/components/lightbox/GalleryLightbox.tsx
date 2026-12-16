@@ -12,9 +12,8 @@ import { GalleryMedia, useGalleryImageRenderer } from '../media'
 import { GalleryThumbnails } from '../thumbnails'
 import type { GalleryLightboxProps } from '../../types'
 
-// Liquid-glass control — token-driven (--card / --foreground), so it stays
-// legible on BOTH the light scrim and the dark vibrancy backdrop. Foreground
-// icon color flips with the theme; hover wash adapts via the foreground token.
+// Liquid-glass control — token-driven (--card / --foreground). The lightbox is
+// always dark (see the root), so these resolve to the theme's dark tokens.
 const GLASS_BTN =
   'glass-liquid text-foreground/80 transition-colors ' +
   'hover:text-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_12%,transparent)] ' +
@@ -26,9 +25,11 @@ const GLASS_BTN =
  * Features:
  * - Preloads adjacent images for smooth navigation
  * - Loading skeleton while image loads
- * - Zoom with pan/drag support
+ * - Zoom with pan/drag support; out of zoom by click, double-click, double-tap, pinching back out (trackpad or
+ *   fingers) or Esc
  * - Keyboard navigation (arrows, Home/End, Esc), focus trap, backdrop click
- * - Swipe navigation
+ * - Swipe left/right to navigate, swipe down to close
+ * - Always dark, whatever the page theme: photos and video read best on black, as in Photos
  */
 export const GalleryLightbox = memo(function GalleryLightbox({
   open,
@@ -195,6 +196,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
   const swipeHandlers = useSwipe({
     onSwipeLeft: isZoomed ? undefined : goToNext,
     onSwipeRight: isZoomed ? undefined : goToPrev,
+    onSwipeDown: isZoomed ? undefined : onClose,
   })
 
   // Action handlers
@@ -253,14 +255,11 @@ export const GalleryLightbox = memo(function GalleryLightbox({
     <div
       ref={dialogRef}
       className={cn(
-        'fixed inset-0 z-50',
-        // Theme-aware Quick-Look scrim: a LIGHT neutral wash in light mode so
-        // the lightbox feels native (Quick Look matches system appearance),
-        // a deep vibrancy floor in dark mode. blur+saturate in both so the
-        // page behind bleeds through softly and the image floats.
+        // Always dark: `dark` scopes the theme's (and preset's) dark tokens to this subtree, so the controls, the
+        // video player and the counter use them on any page. Near-black scrim with a soft blur of the page behind.
+        'dark fixed inset-0 z-50 [color-scheme:dark]',
         'backdrop-blur-2xl backdrop-saturate-150',
-        '[background-color:color-mix(in_oklab,var(--background)_72%,transparent)]',
-        'dark:[background-color:color-mix(in_oklab,#000_82%,transparent)]',
+        '[background-color:color-mix(in_oklab,#000_92%,transparent)]',
         'animate-in fade-in-0 duration-200',
         'focus:outline-none'
       )}
@@ -352,12 +351,15 @@ export const GalleryLightbox = memo(function GalleryLightbox({
               className={cn(
                 'relative w-full h-full select-none',
                 // Zoom cursors only apply to images, not video (needs native controls)
-                !isVideo && (isZoomed ? 'cursor-grab' : enableZoom ? 'cursor-zoom-in' : 'cursor-default'),
+                // Zoomed: a click returns to fit (the zoom-out cursor says so); dragging pans.
+                !isVideo && (isZoomed ? 'cursor-zoom-out' : enableZoom ? 'cursor-zoom-in' : 'cursor-default'),
                 !isVideo && isDragging && 'cursor-grabbing'
               )}
+              ref={enableZoom && !isVideo ? zoom.ref : undefined}
               {...(enableZoom && !isVideo ? zoom.handlers : {})}
               style={{
-                transform: isZoomed && !isVideo
+                // Not only when zoomed: a pinch below fit shows its rubber band before it settles back.
+                transform: zoom.state.scale !== 1 && !isVideo
                   ? `scale(${zoom.state.scale}) translate(${zoom.state.x}px, ${zoom.state.y}px)`
                   : 'scale(1)',
                 transition: isDragging ? 'none' : 'transform 0.3s ease-out',
@@ -387,8 +389,9 @@ export const GalleryLightbox = memo(function GalleryLightbox({
               ) : (
                 <GalleryMedia
                   media={currentImage}
-                  // pointer-events disabled for images so the zoom wrapper gets clicks
-                  className="w-full h-full pointer-events-none"
+                  // pointer-events disabled for images so the zoom wrapper gets clicks. No placeholder fill behind the
+                  // photo here: it sits straight on the scrim, without a panel around its letterbox.
+                  className="w-full h-full pointer-events-none bg-transparent"
                   objectFit="contain"
                   showLoading
                   priority
@@ -444,7 +447,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
 
         {/* Thumbnails */}
         {showThumbnails && hasMultiple && !isZoomed && (
-          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-white/40 dark:from-black/50 to-transparent">
+          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/50 to-transparent">
             <GalleryThumbnails
               images={images}
               currentIndex={currentIndex}

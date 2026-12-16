@@ -110,6 +110,14 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  /* Text drawn ON a chart colour (a label inside a bar, slice or ring):
+   * `fill-chart-2-foreground`, `text-chart-1-foreground`. White or ink per
+   * colour, chosen by APCA contrast in each theme and preset. */
+  --color-chart-1-foreground: var(--chart-1-foreground);
+  --color-chart-2-foreground: var(--chart-2-foreground);
+  --color-chart-3-foreground: var(--chart-3-foreground);
+  --color-chart-4-foreground: var(--chart-4-foreground);
+  --color-chart-5-foreground: var(--chart-5-foreground);
 
   /* Typography — `font-sans` / `font-mono` utilities read `--font-sans` /
    * `--font-mono` directly (those live in base.css, retinted per preset), so
