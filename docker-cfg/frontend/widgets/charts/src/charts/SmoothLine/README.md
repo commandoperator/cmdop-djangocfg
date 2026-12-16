@@ -48,7 +48,7 @@ import { SmoothLine } from '@djangocfg/ui-tools/smooth-line';
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `values` | `readonly number[]` | — | Series, oldest-first. Empty → flat baseline. |
-| `color` | `SmoothLineColor` | `'primary'` | Semantic token, or `'currentColor'` to inherit a `text-*` tint. |
+| `color` | `SmoothLineColor` | `'primary'` | A token (status colour or `'chart-1'` … `'chart-5'`, as in `./series`), or `'currentColor'` to inherit a `text-*` tint. |
 | `width` | `number` | `240` | viewBox width (SVG stretches to its container). |
 | `height` | `number` | `40` | viewBox height (px). |
 | `strokeWidth` | `number` | `1.5` | Line stroke. |

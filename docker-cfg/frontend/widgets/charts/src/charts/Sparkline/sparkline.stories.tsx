@@ -1,11 +1,14 @@
+import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Sparkline,
   type SparklineColor,
   type SparklineVariant,
 } from '.';
+import { CHART_COLOR_TOKENS } from '../../tokens';
+import { MiniChart } from '../../series';
 
-const COLORS: SparklineColor[] = ['primary', 'success', 'warning', 'destructive', 'info'];
+const COLORS: readonly SparklineColor[] = CHART_COLOR_TOKENS;
 const VARIANTS: SparklineVariant[] = ['line', 'area', 'bar'];
 
 // Synthetic but realistic sample data — vaguely up-trending with noise.
@@ -21,7 +24,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Tiny inline SVG sparkline. Pure SVG, no charting deps. Color resolves through the theme palette via `useThemeColor()` — semantic tokens only.',
+          'Tiny inline SVG sparkline. Pure SVG, no charting deps, cheap enough for every row of a table. Color is a token (semantic or `chart-1` … `chart-5`) resolved through `useThemeColor()`, the same vocabulary as the `./series` charts. Need a tooltip or a value table? Use `MiniChart` from `./series`.',
       },
     },
   },
@@ -94,4 +97,23 @@ export const ObjectData: Story = {
 
 export const Empty: Story = {
   args: { data: [] },
+};
+
+/** The same token draws the same colour in a Sparkline and in a series MiniChart. */
+export const SameColorAsSeries: Story = {
+  args: { data: SAMPLE },
+  render: () => (
+    <div className="grid max-w-md grid-cols-[auto_1fr_1fr] items-center gap-x-6 gap-y-3 text-sm">
+      <span className="text-xs text-muted-foreground">token</span>
+      <span className="text-xs text-muted-foreground">Sparkline</span>
+      <span className="text-xs text-muted-foreground">MiniChart</span>
+      {(['chart-1', 'chart-2', 'chart-3', 'success'] as const).map((color) => (
+        <React.Fragment key={color}>
+          <span className="text-xs text-muted-foreground">{color}</span>
+          <Sparkline data={SAMPLE} variant="area" color={color} />
+          <MiniChart data={SAMPLE} kind="area" color={color} label={`MiniChart ${color}`} values={false} height={32} />
+        </React.Fragment>
+      ))}
+    </div>
+  ),
 };

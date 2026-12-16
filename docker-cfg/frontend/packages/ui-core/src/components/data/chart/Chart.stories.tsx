@@ -1,4 +1,3 @@
-import type * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Area,
@@ -20,19 +19,9 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
+  ChartValues,
+  type ChartConfig,
 } from '@djangocfg/ui-core/chart';
-
-// ChartConfig is the type accepted by ChartContainer.config. Inlined here
-// because the type is defined inside the chart module but not re-exported
-// from the public `@djangocfg/ui-core/components` barrel.
-type ChartConfig = Record<
-  string,
-  {
-    label?: React.ReactNode;
-    icon?: React.ComponentType;
-    color?: string;
-  }
->;
 
 const meta = {
   title: 'Packages/UI Core/Data/Chart',
@@ -69,20 +58,21 @@ const trafficSources = [
 ];
 
 const revenueConfig: ChartConfig = {
-  revenue: { label: 'Revenue', color: 'hsl(221 83% 53%)' },
-  profit: { label: 'Profit', color: 'hsl(142 71% 45%)' },
+  month: { label: 'Month' },
+  revenue: { label: 'Revenue', color: 'var(--chart-1)' },
+  profit: { label: 'Profit', color: 'var(--chart-2)' },
 };
 
 const growthConfig: ChartConfig = {
-  users: { label: 'Users', color: 'hsl(262 83% 58%)' },
+  users: { label: 'Users', color: 'var(--chart-3)' },
 };
 
 const trafficConfig: ChartConfig = {
   visits: { label: 'Visits' },
-  direct: { label: 'Direct', color: 'hsl(221 83% 53%)' },
-  organic: { label: 'Organic', color: 'hsl(142 71% 45%)' },
-  referral: { label: 'Referral', color: 'hsl(38 92% 50%)' },
-  social: { label: 'Social', color: 'hsl(0 84% 60%)' },
+  direct: { label: 'Direct', color: 'var(--chart-1)' },
+  organic: { label: 'Organic', color: 'var(--chart-2)' },
+  referral: { label: 'Referral', color: 'var(--chart-4)' },
+  social: { label: 'Social', color: 'var(--chart-5)' },
 };
 
 export const Bars: Story = {
@@ -202,6 +192,79 @@ export const Mixed: Story = {
           />
         </BarChart>
       </ChartContainer>
+    </div>
+  ),
+};
+
+/** The accessible alternative shown to everyone: the same data as a table behind a disclosure. */
+export const WithValuesTable: Story = {
+  render: () => (
+    <div className="w-[640px] space-y-3">
+      <ChartContainer config={revenueConfig}>
+        <BarChart data={monthlyRevenue} accessibilityLayer aria-label="Revenue and profit by month, USD">
+          <CartesianGrid vertical={false} />
+          <XAxis dataKey="month" tickLine={false} axisLine={false} />
+          <YAxis tickLine={false} axisLine={false} />
+          <ChartTooltip content={<ChartTooltipContent />} />
+          <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
+          <Bar dataKey="profit" fill="var(--color-profit)" radius={4} />
+        </BarChart>
+      </ChartContainer>
+      <ChartValues
+        data={monthlyRevenue}
+        x="month"
+        config={revenueConfig}
+        caption="Revenue and profit by month, USD"
+        summary="Chart values"
+        mode="details"
+      />
+    </div>
+  ),
+};
+
+const themedConfig: ChartConfig = {
+  visits: {
+    label: 'Visits',
+    theme: { light: 'color-mix(in srgb, var(--primary) 70%, var(--card))', dark: 'var(--chart-4)' },
+  },
+};
+
+const zeroDay = [
+  { day: 'Mon', visits: 120 },
+  { day: 'Tue', visits: 0 },
+  { day: 'Wed', visits: 90 },
+];
+
+/** A `theme` colour per mode, and the tooltip open on a zero value (it used to show no number). */
+export const ThemeColorsAndZero: Story = {
+  render: () => (
+    <div className="w-[480px]">
+      <ChartContainer config={themedConfig}>
+        <BarChart data={zeroDay} accessibilityLayer aria-label="Visits by day">
+          <CartesianGrid vertical={false} />
+          <XAxis dataKey="day" tickLine={false} axisLine={false} />
+          <ChartTooltip defaultIndex={1} active content={<ChartTooltipContent />} />
+          <Bar dataKey="visits" fill="var(--color-visits)" radius={4} minPointSize={2} />
+        </BarChart>
+      </ChartContainer>
+      <ChartValues data={zeroDay} x="day" config={themedConfig} caption="Visits by day" />
+    </div>
+  ),
+};
+
+/** On a phone the chart shrinks with its column instead of overflowing it. */
+export const NarrowColumn: Story = {
+  render: () => (
+    <div className="flex w-[320px] gap-2">
+      <div className="min-w-0 flex-1">
+        <ChartContainer config={growthConfig}>
+          <LineChart data={userGrowth} accessibilityLayer aria-label="Users by month">
+            <XAxis dataKey="month" tickLine={false} axisLine={false} interval="preserveStartEnd" />
+            <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
+            <Line dataKey="users" stroke="var(--color-users)" strokeWidth={2} type="monotone" dot={false} />
+          </LineChart>
+        </ChartContainer>
+      </div>
     </div>
   ),
 };

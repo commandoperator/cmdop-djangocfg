@@ -6,23 +6,19 @@
 // desync. Theme-color via the same token bridge as Sparkline.
 
 import type * as React from 'react';
+import type { ChartColorToken } from '../../tokens';
 
 /**
  * Color source for the stroke / area fill.
  *
- *  - A semantic token (`'primary' | 'success' | …`) resolves at runtime via
+ *  - A token (`'primary' | 'success' | …` or the series colours `'chart-1'` …
+ *    `'chart-5'`) resolves at runtime via
  *    `useThemeColor()` from `@djangocfg/ui-core/styles/palette`.
  *  - The literal `'currentColor'` is the **token bridge**: the SVG inherits the
  *    CSS `color` of an ancestor, so a host can tint via a `text-*` className
  *    (e.g. cmdop's `text-chart-3`) without going through the semantic set.
  */
-export type SmoothLineColor =
-  | 'primary'
-  | 'success'
-  | 'warning'
-  | 'destructive'
-  | 'info'
-  | 'currentColor';
+export type SmoothLineColor = ChartColorToken | 'currentColor';
 
 /**
  * Options for {@link useSmoothSeries} (canvas engine). The seed cadence, the

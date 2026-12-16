@@ -118,6 +118,40 @@ fields (`DateField` / `TimeField` / `DateTimeField`) have their own reference in
 `MoneyField` carries an amount as integer minor units, not a float — see
 [`forms/money-field/README.md`](src/components/forms/money-field/README.md).
 
+## Charts (`/chart`)
+
+The shadcn chart foundation (Base UI variant, MIT) on Recharts `3.11.3`, from its own subpath so the main barrel
+stays free of Recharts:
+
+```tsx
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartValues, type ChartConfig } from "@djangocfg/ui-core/chart";
+
+const config = {
+  month: { label: "Month" },
+  revenue: { label: "Revenue", color: "var(--chart-1)" },
+} satisfies ChartConfig;
+
+<ChartContainer config={config}>
+  <BarChart data={rows} accessibilityLayer aria-label="Revenue by month, USD">
+    <XAxis dataKey="month" />
+    <ChartTooltip content={<ChartTooltipContent />} />
+    <Bar dataKey="revenue" fill="var(--color-revenue)" />
+  </BarChart>
+</ChartContainer>
+<ChartValues data={rows} x="month" config={config} caption="Revenue by month, USD" />
+```
+
+- **Colours.** A series gets `--color-<key>` from `color` (any CSS colour: a token, `color-mix(...)`) or from
+  `theme: { light, dark }`. Colours are set as style properties. A key outside `[A-Za-z0-9_-]`, or a colour
+  containing `; { } < > \`, is skipped with a development warning. Use the `--chart-1..5` tokens, so presets and
+  dark mode apply.
+- **Accessible alternative.** `ChartValues` renders the same data as a table: hidden for screen readers (default),
+  or `mode="details"` behind a disclosure. A purely decorative chart whose numbers are already in the text is
+  `aria-hidden` and needs none.
+- **Size.** `ChartContainer` keeps `aspect-video` unless you override it (`style={{ aspectRatio: "auto", height }}`).
+  It shrinks inside a flex or grid column and renders at `initialDimension` (320×200) before it is measured.
+- Keyboard focus on the chart shows the ring. The tooltip uses popover tokens.
+
 ## Panel layout (several panels, one width)
 
 `PanelLayoutProvider` decides which of several panels (a menu, a page side panel, an assistant) get the row when they

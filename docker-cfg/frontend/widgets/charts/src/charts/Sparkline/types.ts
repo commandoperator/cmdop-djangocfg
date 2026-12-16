@@ -1,20 +1,18 @@
 // Adapted from jalcoui (MIT) — github.com/jal-co/ui
 
 import type * as React from 'react';
+import type { ChartColorToken } from '../../tokens';
 
 /**
- * Semantic color token name used for the sparkline stroke / area fill.
+ * Color token for the sparkline stroke / area fill: a semantic status colour
+ * (`primary`, `success`, …) or a series colour `chart-1` … `chart-5`, the same
+ * palette the `./series` charts use.
  *
  * Resolves at runtime via `useThemeColor(color)` from
  * `@djangocfg/ui-core/styles/palette`, so it follows the active theme preset
  * — never reference raw Tailwind scales (`emerald-500`, `sky-400`, …).
  */
-export type SparklineColor =
-  | 'primary'
-  | 'success'
-  | 'warning'
-  | 'destructive'
-  | 'info';
+export type SparklineColor = ChartColorToken;
 
 /**
  * Sparkline chart variant.
@@ -39,7 +37,7 @@ export interface SparklineProps
   /** Sparkline chart variant. @default 'line' */
   variant?: SparklineVariant;
   /**
-   * Semantic color token. Resolved via `useThemeColor()` — respects the
+   * Color token (semantic or `chart-1` … `chart-5`). Resolved via `useThemeColor()` — respects the
    * active theme preset. @default 'primary'
    */
   color?: SparklineColor;

@@ -5,15 +5,9 @@ import {
   type SmoothLineColor,
 } from '.';
 import { Sparkline } from '../Sparkline';
+import { CHART_COLOR_TOKENS } from '../../tokens';
 
-const COLORS: SmoothLineColor[] = [
-  'primary',
-  'success',
-  'warning',
-  'destructive',
-  'info',
-  'currentColor',
-];
+const COLORS: readonly SmoothLineColor[] = [...CHART_COLOR_TOKENS, 'currentColor'];
 
 const SAMPLE = [
   12, 14, 11, 18, 22, 19, 24, 28, 26, 31, 35, 33, 38, 42, 40, 46, 49, 52, 50, 58,

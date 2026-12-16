@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/ui-core",
-  "version": "2.1.743",
+  "version": "2.1.744",
   "description": "Pure React UI component library without Next.js dependencies - for Electron, Vite, CRA apps",
   "keywords": [
     "ui-components",
@@ -246,7 +246,7 @@
     "react-hotkeys-hook": "^5.3.3",
     "react-resizable-panels": "3.0.6",
     "react-sticky-box": "^2.0.5",
-    "recharts": "^3.10.1",
+    "recharts": "3.11.3",
     "tailwind-merge": "^3.7.0",
     "vaul": "1.1.2"
   },
