@@ -1,0 +1,11 @@
+/*
+ * widget-visual styles: the entry apps import once (`@import "@djangocfg/widget-visual/styles";`), after the design
+ * system's own stylesheet.
+ *
+ * The gallery lightbox plays video through @djangocfg/widget-video, which ships source and a stylesheet of its own. Without
+ * it the player renders as bare HTML: no play button or seek bar, and the poster spills below the video (a consumer site,
+ * 2026-12-16). Importing it here means a gallery user cannot forget it. `@source` is here because the package ships source
+ * and Tailwind generates only the classes it was told to scan.
+ */
+@import "@djangocfg/widget-video/styles";
+@source "./**/*.{ts,tsx}";

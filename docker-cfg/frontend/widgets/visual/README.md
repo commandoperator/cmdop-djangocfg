@@ -18,6 +18,20 @@ pnpm add @djangocfg/widget-visual @djangocfg/ui-core @djangocfg/i18n
 | `./gallery` | an image grid, carousel, thumbnails and lightbox |
 | `./lottie-player` | a Lottie animation |
 
+## Styles
+
+Import the package's stylesheet once, after the design system's:
+
+```css
+@import "@djangocfg/ui-core/styles/full";
+@import "@djangocfg/widget-visual/styles";
+```
+
+It scans the package's classes for Tailwind and brings the video player's styles (`@djangocfg/widget-video/styles`):
+the gallery lightbox plays video with that player, and without its stylesheet the player is bare HTML (no play button
+or seek bar, the poster below the video). It replaces an `@source` for `widget-visual/src/gallery` and an import of
+`@djangocfg/widget-video/styles`.
+
 ## Gallery images
 
 Every gallery picture is a real element loaded once by the browser: a lazy `<img>` (the lead and the opened slide

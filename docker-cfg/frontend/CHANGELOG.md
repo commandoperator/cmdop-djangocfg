@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- `@djangocfg/widget-visual` 0.2.2: a `./styles` entry (`@import "@djangocfg/widget-visual/styles";`) that scans the package for Tailwind and brings the video player's styles. The gallery lightbox plays video with `@djangocfg/widget-video`; an app that never imported that player's stylesheet got bare HTML (no play button or seek bar, the poster below the video). The one import replaces an `@source` for the gallery and the player import.
+
 ## [2.1.750] - 2026-12-16
 
 ### Fixed
