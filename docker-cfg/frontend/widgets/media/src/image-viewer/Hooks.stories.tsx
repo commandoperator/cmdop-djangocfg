@@ -20,15 +20,15 @@ import { LazyImageViewer as ImageViewer } from '.';
 const SAMPLES = [
   {
     file: { name: 'mountains.jpg', path: 'mountains' },
-    src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1600',
+    src: '/workbench/img/photo-d3eb1a16.svg',
   },
   {
     file: { name: 'forest.jpg', path: 'forest' },
-    src: 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=1600',
+    src: '/workbench/img/photo-7d0a883c.svg',
   },
   {
     file: { name: 'lake.jpg', path: 'lake' },
-    src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1600',
+    src: '/workbench/img/photo-41069417.svg',
   },
 ];
 

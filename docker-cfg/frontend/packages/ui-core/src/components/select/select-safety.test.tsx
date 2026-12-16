@@ -11,6 +11,8 @@ import * as React from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { nestedInteractive } from '../../test-utils/nested-interactive';
+
 import { Combobox } from './combobox';
 import { ComboboxAsync } from './combobox-async';
 import { CountrySelect } from './country-select';
@@ -32,22 +34,6 @@ const ODD = [
   { value: 'x'.repeat(500), label: '<script>alert(1)</script>' },
 ];
 const noop = () => {};
-
-/** Interactive elements inside another interactive element, by tag nesting in the server HTML. */
-function nestedInteractive(html: string): string[] {
-  const stack: string[] = [];
-  const found: string[] = [];
-  for (const match of html.matchAll(/<(\/?)(button|a)\b[^>]*?(\/?)>/g)) {
-    const [, closing, tag, selfClosing] = match;
-    if (selfClosing) continue;
-    if (closing) stack.pop();
-    else {
-      if (stack.length > 0) found.push(`${stack.join('>')}>${tag}`);
-      stack.push(tag!);
-    }
-  }
-  return found;
-}
 
 function selectField(props: { value?: string; disabled?: boolean; items?: typeof FRUIT }) {
   return (
@@ -145,12 +131,5 @@ describe.each(Object.entries(PICKERS))('%s', (_name, cases) => {
 
   it('does not inject markup from a label', () => {
     for (const element of cases.bad) expect(renderToString(element)).not.toContain('<script>');
-  });
-});
-
-describe('nestedInteractive', () => {
-  it('finds a button in a button and passes siblings', () => {
-    expect(nestedInteractive('<button><span><button>x</button></span></button>')).toEqual(['button>button']);
-    expect(nestedInteractive('<div role="combobox"><button>x</button></div><button>y</button>')).toEqual([]);
   });
 });

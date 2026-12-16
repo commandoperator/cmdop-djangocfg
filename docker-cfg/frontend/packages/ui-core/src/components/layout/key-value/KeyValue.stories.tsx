@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   KeyValue,
   KeyValueAdd,
@@ -110,4 +111,55 @@ export const WithErrors: Story = {
       <KeyValueAdd />
     </KeyValue>
   ),
+};
+
+/**
+ * Safety (packages/@dev/planned/complex-components-safety, step 2): type a pair, add a row, see the duplicate-key
+ * error, remove the row, and keep the rows when the parent re-renders.
+ */
+export const Safety: Story = {
+  tags: ['contract'],
+  parameters: { a11y: { test: 'error' } },
+  render: () => {
+    function Parent() {
+      const [tick, setTick] = useState(0);
+      const [value, setValue] = useState([{ id: '1', key: '', value: '' }]);
+      return (
+        <div className="space-y-2">
+          <button type="button" onClick={() => setTick((t) => t + 1)}>
+            Re-render parent {tick}
+          </button>
+          <KeyValue value={value} onValueChange={setValue}>
+            <KeyValueList>
+              <KeyValueItem>
+                <KeyValueKeyInput placeholder="Key" />
+                <KeyValueValueInput placeholder="Value" />
+                <KeyValueRemove />
+                <KeyValueError field="key" />
+              </KeyValueItem>
+            </KeyValueList>
+            <KeyValueAdd />
+          </KeyValue>
+        </div>
+      );
+    }
+    return <Parent />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByPlaceholderText('Key'), 'env');
+    await userEvent.type(canvas.getByPlaceholderText('Value'), 'prod');
+    await userEvent.click(canvas.getByRole('button', { name: /add/i }));
+    await waitFor(() => expect(canvas.getAllByPlaceholderText('Key')).toHaveLength(2));
+    await userEvent.type(canvas.getAllByPlaceholderText('Key')[1]!, 'env');
+    await waitFor(() => expect(canvas.getByRole('alert')).toBeInTheDocument());
+    // Each remove button says which row it removes.
+    const removes = canvas.getAllByRole('button', { name: 'Remove env' });
+    await expect(removes).toHaveLength(2);
+    await userEvent.click(removes[1]!);
+    await waitFor(() => expect(canvas.getAllByPlaceholderText('Key')).toHaveLength(1));
+    for (let i = 0; i < 3; i++) await userEvent.click(canvas.getByRole('button', { name: /Re-render parent/ }));
+    await expect(canvas.getByPlaceholderText('Key')).toHaveValue('env');
+    await expect(canvas.getByPlaceholderText('Value')).toHaveValue('prod');
+  },
 };

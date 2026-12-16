@@ -63,9 +63,9 @@ export const WithImages: Story = {
     <Carousel className="w-[480px]">
       <CarouselContent>
         {[
-          'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=400',
-          'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=400',
-          'https://images.unsplash.com/photo-1542362567-b07e54358753?w=400',
+          '/workbench/img/photo-3e5f5fb4.svg',
+          '/workbench/img/photo-62cfab50.svg',
+          '/workbench/img/photo-2e0884cb.svg',
         ].map((src, i) => (
           <CarouselItem key={i}>
             <div className="aspect-video overflow-hidden rounded-lg">

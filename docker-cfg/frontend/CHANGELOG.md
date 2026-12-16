@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.750] - 2026-12-16
+
+### Fixed
+- `@djangocfg/ui-core` `KeyValue`: the remove button names its row ("Remove env", or "Remove" while the key is empty) instead of being an unnamed icon; the list no longer carries `aria-orientation`, which `role="list"` does not allow (axe).
+
+### Added
+- Storybook workbench: a story that loads an image from another site fails; the stories use local placeholders (`public/workbench/img/`) instead of pravatar, Unsplash, picsum and GitHub avatars, so a third-party outage no longer turns the Storybook gate red. Opt-out per story: `externalImagesAllowed`.
+- `@djangocfg/ui-core` light safety tests for `Stepper`, `TagsInput` and `KeyValue`: server render, bad input and no nested buttons (`complex-safety.test.tsx`); one keyboard `Safety` story each.
+
 ## [2.1.749] - 2026-12-16
 
 ### Added

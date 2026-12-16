@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   TagsInput,
   TagsInputInput,
@@ -89,4 +90,41 @@ export const BlurAdd: Story = {
 
 export const BlurClear: Story = {
   render: () => <TagsHost blurBehavior="clear" />,
+};
+
+/**
+ * Safety (packages/@dev/planned/complex-components-safety, step 2): add by keyboard, remove by keyboard and by the
+ * delete button, and keep the tags when the parent re-renders.
+ */
+export const Safety: Story = {
+  tags: ['contract'],
+  parameters: { a11y: { test: 'error' } },
+  render: () => {
+    function Parent() {
+      const [tick, setTick] = useState(0);
+      return (
+        <div className="space-y-2">
+          <button type="button" onClick={() => setTick((t) => t + 1)}>
+            Re-render parent {tick}
+          </button>
+          <TagsHost defaultValue={['react']} />
+        </div>
+      );
+    }
+    return <Parent />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByPlaceholderText(/./);
+    await userEvent.click(input);
+    await userEvent.keyboard('vue{Enter}');
+    await waitFor(() => expect(canvas.queryAllByText('vue').length).toBeGreaterThan(0));
+    await expect(input).toHaveValue('');
+    // Backspace on the empty input selects the last tag, the second one removes it.
+    await userEvent.keyboard('{Backspace}{Backspace}');
+    await waitFor(() => expect(canvas.queryAllByText('vue')).toHaveLength(0));
+    await expect(canvas.queryAllByText('react').length).toBeGreaterThan(0);
+    for (let i = 0; i < 3; i++) await userEvent.click(canvas.getByRole('button', { name: /Re-render parent/ }));
+    await expect(canvas.queryAllByText('react').length).toBeGreaterThan(0);
+  },
 };

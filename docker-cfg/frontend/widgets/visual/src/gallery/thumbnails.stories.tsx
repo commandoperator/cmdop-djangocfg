@@ -7,12 +7,12 @@ import {
 } from '.';
 
 const IMAGES: GalleryMediaItem[] = [
-  { id: '1', src: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=900', alt: 'Cat' },
-  { id: '2', src: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=900', alt: 'Dog' },
-  { id: '3', src: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=900', alt: 'Birds' },
-  { id: '4', src: 'https://images.unsplash.com/photo-1551279880-03041531948f?w=900', alt: 'Mountains' },
-  { id: '5', src: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=900', alt: 'Forest' },
-  { id: '6', src: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900', alt: 'Field' },
+  { id: '1', src: '/workbench/img/photo-cd83770a.svg', alt: 'Cat' },
+  { id: '2', src: '/workbench/img/photo-3263b982.svg', alt: 'Dog' },
+  { id: '3', src: '/workbench/img/photo-702a89c3.svg', alt: 'Birds' },
+  { id: '4', src: '/workbench/img/photo-ac1989e1.svg', alt: 'Mountains' },
+  { id: '5', src: '/workbench/img/photo-5e921650.svg', alt: 'Forest' },
+  { id: '6', src: '/workbench/img/photo-e8d99fca.svg', alt: 'Field' },
 ];
 
 // Every index used below is in range; this only satisfies the compiler's

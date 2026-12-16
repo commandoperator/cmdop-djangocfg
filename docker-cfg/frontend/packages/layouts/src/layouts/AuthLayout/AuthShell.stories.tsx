@@ -14,7 +14,7 @@ import { Label } from '@djangocfg/ui-core/components/label';
 // A landscape photo so the split variant's frosted-glass card has something
 // to blur over. Unsplash "source" — stable, no key needed.
 const BG_IMAGE =
-  'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=2000&q=80';
+  '/workbench/img/photo-4f5d512e.svg';
 
 function MockForm({
   title,

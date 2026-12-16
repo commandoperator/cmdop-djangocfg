@@ -19,19 +19,19 @@ import { LazyImageViewer as ImageViewer } from '.';
 const SAMPLES = [
   {
     file: { name: 'mountains.jpg', path: 'mountains' },
-    src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=2000',
+    src: '/workbench/img/photo-1aadee45.svg',
   },
   {
     file: { name: 'forest.jpg', path: 'forest' },
-    src: 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=2000',
+    src: '/workbench/img/photo-eef737e8.svg',
   },
   {
     file: { name: 'lake.jpg', path: 'lake' },
-    src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=2000',
+    src: '/workbench/img/photo-1043e2a7.svg',
   },
   {
     file: { name: 'city.jpg', path: 'city' },
-    src: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=2000',
+    src: '/workbench/img/photo-127320d6.svg',
   },
 ];
 
@@ -81,7 +81,7 @@ export const LongFilename: Story = {
           name: 'screencapture-referee-id-2026-06-11-at-14.29.07-very-long-name.png',
           path: 'screencapture',
         },
-        src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=2000',
+        src: '/workbench/img/photo-1aadee45.svg',
       },
       ...SAMPLES.slice(1),
     ],

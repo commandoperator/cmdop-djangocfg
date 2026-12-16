@@ -63,9 +63,9 @@ ${Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}. Lorem ipsum dolor si
 
 const MENTION_ITEMS: MentionConfig = {
   items: [
-    { id: '1', label: 'Alice', description: 'Protagonist', thumbnail: 'https://i.pravatar.cc/48?u=alice' },
-    { id: '2', label: 'Bob', description: 'Antagonist', thumbnail: 'https://i.pravatar.cc/48?u=bob' },
-    { id: '3', label: 'Charlie', description: 'Side character', thumbnail: 'https://i.pravatar.cc/48?u=charlie' },
+    { id: '1', label: 'Alice', description: 'Protagonist', thumbnail: '/workbench/img/avatar-eb677aa5.svg' },
+    { id: '2', label: 'Bob', description: 'Antagonist', thumbnail: '/workbench/img/avatar-683d072b.svg' },
+    { id: '3', label: 'Charlie', description: 'Side character', thumbnail: '/workbench/img/avatar-d14f4598.svg' },
     { id: '4', label: 'Diana', description: 'Narrator' },
     { id: '5', label: 'Eve', description: 'Mystery character' },
   ],
@@ -94,6 +94,9 @@ const meta = {
   component: Host,
   tags: ['autodocs'],
   parameters: {
+    // URL chips load favicons from Google's S2 service (product behaviour, `faviconUrl`); a failed load degrades to the
+    // globe glyph, so an outage never leaves a broken image. The only stories allowed remote images.
+    externalImagesAllowed: true,
     layout: 'centered',
     docs: {
       description: {

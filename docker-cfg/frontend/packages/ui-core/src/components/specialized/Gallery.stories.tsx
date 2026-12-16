@@ -82,7 +82,7 @@ function ImageWithFallbackDemo() {
   return (
     <div className="flex items-end gap-3">
       <ImageWithFallback
-        src="https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=200"
+        src="/workbench/img/photo-c5a3463a.svg"
         alt="Loaded"
         className="h-20 w-20 rounded-md"
       />

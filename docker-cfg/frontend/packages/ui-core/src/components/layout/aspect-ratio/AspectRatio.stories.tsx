@@ -16,7 +16,7 @@ export const Sixteen9: Story = {
     <div className="w-[480px]">
       <AspectRatio ratio={16 / 9} className="overflow-hidden rounded-md bg-muted">
         <img
-          src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900"
+          src="/workbench/img/photo-e8d99fca.svg"
           alt="field"
           className="h-full w-full object-cover"
         />
@@ -30,7 +30,7 @@ export const FourThree: Story = {
     <div className="w-80">
       <AspectRatio ratio={4 / 3} className="overflow-hidden rounded-md bg-muted">
         <img
-          src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600"
+          src="/workbench/img/photo-918f1098.svg"
           alt="porsche"
           className="h-full w-full object-cover"
         />
@@ -73,7 +73,7 @@ export const Square: Story = {
     <div className="w-64">
       <AspectRatio ratio={1} className="overflow-hidden rounded-md bg-muted">
         <img
-          src="https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=600"
+          src="/workbench/img/photo-6038188a.svg"
           alt="cat"
           className="h-full w-full object-cover"
         />

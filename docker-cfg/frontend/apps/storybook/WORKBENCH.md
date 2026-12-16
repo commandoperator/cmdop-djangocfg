@@ -246,6 +246,11 @@ features: { componentsManifest: true },   // feeds the MCP docs tools
   it off (only with a reason). Self-test: `stories/_smoke/RenderLoop.stories.tsx`.
 - Console gate, per story: `parameters: { consoleAllowed: [/pattern/] }` only for a story whose subject is the
   message (the render-loop self-test expects React's "Maximum update depth exceeded"). Never a global suppression.
+- No images from other sites (`preview/image-gate.ts`, 2026-12-16): a story that renders an `<img>` from another
+  origin fails, because one pravatar.cc hiccup turned a Stage 2 run red. Use the placeholders in
+  `public/workbench/img/` (avatars with an initial, gradient "photos"); a broken image is a local missing path such as
+  `/workbench/img/missing.jpg`. A component that must load remote images (map tiles) opts out per story with
+  `parameters: { externalImagesAllowed: true }`.
 
 - Accessibility is blocking where it matters: `parameters.a11y.test = 'error'` on
   baseline stories. On first runs axe found real defects that unit tests and

@@ -72,7 +72,7 @@ export const WithAvatar: Story = {
       <Item variant="outline">
         <ItemMedia variant="image">
           <Avatar>
-            <AvatarImage src="https://github.com/shadcn.png" alt="@shadcn" />
+            <AvatarImage src="/workbench/img/avatar-57c00cef.svg" alt="@shadcn" />
             <AvatarFallback>SC</AvatarFallback>
           </Avatar>
         </ItemMedia>

@@ -25,11 +25,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const avatars = [
-  { src: 'https://i.pravatar.cc/150?u=1', fallback: 'AB' },
-  { src: 'https://i.pravatar.cc/150?u=2', fallback: 'CD' },
-  { src: 'https://i.pravatar.cc/150?u=3', fallback: 'EF' },
-  { src: 'https://i.pravatar.cc/150?u=4', fallback: 'GH' },
-  { src: 'https://i.pravatar.cc/150?u=5', fallback: 'IJ' },
+  { src: '/workbench/img/avatar-c05cbba2.svg', fallback: 'AB' },
+  { src: '/workbench/img/avatar-4a84f665.svg', fallback: 'CD' },
+  { src: '/workbench/img/avatar-f57d5f02.svg', fallback: 'EF' },
+  { src: '/workbench/img/avatar-3c4adc5c.svg', fallback: 'GH' },
+  { src: '/workbench/img/avatar-b8114bf0.svg', fallback: 'IJ' },
 ];
 
 export const Default: Story = {

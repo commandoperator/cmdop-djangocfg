@@ -34,7 +34,7 @@ import {
 // Background photo for the split variant so the desktop frosted-glass card has
 // something to blur over. Unsplash — stable URL, no key needed.
 const BG_IMAGE =
-  'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=2000&q=80';
+  '/workbench/img/photo-4f5d512e.svg';
 
 // Sidebar for the floating `split` card (sits on a tinted --muted panel, so it
 // uses theme text colors). `split` has no photo half, so the brand stays above

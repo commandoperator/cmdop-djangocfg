@@ -499,7 +499,7 @@ const CARD_MARKERS: MarkerWithCard[] = [
       description:
         '18th-century neoclassical monument and one of Berlin’s best-known landmarks, built on the orders of Frederick William II.',
       image:
-        'https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=400&q=60',
+        '/workbench/img/photo-09df39ae.svg',
       actions: [
         { label: 'Directions', href: 'https://maps.google.com', variant: 'default' },
         { label: 'Website', href: 'https://www.berlin.de', variant: 'outline' },

@@ -3,6 +3,7 @@
 import { PlusIcon, XIcon } from "lucide-react"
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
+import { useAppT } from "@djangocfg/i18n"
 
 import { cn } from "../../../lib/utils"
 import { Button } from "../../forms/button"
@@ -344,7 +345,6 @@ function KeyValueList(props: KeyValueListProps) {
   return (
     <ListPrimitive
       role="list"
-      aria-orientation={orientation}
       data-slot="key-value-list"
       data-orientation={orientation}
       {...listProps}
@@ -734,6 +734,7 @@ function KeyValueRemove(props: KeyValueRemoveProps) {
   const context = useKeyValueContext(REMOVE_NAME)
   const itemData = useKeyValueItemContext(REMOVE_NAME)
   const store = useStoreContext(REMOVE_NAME)
+  const t = useAppT()
 
   const propsRef = React.useRef({ onClick: onClickProp })
   React.useEffect(() => {
@@ -772,6 +773,15 @@ function KeyValueRemove(props: KeyValueRemoveProps) {
       variant="outline"
       size="icon"
       disabled={isDisabled}
+      // The default content is an icon alone: without this the button has no name (axe button-name, 2026-12-16).
+      // A caller's aria-label, or children with text, still win.
+      aria-label={
+        children === undefined
+          ? itemData.key
+            ? t("ui.actions.removeItem", { item: itemData.key })
+            : t("ui.actions.remove")
+          : undefined
+      }
       {...removeProps}
       onClick={onClick}
     >

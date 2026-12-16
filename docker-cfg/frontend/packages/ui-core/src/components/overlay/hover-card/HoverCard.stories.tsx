@@ -45,7 +45,7 @@ export const UserProfile: Story = {
       <HoverCardContent className="w-72">
         <div className="flex space-x-4">
           <Avatar className="h-12 w-12">
-            <AvatarImage src="https://github.com/shadcn.png" />
+            <AvatarImage src="/workbench/img/avatar-57c00cef.svg" />
             <AvatarFallback>JD</AvatarFallback>
           </Avatar>
           <div className="space-y-1">
@@ -108,7 +108,7 @@ export const Default: Story = {
       <HoverCardContent className="w-72">
         <div className="flex gap-3">
           <Avatar>
-            <AvatarImage src="https://github.com/markolofsen.png" />
+            <AvatarImage src="/workbench/img/avatar-87e9c712.svg" />
             <AvatarFallback>MK</AvatarFallback>
           </Avatar>
           <div className="space-y-1">

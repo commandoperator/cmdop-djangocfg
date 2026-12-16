@@ -17,10 +17,10 @@ import type { LightboxImage } from '.';
  */
 
 const SAMPLES: LightboxImage[] = [
-  { name: 'mountains.jpg', src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=2000' },
-  { name: 'forest.jpg', src: 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=2000' },
-  { name: 'lake.jpg', src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=2000' },
-  { name: 'city.jpg', src: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=2000' },
+  { name: 'mountains.jpg', src: '/workbench/img/photo-1aadee45.svg' },
+  { name: 'forest.jpg', src: '/workbench/img/photo-eef737e8.svg' },
+  { name: 'lake.jpg', src: '/workbench/img/photo-1043e2a7.svg' },
+  { name: 'city.jpg', src: '/workbench/img/photo-127320d6.svg' },
 ];
 
 function Grid({ images, thumbnails }: { images: LightboxImage[]; thumbnails?: boolean }) {

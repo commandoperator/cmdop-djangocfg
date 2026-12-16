@@ -18,8 +18,8 @@ export default meta;
 type Story = StoryObj;
 
 const WORKING_SRC =
-  'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=400';
-const BROKEN_SRC = 'https://this-domain-does-not-exist.example.invalid/x.jpg';
+  '/workbench/img/photo-3e5f5fb4.svg';
+const BROKEN_SRC = '/workbench/img/missing.jpg';
 
 export const Default: Story = {
   render: () => (

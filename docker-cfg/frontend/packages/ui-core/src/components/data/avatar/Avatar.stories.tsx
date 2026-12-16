@@ -16,15 +16,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const AVATARS = [
-  { src: 'https://github.com/shadcn.png', fallback: 'CN' },
-  { src: 'https://github.com/vercel.png', fallback: 'VC' },
-  { src: 'https://github.com/radix-ui.png', fallback: 'RX' },
+  { src: '/workbench/img/avatar-57c00cef.svg', fallback: 'CN' },
+  { src: '/workbench/img/avatar-32a821ee.svg', fallback: 'VC' },
+  { src: '/workbench/img/avatar-a5b93d6d.svg', fallback: 'RX' },
 ];
 
 export const Image: Story = {
   render: () => (
     <Avatar>
-      <AvatarImage src="https://github.com/markolofsen.png" alt="markolofsen" />
+      <AvatarImage src="/workbench/img/avatar-87e9c712.svg" alt="markolofsen" />
       <AvatarFallback>MK</AvatarFallback>
     </Avatar>
   ),
@@ -45,7 +45,7 @@ export const Sizes: Story = {
       {['h-6 w-6', 'h-8 w-8', 'h-10 w-10', 'h-14 w-14', 'h-20 w-20'].map(
         (cls) => (
           <Avatar key={cls} className={cls}>
-            <AvatarImage src="https://github.com/shadcn.png" alt="@shadcn" />
+            <AvatarImage src="/workbench/img/avatar-57c00cef.svg" alt="@shadcn" />
             <AvatarFallback>CN</AvatarFallback>
           </Avatar>
         ),
@@ -76,9 +76,9 @@ export const WithStatus: Story = {
       {[
         // Presence is a status, so it reads from the status tokens: a theme that
         // retunes "success" retunes the online dot with it.
-        { src: 'https://github.com/shadcn.png', fb: 'CN', color: 'bg-success' },
-        { src: 'https://github.com/vercel.png', fb: 'VC', color: 'bg-warning' },
-        { src: 'https://github.com/radix-ui.png', fb: 'RX', color: 'bg-muted-foreground' },
+        { src: '/workbench/img/avatar-57c00cef.svg', fb: 'CN', color: 'bg-success' },
+        { src: '/workbench/img/avatar-32a821ee.svg', fb: 'VC', color: 'bg-warning' },
+        { src: '/workbench/img/avatar-a5b93d6d.svg', fb: 'RX', color: 'bg-muted-foreground' },
       ].map((a, i) => (
         <div key={i} className="relative">
           <Avatar>

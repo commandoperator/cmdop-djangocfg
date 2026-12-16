@@ -22,12 +22,12 @@ const REEL_POSTER =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 960"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3a5f"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs><rect width="540" height="960" fill="url(#g)"/><circle cx="270" cy="430" r="64" fill="#fff" opacity=".85"/></svg>',
   );
 
-const CAT: GalleryMediaItem = { id: '1', src: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=900', alt: 'Cat' };
-const DOG: GalleryMediaItem = { id: '2', src: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=900', alt: 'Dog' };
-const BIRDS: GalleryMediaItem = { id: '3', src: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=900', alt: 'Birds' };
-const MOUNTAINS: GalleryMediaItem = { id: '4', src: 'https://images.unsplash.com/photo-1551279880-03041531948f?w=900', alt: 'Mountains' };
-const FOREST: GalleryMediaItem = { id: '5', src: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=900', alt: 'Forest' };
-const FIELD: GalleryMediaItem = { id: '6', src: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900', alt: 'Field' };
+const CAT: GalleryMediaItem = { id: '1', src: '/workbench/img/photo-cd83770a.svg', alt: 'Cat' };
+const DOG: GalleryMediaItem = { id: '2', src: '/workbench/img/photo-3263b982.svg', alt: 'Dog' };
+const BIRDS: GalleryMediaItem = { id: '3', src: '/workbench/img/photo-702a89c3.svg', alt: 'Birds' };
+const MOUNTAINS: GalleryMediaItem = { id: '4', src: '/workbench/img/photo-ac1989e1.svg', alt: 'Mountains' };
+const FOREST: GalleryMediaItem = { id: '5', src: '/workbench/img/photo-5e921650.svg', alt: 'Forest' };
+const FIELD: GalleryMediaItem = { id: '6', src: '/workbench/img/photo-e8d99fca.svg', alt: 'Field' };
 
 const IMAGES: GalleryMediaItem[] = [CAT, DOG, BIRDS, MOUNTAINS, FOREST, FIELD];
 
@@ -36,7 +36,7 @@ const MIXED: GalleryMediaItem[] = [
   {
     id: 'v1',
     type: 'video',
-    src: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=900',
+    src: '/workbench/img/photo-05e83a60.svg',
     videoSrc: CLIP,
     videoType: 'video/mp4',
     duration: 5,
@@ -49,7 +49,7 @@ const MIXED: GalleryMediaItem[] = [
   {
     id: 'v2',
     type: 'video',
-    src: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=900',
+    src: '/workbench/img/photo-0b751f3e.svg',
     videoSrc: HLS,
     duration: 634,
     alt: 'An animated short (HLS)',

@@ -132,15 +132,15 @@ const LINK_FIXTURES: Record<string, LinkPreviewData> = {
     description:
       'Build desktop applications using Go & Web Technologies. Wails bundles a ' +
       'Go binary with a native webview front-end.',
-    image: 'https://picsum.photos/seed/wails-og/640/320',
-    favicon: 'https://www.google.com/s2/favicons?domain=github.com&sz=64',
+    image: '/workbench/img/photo-4764d899.svg',
+    favicon: '/workbench/image-fixture.svg',
     siteName: 'GitHub',
   },
   'https://www.notion.so': {
     url: 'https://www.notion.so',
     title: 'Notion – The all-in-one workspace',
     description: 'Write, plan, share. With AI built in. Notion is the connected workspace.',
-    favicon: 'https://www.google.com/s2/favicons?domain=notion.so&sz=64',
+    favicon: '/workbench/image-fixture.svg',
     siteName: 'Notion',
   },
 };

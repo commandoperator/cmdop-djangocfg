@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '@djangocfg/ui-core/components';
 import {
   Stepper,
@@ -169,4 +170,43 @@ function CustomIndicatorDemo() {
 
 export const CustomIndicator: Story = {
   render: () => <CustomIndicatorDemo />,
+};
+
+/**
+ * Safety (packages/@dev/planned/complex-components-safety, step 2): the arrow keys move between steps, Enter opens
+ * one, Next and Previous move the panel, and a parent re-render keeps the current step.
+ */
+export const Safety: Story = {
+  tags: ['contract'],
+  parameters: { a11y: { test: 'error' } },
+  render: () => {
+    function Parent() {
+      const [tick, setTick] = useState(0);
+      return (
+        <div className="space-y-2">
+          <button type="button" onClick={() => setTick((t) => t + 1)}>
+            Re-render parent {tick}
+          </button>
+          <StepperHost />
+        </div>
+      );
+    }
+    return <Parent />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tabs = canvas.getAllByRole('tab');
+    await expect(tabs.length).toBe(steps.length);
+    tabs[0]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(tabs[1]).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('heading', { name: 'Profile' })).toBeVisible());
+    await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(canvas.getByRole('heading', { name: 'Settings' })).toBeVisible());
+    for (let i = 0; i < 3; i++) await userEvent.click(canvas.getByRole('button', { name: /Re-render parent/ }));
+    await expect(canvas.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Previous' }));
+    await waitFor(() => expect(canvas.getByRole('heading', { name: 'Profile' })).toBeVisible());
+  },
 };
