@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { FileText, Home, Settings, Users } from 'lucide-react';
+import { FileText, Home, MoreHorizontal, Settings, Users } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -261,6 +262,9 @@ function BreakpointNavigation() {
                         <span>{item.title}</span>
                       </a>
                     </SidebarMenuButton>
+                    <SidebarMenuAction showOnHover aria-label={`More for ${item.title}`}>
+                      <MoreHorizontal />
+                    </SidebarMenuAction>
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
@@ -297,6 +301,9 @@ export const TabletDrawer: Story = {
       await userEvent.click(opener);
       const drawer = await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Sidebar' });
       await expect(within(drawer).getByRole('link', { name: 'Users' })).toBeVisible();
+      // No hover on a tablet: a hover-only action is shown in the drawer, not left at opacity 0.
+      const action = within(drawer).getByRole('button', { name: 'More for Users' });
+      expect(view.getComputedStyle(action).opacity).toBe('1');
     } else {
       await expect(await canvas.findByRole('button', { name: 'Toggle sidebar' })).toBeInTheDocument();
     }

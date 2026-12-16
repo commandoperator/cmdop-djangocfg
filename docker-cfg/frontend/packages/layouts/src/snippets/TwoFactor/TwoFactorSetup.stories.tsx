@@ -1,16 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { TwoFactorSetup } from '@djangocfg/layouts/testing';
+import { TwoFactorSetup, accountApiMock } from '@djangocfg/layouts/testing';
 
 const meta = {
   title: 'Packages/Layouts/TwoFactorSetup',
   component: TwoFactorSetup,
+  beforeEach: accountApiMock(),
   parameters: {
     layout: 'centered',
     docs: {
       description: {
         component:
-          'Enable-2FA flow (QR, confirmation code, backup codes). It calls the real setup endpoint, and shows the returned error with a Retry action if enrollment cannot start.',
+          'Enable-2FA flow (QR, confirmation code, backup codes). The setup endpoint is answered by `accountApiMock` (a fixed secret), so the story is the same everywhere; a failed start shows the error with a Retry action.',
       },
     },
   },

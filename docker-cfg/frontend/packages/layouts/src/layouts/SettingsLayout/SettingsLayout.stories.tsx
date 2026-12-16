@@ -12,6 +12,7 @@ import {
   MockAuthProvider,
   buildMockUser,
   type MockAuthProviderProps,
+  accountApiMock,
 } from '@djangocfg/layouts/testing';
 import { Button, SettingRow, SettingsBlock } from '@djangocfg/ui-core/components';
 
@@ -395,6 +396,8 @@ function AutoOpenUsage() {
 const meta = {
   title: 'Packages/Layouts/SettingsLayout',
   decorators: [(Story) => <WithLocales><Story /></WithLocales>],
+  // The built-in sections' network (2FA status, providers, connections, API key), fixed and deterministic.
+  beforeEach: accountApiMock(),
   parameters: {
     layout: 'fullscreen',
     docs: {
@@ -406,10 +409,9 @@ const meta = {
           'with the universal `SettingRow` + `SettingsBlock` primitives from `@djangocfg/ui-core`. ' +
           '\n\n' +
           '**Note on built-in sections:** the Account section renders fully from the mocked ' +
-          '`useAuth()` user. The Account security block and API-keys section fetch live data via real ' +
-          'React Query hooks (`useTwoFactorStatus`, `useApiKey`) against the backend, for ' +
-          'which Storybook has no mock/MSW layer — so they will show a spinner or an error here. ' +
-          'They are intentionally NOT faked; Account is the built-in showcase.',
+          '`useAuth()` user. The security block, sign-in methods and API-keys section run their real ' +
+          'React Query hooks against `accountApiMock` (testing/mockAccountApi.ts): a fixed account ' +
+          'with no authenticator and no connected provider, the same on every machine.',
       },
     },
   },

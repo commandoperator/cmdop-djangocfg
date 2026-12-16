@@ -55,3 +55,11 @@ export {
 
 // The whole layout, for stories that run a real round trip (callback to success screen).
 export { AuthLayout } from '../layouts/AuthLayout/AuthLayout';
+
+// The account's settings network (2FA status and setup, providers, connections, API key) for Settings and 2FA stories.
+export {
+  accountApiMock,
+  getAccountApiMock,
+  type AccountApiMock,
+  type AccountApiScript,
+} from './mockAccountApi';

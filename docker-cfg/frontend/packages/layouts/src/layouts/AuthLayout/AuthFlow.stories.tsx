@@ -445,7 +445,9 @@ export const OAuthListUnavailable: Story = {
   beforeEach: oauthApiMock({ providers: 'unavailable' }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByRole('textbox')).toHaveFocus());
+    // useOAuthProviders retries the list twice (after 1s, then 2s: OAUTH_PROVIDERS_*) before it gives it up as
+    // empty and the field takes focus, so wait past those 3s.
+    await waitFor(() => expect(canvas.getByRole('textbox')).toHaveFocus(), { timeout: 5000 });
     await expect(providerButtons(canvasElement)).toHaveLength(0);
     await expect(canvas.queryByRole('alert')).toBeNull();
     await expect(canvas.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
@@ -711,6 +713,8 @@ export const OAuthMobile: Story = {
   beforeEach: oauthApiMock({ providers: ['github', 'google'] }),
   play: async ({ canvasElement }) => {
     const buttons = await readyButtons(canvasElement, 2);
+    // The card enters with a scaling slide (authSlideIn); measure the settled layout, not a frame of it.
+    await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
     for (const button of buttons) {
       const box = button.getBoundingClientRect();
@@ -855,7 +859,7 @@ export const OAuthCallbackSuccess: StoryObj = {
 
 /** The notice's sentence for a copy key, as the stories' provider (Google) reads it. */
 const noticeCopy = (key: keyof typeof en.layouts.auth.oauth.error) =>
-  en.layouts.auth.oauth.error[key].replace('{provider}', 'Google');
+  en.layouts.auth.oauth.error[key].replaceAll('{provider}', 'Google'); // a sentence may name the provider twice
 
 /** Cancel on Google's page returns `?error=access_denied`: back at the form, nothing said. */
 export const OAuthCallbackCancelled: StoryObj = {

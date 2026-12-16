@@ -39,6 +39,16 @@ export function sidebarMobileQuery(breakpoint: SidebarMobileBreakpoint = "md"): 
 // Static class names per breakpoint, so Tailwind sees them.
 const DESKTOP_BLOCK: Record<SidebarMobileBreakpoint, string> = { md: "md:block", lg: "lg:block", xl: "xl:block" }
 const DESKTOP_FLEX: Record<SidebarMobileBreakpoint, string> = { md: "md:flex", lg: "lg:flex", xl: "xl:flex" }
+// Actions: a larger touch target in the drawer, hover-only (`showOnHover`) only on the desktop panel.
+const DESKTOP_NO_TOUCH_TARGET: Record<SidebarMobileBreakpoint, string> = {
+  md: "after:md:hidden", lg: "after:lg:hidden", xl: "after:xl:hidden",
+}
+const DESKTOP_HOVER_ONLY: Record<SidebarMobileBreakpoint, string> = { md: "md:opacity-0", lg: "lg:opacity-0", xl: "xl:opacity-0" }
+
+/** The provider's breakpoint; `md` outside a provider, as before. */
+function useMobileBreakpoint(): SidebarMobileBreakpoint {
+  return React.useContext(SidebarContext)?.mobileBreakpoint ?? "md"
+}
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
@@ -585,6 +595,7 @@ const SidebarGroupAction = React.forwardRef<
   React.ComponentProps<"button"> & { asChild?: boolean }
 >(({ className, asChild = false, ...props }, ref) => {
   const Comp = asChild ? Slot : "button"
+  const breakpoint = useMobileBreakpoint()
 
   return (
     <Comp
@@ -592,7 +603,8 @@ const SidebarGroupAction = React.forwardRef<
       data-sidebar="group-action"
       className={cn(
         "absolute right-3 top-3.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground outline-none ring-sidebar-ring transition-transform hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-        "after:absolute after:-inset-2 after:md:hidden",
+        "after:absolute after:-inset-2",
+        DESKTOP_NO_TOUCH_TARGET[breakpoint],
         "group-data-[state=collapsed]:group-data-[collapsible=icon]:hidden",
         className
       )}
@@ -758,6 +770,7 @@ const SidebarMenuAction = React.forwardRef<
   }
 >(({ className, asChild = false, showOnHover = false, ...props }, ref) => {
   const Comp = asChild ? Slot : "button"
+  const breakpoint = useMobileBreakpoint()
 
   return (
     <Comp
@@ -765,13 +778,19 @@ const SidebarMenuAction = React.forwardRef<
       data-sidebar="menu-action"
       className={cn(
         "absolute right-1 top-1.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground outline-none ring-sidebar-ring transition-transform hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 peer-hover/menu-button:text-sidebar-accent-foreground [&>svg]:size-4 [&>svg]:shrink-0",
-        "after:absolute after:-inset-2 after:md:hidden",
+        "after:absolute after:-inset-2",
+        DESKTOP_NO_TOUCH_TARGET[breakpoint],
         "peer-data-[size=sm]/menu-button:top-1",
         "peer-data-[size=default]/menu-button:top-1.5",
         "peer-data-[size=lg]/menu-button:top-2.5",
         "group-data-[state=collapsed]:group-data-[collapsible=icon]:hidden",
         showOnHover &&
-          "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground md:opacity-0",
+          cn(
+            "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground",
+            // Hidden until hover only where there is a pointer panel; in the drawer (phone, and tablet below the
+            // breakpoint) the action is always visible.
+            DESKTOP_HOVER_ONLY[breakpoint]
+          ),
         className
       )}
       {...props}

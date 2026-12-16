@@ -169,6 +169,8 @@ export const ShortViewport: Story = {
 export const LongIdentity: Story = {
   args: {
     user: {
+      // The menu shows full_name first (profileName), so the long name goes there.
+      full_name: 'Maximilian Alexander von Hohenzollern-Sigmaringen',
       display_username: 'Maximilian Alexander von Hohenzollern-Sigmaringen',
       email: 'maximilian.alexander.hohenzollern@enterprise-fleet-holdings.example.com',
     },
@@ -201,7 +203,7 @@ export const Initials: Story = {
 
 /** Right-to-left: the panel mirrors (avatar at the start edge on the right), and still fits. */
 export const RightToLeft: Story = {
-  args: { locale: 'ar', locales: ['ar', 'en'], user: { display_username: 'ليلى حداد', email: 'layla@example.com' } },
+  args: { locale: 'ar', locales: ['ar', 'en'], user: { full_name: 'ليلى حداد', display_username: 'ليلى حداد', email: 'layla@example.com' } },
   decorators: [(Story) => <ArabicI18n><Story /></ArabicI18n>],
   play: async ({ canvasElement }) => {
     const { menu, trigger, view } = await openMenu(canvasElement);

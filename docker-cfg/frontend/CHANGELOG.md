@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.747] - 2026-12-16
+
+### Added
+- `@djangocfg/layouts/testing` `accountApiMock()` / `getAccountApiMock()`: a fixed account's settings network (2FA status and setup, sign-in providers, connections, API key) at the `fetch` level, so Settings and 2FA stories no longer depend on a live backend.
+
+### Fixed
+- `@djangocfg/ui-core` sidebar actions follow `SidebarProvider` `mobileBreakpoint`: `SidebarMenuAction showOnHover` is hover-only only on the desktop panel and always visible in the drawer (a tablet below `lg` has no hover), and the drawer's larger touch target for `SidebarMenuAction` / `SidebarGroupAction` reaches the same breakpoint. The default `md` is unchanged.
+
+
 ## [2.1.746] - 2026-12-16
 
 ### Added
