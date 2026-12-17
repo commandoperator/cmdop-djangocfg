@@ -4,6 +4,16 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.752] - 2026-12-17
+
+### Added
+- `@djangocfg/ui-core` data safety tests (`data/data-safety.test.tsx`; a `Safety` story for `Carousel` and `BadgeOverflow`, a `KeyboardSafety` story for the `@djangocfg/widget-visual` gallery). Each fix is mutation-checked.
+
+### Fixed
+- `@djangocfg/ui-core` `BadgeOverflow`: the badges are measured and the overflow counter shows. The root never reached the measuring ref (lost in the port from Dice UI), so the component always showed its first three badges and never "+N". A `null` in `items` gives an empty badge instead of a crash; the measuring copy is hidden from screen readers.
+- `@djangocfg/ui-core` `Carousel`: arrow keys pressed in a field, a seek bar, a menu or another widget inside the carousel stay with that element. The carousel caught them first (capture phase), so an arrow both moved the caret and changed slide; it now listens after the focused element, ignores modified keys and keeps a caller's `onKeyDown`. The `reInit` listener is removed with `select`.
+- `@djangocfg/widget-visual` 0.2.3 gallery: one arrow press moves one slide. With focus inside the carousel both the carousel and the gallery's page-wide listener moved it; the page-wide listener now skips a handled key, modified keys and arrows typed in a field, player, menu or dialog anywhere on the page.
+
 ## [2.1.751] - 2026-12-16
 
 ### Added

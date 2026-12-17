@@ -30,6 +30,21 @@ type CarouselContextProps = {
   canScrollNext: boolean
 } & CarouselProps
 
+/**
+ * An element inside the carousel that uses the arrow keys itself: a text field, a media element, a slider (a video
+ * seek bar), a menu or another composite widget. Arrows pressed there belong to it, not to the carousel.
+ */
+const OWNS_ARROWS =
+  'input, textarea, select, video, audio, [contenteditable=""], [contenteditable="true"], ' +
+  '[role="slider"], [role="spinbutton"], [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], ' +
+  '[role="menubar"], [role="tablist"], [role="radiogroup"], [role="tree"], [role="grid"]'
+
+function arrowsBelongTo(target: EventTarget | null, root: Element): boolean {
+  if (!(target instanceof Element)) return false
+  const owner = target.closest(OWNS_ARROWS)
+  return owner !== null && owner !== root && root.contains(owner)
+}
+
 const CarouselContext = React.createContext<CarouselContextProps | null>(null)
 
 function useCarousel() {
@@ -54,6 +69,7 @@ const Carousel = React.forwardRef<
       plugins,
       className,
       children,
+      onKeyDown,
       ...props
     },
     ref
@@ -87,6 +103,16 @@ const Carousel = React.forwardRef<
 
     const handleKeyDown = React.useCallback(
       (event: React.KeyboardEvent<HTMLDivElement>) => {
+        onKeyDown?.(event)
+        // Bubble phase, after the element that has focus: a field, a seek bar or a menu inside a slide keeps its
+        // arrows (a capture handler used to take them first, so an arrow both moved the caret and changed slide).
+        if (
+          event.defaultPrevented ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          arrowsBelongTo(event.target, event.currentTarget)
+        ) {
+          return
+        }
         if (event.key === "ArrowLeft") {
           event.preventDefault()
           scrollPrev()
@@ -95,7 +121,7 @@ const Carousel = React.forwardRef<
           scrollNext()
         }
       },
-      [scrollPrev, scrollNext]
+      [onKeyDown, scrollPrev, scrollNext]
     )
 
     React.useEffect(() => {
@@ -116,7 +142,8 @@ const Carousel = React.forwardRef<
       api.on("select", onSelect)
 
       return () => {
-        api?.off("select", onSelect)
+        api.off("reInit", onSelect)
+        api.off("select", onSelect)
       }
     }, [api, onSelect])
 
@@ -136,7 +163,7 @@ const Carousel = React.forwardRef<
       >
         <div
           ref={ref}
-          onKeyDownCapture={handleKeyDown}
+          onKeyDown={handleKeyDown}
           className={cn("relative", className)}
           role="region"
           aria-roledescription="carousel"

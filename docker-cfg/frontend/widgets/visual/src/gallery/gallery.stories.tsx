@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { syntheticClip } from '@djangocfg/widget-video/testing';
 import {
   Gallery,
@@ -344,5 +344,41 @@ export const LightboxZoomGestures: Story = {
     await waitFor(() => expect(zoomed()).toBe(true));
     for (let i = 0; i < 20; i++) pinch(15);
     await waitFor(() => expect(zoomed()).toBe(false));
+  },
+};
+
+/**
+ * Safety (complex-components plan, step 4): with focus on the carousel's "Next" button one arrow press moves one
+ * slide (the carousel and the gallery's page-wide listener both moved it, two slides a press), and arrows typed in a
+ * field elsewhere on the page move the caret, not the gallery.
+ */
+export const KeyboardSafety: Story = {
+  render: () => (
+    <div className="w-[820px] space-y-3">
+      <input aria-label="Search the page" defaultValue="lisbon" className="w-full rounded border px-2 py-1" />
+      <Gallery images={IMAGES} previewMode="carousel" showControls showCounter enableKeyboard aspectRatio={16 / 9} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByText('1 / 6')).toBeInTheDocument());
+
+    await userEvent.click(canvas.getByRole('button', { name: /next/i }));
+    await waitFor(() => expect(canvas.getByText('2 / 6')).toBeInTheDocument());
+
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(canvas.getByText('3 / 6')).toBeInTheDocument());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(canvas.queryByText('4 / 6')).not.toBeInTheDocument();
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(canvas.getByText('2 / 6')).toBeInTheDocument());
+
+    const search = canvas.getByRole('textbox', { name: 'Search the page' }) as HTMLInputElement;
+    await userEvent.click(search);
+    search.setSelectionRange(6, 6);
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    await expect(search.selectionStart).toBe(4);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(canvas.getByText('2 / 6')).toBeInTheDocument();
   },
 };

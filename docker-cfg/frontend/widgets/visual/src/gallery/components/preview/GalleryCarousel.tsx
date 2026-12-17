@@ -16,6 +16,16 @@ import { GalleryMedia } from '../media'
 import { GalleryThumbnails } from '../thumbnails'
 import type { GalleryMediaItem } from '../../types'
 
+/** Elements that use the arrow keys themselves: text fields, media, sliders (a seek bar), menus, composite widgets. */
+const OWNS_ARROWS =
+  'input, textarea, select, video, audio, [contenteditable=""], [contenteditable="true"], ' +
+  '[role="slider"], [role="spinbutton"], [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], ' +
+  '[role="menubar"], [role="tablist"], [role="radiogroup"], [role="tree"], [role="grid"], [role="dialog"]'
+
+function arrowsBelongToTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(OWNS_ARROWS) !== null
+}
+
 export interface GalleryCarouselProps {
   images: GalleryMediaItem[]
   currentIndex: number
@@ -116,6 +126,11 @@ export const GalleryCarousel = memo(function GalleryCarousel({
     if (!enableKeyboard || isLightboxOpen || !api) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // A page-wide listener: leave the arrows to whoever already handled them (the carousel itself, when focus is
+      // inside it; one press used to move two slides) and to a field, player or menu anywhere on the page.
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || arrowsBelongToTarget(e.target)) {
+        return
+      }
       if (e.key === 'ArrowLeft' && hasMultiple) {
         api.scrollPrev()
       } else if (e.key === 'ArrowRight' && hasMultiple) {

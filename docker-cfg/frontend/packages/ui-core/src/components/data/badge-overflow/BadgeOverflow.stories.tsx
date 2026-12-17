@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Badge, BadgeOverflow } from '@djangocfg/ui-core/components';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { Badge, BadgeOverflow, Button } from '@djangocfg/ui-core/components';
 
 const meta = {
   title: 'Packages/UI Core/Data/BadgeOverflow',
@@ -107,4 +109,65 @@ export const WithObjects: Story = {
       />
     </div>
   ),
+};
+
+/** The host for `Safety`: a frame whose width the play changes, and a parent that re-renders with a new `items` array. */
+function SafetyHost() {
+  const [width, setWidth] = useState(320);
+  const [renders, setRenders] = useState(0);
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={() => setWidth((w) => (w === 320 ? 1400 : 320))}>
+          {width === 320 ? 'Widen' : 'Narrow'}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setRenders((n) => n + 1)}>
+          Re-render ({renders})
+        </Button>
+      </div>
+      <div style={{ width }}>
+        <BadgeOverflow
+          data-testid="badges"
+          items={[...items]}
+          lineCount={1}
+          renderBadge={(item) => <Badge variant="secondary">{item}</Badge>}
+          renderOverflow={(count) => <Badge variant="outline">+{count}</Badge>}
+        />
+      </div>
+    </div>
+  );
+}
+
+function shown(root: HTMLElement) {
+  const texts = [...root.children].map((child) => child.textContent ?? '');
+  const more = texts.find((text) => /^\+\d+$/.test(text));
+  return { badges: texts.filter((text) => text !== more).length, hidden: more ? Number(more.slice(1)) : 0 };
+}
+
+/**
+ * Safety (complex-components plan, step 4): the badges are measured, so ten tags in 320px show one line and a
+ * "+N" counter that adds up to ten; widening the frame shows them all, narrowing brings the counter back (the
+ * resize observer settles, no loop); a parent re-render with a new `items` array changes nothing.
+ */
+export const Safety: Story = {
+  render: () => <SafetyHost />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const root = () => canvas.getByTestId('badges');
+
+    await waitFor(() => expect(shown(root()).hidden).toBeGreaterThan(0));
+    const narrow = shown(root());
+    await expect(narrow.badges + narrow.hidden).toBe(items.length);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Widen' }));
+    await waitFor(() => expect(shown(root())).toEqual({ badges: items.length, hidden: 0 }));
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Narrow' }));
+    await waitFor(() => expect(shown(root())).toEqual(narrow));
+
+    await userEvent.click(canvas.getByRole('button', { name: /Re-render/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /Re-render/ }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await expect(shown(root())).toEqual(narrow);
+  },
 };

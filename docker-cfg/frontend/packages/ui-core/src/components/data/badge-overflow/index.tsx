@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 
+import { useComposedRefs } from "../../../lib/compose-refs"
 import { cn } from "../../../lib/utils"
 
 interface GetBadgeLabel<T> {
@@ -41,17 +42,22 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
 
   const getBadgeLabel = React.useCallback(
     (item: T): string => {
+      // A hole in the list (null / undefined) is an empty label, not a crash.
+      if (item === null || item === undefined) return ""
       if (typeof item === "object" && !getBadgeLabelProp) {
         throw new Error(
           "`getBadgeLabel` is required when using array of objects",
         )
       }
-      return getBadgeLabelProp ? getBadgeLabelProp(item) : (item as string)
+      return getBadgeLabelProp ? getBadgeLabelProp(item) : String(item)
     },
     [getBadgeLabelProp],
   )
 
   const rootRef = React.useRef<BadgeOverflowElement | null>(null)
+  // The root must reach `rootRef` as well as the caller's ref: without it nothing is measured and the overflow
+  // counter never shows (the port from Dice UI had dropped this).
+  const composedRef = useComposedRefs(ref, rootRef)
   const measureRef = React.useRef<HTMLDivElement | null>(null)
   const [containerWidth, setContainerWidth] = React.useState(0)
   const [badgeGap, setBadgeGap] = React.useState(4)
@@ -186,6 +192,7 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
     <>
       <div
         ref={measureRef}
+        aria-hidden="true"
         className="pointer-events-none invisible absolute flex flex-wrap"
         style={{ gap: badgeGap }}
       >
@@ -206,7 +213,7 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
         <Comp
           data-slot="badge-overflow"
           {...rootProps}
-          ref={ref}
+          ref={composedRef}
           className={cn("flex flex-wrap", className)}
           style={{
             gap: badgeGap,
@@ -231,7 +238,7 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
         <Comp
           data-slot="badge-overflow"
           {...rootProps}
-          ref={ref}
+          ref={composedRef}
           className={cn("flex flex-wrap", className)}
           style={{
             gap: badgeGap,
