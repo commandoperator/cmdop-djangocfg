@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { LazyLottiePlayer as LottiePlayer } from './lazy';
 
 // Public CC0 Lottie animations (stable hosts).
@@ -169,5 +171,80 @@ export const HoverToPlay: Story = {
 export const ErrorState: Story = {
   args: {
     src: 'https://lottie.host/this-animation-does-not-exist.json',
+  },
+};
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+
+// A one-second, empty Lottie document: valid, local, no network.
+const TINY_ANIMATION = { v: '5.7.4', fr: 30, ip: 0, op: 30, w: 40, h: 40, layers: [] };
+const lottieLog = { loads: 0, errors: [] as string[] };
+
+/**
+ * Bad input and unmount: animation data that is not a Lottie document, and a URL that answers 404, each end in the
+ * player's error state with `onError`, never an uncaught throw; a valid document loads once and a parent re-render
+ * does not load it again; removing a player while its URL is still loading leaves no late update (console gate).
+ */
+export const BadInputSafety: StoryObj = {
+  tags: ['contract'],
+  // Reset before render: a warm run mounts and loads before `play` starts.
+  beforeEach: () => {
+    lottieLog.loads = 0;
+    lottieLog.errors = [];
+  },
+  render: () => {
+    function Host() {
+      const [tick, setTick] = useState(0);
+      const [shown, setShown] = useState(true);
+      return (
+        <div className="space-y-2">
+          <button type="button" onClick={() => setTick((t) => t + 1)}>
+            Re-render parent {tick}
+          </button>
+          <button type="button" onClick={() => setShown(false)}>
+            Remove loading player
+          </button>
+          <div className="flex gap-4">
+            <section aria-label="Valid">
+              <LottiePlayer
+                src={TINY_ANIMATION}
+                size="sm"
+                onLoad={() => {
+                  lottieLog.loads += 1;
+                }}
+              />
+            </section>
+            <section aria-label="Not a document">
+              <LottiePlayer src={{ hello: 'world' }} size="sm" onError={(e) => lottieLog.errors.push(e.message)} />
+            </section>
+            <section aria-label="Missing">
+              <LottiePlayer
+                src="/workbench/does-not-exist.json"
+                size="sm"
+                onError={(e) => lottieLog.errors.push(e.message)}
+              />
+            </section>
+            {shown && (
+              <section aria-label="Loading">
+                <LottiePlayer src="/workbench/slow-never.json" size="sm" />
+              </section>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return <Host />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove loading player' }));
+    const missing = within(canvas.getByRole('region', { name: 'Missing' }));
+    await waitFor(() => expect(missing.getByRole('alert')).toBeInTheDocument(), { timeout: 5000 });
+    const notDocument = within(canvas.getByRole('region', { name: 'Not a document' }));
+    await waitFor(() => expect(notDocument.getByRole('alert')).toBeInTheDocument(), { timeout: 5000 });
+    await waitFor(() => expect(lottieLog.loads).toBe(1), { timeout: 5000 });
+    for (let i = 0; i < 3; i++) await userEvent.click(canvas.getByRole('button', { name: /Re-render parent/ }));
+    await expect(lottieLog.loads).toBe(1);
+    await expect(lottieLog.errors.length).toBeGreaterThanOrEqual(2);
   },
 };

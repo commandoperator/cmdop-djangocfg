@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   NotionEditor,
   type NotionEditorHandle,
@@ -290,4 +291,75 @@ export const BrokenMap: Story = {
 export const EditableMap: Story = {
   name: 'Editable map (drag → markdown updates)',
   render: () => <Host initial={MAP_DOC} showOutput />,
+};
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 2) ─────────────
+
+const notionLog = { changes: [] as { tick: number; value: string }[], editors: new Set<unknown>() };
+
+/**
+ * Controlled echo and re-init: an edit reports once and reaches the latest `onChange` (not the first render's); a
+ * parent re-render with inline callbacks keeps the one TipTap instance; a value set from outside shows without
+ * being reported back as the visitor's edit.
+ */
+export const ControlledSafety: StoryObj = {
+  tags: ['contract'],
+  render: () => {
+    function Host() {
+      const [value, setValue] = useState('Hello');
+      const [tick, setTick] = useState(0);
+      const ref = useRef<NotionEditorHandle>(null);
+      useEffect(() => {
+        const instance = ref.current?.getEditor();
+        if (instance) notionLog.editors.add(instance);
+      });
+      return (
+        <div className="space-y-2" style={{ width: 640 }}>
+          <button type="button" onClick={() => setTick((t) => t + 1)}>
+            Re-render parent {tick}
+          </button>
+          <button type="button" onClick={() => setValue('Reset from outside')}>
+            Reset from outside
+          </button>
+          <output aria-label="Parent value">{value}</output>
+          <NotionEditor
+            ref={ref}
+            value={value}
+            minHeight={120}
+            onChange={(next) => {
+              notionLog.changes.push({ tick, value: next });
+              setValue(next);
+            }}
+            resolveLinkPreview={async () => null}
+          />
+        </div>
+      );
+    }
+    return <Host />;
+  },
+  play: async ({ canvasElement }) => {
+    notionLog.changes = [];
+    notionLog.editors = new Set();
+    const canvas = within(canvasElement);
+    const content = await waitFor(() => {
+      const node = canvasElement.querySelector('.notion-editor-content');
+      if (!node) throw new Error('editor not ready');
+      return node;
+    }, { timeout: 5000 });
+    for (let i = 0; i < 3; i++) await userEvent.click(canvas.getByRole('button', { name: /Re-render parent/ }));
+    await waitFor(() => expect(notionLog.editors.size).toBe(1));
+
+    const editor = [...notionLog.editors][0] as { commands: { focus: (p: string) => void; insertContent: (t: string) => void } };
+    editor.commands.focus('end');
+    editor.commands.insertContent(' world');
+    const parentValue = canvas.getByRole('status', { name: 'Parent value' });
+    await waitFor(() => expect(parentValue).toHaveTextContent('Hello world'));
+    await expect(notionLog.changes).toHaveLength(1);
+    await expect(notionLog.changes[0]!.tick).toBe(3);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Reset from outside' }));
+    await waitFor(() => expect(content).toHaveTextContent('Reset from outside'));
+    await expect(notionLog.changes).toHaveLength(1);
+    await expect(notionLog.editors.size).toBe(1);
+  },
 };

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { LazyJsonTree as JsonTree } from '../JsonTree';
 
 // ---------------------------------------------------------------------------
@@ -272,4 +274,72 @@ export const Primitive: Story = {
       <JsonTree {...args} />
     </div>
   ),
+};
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 4) ─────────────
+
+/**
+ * Data that is not plain JSON: an object that contains itself, a BigInt, a Date and undefined. The tree renders,
+ * marks the cycle, and search and copy work (`JSON.stringify` threw on the cycle and the BigInt and took the page down).
+ */
+export const UnsafeDataSafety: StoryObj = {
+  tags: ['contract'],
+  render: () => {
+    const node: Record<string, unknown> = { name: 'loop', count: BigInt(12), at: new Date(0), gone: undefined };
+    node.self = node;
+    node.list = [1, node];
+    return <JsonTree data={node as never} title="Unsafe" defaultExpandedDepth={true} />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByText(/\[Circular\]/).length).toBeGreaterThanOrEqual(2), { timeout: 5000 });
+    await expect(canvas.getByText(/"12"|\b12\b/)).toBeInTheDocument();
+    await expect(canvas.getByText(/1970-01-01/)).toBeInTheDocument();
+  },
+};
+
+const FIRST = { a: { b: { c: { d: 'first' } } } };
+const SECOND = { x: { y: { z: { deep: 'second' } } } };
+
+/**
+ * New data opens at the default depth again: the collapse state was computed once, so a new object (a second API
+ * answer) opened fully expanded, however large. A parent re-render with equal data keeps what the visitor opened.
+ */
+export const DataChangeSafety: StoryObj = {
+  tags: ['contract'],
+  render: () => {
+    function Host() {
+      const [second, setSecond] = useState(false);
+      const [, setTick] = useState(0);
+      return (
+        <div className="space-y-2">
+          <button type="button" onClick={() => setSecond(true)}>
+            Load second
+          </button>
+          <button type="button" onClick={() => setTick((t) => t + 1)}>
+            Re-render parent
+          </button>
+          {/* A fresh object every render, as an inline literal would be. */}
+          <JsonTree data={JSON.parse(JSON.stringify(second ? SECOND : FIRST))} defaultExpandedDepth={2} />
+        </div>
+      );
+    }
+    return <Host />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('"b"');
+    await expect(canvas.queryByText('"d"')).not.toBeInTheDocument();
+    // Open one more level, then re-render the parent with equal data: it stays open.
+    const expandButtons = canvas.getAllByRole('button', { name: 'Expand' });
+    await userEvent.click(expandButtons[expandButtons.length - 1]!);
+    await canvas.findByText('"c"');
+    await userEvent.click(canvas.getByRole('button', { name: 'Re-render parent' }));
+    await expect(canvas.getByText('"c"')).toBeInTheDocument();
+    // New data: back to the default depth.
+    await userEvent.click(canvas.getByRole('button', { name: 'Load second' }));
+    await canvas.findByText('"y"');
+    await expect(canvas.queryByText('"z"')).not.toBeInTheDocument();
+    await expect(canvas.queryByText('"deep"')).not.toBeInTheDocument();
+  },
 };

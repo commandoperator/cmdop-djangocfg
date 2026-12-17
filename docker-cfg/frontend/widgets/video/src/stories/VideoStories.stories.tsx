@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useState } from 'react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { syntheticClip } from '../synthetic-clip'
 import { VideoStories, type StoryClip } from './VideoStories'
@@ -100,3 +101,62 @@ export const Phone: Story = { render: () => <Feed startOpen />, globals: { viewp
 
 /** The words in Russian (`locale="ru"`; a page under the `@djangocfg/i18n` provider gets its own language without the prop). */
 export const Russian: Story = { render: () => <Feed startOpen locale="ru" /> }
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+
+const photos: StoryClip[] = [1, 2, 3].map((n) => ({
+  id: `p${n}`,
+  kind: 'image' as const,
+  src: PHOTO,
+  alt: `Photo ${n}`,
+  title: `Photo ${n}`,
+  seconds: 60,
+}))
+const focusLog = { openerFocus: 0 }
+
+/**
+ * Paging keeps focus in the viewer: each clip change ran the open effect's cleanup, which sent focus back to the
+ * opener (scrolling the page to it) and then pulled it into the dialog again. The opener gets focus once, on close,
+ * and the page stays locked while open.
+ */
+export const FocusSafety: StoryObj = {
+  tags: ['contract'],
+  beforeEach: () => {
+    focusLog.openerFocus = 0
+  },
+  render: () => {
+    function Host() {
+      const [open, setOpen] = useState(false)
+      const [index, setIndex] = useState(0)
+      return (
+        <div>
+          <button type="button" onClick={() => setOpen(true)} onFocus={() => (focusLog.openerFocus += 1)}>
+            Open stories
+          </button>
+          <VideoStories clips={photos} open={open} index={index} onIndexChange={setIndex} onClose={() => setOpen(false)} />
+        </div>
+      )
+    }
+    return <Host />
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const opener = within(canvasElement).getByRole('button', { name: 'Open stories' })
+    await userEvent.click(opener)
+    const dialog = await page.findByRole('dialog')
+    await waitFor(() => expect(dialog).toHaveFocus())
+    const before = focusLog.openerFocus
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(Math.floor(Number(page.getByRole('progressbar').getAttribute('aria-valuenow')))).toBe(1))
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(Math.floor(Number(page.getByRole('progressbar').getAttribute('aria-valuenow')))).toBe(2))
+    await waitFor(() => expect(dialog).toHaveFocus())
+    await expect(focusLog.openerFocus).toBe(before)
+    await expect(document.body.style.overflow).toBe('hidden')
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(opener).toHaveFocus()
+    await expect(document.body.style.overflow).not.toBe('hidden')
+  },
+}

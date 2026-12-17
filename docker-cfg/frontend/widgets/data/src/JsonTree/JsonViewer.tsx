@@ -51,6 +51,36 @@ import type { JsonAction, JsonTreeProps, JsonValue } from './types';
 
 // ─── helpers ────────────────────────────────────────────────────────────
 
+/** The marker shown in place of an object that contains itself. */
+const CIRCULAR = '[Circular]';
+
+/**
+ * The data as plain JSON, the way `JSON.stringify` reads it (`toJSON`, no undefined, functions or symbols), with a
+ * BigInt as its digits and an object inside itself as {@link CIRCULAR}. The tree, its search and its copy all read
+ * this: a cycle recursed without end and a BigInt or a cycle made `JSON.stringify` throw, taking the page down.
+ */
+function toJsonValue(value: unknown, ancestors: object[] = []): JsonValue | undefined {
+  if (typeof value === 'bigint') return value.toString();
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'object') return undefined;
+  const withJson = value as { toJSON?: () => unknown };
+  if (typeof withJson.toJSON === 'function') return toJsonValue(withJson.toJSON(), ancestors);
+  if (ancestors.includes(value)) return CIRCULAR;
+  ancestors.push(value);
+  try {
+    if (Array.isArray(value)) return value.map((item) => toJsonValue(item, ancestors) ?? null);
+    const out: { [key: string]: JsonValue } = {};
+    for (const [key, item] of Object.entries(value)) {
+      const converted = toJsonValue(item, ancestors);
+      if (converted !== undefined) out[key] = converted;
+    }
+    return out;
+  } finally {
+    ancestors.pop();
+  }
+}
+
 function typeOf(value: JsonValue): string {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'array';
@@ -546,16 +576,24 @@ export const JsonTree = memo(function JsonTree({
   downloadFilename = 'data.json',
   compactHeader = false,
 }: JsonTreeProps) {
-  // Treat the data uniformly as `JsonValue` for the recursion. We only
-  // need this cast at the boundary; everything inside is typed.
-  const root = data as JsonValue;
+  // The data as plain JSON (see `toJsonValue`); everything inside is typed.
+  const root = useMemo(() => toJsonValue(data) ?? null, [data]);
+  const jsonString = useMemo(() => JSON.stringify(root, null, 2), [root]);
 
-  const [collapsedPaths, setCollapsedPaths] = useState<Set<string>>(() => {
-    if (defaultExpandedDepth === true) return new Set();
+  const initialCollapsed = useCallback(() => {
+    if (defaultExpandedDepth === true) return new Set<string>();
     const collapsed = new Set<string>();
     collectInitialCollapsed(root, rootName, defaultExpandedDepth, 0, collapsed);
     return collapsed;
-  });
+  }, [root, rootName, defaultExpandedDepth]);
+  const [collapsedPaths, setCollapsedPaths] = useState<Set<string>>(initialCollapsed);
+  // New data opens at the default depth again (the state was computed once, so a second answer opened fully
+  // expanded). Compared by content: a parent passing an equal inline literal keeps what the visitor opened.
+  const [collapsedFor, setCollapsedFor] = useState(jsonString);
+  if (collapsedFor !== jsonString) {
+    setCollapsedFor(jsonString);
+    setCollapsedPaths(initialCollapsed());
+  }
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedAll, setCopiedAll] = useState(false);
@@ -576,8 +614,6 @@ export const JsonTree = memo(function JsonTree({
     collectAllExpandable(root, rootName, all);
     setCollapsedPaths(all);
   }, [root, rootName]);
-
-  const jsonString = useMemo(() => JSON.stringify(data, null, 2), [data]);
 
   const copyJson = useCallback(() => {
     void navigator.clipboard?.writeText(jsonString).then(() => {

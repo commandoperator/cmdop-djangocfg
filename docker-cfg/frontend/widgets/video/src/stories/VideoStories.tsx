@@ -147,7 +147,12 @@ export function VideoStories({ clips, open, index, onIndexChange, onClose, sound
     return () => window.clearTimeout(timer)
   }, [failed, go])
 
-  // Keys, scroll lock and focus while open.
+  // Keys, scroll lock and focus while open. Keyed on `open` alone: keyed on
+  // `go` too, every clip change ran the cleanup, which sent focus back to the
+  // opener (scrolling the page to it) before pulling it into the dialog again.
+  // The key handler reads the current `go` and `onClose` through a ref.
+  const keyActions = useRef({ go, onClose })
+  keyActions.current = { go, onClose }
   useEffect(() => {
     if (!open) return
     const before = document.activeElement as HTMLElement | null
@@ -155,6 +160,7 @@ export function VideoStories({ clips, open, index, onIndexChange, onClose, sound
     document.body.style.overflow = 'hidden'
     const frame = requestAnimationFrame(() => dialog.current?.focus())
     const onKey = (event: KeyboardEvent) => {
+      const { go, onClose } = keyActions.current
       if (event.key === 'Escape') onClose()
       else if (event.key === 'ArrowRight') go('next')
       else if (event.key === 'ArrowLeft') go('previous')
@@ -173,7 +179,7 @@ export function VideoStories({ clips, open, index, onIndexChange, onClose, sound
       document.body.style.overflow = overflow
       before?.focus?.()
     }
-  }, [open, go, onClose])
+  }, [open])
 
   if (!open || !clip || !mounted) return null
   const next = clips[nextStep(index, total, 'next', loop) as number] ?? null

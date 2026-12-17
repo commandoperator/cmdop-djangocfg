@@ -46,6 +46,17 @@ export interface UseLottieReturn {
 // Simple in-memory cache for loaded animations
 const animationCache = new Map<string, object>();
 
+/** The shape lottie-web needs before it can start: a version and a list of layers. */
+function isLottieDocument(data: unknown): data is object {
+  return (
+    !!data &&
+    typeof data === 'object' &&
+    'v' in data &&
+    'layers' in data &&
+    Array.isArray((data as { layers: unknown }).layers)
+  );
+}
+
 /**
  * Hook for loading Lottie animations from URLs or objects
  *
@@ -93,6 +104,14 @@ export function useLottie(options: UseLottieOptions): UseLottieReturn {
     // callers passing an inline object literal do not trigger an
     // infinite render loop.
     if (typeof src === 'object' && src !== null) {
+      // Checked like a fetched file: lottie-web threw uncaught errors on any
+      // other object ("reading 'length'", then "Lottie ref is not set").
+      if (!isLottieDocument(src)) {
+        setAnimationData(null);
+        setIsLoading(false);
+        setError(new Error('Invalid Lottie animation data'));
+        return;
+      }
       setAnimationData((prev) => (prev === src ? prev : src));
       setIsLoading(false);
       setError(null);
@@ -135,13 +154,7 @@ export function useLottie(options: UseLottieOptions): UseLottieReturn {
           }
 
           // Validate that it's a valid Lottie animation
-          if (
-            !data ||
-            typeof data !== 'object' ||
-            !('v' in data) ||
-            !('layers' in data) ||
-            !Array.isArray((data as { layers: unknown }).layers)
-          ) {
+          if (!isLottieDocument(data)) {
             throw new Error('Invalid Lottie animation data');
           }
 

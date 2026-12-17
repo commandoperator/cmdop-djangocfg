@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Editor, DiffEditor } from './lazy';
 
 // ---------------------------------------------------------------------------
@@ -394,4 +396,134 @@ export const Minimal: Story = {
       />
     </div>
   ),
+};
+
+// ---------------------------------------------------------------------------
+// Safety (widgets/@dev/active/complex-widgets-safety, step 2)
+// ---------------------------------------------------------------------------
+
+type MonacoInstance = Parameters<NonNullable<React.ComponentProps<typeof Editor>['onMount']>>[0];
+const editorLog = { changes: [] as string[], mounts: 0, editor: null as MonacoInstance | null };
+
+function ControlledEditorHost() {
+  const [code, setCode] = useState('const a = 1;');
+  const [tick, setTick] = useState(0);
+  const [shown, setShown] = useState(true);
+  return (
+    <div style={{ width: 640 }} className="space-y-2">
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setTick((t) => t + 1)}>
+          Re-render parent {tick}
+        </button>
+        <button type="button" onClick={() => setCode('// reset')}>
+          Reset from outside
+        </button>
+        <button type="button" onClick={() => setShown(false)}>
+          Remove editor
+        </button>
+      </div>
+      <output aria-label="Parent value">{code}</output>
+      {shown && (
+        <div style={{ height: 200 }}>
+          <Editor
+            value={code}
+            language="typescript"
+            onChange={(next) => {
+              editorLog.changes.push(next);
+              setCode(next);
+            }}
+            onMount={(instance) => {
+              editorLog.mounts += 1;
+              editorLog.editor = instance;
+            }}
+            options={{ minimap: false, fontSize: 13 }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Controlled echo and re-init: typing reports one change per keystroke and the parent's echo does not move the
+ * cursor; a parent re-render with a new `options` object keeps the one Monaco instance; a value set from outside
+ * shows in the editor without being reported back as the visitor's edit; unmount leaves nothing behind.
+ */
+export const ControlledSafety: StoryObj = {
+  tags: ['contract'],
+  parameters: { layout: 'padded' },
+  // Reset before render: with Monaco already loaded, the editor mounts before `play` starts.
+  beforeEach: () => {
+    editorLog.changes = [];
+    editorLog.mounts = 0;
+    editorLog.editor = null;
+  },
+  render: () => <ControlledEditorHost />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(editorLog.editor).not.toBeNull(), { timeout: 10000 });
+    await expect(editorLog.mounts).toBe(1);
+    const editor = editorLog.editor!;
+
+    // Chromium's Monaco reads keys through EditContext, which synthetic events cannot drive; the 'type' command is
+    // the path a real keystroke takes after it.
+    editor.focus();
+    editor.setPosition({ lineNumber: 1, column: 13 });
+    for (const key of 'xyz') editor.trigger('keyboard', 'type', { text: key });
+    const parentValue = canvas.getByRole('status', { name: 'Parent value' });
+    await waitFor(() => expect(parentValue).toHaveTextContent('const a = 1;xyz'));
+    await expect(editorLog.changes).toHaveLength(3);
+    // The parent's echo of each keystroke leaves the cursor after the typed text.
+    await expect(editor.getPosition()).toMatchObject({ lineNumber: 1, column: 16 });
+
+    for (let i = 0; i < 3; i++) await userEvent.click(canvas.getByRole('button', { name: /Re-render parent/ }));
+    await expect(editorLog.mounts).toBe(1);
+
+    const before = editorLog.changes.length;
+    await userEvent.click(canvas.getByRole('button', { name: 'Reset from outside' }));
+    await waitFor(() =>
+      expect(canvasElement.querySelector('.monaco-editor .view-lines')).toHaveTextContent('// reset'),
+    );
+    await expect(editorLog.changes).toHaveLength(before);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove editor' }));
+    await waitFor(() => expect(canvasElement.querySelector('.monaco-editor')).toBeNull());
+  },
+};
+
+/** The diff editor unmounts cleanly, with new texts set just before it goes (the console gate sees any throw). */
+export const DiffUnmountSafety: StoryObj = {
+  tags: ['contract'],
+  parameters: { layout: 'padded' },
+  render: () => {
+    function Host() {
+      const [shown, setShown] = useState(true);
+      const [modified, setModified] = useState('const a = 2;');
+      return (
+        <div style={{ width: 640 }} className="space-y-2">
+          <button type="button" onClick={() => setModified('const a = 3;')}>
+            Change text
+          </button>
+          <button type="button" onClick={() => setShown(false)}>
+            Remove diff
+          </button>
+          {shown && (
+            <div style={{ height: 160 }}>
+              <DiffEditor original="const a = 1;" modified={modified} language="typescript" />
+            </div>
+          )}
+        </div>
+      );
+    }
+    return <Host />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvasElement.querySelector('.monaco-diff-editor')).not.toBeNull(), { timeout: 10000 });
+    await userEvent.click(canvas.getByRole('button', { name: 'Change text' }));
+    await waitFor(() => expect(canvasElement.querySelector('.monaco-diff-editor')).toHaveTextContent('const a = 3;'));
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove diff' }));
+    await waitFor(() => expect(canvasElement.querySelector('.monaco-diff-editor')).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  },
 };

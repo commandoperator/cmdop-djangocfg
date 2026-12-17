@@ -57,6 +57,7 @@ help:
 	@echo "  make fix-repository  repository.directory → docker-cfg/frontend/..."
 	@echo "  make check           source gates"
 	@echo "  make check-source    source gates only (also run inside publish)"
+	@echo "  make build-fixture   next build of a consumer app on the packed tarballs (NOBUILD=1, KEEP=1)"
 	@echo "  make use-client ACTION=scan|add|remove [DIR=packages/ui-core/src]"
 	@echo ""
 
@@ -102,6 +103,15 @@ check-source:
 
 .PHONY: check
 check: check-source
+
+# A consumer app (apps/build-fixture, createBaseNextConfig) installs the packed tarballs and runs `next build`:
+# what tsc and Storybook cannot see, such as a source package missing from DEFAULT_TRANSPILE_PACKAGES.
+# Stage 2 runs it per commit and `npm-release` requires it green (devops/stage2/README.md, "Consumer build").
+# NOBUILD=1 packs the dist/ already built. RESULT=<file> writes the JSON result.
+.PHONY: build-fixture
+build-fixture:
+	@node scripts/check-node.mjs
+	@node scripts/build-fixture.mjs $(if $(NOBUILD),--no-build) $(if $(RESULT),--result $(RESULT)) $(if $(KEEP),--keep)
 
 .PHONY: use-client
 use-client:

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-code",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Code surfaces: a Monaco editor, a diff viewer, a JSON editor and the markdown renderer that embeds them",
   "keywords": [
     "code-editor",

@@ -40,7 +40,7 @@ mobile preview, `@djangocfg/widget-catalog-map/card` exports `CatalogMapListingC
 price, facts, localised action label and callbacks. Both components can be used independently. The card's CSS classes
 start with `catalog-map-`.
 
-Pass a new `navigation` command when a buyer chooses a place. An explicit `{ latitude, longitude, zoom }` restores a saved camera. A command such as `{ markerIds: districtPinIds, maxZoom: 14 }` frames the current district on the available canvas. The IDs refer to the current marker response. An empty match keeps the camera where it is. Supply a known area centre for an unfed district. Use the same document-wide MapKit token (or token URL) and language across mounted maps.
+Pass a new `navigation` command when a buyer chooses a place. The object's identity is the command: keep it in state or `useMemo` and replace it only to move the camera. An inline literal (`navigation={{ markerIds }}`) is a new command on every render and pulls the camera back after each pick or pan. An explicit `{ latitude, longitude, zoom }` restores a saved camera. A command such as `{ markerIds: districtPinIds, maxZoom: 14 }` frames the current district on the available canvas. The IDs refer to the current marker response. An empty match keeps the camera where it is. Supply a known area centre for an unfed district. Use the same document-wide MapKit token (or token URL) and language across mounted maps.
 
 `onPick` returns a group key or null. Resolve a group with multiple homes to a choice in the list. Use the chosen home's marker ID for `activeId` and use `hoveredId` for transient highlighting. `onSettle` supplies west,south,east,north and the camera. `onAvailabilityChange` lets a mobile host expose the same results when the SDK is unavailable.
 

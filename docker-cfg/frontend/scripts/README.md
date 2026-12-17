@@ -2,6 +2,13 @@
 
 Utility scripts for the frontend monorepo. Run from `frontend/`.
 
+## Consumer build (`build-fixture.mjs`)
+
+`make build-fixture`: packs every published package with the publisher, installs the tarballs into a copy of
+`apps/build-fixture` (a Next app on `createBaseNextConfig`) and runs `next build`. It catches what tsc and Storybook
+cannot, such as a source package missing from `DEFAULT_TRANSPILE_PACKAGES`. The npm release requires it green on
+Stage 2 (`devops/stage2/README.md`, "Consumer build").
+
 ## Publisher (`publish/`)
 
 One publisher for synchronized core packages and independent widgets.

@@ -15,6 +15,22 @@ import type {
   TourNavigationProps,
 } from '../types';
 
+/**
+ * The step's target, or null. A selector that is not valid CSS throws from `querySelector`, which took the page down.
+ */
+function findTarget(selector: string): HTMLElement | null {
+  try {
+    return document.querySelector(selector) as HTMLElement | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where a step without a target shows: the centre of the viewport, so the tour stays visible and can go on. */
+const VIEWPORT_CENTRE = {
+  getBoundingClientRect: () => new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0),
+};
+
 export function Tour({
   children,
   steps,
@@ -23,9 +39,11 @@ export function Tour({
   defaultOpen = false,
 }: TourProps) {
   const [isOpen, setIsOpen] = React.useState(defaultOpen);
-  const [currentStep, setCurrentStep] = React.useState(0);
+  const [storedStep, setCurrentStep] = React.useState(0);
 
   const totalSteps = steps.length;
+  // Steps that shrink under a later step move the tour to the new last one (it showed nothing and could not go on).
+  const currentStep = Math.min(storedStep, Math.max(0, totalSteps - 1));
 
   const goToStep = React.useCallback((index: number) => {
     if (index >= 0 && index < steps.length) {
@@ -35,7 +53,7 @@ export function Tour({
 
   const nextStep = React.useCallback(() => {
     if (currentStep < totalSteps - 1) {
-      setCurrentStep((prev) => prev + 1);
+      setCurrentStep(currentStep + 1);
     } else {
       setIsOpen(false);
       onComplete?.();
@@ -43,8 +61,8 @@ export function Tour({
   }, [currentStep, totalSteps, onComplete]);
 
   const prevStep = React.useCallback(() => {
-    setCurrentStep((prev) => Math.max(0, prev - 1));
-  }, []);
+    setCurrentStep(Math.max(0, currentStep - 1));
+  }, [currentStep]);
 
   const close = React.useCallback(() => {
     setIsOpen(false);
@@ -86,15 +104,15 @@ export function TourPopover({ className }: TourPopoverProps) {
 
   React.useEffect(() => {
     if (!step) return;
-    const el = document.querySelector(step.target) as HTMLElement | null;
-    setAnchorEl(el);
+    setAnchorEl(findTarget(step.target));
   }, [step]);
 
-  if (!isOpen || !step || !anchorEl) return null;
+  // A step whose target is missing shows centred instead of not at all (the tour stayed open and invisible).
+  if (!isOpen || !step) return null;
 
   return (
     <Popover open={isOpen} onOpenChange={(open) => !open && close()}>
-      <PopoverAnchor virtualRef={{ current: anchorEl }} />
+      <PopoverAnchor virtualRef={{ current: anchorEl ?? VIEWPORT_CENTRE }} />
       <PopoverContent
         data-slot="tour-popover"
         side={step.placement ?? 'bottom'}
@@ -142,7 +160,7 @@ export function TourSpotlight({
       setRect(null);
       return;
     }
-    const el = document.querySelector(step.target) as HTMLElement | null;
+    const el = findTarget(step.target);
     if (!el) {
       setRect(null);
       return;

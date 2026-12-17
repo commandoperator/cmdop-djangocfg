@@ -114,9 +114,15 @@ export const GalleryCompact = memo(function GalleryCompact({
       setCurrentIndex(api.selectedScrollSnap())
     }
 
+    // Read the position now and after every re-init too: a new list remounts
+    // the carousel (a new api at 0) or re-inits it with fewer slides, and the
+    // counter only followed `select`, so it kept "4 / 5" or showed "4 / 2".
+    onSelect()
     api.on('select', onSelect)
+    api.on('reInit', onSelect)
     return () => {
       api.off('select', onSelect)
+      api.off('reInit', onSelect)
     }
   }, [api])
 

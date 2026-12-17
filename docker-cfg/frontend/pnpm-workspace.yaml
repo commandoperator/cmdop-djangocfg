@@ -8,3 +8,5 @@ packages:
   # Keep the nested archive exclusion as defense in depth for local references
   # and any future deeper workspace globs.
   - '!**/@archive/**'
+  # A consumer app, not a member: it installs the packed tarballs (scripts/build-fixture.mjs), as npm users do.
+  - '!apps/build-fixture'

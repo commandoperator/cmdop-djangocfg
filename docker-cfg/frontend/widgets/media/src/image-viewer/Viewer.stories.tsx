@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { LazyImageViewer as ImageViewer } from '.';
 
 const SAMPLES = [
@@ -136,5 +137,74 @@ export const LargeImages: Story = {
           'Higher-resolution sources (w=3200) exercise progressive loading and the LQIP placeholder path.',
       },
     },
+  },
+};
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+
+const three = SAMPLES.slice(0, 3);
+
+/**
+ * Two embedded viewers on one page: the arrow keys page only the focused one. They were page-wide, so one arrow
+ * turned every viewer on the page (and an arrow in a slider or a menu turned them too).
+ */
+export const KeyboardScopeSafety: StoryObj = {
+  tags: ['contract'],
+  render: () => (
+    <div className="flex gap-4">
+      <section aria-label="First viewer" className="h-[260px] w-[360px]">
+        <ImageViewer images={three} />
+      </section>
+      <section aria-label="Second viewer" className="h-[260px] w-[360px]">
+        <ImageViewer images={three} />
+      </section>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const first = within(await canvas.findByRole('region', { name: 'First viewer' }));
+    const second = within(canvas.getByRole('region', { name: 'Second viewer' }));
+    const firstGroup = await first.findByRole('group', { name: 'mountains.jpg' }, { timeout: 5000 });
+    await second.findByRole('group', { name: 'mountains.jpg' });
+
+    firstGroup.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(first.getByRole('group', { name: 'forest.jpg' })).toBeInTheDocument());
+    await expect(second.getByRole('group', { name: 'mountains.jpg' })).toBeInTheDocument();
+
+    // Focus elsewhere: an arrow turns neither.
+    (document.activeElement as HTMLElement | null)?.blur();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(first.getByRole('group', { name: 'forest.jpg' })).toBeInTheDocument();
+    await expect(second.getByRole('group', { name: 'mountains.jpg' })).toBeInTheDocument();
+  },
+};
+
+const withBroken = [
+  SAMPLES[0]!,
+  { file: { name: 'missing.jpg', path: 'missing' }, src: '/workbench/img/does-not-exist.svg' },
+  SAMPLES[2]!,
+];
+
+/**
+ * A broken picture in a gallery: the message shows in the frame and the gallery controls stay, so the visitor can
+ * page past it (the whole viewer used to be replaced by the message, with no way on).
+ */
+export const BrokenImageSafety: StoryObj = {
+  tags: ['contract'],
+  render: () => (
+    <div className="h-[300px] w-[480px]">
+      <ImageViewer images={withBroken} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('group', { name: 'mountains.jpg' }, { timeout: 5000 });
+    await userEvent.click(canvas.getByRole('button', { name: /next/i }));
+    await canvas.findByRole('group', { name: 'missing.jpg' });
+    await waitFor(() => expect(canvas.getByRole('alert')).toBeInTheDocument(), { timeout: 4000 });
+    await userEvent.click(canvas.getByRole('button', { name: /next/i }));
+    await canvas.findByRole('group', { name: 'lake.jpg' });
+    await waitFor(() => expect(canvas.queryByRole('alert')).not.toBeInTheDocument());
   },
 };

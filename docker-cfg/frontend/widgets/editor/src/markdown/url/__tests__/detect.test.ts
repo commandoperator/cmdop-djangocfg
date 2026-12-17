@@ -22,7 +22,7 @@ describe('findUrls', () => {
   it('prepends https to a bare www. host', () => {
     const matches = findUrls('visit www.example.com/docs now');
     expect(matches).toHaveLength(1);
-    expect(matches[0]!.href).toBe('https://djangocfg.cmdop.ai/docs');
+    expect(matches[0]!.href).toBe('https://www.example.com/docs');
     expect(matches[0]!.raw).toBe('www.example.com/docs');
   });
 

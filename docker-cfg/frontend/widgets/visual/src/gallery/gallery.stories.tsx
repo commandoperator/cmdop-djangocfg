@@ -425,3 +425,61 @@ export const LightboxKeyboardSafety: Story = {
     await expect(status).toHaveTextContent('Photo 1');
   },
 };
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+
+/**
+ * `GalleryCompact` keeps its counter true when the list changes under it: after paging to the 4th picture, a list
+ * that starts with another picture opens at "1 / n", and a shorter list never shows a position past its end (the
+ * counter only followed `select`, so it kept "4 / 2"). An empty list shows the placeholder, one picture no controls.
+ */
+export const CompactListChangeSafety: Story = {
+  tags: ['contract'],
+  render: () => {
+    function Host() {
+      const [images, setImages] = useState(IMAGES.slice(0, 5));
+      return (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setImages(IMAGES.slice(1, 6))}>
+              Other list
+            </button>
+            <button type="button" onClick={() => setImages(IMAGES.slice(1, 3))}>
+              Shorter list
+            </button>
+            <button type="button" onClick={() => setImages([IMAGES[0]!])}>
+              One picture
+            </button>
+            <button type="button" onClick={() => setImages([])}>
+              Empty
+            </button>
+          </div>
+          <div style={{ width: 360 }}>
+            <GalleryCompact images={images} showCounter aspectRatio="4/3" />
+          </div>
+        </div>
+      );
+    }
+    return <Host />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const next = await canvas.findByRole('button', { name: 'Next image' });
+    for (let i = 0; i < 3; i++) {
+      await userEvent.click(next);
+      await waitFor(() => expect(canvas.getByText(`${i + 2} / 5`)).toBeInTheDocument());
+    }
+    await userEvent.click(canvas.getByRole('button', { name: 'Other list' }));
+    await waitFor(() => expect(canvas.getByText('1 / 5')).toBeInTheDocument());
+
+    for (let i = 0; i < 3; i++) await userEvent.click(canvas.getByRole('button', { name: 'Next image' }));
+    await waitFor(() => expect(canvas.getByText('4 / 5')).toBeInTheDocument());
+    await userEvent.click(canvas.getByRole('button', { name: 'Shorter list' }));
+    await waitFor(() => expect(canvas.getByText(/^[12] \/ 2$/)).toBeInTheDocument());
+
+    await userEvent.click(canvas.getByRole('button', { name: 'One picture' }));
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument());
+    await userEvent.click(canvas.getByRole('button', { name: 'Empty' }));
+    await waitFor(() => expect(canvas.queryByRole('img')).not.toBeInTheDocument());
+  },
+};

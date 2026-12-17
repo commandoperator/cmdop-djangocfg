@@ -245,7 +245,11 @@ export function FileUpload(props: FileUploadProps) {
 
   const dir = useDirectionPrimitive(dirProp);
   const listeners = useLazyRef(() => new Set<() => void>()).current;
-  const files = useLazyRef<Map<File, FileState>>(() => new Map()).current;
+  // Seeded from the starting list so the first render (the server's included) already shows the files; the effect
+  // below keeps a controlled list in step afterwards.
+  const files = useLazyRef<Map<File, FileState>>(
+    () => new Map((value ?? defaultValue ?? []).map((file) => [file, { file, progress: 0, status: 'idle' }])),
+  ).current;
   const urlCache = useLazyRef(() => new WeakMap<File, string>()).current;
   const inputRef = React.useRef<HTMLInputElement>(null);
   // One timer for the "invalid" flash. Per-rejection timers each clear the
@@ -253,13 +257,20 @@ export function FileUpload(props: FileUploadProps) {
   // rejection is still current.
   const invalidTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const isControlled = value !== undefined;
+  // Work scheduled for a later frame (the upload start, a progress report) must not run once the uploader is gone:
+  // a file picked in the same task as the unmount used to start uploading afterwards.
+  const aliveRef = React.useRef(true);
+  const framesRef = useLazyRef(() => new Set<number>()).current;
 
-  React.useEffect(
-    () => () => {
+  React.useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
       if (invalidTimerRef.current) clearTimeout(invalidTimerRef.current);
-    },
-    [],
-  );
+      for (const frame of framesRef) cancelAnimationFrame(frame);
+      framesRef.clear();
+    };
+  }, [framesRef]);
 
   const propsRef = React.useRef({
     onValueChange,
@@ -433,27 +444,33 @@ export function FileUpload(props: FileUploadProps) {
   const onProgress = useLazyRef(() => {
     let frame = 0;
     return (file: File, progress: number) => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
+      if (frame || !aliveRef.current) return;
+      const id = requestAnimationFrame(() => {
+        framesRef.delete(id);
         frame = 0;
+        if (!aliveRef.current) return;
         store.dispatch({
           type: 'SET_PROGRESS',
           file,
           progress: Math.min(Math.max(0, progress), 100),
         });
       });
+      frame = id;
+      framesRef.add(id);
     };
   }).current;
 
+  // `defaultValue` is the starting list only. Re-applying it whenever the list is empty brought the files back
+  // after the visitor cleared them, as soon as the parent re-rendered with an inline array.
+  const defaultsAppliedRef = React.useRef(false);
   React.useEffect(() => {
     if (isControlled) {
       store.dispatch({ type: 'SET_FILES', files: value });
-    } else if (
-      defaultValue &&
-      defaultValue.length > 0 &&
-      !store.getState().files.size
-    ) {
-      store.dispatch({ type: 'SET_FILES', files: defaultValue });
+    } else if (!defaultsAppliedRef.current) {
+      defaultsAppliedRef.current = true;
+      if (defaultValue && defaultValue.length > 0 && !store.getState().files.size) {
+        store.dispatch({ type: 'SET_FILES', files: defaultValue });
+      }
     }
   }, [value, defaultValue, isControlled, store]);
 
@@ -513,33 +530,8 @@ export function FileUpload(props: FileUploadProps) {
     (originalFiles: File[]) => {
       if (disabled) return;
 
-      let filesToProcess = [...originalFiles];
+      const filesToProcess = [...originalFiles];
       let invalid = false;
-
-      if (maxFiles) {
-        const currentCount = store.getState().files.size;
-        const remainingSlotCount = Math.max(0, maxFiles - currentCount);
-
-        if (remainingSlotCount < filesToProcess.length) {
-          const rejectedFiles = filesToProcess.slice(remainingSlotCount);
-          invalid = true;
-
-          filesToProcess = filesToProcess.slice(0, remainingSlotCount);
-
-          for (const file of rejectedFiles) {
-            let rejectionMessage = `Maximum ${maxFiles} files allowed`;
-
-            if (propsRef.current.onFileValidate) {
-              const validationMessage = propsRef.current.onFileValidate(file);
-              if (validationMessage) {
-                rejectionMessage = validationMessage;
-              }
-            }
-
-            propsRef.current.onFileReject?.(file, rejectionMessage);
-          }
-        }
-      }
 
       const acceptedFiles: File[] = [];
       const rejectedFiles: { file: File; message: string }[] = [];
@@ -593,6 +585,17 @@ export function FileUpload(props: FileUploadProps) {
         }
       }
 
+      // The file limit counts files that passed validation: a rejected file must not take a slot from a good one.
+      if (maxFiles) {
+        const remainingSlotCount = Math.max(0, maxFiles - store.getState().files.size);
+        if (remainingSlotCount < acceptedFiles.length) {
+          invalid = true;
+          for (const file of acceptedFiles.splice(remainingSlotCount)) {
+            propsRef.current.onFileReject?.(file, `Maximum ${maxFiles} files allowed`);
+          }
+        }
+      }
+
       if (invalid) {
         store.dispatch({ type: 'SET_INVALID', invalid });
         if (invalidTimerRef.current) clearTimeout(invalidTimerRef.current);
@@ -603,14 +606,8 @@ export function FileUpload(props: FileUploadProps) {
       }
 
       if (acceptedFiles.length > 0) {
+        // ADD_FILES reports the new list; a second report here made a controlled parent see every pick twice.
         store.dispatch({ type: 'ADD_FILES', files: acceptedFiles });
-
-        if (isControlled && propsRef.current.onValueChange) {
-          const currentFiles = Array.from(store.getState().files.values()).map(
-            (f) => f.file,
-          );
-          propsRef.current.onValueChange([...currentFiles]);
-        }
 
         if (propsRef.current.onAccept) {
           propsRef.current.onAccept(acceptedFiles);
@@ -621,15 +618,17 @@ export function FileUpload(props: FileUploadProps) {
         }
 
         if (propsRef.current.onUpload) {
-          requestAnimationFrame(() => {
-            onFilesUpload(acceptedFiles);
+          const frame = requestAnimationFrame(() => {
+            framesRef.delete(frame);
+            if (aliveRef.current) void onFilesUpload(acceptedFiles);
           });
+          framesRef.add(frame);
         }
       }
     },
     [
       store,
-      isControlled,
+      framesRef,
       onFilesUpload,
       maxFiles,
       acceptTypes,
@@ -704,9 +703,9 @@ export function FileUpload(props: FileUploadProps) {
             required={required}
             onChange={onInputChange}
           />
-          <div id={labelId} className="sr-only">
+          <label id={labelId} htmlFor={inputId} className="sr-only">
             {label ?? 'File upload'}
-          </div>
+          </label>
         </RootPrimitive>
       </FileUploadContext.Provider>
     </StoreContext.Provider>
@@ -1122,7 +1121,6 @@ export function FileUploadList(props: React.ComponentProps<'div'> & { orientatio
     <ListPrimitive
       role="list"
       id={context.listId}
-      aria-orientation={orientation}
       data-orientation={orientation}
       data-slot="file-upload-list"
       data-state={shouldRender ? 'active' : 'inactive'}

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { CatalogMap } from "./catalog-map";
@@ -232,8 +232,13 @@ const stopNames: Record<string, string> = {
   s5: "Yaowarat",
 };
 
+// Module-level: a stable value. `navigation` is a command, so a new object (an inline literal) re-frames the camera
+// on every render, here on every pick.
+const itineraryInitialCamera = { latitude: 13.745, longitude: 100.497, zoom: 14 };
+
 function ItineraryExample({ token, tokenUrl }: { token: string; tokenUrl?: string }) {
   const [active, setActive] = useState<string | null>("s1");
+  const navigation = useMemo(() => ({ markerIds: stops.map((s) => s.id), maxZoom: 15 }), []);
   return (
     <div
       style={
@@ -257,8 +262,8 @@ function ItineraryExample({ token, tokenUrl }: { token: string; tokenUrl?: strin
         token={token}
         tokenUrl={tokenUrl}
         markers={stops}
-        initialCamera={{ latitude: 13.745, longitude: 100.497, zoom: 14 }}
-        navigation={{ markerIds: stops.map((s) => s.id), maxZoom: 15 }}
+        initialCamera={itineraryInitialCamera}
+        navigation={navigation}
         cluster={false}
         pinAnchor="center"
         route={stops.map((s) => s.id)}

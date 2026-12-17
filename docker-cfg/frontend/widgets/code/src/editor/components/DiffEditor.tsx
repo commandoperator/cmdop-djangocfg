@@ -60,10 +60,12 @@ export function DiffEditor({
     editorRef.current = editor;
 
     return () => {
-      // Dispose models before the editor so Monaco releases all references.
+      // The editor first, then its models: a model disposed while the diff
+      // editor still holds it makes Monaco throw ("TextModel got disposed
+      // before DiffEditorWidget model got reset").
+      editor.dispose();
       originalModel.dispose();
       modifiedModel.dispose();
-      editor.dispose();
       editorRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

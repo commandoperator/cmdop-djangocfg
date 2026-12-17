@@ -253,6 +253,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   const onSubmitRef = useRef(onSubmit);
   onSubmitRef.current = onSubmit;
   const isExternalUpdate = useRef(false);
+  // The value the parent holds: an update that leaves the markdown equal to it (TipTap emits one while loading the
+  // initial content) is not reported through onChange.
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   // Slash list lives in a ref so verbs added at runtime (e.g. context-
   // aware commands registered after a first reply) are still recognised
@@ -454,8 +458,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           // with the canonical value. Falling through is fine.
         }
       }
-      onChange(getMarkdown(editor));
+      const markdown = getMarkdown(editor);
+      if (markdown !== valueRef.current) onChange(markdown);
 
+      // Mention ids can change while the markdown does not (two mentions with one label), so this still runs.
       if (onMentionIdsChange) {
         onMentionIdsChange(extractMentionIds(editor));
       }

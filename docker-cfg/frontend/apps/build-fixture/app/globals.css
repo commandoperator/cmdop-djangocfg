@@ -1,0 +1,15 @@
+/* What a consumer's globals.css imports: ui-core's golden path, the layouts, and every published `./styles` entry.
+ * scripts/build-fixture.mjs refuses to run when a published package's `./styles` entry is missing here. */
+@import "@djangocfg/ui-core/styles/full";
+@import "@djangocfg/layouts/styles";
+
+/* Widgets ship source: Tailwind scans them where a consumer has them, in node_modules. */
+@source "../node_modules/@djangocfg/*/src/**/*.{ts,tsx}";
+
+@import "@djangocfg/devtools/styles";
+@import "@djangocfg/payments/styles";
+@import "@djangocfg/realtime/styles";
+@import "@djangocfg/widget-chat/styles";
+@import "@djangocfg/widget-data/styles";
+@import "@djangocfg/widget-video/styles";
+@import "@djangocfg/widget-visual/styles";

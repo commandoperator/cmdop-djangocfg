@@ -88,15 +88,23 @@ export async function build(ws, members) {
   const filters = targets.flatMap((m) => ['--filter', m.name]);
   const code = await runLive('pnpm', ['turbo', 'run', 'build', ...filters], { cwd: ws.rootDir });
 
-  const failed = [];
   if (code !== 0) return targets.map((m) => m.name);
+  return copyBuilt(ws, targets);
+}
 
-  for (const m of targets) {
+/**
+ * Copy each built member's existing `dist/` into its stage; the names of those
+ * that have none. `build` ends with it; `pack --no-build` calls it alone, for a
+ * tree whose dist/ is already built (Stage 2 mounts it read-only).
+ */
+export function copyBuilt(ws, members) {
+  const failed = [];
+  for (const m of members.filter((x) => x.hasBuild)) {
     const dist = join(m.dir, 'dist');
     // A zero exit with no dist/ is a failure, not a no-op: `exports` point at
     // ./dist/, so npm would take a package that cannot be imported at all.
     if (!existsSync(dist) || !statSync(dist).isDirectory()) {
-      log.err(`${m.name}: build succeeded but produced no dist/`);
+      log.err(`${m.name}: no dist/ after the build`);
       failed.push(m.name);
       continue;
     }

@@ -1,0 +1,22 @@
+{
+  "name": "djangocfg-build-fixture",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A consumer app that installs the packed @djangocfg/* tarballs and runs next build. Not a workspace member: scripts/build-fixture.mjs adds the @djangocfg dependencies.",
+  "scripts": {
+    "build": "next build"
+  },
+  "dependencies": {
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.18",
+    "@types/node": "^22",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.9.3"
+  }
+}

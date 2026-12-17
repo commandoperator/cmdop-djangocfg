@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/nextjs",
-  "version": "2.1.755",
+  "version": "2.1.756",
   "description": "Next.js server utilities: sitemap, health, OG images, contact forms, navigation, config",
   "keywords": [
     "nextjs",
@@ -166,7 +166,8 @@
       "types": "./dist/i18n/components.d.mts",
       "import": "./dist/i18n/components.mjs",
       "default": "./dist/i18n/components.mjs"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",

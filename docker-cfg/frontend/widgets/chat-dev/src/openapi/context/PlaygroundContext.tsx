@@ -21,6 +21,36 @@ import { CFG_KEYS } from '@djangocfg/api/storage';
 const AUTH_KEY_STORAGE = CFG_KEYS.agentPlaygroundApiKeyId.key;
 const AUTH_BEARER_STORAGE = CFG_KEYS.agentPlaygroundBearer.key;
 
+/**
+ * May the site's own sign-in token go to this URL? Only to the page's origin and the API origins the playground is
+ * configured with: the URL field is free text, and a host typed there must not receive the visitor's session token.
+ */
+function mayCarrySiteToken(
+  requestUrl: string,
+  config: PlaygroundConfig,
+  endpoint: ApiEndpoint | null,
+): boolean {
+  if (typeof window === 'undefined') return false;
+  const here = window.location.origin;
+  const originOf = (url: string | undefined): string | null => {
+    if (!url) return null;
+    try {
+      return new URL(url, here).origin;
+    } catch {
+      return null;
+    }
+  };
+  const target = originOf(requestUrl);
+  if (!target) return false;
+  const allowed = new Set<string>([here]);
+  // The selected endpoint's path carries the schema's own base (`servers[0].url`) when no base is configured.
+  for (const url of [config.baseUrl, ...config.schemas.map((schema) => schema.baseUrl), endpoint?.path]) {
+    const origin = originOf(url);
+    if (origin) allowed.add(origin);
+  }
+  return allowed.has(target);
+}
+
 // ─── Initial state ────────────────────────────────────────────────────────────
 
 const createInitialState = (): PlaygroundState => ({
@@ -249,6 +279,10 @@ export const PlaygroundProvider: React.FC<PlaygroundProviderProps> = ({ children
 
       if (state.selectedApiKey) {
         const apiKey = apiKeys.find((k) => k.id === state.selectedApiKey);
+        // Keys still loading (or not passed yet): a choice restored from the
+        // session is not in the empty list, and clearing it here wrote null
+        // over the stored choice on every reload.
+        if (!apiKey && (isLoadingApiKeys || apiKeys.length === 0)) return;
         if (!apiKey) {
           dispatch({ type: 'CLEAR_API_KEY_SELECTION' });
           return;
@@ -268,7 +302,7 @@ export const PlaygroundProvider: React.FC<PlaygroundProviderProps> = ({ children
     } catch (error) {
       consola.error('Error updating headers:', error);
     }
-  }, [state.selectedApiKey, apiKeys]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.selectedApiKey, apiKeys, isLoadingApiKeys]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync URL when path parameters or query parameters change. UrlBuilder
   // handles BOTH path substitution and query string assembly — the old
@@ -334,7 +368,7 @@ export const PlaygroundProvider: React.FC<PlaygroundProviderProps> = ({ children
       let bearerToken: string | null = null;
       if (state.manualApiToken) {
         bearerToken = state.manualApiToken;
-      } else if (typeof window !== 'undefined') {
+      } else if (typeof window !== 'undefined' && mayCarrySiteToken(state.requestUrl, config, state.selectedEndpoint)) {
         bearerToken = window.localStorage.getItem('auth_token');
       }
 
@@ -353,6 +387,8 @@ export const PlaygroundProvider: React.FC<PlaygroundProviderProps> = ({ children
       const response = await fetch(state.requestUrl, requestOptions);
       const duration = Date.now() - startTime;
       const responseText = await response.text();
+      // A newer Send replaced this one while its body was arriving: its answer must not overwrite the newer request.
+      if (controller.signal.aborted) return;
 
       let responseData: unknown;
       try { responseData = JSON.parse(responseText); }
@@ -384,7 +420,7 @@ export const PlaygroundProvider: React.FC<PlaygroundProviderProps> = ({ children
         },
       });
     }
-  }, [state.requestUrl, state.requestHeaders, state.manualApiToken, state.requestMethod, state.requestBody]);
+  }, [state.requestUrl, state.requestHeaders, state.manualApiToken, state.requestMethod, state.requestBody, state.selectedEndpoint, config]);
 
   // ── Context value ─────────────────────────────────────────────────────────
 

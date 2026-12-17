@@ -260,22 +260,33 @@ export function ImageViewer({
         // fall through to gallery navigation (handled by useHotkey).
         case 'ArrowUp': if (panBy(0, KEYBOARD_PAN_STEP)) e.preventDefault(); break;
         case 'ArrowDown': if (panBy(0, -KEYBOARD_PAN_STEP)) e.preventDefault(); break;
-        case 'ArrowLeft': if (panBy(KEYBOARD_PAN_STEP, 0)) e.preventDefault(); break;
-        case 'ArrowRight': if (panBy(-KEYBOARD_PAN_STEP, 0)) e.preventDefault(); break;
+        // At fit an embedded viewer pages through its gallery here, inside its own focus scope (the lightbox does
+        // it through the page-wide hotkeys below).
+        case 'ArrowLeft':
+          if (panBy(KEYBOARD_PAN_STEP, 0)) e.preventDefault();
+          else if (!isLightbox && hasMultiple && !e.defaultPrevented) { e.preventDefault(); prev(); }
+          break;
+        case 'ArrowRight':
+          if (panBy(-KEYBOARD_PAN_STEP, 0)) e.preventDefault();
+          else if (!isLightbox && hasMultiple && !e.defaultPrevented) { e.preventDefault(); next(); }
+          break;
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [rotate, panBy, isLightbox, onRequestClose]);
+  }, [rotate, panBy, isLightbox, onRequestClose, hasMultiple, prev, next]);
 
-  // Keyboard: gallery navigation (global, only while not zoomed in so it
-  // never competes with arrow-key panning)
+  // Keyboard: gallery navigation page-wide, for the LIGHTBOX only (it is the
+  // modal surface, so every arrow is meant for it), and only while not zoomed
+  // in so it never competes with arrow-key panning. An embedded viewer pages
+  // only while focused (above): page-wide arrows turned every embedded viewer
+  // on the page, and the one behind an open lightbox, at once.
   useHotkey('ArrowLeft', prev, {
-    enabled: hasMultiple && scale <= 1,
+    enabled: isLightbox && hasMultiple && scale <= 1,
     preventDefault: true,
   });
   useHotkey('ArrowRight', next, {
-    enabled: hasMultiple && scale <= 1,
+    enabled: isLightbox && hasMultiple && scale <= 1,
     preventDefault: true,
   });
 
@@ -288,19 +299,12 @@ export function ImageViewer({
     );
   }
 
-  if (error || loadError) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-muted/30 p-4">
-        <AlertCircle className="w-12 h-12 text-destructive/70" />
-        <Alert variant="destructive" className="max-w-md">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error || labels.failedToLoad}</AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
+  // A picture that fails is shown as a message IN the frame, with the gallery
+  // controls and the lightbox's close kept: replacing the whole viewer left a
+  // gallery with no way past one broken picture and a lightbox with no close.
+  const failed = Boolean(error || loadError);
 
-  if (!hasContent) {
+  if (!hasContent && !failed) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-2 bg-muted/30">
         <ImageIcon className="w-12 h-12 text-muted-foreground/50" />
@@ -343,9 +347,19 @@ export function ImageViewer({
       )}
     >
       {/* Dimensions badge — embedded only (lightbox keeps chrome minimal). */}
-      {!isLightbox && src && <ImageInfo src={src} />}
+      {!isLightbox && src && !failed && <ImageInfo src={src} />}
 
-      {useProgressiveLoading && !isFullyLoaded && (
+      {failed && (
+        <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 p-4">
+          <AlertCircle className="w-12 h-12 text-destructive/70" />
+          <Alert variant="destructive" className="max-w-md">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{error || labels.failedToLoad}</AlertDescription>
+          </Alert>
+        </div>
+      )}
+
+      {!failed && useProgressiveLoading && !isFullyLoaded && (
         <div className="absolute top-3 left-3 z-10 px-2 py-1 bg-black/60 backdrop-blur-sm border border-white/10 rounded text-[10px] text-white/80 font-mono flex items-center gap-1.5">
           <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
           {labels.loading}
@@ -353,7 +367,7 @@ export function ImageViewer({
       )}
 
       {/* Spinner while a non-progressive image is still decoding */}
-      {!useProgressiveLoading && !imgDecoded && !loadError && (
+      {!failed && !useProgressiveLoading && !imgDecoded && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 pointer-events-none">
           <Loader2 className="w-8 h-8 text-muted-foreground/60 animate-spin" />
           <span className="text-xs text-muted-foreground">{labels.loading}</span>
@@ -425,7 +439,7 @@ export function ImageViewer({
                 draggable={false}
               />
             )}
-            {src && (
+            {src && !failed && (
               <img
                 ref={imgRef}
                 src={src}

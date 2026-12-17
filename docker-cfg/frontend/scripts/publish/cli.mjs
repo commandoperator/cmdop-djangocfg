@@ -13,7 +13,7 @@ import config from '../../publish.config.mjs';
 import { runGates } from './lib/gates.mjs';
 import { isPublished, publishedVersions, VISIBILITY_TIMEOUT_MS, waitForRegistryVisibility } from './lib/registry.mjs';
 import { BUMPS, bump as bumpVersion, compare } from './lib/semver.mjs';
-import { build, publishOne, stage, stageDir } from './lib/stage.mjs';
+import { build, copyBuilt, publishOne, stage, stageDir } from './lib/stage.mjs';
 import { checkMissing, assertPublishContext } from './lib/missing.mjs';
 import { c, log, mapLimit, run, table } from './lib/ui.mjs';
 import { loadWorkspace, select, writeVersion } from './lib/workspace.mjs';
@@ -223,6 +223,7 @@ async function cmdPublish(ws, opts) {
  * unpublished code through its own pnpm (peers resolve in the consumer: one React,
  * one copy of each package). Touches neither npm nor the working tree's versions.
  * The consumer side is `supervisor/django-cfg/djangocfg-local.mjs`.
+ * `--out <dir>` writes elsewhere: the build fixture (scripts/build-fixture.mjs) packs into its own job dir.
  */
 async function cmdPack(ws, opts) {
   runGates(ROOT);
@@ -239,10 +240,11 @@ async function cmdPack(ws, opts) {
     pkg.version = version;
     writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
   }
-  const failed = opts.build ? await build(ws, members) : [];
-  if (failed.length) throw new Error(`Build failed: ${failed.join(', ')}`);
+  // --no-build packs the dist/ already built (a member without one fails); it never ships a package without it.
+  const failed = opts.build ? await build(ws, members) : copyBuilt(ws, members);
+  if (failed.length) throw new Error(`${opts.build ? 'Build failed' : 'No built dist/ (drop --no-build)'}: ${failed.join(', ')}`);
 
-  const out = join(homedir(), '.djangocfg-local');
+  const out = opts.out ? resolve(opts.out) : join(homedir(), '.djangocfg-local');
   mkdirSync(out, { recursive: true });
   for (const f of readdirSync(out)) if (f.endsWith('.tgz')) rmSync(join(out, f));
   const packages = {};
@@ -281,6 +283,7 @@ function parseArgs(argv) {
       case '--no-build': opts.build = false; break;
       case '--no-registry': opts.registry = false; break;
       case '--keep-tmp': opts.keepTmp = true; break;
+      case '--out': opts.out = next(); break;
       case '--help': case '-h': command = 'help'; break;
       default: throw new Error(`Unknown option "${a}"`);
     }
@@ -306,7 +309,7 @@ function help() {
   Source preparation: --bump patch|minor|major|auto
     --packages <kind> --widgets <kind> --only a,b --skip a,b --group <name>
     --all (include unchanged widgets) --no-registry
-  Local packaging: --no-build (pack only), --keep-tmp
+  Local packaging: --no-build (pack the dist/ already built), --keep-tmp, --out <dir>
 
   Maintainers release from the canonical repository root:
     make npm-release BUMP=patch

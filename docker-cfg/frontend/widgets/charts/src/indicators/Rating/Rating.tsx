@@ -160,7 +160,7 @@ export function Rating(props: RatingProps) {
     activationMode = 'automatic',
     size = 'default',
     max = 5,
-    step = 1,
+    step: stepProp = 1,
     clearable = false,
     asChild,
     disabled = false,
@@ -172,6 +172,8 @@ export function Rating(props: RatingProps) {
     ref,
     ...rootProps
   } = props;
+  // A step that cannot move the value (0, negative, NaN) is 1: with 0 the arrow keys never changed the rating.
+  const step = Number.isFinite(stepProp) && stepProp > 0 ? stepProp : 1;
 
   const dir = useDirectionPrimitive(dirProp);
   const instanceId = React.useId();
@@ -678,12 +680,14 @@ export function RatingItem(props: RatingItemProps) {
 
         if (step < 1 && (focusIntent === 'prev' || focusIntent === 'next')) {
           if (!isDisabled && !isReadOnly) {
-            let newValue = value;
+            // Step from the value the rating shows: NaN stayed NaN, and 99 went to 98.5 instead of into range.
+            const shown = Number.isFinite(value) ? Math.min(Math.max(value, 0), context.max) : 0;
+            let newValue = shown;
 
             if (focusIntent === 'next') {
-              newValue = Math.min(value + step, context.max);
+              newValue = Math.min(shown + step, context.max);
             } else {
-              newValue = Math.max(value - step, 0);
+              newValue = Math.max(shown - step, 0);
             }
 
             store.setState('value', newValue);

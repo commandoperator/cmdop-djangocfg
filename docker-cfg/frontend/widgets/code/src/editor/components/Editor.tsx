@@ -68,6 +68,9 @@ export const Editor = forwardRef<EditorRef, EditorProps>(function Editor(
   // Keep latest callbacks in refs so the create-effect can stay [monaco]-only
   // without going stale when the parent passes new function identities.
   const onChangeRef = useRef(onChange);
+  // True while the editor applies a value that came in through the `value` prop. That edit is the parent's, not
+  // the visitor's, so it is not reported back through `onChange` (it was, and a form saw a reset as a user edit).
+  const syncingRef = useRef(false);
   const onMountRef = useRef(onMount);
   const onSaveRef = useRef(onSave);
   useEffect(() => {
@@ -120,6 +123,7 @@ export const Editor = forwardRef<EditorRef, EditorProps>(function Editor(
 
     // Change listener — always attached; reads latest onChange via ref.
     const changeSub = editor.onDidChangeModelContent(() => {
+      if (syncingRef.current) return;
       onChangeRef.current?.(editor.getValue());
     });
 
@@ -153,8 +157,11 @@ export const Editor = forwardRef<EditorRef, EditorProps>(function Editor(
       sizeSub?.dispose();
       // Dispose the model explicitly — editor.dispose() does not always
       // release models in older Monaco builds, and never the ones we own.
-      editor.getModel()?.dispose();
+      // The editor goes first: disposing a model still attached to a live
+      // editor made its view read a gone line and throw on unmount.
+      const model = editor.getModel();
       editor.dispose();
+      model?.dispose();
       editorRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -176,13 +183,18 @@ export const Editor = forwardRef<EditorRef, EditorProps>(function Editor(
 
     // executeEdits preserves undo history (unlike setValue, which wipes it).
     const model = editor.getModel();
-    if (model) {
-      editor.executeEdits('external-sync', [
-        { range: model.getFullModelRange(), text: value, forceMoveMarkers: true },
-      ]);
-      editor.pushUndoStop();
-    } else {
-      editor.setValue(value);
+    syncingRef.current = true;
+    try {
+      if (model) {
+        editor.executeEdits('external-sync', [
+          { range: model.getFullModelRange(), text: value, forceMoveMarkers: true },
+        ]);
+        editor.pushUndoStop();
+      } else {
+        editor.setValue(value);
+      }
+    } finally {
+      syncingRef.current = false;
     }
 
     if (position) editor.setPosition(position);

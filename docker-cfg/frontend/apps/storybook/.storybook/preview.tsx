@@ -46,6 +46,8 @@ const preview: Preview = {
     await checkStoryImages(context);
   },
   parameters: {
+    // Stories use the local placeholders in public/workbench/img/; a remote image fails the story (image-gate.ts).
+    forbidExternalImages: true,
     layout: 'padded',
     backgrounds: { disabled: true },
     // Phone and tablet presets for the PWA / drawer review (see the Display mode and Safe area toolbar items).

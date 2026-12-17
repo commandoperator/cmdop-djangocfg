@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   MarkdownEditor,
   mentionPresets,
@@ -499,5 +500,68 @@ export const SubmitOnEnter: Story = {
       );
     }
     return <ChatLike />;
+  },
+};
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 2) ─────────────
+
+const markdownLog: string[] = [];
+
+/**
+ * Controlled echo: opening the editor with a value reports nothing (TipTap's load update reached onChange and marked
+ * a form changed on open), an edit reports once, and a value set from outside is not reported back.
+ */
+export const ControlledSafety: StoryObj = {
+  tags: ['contract'],
+  render: () => {
+    function Host() {
+      const [value, setValue] = useState('Hello **there**');
+      const ref = useRef<MarkdownEditorHandle>(null);
+      return (
+        <div className="space-y-2" style={{ width: 560 }}>
+          <button type="button" onClick={() => setValue('Reset from outside')}>
+            Reset from outside
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const editor = ref.current?.getEditor();
+              editor?.commands.focus('end');
+              editor?.commands.insertContent('!');
+            }}
+          >
+            Type an exclamation mark
+          </button>
+          <output aria-label="Parent value">{value}</output>
+          <MarkdownEditor
+            ref={ref}
+            value={value}
+            onChange={(next) => {
+              markdownLog.push(next);
+              setValue(next);
+            }}
+          />
+        </div>
+      );
+    }
+    return <Host />;
+  },
+  play: async ({ canvasElement }) => {
+    markdownLog.length = 0;
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvasElement.querySelector('.markdown-editor-content')).not.toBeNull(), { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await expect(markdownLog).toEqual([]);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Type an exclamation mark' }));
+    await waitFor(() => expect(canvas.getByRole('status', { name: 'Parent value' })).toHaveTextContent(/^Hello \*\*there!?\*\*!?$/));
+    // The mark is typed into the bold run or after it, as the editor's cursor decides; either is one edit.
+    await expect(markdownLog).toHaveLength(1);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Reset from outside' }));
+    await waitFor(() =>
+      expect(canvasElement.querySelector('.markdown-editor-content')).toHaveTextContent('Reset from outside'),
+    );
+    await expect(markdownLog).toHaveLength(1);
   },
 };

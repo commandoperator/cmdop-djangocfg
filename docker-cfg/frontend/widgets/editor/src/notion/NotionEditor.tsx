@@ -71,6 +71,10 @@ export const NotionEditor = forwardRef<NotionEditorHandle, NotionEditorProps>(
     ref,
   ) {
     const isExternalUpdate = useRef(false);
+    // The value the parent holds. An update that leaves the markdown equal to it is not the visitor's edit: TipTap
+    // emits one while it loads the initial content, and that marked a form as changed on open.
+    const valueRef = useRef(value);
+    valueRef.current = value;
     const [linkDialogOpen, setLinkDialogOpen] = useState(false);
 
     // Build extensions once. Placeholder is captured by closure on first
@@ -90,7 +94,9 @@ export const NotionEditor = forwardRef<NotionEditorHandle, NotionEditorProps>(
       contentType: 'markdown',
       onUpdate: ({ editor }) => {
         if (isExternalUpdate.current) return;
-        onChange(getMarkdown(editor));
+        const markdown = getMarkdown(editor);
+        if (markdown === valueRef.current) return;
+        onChange(markdown);
       },
       editorProps: {
         attributes: {

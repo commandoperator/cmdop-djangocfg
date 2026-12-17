@@ -374,15 +374,19 @@ function usePositioner(
       return -1;
     }
 
-    const computedColumnCount =
+    const requestedColumnCount =
       columnCount ||
       Math.min(
         Math.floor((width + columnGap) / (columnWidth + columnGap)),
         maxColumnCount || Number.POSITIVE_INFINITY,
-      ) ||
-      1;
-    const computedColumnWidth = Math.floor(
-      (width - columnGap * (computedColumnCount - 1)) / computedColumnCount,
+      );
+    // A whole number of at least one column: a negative or fractional `columnCount`, or a zero column width with no
+    // gap (an infinite count), threw a RangeError from `new Array(...)` below.
+    const computedColumnCount =
+      Number.isFinite(requestedColumnCount) && requestedColumnCount >= 1 ? Math.floor(requestedColumnCount) : 1;
+    const computedColumnWidth = Math.max(
+      0,
+      Math.floor((width - columnGap * (computedColumnCount - 1)) / computedColumnCount),
     );
 
     const intervalTree = createIntervalTree();
@@ -924,15 +928,25 @@ function Masonry(props: MasonryProps) {
     }
   }, [containerPosition, size]);
 
-  const positioner = usePositioner({
-    width: containerPosition.width ?? size.width,
-    columnWidth,
-    columnGap,
-    rowGap,
-    columnCount,
-    maxColumnCount,
-    linear,
-  });
+  // A shorter list starts the layout over: the positioner keeps every tile it measured, so filtering 24 tiles down
+  // to 3 left the grid as tall as the 24. Growing keeps the measured tiles (the new ones are measured as they come).
+  const itemCount = React.Children.toArray(children).filter(React.isValidElement).length;
+  const shrinkRef = React.useRef({ count: itemCount, version: 0 });
+  if (itemCount < shrinkRef.current.count) shrinkRef.current.version += 1;
+  shrinkRef.current.count = itemCount;
+
+  const positioner = usePositioner(
+    {
+      width: containerPosition.width ?? size.width,
+      columnWidth,
+      columnGap,
+      rowGap,
+      columnCount,
+      maxColumnCount,
+      linear,
+    },
+    [shrinkRef.current.version],
+  );
   const resizeObserver = useResizeObserver(positioner);
   const { scrollTop, isScrolling } = useScroller({
     offset: containerPosition.offset,

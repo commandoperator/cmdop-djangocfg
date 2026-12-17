@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Send } from 'lucide-react';
 
@@ -222,5 +223,81 @@ export const RecordingStates: StoryObj = {
           'Recording feedback + state machine. Each slot reports its current `VoiceSlotState` via `onStateChange` below the button.',
       },
     },
+  },
+};
+
+// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 4) ─────────────
+
+const slotLog = { finishes: 0, aborts: 0, afterUnmount: 0, unmounted: false };
+
+/**
+ * Removing the slot while it dictates: the engine is stopped (the microphone is released) and the parent hears no
+ * `onFinish` or `onChange` from a slot that is gone.
+ */
+export const UnmountWhileListeningSafety: StoryObj = {
+  tags: ['contract'],
+  beforeEach: () => {
+    Object.assign(slotLog, { finishes: 0, aborts: 0, afterUnmount: 0, unmounted: false });
+  },
+  render: () => {
+    function Host() {
+      const [shown, setShown] = useState(true);
+      const [value, setValue] = useState('');
+      const engine = useMemo(() => {
+        const inner = createMockEngine({ partialIntervalMs: 40 });
+        return {
+          ...inner,
+          abort: () => {
+            slotLog.aborts += 1;
+            inner.abort();
+          },
+        };
+      }, []);
+      return (
+        <div className="flex w-[420px] flex-col gap-2">
+          <output aria-label="Draft">{value}</output>
+          <button
+            type="button"
+            onClick={() => {
+              // Set in the click itself: a dictated word that lands before the click is not "after unmount".
+              slotLog.unmounted = true;
+              setShown(false);
+            }}
+          >
+            Remove slot
+          </button>
+          {shown && (
+            <VoiceComposerSlot
+              value={value}
+              onChange={(next) => {
+                if (slotLog.unmounted) slotLog.afterUnmount += 1;
+                setValue(next);
+              }}
+              onFinish={() => {
+                slotLog.finishes += 1;
+                if (slotLog.unmounted) slotLog.afterUnmount += 1;
+              }}
+              engine={engine}
+              sounds={false}
+            />
+          )}
+        </div>
+      );
+    }
+    return <Host />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const mic = await canvas.findByRole('button', { name: 'Dictate message' });
+    await userEvent.click(mic);
+    await waitFor(() => expect(canvas.getByRole('status', { name: 'Draft' }).textContent?.length ?? 0).toBeGreaterThan(3), {
+      timeout: 4000,
+    });
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove slot' }));
+    const draft = canvas.getByRole('status', { name: 'Draft' }).textContent;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(slotLog.aborts).toBeGreaterThanOrEqual(1);
+    await expect(slotLog.afterUnmount).toBe(0);
+    await expect(canvas.getByRole('status', { name: 'Draft' }).textContent).toBe(draft);
   },
 };
