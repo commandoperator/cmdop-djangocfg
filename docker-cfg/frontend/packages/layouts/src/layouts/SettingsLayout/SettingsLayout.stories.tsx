@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { BarChart3, CreditCard, Plug, ShieldCheck, Sparkles } from 'lucide-react';
 
 import {
@@ -466,4 +467,67 @@ export const NoSearch: Story = {
 export const WithLiveBuiltins: Story = {
   args: { security: true, apiKeys: true },
   render: (args) => <SettingsInlineFrame {...args} />,
+};
+
+// ─── Safety (complex-components plan, step 5) ─────────────────────────────────
+
+/** The inline form under a parent that re-renders: `frameProps` builds new section and builtin objects each time. */
+function RerenderFrame(args: SettingsFrameArgs) {
+  const [renders, setRenders] = React.useState(0);
+  return (
+    <div className="h-screen bg-muted/20 p-6">
+      <button
+        type="button"
+        className="fixed right-4 top-4 z-[60] rounded-md border bg-background px-2 py-1 text-sm"
+        // Keeps the focus where it is, as a re-render from data would.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setRenders((n) => n + 1)}
+      >
+        Re-render ({renders})
+      </button>
+      <div className="mx-auto h-full max-w-5xl">
+        <MockAuthProvider user={presetToUser(args.preset)} isLoading={false}>
+          <SettingsForm {...frameProps(args)} />
+        </MockAuthProvider>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Check 2 of the safety contract: a parent re-render with new props (sections, builtins, a new user object) keeps
+ * a name being edited (typed text and focus included), the search query and the picked section.
+ */
+export const RerenderSafety: Story = {
+  args: { searchable: true },
+  // Escape removes the focused edit field inside the runner's act(); React 19 logs that for a plain <input> that
+  // unmounts on a key too (see the safety plan's step 3 harness note).
+  parameters: { consoleAllowed: [/suspended inside an `act` scope/] },
+  render: (args) => <RerenderFrame {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rerender = () => userEvent.click(canvas.getByRole('button', { name: /Re-render/ }));
+
+    // A name being edited survives.
+    await userEvent.click(await canvas.findByText('Acme Inc.'));
+    const field = await canvas.findByDisplayValue('Acme Inc.');
+    await userEvent.type(field, ' Labs');
+    await rerender();
+    await rerender();
+    await expect(canvas.getByDisplayValue('Acme Inc. Labs')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+
+    // The search query survives; picking a result clears it (by design) and the picked section survives.
+    const search = canvas.getByPlaceholderText(/search/i);
+    await userEvent.type(search, 'invoice');
+    await rerender();
+    await rerender();
+    await expect(search).toHaveValue('invoice');
+    const billing = await canvas.findByRole('tab', { name: /Billing/ });
+    await userEvent.click(billing);
+    await waitFor(() => expect(canvas.getByRole('tab', { name: /Billing/ })).toHaveAttribute('aria-selected', 'true'));
+    await rerender();
+    await rerender();
+    await expect(canvas.getByRole('tab', { name: /Billing/ })).toHaveAttribute('aria-selected', 'true');
+  },
 };

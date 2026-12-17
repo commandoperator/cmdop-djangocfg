@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.753] - 2026-12-17
+
+### Fixed
+- `@djangocfg/nextjs`: `@djangocfg/widget-video` is in `DEFAULT_TRANSPILE_PACKAGES`. `@djangocfg/widget-visual` 0.2.2 depends on it, and it ships TypeScript source, so an app on `createBaseNextConfig` that took 2.1.751 failed `next build` ("Unknown module type" on its `src/index.ts`) while `tsc` passed. A test now fails when any published widget is missing from the list.
+- `@djangocfg/api` sign-in (`useAuthForm`): a code or a password is checked once at a time. The last digit auto-submits while Enter submits the form, so the code was checked twice; the second check of a used code reported "invalid" (`onError`) after the user was already signed in. A late answer to an email request the user abandoned (back, then another email) no longer rolls the screen back over the request that replaced it.
+- `@djangocfg/api` `useCfgRouter` returns one object across re-renders. `@djangocfg/layouts` sign-in success screen: its redirect timer runs once; it depended on the router, a new object every render, so each re-render after sign-in restarted the pause and a screen that kept re-rendering never left.
+- `@djangocfg/layouts` OAuth notice: an Escape another element already handled (a menu, a dialog, a field's autocomplete) no longer closes it.
+
+### Added
+- Sign-in safety tests: `authFormSteps.test.tsx` (every step transition against a scripted server: refused and rate-limited requests, wrong and short codes, back, resend, 2FA, magic link, countdown cleanup), `cfgRouterIdentity.test.tsx`; a `RealFlowSafety` story that walks the real `AuthLayout` by keyboard with parent re-renders; a settings `RerenderSafety` story (check 2: an edited name, the search query and the picked section survive a parent re-render). `MockAuthProvider` takes a scripted `api` (`requestOTP`, `verifyOTP`, `login`). Each fix is mutation-checked.
+
 ### Fixed
 - `@djangocfg/widget-visual` 0.2.4 gallery lightbox: its page-wide key listener leaves the slide keys (arrows, Home, End) to a field, slider or menu anywhere on the page, to another dialog, to a key already handled and to modified keys; arrows typed in a field outside the open lightbox used to change the photo. Escape and Tab are unchanged. A `LightboxKeyboardSafety` story covers it (mutation-checked).
 

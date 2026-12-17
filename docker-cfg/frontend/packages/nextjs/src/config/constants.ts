@@ -60,6 +60,7 @@ export const DEFAULT_TRANSPILE_PACKAGES = [
   '@djangocfg/widget-ogimage',
   '@djangocfg/widget-overlay',
   '@djangocfg/widget-player',
+  '@djangocfg/widget-video',
   '@djangocfg/widget-visual',
 ] as const;
 

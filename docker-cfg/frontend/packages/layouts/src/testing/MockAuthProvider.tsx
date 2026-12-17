@@ -22,6 +22,11 @@ export interface MockAuthProviderProps {
   isAdminUser?: boolean;
   /** Override resolved auth routes (e.g. `defaultCallback`, the private landing page). */
   routes?: Partial<{ auth: string; defaultCallback: string; defaultAuthCallback: string }>;
+  /**
+   * Scripted sign-in server: replaces the always-successful `requestOTP` / `verifyOTP` / `login`, so a story drives
+   * the real `useAuthForm` step machine and counts the requests it makes.
+   */
+  api?: Partial<Pick<AuthContextType, 'requestOTP' | 'verifyOTP' | 'login'>>;
 }
 
 const noopAsync = async () => {};
@@ -57,6 +62,7 @@ export const MockAuthProvider: React.FC<MockAuthProviderProps> = ({
   isAuthenticated,
   isAdminUser = false,
   routes,
+  api,
 }) => {
   const [user, setUser] = useState<UserProfile | null>(initialUser);
 
@@ -98,7 +104,8 @@ export const MockAuthProvider: React.FC<MockAuthProviderProps> = ({
       return next;
     },
     uploadAvatar: async () => user ?? buildMockUser(),
-  }), [user, isLoading, isAuthenticated, isAdminUser, routes]);
+    ...api,
+  }), [user, isLoading, isAuthenticated, isAdminUser, routes, api]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

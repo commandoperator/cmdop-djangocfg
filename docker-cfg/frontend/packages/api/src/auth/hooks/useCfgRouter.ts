@@ -208,15 +208,11 @@ export function useCfgRouter() {
     router.refresh();
   }, [router]);
 
-  return {
-    push,
-    replace,
-    hardPush,
-    hardReplace,
-    prefetch,
-    back,
-    forward,
-    refresh,
-  };
+  // One object while its methods are the same: callers list the router in effect dependencies (the sign-in success
+  // screen's redirect timer restarted on every re-render while this was a new object each time).
+  return useMemo(
+    () => ({ push, replace, hardPush, hardReplace, prefetch, back, forward, refresh }),
+    [push, replace, hardPush, hardReplace, prefetch, back, forward, refresh],
+  );
 }
 

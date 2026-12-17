@@ -38,6 +38,12 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
   // expired — so re-renders never re-fire the request. Without this, the auto
   // submit loops and hammers /verify/ until the backend returns 429.
   const processedOtpKeyRef = useRef<string | null>(null);
+  // Each email request gets a number; going back or sending another one abandons it, and a late answer to an
+  // abandoned request is ignored (it used to roll the screen back over the request that replaced it).
+  const identifierRequestRef = useRef(0);
+  // A credential (code or password) is checked once at a time: the last digit auto-submits while Enter submits
+  // the form, and a second check of a used code reported "invalid" after the user was already signed in.
+  const credentialInFlightRef = useRef(false);
 
   // Auth context for API calls and storage
   const {
@@ -123,7 +129,11 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     // Optimistic: the code screen opens now; a failed request rolls back to the identifier step.
     setStep('otp');
 
+    const request = ++identifierRequestRef.current;
+    const isCurrent = () => request === identifierRequestRef.current;
+
     const rollBack = (msg: string) => {
+      if (!isCurrent()) return;
       setStep('identifier');
       setError(msg);
       onError?.(msg);
@@ -135,6 +145,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
         ? { marketingConsent: marketingConsent === true, disclosureVersion: marketingConsentOption.disclosureVersion }
         : undefined;
       const result = await requestOTP(identifier, sourceUrl, consent);
+      if (!isCurrent()) return;
 
       if (result.success) {
         saveIdentifierToStorage(identifier);
@@ -170,6 +181,8 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
       return false;
     }
 
+    if (credentialInFlightRef.current) return false;
+    credentialInFlightRef.current = true;
     setIsLoading(true);
     clearError();
 
@@ -202,6 +215,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
       onError?.(msg);
       return false;
     } finally {
+      credentialInFlightRef.current = false;
       setIsLoading(false);
     }
   }, [verifyOTP, saveIdentifierToStorage, setError, setIsLoading, clearError, onOTPSuccess, onError, sourceUrl, redirectUrl, setStep]);
@@ -235,6 +249,8 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
       return false;
     }
 
+    if (credentialInFlightRef.current) return false;
+    credentialInFlightRef.current = true;
     setIsLoading(true);
     clearError();
 
@@ -276,6 +292,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
       onError?.(msg);
       return false;
     } finally {
+      credentialInFlightRef.current = false;
       setIsLoading(false);
     }
   }, [
@@ -325,6 +342,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
   }, [identifier, marketingConsent, marketingConsentOption, requestOTP, saveIdentifierToStorage, setOtp, setError, setIsLoading, clearError, startRateLimitCountdown, startResendCountdown, setWebmail, onError, sourceUrl]);
 
   const handleBackToIdentifier = useCallback(() => {
+    identifierRequestRef.current += 1; // abandon a request still in flight
     setStep('identifier');
     clearError();
   }, [setStep, clearError]);

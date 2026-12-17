@@ -40,7 +40,9 @@ function OAuthNoticeViewRaw({ provider, code, origin, onRetry, retrying = false,
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onDismiss();
+      // A page-wide listener: an Escape someone else already handled (a menu, a dialog, a field's autocomplete)
+      // is theirs, not a request to close this notice.
+      if (event.key === 'Escape' && !event.defaultPrevented) onDismiss();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);

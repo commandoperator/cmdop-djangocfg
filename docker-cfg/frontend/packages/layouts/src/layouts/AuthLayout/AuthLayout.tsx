@@ -264,20 +264,27 @@ const AuthSuccess: React.FC<AuthSuccessInlineProps> = memo(function AuthSuccess(
     [t],
   );
 
+  // The pause runs once, from the moment the screen shows. The router and the targets are read when it ends: a
+  // re-render (a context update after sign-in, a parent with new props) used to restart the timer, because the
+  // router it depended on could be a new object each time, so a screen that kept re-rendering never left.
+  const navigation = React.useRef({ router, redirectUrl, fallback: routes.defaultCallback });
+  navigation.current = { router, redirectUrl, fallback: routes.defaultCallback };
+
   React.useEffect(() => {
     const animTimer = setTimeout(() => setIsVisible(true), AUTH.ANIMATION_START_DELAY);
     const redirectTimer = setTimeout(() => {
+      const { router: current, redirectUrl: target, fallback } = navigation.current;
       // Priority: saved back-url (where the guard bounced the user from,
       // single-use) > the app's static redirectUrl prop > resolved default.
-      const finalUrl = consumeSavedRedirect() || redirectUrl || routes.defaultCallback;
-      router.hardPush(finalUrl);
+      const finalUrl = consumeSavedRedirect() || target || fallback;
+      current.hardPush(finalUrl);
     }, redirectDelay);
 
     return () => {
       clearTimeout(animTimer);
       clearTimeout(redirectTimer);
     };
-  }, [redirectUrl, redirectDelay, router, routes.defaultCallback]);
+  }, [redirectDelay]);
 
   return <AuthSuccessScreen visible={isVisible} {...content} />;
 });

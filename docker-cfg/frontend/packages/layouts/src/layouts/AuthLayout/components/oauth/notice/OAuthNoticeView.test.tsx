@@ -57,6 +57,16 @@ describe('OAuthNoticeView', () => {
     }
   });
 
+  it('leaves an Escape someone else already handled', () => {
+    const { onDismiss } = render();
+    act(() => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      event.preventDefault();
+      document.dispatchEvent(event);
+    });
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   it('closes with the dismiss button and with Escape', () => {
     const { buttons, onDismiss } = render();
     act(() => buttons().find((b) => b.getAttribute('aria-label') === 'layouts.auth.oauth.notice.dismiss')!.click());

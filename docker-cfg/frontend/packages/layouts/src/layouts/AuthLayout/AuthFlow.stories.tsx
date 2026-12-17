@@ -990,3 +990,107 @@ export const OAuthCallbackEveryErrorCode: StoryObj = {
     await expect(exchanges).toHaveLength(OAUTH_SERVER_ERROR_CODES.length);
   },
 };
+
+// ─── The real step machine (complex-components safety plan, step 5) ────────
+//
+// `AuthLayout` itself, with the real `useAuthForm`, over a scripted sign-in server (`MockAuthProvider`'s `api`).
+// The other stories pin a step through `MockAuthFormProvider`; these walk the transitions.
+
+const signIn = { requests: [] as string[], checks: [] as string[] };
+
+function RealFlow() {
+  const [renders, setRenders] = useState(0);
+  const params = useMemo(() => new URLSearchParams() as unknown as ReadonlyURLSearchParams, []);
+  return (
+    <SearchParamsContext.Provider value={params}>
+      {/* A new `api` object on every render, as an app's inline props would be. */}
+      <MockAuthProvider
+        user={null}
+        api={{
+          requestOTP: async (identifier) => {
+            signIn.requests.push(identifier);
+            return { success: true, message: 'sent', resendIn: 30 };
+          },
+          verifyOTP: async (identifier, code) => {
+            signIn.checks.push(`${identifier}:${code}`);
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            // A code is good once; checking it again is what a real server refuses.
+            return signIn.checks.length === 1
+              ? { success: true, message: 'ok' }
+              : { success: false, message: 'Code already used' };
+          },
+        }}
+      >
+        <div className="min-h-[640px]">
+          <button
+            type="button"
+            className="fixed right-4 top-4 z-[60] rounded-md border bg-background px-2 py-1 text-sm"
+            // Keeps the focus where it is, as a re-render from data would.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setRenders((n) => n + 1)}
+          >
+            Re-render ({renders})
+          </button>
+          <AuthLayout variant="centered" sourceUrl="https://example.com" redirectUrl="/home" />
+        </div>
+      </MockAuthProvider>
+    </SearchParamsContext.Provider>
+  );
+}
+
+/**
+ * Email by keyboard, then the code by keyboard: the last digit auto-submits and Enter submits too, and the code is
+ * checked once (a second check of a used code reported "invalid" after sign-in). A parent re-render with new props
+ * on the code step keeps the step, the email and the typed digits; re-renders on the success screen do not hold
+ * back its redirect.
+ */
+export const RealFlowSafety: StoryObj = {
+  parameters: {
+    layout: 'fullscreen',
+    // input-otp moves its caret from a timer, outside the runner's act(); the update is the field's, not ours.
+    // Enter on the code step removes the focused field inside the runner's act() (React 19 logs it for a plain
+    // <input> that unmounts on Enter too; see the plan's step 3 harness note).
+    consoleAllowed: [/An update to %s inside a test was not wrapped in act/, /suspended inside an `act` scope/],
+  },
+  beforeEach: () => {
+    signIn.requests.length = 0;
+    signIn.checks.length = 0;
+    // An earlier story's sign-in redirect was held back, which leaves the router's one-redirect latch set; a page
+    // restored from the back/forward cache is how a browser clears it.
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    return oauthApiMock({ providers: [] })();
+  },
+  render: () => <RealFlow />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const email = await canvas.findByPlaceholderText(en.layouts.auth.identifier.placeholder.email);
+    await userEvent.type(email, 'ada@example.com{Enter}');
+
+    await canvas.findByText(en.layouts.auth.otp.title);
+    await waitFor(() => expect(signIn.requests).toEqual(['ada@example.com']));
+    const code = canvas.getByRole('textbox');
+    await userEvent.type(code, '12');
+
+    await userEvent.click(canvas.getByRole('button', { name: /Re-render/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /Re-render/ }));
+    await expect(canvas.getByText(en.layouts.auth.otp.title)).toBeInTheDocument();
+    await expect(canvas.getByRole('textbox')).toHaveValue('12');
+
+    await expect(canvas.getByRole('textbox')).toHaveFocus();
+    await userEvent.keyboard('34{Enter}');
+    const done = await canvas.findByText(en.layouts.auth.success.message, undefined, { timeout: 3000 });
+    await waitFor(() => expect(done).toBeVisible());
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(signIn.checks).toEqual(['ada@example.com:1234']);
+    await expect(canvas.queryByText('Code already used')).not.toBeInTheDocument();
+
+    // The success screen leaves after its pause (1.5 s) even while the page keeps re-rendering: its timer used to
+    // restart on every re-render, because the router it depends on was a new object each time.
+    for (let i = 0; i < 7; i += 1) {
+      await userEvent.click(canvas.getByRole('button', { name: /Re-render/ }));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    await expect(getOAuthApiMock().navigations).toHaveLength(1);
+    await expect(new URL(getOAuthApiMock().navigations[0]!).pathname).toBe('/home');
+  },
+};
