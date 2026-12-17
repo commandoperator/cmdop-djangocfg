@@ -114,7 +114,7 @@ export const WithErrors: Story = {
 };
 
 /**
- * Safety (packages/@dev/planned/complex-components-safety, step 2): type a pair, add a row, see the duplicate-key
+ * Safety (packages/@dev/completed/complex-components-safety, step 2): type a pair, add a row, see the duplicate-key
  * error, remove the row, and keep the rows when the parent re-renders.
  */
 export const Safety: Story = {

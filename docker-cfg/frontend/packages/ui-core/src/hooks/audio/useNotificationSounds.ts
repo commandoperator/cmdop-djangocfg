@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'r
 import { createSoundBus, type SoundBus } from './createSoundBus';
 import { useAudioPrefs } from './useAudioPrefs';
 
+/** One empty map for every caller without sounds: a fresh `{}` default re-ran the sound effects on every render. */
+const NO_SOUNDS = Object.freeze({}) as Partial<Record<never, string | false>>;
+
 export interface NotificationSoundsConfig<E extends string> {
   /**
    * Persistence key for the mute / volume / per-event toggles. Use one
@@ -109,7 +112,7 @@ export function useNotificationSounds<E extends string>(
 ): NotificationSoundsApi<E> {
   const {
     storageKey,
-    sounds = {},
+    sounds = NO_SOUNDS as Partial<Record<E, string | false>>,
     volume: volumeOverride,
     eventVolumes,
     muted: mutedOverride,

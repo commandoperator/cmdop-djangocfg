@@ -69,7 +69,7 @@ export const Overview: Story = {
 };
 
 /**
- * Safety (packages/@dev/planned/complex-components-safety, step 3): edit a value and a phone by keyboard, toggle a
+ * Safety (packages/@dev/completed/complex-components-safety, step 3): edit a value and a phone by keyboard, toggle a
  * named switch, open a clickable row without firing its switch, and keep it all over a parent re-render.
  */
 export const Safety: Story = {

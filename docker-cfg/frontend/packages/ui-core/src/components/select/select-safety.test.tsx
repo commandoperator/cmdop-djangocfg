@@ -1,6 +1,6 @@
 /* eslint-disable react/jsx-key -- the cases are a table of elements, never rendered as a list */
 /**
- * The pickers' safety contract, server side (packages/@dev/planned/complex-components-safety, step 1).
+ * The pickers' safety contract, server side (packages/@dev/completed/complex-components-safety, step 1).
  *
  * Every picker renders on the server from its required props, from bad input (empty, unknown, duplicate values,
  * odd strings) and disabled, without throwing, and its closed field never nests a button inside a button. The

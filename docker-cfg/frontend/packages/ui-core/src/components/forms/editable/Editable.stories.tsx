@@ -113,7 +113,7 @@ async function rerenderParent(canvasElement: HTMLElement) {
 }
 
 /**
- * Safety (packages/@dev/planned/complex-components-safety, step 3): Enter edits, Enter submits, Escape cancels, and a
+ * Safety (packages/@dev/completed/complex-components-safety, step 3): Enter edits, Enter submits, Escape cancels, and a
  * parent re-render keeps the value.
  */
 export const Safety: Story = {

@@ -2,7 +2,7 @@
  * Test helper: interactive elements nested inside another one, by tag nesting in server-rendered HTML.
  *
  * A button inside a button (or a link) is invalid HTML, a screen-reader trap and a React hydration error; the
- * safety tests of the complex components assert this is empty (packages/@dev/planned/complex-components-safety).
+ * safety tests of the complex components assert this is empty (packages/@dev/completed/complex-components-safety).
  */
 export function nestedInteractive(html: string): string[] {
   const stack: string[] = [];

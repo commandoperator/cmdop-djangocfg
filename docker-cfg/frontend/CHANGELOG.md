@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.755] - 2026-12-17
+
+### Added
+- Source gate `scripts/check-effect-defaults.mjs` (in `make check-source`, `pnpm lint` and the publish gates): fails on an effect keyed on a destructuring default that is new every render (`= []`, `= {}`, an arrow function) and that sets state, the render loop behind the 2026-12-16 `MultiSelectPro` freeze. Catches that component's pre-fix source; the current tree is clean.
+
+### Fixed
+- `@djangocfg/ui-core` `useNotificationSounds` without `sounds`: one frozen empty map instead of a fresh `{}` default, so the hook no longer re-sends the map to its sound bus on every render. Test added.
+
 ## [2.1.754] - 2026-12-17
 
 ### Fixed

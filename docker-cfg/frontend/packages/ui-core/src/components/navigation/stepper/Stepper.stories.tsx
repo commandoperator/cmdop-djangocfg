@@ -173,7 +173,7 @@ export const CustomIndicator: Story = {
 };
 
 /**
- * Safety (packages/@dev/planned/complex-components-safety, step 2): the arrow keys move between steps, Enter opens
+ * Safety (packages/@dev/completed/complex-components-safety, step 2): the arrow keys move between steps, Enter opens
  * one, Next and Previous move the panel, and a parent re-render keeps the current step.
  */
 export const Safety: Story = {

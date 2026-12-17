@@ -1,5 +1,5 @@
 /**
- * Stepper, TagsInput and KeyValue, server side: the light safety pass (packages/@dev/planned/complex-components-safety,
+ * Stepper, TagsInput and KeyValue, server side: the light safety pass (packages/@dev/completed/complex-components-safety,
  * step 2). Nobody consumes them yet, so this guards the basics only: they render on the server from minimal and from
  * bad input without throwing, and nest no button inside a button. Their keyboard paths are one `Safety` story each.
  */

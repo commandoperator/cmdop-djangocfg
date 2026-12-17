@@ -12,7 +12,7 @@ import { MultiSelectProAsync } from './multi-select-pro-async';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 
 /**
- * The pickers' safety contract, in the browser (packages/@dev/planned/complex-components-safety, step 1).
+ * The pickers' safety contract, in the browser (packages/@dev/completed/complex-components-safety, step 1).
  *
  * Each story is the way a consumer actually writes it: options and defaults as literals in the parent's render,
  * rebuilt on every parent render. The play opens the picker by keyboard, picks, removes a chip where there are

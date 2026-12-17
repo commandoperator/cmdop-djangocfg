@@ -10,9 +10,10 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
-    "lint": "node scripts/check-widget-direction.mjs && node scripts/check-tailwind-var-syntax.mjs && turbo lint",
+    "lint": "node scripts/check-widget-direction.mjs && node scripts/check-tailwind-var-syntax.mjs && node scripts/check-effect-defaults.mjs && turbo lint",
     "check:widget-direction": "node scripts/check-widget-direction.mjs",
     "check:tailwind-var-syntax": "node scripts/check-tailwind-var-syntax.mjs",
+    "check:effect-defaults": "node scripts/check-effect-defaults.mjs",
     "check": "turbo check check-types",
     "test": "turbo test",
     "test:publish": "node --test scripts/publish/lib/*.test.mjs",

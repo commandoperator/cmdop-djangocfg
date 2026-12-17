@@ -14,6 +14,7 @@ import { join } from 'node:path';
 const GATES = [
   ['tailwind-var-syntax', 'scripts/check-tailwind-var-syntax.mjs'],
   ['widget-direction', 'scripts/check-widget-direction.mjs'],
+  ['effect-defaults', 'scripts/check-effect-defaults.mjs'],
 ];
 
 /** Throws on the first failing gate, after printing its own output. */

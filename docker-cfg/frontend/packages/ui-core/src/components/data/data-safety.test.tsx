@@ -1,5 +1,5 @@
 /**
- * The data batch, server side (packages/@dev/planned/complex-components-safety, step 4): Carousel and BadgeOverflow
+ * The data batch, server side (packages/@dev/completed/complex-components-safety, step 4): Carousel and BadgeOverflow
  * render on the server from minimal and bad input without throwing, nest no button inside a button and inject no
  * markup from a value. Their keyboard, re-render and resize paths are the `Safety` stories.
  */

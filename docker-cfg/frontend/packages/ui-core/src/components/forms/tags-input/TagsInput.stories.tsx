@@ -93,7 +93,7 @@ export const BlurClear: Story = {
 };
 
 /**
- * Safety (packages/@dev/planned/complex-components-safety, step 2): add by keyboard, remove by keyboard and by the
+ * Safety (packages/@dev/completed/complex-components-safety, step 2): add by keyboard, remove by keyboard and by the
  * delete button, and keep the tags when the parent re-renders.
  */
 export const Safety: Story = {

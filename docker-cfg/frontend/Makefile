@@ -98,6 +98,7 @@ check-source:
 	@node scripts/check-node.mjs
 	@node scripts/check-tailwind-var-syntax.mjs
 	@node scripts/check-widget-direction.mjs
+	@node scripts/check-effect-defaults.mjs
 
 .PHONY: check
 check: check-source
