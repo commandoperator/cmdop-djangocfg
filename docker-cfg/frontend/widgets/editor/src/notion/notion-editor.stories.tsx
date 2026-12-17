@@ -293,7 +293,7 @@ export const EditableMap: Story = {
   render: () => <Host initial={MAP_DOC} showOutput />,
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 2) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 2) ─────────────
 
 const notionLog = { changes: [] as { tick: number; value: string }[], editors: new Set<unknown>() };
 

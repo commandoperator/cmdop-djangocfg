@@ -12,7 +12,9 @@
  * 3. install: a copy of apps/build-fixture in <work>/app, every @djangocfg/* pointed at its tarball (dependency and
  *    pnpm override, so transitive ones such as widget-visual -> widget-video resolve too); `pnpm install` outside the
  *    workspace. Third-party dependencies come from the registry, like any consumer's.
- * 4. `next build` with the fixture's next.config (createBaseNextConfig, default transpile list).
+ * 4. `next build` with the fixture's next.config (createBaseNextConfig, default transpile list), with an API origin
+ *    set at build time like a consumer image; then the origin must be in the client bundle. Without an origin the
+ *    build itself must fail (createBaseNextConfig refuses to ship a bundle whose API requests are all refused).
  *
  * Why tarballs: in the workspace every @djangocfg package is a symlink to source outside node_modules, which Next
  * compiles anyway. A package missing from DEFAULT_TRANSPILE_PACKAGES therefore builds in the monorepo and fails
@@ -145,12 +147,34 @@ async function main() {
   if (install.code !== 0) return fail('install', install.out);
 
   result.step = 'next build';
-  const build = await run(join(app, 'node_modules', '.bin', 'next'), ['build'], { cwd: app, env: { NEXT_TELEMETRY_DISABLED: '1', CI: '1' } });
+  const build = await run(join(app, 'node_modules', '.bin', 'next'), ['build'], {
+    cwd: app,
+    env: { NEXT_TELEMETRY_DISABLED: '1', CI: '1', NEXT_PUBLIC_API_URL: FIXTURE_API_URL },
+  });
   if (build.code !== 0) return fail('next build', build.out);
   if (!existsSync(join(app, '.next', 'BUILD_ID'))) return fail('next build', `${build.out}\nnext build exited 0 without .next/BUILD_ID`);
 
+  result.step = 'api origin';
+  if (!containsText(join(app, '.next', 'static'), FIXTURE_API_URL)) {
+    return fail('api origin', `NEXT_PUBLIC_API_URL=${FIXTURE_API_URL} was set for next build but is not in .next/static: `
+      + 'the packed packages no longer bake the API origin into the client bundle.');
+  }
+
   Object.assign(result, { green: true, step: 'done' });
   return finish(0);
+}
+
+/** The origin the fixture is built with; never contacted. */
+const FIXTURE_API_URL = 'https://api.build-fixture.invalid';
+
+/** Whether any `.js` file under `dir` contains `text`. */
+function containsText(dir, text) {
+  if (!existsSync(dir)) return false;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory() ? containsText(path, text) : entry.name.endsWith('.js') && readFileSync(path, 'utf8').includes(text)) return true;
+  }
+  return false;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

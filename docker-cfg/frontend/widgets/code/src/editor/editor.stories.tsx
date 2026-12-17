@@ -399,7 +399,7 @@ export const Minimal: Story = {
 };
 
 // ---------------------------------------------------------------------------
-// Safety (widgets/@dev/active/complex-widgets-safety, step 2)
+// Safety (widgets/@dev/completed/complex-widgets-safety, step 2)
 // ---------------------------------------------------------------------------
 
 type MonacoInstance = Parameters<NonNullable<React.ComponentProps<typeof Editor>['onMount']>>[0];

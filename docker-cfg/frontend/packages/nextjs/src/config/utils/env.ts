@@ -4,6 +4,8 @@
 
 import consola from 'consola';
 
+import { checkApiOriginFromEnv } from './api-origin-check';
+
 export const isStaticBuild = process.env.NEXT_PUBLIC_STATIC_BUILD === 'true';
 export const isDev = process.env.NODE_ENV === 'development';
 export const isProduction = !isDev;
@@ -44,10 +46,13 @@ export function getApiUrl(): string {
  * origin.
  *
  * A static build is same-origin by design, so relative paths ARE the intent
- * there and this reports true despite the empty string.
+ * there and this reports true despite the empty string; so does a defined
+ * `NEXT_PUBLIC_API_PROXY_URL`. The rule lives in `./api-origin-check`.
  */
 export function hasApiUrl(): boolean {
-  return isStaticBuild || Boolean(process.env.NEXT_PUBLIC_API_URL);
+  // The same rule as @djangocfg/api's resolver, so a proxy-mode app (NEXT_PUBLIC_API_PROXY_URL) counts too.
+  const { status } = checkApiOriginFromEnv();
+  return status === 'ok' || status === 'local';
 }
 
 /**

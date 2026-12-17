@@ -426,7 +426,7 @@ export const LightboxKeyboardSafety: Story = {
   },
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 3) ─────────────
 
 /**
  * `GalleryCompact` keeps its counter true when the list changes under it: after paging to the 4th picture, a list

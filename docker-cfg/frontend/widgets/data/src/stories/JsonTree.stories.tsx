@@ -276,7 +276,7 @@ export const Primitive: Story = {
   ),
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 4) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 4) ─────────────
 
 /**
  * Data that is not plain JSON: an object that contains itself, a BigInt, a Date and undefined. The tree renders,

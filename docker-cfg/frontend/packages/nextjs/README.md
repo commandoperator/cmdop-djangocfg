@@ -140,6 +140,22 @@ You do not need to list those packages yourself. Your `transpilePackages` entrie
 are added to, not substituted for, the framework defaults. A host not using
 `createBaseNextConfig()` must explicitly transpile source-only packages it imports.
 
+#### API origin (checked by `next build`)
+
+A production `next build` fails when the app has no usable API origin: none configured, malformed, or on a local
+host (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`). Such a bundle would ship with every API request refused, or sent
+to the visitor's own machine. The origin comes from `NEXT_PUBLIC_API_URL` (set at **build** time),
+`NEXT_PUBLIC_API_PROXY_URL` or a static export, or from the `api` option:
+
+```ts
+createBaseNextConfig({ api: 'https://api.example.com' }) // the origin the app passes to AuthProvider / configureApi
+createBaseNextConfig({ api: false })                      // no backend: nothing is checked
+```
+
+A declared origin is baked into `NEXT_PUBLIC_API_URL` when that variable is empty. `DJANGOCFG_API_ORIGIN_CHECK=warn`
+turns the failure into a warning for a test build against a local backend; `next dev`, `next lint` and tests only
+warn.
+
 ### Images
 
 Use the official `next/image` with a correct `sizes`, a responsive layout and lazy loading (its default); do not

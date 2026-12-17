@@ -6,7 +6,7 @@ import { CFG_KEYS } from '@djangocfg/api/storage';
 import { PlaygroundProvider, usePlaygroundContext } from './context/PlaygroundContext';
 import type { ApiKey, PlaygroundConfig } from './types';
 
-// Safety contract for the playground state (widgets/@dev/active/complex-widgets-safety, step 4). No UI of its own:
+// Safety contract for the playground state (widgets/@dev/completed/complex-widgets-safety, step 4). No UI of its own:
 // a small probe reads and drives the context, and `fetch` is replaced for the story so nothing leaves the page.
 
 const meta = {

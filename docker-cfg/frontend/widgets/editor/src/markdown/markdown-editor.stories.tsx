@@ -503,7 +503,7 @@ export const SubmitOnEnter: Story = {
   },
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 2) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 2) ─────────────
 
 const markdownLog: string[] = [];
 

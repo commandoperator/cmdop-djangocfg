@@ -140,7 +140,7 @@ export const LargeImages: Story = {
   },
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 3) ─────────────
 
 const three = SAMPLES.slice(0, 3);
 

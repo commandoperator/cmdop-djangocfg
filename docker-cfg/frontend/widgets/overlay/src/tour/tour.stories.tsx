@@ -113,7 +113,7 @@ export const OpenByDefault: Story = {
   render: () => <TourScaffold defaultOpen />,
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 4) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 4) ─────────────
 
 const tourLog = { completed: 0 };
 

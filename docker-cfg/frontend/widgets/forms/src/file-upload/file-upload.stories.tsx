@@ -92,7 +92,7 @@ export const MaxThreeFiles: Story = {
   render: () => <FileUploadHost multiple maxFiles={3} />,
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 1) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 1) ─────────────
 
 const fileOf = (name: string, type = 'text/plain', size = 4) =>
   new File(['x'.repeat(size)], name, { type });

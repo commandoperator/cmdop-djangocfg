@@ -226,7 +226,7 @@ export const RecordingStates: StoryObj = {
   },
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 4) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 4) ─────────────
 
 const slotLog = { finishes: 0, aborts: 0, afterUnmount: 0, unmounted: false };
 

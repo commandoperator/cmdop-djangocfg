@@ -21,6 +21,7 @@
  * ```
  */
 
+import consola from 'consola';
 import type { NextConfig } from 'next';
 import type { Configuration as WebpackConfig } from 'webpack';
 
@@ -39,6 +40,7 @@ import {
   isStaticBuild,
   warnIfApiUrlMissing,
 } from './utils/env';
+import { checkApiOriginFromEnv, describeApiOriginProblem, isNextBuild } from './utils/api-origin-check';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Configuration Options
@@ -86,6 +88,22 @@ interface DjangoCfgNextOptions {
    * dashboard), so every other app keeps the tighter default. Default: false.
    */
   stripe?: boolean;
+  /**
+   * Where this app's API lives, checked by `next build`.
+   *
+   * - omitted — the origin comes from the environment (`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_API_PROXY_URL`, a static
+   *   export).
+   * - a string — the origin the app configures in code (the value it passes to `AuthProvider apiUrl` /
+   *   `configureApi`). It is checked, and baked into `NEXT_PUBLIC_API_URL` when that variable is empty.
+   * - `false` — the app has no backend (a marketing site); nothing is checked.
+   *
+   * A production `next build` fails when no origin is configured, when it is not an absolute http(s) URL or a
+   * same-origin path, or when it points at a local host (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`): such a bundle
+   * ships with every API request refused, or sent to the visitor's own machine. `DJANGOCFG_API_ORIGIN_CHECK=warn`
+   * downgrades the failure to a warning for a test build against a local backend; never for an image that ships.
+   * Outside `next build` (dev, lint, tests) a missing origin only warns.
+   */
+  api?: string | false;
   /**
    * Content-Security-Policy control.
    *
@@ -205,6 +223,22 @@ export type BaseNextConfigOptions = DjangoCfgNextOptions &
 // ─────────────────────────────────────────────────────────────────────────
 
 /**
+ * Fail a production `next build` that would ship without a usable API origin; warn elsewhere.
+ * See `BaseNextConfigOptions.api` and `utils/api-origin-check.ts`.
+ */
+function enforceApiOrigin(option: string | false | undefined): void {
+  const check = checkApiOriginFromEnv(option);
+  if (check.status === 'off' || isDev || isStaticBuild) return;
+  const problem = describeApiOriginProblem(check);
+  if (!problem) return;
+  if (isNextBuild() && process.env.DJANGOCFG_API_ORIGIN_CHECK !== 'warn') {
+    throw new Error(problem);
+  }
+  if (check.status === 'missing') warnIfApiUrlMissing();
+  else consola.warn(problem);
+}
+
+/**
  * Create base Next.js configuration with standard DjangoCFG settings
  *
  * @param options - Custom configuration options to merge with base config
@@ -215,8 +249,11 @@ export function createBaseNextConfig(
 ): NextConfig {
 
   const basePath = getBasePath();
-  warnIfApiUrlMissing();
-  const apiUrl = getApiUrl();
+  enforceApiOrigin(options.api);
+  const declaredApi = typeof options.api === 'string' && /^https?:\/\//i.test(options.api.trim())
+    ? options.api.trim().replace(/\/+$/, '')
+    : '';
+  const apiUrl = getApiUrl() || (isStaticBuild ? '' : declaredApi);
   const siteUrl = getSiteUrl();
 
   // Base configuration
@@ -515,6 +552,7 @@ export function createBaseNextConfig(
     'allowIframeFrom',
     'stripe',
     'csp',
+    'api',
   ] as const satisfies readonly (keyof BaseNextConfigOptions)[];
 
   const nextConfigOptions = Object.fromEntries(

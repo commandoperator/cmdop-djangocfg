@@ -243,10 +243,24 @@ describe('every tint pair states a real figure/ground relationship', () => {
   // value moves is caught instead of a copy of it going stale.
   const THEME_DIR = new URL('../../../../packages/ui-core/src/styles/css/theme/', import.meta.url);
 
-  const lightness = (colour: string): number | null => {
-    const match = colour.match(/hsl\([\d.]+[^\d.]+[\d.]+%\s+([\d.]+)%/);
-    return match?.[1] === undefined ? null : Number(match[1]);
+  // WCAG relative luminance of an `hsl(h s% l%)` token. Measured as contrast,
+  // not as a gap in HSL lightness: a saturated blue at 55% is far brighter than
+  // its lightness says, so "55 vs 9" read as too close while dark ink on it is
+  // 5.3:1 (ui-core moved the dark `--primary` pair to that on 2026-12-02).
+  const luminance = (colour: string): number | null => {
+    const match = colour.match(/hsl\(\s*([\d.]+)[\s,]+([\d.]+)%[\s,]+([\d.]+)%/);
+    if (!match) return null;
+    const [h, s, l] = [Number(match[1]), Number(match[2]) / 100, Number(match[3]) / 100];
+    const k = (n: number) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const channel = (n: number) => {
+      const c = l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
   };
+
+  const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
   const tokenValue = (css: string, name: string): string | null =>
     css.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1]?.trim() ?? null;
@@ -256,17 +270,20 @@ describe('every tint pair states a real figure/ground relationship', () => {
 
     // The control: the parser must actually find values, or every distance
     // below is computed from null and the loop asserts nothing.
-    expect(lightness(tokenValue(css, 'primary') ?? '')).not.toBeNull();
+    expect(luminance(tokenValue(css, 'primary') ?? '')).not.toBeNull();
+    // And the measure must be right: black on white is 21:1.
+    expect(contrast(luminance('hsl(0 0% 0%)')!, luminance('hsl(0 0% 100%)')!)).toBeCloseTo(21, 1);
 
     // Read out of the module rather than restated: a second hand-kept list of
     // the same tokens drifts, and this one already did — a mutation run left
     // `muted` here after the source went back to `accent`, so the gate failed
     // on a pair the renderer no longer uses.
     for (const pair of TINT_TOKENS) {
-      const fill = lightness(tokenValue(css, pair) ?? '');
-      const text = lightness(tokenValue(css, `${pair}-foreground`) ?? '');
+      const fill = luminance(tokenValue(css, pair) ?? '');
+      const text = luminance(tokenValue(css, `${pair}-foreground`) ?? '');
       if (fill === null || text === null) continue;
-      expect(Math.abs(fill - text)).toBeGreaterThan(50);
+      // Labels in a diagram box are body-size text: WCAG AA, 4.5:1.
+      expect(contrast(fill, text), `${theme} --${pair} / --${pair}-foreground`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

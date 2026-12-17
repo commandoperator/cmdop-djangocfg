@@ -12,6 +12,9 @@ type DrawerDirection = 'bottom' | 'right' | 'left' | 'top';
 // without callers having to pass it twice (a frequent rebase / refactor
 // footgun). `snapPoints` matters to the content because the two own the panel's
 // geometry differently — see the note where it is read.
+/** How long a closing drawer may keep focus before it is handed back to the opener (vaul's exit is ~0.5 s). */
+const RESTORE_FOCUS_MS = 3000;
+
 const DrawerRootContext = React.createContext<{
   direction?: DrawerDirection;
   hasSnapPoints: boolean;
@@ -76,12 +79,14 @@ const Drawer = ({
     const target = returnTo.current;
     returnTo.current = null;
     if (!target) return;
-    let frames = 0;
+    // Bounded by time, not by frames: a headless or high-refresh browser runs frames far faster than 60 a second,
+    // and 90 frames then ran out before the closing panel unmounted, leaving focus on <body> (2026-12-17).
+    const until = performance.now() + RESTORE_FOCUS_MS;
     const tick = () => {
       if (!target.isConnected) return;
       const active = document.activeElement;
       if (!active || active === document.body) target.focus({ preventScroll: true });
-      else if (active.closest('[data-vaul-drawer]') && frames++ < 90) requestAnimationFrame(tick);
+      else if (active.closest('[data-vaul-drawer]') && performance.now() < until) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   };

@@ -102,7 +102,7 @@ export const CustomIcon: Story = {
   render: () => <RatingHost defaultValue={3} icon={<Star className="size-6" />} />,
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 4) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 4) ─────────────
 
 function BadValueRating({
   label,

@@ -72,7 +72,7 @@ export const ResponsiveByColumnWidth: Story = {
   ),
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 1) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 1) ─────────────
 
 const tiles = Array.from({ length: 24 }, (_, i) => ({ id: i + 1, height: 60 + (i % 5) * 20 }));
 

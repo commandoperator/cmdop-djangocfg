@@ -174,7 +174,7 @@ export const ErrorState: Story = {
   },
 };
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 3) ─────────────
 
 // A one-second, empty Lottie document: valid, local, no network.
 const TINY_ANIMATION = { v: '5.7.4', fr: 30, ip: 0, op: 30, w: 40, h: 40, layers: [] };

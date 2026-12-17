@@ -86,6 +86,26 @@ the variable, it must read the literal `process.env.NEXT_PUBLIC_API_URL`; see [P
 Nothing resolved for this request. On the server, only `NEXT_PUBLIC_API_URL` or an explicit absolute origin count:
 a proxy or static build does not apply there. Set `NEXT_PUBLIC_API_URL` for server rendering.
 
+The page logs this once as a `console.error`. A production `next build` on `createBaseNextConfig` stops before it
+can ship such a bundle; see the next entry.
+
+### `next build` fails: "No API origin is configured" or "a local host"
+
+`createBaseNextConfig` refuses a production build whose API origin is missing, malformed or local (`localhost`,
+`127.0.0.1`, `::1`, `0.0.0.0`): such a bundle ships with every request refused, or sent to the visitor's own machine.
+The browser order is the resolver's: the origin the app declares, a static export, `NEXT_PUBLIC_API_PROXY_URL`, then
+`NEXT_PUBLIC_API_URL`. Fix one of:
+
+- set `NEXT_PUBLIC_API_URL` at **build** time (the app's `.env.production`, or a Dockerfile `ARG`/`ENV` before
+  `next build`; a compose `environment:` entry exists only at runtime);
+- the app sets its origin in code (`AuthProvider apiUrl`, `configureApi`): pass the same value,
+  `createBaseNextConfig({ api: 'https://api.example.com' })`; it is checked and baked into `NEXT_PUBLIC_API_URL`
+  when the variable is empty;
+- the app has no backend: `createBaseNextConfig({ api: false })`.
+
+A test build against a local backend (e2e) may set `DJANGOCFG_API_ORIGIN_CHECK=warn`; never for an image that ships.
+`next dev`, `next lint` and tests only warn.
+
 ### Data in the wrong language after a locale switch
 
 The query key holds no locale. Invalidate after the switch; see [Pitfalls](./pitfalls#locale-is-not-in-query-keys).

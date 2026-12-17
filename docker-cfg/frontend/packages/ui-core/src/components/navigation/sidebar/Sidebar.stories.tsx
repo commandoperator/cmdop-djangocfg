@@ -246,6 +246,32 @@ export const MobileKeyboard: Story = {
   },
 };
 
+/**
+ * Closing from inside returns focus to the opener even when frames are fast. A headless browser under load can run
+ * animation frames much faster than 60 per second; a focus follower bounded by a frame count then gave up before the
+ * closing panel unmounted, and focus fell to <body> (Stage 2, 2026-12-17). Frames here come every millisecond.
+ */
+export const CloseFocusFastFramesSafety: Story = {
+  tags: ['contract'],
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+  render: () => <SidebarProvider><MobileNavigation /></SidebarProvider>,
+  play: async ({ canvasElement }) => {
+    const win = canvasElement.ownerDocument.defaultView!;
+    const page = within(canvasElement.ownerDocument.body);
+    const opener = await within(canvasElement).findByRole('button', { name: 'Open menu' });
+    await userEvent.click(opener);
+    const drawer = await page.findByRole('dialog', { name: 'Sidebar' });
+    const realFrame = win.requestAnimationFrame;
+    win.requestAnimationFrame = (callback: FrameRequestCallback) => win.setTimeout(() => callback(win.performance.now()), 1);
+    try {
+      await userEvent.click(within(drawer).getByRole('button', { name: 'Close navigation' }));
+      await waitFor(() => expect(opener).toHaveFocus(), { timeout: 3000 });
+    } finally {
+      win.requestAnimationFrame = realFrame;
+    }
+  },
+};
+
 function BreakpointNavigation() {
   return (
     <>

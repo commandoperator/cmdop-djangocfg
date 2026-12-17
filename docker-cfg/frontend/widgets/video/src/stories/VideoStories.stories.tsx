@@ -102,7 +102,7 @@ export const Phone: Story = { render: () => <Feed startOpen />, globals: { viewp
 /** The words in Russian (`locale="ru"`; a page under the `@djangocfg/i18n` provider gets its own language without the prop). */
 export const Russian: Story = { render: () => <Feed startOpen locale="ru" /> }
 
-// ─── Safety (widgets/@dev/active/complex-widgets-safety, step 3) ─────────────
+// ─── Safety (widgets/@dev/completed/complex-widgets-safety, step 3) ─────────────
 
 const photos: StoryClip[] = [1, 2, 3].map((n) => ({
   id: `p${n}`,

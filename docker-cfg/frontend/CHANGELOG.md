@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.757] - 2026-12-17
+
+**Breaking for builds:** a production `next build` on `createBaseNextConfig` now fails without a usable API origin (missing, malformed or local). Fix per app: (a) `NEXT_PUBLIC_API_URL` at build time; (b) `createBaseNextConfig({ api: '<origin>' })`; (c) `api: false` for a site with no backend. Runtime behaviour is unchanged.
+
+### Changed
+- **Breaking for builds.** `@djangocfg/nextjs` `createBaseNextConfig`: a production `next build` now fails when the app has no usable API origin: none configured, not an absolute http(s) URL or same-origin path, or a local host (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`). Such a bundle shipped with every API request refused ("API origin is not configured") or sent to the visitor's own machine, and the only signal was a build-log warning: one consumer's signed-in area failed that way for days on a green build. Fix per app: `NEXT_PUBLIC_API_URL` at build time; or the new `api` option with the origin the app configures in code (checked, and baked into `NEXT_PUBLIC_API_URL` when that is empty); or `api: false` for a site with no backend. `DJANGOCFG_API_ORIGIN_CHECK=warn` is for test builds against a local backend. `next dev`, `next lint` and tests only warn. `hasApiUrl()` now uses the same rule as `@djangocfg/api`'s resolver, so `NEXT_PUBLIC_API_PROXY_URL` counts (a parity test holds both). Docs: api-generation troubleshooting.
+- Consumer build fixture: builds with an API origin and checks it reached the client bundle.
+
+### Fixed
+- `@djangocfg/ui-core` `Drawer` (and the mobile `Sidebar` built on it): closing from inside returns focus to the opener on a fast-frame browser too. The focus follower was bounded by 90 animation frames; a headless or high-refresh browser ran them out before the closing panel unmounted, and focus fell to `<body>`. It is now bounded by time (3 s). Story `CloseFocusFastFramesSafety` (frames every millisecond), red before the fix.
+
 ## [2.1.756] - 2026-12-17
 
 ### Fixed
