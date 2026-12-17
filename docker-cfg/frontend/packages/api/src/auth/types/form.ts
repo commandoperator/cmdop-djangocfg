@@ -101,6 +101,12 @@ export interface AuthFormState {
   step: AuthStep;
   /** Error message */
   error: string;
+  /**
+   * Machine-readable reason for `error`, when the server gave one: `invalid_otp` (the code was wrong, expired or
+   * used; the server does not say which), `otp_locked` (too many wrong codes; `rateLimitLabel` counts down). A
+   * layout translates by this; `error` is the fallback text.
+   */
+  errorCode: string | null;
   /** Seconds remaining until rate limit lifts (0 = not rate limited) */
   rateLimitSeconds: number;
   /** True when rateLimitSeconds > 0 — submit should be disabled */
@@ -126,6 +132,8 @@ export interface AuthFormStateHandlers {
   setAcceptedTerms: (accepted: boolean) => void;
   setMarketingConsent: (consent: boolean | null) => void;
   setError: (error: string) => void;
+  setErrorCode: (code: string | null) => void;
+  /** Clears both the message and its code */
   clearError: () => void;
   setStep: (step: AuthStep) => void;
   setIsLoading: (loading: boolean) => void;

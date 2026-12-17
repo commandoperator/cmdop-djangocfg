@@ -5,6 +5,10 @@ import React, { memo } from 'react';
 export interface AuthErrorProps {
   message?: string | null;
   className?: string;
+  /** For `aria-describedby` from the field the message is about. */
+  id?: string;
+  /** `center` under a centred control (the code cells); `start` (default) under a field. */
+  align?: 'start' | 'center';
 }
 
 /**
@@ -16,13 +20,20 @@ export interface AuthErrorProps {
 function AuthErrorRaw({
   message,
   className = '',
+  id,
+  align = 'start',
 }: AuthErrorProps) {
   if (!message) {
     return null;
   }
 
   return (
-    <div className={`auth-error ${className}`} role="alert" aria-live="assertive">
+    <div
+      id={id}
+      className={`auth-error${align === 'center' ? ' auth-error--center' : ''} ${className}`}
+      role="alert"
+      aria-live="assertive"
+    >
       <svg
         className="auth-error-icon"
         viewBox="0 0 16 16"

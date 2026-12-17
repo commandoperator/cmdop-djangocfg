@@ -264,6 +264,10 @@ export const ru: I18nTranslations = {
         changeEmail: "Изменить email",
         changePhone: "Изменить телефон",
         openMailbox: "Открыть {provider}",
+        errors: {
+          invalidCode: "Код не подошёл. Проверьте его или отправьте новый.",
+          locked: "Слишком много неверных кодов. Попробуйте через {time}.",
+        },
       },
       twoFactor: {
         title: "Двухфакторная аутентификация",

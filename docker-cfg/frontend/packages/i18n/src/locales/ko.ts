@@ -264,6 +264,10 @@ export const ko: I18nTranslations = {
         changeEmail: "이메일 변경",
         changePhone: "전화번호 변경",
         openMailbox: "{provider} 열기",
+        errors: {
+          invalidCode: "이 코드가 맞지 않습니다. 확인하거나 새 코드를 보내 주세요.",
+          locked: "잘못된 코드가 너무 많습니다. {time} 후에 다시 시도하세요.",
+        },
       },
       twoFactor: {
         title: "2단계 인증",

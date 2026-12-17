@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Accounts OTP verify: a locked address (too many wrong codes) answers `429` with `error_code: "otp_locked"`,
+  `retry_after` and a `Retry-After` header. It answered the same `401 "Authentication failed"` as a wrong code, so for
+  the whole lockout every code, the right one too, was refused with no reason. Failures are counted for any address,
+  so the lockout reveals nothing about the account.
+
+### Added
+- Accounts OTP verify: a rejected code's `401` carries `error_code: "invalid_otp"` (one answer for wrong, expired,
+  used or no account, as before), so a client can say what to do next in the visitor's language.
+
 ## [2.4.221] - 2026-12-15
 
 ### Removed

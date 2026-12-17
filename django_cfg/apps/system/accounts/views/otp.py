@@ -299,7 +299,28 @@ class OTPViewSet(viewsets.GenericViewSet):
                 logger.warning(f"Invalid or expired OTP for identifier: {identifier}")
             except Exception:
                 logger.warning(f"OTP verify attempt for deleted/non-existent user: {identifier}")
+
+            # Too many wrong codes lock the address. Saying so tells nothing about the account: failures are counted
+            # for any address, registered or not. Without it every later code, the right one too, came back as a
+            # plain "Authentication failed" for the whole lockout.
+            from ..services.brute_force_service import OTPVerifyThrottle
+
+            cleaned = get_user_model().objects.clean_email(identifier) or identifier
+            locked, retry_after = OTPVerifyThrottle.is_locked(cleaned)
+            if locked:
+                response = Response(
+                    {
+                        "error": "Too many attempts",
+                        "error_code": "otp_locked",
+                        "retry_after": retry_after,
+                    },
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+                response["Retry-After"] = str(retry_after)
+                return response
+
+            # Wrong, expired, used, or no such account: one answer for all.
             return Response(
-                {"error": "Authentication failed"},
+                {"error": "Authentication failed", "error_code": "invalid_otp"},
                 status=status.HTTP_401_UNAUTHORIZED,
             )

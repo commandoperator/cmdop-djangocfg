@@ -450,6 +450,11 @@ a.auth-logo:focus-visible {
   animation: authShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
+.auth-error--center {
+  justify-content: center;
+  text-align: center;
+}
+
 .auth-error-icon {
   flex-shrink: 0;
   width: 1rem;

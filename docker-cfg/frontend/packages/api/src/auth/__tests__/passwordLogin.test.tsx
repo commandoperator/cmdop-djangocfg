@@ -240,3 +240,50 @@ describe('AuthContext.login (password grant)', () => {
     expect(hardPush).toHaveBeenCalledWith('/dashboard');
   });
 });
+
+describe('AuthContext.verifyOTP failures', () => {
+  // The server answers every rejected code alike (anti-enumeration); the client still needs to know "rejected" from
+  // "locked" to say what to do next.
+  beforeEach(() => {
+    vi.clearAllMocks();
+    tokens.access = null;
+    tokens.refresh = null;
+  });
+
+  async function verifyWith(error: APIError) {
+    accountsValue.verifyOTP.mockRejectedValue(error);
+    const { result } = await renderAuth();
+    let outcome!: Awaited<ReturnType<typeof result.current.verifyOTP>>;
+    await act(async () => {
+      outcome = await result.current.verifyOTP('jane@example.com', '2047', undefined, undefined, true);
+    });
+    return outcome;
+  }
+
+  it('a 401 from a server without error_code is still a rejected code', async () => {
+    const outcome = await verifyWith(new APIError(401, { error: 'Authentication failed' }, '/cfg/accounts/otp/verify/'));
+    expect(outcome.success).toBe(false);
+    expect(outcome.errorCode).toBe('invalid_otp');
+    expect(outcome.retryAfter).toBeUndefined();
+  });
+
+  it('a tagged 401 keeps the server code', async () => {
+    const outcome = await verifyWith(
+      new APIError(401, { error: 'Authentication failed', error_code: 'invalid_otp' }, '/cfg/accounts/otp/verify/'),
+    );
+    expect(outcome.errorCode).toBe('invalid_otp');
+  });
+
+  it('a 429 lockout carries the reason and the time left', async () => {
+    const outcome = await verifyWith(
+      new APIError(
+        429,
+        { error: 'Too many attempts', error_code: 'otp_locked', retry_after: 872 },
+        '/cfg/accounts/otp/verify/',
+      ),
+    );
+    expect(outcome.errorCode).toBe('otp_locked');
+    expect(outcome.retryAfter).toBe(872);
+    expect(tokens).toEqual({ access: null, refresh: null });
+  });
+});

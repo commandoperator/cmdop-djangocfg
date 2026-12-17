@@ -183,6 +183,35 @@ describe('useAuthForm: the code step', () => {
     expect(onError).toHaveBeenCalledWith('Invalid verification code');
   });
 
+  it('a rejected code is cleared and tagged, and the next keystroke clears nothing by itself', async () => {
+    server.verifyOTP.mockResolvedValue({ success: false, message: 'Authentication failed', errorCode: 'invalid_otp' });
+    const { result } = setup();
+    await toCodeStep(result);
+    act(() => result.current.setOtp('2047'));
+    await act(() => result.current.handleOTPSubmit(EVENT));
+    expect(result.current.otp).toBe('');
+    expect(result.current.errorCode).toBe('invalid_otp');
+    expect(result.current.step).toBe('otp');
+    expect(result.current.isRateLimited).toBe(false);
+    act(() => result.current.clearError());
+    expect(result.current.error).toBe('');
+    expect(result.current.errorCode).toBeNull();
+  });
+
+  it('a locked address starts the countdown and keeps the reason', async () => {
+    server.verifyOTP.mockResolvedValue({
+      success: false, message: 'Too many attempts', errorCode: 'otp_locked', retryAfter: 872,
+    });
+    const { result } = setup();
+    await toCodeStep(result);
+    act(() => result.current.setOtp('2047'));
+    await act(() => result.current.handleOTPSubmit(EVENT));
+    expect(result.current.errorCode).toBe('otp_locked');
+    expect(result.current.isRateLimited).toBe(true);
+    expect(result.current.rateLimitLabel).toBe('14:32');
+    expect(result.current.otp).toBe('2047');
+  });
+
   it('a short code is refused without a request', async () => {
     const { result } = setup();
     await toCodeStep(result);

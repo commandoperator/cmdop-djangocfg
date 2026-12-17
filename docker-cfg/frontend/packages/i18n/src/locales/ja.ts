@@ -264,6 +264,10 @@ export const ja: I18nTranslations = {
         changeEmail: "メールを変更",
         changePhone: "電話番号を変更",
         openMailbox: "{provider}を開く",
+        errors: {
+          invalidCode: "このコードは使えませんでした。確認するか、新しいコードを送信してください。",
+          locked: "間違ったコードが多すぎます。{time} 後にもう一度お試しください。",
+        },
       },
       twoFactor: {
         title: "二要素認証",

@@ -36,6 +36,8 @@ function OTPStepRaw() {
     otp,
     isLoading,
     error,
+    errorCode,
+    clearError,
     isRateLimited,
     rateLimitLabel,
     resendSeconds,
@@ -59,6 +61,25 @@ function OTPStepRaw() {
     resend: t('layouts.auth.otp.resend'),
     changeEmail: t('layouts.auth.otp.changeEmail'),
   }), [t]);
+
+  // The server says only "rejected" (wrong, expired or used, one answer for all) or "locked"; say what to do next,
+  // in the visitor's language. Any other failure keeps the server's text.
+  const errorMessage = useMemo(() => {
+    if (errorCode === 'invalid_otp') return t('layouts.auth.otp.errors.invalidCode');
+    if (errorCode === 'otp_locked') {
+      return isRateLimited ? t('layouts.auth.otp.errors.locked', { time: rateLimitLabel }) : '';
+    }
+    return error;
+  }, [t, error, errorCode, isRateLimited, rateLimitLabel]);
+
+  // Typing a new code answers the error: it goes away instead of sitting under a code it no longer describes.
+  const handleOtpChange = useCallback(
+    (next: string) => {
+      setOtp(next);
+      if (error && !isRateLimited) clearError();
+    },
+    [setOtp, error, isRateLimited, clearError]
+  );
 
   // "Open Gmail / Outlook / …" — jumps straight to a search for our email.
   const openMailboxLabel = useMemo(
@@ -125,12 +146,17 @@ function OTPStepRaw() {
       <form onSubmit={handleOTPSubmit} className="auth-form-group">
         <AuthOTPInput
           value={otp}
-          onChange={setOtp}
+          onChange={handleOtpChange}
           onComplete={handleOTPComplete}
-          disabled={isLoading}
+          disabled={isLoading || isRateLimited}
+          error={Boolean(errorMessage)}
+          errorId={errorMessage ? 'auth-otp-error' : undefined}
           length={AUTH.EMAIL_OTP_LENGTH}
           size="lg"
         />
+
+        {/* Right under the code it is about, not below the mailbox button. */}
+        <AuthError id="auth-otp-error" message={errorMessage} align="center" />
 
         {webmail && (
           <AuthButton
@@ -144,9 +170,7 @@ function OTPStepRaw() {
           </AuthButton>
         )}
 
-        <AuthError message={error} />
-
-        <AuthButton loading={isLoading} disabled={otp.length < AUTH.EMAIL_OTP_LENGTH}>
+        <AuthButton loading={isLoading} disabled={otp.length < AUTH.EMAIL_OTP_LENGTH || isRateLimited}>
           {content.button}
         </AuthButton>
 

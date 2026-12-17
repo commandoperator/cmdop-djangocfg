@@ -264,6 +264,10 @@ export const sv: I18nTranslations = {
         changeEmail: "Ändra e-post",
         changePhone: "Ändra telefon",
         openMailbox: "Öppna {provider}",
+        errors: {
+          invalidCode: "Koden fungerade inte. Kontrollera den eller skicka en ny kod.",
+          locked: "För många felaktiga koder. Försök igen om {time}.",
+        },
       },
       twoFactor: {
         title: "Tvåfaktorsautentisering",

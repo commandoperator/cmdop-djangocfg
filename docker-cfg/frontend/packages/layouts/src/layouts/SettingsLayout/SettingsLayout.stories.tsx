@@ -531,3 +531,45 @@ export const RerenderSafety: Story = {
     await expect(canvas.getByRole('tab', { name: /Billing/ })).toHaveAttribute('aria-selected', 'true');
   },
 };
+
+/**
+ * Editing a value inside the settings dialog: the field takes the focus in the same moment it appears (the first
+ * keys typed after the click used to be lost), it is named by its row ("Company", not "Edit value"), and Escape
+ * cancels only the edit, the dialog stays open (one Escape used to close the whole dialog too).
+ */
+export const DialogEditSafety: Story = {
+  render: (args) => <SettingsDialogFrame {...args} />,
+  // Escape removes the focused edit field inside the runner's act() (see the safety plan's step 3 harness note).
+  parameters: { consoleAllowed: [/suspended inside an `act` scope/] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    // The dialog's state is app-wide: an earlier story may have left it open on another section.
+    if (!page.queryByRole('dialog')) {
+      await userEvent.click(await canvas.findByRole('button', { name: 'Open settings' }));
+    }
+    const dialog = await page.findByRole('dialog');
+    await userEvent.click(await within(dialog).findByRole('tab', { name: /Account/ }));
+
+    // A plain click, checked before the next frame: React commits the click's update in a microtask, and the field
+    // must have the focus the moment it exists (a frame later, typed keys went nowhere).
+    (await within(dialog).findByText('Acme Inc.')).click();
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    const field = within(dialog).getByRole('textbox', { name: 'Company' });
+    await expect(field).toHaveFocus();
+    await expect(field).not.toHaveAttribute('aria-label');
+    // The field selects its text on focus; End keeps it and appends.
+    await userEvent.keyboard('{End} Labs');
+    await expect(field).toHaveValue('Acme Inc. Labs');
+
+    await userEvent.keyboard('{Escape}');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await expect(page.getByRole('dialog')).toBeInTheDocument();
+    await expect(within(dialog).queryByRole('textbox', { name: 'Company' })).not.toBeInTheDocument();
+    await expect(within(dialog).getByText('Acme Inc.')).toBeInTheDocument();
+
+    // A second Escape, with no edit open, still closes the dialog.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument());
+  },
+};

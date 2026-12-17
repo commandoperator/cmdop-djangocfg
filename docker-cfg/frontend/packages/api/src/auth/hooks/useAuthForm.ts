@@ -65,6 +65,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     setOtp,
     setStep,
     setError,
+    setErrorCode,
     setIsLoading,
     clearError,
     startRateLimitCountdown,
@@ -205,7 +206,12 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
         onOTPSuccess?.();
         return true;
       } else {
+        // A rejected code is cleared, so the next one is typed from the first cell; a lockout starts the countdown
+        // the screen shows instead of a message the user could only repeat.
+        if (result.errorCode === 'invalid_otp') setOtp('');
+        if (result.retryAfter) startRateLimitCountdown(result.retryAfter);
         setError(result.message);
+        setErrorCode(result.errorCode ?? null);
         onError?.(result.message);
         return false;
       }
@@ -218,7 +224,10 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
       credentialInFlightRef.current = false;
       setIsLoading(false);
     }
-  }, [verifyOTP, saveIdentifierToStorage, setError, setIsLoading, clearError, onOTPSuccess, onError, sourceUrl, redirectUrl, setStep]);
+  }, [
+    verifyOTP, saveIdentifierToStorage, setError, setErrorCode, setOtp, setIsLoading, clearError,
+    startRateLimitCountdown, onOTPSuccess, onError, sourceUrl, redirectUrl, setStep,
+  ]);
 
   const handleOTPSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();

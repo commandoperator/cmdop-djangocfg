@@ -25,6 +25,7 @@ import {
   seedOAuthBrowser,
   type AuthStep,
   type MockAuthFormProviderProps,
+  type MockAuthProviderProps,
   type OAuthApiScript,
   type OAuthServerErrorCode,
 } from '@djangocfg/layouts/testing';
@@ -1092,5 +1093,115 @@ export const RealFlowSafety: StoryObj = {
     }
     await expect(getOAuthApiMock().navigations).toHaveLength(1);
     await expect(new URL(getOAuthApiMock().navigations[0]!).pathname).toBe('/home');
+  },
+};
+
+// ─── A rejected or locked code (the real step machine) ─────────────────────
+
+type VerifyAnswer = Awaited<ReturnType<NonNullable<NonNullable<MockAuthProviderProps['api']>['verifyOTP']>>>;
+
+const verifyScript = { answers: [] as VerifyAnswer[], calls: 0 };
+
+function ScriptedOtpFlow() {
+  const params = useMemo(() => new URLSearchParams() as unknown as ReadonlyURLSearchParams, []);
+  const api = useMemo<NonNullable<MockAuthProviderProps['api']>>(
+    () => ({
+      requestOTP: async () => ({ success: true, message: 'sent', resendIn: 30 }),
+      verifyOTP: async () => {
+        const answer = verifyScript.answers[Math.min(verifyScript.calls, verifyScript.answers.length - 1)]!;
+        verifyScript.calls += 1;
+        return answer;
+      },
+    }),
+    [],
+  );
+  return (
+    <SearchParamsContext.Provider value={params}>
+      <MockAuthProvider user={null} api={api}>
+        <div className="min-h-[640px]">
+          <AuthLayout variant="centered" sourceUrl="https://example.com" redirectUrl="/home" />
+        </div>
+      </MockAuthProvider>
+    </SearchParamsContext.Provider>
+  );
+}
+
+const scriptedOtpStory = (answers: VerifyAnswer[]): Pick<StoryObj, 'parameters' | 'beforeEach' | 'render'> => ({
+  parameters: {
+    layout: 'fullscreen',
+    // input-otp moves its caret from a timer, outside the runner's act(); the success step removes the focused
+    // field inside it (see RealFlowSafety).
+    consoleAllowed: [/An update to %s inside a test was not wrapped in act/, /suspended inside an `act` scope/],
+  },
+  beforeEach: () => {
+    verifyScript.answers = answers;
+    verifyScript.calls = 0;
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    return oauthApiMock({ providers: [] })();
+  },
+  render: () => <ScriptedOtpFlow />,
+});
+
+async function toCodeStep(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const email = await canvas.findByPlaceholderText(en.layouts.auth.identifier.placeholder.email);
+  await userEvent.type(email, 'ada@example.com{Enter}');
+  await canvas.findByText(en.layouts.auth.otp.title);
+  return canvas;
+}
+
+/**
+ * A rejected code says what to do next in the visitor's language (the server's "Authentication failed" said
+ * nothing), right under the cells it is about, with the cells marked wrong, the code cleared and the focus back in
+ * the first cell. Typing the next code removes the message; the right code signs in.
+ */
+export const OtpRejectedSafety: StoryObj = {
+  ...scriptedOtpStory([
+    { success: false, message: 'Authentication failed', errorCode: 'invalid_otp' },
+    { success: true, message: 'ok' },
+  ]),
+  play: async ({ canvasElement }) => {
+    const canvas = await toCodeStep(canvasElement);
+    await userEvent.keyboard('2047');
+
+    const alert = await canvas.findByRole('alert');
+    await expect(alert).toHaveTextContent(en.layouts.auth.otp.errors.invalidCode);
+    await expect(canvas.queryByText('Authentication failed')).not.toBeInTheDocument();
+
+    const code = canvas.getByRole('textbox');
+    await waitFor(() => expect(code).toHaveFocus());
+    await expect(code).toHaveValue('');
+    await expect(code).toHaveAttribute('aria-invalid', 'true');
+    await expect(code).toHaveAttribute('aria-describedby', alert.id);
+    // Under the code, before the Verify button.
+    const verify = canvas.getByRole('button', { name: en.layouts.auth.otp.button });
+    await expect(code.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(alert.compareDocumentPosition(verify) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await userEvent.keyboard('1');
+    await waitFor(() => expect(canvas.queryByRole('alert')).not.toBeInTheDocument());
+    await expect(code).toHaveAttribute('aria-invalid', 'false');
+
+    await userEvent.keyboard('234');
+    await canvas.findByText(en.layouts.auth.success.message, undefined, { timeout: 3000 });
+    await expect(verifyScript.calls).toBe(2);
+  },
+};
+
+/**
+ * Too many wrong codes lock the address for a while: the screen says so with the time left, and the cells, Verify
+ * and Resend wait (before, every code, the right one too, came back as "Authentication failed").
+ */
+export const OtpLockedSafety: StoryObj = {
+  ...scriptedOtpStory([{ success: false, message: 'Too many attempts', errorCode: 'otp_locked', retryAfter: 90 }]),
+  play: async ({ canvasElement }) => {
+    const canvas = await toCodeStep(canvasElement);
+    await userEvent.keyboard('2047');
+
+    const alert = await canvas.findByRole('alert');
+    await expect(alert).toHaveTextContent(/Too many wrong codes\. Try again in 1:(30|29)\./);
+    await expect(canvas.getByRole('textbox')).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: en.layouts.auth.otp.button })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: new RegExp(en.layouts.auth.otp.resend) })).toBeDisabled();
   },
 };

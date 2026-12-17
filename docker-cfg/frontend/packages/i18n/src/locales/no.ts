@@ -264,6 +264,10 @@ export const no: I18nTranslations = {
         changeEmail: "Endre e-post",
         changePhone: "Endre telefon",
         openMailbox: "Åpne {provider}",
+        errors: {
+          invalidCode: "Koden fungerte ikke. Sjekk den, eller send en ny kode.",
+          locked: "For mange feil koder. Prøv igjen om {time}.",
+        },
       },
       twoFactor: {
         title: "Tofaktorautentisering",

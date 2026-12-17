@@ -264,6 +264,10 @@ export const ar: I18nTranslations = {
         changeEmail: "تغيير البريد",
         changePhone: "تغيير الهاتف",
         openMailbox: "فتح {provider}",
+        errors: {
+          invalidCode: "لم يعمل هذا الرمز. تحقّق منه أو أرسل رمزًا جديدًا.",
+          locked: "رموز خاطئة كثيرة جدًا. حاول مرة أخرى بعد {time}.",
+        },
       },
       twoFactor: {
         title: "المصادقة الثنائية",

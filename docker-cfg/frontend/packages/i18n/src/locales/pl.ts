@@ -264,6 +264,10 @@ export const pl: I18nTranslations = {
         changeEmail: "Zmień e-mail",
         changePhone: "Zmień telefon",
         openMailbox: "Otwórz {provider}",
+        errors: {
+          invalidCode: "Ten kod nie zadziałał. Sprawdź go lub wyślij nowy kod.",
+          locked: "Zbyt wiele błędnych kodów. Spróbuj ponownie za {time}.",
+        },
       },
       twoFactor: {
         title: "Uwierzytelnianie dwuskładnikowe",

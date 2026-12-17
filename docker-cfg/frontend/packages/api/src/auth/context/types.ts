@@ -88,6 +88,10 @@ export interface AuthContextType {
   verifyOTP: (identifier: string, otpCode: string, sourceUrl?: string, redirectUrl?: string, skipRedirect?: boolean) => Promise<{
     success: boolean;
     message: string;
+    /** On failure: `invalid_otp` (wrong, expired or used: one answer for all) or `otp_locked`. */
+    errorCode?: string;
+    /** On `otp_locked`: seconds until codes are accepted again. */
+    retryAfter?: number;
     user?: UserProfile;
     requires_2fa?: boolean;
     session_id?: string | null;

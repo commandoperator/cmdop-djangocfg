@@ -264,6 +264,10 @@ export const nl: I18nTranslations = {
         changeEmail: "E-mail wijzigen",
         changePhone: "Telefoon wijzigen",
         openMailbox: "{provider} openen",
+        errors: {
+          invalidCode: "Die code werkte niet. Controleer hem of vraag een nieuwe code aan.",
+          locked: "Te veel onjuiste codes. Probeer het over {time} opnieuw.",
+        },
       },
       twoFactor: {
         title: "Tweefactorauthenticatie",

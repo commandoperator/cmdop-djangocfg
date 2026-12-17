@@ -264,6 +264,10 @@ export const tr: I18nTranslations = {
         changeEmail: "E-postayı değiştir",
         changePhone: "Telefonu değiştir",
         openMailbox: "{provider} aç",
+        errors: {
+          invalidCode: "Bu kod işe yaramadı. Kontrol edin veya yeni bir kod gönderin.",
+          locked: "Çok fazla yanlış kod. {time} sonra tekrar deneyin.",
+        },
       },
       twoFactor: {
         title: "İki faktörlü kimlik doğrulama",

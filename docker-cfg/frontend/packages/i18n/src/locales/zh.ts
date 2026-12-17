@@ -264,6 +264,10 @@ export const zh: I18nTranslations = {
         changeEmail: "更改电子邮件",
         changePhone: "更改电话",
         openMailbox: "打开 {provider}",
+        errors: {
+          invalidCode: "此验证码无效。请检查，或发送新的验证码。",
+          locked: "错误验证码过多。请在 {time} 后重试。",
+        },
       },
       twoFactor: {
         title: "两步验证",

@@ -264,6 +264,10 @@ export const ptBR: I18nTranslations = {
         changeEmail: "Alterar e-mail",
         changePhone: "Alterar telefone",
         openMailbox: "Abrir {provider}",
+        errors: {
+          invalidCode: "Esse código não funcionou. Confira ou peça um novo código.",
+          locked: "Muitos códigos incorretos. Tente novamente em {time}.",
+        },
       },
       twoFactor: {
         title: "Autenticação de dois fatores",

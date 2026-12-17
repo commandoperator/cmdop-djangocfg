@@ -55,12 +55,16 @@ export const useAuthFormState = (
   const [marketingConsent, setMarketingConsent] = useState<boolean | null>(null);
   const [step, setStep] = useState<AuthStep>('identifier');
   const [error, setError] = useState('');
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [webmail, setWebmail] = useState<WebmailLink | null>(null);
 
   const rateLimit = useCountdown();
   const resend = useCountdown();
 
-  const clearError = useCallback(() => setError(''), []);
+  const clearError = useCallback(() => {
+    setError('');
+    setErrorCode(null);
+  }, []);
 
   return {
     // State
@@ -72,6 +76,7 @@ export const useAuthFormState = (
     marketingConsent,
     step,
     error,
+    errorCode,
     rateLimitSeconds: rateLimit.seconds,
     isRateLimited: rateLimit.seconds > 0,
     rateLimitLabel: formatCountdown(rateLimit.seconds),
@@ -85,6 +90,7 @@ export const useAuthFormState = (
     setAcceptedTerms,
     setMarketingConsent,
     setError,
+    setErrorCode,
     clearError,
     setStep,
     setIsLoading,

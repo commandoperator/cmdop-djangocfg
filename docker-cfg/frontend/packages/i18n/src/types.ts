@@ -361,6 +361,12 @@ export interface I18nTranslations {
         changePhone: string
         /** "Open your email" button — {provider} is the webmail name, e.g. Gmail */
         openMailbox: string
+        errors: {
+          /** The code was rejected: wrong, expired or used (the server does not say which). */
+          invalidCode: string
+          /** Too many wrong codes; `{time}` is the countdown until codes are accepted again. */
+          locked: string
+        }
       }
       /** Two-factor step */
       twoFactor: {

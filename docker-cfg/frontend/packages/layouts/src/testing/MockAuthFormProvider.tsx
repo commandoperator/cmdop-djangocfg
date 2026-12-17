@@ -27,6 +27,8 @@ export interface MockAuthFormProviderProps extends Partial<AuthLayoutConfig> {
   isLoading?: boolean;
   acceptedTerms?: boolean;
   error?: string;
+  /** The reason code for `error` (`invalid_otp`, `otp_locked`): the code step translates by it. */
+  errorCode?: string | null;
   rateLimitSeconds?: number;
   resendSeconds?: number;
   webmail?: WebmailLink | null;
@@ -88,6 +90,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
   isLoading: initialLoading = false,
   acceptedTerms: initialAcceptedTerms = false,
   error: initialError = '',
+  errorCode: initialErrorCode = null,
   rateLimitSeconds: initialRateLimitSeconds = 0,
   resendSeconds: initialResendSeconds = 0,
   webmail: initialWebmail = null,
@@ -101,6 +104,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
   const [acceptedTerms, setAcceptedTerms] = useState(initialAcceptedTerms);
   const [marketingConsent, setMarketingConsent] = useState<boolean | null>(null);
   const [error, setError] = useState(initialError);
+  const [errorCode, setErrorCode] = useState<string | null>(initialErrorCode);
   const [rateLimitSeconds, setRateLimitSeconds] = useState(initialRateLimitSeconds);
   const [resendSeconds, setResendSeconds] = useState(initialResendSeconds);
   const [webmail, setWebmail] = useState<WebmailLink | null>(initialWebmail);
@@ -128,6 +132,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
       marketingConsent,
       step,
       error,
+      errorCode,
       rateLimitSeconds,
       isRateLimited: rateLimitSeconds > 0,
       rateLimitLabel: formatRateLimit(rateLimitSeconds),
@@ -142,7 +147,11 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
       setAcceptedTerms,
       setMarketingConsent,
       setError,
-      clearError: () => setError(''),
+      setErrorCode,
+      clearError: () => {
+        setError('');
+        setErrorCode(null);
+      },
       setStep,
       setIsLoading,
       startRateLimitCountdown: (seconds: number) => setRateLimitSeconds(seconds),
@@ -186,6 +195,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
     marketingConsent,
     step,
     error,
+    errorCode,
     rateLimitSeconds,
     resendSeconds,
     webmail,

@@ -431,6 +431,8 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
     ): Promise<{
       success: boolean;
       message: string;
+      errorCode?: string;
+      retryAfter?: number;
       user?: UserProfile;
       requires_2fa?: boolean;
       session_id?: string | null;
@@ -499,7 +501,15 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
           label: 'email',
         });
         if (error instanceof APIError) {
-          return { success: false, message: formatAuthError(error) };
+          // The server answers every rejected code alike (anti-enumeration): a 401, wrong, expired or used. Too many
+          // wrong codes lock the address for a while: a 429 with `retry_after`. A server that predates the
+          // `error_code` field still sends the 401, so the status alone names the reason.
+          const body = error.response as { error_code?: string; retry_after?: number } | undefined;
+          const retryAfter = typeof body?.retry_after === 'number' ? body.retry_after : undefined;
+          const errorCode =
+            body?.error_code ??
+            (error.statusCode === 429 ? 'otp_locked' : error.statusCode === 401 ? 'invalid_otp' : undefined);
+          return { success: false, message: formatAuthError(error), errorCode, retryAfter };
         }
         return { success: false, message: formatAuthError(error, 'Failed to verify OTP') };
       }

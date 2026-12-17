@@ -264,6 +264,10 @@ export const es: I18nTranslations = {
         changeEmail: "Cambiar correo",
         changePhone: "Cambiar teléfono",
         openMailbox: "Abrir {provider}",
+        errors: {
+          invalidCode: "Ese código no funcionó. Revísalo o solicita uno nuevo.",
+          locked: "Demasiados códigos incorrectos. Inténtalo de nuevo en {time}.",
+        },
       },
       twoFactor: {
         title: "Autenticación de dos factores",

@@ -163,6 +163,8 @@ const Editable = React.forwardRef<HTMLDivElement, EditableRootProps>(
       onValueCancel?.(previousValue);
       setEditing(false);
     }, [setValue, onValueCancel, setEditing]);
+    const cancelRef = React.useRef(cancel);
+    cancelRef.current = cancel;
 
     // NOT exposed on the context below — consumers enter edit mode through
     // `setIsEditing(true)`, which skips this snapshot of `previousValueRef`.
@@ -174,13 +176,31 @@ const Editable = React.forwardRef<HTMLDivElement, EditableRootProps>(
       setEditing(true);
     }, [disabled, readOnly, resolvedValue, setEditing]);
 
-    React.useEffect(() => {
+    // Focus the field in the same commit it appears in: a frame later (requestAnimationFrame) lost the first keys
+    // typed right after the click that opened it.
+    React.useLayoutEffect(() => {
       if (resolvedEditing) {
-        requestAnimationFrame(() => {
-          inputRef.current?.focus();
-          textareaRef.current?.focus();
-        });
+        inputRef.current?.focus();
+        textareaRef.current?.focus();
       }
+    }, [resolvedEditing]);
+
+    // Escape in the field cancels the edit and nothing else. A dialog or popover around it (Radix) listens for
+    // Escape on the document in the capture phase, before the field sees the key, so the field's own handler came
+    // too late: one Escape both cancelled the edit and closed the settings dialog. A window capture listener runs
+    // first; it acts only on a key from this field.
+    React.useEffect(() => {
+      if (!resolvedEditing) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        const field = inputRef.current ?? textareaRef.current;
+        if (!field || event.target !== field) return;
+        event.preventDefault();
+        event.stopPropagation();
+        cancelRef.current();
+      };
+      window.addEventListener("keydown", onKeyDown, true);
+      return () => window.removeEventListener("keydown", onKeyDown, true);
     }, [resolvedEditing]);
 
     return (
@@ -302,7 +322,8 @@ const EditableInput = React.forwardRef<HTMLInputElement, EditableInputProps>(
         ref={composedRef}
         value={context.value}
         disabled={context.disabled}
-        aria-label="Edit value"
+        // A fallback name only: a caller's `aria-labelledby` (the row label) or `aria-label` names the field.
+        aria-label={props["aria-labelledby"] ? undefined : "Edit value"}
         // Share the global Input styling (crisp focus, proper surface) so
         // inline-edit fields match standalone inputs everywhere.
         // NOTE: spread `props` FIRST, then our handlers/className, so the
@@ -373,7 +394,8 @@ const EditableTextarea = React.forwardRef<HTMLTextAreaElement, EditableTextareaP
         ref={composedRef}
         value={context.value}
         disabled={context.disabled}
-        aria-label="Edit value"
+        aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : "Edit value")}
+        aria-labelledby={props["aria-labelledby"]}
         // Share the global Textarea styling (crisp focus, proper surface).
         className={cn(TEXTAREA_CLASS, 'resize-none', props.className)}
         onChange={(event) => {

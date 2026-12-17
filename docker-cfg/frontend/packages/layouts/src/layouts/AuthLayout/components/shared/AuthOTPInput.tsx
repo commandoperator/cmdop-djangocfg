@@ -12,6 +12,10 @@ export interface AuthOTPInputProps {
   onComplete?: (value: string) => void;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** Marks the cells as wrong and, when it turns on, puts the focus back in them for the next code. */
+  error?: boolean;
+  /** The id of the message that explains the error (`aria-describedby`). */
+  errorId?: string;
   size?: 'sm' | 'default' | 'lg';
   length?: number;
 }
@@ -31,11 +35,26 @@ function AuthOTPInputRaw({
   onComplete,
   disabled = false,
   autoFocus = true,
+  error = false,
+  errorId,
   size,
   length = AUTH.TOTP_LENGTH,
 }: AuthOTPInputProps) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  // The field is disabled while the code is checked, which drops the focus; when the answer is "wrong", put it back
+  // so the next code can be typed at once. The error id names the reason for a screen reader on the field itself.
+  React.useEffect(() => {
+    const input = containerRef.current?.querySelector('input');
+    if (!input) return;
+    if (errorId) input.setAttribute('aria-describedby', errorId);
+    else input.removeAttribute('aria-describedby');
+    input.setAttribute('aria-invalid', error ? 'true' : 'false');
+    if (error && !disabled) input.focus();
+  }, [error, errorId, disabled]);
+
   return (
-    <div className="auth-otp-container">
+    <div className="auth-otp-container" ref={containerRef}>
       <OTPInput
         length={length}
         validationMode="numeric"
@@ -45,6 +64,7 @@ function AuthOTPInputRaw({
         onComplete={onComplete}
         disabled={disabled}
         autoFocus={autoFocus}
+        error={error}
         size={size}
       />
     </div>

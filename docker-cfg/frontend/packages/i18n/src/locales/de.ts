@@ -264,6 +264,10 @@ export const de: I18nTranslations = {
         changeEmail: "E-Mail ändern",
         changePhone: "Telefon ändern",
         openMailbox: "{provider} öffnen",
+        errors: {
+          invalidCode: "Dieser Code hat nicht funktioniert. Prüfen Sie ihn oder fordern Sie einen neuen an.",
+          locked: "Zu viele falsche Codes. Versuchen Sie es in {time} erneut.",
+        },
       },
       twoFactor: {
         title: "Zwei-Faktor-Authentifizierung",

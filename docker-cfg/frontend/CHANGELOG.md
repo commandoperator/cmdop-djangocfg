@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.754] - 2026-12-17
+
+### Fixed
+- `@djangocfg/layouts` sign-in code step: a rejected code says what to do next, translated ("That code didn't work. Check it, or send a new code.") instead of the server's "Authentication failed", right under the code cells instead of below the mailbox button. The cells are marked wrong and named by the message, the code is cleared and the focus goes back to the first cell; typing the next code removes the message. A locked address (too many wrong codes) shows the time left ("Try again in 14:32") and disables the cells, Verify and Resend. `@djangocfg/api` `verifyOTP` returns `errorCode` (`invalid_otp`, `otp_locked`; a plain 401 from an older server counts as `invalid_otp`) and `retryAfter`; the form state has `errorCode`. New `layouts.auth.otp.errors` strings in 17 locales. Stories `OtpRejectedSafety` and `OtpLockedSafety` (mutation-checked); the server side needs django-cfg with the `otp_locked` answer for the lockout text.
+- `@djangocfg/ui-core` `Editable` (the settings' inline name, company and position fields): Escape cancels only the edit. A dialog around it (the settings dialog) heard the same Escape first and closed; the field now takes Escape before any dialog or popover, and only a key from the field itself. The field gets the focus in the same moment it appears (a frame later, the first keys typed after the click were lost). It is named by its row label when one is given (`aria-labelledby`), with "Edit value" only as a fallback. A `DialogEditSafety` story covers all three (each mutation-checked).
+
 ## [2.1.753] - 2026-12-17
 
 ### Fixed
