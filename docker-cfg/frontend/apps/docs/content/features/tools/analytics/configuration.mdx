@@ -127,6 +127,28 @@ The backend reads the domain from the **`Origin`** (or `Referer`) header instead
 The endpoint always answers `202`, including for a rejected batch. Telling an attacker they were caught just teaches them to adjust.
 </Callout>
 
+### Why a request wrote nothing
+
+The caller never learns why a batch was dropped; the operator does. Every dropped request is counted per UTC day, site and reason, and the analytics tab shows them as **Dropped requests** for the selected period (across all sites, also before any site exists).
+
+| Reason | Means | Usually |
+|---|---|---|
+| Invalid payload | the body is not JSON or not a valid batch (no events, more than the cap, bad fields) | an SDK or proxy that rewrites the body |
+| Unknown site | the domain from `Origin` / `Referer` / body is not a site and not in `security_domains` | a new host missing from `security_domains`, or spoofed traffic |
+| Site switched off | the site exists with `is_active = False` | an operator turned it off |
+| Bot user agent | a crawler, `curl`, an HTTP library | real bots; nothing to fix |
+| Server error | an exception while writing (also logged as an error) | a database problem |
+
+An unknown domain is counted as "unknown site" without its name, since anyone can send any domain; the name is in the log. The log gets at most one line a minute per reason and worker, `logger django_cfg.analytics`, level INFO:
+
+```text
+Analytics: dropped a collect request: reason=unknown_site site=new.example.com browser=Chrome origin=new.example.com ...
+```
+
+It carries the browser family and the `Origin` host, never the IP, the full user agent or the body. Counts older than 90 days are removed as new ones arrive.
+
+Counts are written in batches: each worker keeps them in memory and writes one row update per site and reason when it next drops a request after 10 seconds or 100 drops. So a bot flood costs at most one database write per worker every 10 seconds, the table can lag a few seconds behind, and counts a worker held when it was killed are lost. Opening the tab writes that worker's own counts first.
+
 ### Timezone
 
 Reports fold UTC timestamps into each site's **local** day, so a site in Berlin and a site in Tokyo each see their own calendar:

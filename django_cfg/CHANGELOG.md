@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.223] - 2026-12-18
+
+### Added
+- Analytics ingest: every request the collect endpoint accepts and does not write is counted per UTC day, site and reason (invalid payload, unknown site, site switched off, bot user agent, server error) in the new `cfg_analytics_ingest_drop` table (migration `cfg_analytics 0008`), and shown as **Dropped requests** on the analytics dashboard. One INFO line a minute per reason and worker names the browser family and `Origin` host (never the IP, full user agent or body). The answer is still `202` with nothing accepted. Counts gather in a per-process buffer and are written as one `count = count + n` per key when a later drop finds the buffer 10 s old or 100 drops full, so a bot flood costs at most one write per key per worker per 10 s; a request that writes events never waits on it; counts still buffered when a worker is killed are lost (the dashboard writes its own worker's counts before it reads). An unknown domain is counted without its name (it is attacker-chosen); rows older than 90 days are pruned as new days start. Before this, a consumer could not tell whether 18 POSTs with 0 rows were bots or a broken payload.
+
+### Fixed
+- Analytics collect endpoint: a body that is not JSON answered `400` (DRF's parse error escaped before validation), against the module's always-`202` rule; it is now a counted invalid-payload drop.
+
 ## [2.4.222] - 2026-12-17
 
 ### Fixed

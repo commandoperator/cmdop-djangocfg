@@ -178,6 +178,12 @@
     {% include "analytics/_table.html" with title="Devices" rows=devices %}
   </div>
 
+  {% if drops %}
+  <div class="an-funnel-grid" title="Requests the collect endpoint accepted (202) and did not write, by reason and site, across all sites. Callers are never told why.">
+    {% include "analytics/_table.html" with title="Dropped requests" rows=drops %}
+  </div>
+  {% endif %}
+
   {% if goals or funnels %}
   <div class="an-funnel-grid">
     {% if goals %}{% include "analytics/_table.html" with title="Goals" rows=goals %}{% endif %}

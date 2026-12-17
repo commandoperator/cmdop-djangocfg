@@ -1,5 +1,6 @@
 """Analytics models."""
 
+from .drop import AnalyticsIngestDrop, DropReason
 from .event import AnalyticsEvent, Channel, EventName
 from .goal import AnalyticsFunnel, AnalyticsFunnelStep, AnalyticsGoal
 from .property import AnalyticsProperty
@@ -14,6 +15,8 @@ __all__ = [
     "AnalyticsGoal",
     "AnalyticsFunnel",
     "AnalyticsFunnelStep",
+    "AnalyticsIngestDrop",
+    "DropReason",
     "Channel",
     "EventName",
     "DeviceType",

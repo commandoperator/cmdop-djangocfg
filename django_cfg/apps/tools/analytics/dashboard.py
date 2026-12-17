@@ -15,7 +15,10 @@ from django.http import HttpRequest
 from django_cfg.modules.django_dashboard.models import DashboardTab
 
 from .models import AnalyticsProperty, AnalyticsSite
-from .services import Period, ensure_property, funnels as funnel_reports, goals as goal_reports, reports
+from .services import Period, ensure_property, reports
+from .services import funnels as funnel_reports
+from .services import goals as goal_reports
+from .services.drops import drop_summary, flush_pending
 
 TAB_SLUG = "analytics"
 REPORT_ROW_LIMIT = 50
@@ -110,6 +113,7 @@ def tab_context(request: HttpRequest) -> dict:
             "online_now": 0,
             "goals": [],
             "funnels": [],
+            "drops": _drops(period),
         }
 
     days = _selected_days(request)
@@ -182,7 +186,27 @@ def tab_context(request: HttpRequest) -> dict:
         "online_now": reports.online_now(source),
         "goals": _rank(goal_reports(source, period), "name", "visitors"),
         "funnels": funnel_reports(source, period),
+        "drops": _drops(period),
     }
+
+
+def _drops(period: Period) -> list[dict]:
+    """Requests the collect endpoint accepted and did not write, across all sites, by reason.
+
+    Shown for every source, and when no site exists yet: an unknown or misconfigured
+    domain is exactly the case with no site to select. Never raises: a database
+    without the drop table (migration not applied) shows nothing.
+    """
+    # This worker's unwritten counts first; other workers' arrive within FLUSH_EVERY_SECONDS of their next drop.
+    flush_pending()
+    try:
+        with transaction.atomic():
+            rows = drop_summary(since=period.start.date(), until=period.end.date())
+    except DatabaseError:
+        return []
+    for row in rows:
+        row["label"] = f"{row['label']} · {row['domain'] or 'unknown site'}"
+    return _rank(rows[:REPORT_ROW_LIMIT], "label", "count")
 
 
 def _rank(rows: list[dict], label_key: str, count_key: str) -> list[dict]:

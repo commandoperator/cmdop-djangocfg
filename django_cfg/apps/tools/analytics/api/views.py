@@ -20,12 +20,15 @@ import logging
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.exceptions import ParseError
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..services import claimed_domain, get_analytics_config, ingest_batch, resolve_site
+from ..models import DropReason
+from ..services import claimed_domain, get_analytics_config, ingest_batch, resolve_site, useragent
+from ..services.drops import record_drop, site_state
 from .serializers import (
     MAX_BATCH_SIZE,
     AnalyticsBatchSerializer,
@@ -108,12 +111,31 @@ class CollectView(APIView):
         ),
     )
     def post(self, request):
-        serializer = AnalyticsBatchSerializer(data=request.data)
-        if not serializer.is_valid():
+        user_agent = request.META.get("HTTP_USER_AGENT", "")
+        origin = request.META.get("HTTP_ORIGIN", "") or request.META.get("HTTP_REFERER", "")
+
+        def dropped(reason: DropReason, domain: str = "", known_site: bool = False) -> Response:
+            # Every drop is counted and named for the operator (services/drops.py);
+            # the caller still sees 202 with nothing accepted.
+            record_drop(reason, domain=domain, user_agent=user_agent, origin=origin, known_site=known_site)
+            return Response({"accepted": 0}, status=status.HTTP_202_ACCEPTED)
+
+        try:
+            body = request.data
+        except ParseError:
+            # A body that is not JSON at all. DRF raised here and answered 400 before
+            # this was caught, against the always-202 rule (2026-12-17).
+            body = None
+        serializer = AnalyticsBatchSerializer(data=body)
+        if body is None or not serializer.is_valid():
             # Malformed payloads are dropped, not surfaced. A 400 here would put
             # a red error in the console of every page that embeds the SDK.
-            logger.debug("Analytics: invalid payload: %s", serializer.errors)
-            return Response({"accepted": 0}, status=status.HTTP_202_ACCEPTED)
+            logger.debug("Analytics: invalid payload: %s", serializer.errors if body is not None else "not JSON")
+            try:
+                domain = claimed_domain(request)
+            except Exception:  # noqa: BLE001 - naming the drop must not raise
+                domain = ""
+            return dropped(DropReason.INVALID_PAYLOAD, domain, site_state(domain) is not None)
 
         data = serializer.validated_data
 
@@ -128,7 +150,13 @@ class CollectView(APIView):
         # everything until someone creates a row by hand.
         site = resolve_site(domain)
         if site is None:
-            return Response({"accepted": 0}, status=status.HTTP_202_ACCEPTED)
+            if site_state(domain) == "inactive":
+                return dropped(DropReason.INACTIVE_SITE, domain, True)
+            return dropped(DropReason.UNKNOWN_SITE, domain)
+
+        # ingest_batch drops bots too; checked here so the drop has a name.
+        if useragent.looks_like_bot(user_agent):
+            return dropped(DropReason.BOT, site.domain, True)
 
         config = get_analytics_config()
         user_id = _resolve_user_id(request, data.get("auth", "")) if config.store_user_id else None
@@ -138,7 +166,7 @@ class CollectView(APIView):
                 site=site,
                 events=data["events"],
                 ip=_client_ip(request),
-                user_agent=request.META.get("HTTP_USER_AGENT", ""),
+                user_agent=user_agent,
                 # Resolves because authentication stays enabled. This is the line
                 # django_monitor cannot have.
                 user_id=user_id,
@@ -149,7 +177,7 @@ class CollectView(APIView):
         except Exception:
             # Analytics must never take down the page it is measuring.
             logger.exception("Analytics ingest failed")
-            return Response({"accepted": 0}, status=status.HTTP_202_ACCEPTED)
+            return dropped(DropReason.ERROR, site.domain, True)
 
         return Response({"accepted": written}, status=status.HTTP_202_ACCEPTED)
 
