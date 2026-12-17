@@ -31,6 +31,23 @@ const GLASS_BTN =
  * - Swipe left/right to navigate, swipe down to close
  * - Always dark, whatever the page theme: photos and video read best on black, as in Photos
  */
+
+const SLIDE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End'])
+
+/** Elements that use these keys themselves: text fields, media, sliders, menus and other composite widgets. */
+const OWNS_KEYS =
+  'input, textarea, select, video, audio, [contenteditable=""], [contenteditable="true"], ' +
+  '[role="slider"], [role="spinbutton"], [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], ' +
+  '[role="menubar"], [role="tablist"], [role="radiogroup"], [role="tree"], [role="grid"]'
+
+function slideKeysBelongElsewhere(e: KeyboardEvent, lightbox: HTMLElement | null): boolean {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return true
+  if (!(e.target instanceof Element)) return false
+  if (e.target.closest(OWNS_KEYS)) return true
+  const dialog = e.target.closest('[role="dialog"], [role="alertdialog"]')
+  return dialog !== null && dialog !== lightbox
+}
+
 export const GalleryLightbox = memo(function GalleryLightbox({
   open,
   onClose,
@@ -135,6 +152,9 @@ export const GalleryLightbox = memo(function GalleryLightbox({
       // Inside the video player its own keys rule (←/→ seek, Space plays); Escape still closes.
       const inPlayer = (e.target as HTMLElement | null)?.closest?.('.media-skin')
       if (inPlayer && e.key !== 'Escape' && e.key !== 'Tab') return
+      // A page-wide listener: the slide keys (arrows, Home, End) belong to whoever already handled them, to a field,
+      // slider or menu anywhere on the page, and to another dialog; modified keys are left alone. Escape and Tab stay.
+      if (SLIDE_KEYS.has(e.key) && slideKeysBelongElsewhere(e, dialogRef.current)) return
       switch (e.key) {
         case 'Escape':
           e.preventDefault()

@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- `@djangocfg/widget-visual` 0.2.4 gallery lightbox: its page-wide key listener leaves the slide keys (arrows, Home, End) to a field, slider or menu anywhere on the page, to another dialog, to a key already handled and to modified keys; arrows typed in a field outside the open lightbox used to change the photo. Escape and Tab are unchanged. A `LightboxKeyboardSafety` story covers it (mutation-checked).
+
 ## [2.1.752] - 2026-12-17
 
 ### Added

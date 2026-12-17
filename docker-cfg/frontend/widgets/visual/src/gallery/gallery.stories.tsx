@@ -382,3 +382,46 @@ export const KeyboardSafety: Story = {
     await expect(canvas.getByText('2 / 6')).toBeInTheDocument();
   },
 };
+
+function LightboxKeysHost() {
+  const [index, setIndex] = useState(0);
+  return (
+    <div className="space-y-3">
+      <input aria-label="Page note" defaultValue="lisbon" className="w-80 rounded border px-2 py-1" />
+      <p role="status">Photo {index + 1}</p>
+      <GalleryLightbox open onClose={() => {}} images={IMAGES} currentIndex={index} onIndexChange={setIndex} title="Photos" />
+    </div>
+  );
+}
+
+/**
+ * Safety (complex-components plan, step 4): the open lightbox moves one photo per arrow press, and leaves arrows
+ * typed in a field elsewhere on the page and modified arrows alone (its page-wide listener used to take them all).
+ */
+export const LightboxKeyboardSafety: Story = {
+  render: () => <LightboxKeysHost />,
+  parameters: { layout: 'padded' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const status = canvas.getByRole('status');
+    await waitFor(() => expect(within(document.body).getByRole('dialog', { name: 'Photos' })).toBeInTheDocument());
+
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(status).toHaveTextContent('Photo 2'));
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(status).toHaveTextContent('Photo 1'));
+
+    // A field outside the dialog (another widget, a form) keeps its arrows.
+    const note = canvas.getByRole('textbox', { name: 'Page note' }) as HTMLInputElement;
+    note.focus();
+    note.setSelectionRange(6, 6);
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowRight}');
+    await expect(note.selectionStart).toBe(5);
+    await expect(status).toHaveTextContent('Photo 1');
+
+    // Modified arrows (browser history, text selection) are not slide keys.
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await expect(status).toHaveTextContent('Photo 1');
+  },
+};
