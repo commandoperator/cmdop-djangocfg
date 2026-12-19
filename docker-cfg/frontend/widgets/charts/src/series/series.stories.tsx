@@ -17,7 +17,7 @@ import {
  * name and a value table (hidden for screen readers unless the story shows it). Switch the theme and the preset in
  * the toolbar: colours come from the `--chart-1..5` tokens.
  */
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Series',
   tags: ['autodocs'],
   decorators: [
@@ -27,10 +27,10 @@ const meta: Meta = {
       </div>
     ),
   ],
-};
+} satisfies Meta<typeof AreaChart>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 const visitors = [
   { month: 'January', desktop: 186, mobile: 80 },

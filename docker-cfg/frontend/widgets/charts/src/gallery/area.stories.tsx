@@ -12,14 +12,14 @@ import { ChartAreaStackedExpand } from './examples/chart-area-stacked-expand';
 import { ChartAreaStacked } from './examples/chart-area-stacked';
 import { ChartAreaStep } from './examples/chart-area-step';
 
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Gallery/Area',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
   parameters: { layout: 'padded' },
-};
+} satisfies Meta<typeof ChartAreaDefault>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 export const AreaAxes: Story = {
   render: () => <ChartAreaAxes />,

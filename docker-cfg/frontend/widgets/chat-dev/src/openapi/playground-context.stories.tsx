@@ -12,8 +12,9 @@ import type { ApiKey, PlaygroundConfig } from './types';
 const meta = {
   title: 'Widgets/Chat Dev/Playground Context',
   parameters: { layout: 'padded' },
-} satisfies Meta;
+} satisfies Meta<typeof PlaygroundProvider>;
 export default meta;
+type Story = StoryObj<typeof meta>;
 
 const KEYS: ApiKey[] = [
   { id: 'k1', name: 'First', secret: 'secret-1' } as ApiKey,
@@ -65,7 +66,7 @@ function Probe() {
  * A key chosen earlier in the tab survives a reload where the keys load asynchronously: the header sync found the
  * stored id in the still-empty list, cleared the selection and wrote `null` back over the stored choice.
  */
-export const StoredKeySafety: StoryObj = {
+export const StoredKeySafety: Story = {
   tags: ['contract'],
   beforeEach: () => {
     window.sessionStorage.setItem(CFG_KEYS.agentPlaygroundApiKeyId.key, JSON.stringify('k2'));
@@ -99,7 +100,7 @@ export const StoredKeySafety: StoryObj = {
  * origins; a URL typed to another host gets no Authorization header. A token typed into the playground is explicit
  * and goes wherever the visitor sends it.
  */
-export const TokenScopeSafety: StoryObj = {
+export const TokenScopeSafety: Story = {
   tags: ['contract'],
   beforeEach: () => {
     window.localStorage.setItem('auth_token', 'site-token');
@@ -134,7 +135,7 @@ export const TokenScopeSafety: StoryObj = {
 };
 
 /** A second Send while the first is in flight: the first answer never replaces the second's. */
-export const RequestRaceSafety: StoryObj = {
+export const RequestRaceSafety: Story = {
   tags: ['contract'],
   beforeEach: () => {
     // The first answer's body arrives after the second request has started.

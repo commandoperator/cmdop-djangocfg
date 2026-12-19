@@ -70,9 +70,9 @@ function Feed({ startOpen = false, loop = false, locale }: { startOpen?: boolean
   )
 }
 
-const meta: Meta<typeof VideoStories> = {
+const meta = {
   title: 'Widgets/Video/Stories',
-  component: VideoStories,
+  // No `component`: every story renders its own `Feed`, which owns the required props; nothing reads args.
   parameters: {
     layout: 'padded',
     a11y: { test: 'error' },
@@ -83,10 +83,10 @@ const meta: Meta<typeof VideoStories> = {
       },
     },
   },
-}
+} satisfies Meta<typeof VideoStories>;
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<typeof meta>;
 
 /** Reel cards; a card opens the stories at its clip. */
 export const Feed_: Story = { name: 'Feed', render: () => <Feed /> }

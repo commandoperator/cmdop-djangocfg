@@ -13,14 +13,14 @@ import { ChartPieSeparatorNone } from './examples/chart-pie-separator-none';
 import { ChartPieSimple } from './examples/chart-pie-simple';
 import { ChartPieStacked } from './examples/chart-pie-stacked';
 
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Gallery/Pie',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
   parameters: { layout: 'padded' },
-};
+} satisfies Meta<typeof ChartPieSimple>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 export const PieDonutActive: Story = {
   render: () => <ChartPieDonutActive />,

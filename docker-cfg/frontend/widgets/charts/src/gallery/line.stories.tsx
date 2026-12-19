@@ -12,14 +12,14 @@ import { ChartLineLinear } from './examples/chart-line-linear';
 import { ChartLineMultiple } from './examples/chart-line-multiple';
 import { ChartLineStep } from './examples/chart-line-step';
 
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Gallery/Line',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
   parameters: { layout: 'padded' },
-};
+} satisfies Meta<typeof ChartLineDefault>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 export const LineDefault: Story = {
   render: () => <ChartLineDefault />,

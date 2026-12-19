@@ -145,7 +145,7 @@ An unknown domain is counted as "unknown site" without its name, since anyone ca
 Analytics: dropped a collect request: reason=unknown_site site=new.example.com browser=Chrome origin=new.example.com ...
 ```
 
-It carries the browser family and the `Origin` host, never the IP, the full user agent or the body. Counts older than 90 days are removed as new ones arrive.
+It carries the browser family and the `Origin` host, never the IP, the full user agent or the body. This logger is at INFO by default in every environment, although the rest of `django_cfg` logs only warnings in production. To quiet it: `DjangoLoggingConfig(log_levels={"django_cfg.analytics": "WARNING"})`. Before 2.4.224 it was cut off in production; there the same setting with `"INFO"` turns it on. Counts older than 90 days are removed as new ones arrive.
 
 Counts are written in batches: each worker keeps them in memory and writes one row update per site and reason when it next drops a request after 10 seconds or 100 drops. So a bot flood costs at most one database write per worker every 10 seconds, the table can lag a few seconds behind, and counts a worker held when it was killed are lost. Opening the tab writes that worker's own counts first.
 

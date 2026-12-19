@@ -11,14 +11,14 @@ import { ChartTooltipLabelCustom } from './examples/chart-tooltip-label-custom';
 import { ChartTooltipLabelFormatter } from './examples/chart-tooltip-label-formatter';
 import { ChartTooltipLabelNone } from './examples/chart-tooltip-label-none';
 
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Gallery/Tooltip',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
   parameters: { layout: 'padded' },
-};
+} satisfies Meta<typeof ChartTooltipDefault>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 export const TooltipAdvanced: Story = {
   render: () => <ChartTooltipAdvanced />,

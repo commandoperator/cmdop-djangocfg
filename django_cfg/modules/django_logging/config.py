@@ -232,9 +232,12 @@ def resolve_level(debug: bool = False, environment: Any = None) -> str:
     return "WARNING"
 
 
-#: Third-party loggers quieted to WARNING by default; ``DjangoLoggingConfig.log_levels`` overrides.
-#: Evidence: rq.worker housekeeping was most of a carapis worker's lines; httpx/urllib3 log one line
-#: per request at INFO. No grpc entries (the gRPC module is archived).
+#: Per-logger defaults; ``DjangoLoggingConfig.log_levels`` overrides each one.
+#: Third-party loggers are quieted to WARNING: rq.worker housekeeping was most of a worker's lines,
+#: httpx/urllib3 log one line per request at INFO. No grpc entries (the gRPC module is archived).
+#: ``django_cfg.analytics`` is raised to INFO above the package's WARNING: its only INFO line is the
+#: "dropped a collect request" notice, rate-limited to one per reason per minute per worker, and in
+#: production it is the only place the unknown domain's name appears.
 DEFAULT_LOG_LEVELS: Dict[str, str] = {
     "httpx": "WARNING",
     "httpcore": "WARNING",
@@ -245,6 +248,7 @@ DEFAULT_LOG_LEVELS: Dict[str, str] = {
     "PIL": "WARNING",
     "django.db.backends": "WARNING",
     "django.request": "WARNING",
+    "django_cfg.analytics": "INFO",
 }
 
 #: Loggers that own a handler of their own in Django / uvicorn / gunicorn. They lose it and

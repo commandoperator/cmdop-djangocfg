@@ -16,14 +16,14 @@ import { ChartRadarLinesOnly } from './examples/chart-radar-lines-only';
 import { ChartRadarMultiple } from './examples/chart-radar-multiple';
 import { ChartRadarRadius } from './examples/chart-radar-radius';
 
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Gallery/Radar',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
   parameters: { layout: 'padded' },
-};
+} satisfies Meta<typeof ChartRadarDefault>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 export const RadarDefault: Story = {
   render: () => <ChartRadarDefault />,

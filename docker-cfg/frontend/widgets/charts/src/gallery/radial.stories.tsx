@@ -8,14 +8,14 @@ import { ChartRadialSimple } from './examples/chart-radial-simple';
 import { ChartRadialStacked } from './examples/chart-radial-stacked';
 import { ChartRadialText } from './examples/chart-radial-text';
 
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Gallery/Radial',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
   parameters: { layout: 'padded' },
-};
+} satisfies Meta<typeof ChartRadialSimple>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 export const RadialGrid: Story = {
   render: () => <ChartRadialGrid />,

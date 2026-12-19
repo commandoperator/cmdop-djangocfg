@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.224] - 2026-12-19
+
+### Fixed
+- Logging: the analytics "dropped a collect request" line (logger `django_cfg.analytics`, INFO, at most one a minute per reason and worker) now reaches the log in production. The `django_cfg` logger sits at WARNING outside the development server, so in 2.4.223 the line was cut off: the drop counts reached the dashboard, but the log, the only place the unknown domain's name is kept, stayed empty. `DEFAULT_LOG_LEVELS` sets `django_cfg.analytics` to INFO; `logging.log_levels` can still lower it.
+
 ## [2.4.223] - 2026-12-18
 
 ### Added

@@ -12,14 +12,14 @@ import { ChartBarMultiple } from './examples/chart-bar-multiple';
 import { ChartBarNegative } from './examples/chart-bar-negative';
 import { ChartBarStacked } from './examples/chart-bar-stacked';
 
-const meta: Meta = {
+const meta = {
   title: 'Widgets/Charts/Gallery/Bar',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
   parameters: { layout: 'padded' },
-};
+} satisfies Meta<typeof ChartBarDefault>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 export const BarActive: Story = {
   render: () => <ChartBarActive />,

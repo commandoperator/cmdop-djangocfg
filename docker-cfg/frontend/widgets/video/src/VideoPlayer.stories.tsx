@@ -16,7 +16,7 @@ const MP4_POSTER =
   )
 const HLS = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
 
-const meta: Meta<typeof VideoPlayer> = {
+const meta = {
   title: 'Widgets/Video/Player',
   component: VideoPlayer,
   parameters: {
@@ -31,10 +31,10 @@ const meta: Meta<typeof VideoPlayer> = {
   },
   args: { src: MP4, poster: MP4_POSTER },
   decorators: [(Story) => <div style={{ maxWidth: 880, margin: '0 auto' }}><Story /></div>],
-}
+} satisfies Meta<typeof VideoPlayer>;
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<typeof meta>;
 
 /** A plain mp4 file with a poster. */
 export const File: Story = {}
