@@ -51,11 +51,38 @@ export interface SendInput {
   /** The model id chosen in the composer (an alias such as `fast`). Absent when the host offers no choice. */
   model?: string;
   signal: AbortSignal;
+  /** Hears each frame's run position (the SSE `id:`), so a lost stream can resume after the last one seen. */
+  onEventId?: (id: number) => void;
+}
+
+/** Where a reconnect picks an answer up: the last run position seen and how much of its text is held. */
+export interface AttachInput {
+  threadId: string;
+  messageId: string;
+  /** The last SSE `id:` seen; only later steps and parts are sent. */
+  after: number;
+  /** The answer text already held, in UTF-16 code units (a JavaScript `string.length`). */
+  textOffset: number;
+  signal: AbortSignal;
+  onEventId?: (id: number) => void;
+}
+
+export interface CancelInput {
+  threadId: string;
+  messageId: string;
 }
 
 /** Opens one run and yields its frames. The adapter owns the meaning; tests and stories supply a scripted one. */
 export interface ChatTransport {
   open(input: SendInput): AsyncGenerator<Frame>;
+  /**
+   * Follow an answer already being written, from storage (`GET .../messages/<id>/stream/?after=&text_offset=`): a reconnect after the
+   * stream was lost. The server sends `run` (with `resume`), the text past the offset, the steps and parts past `after`, then the closing
+   * frame; a cancelled answer ends without one. Absent: the transport cannot resume, and a lost stream is reconciled from the stored thread.
+   */
+  attach?(input: AttachInput): AsyncGenerator<Frame>;
+  /** Ask the server to stop an answer (`POST .../messages/<id>/cancel/`): the user pressed Stop. Best effort, never throws. */
+  cancel?(input: CancelInput): Promise<void>;
 }
 
 export interface TransportConfig {
@@ -63,6 +90,10 @@ export interface TransportConfig {
   baseUrl: string;
   /** Where one run is opened: a path or URL, or a function read per request (a thread id in the path). Absent: the legacy `/apix/chat/v1/stream` (anonymous hosts only; a signed-in host with sessions always sets this). */
   streamUrl?: string | ((input: SendInput) => string);
+  /** Where a lost answer is followed again (`.../messages/<id>/stream/`). Absent: no `attach`; a lost stream is reconciled. */
+  attachUrl?: (input: { threadId: string; messageId: string }) => string;
+  /** Where an answer is stopped (`.../messages/<id>/cancel/`). Absent: no `cancel`; Stop only closes the connection. */
+  cancelUrl?: (input: { threadId: string; messageId: string }) => string;
   /** The request body. Absent: `{text, client_id, context?, attachments?: [{id}], model?}`; files go by id only, the server knows the rest. */
   buildBody?: (input: SendInput) => unknown;
   /** The bearer token, read per request; the header only, never the query string. Signed-in hosts. */
@@ -110,42 +141,76 @@ const LEGACY_STREAM = '/apix/chat/v1/stream';
 
 export function createTransport(config: TransportConfig): ChatTransport {
   const call = config.streamFetch ?? config.fetch ?? fetch;
-  return {
-    async *open(input) {
+  const absolute = (target: string) => (/^https?:\/\//.test(target) ? target : `${config.baseUrl}${target}`);
+  const headersOf = (json: boolean) => {
+    const headers = new Headers(json ? { 'content-type': 'application/json' } : {});
+    const token = config.getToken?.();
+    const visitor = config.visitorToken?.();
+    if (visitor) headers.set('x-visitor-token', visitor);
+    for (const [key, value] of Object.entries(config.contextHeaders?.() ?? {})) headers.set(key, value);
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    for (const [key, value] of Object.entries(config.headers?.() ?? {})) headers.set(key, value);
+    return headers;
+  };
+  /** One SSE response to its frames; refusals before the stream become `ChatHttpError`. */
+  async function* framesOf(request: () => Promise<Response>, signal: AbortSignal, onEventId?: (id: number) => void): AsyncGenerator<Frame> {
+    let response: Response;
+    try {
+      response = await request();
+    } catch {
+      if (signal.aborted) return;
+      throw new ChatNetworkError();
+    }
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null);
+      const wait = Number(response.headers.get('retry-after'));
+      throw new ChatHttpError(response.status, rejectCode(response.status, body), Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : undefined, problemOf(body));
+    }
+    if (!response.body || !(response.headers.get('content-type') ?? '').includes('text/event-stream')) throw new ChatHttpError(response.status, 'failed');
+    const onId = onEventId && ((raw: string) => {
+      const id = Number(raw);
+      if (Number.isInteger(id) && id >= 0) onEventId(id);
+    });
+    for await (const raw of parseSSE(response.body, { idleMs: config.idleMs ?? IDLE_MS, signal, ...(onId ? { onId } : {}) })) {
+      const frame = decodeFrame(raw);
+      if (frame) yield frame;
+    }
+  }
+  const transport: ChatTransport = {
+    open(input) {
       const { text, clientId, context, signal } = input;
-      const token = config.getToken?.();
-      const visitor = config.visitorToken?.();
       const target = typeof config.streamUrl === 'function' ? config.streamUrl(input) : (config.streamUrl ?? LEGACY_STREAM);
-      const url = /^https?:\/\//.test(target) ? target : `${config.baseUrl}${target}`;
-      const headers = new Headers({ 'content-type': 'application/json' });
-      if (visitor) headers.set('x-visitor-token', visitor);
-      for (const [key, value] of Object.entries(config.contextHeaders?.() ?? {})) headers.set(key, value);
-      if (token) headers.set('Authorization', `Bearer ${token}`);
-      for (const [key, value] of Object.entries(config.headers?.() ?? {})) headers.set(key, value);
-      let response: Response;
-      try {
-        response = await call(url, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(config.buildBody ? config.buildBody(input) : { text, client_id: clientId, ...(context ? { context } : {}), ...(input.attachments?.length ? { attachments: input.attachments.map((file) => ({ id: file.id })) } : {}), ...(input.model ? { model: input.model } : {}) }),
-          signal,
-        });
-      } catch {
-        if (signal.aborted) return;
-        throw new ChatNetworkError();
-      }
-      if (!response.ok) {
-        const body: unknown = await response.json().catch(() => null);
-        const wait = Number(response.headers.get('retry-after'));
-        throw new ChatHttpError(response.status, rejectCode(response.status, body), Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : undefined, problemOf(body));
-      }
-      if (!response.body || !(response.headers.get('content-type') ?? '').includes('text/event-stream')) throw new ChatHttpError(response.status, 'failed');
-      for await (const raw of parseSSE(response.body, { idleMs: config.idleMs ?? IDLE_MS, signal })) {
-        const frame = decodeFrame(raw);
-        if (frame) yield frame;
-      }
+      return framesOf(() => call(absolute(target), {
+        method: 'POST',
+        headers: headersOf(true),
+        body: JSON.stringify(config.buildBody ? config.buildBody(input) : { text, client_id: clientId, ...(context ? { context } : {}), ...(input.attachments?.length ? { attachments: input.attachments.map((file) => ({ id: file.id })) } : {}), ...(input.model ? { model: input.model } : {}) }),
+        signal,
+      }), signal, input.onEventId);
     },
   };
+  const { attachUrl, cancelUrl } = config;
+  if (attachUrl) {
+    transport.attach = (input) => {
+      const url = new URL(absolute(attachUrl(input)), 'http://relative.invalid');
+      url.searchParams.set('after', String(input.after));
+      url.searchParams.set('text_offset', String(input.textOffset));
+      const target = url.origin === 'http://relative.invalid' ? `${url.pathname}${url.search}` : url.toString();
+      const headers = headersOf(false);
+      headers.set('Last-Event-ID', String(input.after));
+      headers.set('accept', 'text/event-stream');
+      return framesOf(() => call(target, { method: 'GET', headers, signal: input.signal }), input.signal, input.onEventId);
+    };
+  }
+  if (cancelUrl) {
+    transport.cancel = async (input) => {
+      try {
+        await call(absolute(cancelUrl(input)), { method: 'POST', headers: headersOf(true), body: '{}', keepalive: true });
+      } catch {
+        // Best effort: the connection is already closed, and the stored answer says what happened.
+      }
+    };
+  }
+  return transport;
 }
 
 export { StreamLostError };

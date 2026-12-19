@@ -8,18 +8,20 @@ export class StreamLostError extends Error {
   }
 }
 
-/** One block (lines up to a blank line) to its JSON payload: `:` comment lines are skipped, `data:` lines are joined, malformed JSON is dropped. */
-function payloadOf(block: string): unknown {
+/** One block (lines up to a blank line) to its JSON payload and its `id:`: `:` comment lines are skipped, `data:` lines are joined, malformed JSON is dropped. */
+function blockOf(block: string): { payload: unknown; id?: string } {
   const data: string[] = [];
+  let id: string | undefined;
   for (const line of block.split('\n')) {
     if (line.startsWith(':')) continue;
     if (line.startsWith('data:')) data.push(line.slice(line.charAt(5) === ' ' ? 6 : 5));
+    else if (line.startsWith('id:')) id = line.slice(line.charAt(3) === ' ' ? 4 : 3);
   }
-  if (data.length === 0) return undefined;
+  if (data.length === 0) return { payload: undefined, id };
   try {
-    return JSON.parse(data.join('\n'));
+    return { payload: JSON.parse(data.join('\n')), id };
   } catch {
-    return undefined;
+    return { payload: undefined, id };
   }
 }
 
@@ -41,8 +43,9 @@ const withIdle = <T,>(read: Promise<T>, idleMs: number): Promise<T> =>
 /**
  * JSON payloads of a Server-Sent Events body, in order. Blocks end at a blank line (`\n\n`, `\r\n\r\n`); a trailing partial block is flushed at the end;
  * a multi-byte character split across chunks is decoded whole. Throws `StreamLostError` on the idle limit or a read failure; an abort by the caller ends quietly.
+ * `onId` hears a block's `id:` (the run position a reconnect resumes after) before its payload is yielded.
  */
-export async function* parseSSE(body: ReadableStream<Uint8Array>, options: { idleMs: number; signal?: AbortSignal }): AsyncGenerator<unknown> {
+export async function* parseSSE(body: ReadableStream<Uint8Array>, options: { idleMs: number; signal?: AbortSignal; onId?: (id: string) => void }): AsyncGenerator<unknown> {
   const reader = body.getReader();
   const cancel = () => { void reader.cancel().catch(() => undefined); };
   options.signal?.addEventListener('abort', cancel, { once: true });
@@ -65,8 +68,9 @@ export async function* parseSSE(body: ReadableStream<Uint8Array>, options: { idl
       let cut = buffer.indexOf('\n\n');
       while (cut !== -1) {
         if (options.signal?.aborted) return;
-        const payload = payloadOf(buffer.slice(0, cut));
+        const { payload, id } = blockOf(buffer.slice(0, cut));
         buffer = buffer.slice(cut + 2);
+        if (id !== undefined) options.onId?.(id);
         if (payload !== undefined) yield payload;
         cut = buffer.indexOf('\n\n');
       }
@@ -74,7 +78,8 @@ export async function* parseSSE(body: ReadableStream<Uint8Array>, options: { idl
     if (options.signal?.aborted) return;
     buffer += decoder.decode().replace(/\r\n?/g, '\n');
     if (buffer.trim()) {
-      const payload = payloadOf(buffer);
+      const { payload, id } = blockOf(buffer);
+      if (id !== undefined) options.onId?.(id);
       if (payload !== undefined) yield payload;
     }
   } finally {

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.86] - 2026-12-19
+
+- **Stop stops the answer on the server; a lost stream picks up where it broke.** With `createChatTransport` (the django-cfg kit) nothing changes for a host:
+  - Stop (and sending a queued prompt now) also posts `.../messages/<id>/cancel/`, so the answer is stored `cancelled` with what it had said, instead of running on unseen and costing tokens. Leaving the chat or unmounting still only closes the connection: that answer finishes and is there on return.
+  - A stream lost after the answer began (silence past 45 s, a dropped connection) is followed again from storage: `GET .../messages/<id>/stream/?after=&text_offset=` with `Last-Event-ID`, after 1, 2 and 4 s, into the same message. Only when that fails, or the answer was cancelled, is the turn `interrupted` and the thread reconciled as before.
+  - Server: the kit's `.../messages/<id>/stream/` and `.../messages/<id>/cancel/` routes (django-cfg has served them since before 2.4.223). An older server answers 404: the stream is reconciled as before, and Stop only closes the connection.
+  - Transport: `ChatTransport` gains optional `attach` and `cancel`; `createTransport` gains `attachUrl` and `cancelUrl`; `SendInput.onEventId` hears the SSE `id:`. A custom transport without them behaves as before. Adapter option `resumeDelaysMs` (`[]` never resumes). Core: `stoppedByUser()` / `isStoppedByUser()`, the abort reason the store gives a user's stop.
+
 ## [0.1.85] - 2026-12-15
 
 - **`AssistantFrame` takes `placement`.** `'column' | 'window' | 'sheet'` decides where the open assistant lives instead of the window width (`dockFrom` is then ignored; a phone under 768 px still gets the sheet). Made for a layout arbiter: `placement={placementForPanelMode(usePanel('chat').mode)}` with `docked={chat.wanted}`, so a host no longer fakes it with `dockFrom={0}` / a huge `dockFrom`. New exports `placementForPanelMode`, `frameSurface`, `AssistantPlacement`. Without `placement` nothing changes.

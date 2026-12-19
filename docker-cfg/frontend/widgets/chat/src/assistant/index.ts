@@ -82,7 +82,7 @@ export type { StoredAttachment } from './wire';
 export { createStreamAdapter, sendFeedbackTurn, type AdapterDeps } from './session';
 export { reconcile, type Reconciled } from './session';
 export { fromStored, fromStoredThread } from './session';
-export { createTransport, ChatHttpError, ChatNetworkError, ThreadNotFoundError, type ChatTransport, type RejectCode, type SendInput, type TransportConfig } from './wire';
+export { createTransport, ChatHttpError, ChatNetworkError, ThreadNotFoundError, type ChatTransport, type RejectCode, type SendInput, type AttachInput, type CancelInput, type TransportConfig } from './wire';
 export { StreamLostError } from './wire';
 export { decodeFrame, WIRE_VERSION } from './wire';
 export type { ChatContext, Frame, Phase, StreamErrorCode } from './wire';

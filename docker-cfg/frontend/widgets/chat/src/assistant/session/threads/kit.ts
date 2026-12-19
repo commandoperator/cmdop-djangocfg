@@ -109,6 +109,8 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
   const { client, baseUrl, mount, kind, trailingSlash = true, getCreateContext, hideEmpty = false } = config;
   const tail = trailingSlash ? '/' : '';
   const streamUrl = ({ threadId }: SendInput) => `${mount}/threads/${encodeURIComponent(threadId ?? '')}/messages${tail}`;
+  const messageUrl = (threadId: string, messageId: string, action: 'stream' | 'cancel') =>
+    `${mount}/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}/${action}${tail}`;
   const contextHeaders = config.contextHeaders ?? (() => {
     const headers = auth.clientHeaders();
     // The bearer has one owner; a custom getToken must never inherit the shared bearer.
@@ -117,6 +119,9 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
   });
   const transport = createTransport({
     baseUrl, streamUrl, getToken: config.getToken ?? auth.getToken, contextHeaders,
+    // A lost stream resumes after the last frame seen; Stop asks the server to stop the answer (the kit's stream and cancel routes).
+    attachUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'stream'),
+    cancelUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'cancel'),
     buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs,
     streamFetch: config.streamFetch ?? (config.getToken ? streamFetchWithPageCookies : sessionStreamFetch()),
   });

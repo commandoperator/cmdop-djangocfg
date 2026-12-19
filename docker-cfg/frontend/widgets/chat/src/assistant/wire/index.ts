@@ -8,6 +8,8 @@ export {
   type ChatTransport,
   type RejectCode,
   type SendInput,
+  type AttachInput,
+  type CancelInput,
   type TransportConfig,
 } from './transport';
 export { StreamLostError } from './parse-sse';

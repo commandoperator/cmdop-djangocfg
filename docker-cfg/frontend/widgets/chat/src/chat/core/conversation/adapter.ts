@@ -41,6 +41,25 @@ export interface SendRequest {
   readonly signal: AbortSignal;
 }
 
+/*
+ * The reason a turn's `signal` carries when the user stopped it on purpose: the Stop button, or a queued prompt sent now in its place.
+ * An adapter may then ask its server to stop the run too. Other aborts (leaving the room, the chat unmounting) carry no such reason:
+ * the server may finish the answer, and it is there when the user comes back.
+ */
+const STOP_MARK = Symbol.for("djangocfg.chat.stopped-by-user");
+
+/** The abort reason for a user's stop: an `AbortError` like any other abort, marked so `isStoppedByUser` can tell it apart (across package copies too). */
+export function stoppedByUser(): DOMException {
+  const reason = new DOMException("The user stopped this answer.", "AbortError");
+  Object.defineProperty(reason, STOP_MARK, { value: true });
+  return reason;
+}
+
+/** Whether a turn's abort reason is a user's stop (see `stoppedByUser`). */
+export function isStoppedByUser(reason: unknown): boolean {
+  return typeof reason === "object" && reason !== null && (reason as Record<symbol, unknown>)[STOP_MARK] === true;
+}
+
 export interface ChatAdapter {
   sendMessage(request: SendRequest): Promise<ReadableStream<StreamChunk>>;
 }

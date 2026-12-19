@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.758] - 2026-12-19
+
+### Changed
+- `@djangocfg/widget-chat` 0.1.86: Stop also stops the answer on the server (`POST .../messages/<id>/cancel/`), so it is stored cancelled instead of running on unseen; leaving the chat or unmounting cancels nothing. A stream lost after the answer began is followed again from storage (`GET .../messages/<id>/stream/?after=&text_offset=` with `Last-Event-ID`, after 1, 2 and 4 s) into the same message; reconciling the stored thread stays the fallback. Needs the kit's stream and cancel routes on the server (django-cfg since before 2.4.223). Hosts on `createChatTransport` change nothing; a custom transport without the new optional `attach` / `cancel` behaves as before. Tests `resume-cancel.test.ts`, `wire/resume.test.ts`, mutation-checked.
+
 ## [2.1.757] - 2026-12-17
 
 **Breaking for builds:** a production `next build` on `createBaseNextConfig` now fails without a usable API origin (missing, malformed or local). Fix per app: (a) `NEXT_PUBLIC_API_URL` at build time; (b) `createBaseNextConfig({ api: '<origin>' })`; (c) `api: false` for a site with no backend. Runtime behaviour is unchanged.

@@ -1,4 +1,4 @@
-import type { ChatAdapter, StreamChunk } from '../../../chat/core';
+import { isStoppedByUser, type ChatAdapter, type StreamChunk } from '../../../chat/core';
 
 import { stepPart } from '../../wire/trace';
 import type { ChatContext, Frame, Phase, StreamErrorCode } from '../../wire/frames';
@@ -42,7 +42,23 @@ export interface AdapterDeps {
   newId?: () => string;
   /** Token coalescing window; `0` forwards every delta at once (tests). About 30 fps by default. */
   coalesceMs?: number;
+  /** Waits before each reconnect of a lost stream (`transport.attach`); then the host reconciles. Default 1 s, 2 s, 4 s; `[]` never resumes. */
+  resumeDelaysMs?: readonly number[];
 }
+
+const RESUME_DELAYS_MS: readonly number[] = [1000, 2000, 4000];
+
+const wait = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted || ms <= 0) return resolve();
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    }
+    signal.addEventListener('abort', done, { once: true });
+  });
 
 const defaultId = () => globalThis.crypto.randomUUID();
 
@@ -121,6 +137,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
   }
   const newId = deps.newId ?? defaultId;
   const coalesceMs = deps.coalesceMs ?? 33;
+  const resumeDelays = deps.resumeDelaysMs ?? RESUME_DELAYS_MS;
   /** The last attempt that never reached `run`: resending the same text reuses its `client_id` (nothing ran, so the resend is idempotent). */
   let unsent: { text: string; clientId: string } | null = null;
   let lastLifetime: AbortSignal | undefined;
@@ -157,6 +174,20 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           /** The part `pending` belongs to, with the chunk that carries it. */
           let pendingKind: 'text-delta' | 'reasoning-delta' = 'text-delta';
           let terminal = false;
+          /** Where a reconnect resumes: the last run position seen (SSE `id:`) and the answer text held (UTF-16 units). */
+          let lastEventId = 0;
+          let textHeld = 0;
+          let threadId: string | undefined;
+          const onEventId = (id: number) => {
+            if (id > lastEventId) lastEventId = id;
+          };
+          // Stop pressed: ask the server to stop the answer too, so it is stored as cancelled instead of finished unseen.
+          // Leaving the room or unmounting carries no such reason: the answer may finish and is there on return.
+          const onStop = () => {
+            if (!isStoppedByUser(parentSignal.reason) || !messageId || messageId.startsWith('local-') || !threadId) return;
+            void deps.transport.cancel?.({ threadId, messageId });
+          };
+          parentSignal.addEventListener('abort', onStop, { once: true });
           deps.onActive?.(true);
           signal.addEventListener('abort', clearTimer, { once: true });
           const enqueue = (chunk: StreamChunk) => {
@@ -197,13 +228,15 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
             switch (frame.type) {
               case 'run':
                 unsent = null;
-                open(frame.message_id);
+                // A reconnect starts with `run` (resume) for the message already open: nothing new to open.
+                if (messageId !== frame.message_id) open(frame.message_id);
                 break;
               case 'status':
                 deps.onStatus(frame.phase);
                 break;
               case 'text_delta':
                 if (!messageId) break;
+                textHeld += frame.delta.length;
                 endThought();
                 if (!textPart) {
                   textPart = `${messageId}:t${parts++}`;
@@ -259,14 +292,51 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
             }
           };
 
-          try {
-            const threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
-            signal.throwIfAborted();
-            for await (const frame of openTurn({ threadId, text, clientId, ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal })) {
-              if (signal.aborted) break;
-              handle(frame);
-              if (terminal) break;
+          /**
+           * The stream was lost after the answer began: follow it again from storage, after the last frame seen, a few times.
+           * `true` when a closing frame arrived. A follow that ends without one is a cancelled answer; a refusal (404 ...) ends the tries.
+           */
+          const resume = async (): Promise<boolean> => {
+            const attach = deps.transport.attach;
+            if (!attach || !threadId || !messageId || messageId.startsWith('local-')) return false;
+            for (const delay of resumeDelays) {
+              await wait(delay, signal);
+              if (signal.aborted) return false;
+              endThought();
+              flush();
+              try {
+                for await (const frame of attach.call(deps.transport, { threadId, messageId, after: lastEventId, textOffset: textHeld, signal, onEventId })) {
+                  if (signal.aborted) return false;
+                  handle(frame);
+                  if (terminal) return true;
+                }
+                return false;
+              } catch (error) {
+                if (signal.aborted) return false;
+                if (error instanceof StreamLostError) continue;
+                if (error instanceof ChatNetworkError) {
+                  deps.onNetworkFailure?.();
+                  continue;
+                }
+                return false;
+              }
             }
+            return false;
+          };
+
+          try {
+            threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
+            signal.throwIfAborted();
+            try {
+              for await (const frame of openTurn({ threadId, text, clientId, ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal, onEventId })) {
+                if (signal.aborted) break;
+                handle(frame);
+                if (terminal) break;
+              }
+            } catch (error) {
+              if (!(error instanceof StreamLostError) || signal.aborted || !messageId) throw error;
+            }
+            if (!terminal && !signal.aborted) await resume();
             if (!terminal) {
               endThought();
               flush();
@@ -294,6 +364,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           } finally {
             clearTimer();
             signal.removeEventListener('abort', clearTimer);
+            parentSignal.removeEventListener('abort', onStop);
             if (!lifetime?.aborted) {
               deps.onStatus(null);
               deps.onActive?.(false);

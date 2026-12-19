@@ -13,7 +13,7 @@
  * retrofitted — it decides the shape of the selectors.
  */
 
-import type { ChatAdapter } from "../core/conversation/adapter";
+import { stoppedByUser, type ChatAdapter } from "../core/conversation/adapter";
 import type { StreamChunk } from "../core/conversation/chunks";
 import type { ChatMessage, MessageStatus } from "../core/conversation/parts";
 import { buildOutbound, isEmpty, type Draft } from "../core/compose/outbound";
@@ -241,7 +241,7 @@ export function createChatStore(options: StoreOptions): ChatStore {
     },
 
     stop() {
-      state.inFlight?.abort();
+      state.inFlight?.abort(stoppedByUser());
     },
 
     leaveRoom() {
@@ -389,7 +389,7 @@ export function createChatStore(options: StoreOptions): ChatStore {
       if (promoted === state.queue) return;
       apply({ ...state, queue: promoted }, []);
       releaseAfterAbort = true;
-      state.inFlight.abort();
+      state.inFlight.abort(stoppedByUser());
     },
   };
 
