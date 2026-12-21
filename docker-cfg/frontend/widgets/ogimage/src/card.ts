@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { OG_CONTENT_TYPES, toJpeg, type OgContentType, type OgFormat } from './encode';
 import { loadOgFonts, type OgFonts } from './fonts';
-import { OG_CONTENT_TYPE, OG_SIZE, renderOgImage, type OgTheme } from './render';
+import { OG_SIZE, renderOgImage, type OgImageOptions, type OgTheme } from './render';
 
 /**
  * The card fabric — what an Open Graph card SAYS, as opposed to how
@@ -98,6 +99,13 @@ export interface OgCardsConfig {
   theme?: Partial<OgTheme>;
   /** Swap the typeface. Defaults to the vendored Plus Jakarta Sans. */
   loadFonts?: () => Promise<OgFonts>;
+  /**
+   * What the cards are sent as. `png` (default) is lossless and small for text-only cards. Choose `jpeg` where most
+   * cards carry a photograph: a fifth of the size or less, and under WhatsApp's 600 KB limit, which a PNG photograph often exceeds.
+   */
+  format?: OgFormat;
+  /** JPEG quality, 1 to 100. Default 80. Ignored for `png`. */
+  quality?: number;
 }
 
 export interface ContentCardOptions {
@@ -120,7 +128,7 @@ export interface ContentCardOptions {
 export interface OgCards {
   /** Re-export from every `opengraph-image.tsx`: `export { size, contentType }`. */
   size: typeof OG_SIZE;
-  contentType: typeof OG_CONTENT_TYPE;
+  contentType: OgContentType;
   /** The site-wide fallback: home, section landings, and any detail route whose record failed to load. */
   brandCard(eyebrow?: string, description?: string): Promise<Response>;
   /** One catalogue entity. Falls back to `brandCard` when `title` is empty. */
@@ -137,37 +145,38 @@ export function createOgCards(config: OgCardsConfig): OgCards {
     theme: config.theme,
   };
 
+  const format = config.format ?? 'png';
+
+  async function draw(options: OgImageOptions): Promise<Response> {
+    const png = renderOgImage(options, await loadFonts());
+    return format === 'jpeg' ? toJpeg(png, config.quality) : png;
+  }
+
   async function brandCard(eyebrow?: string, description?: string): Promise<Response> {
-    return renderOgImage(
-      {
-        ...shared,
-        title: config.name,
-        eyebrow,
-        description: fitDescription(config.name, description ?? config.description),
-        footer: config.tagline,
-      },
-      await loadFonts(),
-    );
+    return draw({
+      ...shared,
+      title: config.name,
+      eyebrow,
+      description: fitDescription(config.name, description ?? config.description),
+      footer: config.tagline,
+    });
   }
 
   async function contentCard(options: ContentCardOptions): Promise<Response> {
     const title = options.title?.trim();
     if (!title) return brandCard();
 
-    return renderOgImage(
-      {
-        ...shared,
-        accentColor: options.accentColor ?? config.accentColor,
-        brand: config.name,
-        title,
-        eyebrow: options.eyebrow,
-        description: fitDescription(title, options.description),
-        footer: options.footer ?? config.name,
-        image: ogImageUrl(options.image, config.siteUrl ?? 'http://invalid.invalid'),
-      },
-      await loadFonts(),
-    );
+    return draw({
+      ...shared,
+      accentColor: options.accentColor ?? config.accentColor,
+      brand: config.name,
+      title,
+      eyebrow: options.eyebrow,
+      description: fitDescription(title, options.description),
+      footer: options.footer ?? config.name,
+      image: ogImageUrl(options.image, config.siteUrl ?? 'http://invalid.invalid'),
+    });
   }
 
-  return { size: OG_SIZE, contentType: OG_CONTENT_TYPE, brandCard, contentCard };
+  return { size: OG_SIZE, contentType: OG_CONTENT_TYPES[format], brandCard, contentCard };
 }

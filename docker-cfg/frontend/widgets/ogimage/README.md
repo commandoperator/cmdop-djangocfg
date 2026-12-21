@@ -63,7 +63,43 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 ```
 
 Check locally by appending the segment to any page path:
-`/opengraph-image`, `/skills/<slug>/opengraph-image`. Both return a 1200×630 PNG.
+`/opengraph-image`, `/skills/<slug>/opengraph-image`. Both return a 1200×630 image.
+
+## PNG or JPEG
+
+Cards are PNG by default. For a site whose cards carry photographs, ask for JPEG:
+
+```tsx
+createOgCards({ …, format: 'jpeg', quality: 80 }); // quality: 1-100, default 80
+```
+
+`contentType` follows the format, so the route files stay as they are.
+
+| Cards | Choose | Why |
+|---|---|---|
+| Mostly photographs (listings, products) | `jpeg` | A photograph card is 0.6-1.1 MB as PNG and roughly 60-180 KB as JPEG at quality 80. |
+| Text and mark only | `png` | Already small (about 70 KB) and lossless. |
+
+Size matters beyond disk: WhatsApp's documentation asks for a preview image
+[under 600 KB](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/),
+which a PNG photograph often exceeds. Third-party guides repeat an older 300 KB
+figure, so staying under it is safer. Telegram publishes no limit.
+
+JPEG keeps full colour resolution (4:4:4), so coloured type and the mark stay
+sharp; at quality 80 they were clean at twice the display size. The encoder is `sharp`, the same
+one Next.js uses. If it cannot load, the card goes out as PNG with the matching
+header and the server log says so once.
+
+When you switch a live site:
+
+1. Expire the old PNG answers wherever they are kept: a card cache on disk (clear it, or put the format in its key),
+   your own cache headers, a CDN.
+2. After the deploy, check one card's `content-type`. `image/png` means `sharp` did not load.
+
+`sharp` is a native module: a standalone Docker image needs its binary for the
+image's own platform (for example `@img/sharp-linux-x64`, or
+`@img/sharp-linuxmusl-x64` on Alpine). Install dependencies inside the image or
+for that platform; `node_modules` copied from a Mac do not work there.
 
 ## Three rules
 
@@ -92,6 +128,7 @@ once. `withoutOgImages(metadata)` strips them from generated metadata.
 | `domainFromEnv` · `siteUrlFromEnv` · `metadataBaseFromEnv` · `resolvePublicUrl` | Site origin from `NEXT_PUBLIC_SITE_URL` with an app-owned fallback. |
 | `withoutOgImages(metadata)` | Strips `openGraph.images` / `twitter.images` so a segment's card applies. |
 | `renderOgImage(options, fonts)` · `OG_SIZE` · `OG_CONTENT_TYPE` · `DEFAULT_OG_THEME` | Draw a card directly. |
+| `toJpeg(response, quality?)` | Re-encode a card drawn with `renderOgImage`. |
 | `loadOgFonts()` | The vendored typeface, decoded once per process. |
 | `loadImageDataUri(path, mime)` | A local file as a data URI (a portrait that ships with the app). |
 
@@ -106,6 +143,7 @@ once. `withoutOgImages(metadata)` strips them from generated metadata.
 | `accentColor?` · `theme?` | palette; `theme.footer` defaults to the accent |
 | `mark?` | inline SVG. Satori cannot load React icon components with CSS, and an `<img>` to a remote logo makes every card depend on a fetch that can fail while a crawler waits. |
 | `loadFonts?` | swap the typeface |
+| `format?` · `quality?` | `png` (default) or `jpeg`; JPEG quality, default 80 |
 
 ## Layout
 

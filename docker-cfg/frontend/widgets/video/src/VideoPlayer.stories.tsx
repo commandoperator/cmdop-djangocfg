@@ -135,22 +135,36 @@ export const Subtitles: Story = {
 }
 
 /**
- * A signed source about to expire (`expiresAt` inside the safety margin): Play asks the host for a fresh one first (`onRefresh`), so the
- * viewer never meets an expired link. The host here hands the same file back.
+ * A signed source about to expire (`expiresAt` inside the safety margin): once the first frame is in, Play asks the host for a fresh one
+ * first (`onRefresh`), so the viewer never meets an expired link. A clip recorded in the browser, so no network; the host here hands the
+ * same file back.
  */
+function ExpiringHost({ onRefresh, ...props }: Omit<VideoPlayerProps, 'src'>) {
+  const [expiresAt] = useState(() => Date.now())
+  return (
+    <Synthetic
+      {...props}
+      width={640}
+      height={360}
+      label="Signed"
+      expiresAt={expiresAt}
+      onRefresh={async (at) => (await onRefresh?.(at)) ?? { src: document.querySelector('video')!.currentSrc }}
+    />
+  )
+}
 export const ExpiringSource: Story = {
-  args: {
-    poster: undefined,
-    expiresAt: Date.now(),
-    onRefresh: fn(async () => ({ src: MP4 })),
-  },
-  render: (args) => <VideoPlayer {...args} expiresAt={Date.now()} />,
+  args: { poster: undefined, onMedia: fn(), onRefresh: fn(async () => null) },
+  render: (args) => <ExpiringHost {...args} />,
   play: async ({ canvasElement, args }) => {
+    // `onMedia` comes with the first frame; before it the player leaves a source alone, however soon it expires.
+    await waitFor(() => expect(args.onMedia).toHaveBeenCalled(), { timeout: 10000 })
     // The big centred button and the control bar's both say Play; either starts the film.
     const [play] = await within(canvasElement).findAllByRole('button', { name: 'Play' })
     await userEvent.click(play!)
-    await waitFor(() => expect(args.onRefresh).toHaveBeenCalled(), { timeout: 5000 })
-    await expect(typeof (args.onRefresh as ReturnType<typeof fn>).mock.calls[0]?.[0]).toBe('number')
+    await waitFor(() => expect(args.onRefresh).toHaveBeenCalledWith(expect.any(Number)), { timeout: 5000 })
+    // The fresh source plays, and is not asked for again.
+    await waitFor(() => expect(canvasElement.querySelector('video')?.paused).toBe(false), { timeout: 5000 })
+    await expect(args.onRefresh).toHaveBeenCalledTimes(1)
   },
 }
 

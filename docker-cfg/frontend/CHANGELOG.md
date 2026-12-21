@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.760] - 2026-12-21
+
+### Added
+- `@djangocfg/widget-ogimage` 0.1.32 `createOgCards` takes `format: 'jpeg'` and `quality` (default 80); `contentType` follows the format. PNG stays the default, so existing hosts see no change. Choose JPEG where cards carry photographs: a photograph card drops from about 0.6-1.1 MB to 60-180 KB, under the 600 KB WhatsApp documents for a link preview. The encoder is `sharp` (now a dependency; Next.js already installs it); where it cannot load, the card goes out as PNG. Also exported: `toJpeg`. When switching a live site: (1) expire the old PNG answers, in a card cache on disk (clear it or key it by format), in your own cache headers and in a CDN; (2) after the deploy check one card's `content-type`: `image/png` means `sharp` did not load. A standalone Docker image needs the `sharp` binary for its own platform.
+
 ## [2.1.759] - 2026-12-21
 
 ### Fixed

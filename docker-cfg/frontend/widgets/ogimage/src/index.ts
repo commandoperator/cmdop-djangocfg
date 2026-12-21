@@ -11,6 +11,8 @@ export type { SiteUrlOptions } from './url';
 // ── Low-level: draw a card directly ──────────────────────────────────────────
 export { DEFAULT_OG_THEME, OG_CONTENT_TYPE, OG_SIZE, renderOgImage, titleSizeFor } from './render';
 export type { OgImageOptions, OgTheme } from './render';
+export { DEFAULT_JPEG_QUALITY, OG_CONTENT_TYPES, toJpeg } from './encode';
+export type { OgContentType, OgFormat } from './encode';
 export { loadOgFonts, OG_FONT_FAMILY } from './fonts';
 export type { OgFonts } from './fonts';
 export { loadImageDataUri } from './file';

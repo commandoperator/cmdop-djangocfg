@@ -7,6 +7,7 @@ app outside this monorepo installs them. It is not a workspace member (`pnpm-wor
 - `app/gallery.tsx`: the main entry of every published package; `app/page.tsx` adds the server-side ones.
 - `app/auth/page.tsx`: `AuthLayout` inside `BaseApp` (`app/providers.tsx`).
 - `app/globals.css`: every published `./styles` entry.
+- `app/opengraph-image.tsx`: a JPEG card; its bytes prove that widget-ogimage's native `sharp` loads in a built app.
 
 A new published package or `./styles` entry has to be imported here: until it is, the run is red at `coverage`.
 

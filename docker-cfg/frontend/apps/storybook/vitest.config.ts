@@ -73,6 +73,9 @@ function storybookProject({
  */
 export default defineConfig({
   test: {
+    // Vitest deletes this cache (node_modules/.vitest-cache) when pnpm-lock.yaml changes. Stage 2 mounts node_modules
+    // read-only, so there the deletion failed and no story ran (2026-12-21); a throwaway container gains nothing from it.
+    fsModuleCache: !process.env.CI,
     projects: [
       storybookProject({
         name: 'storybook-contract',

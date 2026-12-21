@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-ogimage",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Open Graph cards for Next.js apps: one satori renderer, vendored Plus Jakarta Sans, and the brand/content card fabrics every opengraph-image route calls",
   "keywords": [
     "nextjs",
@@ -45,6 +45,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fonts": "node scripts/generate-fonts.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.34.0 || ^0.35.0"
   },
   "peerDependencies": {
     "next": ">=15.0.0",

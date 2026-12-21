@@ -15,6 +15,7 @@
  * 4. `next build` with the fixture's next.config (createBaseNextConfig, default transpile list), with an API origin
  *    set at build time like a consumer image; then the origin must be in the client bundle. Without an origin the
  *    build itself must fail (createBaseNextConfig refuses to ship a bundle whose API requests are all refused).
+ * 5. the prerendered app/opengraph-image must be a JPEG: widget-ogimage's native dependency (sharp) loads in a built app.
  *
  * Why tarballs: in the workspace every @djangocfg package is a symlink to source outside node_modules, which Next
  * compiles anyway. A package missing from DEFAULT_TRANSPILE_PACKAGES therefore builds in the monorepo and fails
@@ -160,12 +161,30 @@ async function main() {
       + 'the packed packages no longer bake the API origin into the client bundle.');
   }
 
+  result.step = 'og card';
+  const card = findFile(join(app, '.next', 'server', 'app'), /^opengraph-image.*\.body$/);
+  if (!card) return fail('og card', 'app/opengraph-image.tsx left no prerendered body in .next/server/app.');
+  if (!readFileSync(card).subarray(0, 3).equals(JPEG_START)) {
+    return fail('og card', `${relative(app, card)} is not a JPEG: @djangocfg/widget-ogimage could not load sharp in a built app and fell back to PNG.`);
+  }
+
   Object.assign(result, { green: true, step: 'done' });
   return finish(0);
 }
 
 /** The origin the fixture is built with; never contacted. */
 const FIXTURE_API_URL = 'https://api.build-fixture.invalid';
+
+const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
+
+/** The first file under `dir` whose name matches. */
+function findFile(dir, name) {
+  if (!existsSync(dir)) return null;
+  for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+    if (entry.isFile() && name.test(entry.name)) return join(entry.parentPath, entry.name);
+  }
+  return null;
+}
 
 /** Whether any `.js` file under `dir` contains `text`. */
 function containsText(dir, text) {
