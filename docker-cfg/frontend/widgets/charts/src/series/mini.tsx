@@ -50,6 +50,9 @@ export function MiniChart({
   const config = React.useMemo(() => ({ x: { label: '#' }, [KEY]: { label: frame.label, color: chartColor(color) } }), [frame.label, color]);
   const stroke = `var(--color-${KEY})`;
   const margin = { top: 2, right: 2, bottom: 2, left: 2 };
+  // Recharts makes the chart a keyboard stop by default (`accessibilityLayer`). A decorative chart (`values={false}`)
+  // is hidden from assistive tech, so a focusable part inside it is a trap a screen reader cannot announce.
+  const keyboard = frame.values !== false;
 
   const tip = tooltip && (
     <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel hideIndicator valueFormatter={tooltipValues(valueFormat)} />} />
@@ -68,17 +71,17 @@ export function MiniChart({
       isEmpty={isEmpty(rows, [KEY])}
     >
       {kind === 'bar' ? (
-        <R.BarChart data={rows} margin={margin}>
+        <R.BarChart data={rows} margin={margin} accessibilityLayer={keyboard}>
           {tip}
           <R.Bar dataKey={KEY} fill={stroke} radius={2} isAnimationActive={false} />
         </R.BarChart>
       ) : kind === 'area' ? (
-        <R.AreaChart data={rows} margin={margin}>
+        <R.AreaChart data={rows} margin={margin} accessibilityLayer={keyboard}>
           {tip}
           <R.Area dataKey={KEY} type="monotone" stroke={stroke} strokeWidth={2} fill={stroke} fillOpacity={0.2} isAnimationActive={false} />
         </R.AreaChart>
       ) : (
-        <R.LineChart data={rows} margin={margin}>
+        <R.LineChart data={rows} margin={margin} accessibilityLayer={keyboard}>
           {tip}
           <R.Line dataKey={KEY} type="monotone" stroke={stroke} strokeWidth={2} dot={false} isAnimationActive={false} />
         </R.LineChart>

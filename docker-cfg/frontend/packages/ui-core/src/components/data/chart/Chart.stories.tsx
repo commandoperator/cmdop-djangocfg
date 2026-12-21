@@ -26,6 +26,7 @@ import {
 
 const meta = {
   title: 'Packages/UI Core/Data/Chart',
+  parameters: { a11y: { test: 'error' } },
   tags: ['autodocs'],
 } satisfies Meta;
 

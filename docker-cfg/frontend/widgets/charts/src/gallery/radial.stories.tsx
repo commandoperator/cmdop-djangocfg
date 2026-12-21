@@ -11,7 +11,7 @@ import { ChartRadialText } from './examples/chart-radial-text';
 const meta = {
   title: 'Widgets/Charts/Gallery/Radial',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'padded', a11y: { test: 'error' } },
 } satisfies Meta<typeof ChartRadialSimple>;
 
 export default meta;

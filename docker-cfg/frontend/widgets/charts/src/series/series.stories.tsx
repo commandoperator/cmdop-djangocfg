@@ -19,6 +19,7 @@ import {
  */
 const meta = {
   title: 'Widgets/Charts/Series',
+  parameters: { a11y: { test: 'error' } },
   tags: ['autodocs'],
   decorators: [
     (Story) => (

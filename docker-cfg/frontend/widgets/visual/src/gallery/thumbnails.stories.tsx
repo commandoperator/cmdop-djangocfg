@@ -31,6 +31,7 @@ const meta = {
   args: { images: IMAGES, currentIndex: 0, onSelect: () => {}, size: 'md' },
   tags: ['autodocs'],
   parameters: {
+    a11y: { test: 'error' },
     layout: 'centered',
     docs: {
       description: {

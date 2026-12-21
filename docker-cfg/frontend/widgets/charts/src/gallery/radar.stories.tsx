@@ -19,7 +19,7 @@ import { ChartRadarRadius } from './examples/chart-radar-radius';
 const meta = {
   title: 'Widgets/Charts/Gallery/Radar',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'padded', a11y: { test: 'error' } },
 } satisfies Meta<typeof ChartRadarDefault>;
 
 export default meta;

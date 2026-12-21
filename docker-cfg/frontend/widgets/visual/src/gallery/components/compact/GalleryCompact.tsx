@@ -30,6 +30,11 @@ export interface GalleryCompactProps {
   showArrows?: boolean
   /** Enable zoom effect on hover (default: true) */
   enableZoom?: boolean
+  /**
+   * Accessible name of the carousel, e.g. "Photos of 12 Oak Street". Set it when several galleries share a page (a list
+   * of cards): each carousel is a region, and unnamed regions cannot be told apart.
+   */
+  label?: string
   /** On image click callback */
   onClick?: () => void
   /** Additional CSS class */
@@ -65,6 +70,7 @@ export const GalleryCompact = memo(function GalleryCompact({
   showCounter = false,
   showArrows = true,
   enableZoom = true,
+  label,
   onClick,
   className,
 }: GalleryCompactProps) {
@@ -277,6 +283,7 @@ export const GalleryCompact = memo(function GalleryCompact({
         opts={{
           loop: true,
         }}
+        aria-label={label}
         className="w-full h-full"
       >
         <CarouselContent className="-ml-0 h-full">

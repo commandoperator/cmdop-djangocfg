@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { PSEUDO_FULLSCREEN_ATTR } from './core/pseudoFullscreen'
 import { syntheticClip } from './synthetic-clip'
 import { VideoPlayer, type VideoPlayerProps } from './VideoPlayer'
 
@@ -114,3 +116,125 @@ export const Russian: Story = {
 export const Dark: Story = { globals: { theme: 'dark' } }
 
 export const Phone: Story = { globals: { viewport: { value: 'iphone14', isRotated: false } } }
+
+/** Two WebVTT tracks drawn inline (no file, no network); English is on by default, the Captions button and the C key switch them. */
+const vtt = (line: string) => `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:30.000\n${line}\n`)}`
+export const Subtitles: Story = {
+  args: {
+    subtitles: [
+      { src: vtt('A flower opens in the morning light.'), lang: 'en', label: 'English', default: true },
+      { src: vtt('Цветок раскрывается в утреннем свете.'), lang: 'ru', label: 'Русский' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('track')).toHaveLength(2))
+    const tracks = [...canvasElement.querySelectorAll('track')]
+    await expect(tracks.map((t) => t.srclang)).toEqual(['en', 'ru'])
+    await expect(tracks.find((t) => t.srclang === 'en')?.default).toBe(true)
+  },
+}
+
+/**
+ * A signed source about to expire (`expiresAt` inside the safety margin): Play asks the host for a fresh one first (`onRefresh`), so the
+ * viewer never meets an expired link. The host here hands the same file back.
+ */
+export const ExpiringSource: Story = {
+  args: {
+    poster: undefined,
+    expiresAt: Date.now(),
+    onRefresh: fn(async () => ({ src: MP4 })),
+  },
+  render: (args) => <VideoPlayer {...args} expiresAt={Date.now()} />,
+  play: async ({ canvasElement, args }) => {
+    // The big centred button and the control bar's both say Play; either starts the film.
+    const [play] = await within(canvasElement).findAllByRole('button', { name: 'Play' })
+    await userEvent.click(play!)
+    await waitFor(() => expect(args.onRefresh).toHaveBeenCalled(), { timeout: 5000 })
+    await expect(typeof (args.onRefresh as ReturnType<typeof fn>).mock.calls[0]?.[0]).toBe('number')
+  },
+}
+
+/** The host's own fallback once the player gives up (`onFail`): here a plain link to the file instead of the error line. */
+function GiveUpHost(props: Omit<VideoPlayerProps, 'onFail'> & { onFail?: (at: number) => void }) {
+  const [failedAt, setFailedAt] = useState<number | null>(null)
+  if (failedAt !== null) {
+    return (
+      <div role="status" style={{ padding: 24, border: '1px solid var(--border)', borderRadius: 12 }}>
+        <p style={{ margin: 0 }}>This video does not play here.</p>
+        <a href={MP4} target="_blank" rel="noreferrer">Open the video file</a>
+      </div>
+    )
+  }
+  return <VideoPlayer {...props} onFail={(at) => { props.onFail?.(at); setFailedAt(at) }} />
+}
+
+/** A source that never answers, and a host that offers another way when the tries are spent (`onFail`). */
+export const GiveUp: Story = {
+  args: { src: 'https://example.invalid/missing.mp4', poster: undefined, autoPlay: true, startTimeoutMs: 1500, onFail: fn() },
+  render: (args) => <GiveUpHost {...args} />,
+  play: async ({ canvasElement, args }) => {
+    await within(canvasElement).findByRole('link', { name: 'Open the video file' }, { timeout: 8000 })
+    await expect(args.onFail).toHaveBeenCalledTimes(1)
+  },
+}
+
+/** Keys: with `hotkeys="document"` (the default) K starts and stops the film. A clip recorded in the browser, so no network. */
+function KeyboardHost(props: Omit<VideoPlayerProps, 'src' | 'onMedia'>) {
+  return <Synthetic {...props} width={640} height={360} label="Keys" />
+}
+export const Keyboard: Story = {
+  args: { poster: undefined, onMedia: fn() },
+  render: (args) => <KeyboardHost {...args} />,
+  play: async ({ canvasElement }) => {
+    const video = await waitFor(
+      () => {
+        const el = canvasElement.querySelector('video')
+        if (!el || el.readyState < 1) throw new Error('no media yet')
+        return el
+      },
+      { timeout: 10000 },
+    )
+    await expect(video.paused).toBe(true)
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(video.paused).toBe(true))
+  },
+}
+
+/**
+ * iPhone has no element fullscreen, so the skin pins itself to the viewport instead (pseudo-fullscreen): the page stops scrolling and
+ * Escape or Back leaves. The story takes element fullscreen away the way iOS lacks it, for this story only.
+ */
+function WithoutElementFullscreen({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  useLayoutEffect(() => {
+    // Own properties on this document shadow the prototype's; deleting them gives the browser's values back.
+    const keys = ['fullscreenEnabled', 'webkitFullscreenEnabled']
+    const proto = HTMLVideoElement.prototype as unknown as { webkitSetPresentationMode?: unknown }
+    const had = 'webkitSetPresentationMode' in proto
+    for (const key of keys) Object.defineProperty(document, key, { configurable: true, get: () => false })
+    if (!had) proto.webkitSetPresentationMode = () => undefined
+    setReady(true)
+    return () => {
+      for (const key of keys) delete (document as unknown as Record<string, unknown>)[key]
+      if (!had) delete proto.webkitSetPresentationMode
+    }
+  }, [])
+  return ready ? <>{children}</> : null
+}
+export const PseudoFullscreen: Story = {
+  args: { poster: MP4_POSTER },
+  render: (args) => (
+    <WithoutElementFullscreen>
+      <VideoPlayer {...args} />
+    </WithoutElementFullscreen>
+  ),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole('button', { name: /fullscreen/i })
+    await userEvent.click(button)
+    await waitFor(() => expect(document.documentElement.hasAttribute(PSEUDO_FULLSCREEN_ATTR)).toBe(true))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(document.documentElement.hasAttribute(PSEUDO_FULLSCREEN_ATTR)).toBe(false))
+  },
+}

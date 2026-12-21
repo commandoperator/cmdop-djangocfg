@@ -63,6 +63,7 @@ const meta = {
   component: GalleryCompact,
   tags: ['autodocs'],
   parameters: {
+    a11y: { test: 'error' },
     layout: 'centered',
     docs: {
       description: {
@@ -126,6 +127,7 @@ export const CompactCarousel: Story = {
             showDots
             showCounter
             maxDots={5}
+            label={`Photos of listing ${i + 1}`}
           />
           <div className="p-4">
             <h3 className="font-medium text-sm">Listing {i + 1}</h3>

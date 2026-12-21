@@ -15,7 +15,7 @@ import { ChartAreaStep } from './examples/chart-area-step';
 const meta = {
   title: 'Widgets/Charts/Gallery/Area',
   decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'padded', a11y: { test: 'error' } },
 } satisfies Meta<typeof ChartAreaDefault>;
 
 export default meta;

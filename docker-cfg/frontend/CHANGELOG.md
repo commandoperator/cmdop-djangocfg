@@ -4,6 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.759] - 2026-12-21
+
+### Fixed
+- Storybook accessibility checks now fail the run (`a11y: error`) on the chart gallery (area, bar, line, pie, radar, radial, tooltip), the chart series, the visual gallery and thumbnails, and the ui-core `Chart` stories; they found two defects:
+  - `@djangocfg/widget-charts` 0.2.2 `MiniChart` (and `Trend`, which draws one): a decorative chart (`values={false}`) is hidden from assistive tech, yet Recharts made it a keyboard stop, so Tab landed on something a screen reader could not announce. Its keyboard layer is off when the chart is decorative.
+  - `@djangocfg/widget-visual` 0.2.6 `GalleryCompact` takes `label`, the carousel's accessible name. Each carousel is a region, and a list of cards showed several regions nobody could tell apart. Set it per card, e.g. `label="Photos of 12 Oak Street"`.
+
 ## [2.1.758] - 2026-12-19
 
 ### Changed
