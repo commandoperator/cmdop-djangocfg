@@ -139,5 +139,23 @@ with their own chat tables can mount the same kit with
 `urls(..., visitors=, ip_of=, public_kinds=)` and resolve the caller with
 `chat.actor.request_actor`. See [Chat Harness](/features/modules/django-llm/chat-harness).
 
+### Using your MCP tools
+
+`chat_mcp_tools` gives a kind the tools you already serve over MCP. List them by
+name; nothing else reaches the chat, not even a tool marked `public`.
+
+```python
+from django_cfg.modules.django_mcp.agent_tools import chat_mcp_tools
+
+build_tools=lambda deps: chat_mcp_tools(
+    deps.scope, names=["catalog_search"], profile="public", on_result=cards,
+)
+```
+
+- The tool sees a request with the Host of `scope.site`. The model and the client cannot change it, and a turn with no known site fails instead of answering for the default one.
+- `profile` picks the MCP profile whose limits apply. It is required when you have several.
+- Results are redacted and marked as untrusted text before the model reads them.
+- `on_result(deps, call)` can return `(text, UiPayload(...))` to show cards. Send ids only and let the browser load the rest.
+
 To let a visitor leave a contact for a person from your team, add
 [lead capture](/features/modules/django-llm/chat-lead-capture).

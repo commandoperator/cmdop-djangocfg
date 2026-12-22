@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.225] - 2026-12-22
+
+### Added
+- Chat kinds can use the project's MCP tools: `django_mcp.agent_tools.chat_mcp_tools(scope, names=[...], profile=, on_result=)`, safe for a public chat. Tools are admitted by name only (`MCPTool.public` and a profile's tool list admit nothing). The site comes from the turn's `KindScope.site`: each tool gets a server-built request with that site's public Host, so neither the model nor the client can change it, and an unknown site or a host outside `ALLOWED_HOSTS` raises instead of falling back to the default site. Results are redacted and wrapped in `untrusted(...)`; `on_result(deps, call)` may rewrite the text and add `UiPayload`s. With several MCP profiles, `profile=` is required, so a visitor never runs under the operator profile by default.
+
+### Fixed
+- `MCPTool.execute_with_redaction`: a JSON result is redacted string by string. Over the raw text, the phone pattern replaced any ten-digit number (a price, a timestamp) and left broken JSON. `redaction.enabled=False` and `custom_patterns` now apply there too, and `BLOCK` mode blocks the whole result on one hit.
+- `mcp_tools`: a tool runs in a worker thread, and database connections it opened there were never closed. They now follow `CONN_MAX_AGE`.
+
 ## [2.4.224] - 2026-12-19
 
 ### Fixed

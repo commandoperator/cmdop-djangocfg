@@ -1,9 +1,12 @@
 """PII Redaction Service for MCP."""
 
+import json
 import re
-from typing import Any, Dict, List, Optional
 from dataclasses import dataclass
 from enum import Enum
+from typing import Any, Dict, List, Optional
+
+BLOCKED = "[CONTENT_BLOCKED_BY_REDACTOR]"
 
 
 class RedactionMode(Enum):
@@ -95,7 +98,7 @@ class PiiRedactor:
                 result = regex.sub(pattern.replacement, result)
             elif mode == RedactionMode.BLOCK:
                 if regex.search(result):
-                    return "[CONTENT_BLOCKED_BY_REDACTOR]"
+                    return BLOCKED
 
         return result
 
@@ -173,3 +176,20 @@ def apply_redaction(data: Any, mode: RedactionMode = RedactionMode.REDACT,
         for name, pattern in custom_patterns.items()
     ]
     return PiiRedactor(custom + DEFAULT_PATTERNS[:]).redact(data, mode)
+
+
+def redact_text(text: str, mode: RedactionMode, custom_patterns: Optional[Dict[str, str]] = None) -> str:
+    """Redact a tool's text. JSON objects and arrays are redacted by string value, so numbers stay numbers and the
+    result stays JSON; unchanged JSON is returned as it came. In ``BLOCK`` mode one hit blocks the whole text."""
+    if mode == RedactionMode.NONE:
+        return text
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        data = None
+    if not isinstance(data, (dict, list)):
+        return apply_redaction(text, mode, custom_patterns)
+    clean = apply_redaction(data, mode, custom_patterns)
+    if clean == data:
+        return text
+    return BLOCKED if mode == RedactionMode.BLOCK else json.dumps(clean, ensure_ascii=False)

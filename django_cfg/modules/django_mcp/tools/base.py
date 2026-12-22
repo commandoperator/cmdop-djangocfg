@@ -1,10 +1,11 @@
 """Base MCP Tool Class."""
 
 from abc import ABC, abstractmethod
+from dataclasses import replace
 from typing import Any, Dict, Optional, Union
 
 from django_cfg.modules.django_mcp.services.context import MCPContext
-from django_cfg.modules.django_mcp.services.redactor import redactor, RedactionMode
+from django_cfg.modules.django_mcp.services.redactor import RedactionMode, redact_text
 from django_cfg.modules.django_mcp.tools.results import ToolResult
 
 
@@ -106,13 +107,17 @@ class MCPTool(ABC):
         pass
 
     def execute_with_redaction(self, context: MCPContext, arguments: Dict[str, Any]) -> Union[str, ToolResult]:
-        """Execute tool and apply redaction to result."""
+        """Execute the tool and redact its text under the project's ``RedactionConfig``.
+
+        A JSON result is redacted string by string: over the raw text, the phone pattern
+        eats any ten-digit number (a price, an epoch) and leaves broken JSON.
+        """
         result = self.execute(context, arguments)
-        mode = RedactionMode(context.config.redaction.mode.lower())
+        settings = context.config.redaction
+        mode = RedactionMode(settings.mode.lower()) if settings.enabled else RedactionMode.NONE
         if isinstance(result, ToolResult):
-            result.text = redactor.redact_string(result.text, mode)
-            return result
-        return redactor.redact_string(result, mode)
+            return replace(result, text=redact_text(result.text, mode, settings.custom_patterns))
+        return redact_text(result, mode, settings.custom_patterns)
 
 
 class MCPToolRegistry:
