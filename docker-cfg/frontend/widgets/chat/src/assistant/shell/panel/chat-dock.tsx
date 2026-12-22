@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useIsMobile, usePathnameChange } from '@djangocfg/ui-core/hooks';
@@ -13,6 +13,7 @@ import { useAssistantCopy } from '../../../i18n/assistant';
 import { headerActions, headingNode } from './header-slots';
 import { noticeNode } from './assistant-notice';
 import { panelLookClass, type PanelLook } from './panel-look';
+import { RESTORE_GRACE_MS } from './panel-state';
 
 /** `header`, `tone`, `density`: see `PanelLook` (the frame passes its own). */
 interface Props extends PanelLook {
@@ -100,16 +101,27 @@ const EXIT_MS = 220;
 function FloatingWindow({ open, title, contextLine, bottom, className, children }: { open: boolean; title: string; contextLine?: string; bottom?: string; className?: string; children: ReactNode }) {
   const [present, setPresent] = useState(open);
   const [visible, setVisible] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const born = useRef(0);
 
   useEffect(() => {
+    if (!born.current) born.current = performance.now();
     if (open) {
       setPresent(true);
+      // Restored at page load: it stands there, as before the reload.
+      const early = performance.now() - born.current < RESTORE_GRACE_MS;
+      setRestored(early);
+      if (early) {
+        setVisible(true);
+        return;
+      }
       // Two frames on, so the browser has laid out the hidden start before it moves to the shown one.
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => setVisible(true));
       });
       return () => cancelAnimationFrame(frame);
     }
+    setRestored(false);
     setVisible(false);
     const timer = window.setTimeout(() => setPresent(false), EXIT_MS);
     return () => window.clearTimeout(timer);
@@ -129,7 +141,7 @@ function FloatingWindow({ open, title, contextLine, bottom, className, children 
         'fixed z-500 flex flex-col overflow-hidden rounded-xl border bg-background shadow-2xl shadow-black/20',
         // A host with a bar along the bottom (a call's controls) states how far up the window starts; the height then shrinks to fit above it.
         bottom ? 'right-4 w-[min(420px,calc(100vw-2rem))]' : 'right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] w-[min(420px,calc(100vw-2rem))] h-[min(680px,calc(100dvh-2rem))]',
-        'origin-bottom-right transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
+        restored ? '' : 'origin-bottom-right transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
         className ?? '',
         visible ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-3 scale-95 opacity-0',
       ].join(' ')}

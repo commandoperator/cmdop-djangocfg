@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.87] - unreleased
+
+- **The assistant panel stays open across a reload, by default.** `createAssistantUi()` without `storage` now remembers in the browser: `open` for the tab (sessionStorage; a new tab starts closed), `width` for good (localStorage). `name` separates two assistants of one origin, `storage: false` turns it off, a host's own `storage` works as before.
+  - A host that keeps `docked` in its own `useState` has to change once: `const ui = createAssistantUi()` at module level, `ui.useRestore()` in the shell, `docked={open}` from `ui.useUi()`.
+  - The floating window (768 to 1280 px) comes back after a reload too, also in hosts that already used `createAssistantUi`: `restoreFrom` is 768 by default (was 1280). A phone's full-screen sheet still starts closed. A host with `tablet="sheet"` passes `restoreFrom: 1280`. `defaultOpen` still waits for 1280.
+  - The restored panel stands there at once, without the opening animation, and does not take the caret from the page.
+
 ## [0.1.86] - 2026-12-19
 
 - **Stop stops the answer on the server; a lost stream picks up where it broke.** With `createChatTransport` (the django-cfg kit) nothing changes for a host:

@@ -14,7 +14,7 @@ import { ChatDock } from './chat-dock';
 import { headerActions, headingNode } from './header-slots';
 import { noticeNode } from './assistant-notice';
 import { panelLookClass, type PanelLook } from './panel-look';
-import { columnLimit, frameSurface, useMediaQuery, useViewportWidth, type AssistantPlacement } from './panel-state';
+import { RESTORE_GRACE_MS, columnLimit, frameSurface, useMediaQuery, useViewportWidth, type AssistantPlacement } from './panel-state';
 
 export interface FrameLabels {
   /** Name of the column and its heading (the host's brand). */
@@ -30,7 +30,7 @@ interface Props extends PanelLook {
   /** The assistant is open. The frame decides where it lives by the window's width (`dockFrom`): a column, a floating window or a sheet. */
   docked: boolean;
   /**
-   * The narrowest window (px) that still has room for a column beside the page. Default 1280 (`DOCK_FROM`, also the default `restoreFrom` of `createAssistantUi`), so a host passes nothing.
+   * The narrowest window (px) that still has room for a column beside the page. Default 1280 (`DOCK_FROM`, also where `defaultOpen` of `createAssistantUi` starts), so a host passes nothing.
    * Below it the same chat opens as a floating window over the page, bottom right (tablet, not modal), or a full-screen sheet (phone) instead of squeezing the content: `ChatDock`, wired here
    * with the frame's own title, close and actions, so a host renders no dock of its own. `0`: never self-dock, always a column (the host then draws its own dock below its own width).
    */
@@ -104,8 +104,6 @@ export const DOCK_FROM = 1280;
 
 /** How long the column takes to open or close; the same number is in `layout.css`. */
 const MOTION_MS = 380;
-/** A column restored at page load is already there: only a change after this long is animated. */
-const RESTORE_GRACE_MS = 800;
 
 /**
  * The page with the assistant column beside it. While `docked`, the page narrows and the column stands at the right edge, full height. Its width is published as the CSS

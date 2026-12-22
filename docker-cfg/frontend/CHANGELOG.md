@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.762] - 2026-12-22
+
+### Changed
+- `@djangocfg/widget-chat` 0.1.87: the assistant panel stays open across a reload by default. `createAssistantUi()` remembers `open` for the tab and `width` for good; no `storage` to wire. The floating window (768 to 1280 px) comes back too, a phone's sheet does not. A host with `tablet="sheet"` passes `restoreFrom: 1280`; a host that keeps `docked` in its own `useState` changes once (see the package changelog).
+
 ## [2.1.761] - 2026-12-22
 
 ### Fixed

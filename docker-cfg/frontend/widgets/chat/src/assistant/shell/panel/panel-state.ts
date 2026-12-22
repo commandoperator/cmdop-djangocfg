@@ -1,22 +1,31 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 
-/** Where the open flag and the width are remembered. The host decides the keys; reads and writes must never throw. */
+import { cfgStorage } from '@djangocfg/api/storage';
+
+/** A host's own place for the open flag and the width; reads and writes must never throw. */
 export interface UiStorage {
   read: (field: 'open' | 'width') => string | null;
   write: (field: 'open' | 'width', value: string) => void;
 }
 
 export interface UiOptions {
-  storage?: UiStorage;
+  /**
+   * Absent: the browser remembers. `open` in sessionStorage (a reload and other pages of this tab keep it, a new tab starts closed), `width` in localStorage.
+   * An object: the host's own store. `false`: nothing is remembered.
+   */
+  storage?: UiStorage | false;
+  /** Tells two assistants of one origin apart in the browser's storage (`cfg.chat.<name>.open`). Default `assistant`. Not used with a host's own `storage`. */
+  name?: string;
   minWidth?: number;
   maxWidth?: number;
   defaultWidth?: number;
   /** Whether the column starts open for a viewer who has never chosen. A choice, once made, is remembered. */
   defaultOpen?: boolean;
   /**
-   * The narrowest window (px) where a remembered "open" is restored at page load when `restore` gets no `canOpen` of its own (1280, the usual `dockFrom`). Below it the chat starts closed:
-   * a floating window or a full-screen sheet that comes back by itself after every reload covers the page. A choice made in a narrow window is still remembered.
+   * The narrowest window (px) where a remembered "open" is restored at page load when `restore` gets no `canOpen` of its own. Default 768: the column and the floating window come back,
+   * the full-screen sheet of a phone does not. A host with `tablet="sheet"` passes its `dockFrom` (1280), or the sheet covers the page after every reload.
+   * `defaultOpen` still waits for a column (1280) unless this is set. A choice made in a narrower window is remembered all the same.
    */
   restoreFrom?: number;
 }
@@ -30,9 +39,31 @@ export interface UiState {
   restore: (canOpen?: () => boolean) => void;
 }
 
-/** Open/closed and column width of the assistant, remembered through `storage`. One store per host app. */
-export function createAssistantUi({ storage, minWidth = 320, maxWidth = 560, defaultWidth = 400, defaultOpen = false, restoreFrom = 1280 }: UiOptions = {}) {
-  const fits = () => typeof window === 'undefined' || window.innerWidth >= restoreFrom;
+/** A panel restored at page load is already there: only an opening later than this after the frame mounted is animated. */
+export const RESTORE_GRACE_MS = 800;
+
+let restoredAt = Number.NEGATIVE_INFINITY;
+/** The panel came back by itself a moment ago: nobody asked for it, so the caret stays where the page has it. */
+export const justRestored = (): boolean => performance.now() - restoredAt < 1000;
+
+/** The browser as `UiStorage`. `cfgStorage` never throws: with storage blocked the choice lives until the page goes. */
+function browserStorage(name: string): UiStorage {
+  const key = (field: 'open' | 'width') => cfgStorage.key('chat', name, field);
+  const store = (field: 'open' | 'width') => (field === 'open' ? 'session' : 'local');
+  return {
+    read: (field) => cfgStorage.read(key(field), store(field)),
+    write: (field, value) => void cfgStorage.write(key(field), value, store(field)),
+  };
+}
+
+/** The narrowest window with a floating window instead of a phone's sheet, and the narrowest with a column (`DOCK_FROM`). */
+const WINDOW_FROM = 768;
+const COLUMN_FROM = 1280;
+
+/** Open/closed and column width of the assistant, remembered across reloads. One store per host app, created at module level. */
+export function createAssistantUi({ storage: given, name = 'assistant', minWidth = 320, maxWidth = 560, defaultWidth = 400, defaultOpen = false, restoreFrom }: UiOptions = {}) {
+  const storage = given === false ? undefined : (given ?? browserStorage(name));
+  const fits = (from: number) => typeof window === 'undefined' || window.innerWidth >= from;
   const clamp = (width: number) => Math.min(maxWidth, Math.max(minWidth, Math.round(width)));
   const useUi = create<UiState>((set) => ({
     open: false,
@@ -50,7 +81,9 @@ export function createAssistantUi({ storage, minWidth = 320, maxWidth = 560, def
       const width = Number(storage?.read('width'));
       const stored = storage?.read('open');
       const wanted = stored == null ? defaultOpen : stored === '1';
-      set({ open: wanted && (canOpen ? canOpen() : fits()), width: Number.isFinite(width) && width > 0 ? clamp(width) : defaultWidth });
+      const open = wanted && (canOpen ? canOpen() : fits(restoreFrom ?? (stored == null ? COLUMN_FROM : WINDOW_FROM)));
+      if (open) restoredAt = performance.now();
+      set({ open, width: Number.isFinite(width) && width > 0 ? clamp(width) : defaultWidth });
     },
   }));
   return {

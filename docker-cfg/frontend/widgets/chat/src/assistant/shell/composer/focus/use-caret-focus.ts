@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 
+import { justRestored } from '../../panel/panel-state';
 import type { ComposerNodes } from './use-composer-nodes';
 
 interface Options {
-  /** Each time this turns true the caret goes to the field (the panel was opened on a device with a keyboard); never on first render. */
+  /** Each time this turns true the caret goes to the field (the panel was opened on a device with a keyboard); never on first render, nor when the panel came back after a reload. */
   focusWhen: boolean;
   /** A keyboard device: after a send the caret returns to the field, or to the microphone when the send ended a dictation (so Enter starts the next one). */
   refocus: boolean;
@@ -19,7 +20,7 @@ export function useCaretFocus({ mic, field }: ComposerNodes, { focusWhen, refocu
   const wasOn = useRef(focusWhen);
   useEffect(() => {
     let frame = 0;
-    if (focusWhen && !wasOn.current) {
+    if (focusWhen && !wasOn.current && !justRestored()) {
       // The column mounts a render AFTER the flag flips and the chat is still parked in a hidden element until then: focusing now is a silent no-op.
       // Retry per frame until the field is laid out (it is on screen), for at most ~1 s.
       let tries = 0;
