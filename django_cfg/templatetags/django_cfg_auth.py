@@ -21,7 +21,10 @@ def _authenticated_user(context):
     user = getattr(request, 'user', None)
     if not user or isinstance(user, AnonymousUser) or not user.is_authenticated:
         return None
-    return user
+    from django_cfg.apps.system.accounts.services.sign_in import must_set_up_second_factor
+
+    # A Django session (password, admin) is no way around a required second factor.
+    return None if must_set_up_second_factor(user) else user
 
 
 @register.simple_tag(takes_context=True)

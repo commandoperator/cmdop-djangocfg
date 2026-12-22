@@ -26,6 +26,7 @@ _PREFIX_HOURLY = "otp:hourly"
 _PREFIX_DAILY = "otp:daily"
 _PREFIX_VERIFY_FAIL = "otp:verify_fail"
 _PREFIX_VERIFY_LOCKOUT = "otp:verify_lockout"
+_PREFIX_VERIFY_DAY = "otp:verify_day"
 _PREFIX_PASSWORD_FAIL = "password:login_fail"
 _PREFIX_PASSWORD_LOCKOUT = "password:login_lockout"
 
@@ -270,6 +271,58 @@ class OTPVerifyThrottle:
         )
 
 
+class CodeGuessLimit:
+    """At most ``OTP_DAILY_WRONG_TRIES`` wrong codes a day for one address.
+
+    The 15-minute lockout alone allowed 100 guesses a day: 5 for each of 20 codes. A try is taken *before* the code is
+    compared, so a burst of parallel guesses cannot pass the limit. Only tries against a live code count: without one
+    there is nothing to guess, and wrong codes sent at random must not use up somebody's day.
+    """
+
+    DEFAULT_TRIES = 15
+    DAY_SECONDS = 86400
+
+    @classmethod
+    def tries(cls) -> int:
+        from django.conf import settings
+
+        return int(getattr(settings, "OTP_DAILY_WRONG_TRIES", cls.DEFAULT_TRIES))
+
+    @staticmethod
+    def _key(email: str) -> str:
+        return f"{_PREFIX_VERIFY_DAY}:{_hash_identifier(email)}"
+
+    @classmethod
+    def used_up(cls, email: str) -> Tuple[bool, int]:
+        """(no tries left today, seconds until there are again)"""
+        key = cls._key(email)
+        if (cache.get(key) or 0) < cls.tries():
+            return False, 0
+        return True, OTPRequestThrottle._get_cache_ttl(key, cls.DAY_SECONDS)
+
+    @classmethod
+    def take(cls, email: str) -> int:
+        """Take one try and return its number today; 0 when none is left."""
+        key = cls._key(email)
+        number = 1
+        if not cache.add(key, 1, cls.DAY_SECONDS):
+            try:
+                number = cache.incr(key)
+            except ValueError:  # the day ended between the two calls
+                cache.add(key, 1, cls.DAY_SECONDS)
+        if number > cls.tries():
+            return 0
+        return number
+
+    @classmethod
+    def give_back(cls, email: str) -> None:
+        """The code was right: that was not a guess."""
+        try:
+            cache.decr(cls._key(email))
+        except ValueError:
+            pass
+
+
 class PasswordLoginThrottle(OTPVerifyThrottle):
     """Failed password attempts, counted separately from OTP verification.
 
@@ -286,4 +339,4 @@ class PasswordLoginThrottle(OTPVerifyThrottle):
     flow_label = "Password login"
 
 
-__all__ = ["OTPRequestThrottle", "OTPVerifyThrottle", "PasswordLoginThrottle"]
+__all__ = ["CodeGuessLimit", "OTPRequestThrottle", "OTPVerifyThrottle", "PasswordLoginThrottle"]

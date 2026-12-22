@@ -5,7 +5,10 @@ Reads settings directly from DjangoConfig.two_factor.
 No database storage needed - config.py is the single source of truth.
 """
 
+from datetime import timedelta
 from typing import TYPE_CHECKING, Optional
+
+from django.utils import timezone
 
 if TYPE_CHECKING:
     from django_cfg.apps.system.accounts.models import CustomUser
@@ -102,6 +105,21 @@ class TwoFactorSettings:
             return user.is_staff or user.is_superuser
 
         return False
+
+    def user_must_have_2fa_now(self, user: "CustomUser") -> bool:
+        """The policy covers this person and their time to set it up is over.
+
+        ``required_since`` is the day the requirement began: accounts older than it get ``grace_period_days`` from that
+        day, later ones none. Without it there is no grace.
+        """
+        if not self.user_requires_2fa(user):
+            return False
+        since = self._config.required_since
+        if since is None:
+            return True
+        today = timezone.now().date()
+        joined = user.date_joined.date() if user.date_joined else today
+        return today >= (since + timedelta(days=self.grace_period_days) if joined < since else since)
 
     def user_should_prompt_2fa(self, user: "CustomUser") -> bool:
         """

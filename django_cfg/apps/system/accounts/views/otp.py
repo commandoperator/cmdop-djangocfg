@@ -11,8 +11,6 @@ from rest_framework.response import Response
 from django_cfg.core.contract import SIGN_IN_STEP
 from django_cfg.core.edge import get_client_ip
 from django_cfg.core.site import site_for
-from django_cfg.apps.system.totp.services import TOTPService, TwoFactorSessionService
-from django_cfg.modules.base import BaseCfgModule
 
 from ..serializers.otp import (
     ConsentPolicySerializer,
@@ -26,6 +24,7 @@ from ..serializers.profile import UserSerializer
 from ..services import OTPService
 from ..services.otp_service import OTPRequestResult
 from ..services.otp_service.types import ConsentCapture
+from ..services.sign_in import sign_in
 
 logger = logging.getLogger(__name__)
 
@@ -128,6 +127,7 @@ class OTPViewSet(viewsets.GenericViewSet):
                 "message": "OTP sent to your email address",
                 "resend_in": result.resend_in,
                 "expires_in": result.expires_in,
+                "code_length": result.code_length,
             }
 
             # Webmail deep-link (best-effort, never blocks login). Lets the
@@ -225,7 +225,11 @@ class OTPViewSet(viewsets.GenericViewSet):
         - Returns requires_2fa=True with session_id
         - Client must complete 2FA verification at /cfg/totp/verify/
 
-        If user has no 2FA:
+        If the project requires 2FA and the user has none:
+        - Returns requires_2fa_setup=True with setup_session_id
+        - Client must set it up at /cfg/totp/setup/required/
+
+        Otherwise:
         - Returns JWT tokens and user data directly
         """
         if _is_ip_limited(request, group='otp_verify_ip', rate='20/m'):
@@ -251,47 +255,9 @@ class OTPViewSet(viewsets.GenericViewSet):
         )
 
         if user:
-            # Check if 2FA is enabled system-wide AND user has TOTP device
-            is_2fa_enabled = BaseCfgModule().is_totp_enabled()
-            has_device = TOTPService.has_active_device(user)
-
-            if is_2fa_enabled and has_device:
-                # Create 2FA session
-                session = TwoFactorSessionService.create_session(user, request)
-                logger.info(f"2FA required for user {user.email}, session {session.id}")
-
-                return Response(
-                    {
-                        "requires_2fa": True,
-                        "session_id": str(session.id),
-                        "refresh": None,
-                        "access": None,
-                        "user": None,
-                        "should_prompt_2fa": False,
-                    },
-                    status=status.HTTP_200_OK,
-                )
-
-            from ..tokens import SessionRefreshToken
-
-            refresh = SessionRefreshToken.for_user(user)
-            access = refresh.access_token
-
-            # Fire auth signal (login alert, activity logging, etc.)
-            from ..signals import user_authenticated
-            user_authenticated.send(sender=self.__class__, user=user, request=request)
-
-            return Response(
-                {
-                    "requires_2fa": False,
-                    "session_id": None,
-                    "refresh": str(refresh),
-                    "access": str(access),
-                    "user": UserSerializer(user, context={'request': request}).data,
-                    "should_prompt_2fa": user.should_prompt_2fa,
-                },
-                status=status.HTTP_200_OK,
-            )
+            body = sign_in(user, request, type(self))
+            person = UserSerializer(user, context={"request": request}).data if body["access"] else None
+            return Response({**body, "user": person}, status=status.HTTP_200_OK)
         else:
             # Log the failure reason internally — response is always uniform (anti-enumeration)
             try:
@@ -304,10 +270,12 @@ class OTPViewSet(viewsets.GenericViewSet):
             # Too many wrong codes lock the address. Saying so tells nothing about the account: failures are counted
             # for any address, registered or not. Without it every later code, the right one too, came back as a
             # plain "Authentication failed" for the whole lockout.
-            from ..services.brute_force_service import OTPVerifyThrottle
+            from ..services.brute_force_service import CodeGuessLimit, OTPVerifyThrottle
 
             cleaned = get_user_model().objects.clean_email(identifier) or identifier
             locked, retry_after = OTPVerifyThrottle.is_locked(cleaned)
+            paused, until_tomorrow = CodeGuessLimit.used_up(cleaned)
+            locked, retry_after = locked or paused, max(retry_after, until_tomorrow)
             if locked:
                 response = Response(
                     {

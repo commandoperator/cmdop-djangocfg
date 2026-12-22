@@ -30,3 +30,4 @@ class OTPRequestResult:
     retry_after: int = 0  # seconds until retry is allowed (0 = no restriction)
     resend_in: int = 0  # success: seconds until a new code may be requested
     expires_in: int = 0  # success: seconds the code stays valid
+    code_length: int = 4  # success: digits of the code that was sent

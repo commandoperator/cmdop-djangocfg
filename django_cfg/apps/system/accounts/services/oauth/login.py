@@ -2,50 +2,30 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any
 
-from django_cfg.apps.system.totp.services import TOTPService, TwoFactorSessionService
-from django_cfg.modules.base import BaseCfgModule
-
+from ..sign_in import sign_in
 from ..verification import mark_user_verified
 from ..welcome import persist_user_language
 from .service import LoginResult
-
-logger = logging.getLogger(__name__)
 
 
 def finalize_login(request, result: LoginResult, *, sender: type) -> dict[str, Any]:
     """Turn a ``LoginResult`` into the ``OAuthTokenResponse`` body.
 
-    With 2FA enabled system-wide and a TOTP device on the user, no token is
-    issued: the body carries a 2FA session id instead.
+    When a second factor is still to be given or set up, no token is issued:
+    the body carries the session id for that step instead.
     """
     user = result.user
 
-    if BaseCfgModule().is_totp_enabled() and TOTPService.has_active_device(user):
-        session = TwoFactorSessionService.create_session(user, request)
-        logger.info("OAuth login requires a second factor")
-        return {
-            "requires_2fa": True,
-            "session_id": str(session.id),
-            "access": None,
-            "refresh": None,
-            "user": None,
-            "is_new_user": result.user_created,
-            "is_new_connection": result.connection_created,
-            "should_prompt_2fa": False,
-        }
-
-    # Remembered sessions are capped at 30 days.
-    from ...tokens import SessionRefreshToken
-
-    refresh = SessionRefreshToken.for_user(user)
-    access = refresh.access_token
-
-    from ...signals import user_authenticated
-
-    user_authenticated.send(sender=sender, user=user, request=request)
+    body = {
+        **sign_in(user, request, sender),
+        "user": None,
+        "is_new_user": result.user_created,
+        "is_new_connection": result.connection_created,
+    }
+    if body["requires_2fa"]:
+        return body
 
     # Persist the browser's language before announcing verification: the welcome
     # email receiver reads ``user.language``, and there is no OTP request on this
@@ -58,19 +38,12 @@ def finalize_login(request, result: LoginResult, *, sender: type) -> dict[str, A
     if result.email_verified:
         mark_user_verified(user)
 
-    return {
-        "requires_2fa": False,
-        "session_id": None,
-        "access": str(access),
-        "refresh": str(refresh),
-        "user": {
+    if body["access"]:
+        body["user"] = {
             "id": user.pk,
             "email": user.email,
             "username": user.username,
             "first_name": user.first_name,
             "last_name": user.last_name,
-        },
-        "is_new_user": result.user_created,
-        "is_new_connection": result.connection_created,
-        "should_prompt_2fa": user.should_prompt_2fa,
-    }
+        }
+    return body

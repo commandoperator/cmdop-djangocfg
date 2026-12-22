@@ -4,7 +4,8 @@ Two-Factor Authentication Configuration Model.
 Type-safe configuration for 2FA/TOTP using Pydantic v2.
 """
 
-from typing import Literal
+from datetime import date
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -30,8 +31,9 @@ class TwoFactorConfig(BaseModel):
     Enforcement modes:
         - `optional`: Users can enable 2FA voluntarily
         - `encouraged`: Users are prompted to enable 2FA but not required
-        - `required`: All users must have 2FA enabled
-        - `admin_only`: Only staff/superusers must have 2FA
+        - `required`: Nobody gets tokens without a second factor. Who has none gets a short session that can only set
+          one up; tokens come with the first right code. The client must show that step (`requires_2fa_setup`)
+        - `admin_only`: The same, for staff and superusers. Django Admin has its own rule, `admin_access`
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -64,7 +66,13 @@ class TwoFactorConfig(BaseModel):
         default=7,
         ge=0,
         le=90,
-        description="Days before 2FA becomes mandatory (if required)",
+        description="With required_since: days that accounts older than that date have to set it up",
+    )
+
+    required_since: Optional[date] = Field(
+        default=None,
+        description="The day a required second factor began. Older accounts get grace_period_days from it, later ones "
+                    "none. Without it nobody has grace: the next sign-in asks for the setup",
     )
 
     allow_totp: bool = Field(

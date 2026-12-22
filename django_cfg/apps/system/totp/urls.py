@@ -3,7 +3,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .views import BackupViewSet, DeviceViewSet, SetupViewSet, VerifyViewSet
+from .views import BackupViewSet, DeviceViewSet, RequiredSetupViewSet, SetupViewSet, VerifyViewSet
 
 app_name = "totp"
 
@@ -28,6 +28,17 @@ urlpatterns = [
         "setup/confirm/",
         SetupViewSet.as_view({"post": "confirm"}),
         name="setup-confirm",
+    ),
+    # The same as a step of a sign-in that requires a second factor
+    path(
+        "setup/required/",
+        RequiredSetupViewSet.as_view({"post": "setup"}),
+        name="setup-required-start",
+    ),
+    path(
+        "setup/required/confirm/",
+        RequiredSetupViewSet.as_view({"post": "confirm"}),
+        name="setup-required-confirm",
     ),
     # Verification endpoints
     path(

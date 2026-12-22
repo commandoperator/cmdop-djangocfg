@@ -13,10 +13,8 @@ decision.
 It deliberately reuses the OTP path's machinery rather than SimpleJWT's
 ``TokenObtainPairView``:
 
-* tokens come from ``RefreshToken.for_user`` — the same call as
-  OTP/OAuth/TOTP — so the lifetime matches theirs.
-* the 2FA branch is identical, so enabling TOTP does not leave a password
-  bypass open.
+* ``services/sign_in.py`` ends every way in, so the tokens and the second
+  factor are the same as for OTP and OAuth.
 * the user lookup excludes soft-deleted rows (see serializers/password.py).
 
 Throttling is stricter than OTP verify, because a password is guessable in a
@@ -40,7 +38,6 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from django_cfg.core.contract import SIGN_IN_STEP
-from django_cfg.apps.system.totp.services import TOTPService, TwoFactorSessionService
 from django_cfg.modules.base import BaseCfgModule
 
 from ..serializers.password import (
@@ -50,6 +47,7 @@ from ..serializers.password import (
 )
 from ..serializers.profile import UserSerializer
 from ..services.brute_force_service import PasswordLoginThrottle
+from ..services.sign_in import sign_in
 from .otp import _is_ip_limited
 
 logger = logging.getLogger(__name__)
@@ -134,42 +132,10 @@ class PasswordLoginView(TokenObtainPairView):
 
         PasswordLoginThrottle.record_success(user.email)
 
-        # 2FA gate — identical to the OTP path, so a password cannot bypass it.
-        if BaseCfgModule().is_totp_enabled() and TOTPService.has_active_device(user):
-            session = TwoFactorSessionService.create_session(user, request)
-            logger.info("2FA required for password login %s, session %s", user.email, session.id)
-            return Response(
-                {
-                    "requires_2fa": True,
-                    "session_id": str(session.id),
-                    "refresh": None,
-                    "access": None,
-                    "user": None,
-                    "should_prompt_2fa": False,
-                },
-                status=status.HTTP_200_OK,
-            )
-
-        from ..tokens import SessionRefreshToken
-
-        refresh = SessionRefreshToken.for_user(user)
-        access = refresh.access_token
-
-        from ..signals import user_authenticated
-
-        user_authenticated.send(sender=self.__class__, user=user, request=request)
-
-        return Response(
-            {
-                "requires_2fa": False,
-                "session_id": None,
-                "refresh": str(refresh),
-                "access": str(access),
-                "user": UserSerializer(user, context={"request": request}).data,
-                "should_prompt_2fa": user.should_prompt_2fa,
-            },
-            status=status.HTTP_200_OK,
-        )
+        # The same end as every other way in: a password bypasses no second factor.
+        body = sign_in(user, request, type(self))
+        person = UserSerializer(user, context={"request": request}).data if body["access"] else None
+        return Response({**body, "user": person}, status=status.HTTP_200_OK)
 
 
 __all__ = ["PasswordLoginView"]

@@ -1,6 +1,9 @@
 """
 Management command to reset OTP throttle/rate-limit state for one or all emails.
 
+Also ends the pause after a day's wrong codes were used up (the log says so at ERROR). Make sure who is asking: a guesser
+gets new tries too.
+
 Usage:
     uv run python manage.py otp_reset_throttle --email user@example.com
     uv run python manage.py otp_reset_throttle --all
@@ -9,10 +12,12 @@ Usage:
 from django.core.cache import cache
 from django.core.management.base import BaseCommand
 
+from django_cfg.apps.system.accounts.models import CustomUser
 from django_cfg.apps.system.accounts.services.brute_force_service import (
     _PREFIX_COOLDOWN,
     _PREFIX_DAILY,
     _PREFIX_HOURLY,
+    _PREFIX_VERIFY_DAY,
     _PREFIX_VERIFY_FAIL,
     _PREFIX_VERIFY_LOCKOUT,
     _hash_identifier,
@@ -22,6 +27,7 @@ _ALL_PREFIXES = [
     _PREFIX_COOLDOWN,
     _PREFIX_HOURLY,
     _PREFIX_DAILY,
+    _PREFIX_VERIFY_DAY,
     _PREFIX_VERIFY_FAIL,
     _PREFIX_VERIFY_LOCKOUT,
 ]
@@ -42,7 +48,7 @@ class Command(BaseCommand):
             self._reset_email(options["email"])
 
     def _reset_email(self, email: str):
-        email_hash = _hash_identifier(email)
+        email_hash = _hash_identifier(CustomUser.objects.clean_email(email) or email)
         deleted = []
         for prefix in _ALL_PREFIXES:
             key = f"{prefix}:{email_hash}"

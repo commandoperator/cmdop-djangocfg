@@ -15,7 +15,7 @@ from django.utils import timezone
 from django_cfg.apps.system.mailer.locales import best_supported
 
 from ...models import CustomUser, OTPSecret
-from ..brute_force_service import OTPRequestThrottle
+from ..brute_force_service import CodeGuessLimit, OTPRequestThrottle
 from ..email_validator import EmailValidationError, validate_email_address
 from .delivery import dispatch_otp_delivery
 from .types import ConsentCapture, OTPRequestResult
@@ -43,6 +43,11 @@ def request_otp(
     except EmailValidationError as exc:
         logger.info(f"OTP request rejected — invalid email {cleaned_email!r}: {exc}")
         return OTPRequestResult(success=False, error_code=exc.error_code)
+
+    # A code that could not be used today is not sent.
+    paused, retry_after = CodeGuessLimit.used_up(cleaned_email)
+    if paused:
+        return OTPRequestResult(success=False, error_code="daily_limit", retry_after=retry_after)
 
     # Check send throttle
     allowed, reason, retry_after = OTPRequestThrottle.check_email(cleaned_email)
@@ -103,4 +108,5 @@ def request_otp(
         success=True,
         resend_in=OTPRequestThrottle.cooldown_seconds(),
         expires_in=max(0, int((otp_obj.expires_at - timezone.now()).total_seconds())),
+        code_length=len(otp_code),
     )

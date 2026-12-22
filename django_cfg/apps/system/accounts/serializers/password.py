@@ -101,6 +101,14 @@ class PasswordLoginResponseSerializer(serializers.Serializer):
         required=False, allow_null=True,
         help_text="User information (if requires_2fa is False)",
     )
+    requires_2fa_setup = serializers.BooleanField(
+        default=False,
+        help_text="The project requires a second factor and this account has none: set it up to finish the sign-in",
+    )
+    setup_session_id = serializers.UUIDField(
+        required=False, allow_null=True,
+        help_text="Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then",
+    )
     should_prompt_2fa = serializers.BooleanField(
         required=False,
         help_text="Whether user should be prompted to enable 2FA",

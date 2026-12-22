@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from ..models import TOTPDevice
+from .verify import TotpVerifyUserSerializer
 
 
 class SetupSerializer(serializers.Serializer):
@@ -68,5 +69,21 @@ class ConfirmSetupResponseSerializer(serializers.Serializer):
     )
 
 
+class RequiredSetupSerializer(SetupSerializer):
+    """Start the setup that a sign-in is waiting for."""
+
+    setup_session_id = serializers.UUIDField(help_text="setup_session_id from the sign-in answer")
 
 
+class RequiredConfirmSerializer(ConfirmSetupSerializer):
+    """The first code of the new device; finishes the sign-in."""
+
+    setup_session_id = serializers.UUIDField(help_text="setup_session_id from the sign-in answer")
+
+
+class RequiredConfirmResponseSerializer(ConfirmSetupResponseSerializer):
+    """The backup codes, shown once, and the tokens of the finished sign-in."""
+
+    access_token = serializers.CharField(help_text="JWT access token")
+    refresh_token = serializers.CharField(help_text="JWT refresh token")
+    user = TotpVerifyUserSerializer(help_text="User profile data")

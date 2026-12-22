@@ -452,6 +452,21 @@ class AccountNotifications:
             logger.info(f"Security alert telegram notification sent for {user.email}")
 
     @staticmethod
+    def send_codes_paused(user, site=None):
+        """Tell the owner that too many wrong codes were tried. Sent at most once a day (``CodeGuessLimit``)."""
+        AccountNotifications._send_email(
+            user=user,
+            site=site,
+            subject=_("Sign-in codes for your %(project_name)s account are paused"),
+            copy_key="codes_paused",
+            main_text="Someone entered too many wrong sign-in codes for your account. Nobody got in with them.",
+            main_html_content="<p>To be safe we accept no sign-in codes for this address for up to 24 hours. "
+                              "Other ways to sign in still work.</p>",
+            secondary_text="If it was you, just wait. If not, you do not need to do anything. "
+                           "Never give a sign-in code to anybody.",
+        )
+
+    @staticmethod
     def send_failed_otp_attempt(identifier, ip_address=None, reason="Invalid OTP", send_telegram=True):
         """Send notification about failed OTP attempt"""
         if send_telegram:

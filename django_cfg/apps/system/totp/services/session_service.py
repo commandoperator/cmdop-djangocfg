@@ -30,6 +30,9 @@ class TwoFactorSessionService:
 
     SESSION_LIFETIME = timedelta(minutes=5)
     VERIFIED_LIFETIME = timedelta(hours=24)
+    #: `TwoFactorSession.purpose` of a sign-in that waits for the setup of a second factor.
+    SETUP = "setup"
+    SETUP_MINUTES = 15
 
     @classmethod
     def create_session(
@@ -59,6 +62,22 @@ class TwoFactorSessionService:
 
         logger.info("Created a 2FA challenge valid for %s minutes", lifetime)
         return session
+
+    @classmethod
+    def create_setup_session(cls, user: User, request: Optional[HttpRequest] = None) -> TwoFactorSession:
+        """A proven first factor of a person who must set up a second one. Good for that setup and nothing else."""
+        TwoFactorSession.objects.filter(user=user, purpose=cls.SETUP, status=SessionStatus.PENDING).update(
+            status=SessionStatus.EXPIRED
+        )
+        session = TwoFactorSession.create_for_user(user=user, request=request, lifetime_minutes=cls.SETUP_MINUTES)
+        session.purpose = cls.SETUP
+        session.save(update_fields=["purpose"])
+        return session
+
+    @classmethod
+    def lock_setup_session(cls, session_id) -> Optional[TwoFactorSession]:
+        """The setup session, locked for the caller's transaction, or None when there is no such one."""
+        return TwoFactorSession.objects.select_for_update().filter(pk=session_id, purpose=cls.SETUP).first()
 
     @classmethod
     @transaction.atomic

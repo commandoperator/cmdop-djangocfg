@@ -24,6 +24,11 @@ class SessionBoundRefreshSerializer(TokenRefreshSerializer):
             issued_at = refresh.get("iat")
             if type(issued_at) is not int or issued_at <= int(cutoff.timestamp()):
                 raise AuthenticationFailed("Session was ended, sign in again.", code="token_revoked")
+        from ..services.sign_in import must_set_up_second_factor
+
+        # A session from before the requirement, or of a person who switched their factor off, ends here.
+        if must_set_up_second_factor(user):
+            raise AuthenticationFailed("A second factor is required, sign in again.", code="second_factor_required")
         # Hold the account lock through validation and stock issuance. A
         # concurrent cutoff either wins first or invalidates the issued pair.
         return super().validate(attrs)

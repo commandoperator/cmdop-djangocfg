@@ -60,7 +60,7 @@ class OTPVerifySerializer(serializers.Serializer):
     identifier = serializers.CharField(
         help_text="Email address used for OTP request"
     )
-    otp = serializers.CharField(max_length=4, min_length=4)
+    otp = serializers.CharField(max_length=6, min_length=4, help_text="The code from the letter: 4 or 6 digits, see code_length")
     source_url = serializers.URLField(
         required=False,
         allow_blank=True,
@@ -124,6 +124,14 @@ class OTPVerifyResponseSerializer(serializers.Serializer):
         allow_null=True,
         help_text="User information (if requires_2fa is False)"
     )
+    requires_2fa_setup = serializers.BooleanField(
+        default=False,
+        help_text="The project requires a second factor and this account has none: set it up to finish the sign-in",
+    )
+    setup_session_id = serializers.UUIDField(
+        required=False, allow_null=True,
+        help_text="Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then",
+    )
     should_prompt_2fa = serializers.BooleanField(
         required=False,
         help_text="Whether user should be prompted to enable 2FA"
@@ -175,6 +183,10 @@ class OTPRequestResponseSerializer(serializers.Serializer):
         required=False,
         allow_null=True,
         help_text="Webmail deep-link for the recipient's provider, or null if the domain is unknown.",
+    )
+    code_length = serializers.IntegerField(
+        required=False, min_value=4, max_value=6,
+        help_text="Digits in the code that was sent. A form shows as many cells; absent means 4.",
     )
     resend_in = serializers.IntegerField(
         required=False,

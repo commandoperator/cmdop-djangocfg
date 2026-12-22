@@ -21,6 +21,23 @@ from ..services import BackupCodeService, TOTPService
 logger = logging.getLogger(__name__)
 
 
+def _start(user, device_name: str) -> dict:
+    """A pending device and what an authenticator app needs to add it."""
+    device = TOTPService.create_device(user=user, name=device_name, make_primary=True)
+    from django_cfg.core.config import get_current_config
+
+    config = get_current_config()
+    uri = TOTPService.get_provisioning_uri(device, issuer=config.project_name if config else "")
+    logger.info("Started 2FA setup for user %s, device %s", user.pk, device.id)
+    return {
+        "device_id": str(device.id),
+        "secret": device.secret,
+        "provisioning_uri": uri,
+        "qr_code_base64": TOTPService.generate_qr_code(uri),
+        "expires_in": 600,  # 10 minutes
+    }
+
+
 @extend_schema_view(
     setup=extend_schema(
         request=SetupSerializer,
@@ -82,32 +99,7 @@ class SetupViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         device_name = serializer.validated_data.get("device_name", "Authenticator")
 
-        # Create device
-        device = TOTPService.create_device(
-            user=user,
-            name=device_name,
-            make_primary=True,
-        )
-
-        # Generate QR code
-        from django_cfg.core.config import get_current_config
-        config = get_current_config()
-        issuer_name = config.project_name if config else ""
-        provisioning_uri = TOTPService.get_provisioning_uri(device, issuer=issuer_name)
-        qr_code_base64 = TOTPService.generate_qr_code(provisioning_uri)
-
-        logger.info(f"Started 2FA setup for user {user.email}, device {device.id}")
-
-        return Response(
-            {
-                "device_id": str(device.id),
-                "secret": device.secret,
-                "provisioning_uri": provisioning_uri,
-                "qr_code_base64": qr_code_base64,
-                "expires_in": 600,  # 10 minutes
-            },
-            status=status.HTTP_200_OK,
-        )
+        return Response(_start(user, device_name), status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"], url_path="confirm", url_name="confirm")
     @transaction.atomic

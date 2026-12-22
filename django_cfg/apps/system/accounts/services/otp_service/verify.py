@@ -21,8 +21,9 @@ from django_cfg.modules.django_telegram import DjangoTelegram
 from ...models import CustomUser, OTPSecret
 from ...signals import notify_failed_otp_attempt
 from ...utils.notification_policy import sign_in_flow
-from ..brute_force_service import OTPVerifyThrottle
+from ..brute_force_service import CodeGuessLimit, OTPVerifyThrottle
 from ..registration import has_account, may_register
+from .paused import tell_owner_codes_are_paused
 from ..verification import mark_user_verified as _mark_user_verified
 
 logger = logging.getLogger(__name__)
@@ -137,8 +138,7 @@ def _verify_otp(
         return None
 
     # Check verify lockout
-    locked, _ = OTPVerifyThrottle.is_locked(cleaned_email)
-    if locked:
+    if OTPVerifyThrottle.is_locked(cleaned_email)[0] or CodeGuessLimit.used_up(cleaned_email)[0]:
         logger.warning(f"OTP verify blocked - account locked: {cleaned_email}")
         notify_failed_otp_attempt(
             cleaned_email, ip_address=ip_address,
@@ -261,15 +261,18 @@ def _verify_real_otp(
     accept_language: Optional[str] = None,
 ) -> Optional[CustomUser]:
     try:
-        otp_secret = OTPSecret.objects.filter(
-            email__iexact=cleaned_email,
-            secret=cleaned_otp,
-            is_used=False,
-            expires_at__gt=timezone.now(),
-        ).first()
+        live = OTPSecret.objects.filter(email__iexact=cleaned_email, is_used=False, expires_at__gt=timezone.now())
+        number = None
+        if live.exists():
+            number = CodeGuessLimit.take(cleaned_email)
+            if not number:  # parallel guesses used up the day after the check above
+                return None
+        otp_secret = live.filter(secret=cleaned_otp).first()
 
         if not otp_secret or not otp_secret.is_valid:
             logger.warning(f"Invalid OTP for {cleaned_email}")
+            if number == CodeGuessLimit.tries():
+                tell_owner_codes_are_paused(cleaned_email)
             just_locked, _ = OTPVerifyThrottle.record_failure(cleaned_email)
             if just_locked:
                 logger.warning(f"OTP brute-force lockout triggered for {cleaned_email}")
@@ -333,6 +336,7 @@ def _verify_real_otp(
             )
 
         OTPVerifyThrottle.record_success(cleaned_email)
+        CodeGuessLimit.give_back(cleaned_email)
         logger.info(f"OTP verified for {cleaned_email}")
         return user
 

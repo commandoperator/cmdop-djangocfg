@@ -14,7 +14,7 @@ class OTPSecret(models.Model):
     """Stores One-Time Passwords for authentication."""
 
     email = models.EmailField(db_index=True)
-    secret = models.CharField(max_length=4)
+    secret = models.CharField(max_length=6)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     is_used = models.BooleanField(default=False)
@@ -43,8 +43,12 @@ class OTPSecret(models.Model):
         super().save(*args, **kwargs)
 
     @staticmethod
-    def generate_otp(length=4):
-        """Generate random numeric OTP."""
+    def generate_otp(length=None):
+        """Generate random numeric OTP: ``OTP_CODE_LENGTH`` digits, 4 (default) or 6."""
+        if length is None:
+            from django.conf import settings
+
+            length = 6 if getattr(settings, "OTP_CODE_LENGTH", 4) == 6 else 4
         return "".join(secrets.choice(string.digits) for _ in range(length))
 
     @property

@@ -312,6 +312,11 @@ The daily limit holds across codes and lockouts; a sign-in does not reset it. On
 count. When it is reached, verify answers `429 otp_locked` with `retry_after`, no new codes are sent, and the owner of the
 account gets one letter. Other sign-in methods keep working.
 
+A stranger can use up somebody's day this way: they ask for a code in that person's name and enter 15 wrong ones. Asking
+for codes alone uses up nothing. The person stays signed in where they are and can use Google, GitHub or a password if you
+offer it. If the mail code is your only way in, an operator has to help, or the pause ends 24 hours after the first wrong
+code. With six digits you can raise the limit: at 100 tries a day a guess succeeds in about 0.3 % of 30-day attacks.
+
 The log says once, at ERROR, that an address is paused. `python manage.py otp_reset_throttle --email <email>` ends
 the pause for a person who asks; make sure who is asking.
 

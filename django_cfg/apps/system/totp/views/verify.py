@@ -143,10 +143,9 @@ class VerifyViewSet(viewsets.GenericViewSet):
 
         # Issue tokens
         user = session.user
-        from django_cfg.apps.system.accounts.tokens import SessionRefreshToken
+        from django_cfg.apps.system.accounts.services.sign_in import issue_tokens
 
-        refresh = SessionRefreshToken.for_user(user)
-        access = refresh.access_token
+        tokens = issue_tokens(user, request, type(self))
 
         # Import UserSerializer from accounts app
         try:
@@ -161,20 +160,13 @@ class VerifyViewSet(viewsets.GenericViewSet):
                 "username": user.username,
             }
 
-        # Fire auth signal (login alert, activity logging, etc.)
-        try:
-            from django_cfg.apps.system.accounts.signals import user_authenticated
-            user_authenticated.send(sender=self.__class__, user=user, request=request)
-        except ImportError:
-            pass
-
         logger.info("Successful 2FA verification")
 
         return Response(
             {
                 "message": "2FA verification successful",
-                "access_token": str(access),
-                "refresh_token": str(refresh),
+                "access_token": tokens["access"],
+                "refresh_token": tokens["refresh"],
                 "user": user_data,
             },
             status=status.HTTP_200_OK,
@@ -226,10 +218,9 @@ class VerifyViewSet(viewsets.GenericViewSet):
 
         # Issue tokens
         user = session.user
-        from django_cfg.apps.system.accounts.tokens import SessionRefreshToken
+        from django_cfg.apps.system.accounts.services.sign_in import issue_tokens
 
-        refresh = SessionRefreshToken.for_user(user)
-        access = refresh.access_token
+        tokens = issue_tokens(user, request, type(self))
 
         # Get remaining backup codes
         remaining_codes = BackupCodeService.get_remaining_count(user)
@@ -249,19 +240,12 @@ class VerifyViewSet(viewsets.GenericViewSet):
                 "username": user.username,
             }
 
-        # Fire auth signal (login alert, activity logging, etc.)
-        try:
-            from django_cfg.apps.system.accounts.signals import user_authenticated
-            user_authenticated.send(sender=self.__class__, user=user, request=request)
-        except ImportError:
-            pass
-
         logger.info("Successful backup code verification")
 
         response_data = {
             "message": "Backup code accepted",
-            "access_token": str(access),
-            "refresh_token": str(refresh),
+            "access_token": tokens["access"],
+            "refresh_token": tokens["refresh"],
             "user": user_data,
             "remaining_backup_codes": remaining_codes,
         }
