@@ -45,7 +45,6 @@ class OAuthConnectionAdmin(ModelAdmin):
         'provider_username',
         'provider_avatar_url',
         'provider_name',
-        'access_token_masked',
         'scopes',
         'connected_at',
         'updated_at',
@@ -65,8 +64,8 @@ class OAuthConnectionAdmin(ModelAdmin):
                 'provider_avatar_url',
             ),
         }),
-        ('Token', {
-            'fields': ('access_token_masked', 'scopes'),
+        ('Access', {
+            'fields': ('scopes',),
             'classes': ('collapse',),
         }),
     )
@@ -92,12 +91,6 @@ class OAuthConnectionAdmin(ModelAdmin):
             obj.get_provider_display()
         )
     provider_badge.short_description = 'Provider'
-
-    def access_token_masked(self, obj):
-        if len(obj.access_token) > 16:
-            return f"{obj.access_token[:8]}...{obj.access_token[-4:]}"
-        return "set" if obj.access_token else "-"
-    access_token_masked.short_description = 'Access Token'
 
     def has_add_permission(self, request):
         # OAuth connections should only be created through OAuth flow

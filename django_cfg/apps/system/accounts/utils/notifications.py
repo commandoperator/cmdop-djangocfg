@@ -84,6 +84,13 @@ def _subject(
     return subject
 
 
+def _welcome_text_only() -> bool:
+    from django_cfg.core.state import get_current_config
+
+    email = getattr(get_current_config(), "email", None)
+    return bool(getattr(email, "welcome_text_only", False))
+
+
 class AccountNotifications:
     """Centralized account notification system"""
 
@@ -177,7 +184,7 @@ class AccountNotifications:
 
     @staticmethod
     def send_welcome_email(
-        user, locale=None, send_email=True, send_telegram=True, text_only=True, site=None, *, to_email=None
+        user, locale=None, send_email=True, send_telegram=True, text_only=None, site=None, *, to_email=None
     ):
         """Send welcome email and telegram notification for new user.
 
@@ -207,10 +214,8 @@ class AccountNotifications:
                 template_name="emails/welcome",
                 fallback_template_name="emails/welcome_email",
                 locale=locale,
-                # Plain text by default: this letter is written in the first
-                # person and asks for a reply, and an HTML page imitating a typed
-                # message reads as marketing however carefully it is styled.
-                text_only=text_only,
+                # None: the project's `email.welcome_text_only`, designed by default.
+                text_only=_welcome_text_only() if text_only is None else text_only,
             )
             logger.info("Welcome email sent to %s", to_email or user.email)
 

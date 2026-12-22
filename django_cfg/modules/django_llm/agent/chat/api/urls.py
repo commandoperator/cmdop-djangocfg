@@ -17,6 +17,7 @@ Routes (trailing slash on by default; `trailing_slash=False` for hosts whose cli
     GET  search?q=          (only when `search=` is passed)
     POST visitor            POST threads/<uuid>/claim        (only when `visitors=` is passed: a public mount)
     POST threads/<uuid>/handoff     (only when `handoff=` is passed: the `request_human` card's contact form)
+    POST threads/<uuid>/requests/<uuid>     (only when `requests=` is passed: Send on the `request_confirm` card)
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ def urls(
     ip_of: Callable[[Any], str] | None = None,
     public_kinds: Sequence[str] | None = None,
     handoff: Any = None,
+    requests: Any = None,
 ) -> list[URLPattern]:
     """URL patterns for the chat API over `service`.
 
@@ -64,6 +66,7 @@ def urls(
     allowance runs out; `POST threads/<id>/claim` moves a visitor's thread to the signed-in user. The default permission becomes
     `AllowAny` (an actor that is nobody reads 404 or `sign_in_required`). `ip_of(request)` gives the client address for per-IP counters.
     `handoff` (a `chat.handoff.HandoffDesk`) mounts `POST threads/<id>/handoff`, the `request_human` card's contact form.
+    `requests` (a `chat.request.RequestDesk`) mounts `POST threads/<id>/requests/<request id>`, Send on the `request_confirm` card.
     """
     common: dict[str, Any] = {
         "service": service,
@@ -106,6 +109,8 @@ def urls(
         ]
     if handoff is not None:
         routes.append(path(f"threads/<uuid:thread_id>/handoff{end}", views.HandoffView.as_view(**sending, desk=handoff), name="thread-handoff"))
+    if requests is not None:
+        routes.append(path(f"threads/<uuid:thread_id>/requests/<uuid:request_id>{end}", views.RequestView.as_view(**sending, desk=requests), name="thread-request"))
     if search is not None:
         routes.append(path(f"search{end}", views.SearchView.as_view(**reading, search=search), name="search"))
     return routes

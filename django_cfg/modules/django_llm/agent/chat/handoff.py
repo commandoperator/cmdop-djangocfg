@@ -38,6 +38,7 @@ from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 from pydantic_ai import RunContext, ToolReturn
 
+from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closes_answer
 from django_cfg.modules.django_llm.agent.chat.actor import VISITOR_KEY_LENGTH, as_actor
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidTurn, NotFound, QuotaExceeded
 from django_cfg.modules.django_llm.agent.runtime.ui_payloads import UiPayload
@@ -82,6 +83,7 @@ def request_human_tool(consent: Consent, *, fields: Sequence[str] = FIELDS) -> C
     """The tool a kind lists to offer a person from the team. It draws the card; it never sees or asks for contact."""
     shown = [f for f in fields if f in FIELDS]
 
+    @closes_answer
     async def request_human(ctx: RunContext[Any], summary: str) -> ToolReturn:
         """Show the visitor a form to leave their contact for a person from the team. Call it when they ask for a human, a call
         back, a quote or anything you cannot do yourself.
@@ -181,7 +183,7 @@ def clean_contact(raw: Any, fields: Sequence[str] = FIELDS) -> dict:
     return contact
 
 
-def strip_contact(summary: str, contact: dict) -> str:
+def strip_contact(summary: str, contact: dict, *, limit: int = SUMMARY_CHARS) -> str:
     """The summary without the submitted values and without anything shaped like an email or a phone number; capped."""
     text = summary or ""
     for name in ("name", "email", "phone"):  # the note is the visitor's own words, not an identifier
@@ -191,7 +193,7 @@ def strip_contact(summary: str, contact: dict) -> str:
                 text = re.sub(re.escape(piece), "[removed]", text, flags=re.IGNORECASE)
     text = _EMAIL_LIKE.sub("[removed]", text)
     text = _PHONE_LIKE.sub(_phone_or_keep, text)
-    return text[:SUMMARY_CHARS]
+    return text[:limit]
 
 
 def _phone_or_keep(match: re.Match) -> str:

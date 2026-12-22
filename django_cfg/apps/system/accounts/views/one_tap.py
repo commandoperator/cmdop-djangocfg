@@ -26,7 +26,7 @@ from .oauth import error_response
 
 logger = logging.getLogger(__name__)
 COOKIE_PREFIX = "__Host-cfg-ot-"
-ERRORS = dict.fromkeys((400, 403, 429, 502, 503), OAuthErrorSerializer)
+ERRORS = dict.fromkeys((400, 403, 404, 429, 502), OAuthErrorSerializer)
 
 
 class GoogleOneTapChallengeSerializer(serializers.Serializer):

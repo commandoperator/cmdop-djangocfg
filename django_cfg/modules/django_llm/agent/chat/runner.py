@@ -30,6 +30,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     TextDeltaEvent,
     UIPayloadEvent,
 )
+from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closing_tool_names, closing_tools_capability
 from django_cfg.modules.django_llm.agent.capabilities import bad_arguments_capability, lenient_json_args_capability, tool_guard_capability, usage_tally_capability
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
@@ -102,6 +103,7 @@ async def kind_source(
     paid_attempt: "BoundedAttempt | None" = None,
     page: dict | None = None,
     client: Any = None,
+    person: dict | None = None,
 ) -> AsyncIterator[SSEEvent]:
     """Events of one answer, ending in exactly one `DoneEvent` or `ErrorEvent`.
 
@@ -159,10 +161,11 @@ async def kind_source(
             tools += kb.tools
         elif paid_attempt is not None:
             paid_attempt.approve_tools(tools)
-        if page or client is not None:
+        if page or client is not None or person is not None:
             from django_cfg.modules.django_llm.agent.chat.page import client_block, page_block
+            from django_cfg.modules.django_llm.agent.chat.person import person_block
 
-            tail = "\n\n".join(b for b in (client_block(client), page_block(page)) if b)
+            tail = "\n\n".join(b for b in (person_block(person), client_block(client), page_block(page)) if b)
             if tail:
                 instructions = f"{instructions}\n\n{tail}"  # last: the stable prefix above stays cacheable
         if limits.tool_calls_soft is not None:
@@ -183,6 +186,8 @@ async def kind_source(
         else:
             caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), guard]
         caps.append(usage_tally_capability(out.usage))
+        if closing := closing_tool_names(tools, _tool_name):
+            caps.append(closing_tools_capability(closing))
         if kind.capabilities is not None:
             caps.extend(kind.capabilities(deps))
         extra["capabilities"] = caps

@@ -123,6 +123,16 @@
           </tr>
         </table>
 
+        {% if button_text and button_url %}
+        <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin: 32px 0 0;">
+          <tr>
+            <td style="border-radius: 10px; background-color: #1d1d1f;">
+              <a href="{{ button_url }}" style="display: inline-block; padding: 13px 22px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none;">{{ button_text }}</a>
+            </td>
+          </tr>
+        </table>
+        {% endif %}
+
         <hr class="divider" />
 
         <p class="email-signature">

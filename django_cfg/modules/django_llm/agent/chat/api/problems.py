@@ -123,6 +123,8 @@ def problem_for(exc: BaseException) -> Problem | None:
             return Problem(409, exc.code, exc.code, field=exc.field)
         if exc.status in (413, 415):  # an upload the policy refused: the status says why, and a client has its own words for each
             return Problem(exc.status, "too_large" if exc.status == 413 else "unsupported_type", exc.code, field=exc.field)
+        if exc.status == 503:  # nothing wrong with what was sent: try the same again
+            return Problem(503, "unavailable", exc.code, field=exc.field)
         return Problem(exc.status, "invalid", exc.code, field=exc.field)
     if isinstance(exc, drf.ValidationError):
         return Problem(400, "invalid", "The request is not valid.", field=_first_field(exc.detail))

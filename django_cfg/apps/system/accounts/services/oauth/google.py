@@ -151,7 +151,7 @@ class GoogleProvider(OAuthProvider):
             "code_verifier": code_verifier,
         })
         return TokenSet(
-            access_token="",  # nothing calls a Google API after sign-in: do not keep the token
+            access_token="",  # the identity is in the ID token: no Google API is called
             scopes=str(body.get("scope", "")).split(),
             id_token=str(body.get("id_token") or ""),
         )

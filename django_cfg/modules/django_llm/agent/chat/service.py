@@ -40,6 +40,8 @@ from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, C
 from django_cfg.modules.django_llm.agent.chat import turn as rules
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable, SignInRequired
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind, KindScope
+from django_cfg.modules.django_llm.agent.chat.person import facts_of
+from django_cfg.modules.django_llm.agent.chat.request import card_notes
 from django_cfg.modules.django_llm.agent.chat.runner import build_model, kind_source, replay_events
 from django_cfg.modules.django_llm.agent.chat.store import DjangoTurnStore
 from django_cfg.modules.django_llm.agent.chat.tail import Cursor, Tailer, follow
@@ -172,6 +174,7 @@ class Opened:
     spend_ticket: SpendTicket | None = None
     page: dict | None = None  # the page the user has open (`chat.page`), this turn only; never stored
     client: Any = None  # the kind's validated `_client` (`chat.page.take_client`), this turn only; never stored
+    person: dict | None = None  # facts about the user for the prompt (`chat.person`), this turn only; never stored
 
 
 def day_start(now: datetime) -> datetime:
@@ -374,6 +377,8 @@ class ChatService:
                 continue  # a hidden feedback turn has no words: nothing to replay (providers refuse an empty user message)
             interrupted = m.role == rules.Role.ASSISTANT and m.status != rules.Status.DONE
             item: dict = {"role": m.role, "content": f"{m.text}\n\n{INTERRUPTED_NOTE}" if interrupted else m.text}
+            if m.role == rules.Role.ASSISTANT and (note := card_notes(m.parts)):
+                item["content"] = f"{item['content']}\n\n{note}".strip()
             if m.pk in files:
                 item["attachments"] = files[m.pk]
             if m.pk in replay and not interrupted:
@@ -570,7 +575,8 @@ class ChatService:
                 info = kinds.TurnInfo(text=started.user.text, history=tuple(prior), window=chat_kind.history_window, user_seq=started.user.seq, context=context)
                 replaced = chat_kind.on_turn(deps, info)
                 deps = deps if replaced is None else replaced
-            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client)
+            person = facts_of(chat_kind.about_user, scope_user) if started.runs_model else None
+            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client, person)
         except BaseException:
             if ticket is not None and money is not None:
                 self._release_reserved(money, ticket)
@@ -841,7 +847,7 @@ class ChatService:
             source = kind_source(
                 chat_kind, opened.deps, history, prompt, model=model, out=out,
                 pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
-                trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, **({"paid_attempt": attempt} if attempt is not None else {}),
+                trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, **({"paid_attempt": attempt} if attempt is not None else {}),
             )
             # The whole turn (host factory models, tools, retrieval) runs under "chat" ("chat.anonymous" for a visitor)
             # unless the host set a purpose.

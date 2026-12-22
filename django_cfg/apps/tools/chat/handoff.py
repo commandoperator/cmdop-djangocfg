@@ -10,12 +10,13 @@ import logging
 import threading
 from html import escape
 
-from django.db import close_old_connections
+from django.db import close_old_connections, transaction
 from django.utils.module_loading import import_string
 
 from django_cfg.apps.tools.chat.settings import chat_config
 from django_cfg.core.utils.background import run_detached
-from django_cfg.modules.django_llm.agent.chat.handoff import Consent, HandoffDesk
+from django_cfg.modules.django_llm.agent.chat.handoff import Consent, HandoffDesk, seal
+from django_cfg.modules.django_llm.agent.chat.request import ChatRequest, RequestDesk, account_contact
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +36,37 @@ def get_desk() -> HandoffDesk | None:
         key=cfg.encryption_key.get_secret_value() if cfg.encryption_key is not None else None,
         on_created=notify,
     )
+
+
+def get_request_desk() -> RequestDesk | None:
+    """`handoff.from_account`: a signed-in person sends the assistant's request from a card. The row is a `Handoff` like the form's."""
+    cfg = chat_config().handoff
+    if cfg is None or not cfg.from_account:
+        return None
+    return RequestDesk(
+        on_request=store_request,
+        consent=Consent(cfg.consent_text, cfg.consent_version),
+        contact_of=lambda user: {key: value for key, value in account_contact(user).items() if key in cfg.fields},
+        per_day=cfg.per_actor_day,
+    )
+
+
+def store_request(request: ChatRequest) -> str:
+    """One row per card (its id is the row's), then the same hook, email and Telegram note as the form."""
+    from django_cfg.apps.tools.chat.models import Handoff
+
+    cfg = chat_config().handoff
+    row, created = Handoff.objects.get_or_create(
+        id=request.id,
+        defaults={
+            "thread_id": request.thread_id, "owner": request.user, "site": request.site, "kind": request.kind, "summary": request.text,
+            "contact": seal(request.contact, cfg.encryption_key.get_secret_value() if cfg.encryption_key is not None else None),
+            "consent_version": request.consent_version, "consent_language": request.language, "page": request.page,
+        },
+    )
+    if created:
+        transaction.on_commit(lambda: notify(row, request.contact), robust=True)
+    return ""
 
 
 def notify(row, contact: dict) -> None:

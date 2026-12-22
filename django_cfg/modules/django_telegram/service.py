@@ -196,6 +196,13 @@ class DjangoTelegram(BaseCfgModule):
             return target_parse_mode
         return None
 
+    def _option(self, name: str) -> bool:
+        """A yes/no of ``TelegramConfig``; False when it cannot be read."""
+        try:
+            return bool(getattr(self.config.telegram, name))
+        except Exception:
+            return False
+
     def _dedupe_settings(self) -> Tuple[bool, int]:
         """(enabled, window seconds) from ``TelegramConfig``; on with the default window when unreadable."""
         try:
@@ -254,7 +261,7 @@ class DjangoTelegram(BaseCfgModule):
         chat_id: Optional[Union[int, str]] = None,
         bot_token: Optional[str] = None,
         parse_mode: Optional[TelegramParseMode] = None,
-        disable_notification: bool = False,
+        disable_notification: Optional[bool] = None,
         reply_to_message_id: Optional[int] = None,
         fail_silently: bool = False,
         priority: int = MessagePriority.NORMAL,
@@ -291,6 +298,7 @@ class DjangoTelegram(BaseCfgModule):
             parse_mode_str = self._resolve_parse_mode(parse_mode)
             bot_instance = self._get_bot(effective_token)
 
+            silent = self._option("disable_notification") if disable_notification is None else disable_notification
             enabled, window = self._dedupe_settings()
             if dedupe and enabled:
                 original = message
@@ -301,7 +309,7 @@ class DjangoTelegram(BaseCfgModule):
                     )
                     self.send_message(
                         body, chat_id=target_chat_id, bot_token=effective_token, parse_mode=parse_mode_str,
-                        priority=priority, fail_silently=True, dedupe=False,
+                        priority=priority, fail_silently=True, dedupe=False, disable_notification=silent,
                     )
 
                 send_it, carried = _dedupe.gate(target_chat_id, original, window, _summary)
@@ -318,7 +326,8 @@ class DjangoTelegram(BaseCfgModule):
                     chat_id=target_chat_id,
                     text=prefixed_message,
                     parse_mode=parse_mode_str,
-                    disable_notification=disable_notification,
+                    disable_notification=silent,
+                    disable_web_page_preview=self._option("disable_web_page_preview"),
                     reply_to_message_id=reply_to_message_id,
                 )
                 logger.info(f"Telegram message sent successfully to chat {target_chat_id}")
@@ -406,6 +415,7 @@ class DjangoTelegram(BaseCfgModule):
                     photo=photo,
                     caption=prefixed_caption,
                     parse_mode=parse_mode_str,
+                    disable_notification=self._option("disable_notification"),
                 )
                 logger.info(f"Telegram photo sent successfully to chat {target_chat_id}")
 
@@ -463,6 +473,7 @@ class DjangoTelegram(BaseCfgModule):
                     document=document,
                     caption=prefixed_caption,
                     parse_mode=parse_mode_str,
+                    disable_notification=self._option("disable_notification"),
                 )
                 logger.info(f"Telegram document sent successfully to chat {target_chat_id}")
 

@@ -146,6 +146,7 @@ class ChatKind:
     after_tool: Callable[[Any, str, str], Any] | None = None  # (deps, tool name, result text) -> payloads or None (sync or async); runs after each tool result
     client_schema: type[BaseModel] | None = None  # the hidden user context `_client` this kind accepts (currency, country, timezone ...): validated per turn, unknown keys dropped, given to `make_deps` as `KindScope.client`, never stored
     client_in_prompt: bool = True  # also tell the model the client context, as one data block after the instructions
+    about_user: Any = True  # tell the model who it talks to (`chat.person`): True = first name, language, member since, has email / phone; a tuple of those names, a function(user) -> dict, or False
     attachments: "AttachmentPolicy | None" = None  # opt-in files on a message (default off: the routes answer 404 and history carries none); see chat.attachments
     detach: bool = False  # opt-in: the answer keeps running when the reader disconnects (a closed tab, a lost network) and is stored `done`; off, a disconnect cancels it (what was said is kept, `cancelled`). Needs an ASGI host and `timeout_s` bounds it; turn it on for tool-using kinds that mutate data
     knowledge: Any = None  # opt-in knowledge base (default off): True, a subfolder name, a Path, a KnowledgeBase, `Knowledge(...)`, or a callable of the deps; see chat.knowledge
@@ -168,6 +169,9 @@ class ChatKind:
             raise ValueError(f"chat kind {self.name!r} needs at least one model")
         if not 0 <= self.trace_level <= 3:
             raise ValueError(f"chat kind {self.name!r}: trace_level must be 0, 1, 2 or 3, not {self.trace_level!r}")
+        from django_cfg.modules.django_llm.agent.chat import person
+
+        person.check(self.about_user, self.name)
         if not self.prompt_version:
             raise ValueError(f"chat kind {self.name!r} needs a prompt_version")
 

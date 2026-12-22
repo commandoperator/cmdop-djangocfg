@@ -14,7 +14,8 @@ Nothing to remember
     No passwords to reset, reuse, or compromise.
 
 Request a login code whenever you want to sign in.
-
+{% if button_url %}{{ button_url }}
+{% endif %}
 Questions? {% if support_email %}Write to {{ support_email }}.{% else %}We're happy to help.{% endif %}
 
 ---

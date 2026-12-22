@@ -106,6 +106,14 @@ class EmailConfig(BaseConfig):
         ),
     )
 
+    welcome_text_only: bool = Field(
+        default=False,
+        description=(
+            "Send the welcome letter as plain text, without its designed HTML part. "
+            "For a letter written in the first person that asks for a reply."
+        ),
+    )
+
     # File backend settings
     file_path: str = Field(
         default="emails/",

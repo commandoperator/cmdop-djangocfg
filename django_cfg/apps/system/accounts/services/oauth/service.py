@@ -221,7 +221,6 @@ class OAuthService:
                         provider_username=identity.username[:100],
                         provider_avatar_url=identity.avatar_url[:500],
                         provider_name=identity.name[:200],
-                        access_token=tokens.access_token,
                         scopes=tokens.scopes,
                         raw_data=identity.raw,
                     )
@@ -335,7 +334,6 @@ class OAuthService:
             provider_username=identity.username[:100],
             provider_avatar_url=identity.avatar_url[:500],
             provider_name=identity.name[:200],
-            access_token=tokens.access_token if tokens is not None else "",
             scopes=tokens.scopes if tokens is not None else [],
             raw_data=identity.raw,
         )
@@ -372,7 +370,6 @@ class OAuthService:
         connection.provider_avatar_url = identity.avatar_url[:500]
         connection.provider_name = identity.name[:200]
         if tokens is not None:
-            connection.access_token = tokens.access_token
             connection.scopes = tokens.scopes
         connection.raw_data = identity.raw
         connection.last_login_at = timezone.now()

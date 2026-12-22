@@ -6,7 +6,7 @@ import uuid
 from typing import List, Optional
 
 from django.contrib.auth.models import AbstractUser
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q, UniqueConstraint
 from django.utils import timezone
 
@@ -303,6 +303,7 @@ class CustomUser(AbstractUser):
         2. Anonymize personal data (GDPR compliance)
         3. Set deleted_at timestamp
         4. Delete avatar file
+        5. Clear the name, email and avatar of connected sign-in providers
         """
         # 1. Deactivate
         self.is_active = False
@@ -320,7 +321,12 @@ class CustomUser(AbstractUser):
         # 4. Delete avatar file (using django_storage module)
         delete_file(self.avatar)
 
-        self.save()
+        # 5. What Google or GitHub said about the person
+        from .oauth import OAuthConnection
+
+        with transaction.atomic():
+            self.save()
+            OAuthConnection.forget_person(self)
 
     def restore(self) -> None:
         """

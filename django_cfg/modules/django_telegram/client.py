@@ -146,31 +146,35 @@ class TelegramClient:
         parse_mode: str | None = None,
         disable_notification: bool | None = None,
         reply_to_message_id: int | None = None,
+        disable_web_page_preview: bool = False,
     ) -> Any:
         def send(bot: Bot) -> Awaitable[Any]:
-            from aiogram.types import ReplyParameters
+            from aiogram.types import LinkPreviewOptions, ReplyParameters
 
             reply = ReplyParameters(message_id=reply_to_message_id) if reply_to_message_id else None
             return bot.send_message(
                 chat_id, text, parse_mode=parse_mode, disable_notification=disable_notification,
                 reply_parameters=reply, request_timeout=SEND_TIMEOUT_S,
+                link_preview_options=LinkPreviewOptions(is_disabled=True) if disable_web_page_preview else None,
             )
 
         return self.call(send)
 
     def send_photo(
         self, chat_id: int | str, photo: str | bytes | BinaryIO | Upload, caption: str | None = None, parse_mode: str | None = None,
+        disable_notification: bool | None = None,
     ) -> Any:
         file = _input_file(photo, "photo.jpg")
         return self.call(lambda bot: bot.send_photo(
-            chat_id, file(), caption=caption, parse_mode=parse_mode, request_timeout=UPLOAD_TIMEOUT_S))
+            chat_id, file(), caption=caption, parse_mode=parse_mode, disable_notification=disable_notification, request_timeout=UPLOAD_TIMEOUT_S))
 
     def send_document(
         self, chat_id: int | str, document: str | bytes | BinaryIO | Upload, caption: str | None = None, parse_mode: str | None = None,
+        disable_notification: bool | None = None,
     ) -> Any:
         file = _input_file(document, "document")
         return self.call(lambda bot: bot.send_document(
-            chat_id, file(), caption=caption, parse_mode=parse_mode, request_timeout=UPLOAD_TIMEOUT_S))
+            chat_id, file(), caption=caption, parse_mode=parse_mode, disable_notification=disable_notification, request_timeout=UPLOAD_TIMEOUT_S))
 
     def get_me(self) -> Any:
         return self.call(lambda bot: bot.get_me(request_timeout=SEND_TIMEOUT_S))

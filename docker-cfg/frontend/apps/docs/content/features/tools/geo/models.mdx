@@ -221,6 +221,10 @@ country table is empty. A command run on a populated database requires
 `--force` to import again. The importer updates or creates selected rows and
 retains existing rows outside the selection.
 
+Tables filled before 2.4.172 (6 December 2026) come from an older export with other ids for some cities. On those, `--force`
+adds such a city again under its new id, beside the old row your records point at. Compare the ids of a country with the
+installed data first, and reload single countries where they are the same. `--force` also sets `is_active` back to true.
+
 Older installations may already contain loose `countries.json`, `states.json` or `cities.json` files in the Geo cache directory. A normal import uses each available file and reads the remaining tables from the installed snapshot. Use `geo_populate --force --countries BB,BS` to bypass the loose files. `--clear-cache` removes those three legacy files where present. Use it only when you intend to discard the local copies.
 
 ### GeoConfig

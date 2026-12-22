@@ -6,6 +6,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from django_cfg.apps.tools.chat.settings import chat_config
 from django_cfg.models.django.chat import ChatConfig
@@ -18,6 +19,7 @@ class Deps:
     user_id: int | None  # None for an anonymous visitor
     thread_id: uuid.UUID
     instructions: str
+    user: Any = None
 
 
 def _knowledge(cfg: ChatConfig):
@@ -43,24 +45,33 @@ def _knowledge(cfg: ChatConfig):
 def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
     tools: list = []
     payload_kinds: frozenset[str] = frozenset()
+    desk = None
     if cfg.handoff is not None:  # opt-in: the tool and its card kind exist only when the project switched lead capture on
         from django_cfg.modules.django_llm.agent.chat.handoff import PART_KIND, Consent, request_human_tool
 
         tools = [request_human_tool(Consent(cfg.handoff.consent_text, cfg.handoff.consent_version), fields=cfg.handoff.fields)]
         payload_kinds = frozenset({PART_KIND})
+        if cfg.handoff.from_account:
+            from django_cfg.apps.tools.chat.handoff import get_request_desk
+            from django_cfg.modules.django_llm.agent.chat.request import REQUEST_KIND, offer_request_tool
+
+            payload_kinds |= {REQUEST_KIND}
+            desk = get_request_desk()
     return kinds.ChatKind(
         name=cfg.default_kind,
         prompt_version="cfg-chat-1",
         models=tuple(cfg.models),
         build_instructions=lambda deps: deps.instructions,
-        build_tools=lambda deps: list(tools),
+        # one way to a person at a time: the card for who has an account, the form for a visitor
+        build_tools=lambda deps: [offer_request_tool(desk, deps.user)] if desk is not None and deps.user is not None else list(tools),
         payload_kinds=payload_kinds,
-        make_deps=lambda scope: Deps(scope.user.pk if scope.user is not None else None, scope.thread_id, cfg.instructions),
+        make_deps=lambda scope: Deps(scope.user.pk if scope.user is not None else None, scope.thread_id, cfg.instructions, scope.user),
         limits=kinds.KindLimits(
             max_tokens=cfg.max_tokens,
             replay_tool_calls_of=0 if isinstance(cfg.knowledge, KnowledgeBindingConfig) else kinds.KindLimits().replay_tool_calls_of,
         ),
         history_window=cfg.history_window,
+        about_user=cfg.about_user if isinstance(cfg.about_user, bool) else tuple(cfg.about_user),
         knowledge=_knowledge(cfg),
         attachments=cfg.attachments.policy() if cfg.attachments is not None else None,
     )

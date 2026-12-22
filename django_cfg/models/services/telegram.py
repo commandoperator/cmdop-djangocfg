@@ -63,7 +63,7 @@ class TelegramConfig(BaseModel):
     # Connection settings
     timeout: int = Field(
         default=30,
-        description="Request timeout in seconds",
+        description="Request timeout in seconds. Accepted, not used by the module",
         ge=1,
         le=300,
     )
@@ -71,26 +71,26 @@ class TelegramConfig(BaseModel):
     # Webhook settings (optional)
     webhook_url: Optional[str] = Field(
         default=None,
-        description="Webhook URL for receiving updates",
+        description="Webhook URL for receiving updates. Accepted, not used by the module",
     )
 
     webhook_secret: Optional[str] = Field(
         default=None,
-        description="Webhook secret token",
+        description="Webhook secret token. Accepted, not used by the module",
         repr=False,
     )
 
     # Rate limiting
     max_retries: int = Field(
         default=3,
-        description="Maximum retry attempts for failed requests",
+        description="Maximum retry attempts for failed requests. Accepted, not used by the module",
         ge=0,
         le=10,
     )
 
     retry_delay: float = Field(
         default=1.0,
-        description="Delay between retry attempts in seconds",
+        description="Delay between retry attempts in seconds. Accepted, not used by the module",
         ge=0.1,
         le=60.0,
     )

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.232] - 2026-12-22
+
 ### Added
 - **The assistant writes a request, the person sends it with one press.** `ChatHandoffConfig.from_account=True`: a signed-in person sees the finished text on a card with Send, and it goes with the contact of their account. Visitors keep the form. A kind of your own takes `chat.request.RequestDesk` with your storage, your object on the card and your refusals. Off by default; needs `@djangocfg/widget-chat` 0.1.90.
 - `closes_answer`: mark a chat tool that only draws a card, and the model does not write the same answer twice. `request_human` has it.
@@ -26,9 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 - `python manage.py migrate`: `django_cfg_accounts 0035` erases stored provider tokens for good, and the provider's name, email and avatar of accounts deleted earlier. The columns stay, so the previous version runs on it. Signing in goes by the provider's user id and keeps working. Code of yours that reads `OAuthConnection.access_token` gets an empty string.
-- Database dumps made before keep the old tokens. With GitHub sign-in, revoke them once **after** the upgrade: GitHub, the OAuth app's settings, "Revoke all user tokens". Nobody is signed out of your site.
+- Take a database dump before this migration. That dump and every older one keep the tokens until they expire. So with GitHub sign-in, revoke them once **after** the upgrade: GitHub, the OAuth app's settings, "Revoke all user tokens". Nobody is signed out of your site.
 - **People will receive a different welcome letter.** Look at it first: `manage.py send_welcome_email you@example.com`. The packaged one is in English; your own `emails/welcome*` template is used as before, now with its HTML.
-- The first name of a signed-in user goes to the provider of your chat model. Set `about_user=False` where it must not.
+- **Privacy page:** with a chat, the provider of your chat model now learns a signed-in person's first name, language, month of joining and whether they have an email and a phone. Say so on your privacy page, or set `about_user=False`.
+- The request card (`from_account`) needs `@djangocfg/widget-chat` 0.1.90, published with npm 2.1.766.
+- **Geo:** do not run `geo_populate --force` over all countries on tables filled before 2.4.172. The outer data set changed ids since, so the reload adds cities under new ids beside the old ones. A comparison before the reload comes in a later version.
 
 ## [2.4.231] - 2026-12-22
 

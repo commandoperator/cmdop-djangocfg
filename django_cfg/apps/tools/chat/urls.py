@@ -5,7 +5,7 @@ from django.utils.module_loading import import_string
 from rest_framework.authentication import BaseAuthentication
 
 from django_cfg.apps.tools.chat import vectors
-from django_cfg.apps.tools.chat.handoff import get_desk
+from django_cfg.apps.tools.chat.handoff import get_desk, get_request_desk
 from django_cfg.apps.tools.chat.service import get_service
 from django_cfg.apps.tools.chat.settings import chat_config
 from django_cfg.models.django.chat import ChatConfig
@@ -39,6 +39,7 @@ def build_urlpatterns(config: ChatConfig):
         search=vectors.search if config.vectors else None,
         actor_of=signed_in_actor,
         handoff=get_desk(),
+        requests=get_request_desk(),
         **public_mount(config),
     )
 

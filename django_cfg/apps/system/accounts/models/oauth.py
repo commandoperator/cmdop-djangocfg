@@ -77,12 +77,12 @@ class OAuthConnection(models.Model):
     # Token storage
     access_token = models.TextField(
         blank=True,
-        help_text="OAuth access token (empty for Google: no Google API is called after sign-in)"
+        help_text="Not filled: a provider's token is used once at sign-in and dropped"
     )
 
     refresh_token = models.TextField(
         blank=True,
-        help_text="OAuth refresh token (if available)"
+        help_text="Not filled, as access_token"
     )
 
     token_expires_at = models.DateTimeField(
@@ -136,6 +136,14 @@ class OAuthConnection(models.Model):
 
     def __str__(self):
         return f"{self.user.email} → {self.get_provider_display()}:{self.provider_username or self.provider_user_id}"
+
+    @classmethod
+    def forget_person(cls, user) -> None:
+        """Clear what the provider said about the person. The provider's id stays, so a restored account signs in again."""
+        cls.objects.filter(user=user).update(
+            provider_email="", provider_username="", provider_avatar_url="", provider_name="",
+            access_token="", refresh_token="", token_expires_at=None, scopes=[], raw_data={},
+        )
 
     def update_last_login(self):
         """Update last_login_at timestamp."""

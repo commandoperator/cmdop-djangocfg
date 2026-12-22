@@ -440,6 +440,24 @@ class HandoffView(ChatView):
         return Response(s.HandoffSerializer(body).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
+class RequestView(ChatView):
+    """Send on the `request_confirm` card: the text stored with the card goes to the project. Mounted only with `urls(..., requests=)`."""
+
+    desk: Any = None  # `chat.request.RequestDesk`
+    docs = {
+        "POST": Doc(
+            "threads_request_send", "Send the request shown on a card",
+            {200: s.RequestSentSerializer, **problems(400, 401, 404, 409, 429, 503)},
+            request=s.RequestSendSerializer,
+        )
+    }
+
+    def post(self, request, thread_id, request_id):
+        if self.desk is None:
+            raise NotFound("requests")
+        return Response(s.RequestSentSerializer(self.desk.send(self.service, self.actor(request), thread_id, request_id, request.data)).data)
+
+
 class ClaimView(ChatView):
     """After sign-in: move the visitor's open conversation to your account. Once; the visitor token stops working."""
 

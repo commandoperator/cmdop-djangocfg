@@ -210,7 +210,7 @@ class OAuthLinkCompleteView(APIView):
         return Response(OAuthConnectionSerializer(connection).data)
 
 
-LINK_ERRORS = {code: OAuthErrorSerializer for code in (400, 403, 409, 429, 502, 503)}
+LINK_ERRORS = {code: OAuthErrorSerializer for code in (400, 403, 404, 409, 429, 502)}
 
 
 def make_link_views(provider) -> Tuple[Type[APIView], Type[APIView]]:
@@ -277,9 +277,9 @@ def make_views(provider) -> Tuple[Type[APIView], Type[APIView]]:
                 200: OAuthTokenResponseSerializer,
                 400: OAuthErrorSerializer,
                 403: OAuthErrorSerializer,
+                404: OAuthErrorSerializer,
                 429: OAuthErrorSerializer,
                 502: OAuthErrorSerializer,
-                503: OAuthErrorSerializer,
             },
             summary=f"Complete {provider.name} OAuth",
             description=(

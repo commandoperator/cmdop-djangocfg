@@ -44,8 +44,9 @@ def oauth_error_choices() -> List[tuple]:
 
 
 HTTP_STATUS: Dict[OAuthErrorCode, int] = {
-    OAuthErrorCode.OAUTH_DISABLED: 503,
-    OAuthErrorCode.GITHUB_OAUTH_DISABLED: 503,
+    # Not 5xx: anybody can call the start of a provider this site does not offer, and each 5xx is an ERROR and an alert.
+    OAuthErrorCode.OAUTH_DISABLED: 404,
+    OAuthErrorCode.GITHUB_OAUTH_DISABLED: 404,
     OAuthErrorCode.ORIGIN_NOT_ALLOWED: 400,
     OAuthErrorCode.MISSING_REDIRECT_URI: 400,
     OAuthErrorCode.INVALID_STATE: 400,
@@ -118,7 +119,7 @@ class OAuthIdentity:
 
 @dataclass(frozen=True)
 class TokenSet:
-    """The token endpoint's answer. ``access_token`` is stored only for providers that need it later."""
+    """The token endpoint's answer. ``access_token`` reads the identity once and is never stored."""
 
     access_token: str = ""
     scopes: List[str] = field(default_factory=list)

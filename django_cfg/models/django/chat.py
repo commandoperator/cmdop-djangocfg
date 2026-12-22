@@ -131,6 +131,7 @@ class ChatHandoffConfig(BaseModel):
     email_to: Optional[List[EmailStr]] = Field(default=None, min_length=1, description="Who gets that email; None = admin_emails")
     telegram: bool = Field(default=False, description="Also post each request (summary and contact) to Telegram through DjangoTelegram")
     telegram_chat_id: Optional[Union[int, str]] = Field(default=None, description="Chat for the note; None = the Telegram module's default chat")
+    from_account: bool = Field(default=False, description="Signed-in people get the finished request on a card and send it with one press, with the contact of their account; visitors keep the form. Needs @djangocfg/widget-chat 0.1.90 or later: an older widget shows no card")
     encryption_key: Optional[SecretStr] = Field(default=None, repr=False, description="Key the contact is sealed with; None = derived from SECRET_KEY (rotate through SECRET_KEY_FALLBACKS)")
 
     @field_validator("consent_text")
@@ -177,6 +178,7 @@ class ChatConfig(BaseModel):
     # The default kind
     default_kind: str = Field(default="assistant", description="Kind name; a new chat that omits `kind` gets it")
     instructions: str = Field(default="You are a helpful, concise assistant.", description="System instructions of the default kind")
+    about_user: Union[bool, List[Literal["first_name", "language", "member_since", "has_email", "has_phone"]]] = Field(default=True, description="Tell the model who it talks to. True = all five facts, a list = only those, False = nothing. The facts go to the model's provider; the email and the phone themselves never do")
     models: List[str] = Field(default_factory=lambda: ["openai/gpt-4o-mini"], min_length=1, description="Model chain, primary first (OpenRouter slugs)")
     provider: Optional[ChatProviderConfig] = Field(
         default=None, repr=False,
