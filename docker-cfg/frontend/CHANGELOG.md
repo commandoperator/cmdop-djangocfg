@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.761] - 2026-12-22
+
+### Fixed
+- `@djangocfg/api`: the runtime no longer sends `X-Client-Time` from the server. Next.js keys a cached fetch by its headers, so the new time on every call kept a generated call with `next: { revalidate }` from ever hitting the cache: each answer became a new cache file and Django got every request. Browsers send the header as before; on the server `request.client_time` is now `None` (it held the server's own clock). A header your own code changes per call still defeats the cache: see "Next.js cached server fetches" in the client runtime docs. Test `next-fetch-cache.server.test.ts` checks Next's real cache key.
+
 ## [2.1.760] - 2026-12-21
 
 ### Added

@@ -173,7 +173,7 @@ Request headers used:
 | Header | Purpose |
 |--------|---------|
 | `X-Timezone` | IANA timezone name (e.g. `America/New_York`) |
-| `X-Client-Time` | Client's current time in ISO-8601 format |
+| `X-Client-Time` | The visitor's current time in ISO-8601 format. Sent from the browser only; `request.client_time` is `None` for a call made by a server component |
 | `X-Client-Id` | Per-browser random id, read by `ClientIdMiddleware` (below) |
 
 ---

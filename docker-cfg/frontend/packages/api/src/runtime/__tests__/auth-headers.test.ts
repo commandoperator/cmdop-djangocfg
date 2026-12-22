@@ -48,6 +48,12 @@ describe('auth transport headers', () => {
     expect(headers.get('X-Client-Id')).toBe('request-client');
   });
 
+  it("sends the visitor's clock from the browser", async () => {
+    vi.setSystemTime(new Date('2026-01-02T03:04:05.000Z'));
+    const { auth } = await import('../auth');
+    expect(auth.clientHeaders()['X-Client-Time']).toBe('2026-01-02T03:04:05.000Z');
+  });
+
   it('generates and persists a browser client id when one is not supplied', async () => {
     const { auth } = await import('../auth');
     const first = auth.getClientId();

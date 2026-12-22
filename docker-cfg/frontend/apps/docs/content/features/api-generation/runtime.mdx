@@ -195,6 +195,29 @@ An outer or supplied client requires app scope and a host-managed lifecycle.
 - Keep tenant, resource and filter dimensions in query keys. Hide stale protected data immediately on
   401 or 403. A server-rendered request needs its own client. Never share a private cache across requests.
 
+## Next.js cached server fetches
+
+A generated call can use the Next.js fetch cache from a server component: pass `next: { revalidate: 60 }` in its options.
+Next.js puts every request header except `traceparent` and `tracestate` into the cache key, so:
+
+- **Nothing in the headers may change per call.** The runtime adds only stable ones on the server (`X-Client-Time` is
+  browser only). A request id, timestamp or signature that your code adds means a new key, a new cache file and a
+  request to Django every time.
+- **`Authorization` is in the key too.** A signed-in answer is cached once per token. Use `cache: 'no-store'` for
+  private data.
+- **When a header must change**, cache the result by name and parameters instead of the fetch:
+
+```ts
+import { unstable_cache } from 'next/cache'
+
+// Public data only: everything the answer depends on is an argument, and so part of the key.
+export const getListing = unstable_cache(
+  async (locale: string, slug: string) => fetchListingSigned(locale, slug),
+  ['listing'],
+  { revalidate: 60, tags: ['listing'] },
+)
+```
+
 ## Flags
 
 Pass these flags in a generated operation's options or in a hook's `request` options.

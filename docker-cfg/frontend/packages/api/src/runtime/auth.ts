@@ -648,7 +648,9 @@ export const auth = {
     if (resolvedLocale) headers['Accept-Language'] = resolvedLocale;
     const resolvedTimezone = s.timezone ?? browserTimezone();
     if (resolvedTimezone) headers['X-Timezone'] = resolvedTimezone;
-    headers['X-Client-Time'] = new Date().toISOString();
+    // The visitor's clock, so browser only. On the server it would be ours, and it would break caching: Next keys a cached
+    // fetch by its headers, so a new time on every call means no hit, ever.
+    if (hasWindow()) headers['X-Client-Time'] = new Date().toISOString();
     const resolvedClientId = browserClientId(s);
     if (resolvedClientId) headers['X-Client-Id'] = resolvedClientId;
     return headers;
