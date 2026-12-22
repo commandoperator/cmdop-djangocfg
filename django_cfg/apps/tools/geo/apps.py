@@ -48,8 +48,10 @@ class GeoAppConfig(AppConfig):
 
             if config and config.geo and config.geo.enabled and config.geo.auto_populate:
                 # Run population in background thread to not block startup
+                from django_cfg.core.utils.background import own_connections
+
                 thread = threading.Thread(
-                    target=self._populate_if_empty,
+                    target=own_connections(self._populate_if_empty),
                     args=(list(config.geo.countries),),
                     daemon=True,
                     name="geo-populate"

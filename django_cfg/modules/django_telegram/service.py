@@ -327,6 +327,11 @@ class DjangoTelegram(BaseCfgModule):
             self._enqueue_message(_do_send, priority=priority, **extra)
             return True
 
+        except TelegramConfigError:
+            # Said once by `_warn_not_configured` / above. A project without a bot is not in error at every sign-in.
+            if not fail_silently:
+                raise
+            return False
         except Exception as e:
             error_msg = f"Failed to send Telegram message: {e}"
             logger.error(error_msg)

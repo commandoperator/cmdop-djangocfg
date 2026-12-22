@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import threading
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING, Optional
@@ -25,6 +24,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop
 
 from django_cfg.core.site import site_key
+from django_cfg.core.utils.background import run_detached
 
 from ..utils.notification_policy import new_sign_in_email_enabled
 
@@ -220,13 +220,7 @@ def _do_login_alert(user: CustomUser, ctx: LoginContext, site_key: Optional[str]
             return
 
         # --- Send email in background thread ---
-        thread = threading.Thread(
-            target=_send_alert_email,
-            args=(user, ctx, site_key),
-            daemon=True,
-            name=f"login-alert-{user.pk}",
-        )
-        thread.start()
+        run_detached(_send_alert_email, user, ctx, site_key, name=f"login-alert-{user.pk}")
 
     except Exception:
         logger.exception("Failed to process login alert for %s", getattr(user, "email", "?"))

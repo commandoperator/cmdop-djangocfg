@@ -12,7 +12,8 @@ Django-CFG ships a suite of middleware classes covering authentication enhanceme
 | Class | Module | Active When |
 |-------|--------|-------------|
 | `JWTAuthenticationWithLastLogin` | `authentication` | Always (JWT auth enabled) |
-| `RealIPMiddleware` | `real_ip` | Always (must be first) |
+| `ReleaseConnectionsMiddleware` | `release_connections` | Always, **outermost**: gives a request's database connections back when its thread is done, also when the visitor left early (ASGI with a pool) |
+| `RealIPMiddleware` | `real_ip` | Always (right after it, before anything that reads the client IP) |
 | `RequestIdMiddleware` | `django_cfg.modules.django_logging.middleware` | Always (placed right after `RealIPMiddleware`) |
 | `VisitorGeoMiddleware` | `django_cfg.modules.django_visitor_geo.middleware` | `visitor_geo.level` is not `"off"` (after `RequestIdMiddleware`) |
 | `TimezoneMiddleware` | `timezone` | Always |

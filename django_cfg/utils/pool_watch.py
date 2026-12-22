@@ -1,0 +1,78 @@
+"""Say it aloud when a process has no database connection left to give.
+
+Requests that wait for the pool look like a slow site, and the process still counts as running. One thread per process
+looks at its pools each second; it opens nothing and asks the database nothing.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import threading
+import time
+
+from django.db import connections
+
+logger = logging.getLogger("django_cfg.db.pool")
+
+EVERY_S = 1.0
+#: Requests wait and nothing is free for this long: not a peak any more.
+EMPTY_S = 5.0
+
+_lock = threading.Lock()
+_pid: int | None = None
+
+
+def _pools() -> dict:
+    """The open psycopg pools of this process, by database alias. Never opens one."""
+    found = {}
+    for alias in connections:
+        wrapper = type(connections[alias])
+        pool = getattr(wrapper, "_connection_pools", {}).get(alias)
+        if pool is not None and hasattr(pool, "get_stats"):
+            found[alias] = pool
+    return found
+
+
+class PoolWatch:
+    def __init__(self) -> None:
+        self.empty_since: dict[str, float] = {}
+        self.reported: set[str] = set()
+
+    def look(self, pools: dict, now: float) -> None:
+        for alias, pool in pools.items():
+            stats = pool.get_stats()
+            waiting, free = stats.get("requests_waiting", 0), stats.get("pool_available", 0)
+            if waiting and not free:
+                since = self.empty_since.setdefault(alias, now)
+                if now - since >= EMPTY_S and alias not in self.reported:
+                    self.reported.add(alias)
+                    logger.error(
+                        "No free database connection for %.0f s in process %s: pool %r has all %s of max %s given out, %s requests wait. "
+                        "Slow queries, a pool that is too small, or connections that were never given back.",
+                        now - since, os.getpid(), alias, stats.get("pool_size"), stats.get("pool_max"), waiting,
+                    )
+            else:
+                self.empty_since.pop(alias, None)
+                if alias in self.reported:
+                    self.reported.discard(alias)
+                    logger.warning("Pool %r in process %s has free database connections again", alias, os.getpid())
+
+    def run(self) -> None:
+        while True:
+            time.sleep(EVERY_S)
+            try:
+                self.look(_pools(), time.monotonic())
+            except Exception as exc:  # noqa: BLE001 - watching must never hurt the site
+                logger.debug("pool watch: %s", type(exc).__name__)
+
+
+def watch_pools() -> None:
+    """Start the watch once per process (again in a forked worker). Costs one comparison afterwards."""
+    global _pid
+    if _pid == os.getpid():
+        return
+    with _lock:
+        if _pid != os.getpid():
+            _pid = os.getpid()
+            threading.Thread(target=PoolWatch().run, daemon=True, name="django-cfg-pool-watch").start()

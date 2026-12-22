@@ -17,6 +17,7 @@ import functools
 import inspect
 import json
 import logging
+import threading
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -50,6 +51,7 @@ def strip_raw(text: str) -> tuple[str, Any]:
         raw = None
     return llm_text, raw
 
+from django_cfg.core.utils.background import release_connections
 from pydantic import BaseModel
 from pydantic_ai import RunContext
 
@@ -229,6 +231,15 @@ class BaseTool(ABC, Generic[TDeps]):
         return {k: v for k, v in kwargs.items() if k in known}
 
     def _execute(self, ctx: RunContext[TDeps], **kwargs: Any) -> ToolExecution:
+        """Run the tool, then give back the database connections it took: pydantic-ai runs a sync tool in a worker
+        thread that lives on, outside the request's own cleanup."""
+        try:
+            return self._run_tool(ctx, **kwargs)
+        finally:
+            if threading.current_thread() is not threading.main_thread():  # the main thread's belong to the caller
+                release_connections()
+
+    def _run_tool(self, ctx: RunContext[TDeps], **kwargs: Any) -> ToolExecution:
         """Run the tool and return a ``ToolExecution`` carrying every
         downstream surface — see the dataclass docstring for fields.
         """

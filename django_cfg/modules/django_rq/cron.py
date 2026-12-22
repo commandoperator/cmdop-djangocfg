@@ -262,10 +262,12 @@ class DjangoCfgCronScheduler(DjangoCronScheduler):
         scheduler = cls(connection, **kwargs)
         for entry in (rq_config.get_all_schedules() if rq_config and rq_config.enabled else []):
             scheduler.add(entry)
-        if rq_config and rq_config.enabled and rq_config.health.schedule_success_check:
+        if rq_config and rq_config.enabled:
             # The declared entries, not the registered ones: a schedule that failed to register never succeeds either.
-            scheduler.watch = ScheduleWatch(rq_config.get_all_schedules())
-            if not alert_routes():
+            # With the check off it still looks for letters that were never sent.
+            checked = rq_config.health.schedule_success_check
+            scheduler.watch = ScheduleWatch(rq_config.get_all_schedules() if checked else [])
+            if checked and not alert_routes():
                 logger.warning(
                     "rq cron: no alert route. A schedule that stops succeeding will only be logged: set admin_emails and "
                     "an email backend, or telegram.")

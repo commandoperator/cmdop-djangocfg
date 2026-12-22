@@ -34,6 +34,7 @@ from ...apps.system.mailer.services.delivery_log import (
 from ...core.backends.mail_privacy import REDACTED_SUBJECT
 from ...core.backends.mailers import default_backend_path, default_mailer_config
 from ...core.site import Site, site_for
+from ...core.utils.background import in_rq_job, own_connections
 from ..base import BaseCfgModule
 
 logger = logging.getLogger("django_cfg.email")
@@ -147,7 +148,7 @@ class DjangoEmailService(BaseCfgModule):
 
     def _send_in_background(self, func, *args, **kwargs):
         """
-        Execute a function in a background thread to avoid blocking.
+        Execute a function in a background thread to avoid blocking; inside an RQ job, in place.
 
         Runs **inline** under a test runner. A thread that outlives the test
         writing to the database races the runner's transaction rollback, which
@@ -182,17 +183,22 @@ class DjangoEmailService(BaseCfgModule):
                     _SEND_THREADS.discard(threading.current_thread())
                     _SEND_COMPLETED.notify_all()
 
-        thread = threading.Thread(target=_wrapper, daemon=True, name="django-cfg-email")
+        if in_rq_job():
+            # A job's process ends without waiting for any thread: the letter would be lost with it.
+            _wrapper()
+            return
+
+        thread = threading.Thread(target=own_connections(_wrapper), daemon=False, name="django-cfg-email")
         # A waiter must see the attempt even while the OS thread is starting.
         with _SEND_COMPLETED:
             _SEND_THREADS.add(thread)
         try:
             thread.start()
-        except Exception:
+        except RuntimeError:  # the interpreter is shutting down and starts no more threads
             with _SEND_COMPLETED:
                 _SEND_THREADS.discard(thread)
                 _SEND_COMPLETED.notify_all()
-            raise
+            _wrapper()
 
     def _handle_email_sending(self, email_func, *args, fail_silently=False, **kwargs):
         """

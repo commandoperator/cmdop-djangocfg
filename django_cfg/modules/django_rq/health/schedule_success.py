@@ -252,8 +252,8 @@ def _lines(connection: Redis, states: list[ScheduleState]) -> str:
 
 
 class ScheduleWatch:
-    """Runs :func:`check_schedules` from the ``rqcron`` loop, once a minute, on its own thread: a slow mail server must not
-    delay the schedules."""
+    """Runs :func:`check_schedules` and the check for letters never sent from the ``rqcron`` loop, once a minute, on its own
+    thread: a slow mail server must not delay the schedules."""
 
     def __init__(self, schedules: Iterable[RQScheduleConfig], every: float = CHECK_EVERY_S):
         self._schedules, self._every = list(schedules), every
@@ -272,9 +272,16 @@ class ScheduleWatch:
         from django.db import close_old_connections
 
         try:
-            check_schedules(connection, self._schedules)
+            if self._schedules:
+                check_schedules(connection, self._schedules)
         except Exception as exc:  # noqa: BLE001 - the next minute tries again
             logger.error("Schedule check failed (%s)", type(exc).__name__)
+        try:
+            from django_cfg.apps.system.mailer.services.stuck import report_stuck
+
+            report_stuck()
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Check for letters never sent failed (%s)", type(exc).__name__)
         finally:
             close_old_connections()
 

@@ -401,6 +401,8 @@ atranscribe = _twin(transcribe, "atranscribe")
 
 def ocr(data: bytes, mime: str = "image/png", **kwargs: Any) -> TaskResult[str]:
     """Sync ``aocr`` (runs its own event loop on a private thread, safe inside a running loop)."""
+    from django_cfg.core.utils.background import own_connections
+
     box: dict[str, Any] = {}
 
     def run() -> None:
@@ -410,7 +412,7 @@ def ocr(data: bytes, mime: str = "image/png", **kwargs: Any) -> TaskResult[str]:
             box["err"] = exc
 
     # A plain thread starts with an empty context: run it in a copy of ours so the purpose travels.
-    thread = threading.Thread(target=contextvars.copy_context().run, args=(run,))
+    thread = threading.Thread(target=contextvars.copy_context().run, args=(own_connections(run),))
     thread.start()
     thread.join()
     if "err" in box:

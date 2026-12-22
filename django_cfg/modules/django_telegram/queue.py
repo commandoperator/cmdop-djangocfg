@@ -12,6 +12,8 @@ import threading
 import time
 
 
+from django_cfg.core.utils.background import release_connections
+
 logger = logging.getLogger("django_cfg.telegram.queue")
 
 
@@ -126,6 +128,7 @@ class TelegramMessageQueue:
                     logger.debug(f"Processed telegram message with priority {priority}")
                 finally:
                     self._queue.task_done()
+                    release_connections()  # an `on_result` may have used the database in this thread
                     # Rate limit: 20 messages per second (0.05s delay)
                     time.sleep(0.05)
 

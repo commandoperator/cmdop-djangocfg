@@ -572,7 +572,9 @@ class ModelsCache:
             if last is not None and time.monotonic() - last < self.RETRY_INTERVAL_S:
                 return None
             state["attempt_at"] = time.monotonic()
-            thread = threading.Thread(target=self._fetch_models_sync, name="openrouter-catalogue", daemon=True)
+            from django_cfg.core.utils.background import own_connections
+
+            thread = threading.Thread(target=own_connections(self._fetch_models_sync), name="openrouter-catalogue", daemon=True)
             state["thread"] = thread
         thread.start()
         return thread

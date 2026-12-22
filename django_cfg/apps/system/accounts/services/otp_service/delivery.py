@@ -9,11 +9,12 @@ queue configured.
 from __future__ import annotations
 
 import logging
-import threading
 from typing import Optional
 
 from django.db import transaction
 from django.utils import timezone
+
+from django_cfg.core.utils.background import run_detached
 
 logger = logging.getLogger(__name__)
 
@@ -138,8 +139,6 @@ def dispatch_otp_delivery(
         if _run_inline():
             deliver_otp(*args)
             return
-        threading.Thread(
-            target=deliver_otp, args=args, daemon=True, name="django-cfg-otp-delivery"
-        ).start()
+        run_detached(deliver_otp, *args, name="django-cfg-otp-delivery")
 
     transaction.on_commit(_start)

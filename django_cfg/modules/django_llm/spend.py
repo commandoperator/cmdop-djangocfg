@@ -76,7 +76,10 @@ def _guarded(fn: Callable[[], T]) -> T:
     from django.db import close_old_connections
 
     close_old_connections()
-    return fn()
+    try:
+        return fn()
+    finally:
+        close_old_connections()  # the thread lives on: it must not keep one of a small pool's connections
 
 
 def _model():

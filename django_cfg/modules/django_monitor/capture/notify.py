@@ -19,6 +19,8 @@ from dataclasses import dataclass, field
 from time import time
 from typing import Dict
 
+from django_cfg.core.utils.background import own_connections
+
 logger = logging.getLogger(__name__)
 
 _ALERT_EVENT_TYPES = frozenset({"UNHANDLED_EXCEPTION", "SERVER_ERROR", "RQ_FAILURE", "LOG_ERROR", "FRONTEND_ERROR"})
@@ -109,7 +111,7 @@ class _AlertBatch:
         """Start a flush timer if none is running. Must be called under _lock."""
         if self._timer is None or not self._timer.is_alive():
             interval = _batch_interval()
-            self._timer = threading.Timer(interval, self._flush)
+            self._timer = threading.Timer(interval, own_connections(self._flush))
             self._timer.daemon = True
             self._timer.start()
 

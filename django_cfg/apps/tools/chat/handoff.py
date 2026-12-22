@@ -10,10 +10,11 @@ import logging
 import threading
 from html import escape
 
-from django.db import close_old_connections, connection
+from django.db import close_old_connections
 from django.utils.module_loading import import_string
 
 from django_cfg.apps.tools.chat.settings import chat_config
+from django_cfg.core.utils.background import run_detached
 from django_cfg.modules.django_llm.agent.chat.handoff import Consent, HandoffDesk
 
 log = logging.getLogger(__name__)
@@ -85,17 +86,10 @@ def send_email(row, contact: dict) -> None:
         if error is not None:
             log.error("chat: request %s was NOT emailed (%s); resend it from the admin", row.pk, type(error).__name__)
 
-    def in_thread() -> None:
-        close_old_connections()
-        try:
-            deliver()
-        finally:
-            connection.close()
-
     if DjangoEmailService._is_running_under_tests():
         deliver()
     else:
-        threading.Thread(target=in_thread, daemon=True, name="django-cfg-chat-request").start()
+        run_detached(deliver, name="django-cfg-chat-request")
 
 
 def send_note(row, contact: dict) -> None:

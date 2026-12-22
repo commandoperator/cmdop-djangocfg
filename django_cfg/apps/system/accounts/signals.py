@@ -178,7 +178,9 @@ def trigger_login_notification(user, ip_address=None):
 
 # Helper function to send security alerts via Telegram
 def send_security_telegram_alert(title: str, user_email: str, details: dict):
-    """Send security alert via Telegram."""
+    """Send security alert via Telegram. A project without a bot has no such alert: nothing is logged as an error."""
+    if not DjangoTelegram().is_configured:
+        return
     try:
 
         alert_data = {

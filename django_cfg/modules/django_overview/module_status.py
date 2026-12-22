@@ -128,7 +128,22 @@ def _email(config) -> ModuleStatus:
                             "Production needs smtp or gateway.", details)
     if "smtp" in lowered and email is not None and not getattr(email, "host", None):
         return ModuleStatus("email", "Email", WARN, "SMTP without a host.", "Set EMAIL__HOST.", details)
+    stuck = _stuck_letters()
+    if stuck:
+        return ModuleStatus("email", "Email", ERROR, f"{sum(n for _k, n in stuck)} letter(s) of the last 7 days were never sent.",
+                            "Counts per month: manage.py mail_stuck.", [*details, *((f"Never sent: {key}", str(n)) for key, n in stuck[:8])])
     return ModuleStatus("email", "Email", ON, "Sending through " + (kind.rsplit(".", 1)[-1] or "?") + ".", "", details)
+
+
+def _stuck_letters() -> list[tuple[str, int]]:
+    try:
+        from datetime import timedelta
+
+        from django_cfg.apps.system.mailer.services.stuck import by_type, stuck_letters
+
+        return by_type(stuck_letters(timedelta(days=7)))
+    except Exception:  # noqa: BLE001 - no table yet, or the app is off: this page must still open
+        return []
 
 
 def _cron_status():

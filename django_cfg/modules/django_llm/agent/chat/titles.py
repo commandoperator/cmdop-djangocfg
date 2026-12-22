@@ -85,14 +85,9 @@ def spawn(thread_model: Any, thread_id: Any, models: tuple[str, ...], *, run: Ca
     The thread runs in a copy of the caller's context, so the turn's `llm_purpose` scope reaches the title call.
     """
 
-    def work() -> None:
-        from django.db import connection
+    from django_cfg.core.utils.background import own_connections
 
-        try:
-            run(thread_model, thread_id, models)
-        finally:
-            connection.close()
-
-    t = threading.Thread(target=contextvars.copy_context().run, args=(work,), name="chat-title", daemon=True)
+    work = own_connections(run)
+    t = threading.Thread(target=contextvars.copy_context().run, args=(work, thread_model, thread_id, models), name="chat-title", daemon=True)
     t.start()
     return t
