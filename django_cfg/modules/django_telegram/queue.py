@@ -37,16 +37,12 @@ MAX_RETRY_AFTER_S = 60.0
 
 
 def _retry_after(exc: BaseException) -> float | None:
-    """Seconds Telegram asked us to wait (HTTP 429), or ``None`` for any other error."""
-    if getattr(exc, "error_code", None) != 429:
-        return None
-    result = getattr(exc, "result_json", None)
-    params = result.get("parameters") if isinstance(result, dict) else None
-    value = params.get("retry_after") if isinstance(params, dict) else None
+    """Seconds Telegram asked us to wait (aiogram's ``TelegramRetryAfter``), or ``None`` for any other error."""
+    value = getattr(exc, "retry_after", None)
     try:
-        return max(0.0, float(value)) if value is not None else 1.0
+        return max(0.0, float(value)) if value is not None else None
     except (TypeError, ValueError):
-        return 1.0
+        return None
 
 
 class MessagePriority:
@@ -251,21 +247,19 @@ class TelegramMessageQueue:
         Returns:
             True if queue was flushed, False if timeout
         """
-        if self._queue.qsize() == 0:
+        # `unfinished_tasks`, not `qsize()`: a message the worker has taken is not sent yet.
+        if self._queue.unfinished_tasks == 0:
             return True
 
-        logger.info(f"Flushing telegram queue ({self._queue.qsize()} messages)...")
+        logger.info(f"Flushing telegram queue ({self._queue.unfinished_tasks} messages)...")
 
-        # Wait for queue to be empty
-        start = time.time()
-        while self._queue.qsize() > 0:
-            if time.time() - start > timeout:
-                logger.warning(f"Queue flush timeout ({self._queue.qsize()} messages remaining)")
+        deadline = time.monotonic() + timeout
+        while self._queue.unfinished_tasks > 0:
+            if time.monotonic() > deadline:
+                logger.warning(f"Queue flush timeout ({self._queue.unfinished_tasks} messages remaining)")
                 return False
-            time.sleep(0.1)
+            time.sleep(0.05)
 
-        # Extra wait for last message to be processed
-        time.sleep(0.1)
         logger.info("Telegram queue flushed")
         return True
 

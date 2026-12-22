@@ -55,7 +55,7 @@ All of the framework's own outbound HTTP clients:
 - LLM features: vision, image generation and editing, video, embeddings, the model registry and balance monitoring;
 - MCP: Client ID Metadata Document fetches, remote sources, the install probe;
 - currency rates, geocoding, OAuth sign-in, IndexNow, CDN purge, the HTTP e-mail gateway and version checks;
-- SDKs with framework-controlled transports: Notion (`django_notion` injects an explicit `httpx.Client` for `https://api.notion.com/` when egress is configured), Telegram (pyTelegramBotAPI's proxy setting), Stripe (`StripeClient(proxy=...)`) and S3 (`botocore` `proxies`).
+- SDKs with framework-controlled transports: Notion (`django_notion` injects an explicit `httpx.Client` for `https://api.notion.com/` when egress is configured), Telegram (aiogram, through its aiohttp session), Stripe (`StripeClient(proxy=...)`) and S3 (`botocore` `proxies`).
 
 **SMTP does not.** It is not HTTP and cannot use a CONNECT proxy. An SMTP host
 must be reachable directly, or send mail through the HTTP e-mail gateway.

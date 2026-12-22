@@ -69,7 +69,8 @@ export const Default: Story = {
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    await expect(trigger).toHaveFocus();
+    // Focus returns a tick after the dialog leaves the DOM.
+    await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
 

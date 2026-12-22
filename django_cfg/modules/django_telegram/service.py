@@ -12,10 +12,9 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Dict, Optional, Tuple, Union
 if TYPE_CHECKING:
     from .shortcuts import TelegramContext, TelegramLinks
 
-import telebot
-
 from ..base import BaseCfgModule
 from . import dedupe as _dedupe
+from .client import TelegramClient, read_upload
 from .exceptions import TelegramConfigError, TelegramSendError
 from .formatters import EMOJI_MAP, escape_for_parse_mode
 from .queue import MessagePriority, telegram_queue
@@ -55,7 +54,7 @@ class DjangoTelegram(BaseCfgModule):
     EMOJI_MAP = EMOJI_MAP
 
     # Cache for custom bot instances by token
-    _custom_bots: Dict[str, telebot.TeleBot] = {}
+    _custom_bots: Dict[str, TelegramClient] = {}
 
     def __init__(
         self,
@@ -137,25 +136,18 @@ class DjangoTelegram(BaseCfgModule):
 
     @property
     def bot(self):
-        """Get Telegram bot instance (custom or default)."""
+        """The synchronous Bot API client (custom or default token); ``bot.call(...)`` runs any aiogram method."""
         return self._get_bot()
 
-    def _get_bot(self, bot_token: Optional[str] = None) -> telebot.TeleBot:
-        """Get bot instance by token (cached)."""
-        from django_cfg.core import egress
-
-        egress.configure_telebot()
+    def _get_bot(self, bot_token: Optional[str] = None) -> TelegramClient:
+        """Get the client by token (cached)."""
         token = bot_token or self._custom_bot_token
 
         if token:
             if token not in self._custom_bots:
                 try:
-                    self._custom_bots[token] = telebot.TeleBot(token)
+                    self._custom_bots[token] = TelegramClient(token)
                     logger.debug(f"Created custom bot instance (token: {token[:10]}...)")
-                except ImportError:
-                    raise TelegramConfigError(
-                        "pyTelegramBotAPI is not installed. Install with: pip install pyTelegramBotAPI"
-                    )
                 except Exception as e:
                     raise TelegramConfigError(f"Failed to initialize custom Telegram bot: {e}")
             return self._custom_bots[token]
@@ -166,11 +158,7 @@ class DjangoTelegram(BaseCfgModule):
         if self._bot is None:
             try:
                 telegram_config = self.config.telegram
-                self._bot = telebot.TeleBot(telegram_config.bot_token)
-            except ImportError:
-                raise TelegramConfigError(
-                    "pyTelegramBotAPI is not installed. Install with: pip install pyTelegramBotAPI"
-                )
+                self._bot = TelegramClient(telegram_config.bot_token)
             except Exception as e:
                 raise TelegramConfigError(f"Failed to initialize Telegram bot: {e}")
 
@@ -372,6 +360,8 @@ class DjangoTelegram(BaseCfgModule):
             parse_mode_str = self._resolve_parse_mode(parse_mode)
             bot_instance = self._get_bot(effective_token)
 
+            photo = read_upload(photo, "photo.jpg")
+
             def _do_send():
                 prefix = self.prefix_for(parse_mode_str)
                 prefixed_caption = (
@@ -426,6 +416,8 @@ class DjangoTelegram(BaseCfgModule):
 
             parse_mode_str = self._resolve_parse_mode(parse_mode)
             bot_instance = self._get_bot(effective_token)
+
+            document = read_upload(document, "document")
 
             def _do_send():
                 prefix = self.prefix_for(parse_mode_str)
@@ -510,7 +502,7 @@ class DjangoTelegram(BaseCfgModule):
                     }
                     update_data["message"] = {
                         "message_id": message.message_id,
-                        "date": message.date,
+                        "date": int(message.date.timestamp()),
                         "text": getattr(message, "text", None),
                     }
                     if message.from_user:

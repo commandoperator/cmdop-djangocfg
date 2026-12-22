@@ -15,7 +15,7 @@ import json
 
 from django.core.management.base import BaseCommand
 
-from django_cfg.modules.django_telegram import DjangoTelegram, TelegramParseMode
+from django_cfg.modules.django_telegram import DjangoTelegram, TelegramParseMode, telegram_queue
 
 
 class Command(BaseCommand):
@@ -126,9 +126,14 @@ class Command(BaseCommand):
         )
         self.stdout.write(self.style.SUCCESS("Message queued!"))
 
-        import time
-        time.sleep(0.5)
-        self.stdout.write(self.style.SUCCESS("Sent!"))
+        self._report_delivery("Sent!")
+
+    def _report_delivery(self, done: str):
+        """Wait for the queue: the process exits next, and the worker thread dies with it. A send error is in the log."""
+        if telegram_queue.flush(timeout=60):
+            self.stdout.write(self.style.SUCCESS(done))
+        else:
+            self.stdout.write(self.style.ERROR("Not sent within 60 s"))
 
     def _send_test(self, telegram: DjangoTelegram, chat_id: str = None):
         """Send test message with chat_id info."""
@@ -163,9 +168,6 @@ class Command(BaseCommand):
             fail_silently=False,
         )
 
-        import time
-        time.sleep(0.5)
-
-        self.stdout.write(self.style.SUCCESS(f"\nTest sent to {target_chat_id}"))
+        self._report_delivery(f"\nTest sent to {target_chat_id}")
         self.stdout.write(f"\nUse in config:")
         self.stdout.write(self.style.WARNING(f'  chat_id = "{target_chat_id}"'))

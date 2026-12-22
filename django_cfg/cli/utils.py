@@ -153,7 +153,7 @@ def get_standard_dependencies() -> Dict[str, str]:
 
         # Services
         "openai": "openai",
-        "telegram-bot-api": "telebot",
+        "aiogram": "aiogram",
 
         # Admin & UI
         "django-constance": "constance",

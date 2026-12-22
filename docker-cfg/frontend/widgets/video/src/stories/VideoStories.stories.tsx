@@ -156,7 +156,8 @@ export const FocusSafety: StoryObj = {
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
-    await expect(opener).toHaveFocus()
+    // Focus returns a tick after the dialog leaves the DOM.
+    await waitFor(() => expect(opener).toHaveFocus())
     await expect(document.body.style.overflow).not.toBe('hidden')
   },
 }

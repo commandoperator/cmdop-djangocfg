@@ -87,7 +87,8 @@ export const Success: Story = {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Pay $29.00' }));
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument(), { timeout: 3_000 });
-    await expect(trigger).toHaveFocus();
+    // Focus returns a tick after the dialog leaves the DOM.
+    await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
 

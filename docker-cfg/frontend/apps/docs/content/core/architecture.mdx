@@ -271,7 +271,7 @@ make lint-imports     # report-only, never part of `make test`
 | `feature modules are independent` | `django_llm`, `django_generator`, `django_mcp`, `django_admin`, `django_rq`, `django_notion`, `django_monitor`, `django_sitemap`, `django_cleanup` do not import each other |
 | `product apps are independent` | `apps.tools.geo`, `apps.tools.currency`, `apps.tools.analytics` do not import each other |
 | `core and models do not import features` | `core` and `models` never import `apps` or `modules` |
-| `core and models stay light` | `core` and `models` do not import `openai`, `pydantic_ai`, `tiktoken`, `PIL`, `cv2`, `telebot`, `boto3`, `stripe`, `jinja2` |
+| `core and models stay light` | `core` and `models` do not import `openai`, `pydantic_ai`, `tiktoken`, `PIL`, `cv2`, `aiogram`, `boto3`, `stripe`, `jinja2` |
 | `optional extras are confined` | `apps`, `core`, `models`, `middleware` do not import `stripe`, `boto3`, `pglast`, `pydantic_ai`, `openai` |
 
 The check is **report-only**: today's known violations are listed per contract in `ignore_imports` as a baseline. The list shrinks, it does not grow; a new entry needs a reason in review. The target is to make it fail the build after the baseline is cleared.

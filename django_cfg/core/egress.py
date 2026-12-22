@@ -2,7 +2,7 @@
 
 One place, so a new client cannot forget the proxy; ``tests/core/test_egress_guard.py`` fails when a module under
 ``django_cfg`` opens an HTTP client without these helpers. SDKs that own their HTTP (Telegram, Stripe, S3) take the
-proxy through ``configure_telebot`` / ``stripe_kwargs`` / ``boto_proxies``. SMTP is not HTTP and cannot use a CONNECT
+proxy through ``telegram_proxy`` / ``stripe_kwargs`` / ``boto_proxies``. SMTP is not HTTP and cannot use a CONNECT
 proxy: an SMTP host must be reachable directly (or use the HTTP e-mail gateway). Precedence for an LLM provider: the Agent Vault
 credential proxy (``LLM_VAULT_PROXY_URL``, providers/vault_proxy.py) when it routes that provider, else the egress
 proxy, else unchanged behaviour. With an egress configured, ambient proxy variables are never read.
@@ -109,13 +109,15 @@ def urlopen(request: Any, *, timeout: float):
     return urllib.request.urlopen(request, timeout=timeout)  # noqa: S310 - callers pass fixed https URLs
 
 
-def configure_telebot() -> None:
-    """pyTelegramBotAPI keeps its proxy in a module global (it only talks to Telegram): set it from the egress."""
-    proxy = proxy_for("https://api.telegram.org/")
-    if proxy:
-        from telebot import apihelper
+def telegram_proxy() -> str | None:
+    """The proxy for the Bot API. Without a configured egress: the environment's ``HTTPS_PROXY`` and ``NO_PROXY``."""
+    host = "api.telegram.org"
+    if config() is not None:
+        return proxy_for(f"https://{host}/")
+    # The `_environment` variants: plain `getproxies()` asks macOS frameworks, which can crash a forked child.
+    from urllib.request import getproxies_environment, proxy_bypass_environment
 
-        apihelper.proxy = {"http": proxy, "https": proxy}
+    return None if proxy_bypass_environment(host) else getproxies_environment().get("https")
 
 
 def stripe_kwargs() -> dict:
@@ -136,5 +138,5 @@ def aiohttp_kwargs(url: str) -> dict:
     return {"proxy": proxy} if proxy else {}
 
 
-__all__ = ["aiohttp_kwargs", "boto_proxies", "config", "configure_telebot", "httpx_kwargs", "openai_http_client",
-           "proxy_for", "requests_kwargs", "requests_session", "stripe_kwargs", "transport_kwargs", "urlopen"]
+__all__ = ["aiohttp_kwargs", "boto_proxies", "config", "httpx_kwargs", "openai_http_client",
+           "proxy_for", "requests_kwargs", "requests_session", "stripe_kwargs", "telegram_proxy", "transport_kwargs", "urlopen"]
