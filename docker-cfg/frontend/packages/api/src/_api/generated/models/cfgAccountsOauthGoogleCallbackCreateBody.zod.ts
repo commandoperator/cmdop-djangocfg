@@ -8,8 +8,6 @@ export const cfgAccountsOauthGoogleCallbackCreateBodyCodeMax = 2048;
 
 export const cfgAccountsOauthGoogleCallbackCreateBodyStateMax = 64;
 
-export const cfgAccountsOauthGoogleCallbackCreateBodyRedirectUriTwoMax = 0;
-
 export const CfgAccountsOauthGoogleCallbackCreateBody = zod
   .object({
     code: zod
@@ -23,16 +21,9 @@ export const CfgAccountsOauthGoogleCallbackCreateBody = zod
       .max(cfgAccountsOauthGoogleCallbackCreateBodyStateMax)
       .describe("State token from the authorize response; single use"),
     redirect_uri: zod
-      .union([
-        zod.url(),
-        zod
-          .string()
-          .max(cfgAccountsOauthGoogleCallbackCreateBodyRedirectUriTwoMax),
-      ])
+      .url()
       .optional()
-      .describe(
-        "Ignored. The server reuses the redirect URI stored with the state.",
-      ),
+      .describe("Ignored. The server reuses the redirect URI stored with the state."),
   })
   .describe("Request to complete OAuth flow (callback handler).");
 

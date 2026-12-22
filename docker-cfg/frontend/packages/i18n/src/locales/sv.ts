@@ -285,6 +285,10 @@ export const sv: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Ett steg till för att logga in",
+          subtitle: "Den här webbplatsen kräver en andra faktor. Ställ in den en gång med en autentiseringsapp.",
+        },
         loading: {
           title: "Konfigurerar...",
           button: "Laddar",

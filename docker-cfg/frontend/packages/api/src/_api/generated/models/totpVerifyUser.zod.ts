@@ -27,32 +27,22 @@ export const TotpVerifyUser = zod
     last_name: zod.string().max(totpVerifyUserLastNameMax).nullish(),
     full_name: zod
       .string()
-      .describe(
-        "Get the profile name, falling back to a linked Google name and then email.",
-      ),
+      .describe("Get the profile name, falling back to a linked Google name and then email."),
     initials: zod.string().describe("Get user's initials for avatar fallback."),
-    display_username: zod
-      .string()
-      .describe("Get formatted username for display."),
+    display_username: zod.string().describe("Get formatted username for display."),
     company: zod.string().max(totpVerifyUserCompanyMax).nullish(),
     phone: zod.string().max(totpVerifyUserPhoneMax).nullish(),
     position: zod.string().max(totpVerifyUserPositionMax).nullish(),
     language: zod.string().max(totpVerifyUserLanguageMax).nullish(),
     timezone: zod.string().max(totpVerifyUserTimezoneMax).nullish(),
     avatar: zod.url().nullable(),
-    is_staff: zod
-      .boolean()
-      .describe("Designates whether the user can log into this admin site."),
+    is_staff: zod.boolean().describe("Designates whether the user can log into this admin site."),
     is_superuser: zod
       .boolean()
-      .describe(
-        "Designates that this user has all permissions without explicitly assigning them.",
-      ),
+      .describe("Designates that this user has all permissions without explicitly assigning them."),
     date_joined: zod.iso.datetime({ offset: true }),
     last_login: zod.iso.datetime({ offset: true }).nullable(),
-    unanswered_messages_count: zod
-      .int()
-      .default(totpVerifyUserUnansweredMessagesCountDefault),
+    unanswered_messages_count: zod.int().default(totpVerifyUserUnansweredMessagesCountDefault),
     api_key: zod.string().nullable(),
   })
   .describe("User data returned after 2FA verification.");

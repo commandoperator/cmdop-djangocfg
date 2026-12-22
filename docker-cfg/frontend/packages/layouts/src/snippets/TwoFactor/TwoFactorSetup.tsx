@@ -21,8 +21,12 @@ const QR_SIZE = 160;
 const COPIED_MS = 2000;
 
 export interface TwoFactorSetupProps {
+  /** Set up as a step of a sign-in: the session from the challenge. The new session is stored before `onComplete`. */
+  setupSessionId?: string;
   /** Runs when the user dismisses the backup codes — never earlier, or the codes are lost. */
   onComplete?: () => void;
+  /** Holds "Done" while the backup codes are shown, so a dialog that is closed there finishes instead of cancelling. */
+  finishRef?: React.RefObject<(() => void) | null>;
   /** Shows a "skip" link on the QR step. */
   onSkip?: () => void;
 }
@@ -53,13 +57,27 @@ function useCopy() {
  * Enable 2FA: QR provisioning, confirmation code, then one-time backup codes.
  * Self-contained — no sign-in context — so any settings surface can mount it.
  */
-function TwoFactorSetupRaw({ onComplete, onSkip }: TwoFactorSetupProps) {
+function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: TwoFactorSetupProps) {
   const t = useAppT();
   const { copied, copy } = useCopy();
   const [confirmCode, setConfirmCode] = useState('');
 
-  const { isLoading, error, setupData, backupCodes, backupCodesWarning, setupStep, startSetup, confirmSetup } =
-    useTwoFactorSetup();
+  const {
+    isLoading, error, setupData, backupCodes, backupCodesWarning, setupStep, startSetup, confirmSetup, finishSignIn,
+  } = useTwoFactorSetup({ setupSessionId });
+
+  const handleDone = useCallback(() => {
+    finishSignIn();
+    onComplete?.();
+  }, [finishSignIn, onComplete]);
+
+  useEffect(() => {
+    if (!finishRef) return;
+    finishRef.current = setupStep === 'complete' ? handleDone : null;
+    return () => {
+      finishRef.current = null;
+    };
+  }, [finishRef, handleDone, setupStep]);
 
   const startedOnOpen = useRef(false);
   useEffect(() => {
@@ -125,7 +143,7 @@ function TwoFactorSetupRaw({ onComplete, onSkip }: TwoFactorSetupProps) {
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
           {copied ? content.done.copied : content.done.copyAll}
         </Button>
-        <Button type="button" className="w-full" onClick={() => onComplete?.()}>
+        <Button type="button" className="w-full" onClick={handleDone}>
           {content.done.button}
         </Button>
       </div>
@@ -183,6 +201,7 @@ function TwoFactorSetupRaw({ onComplete, onSkip }: TwoFactorSetupProps) {
         <OTPInput
           length={AUTH_CONSTANTS.TOTP_LENGTH}
           validationMode="numeric"
+          slotClassName="max-sm:h-9 max-sm:w-9"
           pasteBehavior="clean"
           value={confirmCode}
           onChange={setConfirmCode}

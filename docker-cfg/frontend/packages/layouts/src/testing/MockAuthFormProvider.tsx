@@ -31,6 +31,7 @@ export interface MockAuthFormProviderProps extends Partial<AuthLayoutConfig> {
   errorCode?: string | null;
   rateLimitSeconds?: number;
   resendSeconds?: number;
+  otpLength?: number;
   webmail?: WebmailLink | null;
 
   /** Simulates the server's list still loading: the provider block shows its reserved space. */
@@ -93,6 +94,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
   errorCode: initialErrorCode = null,
   rateLimitSeconds: initialRateLimitSeconds = 0,
   resendSeconds: initialResendSeconds = 0,
+  otpLength: initialOtpLength = 4,
   webmail: initialWebmail = null,
   oauthPending = false,
 }) => {
@@ -107,6 +109,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
   const [errorCode, setErrorCode] = useState<string | null>(initialErrorCode);
   const [rateLimitSeconds, setRateLimitSeconds] = useState(initialRateLimitSeconds);
   const [resendSeconds, setResendSeconds] = useState(initialResendSeconds);
+  const [otpLength, setOtpLength] = useState(initialOtpLength);
   const [webmail, setWebmail] = useState<WebmailLink | null>(initialWebmail);
 
   const oauth = useMemo(
@@ -138,6 +141,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
       rateLimitLabel: formatRateLimit(rateLimitSeconds),
       resendSeconds,
       resendLabel: formatRateLimit(resendSeconds),
+      otpLength,
       webmail,
 
       // State handlers
@@ -156,6 +160,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
       setIsLoading,
       startRateLimitCountdown: (seconds: number) => setRateLimitSeconds(seconds),
       startResendCountdown: (seconds: number) => setResendSeconds(seconds),
+      setOtpLength,
       setWebmail,
 
       // Submit handlers — all no-op (preventDefault only) so the visible
@@ -198,6 +203,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
     errorCode,
     rateLimitSeconds,
     resendSeconds,
+    otpLength,
     webmail,
     sourceUrl,
     supportUrl,

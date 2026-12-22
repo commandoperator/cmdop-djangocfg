@@ -285,6 +285,10 @@ export const ptBR: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Mais um passo para entrar",
+          subtitle: "Este site exige um segundo fator. Configure-o uma vez com um aplicativo autenticador.",
+        },
         loading: {
           title: "Configurando...",
           button: "Carregando",

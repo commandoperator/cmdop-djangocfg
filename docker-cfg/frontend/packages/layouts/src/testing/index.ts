@@ -37,7 +37,7 @@ export { OAuthCallback } from '../layouts/AuthLayout/components/oauth';
 
 // The 2FA challenge is its own surface; stories open it by beginning a challenge.
 export { TwoFactorChallengeDialog, TwoFactorSetup } from '../snippets/TwoFactor';
-export { beginTwoFactorChallenge, endTwoFactorChallenge } from '@djangocfg/api/auth';
+export { beginTwoFactorChallenge, endTwoFactorChallenge, secondFactorSession } from '@djangocfg/api/auth';
 
 // The one fake of the OAuth network for stories (providers, authorize, callback).
 export {

@@ -285,6 +285,10 @@ export const en: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "One more step to sign in",
+          subtitle: "This site requires a second factor. Set it up once with an authenticator app.",
+        },
         loading: {
           title: "Setting up...",
           button: "Loading",

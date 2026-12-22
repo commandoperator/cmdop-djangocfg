@@ -251,6 +251,11 @@ export const OtpFilled: Story = {
   args: { step: 'otp', identifier: 'user@example.com', otp: '482915' },
 };
 
+/** A server with `OTP_CODE_LENGTH = 6`. */
+export const OtpSixDigits: Story = {
+  args: { step: 'otp', identifier: 'user@example.com', otpLength: 6, otp: '48' },
+};
+
 export const OtpResendCountdown: Story = {
   args: { step: 'otp', identifier: 'user@example.com', resendSeconds: 24 },
 };

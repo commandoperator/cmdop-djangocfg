@@ -5,10 +5,11 @@
 import { faker } from "@faker-js/faker";
 
 import type { ConfirmSetupResponse } from "../../models/confirmSetupResponse.zod";
+import type { RequiredConfirmResponse } from "../../models/requiredConfirmResponse.zod";
 import type { SetupResponse } from "../../models/setupResponse.zod";
 
 export const getCfgTotpSetupCreateResponseMock = (
-  overrideResponse: Partial<Extract<SetupResponse, object>> = {},
+  overrideResponse: Partial<Extract<SetupResponse, object>> = {}
 ): SetupResponse => ({
   device_id: faker.string.uuid(),
   secret: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -19,13 +20,86 @@ export const getCfgTotpSetupCreateResponseMock = (
 });
 
 export const getCfgTotpSetupConfirmCreateResponseMock = (
-  overrideResponse: Partial<Extract<ConfirmSetupResponse, object>> = {},
+  overrideResponse: Partial<Extract<ConfirmSetupResponse, object>> = {}
 ): ConfirmSetupResponse => ({
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  backup_codes: Array.from(
-    { length: faker.number.int({ min: 1, max: 10 }) },
-    (_, i) => i + 1,
-  ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  backup_codes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => faker.string.alpha({ length: { min: 10, max: 20 } })
+  ),
   backup_codes_warning: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getCfgTotpSetupRequiredCreateResponseMock = (
+  overrideResponse: Partial<Extract<SetupResponse, object>> = {}
+): SetupResponse => ({
+  device_id: faker.string.uuid(),
+  secret: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  provisioning_uri: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  qr_code_base64: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  expires_in: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getCfgTotpSetupRequiredConfirmCreateResponseMock = (
+  overrideResponse: Partial<Extract<RequiredConfirmResponse, object>> = {}
+): RequiredConfirmResponse => ({
+  message: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  backup_codes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => faker.string.alpha({ length: { min: 10, max: 20 } })
+  ),
+  backup_codes_warning: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  access_token: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  refresh_token: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  user: {
+    ...{
+      id: faker.number.int(),
+      email: faker.internet.email(),
+      first_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 50 } }),
+        null,
+      ]),
+      last_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 50 } }),
+        null,
+      ]),
+      full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      initials: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      display_username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      company: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 100 } }),
+        null,
+      ]),
+      phone: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 100 } }),
+        null,
+      ]),
+      language: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 10 } }),
+        null,
+      ]),
+      timezone: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 64 } }),
+        null,
+      ]),
+      avatar: faker.helpers.arrayElement([faker.internet.url(), null]),
+      is_staff: faker.datatype.boolean(),
+      is_superuser: faker.datatype.boolean(),
+      date_joined: faker.date.past().toISOString().slice(0, 19) + "Z",
+      last_login: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      unanswered_messages_count: faker.number.int(),
+      api_key: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+    },
+  },
   ...overrideResponse,
 });

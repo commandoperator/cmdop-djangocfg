@@ -51,13 +51,12 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
+              (entry) => Array.from(entry) as [string, string]
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -68,10 +67,7 @@ const getHeaders = (
   >;
 };
 
-const withQueryKey = <T extends object, K>(
-  query: T,
-  queryKey: K,
-): T & { queryKey: K } => {
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
@@ -95,7 +91,7 @@ export const getCfgAccountsOauthConnectionsListUrl = () => {
  * @summary List OAuth connections
  */
 export const cfgAccountsOauthConnectionsList = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<CfgAccountsOauthConnectionsResponse200AutoRef> => {
   return djangoFetch<CfgAccountsOauthConnectionsResponse200AutoRef>(
     getCfgAccountsOauthConnectionsListUrl(),
@@ -104,7 +100,7 @@ export const cfgAccountsOauthConnectionsList = async (
       method: "GET",
 
       schema: CfgAccountsOauthConnectionsResponse200AutoRef,
-    },
+    }
   );
 };
 
@@ -117,23 +113,17 @@ export const getCfgAccountsOauthConnectionsListQueryOptions = <
   TError = ErrorType<unknown>,
 >(options?: {
   query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>,
-      TError,
-      TData
-    >
+    UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>, TError, TData>
   >;
   request?: SecondParameter<typeof djangoFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey =
-    queryOptions?.queryKey ?? getCfgAccountsOauthConnectionsListQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getCfgAccountsOauthConnectionsListQueryKey();
 
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>
-  > = ({ signal }) =>
-    cfgAccountsOauthConnectionsList({ signal, ...requestOptions });
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>> = ({
+    signal,
+  }) => cfgAccountsOauthConnectionsList({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>,
@@ -157,11 +147,7 @@ export function useCfgAccountsOauthConnectionsList<
 >(
   options: {
     query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>, TError, TData>
     > &
       Pick<
         DefinedInitialDataOptions<
@@ -173,10 +159,8 @@ export function useCfgAccountsOauthConnectionsList<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Get all OAuth connections for the current user.
  * @summary List OAuth connections
@@ -187,11 +171,7 @@ export function useCfgAccountsOauthConnectionsList<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>, TError, TData>
     > &
       Pick<
         UndefinedInitialDataOptions<
@@ -203,10 +183,8 @@ export function useCfgAccountsOauthConnectionsList<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Get all OAuth connections for the current user.
  * @summary List OAuth connections
@@ -217,18 +195,12 @@ export function useCfgAccountsOauthConnectionsList<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Get all OAuth connections for the current user.
  * @summary List OAuth connections
@@ -239,24 +211,15 @@ export function useCfgAccountsOauthConnectionsList<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthConnectionsList>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getCfgAccountsOauthConnectionsListQueryOptions(options);
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
 
@@ -273,20 +236,17 @@ export const getCfgAccountsOauthDisconnectCreateUrl = () => {
  */
 export const cfgAccountsOauthDisconnectCreate = async (
   oAuthDisconnectRequestRequest: OAuthDisconnectRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<CfgAccountsOauthDisconnectResponse200AutoRef> => {
   return djangoFetch<CfgAccountsOauthDisconnectResponse200AutoRef>(
     getCfgAccountsOauthDisconnectCreateUrl(),
     {
       ...options,
       method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
+      headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
       body: JSON.stringify(oAuthDisconnectRequestRequest),
       schema: CfgAccountsOauthDisconnectResponse200AutoRef,
-    },
+    }
   );
 };
 
@@ -312,9 +272,7 @@ export const getCfgAccountsOauthDisconnectCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthDisconnectCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -334,10 +292,8 @@ export const getCfgAccountsOauthDisconnectCreateMutationOptions = <
 export type CfgAccountsOauthDisconnectCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgAccountsOauthDisconnectCreate>>
 >;
-export type CfgAccountsOauthDisconnectCreateMutationBody =
-  BodyType<OAuthDisconnectRequestRequest>;
-export type CfgAccountsOauthDisconnectCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthDisconnectCreateMutationBody = BodyType<OAuthDisconnectRequestRequest>;
+export type CfgAccountsOauthDisconnectCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthDisconnectCreateMutationVariables = {
   data: BodyType<OAuthDisconnectRequestRequest>;
 };
@@ -359,17 +315,14 @@ export const useCfgAccountsOauthDisconnectCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthDisconnectCreate>>,
   TError,
   CfgAccountsOauthDisconnectCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsOauthDisconnectCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsOauthDisconnectCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsOauthGithubAuthorizeCreateUrl = () => {
   return `/cfg/accounts/oauth/github/authorize/`;
@@ -381,22 +334,16 @@ export const getCfgAccountsOauthGithubAuthorizeCreateUrl = () => {
  */
 export const cfgAccountsOauthGithubAuthorizeCreate = async (
   oAuthAuthorizeRequestRequest?: OAuthAuthorizeRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthAuthorizeResponse> => {
-  return djangoFetch<OAuthAuthorizeResponse>(
-    getCfgAccountsOauthGithubAuthorizeCreateUrl(),
-    {
-      auth: "none",
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthAuthorizeRequestRequest),
-      schema: OAuthAuthorizeResponse,
-    },
-  );
+  return djangoFetch<OAuthAuthorizeResponse>(getCfgAccountsOauthGithubAuthorizeCreateUrl(), {
+    auth: "none",
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthAuthorizeRequestRequest),
+    schema: OAuthAuthorizeResponse,
+  });
 };
 
 export const getCfgAccountsOauthGithubAuthorizeCreateMutationKey = () =>
@@ -421,9 +368,7 @@ export const getCfgAccountsOauthGithubAuthorizeCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGithubAuthorizeCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -445,8 +390,7 @@ export type CfgAccountsOauthGithubAuthorizeCreateMutationResult = NonNullable<
 >;
 export type CfgAccountsOauthGithubAuthorizeCreateMutationBody =
   BodyType<OAuthAuthorizeRequestRequest> | undefined;
-export type CfgAccountsOauthGithubAuthorizeCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGithubAuthorizeCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGithubAuthorizeCreateMutationVariables = {
   data?: BodyType<OAuthAuthorizeRequestRequest>;
 };
@@ -468,17 +412,14 @@ export const useCfgAccountsOauthGithubAuthorizeCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGithubAuthorizeCreate>>,
   TError,
   CfgAccountsOauthGithubAuthorizeCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsOauthGithubAuthorizeCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsOauthGithubAuthorizeCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsOauthGithubCallbackCreateUrl = () => {
   return `/cfg/accounts/oauth/github/callback/`;
@@ -490,23 +431,17 @@ export const getCfgAccountsOauthGithubCallbackCreateUrl = () => {
  */
 export const cfgAccountsOauthGithubCallbackCreate = async (
   oAuthCallbackRequestRequest: OAuthCallbackRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthTokenResponse> => {
-  return djangoFetch<OAuthTokenResponse>(
-    getCfgAccountsOauthGithubCallbackCreateUrl(),
-    {
-      auth: "none",
-      skipAuthRefresh: true,
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthCallbackRequestRequest),
-      schema: OAuthTokenResponse,
-    },
-  );
+  return djangoFetch<OAuthTokenResponse>(getCfgAccountsOauthGithubCallbackCreateUrl(), {
+    auth: "none",
+    skipAuthRefresh: true,
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthCallbackRequestRequest),
+    schema: OAuthTokenResponse,
+  });
 };
 
 export const getCfgAccountsOauthGithubCallbackCreateMutationKey = () =>
@@ -531,9 +466,7 @@ export const getCfgAccountsOauthGithubCallbackCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGithubCallbackCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -555,8 +488,7 @@ export type CfgAccountsOauthGithubCallbackCreateMutationResult = NonNullable<
 >;
 export type CfgAccountsOauthGithubCallbackCreateMutationBody =
   BodyType<OAuthCallbackRequestRequest>;
-export type CfgAccountsOauthGithubCallbackCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGithubCallbackCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGithubCallbackCreateMutationVariables = {
   data: BodyType<OAuthCallbackRequestRequest>;
 };
@@ -578,17 +510,14 @@ export const useCfgAccountsOauthGithubCallbackCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGithubCallbackCreate>>,
   TError,
   CfgAccountsOauthGithubCallbackCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsOauthGithubCallbackCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsOauthGithubCallbackCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsOauthGithubLinkCreateUrl = () => {
   return `/cfg/accounts/oauth/github/link/`;
@@ -600,21 +529,15 @@ export const getCfgAccountsOauthGithubLinkCreateUrl = () => {
  */
 export const cfgAccountsOauthGithubLinkCreate = async (
   oAuthLinkStartRequestRequest?: OAuthLinkStartRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthAuthorizeResponse> => {
-  return djangoFetch<OAuthAuthorizeResponse>(
-    getCfgAccountsOauthGithubLinkCreateUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthLinkStartRequestRequest),
-      schema: OAuthAuthorizeResponse,
-    },
-  );
+  return djangoFetch<OAuthAuthorizeResponse>(getCfgAccountsOauthGithubLinkCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthLinkStartRequestRequest),
+    schema: OAuthAuthorizeResponse,
+  });
 };
 
 export const getCfgAccountsOauthGithubLinkCreateMutationKey = () =>
@@ -639,9 +562,7 @@ export const getCfgAccountsOauthGithubLinkCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGithubLinkCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -663,8 +584,7 @@ export type CfgAccountsOauthGithubLinkCreateMutationResult = NonNullable<
 >;
 export type CfgAccountsOauthGithubLinkCreateMutationBody =
   BodyType<OAuthLinkStartRequestRequest> | undefined;
-export type CfgAccountsOauthGithubLinkCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGithubLinkCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGithubLinkCreateMutationVariables = {
   data?: BodyType<OAuthLinkStartRequestRequest>;
 };
@@ -686,17 +606,14 @@ export const useCfgAccountsOauthGithubLinkCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCreate>>,
   TError,
   CfgAccountsOauthGithubLinkCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsOauthGithubLinkCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsOauthGithubLinkCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsOauthGithubLinkCompleteCreateUrl = () => {
   return `/cfg/accounts/oauth/github/link/complete/`;
@@ -708,21 +625,15 @@ export const getCfgAccountsOauthGithubLinkCompleteCreateUrl = () => {
  */
 export const cfgAccountsOauthGithubLinkCompleteCreate = async (
   oAuthLinkCompleteRequestRequest: OAuthLinkCompleteRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthConnection> => {
-  return djangoFetch<OAuthConnection>(
-    getCfgAccountsOauthGithubLinkCompleteCreateUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthLinkCompleteRequestRequest),
-      schema: OAuthConnection,
-    },
-  );
+  return djangoFetch<OAuthConnection>(getCfgAccountsOauthGithubLinkCompleteCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthLinkCompleteRequestRequest),
+    schema: OAuthConnection,
+  });
 };
 
 export const getCfgAccountsOauthGithubLinkCompleteCreateMutationKey = () =>
@@ -747,9 +658,7 @@ export const getCfgAccountsOauthGithubLinkCompleteCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGithubLinkCompleteCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -766,14 +675,12 @@ export const getCfgAccountsOauthGithubLinkCompleteCreateMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type CfgAccountsOauthGithubLinkCompleteCreateMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>
-  >;
+export type CfgAccountsOauthGithubLinkCompleteCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>
+>;
 export type CfgAccountsOauthGithubLinkCompleteCreateMutationBody =
   BodyType<OAuthLinkCompleteRequestRequest>;
-export type CfgAccountsOauthGithubLinkCompleteCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGithubLinkCompleteCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGithubLinkCompleteCreateMutationVariables = {
   data: BodyType<OAuthLinkCompleteRequestRequest>;
 };
@@ -795,7 +702,7 @@ export const useCfgAccountsOauthGithubLinkCompleteCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGithubLinkCompleteCreate>>,
   TError,
@@ -804,7 +711,7 @@ export const useCfgAccountsOauthGithubLinkCompleteCreate = <
 > => {
   return useMutation(
     getCfgAccountsOauthGithubLinkCompleteCreateMutationOptions(options),
-    queryClient,
+    queryClient
   );
 };
 export const getCfgAccountsOauthGoogleAuthorizeCreateUrl = () => {
@@ -817,22 +724,16 @@ export const getCfgAccountsOauthGoogleAuthorizeCreateUrl = () => {
  */
 export const cfgAccountsOauthGoogleAuthorizeCreate = async (
   oAuthAuthorizeRequestRequest?: OAuthAuthorizeRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthAuthorizeResponse> => {
-  return djangoFetch<OAuthAuthorizeResponse>(
-    getCfgAccountsOauthGoogleAuthorizeCreateUrl(),
-    {
-      auth: "none",
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthAuthorizeRequestRequest),
-      schema: OAuthAuthorizeResponse,
-    },
-  );
+  return djangoFetch<OAuthAuthorizeResponse>(getCfgAccountsOauthGoogleAuthorizeCreateUrl(), {
+    auth: "none",
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthAuthorizeRequestRequest),
+    schema: OAuthAuthorizeResponse,
+  });
 };
 
 export const getCfgAccountsOauthGoogleAuthorizeCreateMutationKey = () =>
@@ -857,9 +758,7 @@ export const getCfgAccountsOauthGoogleAuthorizeCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGoogleAuthorizeCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -881,8 +780,7 @@ export type CfgAccountsOauthGoogleAuthorizeCreateMutationResult = NonNullable<
 >;
 export type CfgAccountsOauthGoogleAuthorizeCreateMutationBody =
   BodyType<OAuthAuthorizeRequestRequest> | undefined;
-export type CfgAccountsOauthGoogleAuthorizeCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleAuthorizeCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGoogleAuthorizeCreateMutationVariables = {
   data?: BodyType<OAuthAuthorizeRequestRequest>;
 };
@@ -904,17 +802,14 @@ export const useCfgAccountsOauthGoogleAuthorizeCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGoogleAuthorizeCreate>>,
   TError,
   CfgAccountsOauthGoogleAuthorizeCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsOauthGoogleAuthorizeCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsOauthGoogleAuthorizeCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsOauthGoogleCallbackCreateUrl = () => {
   return `/cfg/accounts/oauth/google/callback/`;
@@ -926,23 +821,17 @@ export const getCfgAccountsOauthGoogleCallbackCreateUrl = () => {
  */
 export const cfgAccountsOauthGoogleCallbackCreate = async (
   oAuthCallbackRequestRequest: OAuthCallbackRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthTokenResponse> => {
-  return djangoFetch<OAuthTokenResponse>(
-    getCfgAccountsOauthGoogleCallbackCreateUrl(),
-    {
-      auth: "none",
-      skipAuthRefresh: true,
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthCallbackRequestRequest),
-      schema: OAuthTokenResponse,
-    },
-  );
+  return djangoFetch<OAuthTokenResponse>(getCfgAccountsOauthGoogleCallbackCreateUrl(), {
+    auth: "none",
+    skipAuthRefresh: true,
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthCallbackRequestRequest),
+    schema: OAuthTokenResponse,
+  });
 };
 
 export const getCfgAccountsOauthGoogleCallbackCreateMutationKey = () =>
@@ -967,9 +856,7 @@ export const getCfgAccountsOauthGoogleCallbackCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGoogleCallbackCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -991,8 +878,7 @@ export type CfgAccountsOauthGoogleCallbackCreateMutationResult = NonNullable<
 >;
 export type CfgAccountsOauthGoogleCallbackCreateMutationBody =
   BodyType<OAuthCallbackRequestRequest>;
-export type CfgAccountsOauthGoogleCallbackCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleCallbackCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGoogleCallbackCreateMutationVariables = {
   data: BodyType<OAuthCallbackRequestRequest>;
 };
@@ -1014,17 +900,14 @@ export const useCfgAccountsOauthGoogleCallbackCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGoogleCallbackCreate>>,
   TError,
   CfgAccountsOauthGoogleCallbackCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsOauthGoogleCallbackCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsOauthGoogleCallbackCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsOauthGoogleLinkCreateUrl = () => {
   return `/cfg/accounts/oauth/google/link/`;
@@ -1036,21 +919,15 @@ export const getCfgAccountsOauthGoogleLinkCreateUrl = () => {
  */
 export const cfgAccountsOauthGoogleLinkCreate = async (
   oAuthLinkStartRequestRequest?: OAuthLinkStartRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthAuthorizeResponse> => {
-  return djangoFetch<OAuthAuthorizeResponse>(
-    getCfgAccountsOauthGoogleLinkCreateUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthLinkStartRequestRequest),
-      schema: OAuthAuthorizeResponse,
-    },
-  );
+  return djangoFetch<OAuthAuthorizeResponse>(getCfgAccountsOauthGoogleLinkCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthLinkStartRequestRequest),
+    schema: OAuthAuthorizeResponse,
+  });
 };
 
 export const getCfgAccountsOauthGoogleLinkCreateMutationKey = () =>
@@ -1075,9 +952,7 @@ export const getCfgAccountsOauthGoogleLinkCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGoogleLinkCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -1099,8 +974,7 @@ export type CfgAccountsOauthGoogleLinkCreateMutationResult = NonNullable<
 >;
 export type CfgAccountsOauthGoogleLinkCreateMutationBody =
   BodyType<OAuthLinkStartRequestRequest> | undefined;
-export type CfgAccountsOauthGoogleLinkCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleLinkCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGoogleLinkCreateMutationVariables = {
   data?: BodyType<OAuthLinkStartRequestRequest>;
 };
@@ -1122,17 +996,14 @@ export const useCfgAccountsOauthGoogleLinkCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCreate>>,
   TError,
   CfgAccountsOauthGoogleLinkCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsOauthGoogleLinkCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsOauthGoogleLinkCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsOauthGoogleLinkCompleteCreateUrl = () => {
   return `/cfg/accounts/oauth/google/link/complete/`;
@@ -1144,21 +1015,15 @@ export const getCfgAccountsOauthGoogleLinkCompleteCreateUrl = () => {
  */
 export const cfgAccountsOauthGoogleLinkCompleteCreate = async (
   oAuthLinkCompleteRequestRequest: OAuthLinkCompleteRequestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthConnection> => {
-  return djangoFetch<OAuthConnection>(
-    getCfgAccountsOauthGoogleLinkCompleteCreateUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(oAuthLinkCompleteRequestRequest),
-      schema: OAuthConnection,
-    },
-  );
+  return djangoFetch<OAuthConnection>(getCfgAccountsOauthGoogleLinkCompleteCreateUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(oAuthLinkCompleteRequestRequest),
+    schema: OAuthConnection,
+  });
 };
 
 export const getCfgAccountsOauthGoogleLinkCompleteCreateMutationKey = () =>
@@ -1183,9 +1048,7 @@ export const getCfgAccountsOauthGoogleLinkCompleteCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsOauthGoogleLinkCompleteCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -1202,14 +1065,12 @@ export const getCfgAccountsOauthGoogleLinkCompleteCreateMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type CfgAccountsOauthGoogleLinkCompleteCreateMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>
-  >;
+export type CfgAccountsOauthGoogleLinkCompleteCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>
+>;
 export type CfgAccountsOauthGoogleLinkCompleteCreateMutationBody =
   BodyType<OAuthLinkCompleteRequestRequest>;
-export type CfgAccountsOauthGoogleLinkCompleteCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleLinkCompleteCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGoogleLinkCompleteCreateMutationVariables = {
   data: BodyType<OAuthLinkCompleteRequestRequest>;
 };
@@ -1231,7 +1092,7 @@ export const useCfgAccountsOauthGoogleLinkCompleteCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGoogleLinkCompleteCreate>>,
   TError,
@@ -1240,7 +1101,7 @@ export const useCfgAccountsOauthGoogleLinkCompleteCreate = <
 > => {
   return useMutation(
     getCfgAccountsOauthGoogleLinkCompleteCreateMutationOptions(options),
-    queryClient,
+    queryClient
   );
 };
 export const getCfgAccountsOauthGoogleOneTapChallengeCreateUrl = () => {
@@ -1248,19 +1109,16 @@ export const getCfgAccountsOauthGoogleOneTapChallengeCreateUrl = () => {
 };
 
 export const cfgAccountsOauthGoogleOneTapChallengeCreate = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<GoogleOneTapChallenge> => {
-  return djangoFetch<GoogleOneTapChallenge>(
-    getCfgAccountsOauthGoogleOneTapChallengeCreateUrl(),
-    {
-      auth: "none",
-      skipAuthRefresh: true,
-      ...options,
-      method: "POST",
+  return djangoFetch<GoogleOneTapChallenge>(getCfgAccountsOauthGoogleOneTapChallengeCreateUrl(), {
+    auth: "none",
+    skipAuthRefresh: true,
+    ...options,
+    method: "POST",
 
-      schema: GoogleOneTapChallenge,
-    },
-  );
+    schema: GoogleOneTapChallenge,
+  });
 };
 
 export const getCfgAccountsOauthGoogleOneTapChallengeCreateMutationKey = () =>
@@ -1283,12 +1141,9 @@ export const getCfgAccountsOauthGoogleOneTapChallengeCreateMutationOptions = <
   void,
   TContext
 > => {
-  const mutationKey =
-    getCfgAccountsOauthGoogleOneTapChallengeCreateMutationKey();
+  const mutationKey = getCfgAccountsOauthGoogleOneTapChallengeCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -1303,13 +1158,11 @@ export const getCfgAccountsOauthGoogleOneTapChallengeCreateMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type CfgAccountsOauthGoogleOneTapChallengeCreateMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof cfgAccountsOauthGoogleOneTapChallengeCreate>>
-  >;
+export type CfgAccountsOauthGoogleOneTapChallengeCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleOneTapChallengeCreate>>
+>;
 
-export type CfgAccountsOauthGoogleOneTapChallengeCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleOneTapChallengeCreateMutationError = ErrorType<OAuthError>;
 
 export const useCfgAccountsOauthGoogleOneTapChallengeCreate = <
   TError = ErrorType<OAuthError>,
@@ -1324,7 +1177,7 @@ export const useCfgAccountsOauthGoogleOneTapChallengeCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGoogleOneTapChallengeCreate>>,
   TError,
@@ -1333,7 +1186,7 @@ export const useCfgAccountsOauthGoogleOneTapChallengeCreate = <
 > => {
   return useMutation(
     getCfgAccountsOauthGoogleOneTapChallengeCreateMutationOptions(options),
-    queryClient,
+    queryClient
   );
 };
 export const getCfgAccountsOauthGoogleOneTapExchangeCreateUrl = () => {
@@ -1342,23 +1195,17 @@ export const getCfgAccountsOauthGoogleOneTapExchangeCreateUrl = () => {
 
 export const cfgAccountsOauthGoogleOneTapExchangeCreate = async (
   googleOneTapExchangeRequest: GoogleOneTapExchangeRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthTokenResponse> => {
-  return djangoFetch<OAuthTokenResponse>(
-    getCfgAccountsOauthGoogleOneTapExchangeCreateUrl(),
-    {
-      auth: "none",
-      skipAuthRefresh: true,
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(googleOneTapExchangeRequest),
-      schema: OAuthTokenResponse,
-    },
-  );
+  return djangoFetch<OAuthTokenResponse>(getCfgAccountsOauthGoogleOneTapExchangeCreateUrl(), {
+    auth: "none",
+    skipAuthRefresh: true,
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(googleOneTapExchangeRequest),
+    schema: OAuthTokenResponse,
+  });
 };
 
 export const getCfgAccountsOauthGoogleOneTapExchangeCreateMutationKey = () =>
@@ -1381,12 +1228,9 @@ export const getCfgAccountsOauthGoogleOneTapExchangeCreateMutationOptions = <
   CfgAccountsOauthGoogleOneTapExchangeCreateMutationVariables,
   TContext
 > => {
-  const mutationKey =
-    getCfgAccountsOauthGoogleOneTapExchangeCreateMutationKey();
+  const mutationKey = getCfgAccountsOauthGoogleOneTapExchangeCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -1403,14 +1247,12 @@ export const getCfgAccountsOauthGoogleOneTapExchangeCreateMutationOptions = <
   return { mutationFn, ...mutationOptions };
 };
 
-export type CfgAccountsOauthGoogleOneTapExchangeCreateMutationResult =
-  NonNullable<
-    Awaited<ReturnType<typeof cfgAccountsOauthGoogleOneTapExchangeCreate>>
-  >;
+export type CfgAccountsOauthGoogleOneTapExchangeCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cfgAccountsOauthGoogleOneTapExchangeCreate>>
+>;
 export type CfgAccountsOauthGoogleOneTapExchangeCreateMutationBody =
   BodyType<GoogleOneTapExchangeRequest>;
-export type CfgAccountsOauthGoogleOneTapExchangeCreateMutationError =
-  ErrorType<OAuthError>;
+export type CfgAccountsOauthGoogleOneTapExchangeCreateMutationError = ErrorType<OAuthError>;
 export type CfgAccountsOauthGoogleOneTapExchangeCreateMutationVariables = {
   data: BodyType<GoogleOneTapExchangeRequest>;
 };
@@ -1428,7 +1270,7 @@ export const useCfgAccountsOauthGoogleOneTapExchangeCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsOauthGoogleOneTapExchangeCreate>>,
   TError,
@@ -1437,7 +1279,7 @@ export const useCfgAccountsOauthGoogleOneTapExchangeCreate = <
 > => {
   return useMutation(
     getCfgAccountsOauthGoogleOneTapExchangeCreateMutationOptions(options),
-    queryClient,
+    queryClient
   );
 };
 export const getCfgAccountsOauthProvidersRetrieveUrl = () => {
@@ -1449,18 +1291,15 @@ export const getCfgAccountsOauthProvidersRetrieveUrl = () => {
  * @summary List OAuth providers
  */
 export const cfgAccountsOauthProvidersRetrieve = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<OAuthProvidersResponse> => {
-  return djangoFetch<OAuthProvidersResponse>(
-    getCfgAccountsOauthProvidersRetrieveUrl(),
-    {
-      auth: "none",
-      ...options,
-      method: "GET",
+  return djangoFetch<OAuthProvidersResponse>(getCfgAccountsOauthProvidersRetrieveUrl(), {
+    auth: "none",
+    ...options,
+    method: "GET",
 
-      schema: OAuthProvidersResponse,
-    },
-  );
+    schema: OAuthProvidersResponse,
+  });
 };
 
 export const getCfgAccountsOauthProvidersRetrieveQueryKey = () => {
@@ -1472,23 +1311,17 @@ export const getCfgAccountsOauthProvidersRetrieveQueryOptions = <
   TError = ErrorType<unknown>,
 >(options?: {
   query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>,
-      TError,
-      TData
-    >
+    UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>, TError, TData>
   >;
   request?: SecondParameter<typeof djangoFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey =
-    queryOptions?.queryKey ?? getCfgAccountsOauthProvidersRetrieveQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getCfgAccountsOauthProvidersRetrieveQueryKey();
 
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>
-  > = ({ signal }) =>
-    cfgAccountsOauthProvidersRetrieve({ signal, ...requestOptions });
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>> = ({
+    signal,
+  }) => cfgAccountsOauthProvidersRetrieve({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>,
@@ -1512,11 +1345,7 @@ export function useCfgAccountsOauthProvidersRetrieve<
 >(
   options: {
     query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>, TError, TData>
     > &
       Pick<
         DefinedInitialDataOptions<
@@ -1528,10 +1357,8 @@ export function useCfgAccountsOauthProvidersRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Providers that are configured, in display order. The login screen shows exactly these buttons.
  * @summary List OAuth providers
@@ -1542,11 +1369,7 @@ export function useCfgAccountsOauthProvidersRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>, TError, TData>
     > &
       Pick<
         UndefinedInitialDataOptions<
@@ -1558,10 +1381,8 @@ export function useCfgAccountsOauthProvidersRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Providers that are configured, in display order. The login screen shows exactly these buttons.
  * @summary List OAuth providers
@@ -1572,18 +1393,12 @@ export function useCfgAccountsOauthProvidersRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Providers that are configured, in display order. The login screen shows exactly these buttons.
  * @summary List OAuth providers
@@ -1594,25 +1409,15 @@ export function useCfgAccountsOauthProvidersRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsOauthProvidersRetrieve>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getCfgAccountsOauthProvidersRetrieveQueryOptions(options);
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCfgAccountsOauthProvidersRetrieveQueryOptions(options);
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
 

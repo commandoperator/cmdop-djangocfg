@@ -14,6 +14,7 @@ const form = vi.hoisted(() => ({
   rateLimitLabel: '',
   resendSeconds: 0,
   resendLabel: '',
+  otpLength: 4,
   webmail: null,
   setOtp: vi.fn(),
   handleOTPSubmit: vi.fn(async (event: React.FormEvent) => event.preventDefault()),

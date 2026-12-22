@@ -32,13 +32,12 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
+              (entry) => Array.from(entry) as [string, string]
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -60,23 +59,19 @@ export const getCfgTotpVerifyCreateUrl = () => {
  */
 export const cfgTotpVerifyCreate = async (
   verifyRequest: VerifyRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<VerifyResponse> => {
   return djangoFetch<VerifyResponse>(getCfgTotpVerifyCreateUrl(), {
     skipAuthRefresh: true,
     ...options,
     method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(verifyRequest),
     schema: VerifyResponse,
   });
 };
 
-export const getCfgTotpVerifyCreateMutationKey = () =>
-  ["cfgTotpVerifyCreate"] as const;
+export const getCfgTotpVerifyCreateMutationKey = () => ["cfgTotpVerifyCreate"] as const;
 
 export const getCfgTotpVerifyCreateMutationOptions = <
   TError = ErrorType<unknown>,
@@ -97,9 +92,7 @@ export const getCfgTotpVerifyCreateMutationOptions = <
 > => {
   const mutationKey = getCfgTotpVerifyCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -121,19 +114,14 @@ export type CfgTotpVerifyCreateMutationResult = NonNullable<
 >;
 export type CfgTotpVerifyCreateMutationBody = BodyType<VerifyRequest>;
 export type CfgTotpVerifyCreateMutationError = ErrorType<unknown>;
-export type CfgTotpVerifyCreateMutationVariables = {
-  data: BodyType<VerifyRequest>;
-};
+export type CfgTotpVerifyCreateMutationVariables = { data: BodyType<VerifyRequest> };
 
 /**
  * Verify TOTP code for 2FA session.
  *
  * Completes authentication and returns JWT tokens on success.
  */
-export const useCfgTotpVerifyCreate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgTotpVerifyCreate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgTotpVerifyCreate>>,
@@ -143,17 +131,14 @@ export const useCfgTotpVerifyCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgTotpVerifyCreate>>,
   TError,
   CfgTotpVerifyCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgTotpVerifyCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgTotpVerifyCreateMutationOptions(options), queryClient);
 };
 export const getCfgTotpVerifyBackupCreateUrl = () => {
   return `/cfg/totp/verify/backup/`;
@@ -166,23 +151,19 @@ export const getCfgTotpVerifyBackupCreateUrl = () => {
  */
 export const cfgTotpVerifyBackupCreate = async (
   verifyBackupRequest: VerifyBackupRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<VerifyResponse> => {
   return djangoFetch<VerifyResponse>(getCfgTotpVerifyBackupCreateUrl(), {
     skipAuthRefresh: true,
     ...options,
     method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(verifyBackupRequest),
     schema: VerifyResponse,
   });
 };
 
-export const getCfgTotpVerifyBackupCreateMutationKey = () =>
-  ["cfgTotpVerifyBackupCreate"] as const;
+export const getCfgTotpVerifyBackupCreateMutationKey = () => ["cfgTotpVerifyBackupCreate"] as const;
 
 export const getCfgTotpVerifyBackupCreateMutationOptions = <
   TError = ErrorType<unknown>,
@@ -203,9 +184,7 @@ export const getCfgTotpVerifyBackupCreateMutationOptions = <
 > => {
   const mutationKey = getCfgTotpVerifyBackupCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -225,22 +204,16 @@ export const getCfgTotpVerifyBackupCreateMutationOptions = <
 export type CfgTotpVerifyBackupCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgTotpVerifyBackupCreate>>
 >;
-export type CfgTotpVerifyBackupCreateMutationBody =
-  BodyType<VerifyBackupRequest>;
+export type CfgTotpVerifyBackupCreateMutationBody = BodyType<VerifyBackupRequest>;
 export type CfgTotpVerifyBackupCreateMutationError = ErrorType<unknown>;
-export type CfgTotpVerifyBackupCreateMutationVariables = {
-  data: BodyType<VerifyBackupRequest>;
-};
+export type CfgTotpVerifyBackupCreateMutationVariables = { data: BodyType<VerifyBackupRequest> };
 
 /**
  * Verify backup recovery code for 2FA session.
  *
  * Alternative verification method when TOTP device unavailable.
  */
-export const useCfgTotpVerifyBackupCreate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgTotpVerifyBackupCreate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgTotpVerifyBackupCreate>>,
@@ -250,15 +223,12 @@ export const useCfgTotpVerifyBackupCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgTotpVerifyBackupCreate>>,
   TError,
   CfgTotpVerifyBackupCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgTotpVerifyBackupCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgTotpVerifyBackupCreateMutationOptions(options), queryClient);
 };

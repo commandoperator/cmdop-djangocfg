@@ -285,6 +285,10 @@ export const ko: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "로그인까지 한 단계 남았습니다",
+          subtitle: "이 사이트는 2단계 인증이 필수입니다. 인증 앱으로 한 번만 설정하세요.",
+        },
         loading: {
           title: "설정 중...",
           button: "로딩",

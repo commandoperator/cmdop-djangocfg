@@ -285,6 +285,10 @@ export const ja: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "ログインまであと一歩です",
+          subtitle: "このサイトでは二要素認証が必須です。認証アプリで一度だけ設定してください。",
+        },
         loading: {
           title: "設定中...",
           button: "読み込み中",

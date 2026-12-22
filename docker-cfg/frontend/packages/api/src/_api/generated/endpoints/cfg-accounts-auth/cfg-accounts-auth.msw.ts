@@ -3,11 +3,7 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type {
-  HttpResponseResolver,
-  PathParams,
-  RequestHandlerOptions,
-} from "msw";
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
 import type { PasswordLoginRequest } from "../../models/passwordLoginRequest.zod";
 import type { PasswordLoginResponse } from "../../models/passwordLoginResponse.zod";
@@ -29,29 +25,23 @@ export const getCfgAccountsTokenCreateMockHandler = (
   overrideResponse?:
     | PasswordLoginResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, PasswordLoginRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, PasswordLoginRequest>>[0]
       ) => Promise<PasswordLoginResponse> | PasswordLoginResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, PasswordLoginRequest>(
     "*/cfg/accounts/token/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, PasswordLoginRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, PasswordLoginRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsTokenCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -59,26 +49,20 @@ export const getCfgAccountsTokenBlacklistCreateMockHandler = (
   overrideResponse?:
     | void
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, TokenBlacklistRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, TokenBlacklistRequest>>[0]
       ) => Promise<void> | void),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, TokenBlacklistRequest>(
     "*/cfg/accounts/token/blacklist/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, TokenBlacklistRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, TokenBlacklistRequest>>[0]) => {
       if (typeof overrideResponse === "function") {
         await overrideResponse(info);
       }
 
       return new HttpResponse(null, { status: 200 });
     },
-    options,
+    options
   );
 };
 
@@ -86,29 +70,23 @@ export const getCfgAccountsTokenRefreshCreateMockHandler = (
   overrideResponse?:
     | SessionBoundRefresh
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, SessionBoundRefreshRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, SessionBoundRefreshRequest>>[0]
       ) => Promise<SessionBoundRefresh> | SessionBoundRefresh),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, SessionBoundRefreshRequest>(
     "*/cfg/accounts/token/refresh/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, SessionBoundRefreshRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, SessionBoundRefreshRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsTokenRefreshCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 export const getCfgAccountsAuthMock = () => [

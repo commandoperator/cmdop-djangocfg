@@ -4,8 +4,10 @@
  */
 
 export const AUTH_CONSTANTS = {
-  /** Email OTP code length (numeric). */
+  /** Email OTP code length when the server does not state one; also the shortest. The form's `otpLength` is the real one. */
   EMAIL_OTP_LENGTH: 4,
+  /** The longest email OTP a server sends (`OTP_CODE_LENGTH`). */
+  EMAIL_OTP_MAX_LENGTH: 6,
   /** TOTP code length (RFC 6238 — authenticator apps). */
   TOTP_LENGTH: 6,
   /** Backup code max length. */

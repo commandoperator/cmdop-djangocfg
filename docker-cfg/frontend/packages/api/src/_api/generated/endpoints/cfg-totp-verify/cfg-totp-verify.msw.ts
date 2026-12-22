@@ -3,11 +3,7 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type {
-  HttpResponseResolver,
-  PathParams,
-  RequestHandlerOptions,
-} from "msw";
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
 import type { VerifyBackupRequest } from "../../models/verifyBackupRequest.zod";
 import type { VerifyRequest } from "../../models/verifyRequest.zod";
@@ -27,25 +23,23 @@ export const getCfgTotpVerifyCreateMockHandler = (
   overrideResponse?:
     | VerifyResponse
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, VerifyRequest>>[0],
+        info: Parameters<HttpResponseResolver<PathParams, VerifyRequest>>[0]
       ) => Promise<VerifyResponse> | VerifyResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, VerifyRequest>(
     "*/cfg/totp/verify/",
-    async (
-      info: Parameters<HttpResponseResolver<PathParams, VerifyRequest>>[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, VerifyRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpVerifyCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -53,29 +47,23 @@ export const getCfgTotpVerifyBackupCreateMockHandler = (
   overrideResponse?:
     | VerifyResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, VerifyBackupRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, VerifyBackupRequest>>[0]
       ) => Promise<VerifyResponse> | VerifyResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, VerifyBackupRequest>(
     "*/cfg/totp/verify/backup/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, VerifyBackupRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, VerifyBackupRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpVerifyBackupCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 export const getCfgTotpVerifyMock = () => [

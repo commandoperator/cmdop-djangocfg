@@ -6,8 +6,6 @@ import * as zod from "zod";
 
 export const oAuthLinkStartRequestRequestCodeMax = 16;
 
-export const oAuthLinkStartRequestRequestRedirectUriTwoMax = 0;
-
 export const OAuthLinkStartRequestRequest = zod
   .object({
     code: zod
@@ -15,25 +13,16 @@ export const OAuthLinkStartRequestRequest = zod
       .max(oAuthLinkStartRequestRequestCodeMax)
       .optional()
       .describe(
-        "Current code from the user's authenticator app; required when the account has one",
+        "Current code from the user's authenticator app; required when the account has one"
       ),
     redirect_uri: zod
-      .union([
-        zod.url(),
-        zod.string().max(oAuthLinkStartRequestRequestRedirectUriTwoMax),
-      ])
+      .url()
       .optional()
       .describe(
-        "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin",
+        "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin"
       ),
   })
-  .describe(
-    "Start an explicit link of a sign-in method to the signed-in account.",
-  );
+  .describe("Start an explicit link of a sign-in method to the signed-in account.");
 
-export type OAuthLinkStartRequestRequest = zod.input<
-  typeof OAuthLinkStartRequestRequest
->;
-export type OAuthLinkStartRequestRequestOutput = zod.output<
-  typeof OAuthLinkStartRequestRequest
->;
+export type OAuthLinkStartRequestRequest = zod.input<typeof OAuthLinkStartRequestRequest>;
+export type OAuthLinkStartRequestRequestOutput = zod.output<typeof OAuthLinkStartRequestRequest>;

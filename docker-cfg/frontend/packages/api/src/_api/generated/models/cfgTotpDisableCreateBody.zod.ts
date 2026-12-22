@@ -17,9 +17,5 @@ export const CfgTotpDisableCreateBody = zod
   })
   .describe("Serializer for completely disabling 2FA.");
 
-export type CfgTotpDisableCreateBody = zod.input<
-  typeof CfgTotpDisableCreateBody
->;
-export type CfgTotpDisableCreateBodyOutput = zod.output<
-  typeof CfgTotpDisableCreateBody
->;
+export type CfgTotpDisableCreateBody = zod.input<typeof CfgTotpDisableCreateBody>;
+export type CfgTotpDisableCreateBodyOutput = zod.output<typeof CfgTotpDisableCreateBody>;

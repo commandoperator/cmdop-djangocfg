@@ -228,7 +228,7 @@ The sign-in flow walks these steps:
 | Step | Description |
 |---|---|
 | `identifier` | Email or phone input |
-| `otp` | 4-digit email OTP code entry |
+| `otp` | Email OTP code entry, 4 or 6 digits (`otpLength`, stated by the server) |
 | `success` | Full-screen confirmation → redirect (see below) |
 
 `children` (custom header) are only rendered on the `identifier` step — hidden on all others.

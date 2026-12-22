@@ -11,7 +11,5 @@ export type ErrorType<_Error> = ApiClientError;
 export type BodyType<BodyData> = BodyData;
 export type { DjangoRequestInit };
 
-export const djangoFetch = <T>(
-  url: string,
-  options?: DjangoRequestInit,
-): Promise<T> => runtimeFetch<T>(url, options);
+export const djangoFetch = <T>(url: string, options?: DjangoRequestInit): Promise<T> =>
+  runtimeFetch<T>(url, options);

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **A sign-in code could be guessed patiently.** A lockout after 5 wrong codes still allowed 100 guesses a day for one address: with 4 digits about 1 % a day, 26 % in a month. Now at most 15 wrong codes a day per address (`OTP_DAILY_WRONG_TRIES`), across codes, lockouts and sign-ins, also for parallel requests. Then no code is accepted or sent for the rest of the 24 hours, and the account's owner gets one letter. Other ways to sign in keep working.
+- **A required second factor was not required.** With `TwoFactorConfig(enforcement="required")` or `"admin_only"` a person without one still got full tokens, by code, password and provider. Now such a sign-in answers `requires_2fa_setup` with a `setup_session_id` that can only set a factor up (`/cfg/totp/setup/required/`, `/confirm/`); tokens come with the first right code. A session from before ends at its next refresh, and so does one whose factor was switched off.
+
+### Added
+- `TwoFactorConfig.required_since`: accounts older than this date get `grace_period_days` from it to set a factor up, later ones none. Without it there is no grace.
+- An ERROR in the log when an address has used up its wrong codes of the day, and `manage.py otp_reset_throttle --email <email>` ends that pause too.
+- `OTP_CODE_LENGTH = 6` for six-digit sign-in codes; default 4. The code request answers `code_length`, verify takes both lengths.
+
+### Upgrade notes
+- **With `required` or `admin_only`, update `@djangocfg/api` and `@djangocfg/layouts` first** (the versions after 2.1.763). An older sign-in form cannot show the setup step, so people without a second factor could not sign in. The same order holds for `OTP_CODE_LENGTH = 6`.
+- `python manage.py migrate`: `django_cfg_accounts 0034` widens the code column. The previous version runs on it.
+- Own code that ends a sign-in: call `accounts.services.sign_in.sign_in`, not `RefreshToken.for_user`.
+
 ## [2.4.230] - 2026-12-22
 
 **Two faults that give no error of their own: a site that stops answering, and mail that is never sent.**

@@ -21,9 +21,7 @@ export const CfgAccountsOauthGithubLinkCompleteCreateBody = zod
       .max(cfgAccountsOauthGithubLinkCompleteCreateBodyStateMax)
       .describe("State from link start; single use, bound to this user"),
   })
-  .describe(
-    "Finish an explicit link: the provider's code and the state from link start.",
-  );
+  .describe("Finish an explicit link: the provider's code and the state from link start.");
 
 export type CfgAccountsOauthGithubLinkCompleteCreateBody = zod.input<
   typeof CfgAccountsOauthGithubLinkCompleteCreateBody

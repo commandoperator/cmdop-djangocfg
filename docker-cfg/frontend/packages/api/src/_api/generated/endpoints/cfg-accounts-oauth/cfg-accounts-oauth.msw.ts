@@ -3,11 +3,7 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type {
-  HttpResponseResolver,
-  PathParams,
-  RequestHandlerOptions,
-} from "msw";
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
 import type { CfgAccountsOauthConnectionsResponse200AutoRef } from "../../models/cfgAccountsOauthConnectionsResponse200AutoRef.zod";
 import type { CfgAccountsOauthDisconnectResponse200AutoRef } from "../../models/cfgAccountsOauthDisconnectResponse200AutoRef.zod";
@@ -59,11 +55,11 @@ export const getCfgAccountsOauthConnectionsListMockHandler = (
   overrideResponse?:
     | CfgAccountsOauthConnectionsResponse200AutoRef
     | ((
-        info: Parameters<HttpResponseResolver>[0],
+        info: Parameters<HttpResponseResolver>[0]
       ) =>
         | Promise<CfgAccountsOauthConnectionsResponse200AutoRef>
         | CfgAccountsOauthConnectionsResponse200AutoRef),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.get(
     "*/cfg/accounts/oauth/connections/",
@@ -74,10 +70,10 @@ export const getCfgAccountsOauthConnectionsListMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthConnectionsListResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -85,20 +81,16 @@ export const getCfgAccountsOauthDisconnectCreateMockHandler = (
   overrideResponse?:
     | CfgAccountsOauthDisconnectResponse200AutoRef
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthDisconnectRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthDisconnectRequestRequest>>[0]
       ) =>
         | Promise<CfgAccountsOauthDisconnectResponse200AutoRef>
         | CfgAccountsOauthDisconnectResponse200AutoRef),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthDisconnectRequestRequest>(
     "*/cfg/accounts/oauth/disconnect/",
     async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthDisconnectRequestRequest>
-      >[0],
+      info: Parameters<HttpResponseResolver<PathParams, OAuthDisconnectRequestRequest>>[0]
     ) => {
       return HttpResponse.json(
         overrideResponse !== undefined
@@ -106,10 +98,10 @@ export const getCfgAccountsOauthDisconnectCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthDisconnectCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -117,29 +109,23 @@ export const getCfgAccountsOauthGithubAuthorizeCreateMockHandler = (
   overrideResponse?:
     | OAuthAuthorizeResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>>[0]
       ) => Promise<OAuthAuthorizeResponse> | OAuthAuthorizeResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthAuthorizeRequestRequest>(
     "*/cfg/accounts/oauth/github/authorize/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGithubAuthorizeCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -147,29 +133,23 @@ export const getCfgAccountsOauthGithubCallbackCreateMockHandler = (
   overrideResponse?:
     | OAuthTokenResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>>[0]
       ) => Promise<OAuthTokenResponse> | OAuthTokenResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthCallbackRequestRequest>(
     "*/cfg/accounts/oauth/github/callback/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGithubCallbackCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -177,29 +157,23 @@ export const getCfgAccountsOauthGithubLinkCreateMockHandler = (
   overrideResponse?:
     | OAuthAuthorizeResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>>[0]
       ) => Promise<OAuthAuthorizeResponse> | OAuthAuthorizeResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthLinkStartRequestRequest>(
     "*/cfg/accounts/oauth/github/link/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGithubLinkCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -207,18 +181,14 @@ export const getCfgAccountsOauthGithubLinkCompleteCreateMockHandler = (
   overrideResponse?:
     | OAuthConnection
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>>[0]
       ) => Promise<OAuthConnection> | OAuthConnection),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthLinkCompleteRequestRequest>(
     "*/cfg/accounts/oauth/github/link/complete/",
     async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
-      >[0],
+      info: Parameters<HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>>[0]
     ) => {
       return HttpResponse.json(
         overrideResponse !== undefined
@@ -226,10 +196,10 @@ export const getCfgAccountsOauthGithubLinkCompleteCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGithubLinkCompleteCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -237,29 +207,23 @@ export const getCfgAccountsOauthGoogleAuthorizeCreateMockHandler = (
   overrideResponse?:
     | OAuthAuthorizeResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>>[0]
       ) => Promise<OAuthAuthorizeResponse> | OAuthAuthorizeResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthAuthorizeRequestRequest>(
     "*/cfg/accounts/oauth/google/authorize/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OAuthAuthorizeRequestRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGoogleAuthorizeCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -267,29 +231,23 @@ export const getCfgAccountsOauthGoogleCallbackCreateMockHandler = (
   overrideResponse?:
     | OAuthTokenResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>>[0]
       ) => Promise<OAuthTokenResponse> | OAuthTokenResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthCallbackRequestRequest>(
     "*/cfg/accounts/oauth/google/callback/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OAuthCallbackRequestRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGoogleCallbackCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -297,29 +255,23 @@ export const getCfgAccountsOauthGoogleLinkCreateMockHandler = (
   overrideResponse?:
     | OAuthAuthorizeResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>>[0]
       ) => Promise<OAuthAuthorizeResponse> | OAuthAuthorizeResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthLinkStartRequestRequest>(
     "*/cfg/accounts/oauth/google/link/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OAuthLinkStartRequestRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGoogleLinkCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -327,18 +279,14 @@ export const getCfgAccountsOauthGoogleLinkCompleteCreateMockHandler = (
   overrideResponse?:
     | OAuthConnection
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>>[0]
       ) => Promise<OAuthConnection> | OAuthConnection),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OAuthLinkCompleteRequestRequest>(
     "*/cfg/accounts/oauth/google/link/complete/",
     async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>
-      >[0],
+      info: Parameters<HttpResponseResolver<PathParams, OAuthLinkCompleteRequestRequest>>[0]
     ) => {
       return HttpResponse.json(
         overrideResponse !== undefined
@@ -346,10 +294,10 @@ export const getCfgAccountsOauthGoogleLinkCompleteCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGoogleLinkCompleteCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -357,9 +305,9 @@ export const getCfgAccountsOauthGoogleOneTapChallengeCreateMockHandler = (
   overrideResponse?:
     | GoogleOneTapChallenge
     | ((
-        info: Parameters<HttpResponseResolver>[0],
+        info: Parameters<HttpResponseResolver>[0]
       ) => Promise<GoogleOneTapChallenge> | GoogleOneTapChallenge),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post(
     "*/cfg/accounts/oauth/google/one-tap/challenge/",
@@ -370,10 +318,10 @@ export const getCfgAccountsOauthGoogleOneTapChallengeCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGoogleOneTapChallengeCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -381,29 +329,23 @@ export const getCfgAccountsOauthGoogleOneTapExchangeCreateMockHandler = (
   overrideResponse?:
     | OAuthTokenResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, GoogleOneTapExchangeRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, GoogleOneTapExchangeRequest>>[0]
       ) => Promise<OAuthTokenResponse> | OAuthTokenResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, GoogleOneTapExchangeRequest>(
     "*/cfg/accounts/oauth/google/one-tap/exchange/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, GoogleOneTapExchangeRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, GoogleOneTapExchangeRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthGoogleOneTapExchangeCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -411,9 +353,9 @@ export const getCfgAccountsOauthProvidersRetrieveMockHandler = (
   overrideResponse?:
     | OAuthProvidersResponse
     | ((
-        info: Parameters<HttpResponseResolver>[0],
+        info: Parameters<HttpResponseResolver>[0]
       ) => Promise<OAuthProvidersResponse> | OAuthProvidersResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.get(
     "*/cfg/accounts/oauth/providers/",
@@ -424,10 +366,10 @@ export const getCfgAccountsOauthProvidersRetrieveMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOauthProvidersRetrieveResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 export const getCfgAccountsOauthMock = () => [

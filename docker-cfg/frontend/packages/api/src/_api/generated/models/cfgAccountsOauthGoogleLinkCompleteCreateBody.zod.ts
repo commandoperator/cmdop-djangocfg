@@ -21,9 +21,7 @@ export const CfgAccountsOauthGoogleLinkCompleteCreateBody = zod
       .max(cfgAccountsOauthGoogleLinkCompleteCreateBodyStateMax)
       .describe("State from link start; single use, bound to this user"),
   })
-  .describe(
-    "Finish an explicit link: the provider's code and the state from link start.",
-  );
+  .describe("Finish an explicit link: the provider's code and the state from link start.");
 
 export type CfgAccountsOauthGoogleLinkCompleteCreateBody = zod.input<
   typeof CfgAccountsOauthGoogleLinkCompleteCreateBody

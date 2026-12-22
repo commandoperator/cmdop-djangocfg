@@ -285,6 +285,10 @@ export const ar: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "خطوة أخيرة لتسجيل الدخول",
+          subtitle: "يتطلب هذا الموقع عاملًا ثانيًا. أعدّه مرة واحدة باستخدام تطبيق المصادقة.",
+        },
         loading: {
           title: "جارٍ الإعداد...",
           button: "جارٍ التحميل",

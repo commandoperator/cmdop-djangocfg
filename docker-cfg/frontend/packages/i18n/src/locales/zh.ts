@@ -285,6 +285,10 @@ export const zh: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "登录还差一步",
+          subtitle: "本站要求使用双重验证。请用身份验证器应用设置一次。",
+        },
         loading: {
           title: "设置中...",
           button: "加载中",

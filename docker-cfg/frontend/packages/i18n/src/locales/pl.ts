@@ -285,6 +285,10 @@ export const pl: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Jeszcze jeden krok do logowania",
+          subtitle: "Ta strona wymaga drugiego składnika. Skonfiguruj go raz w aplikacji uwierzytelniającej.",
+        },
         loading: {
           title: "Konfigurowanie...",
           button: "Ładowanie",

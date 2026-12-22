@@ -9,7 +9,7 @@ import type { SessionBoundRefresh } from "../../models/sessionBoundRefresh.zod";
 import type { User } from "../../models/user.zod";
 
 export const getCfgAccountsTokenCreateResponseUserMock = (
-  overrideResponse: Partial<User> = {},
+  overrideResponse: Partial<User> = {}
 ): User => ({
   ...{
     id: faker.number.int(),
@@ -29,10 +29,7 @@ export const getCfgAccountsTokenCreateResponseUserMock = (
       faker.string.alpha({ length: { min: 10, max: 100 } }),
       null,
     ]),
-    phone: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
+    phone: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     position: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 100 } }),
       null,
@@ -63,31 +60,21 @@ export const getCfgAccountsTokenCreateResponseUserMock = (
 });
 
 export const getCfgAccountsTokenCreateResponseMock = (
-  overrideResponse: Partial<Extract<PasswordLoginResponse, object>> = {},
+  overrideResponse: Partial<Extract<PasswordLoginResponse, object>> = {}
 ): PasswordLoginResponse => ({
   requires_2fa: faker.datatype.boolean(),
   session_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
-  refresh: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 20 } }),
-    null,
-  ]),
-  access: faker.helpers.arrayElement([
-    faker.string.alpha({ length: { min: 10, max: 20 } }),
-    null,
-  ]),
-  user: faker.helpers.arrayElement([
-    { ...getCfgAccountsTokenCreateResponseUserMock() },
-    null,
-  ]),
-  should_prompt_2fa: faker.helpers.arrayElement([
-    faker.datatype.boolean(),
-    undefined,
-  ]),
+  refresh: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  access: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  user: faker.helpers.arrayElement([{ ...getCfgAccountsTokenCreateResponseUserMock() }, null]),
+  requires_2fa_setup: faker.datatype.boolean(),
+  setup_session_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  should_prompt_2fa: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
 export const getCfgAccountsTokenRefreshCreateResponseMock = (
-  overrideResponse: Partial<Extract<SessionBoundRefresh, object>> = {},
+  overrideResponse: Partial<Extract<SessionBoundRefresh, object>> = {}
 ): SessionBoundRefresh => ({
   refresh: faker.string.alpha({ length: { min: 10, max: 20 } }),
   access: faker.string.alpha({ length: { min: 10, max: 20 } }),

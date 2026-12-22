@@ -21,7 +21,8 @@ class MyConfig(DjangoConfig):
         enforcement="optional",        # optional | encouraged | required | admin_only
         session_lifetime_minutes=5,    # 2FA session timeout
         max_failed_attempts=5,         # Attempts before lockout
-        grace_period_days=7,           # Days before mandatory (when enforcement="required")
+        required_since="2026-12-22",   # The day the requirement began (optional)
+        grace_period_days=7,           # Days accounts older than that day have to set it up
         allow_totp=True,
         allow_backup_codes=True,
         backup_codes_count=10,
@@ -34,8 +35,8 @@ class MyConfig(DjangoConfig):
 |------|----------|
 | `optional` | Users choose to enable 2FA — default |
 | `encouraged` | Prompted on login, but not blocked |
-| `required` | All users must have 2FA (grace period applies) |
-| `admin_only` | Only staff/superusers require 2FA |
+| `required` | Nobody gets tokens without 2FA; a person without one sets it up during the sign-in |
+| `admin_only` | The same, for staff and superusers |
 
 <Callout type="warning">
 The enforcement setting belongs to account/API login policy. It is not a proof of required MFA for a Django Admin browser session. For optional additional Admin MFA, see [Optional staff session MFA](/features/modules/admin-site#optional-staff-session-mfa).
@@ -66,6 +67,37 @@ sequenceDiagram
 `session_id` identifies a short-lived database verification session — bridges OTP and TOTP steps without issuing tokens prematurely.
 
 A `session_id` is single-use: once `verify/` or `verify/backup/` succeeds, any further call with it answers 400 `SESSION_ALREADY_USED` and issues no tokens; the client signs in again. An expired session answers 400 `SESSION_EXPIRED`, and a session locked after too many wrong codes answers 403 `MAX_ATTEMPTS_EXCEEDED` on both endpoints.
+
+---
+
+## When a second factor is required
+
+With `required` (or `admin_only` for staff) a sign-in by code, password or provider of a person without a second factor
+gives no tokens. The answer carries a setup session instead:
+
+```json
+{"requires_2fa_setup": true, "setup_session_id": "uuid", "access": null, "refresh": null, "user": null}
+```
+
+1. `POST /cfg/totp/setup/required/` with `setup_session_id` answers the secret and the QR code.
+2. `POST /cfg/totp/setup/required/confirm/` with `setup_session_id`, `device_id` and the first `code` answers the backup
+   codes and the tokens (`access_token`, `refresh_token`, `user`).
+
+The session lasts 15 minutes, takes 5 wrong codes and opens no other endpoint. `AuthLayout` and Google One Tap show this
+step by themselves; the backup codes are shown before the session starts.
+
+- **Grace:** accounts older than `required_since` have `grace_period_days` from that day. Later accounts have none, and
+  without `required_since` nobody has.
+- **Sessions from before** end at their next refresh (401), and so does the session of a person who switches 2FA off.
+- **Staff whose factors an operator manages** (`admin_access.require_staff_mfa`) cannot set one up here: 403
+  `OPERATOR_MANAGED`.
+- **Your own sign-in endpoint** ends with `sign_in(user, request, type(self))` from `accounts.services.sign_in`, never with
+  `RefreshToken.for_user`.
+
+<Callout type="warning">
+Update `@djangocfg/api` and `@djangocfg/layouts` before the backend. An older form cannot show this step, and people
+without a second factor could not sign in.
+</Callout>
 
 ---
 
@@ -101,6 +133,8 @@ sequenceDiagram
 |----------|--------|-------------|
 | `/cfg/totp/setup/` | POST | Initialize 2FA — get secret + QR code |
 | `/cfg/totp/setup/confirm/` | POST | Confirm with initial code → activate device |
+| `/cfg/totp/setup/required/` | POST | The same as a step of a sign-in that requires 2FA (`setup_session_id`) |
+| `/cfg/totp/setup/required/confirm/` | POST | Confirm it and get the tokens |
 | `/cfg/totp/verify/` | POST | Verify TOTP code during login |
 | `/cfg/totp/verify/backup/` | POST | Verify using backup code |
 | `/cfg/totp/devices/` | GET | List user's 2FA devices |

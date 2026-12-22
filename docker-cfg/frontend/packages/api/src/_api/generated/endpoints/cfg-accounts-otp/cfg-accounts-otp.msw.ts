@@ -3,11 +3,7 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type {
-  HttpResponseResolver,
-  PathParams,
-  RequestHandlerOptions,
-} from "msw";
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
 import type { ConsentPolicy } from "../../models/consentPolicy.zod";
 import type { OTPRequestRequest } from "../../models/oTPRequestRequest.zod";
@@ -30,10 +26,8 @@ export {
 export const getCfgAccountsOtpConsentPolicyRetrieveMockHandler = (
   overrideResponse?:
     | ConsentPolicy
-    | ((
-        info: Parameters<HttpResponseResolver>[0],
-      ) => Promise<ConsentPolicy> | ConsentPolicy),
-  options?: RequestHandlerOptions,
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ConsentPolicy> | ConsentPolicy),
+  options?: RequestHandlerOptions
 ) => {
   return http.get(
     "*/cfg/accounts/otp/consent-policy/",
@@ -44,10 +38,10 @@ export const getCfgAccountsOtpConsentPolicyRetrieveMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOtpConsentPolicyRetrieveResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -55,27 +49,23 @@ export const getCfgAccountsOtpRequestCreateMockHandler = (
   overrideResponse?:
     | OTPRequestResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, OTPRequestRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, OTPRequestRequest>>[0]
       ) => Promise<OTPRequestResponse> | OTPRequestResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OTPRequestRequest>(
     "*/cfg/accounts/otp/request/",
-    async (
-      info: Parameters<HttpResponseResolver<PathParams, OTPRequestRequest>>[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OTPRequestRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOtpRequestCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -83,25 +73,23 @@ export const getCfgAccountsOtpVerifyCreateMockHandler = (
   overrideResponse?:
     | OTPVerifyResponse
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, OTPVerifyRequest>>[0],
+        info: Parameters<HttpResponseResolver<PathParams, OTPVerifyRequest>>[0]
       ) => Promise<OTPVerifyResponse> | OTPVerifyResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, OTPVerifyRequest>(
     "*/cfg/accounts/otp/verify/",
-    async (
-      info: Parameters<HttpResponseResolver<PathParams, OTPVerifyRequest>>[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, OTPVerifyRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsOtpVerifyCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 export const getCfgAccountsOtpMock = () => [

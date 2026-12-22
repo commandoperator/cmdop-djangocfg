@@ -37,7 +37,7 @@ export const useAutoAuth = (options: UseAutoAuthOptions = {}) => {
   const queryEmail = queryParams.get('email') || undefined;
   const hasOTP = !!queryOtp;
   const isReady = !!pathname && hasOTP && isAllowedPath;
-  const otpValid = queryOtp.length === AUTH_CONSTANTS.EMAIL_OTP_LENGTH;
+  const otpValid = queryOtp.length === AUTH_CONSTANTS.EMAIL_OTP_LENGTH || queryOtp.length === AUTH_CONSTANTS.EMAIL_OTP_MAX_LENGTH;
 
   // Keep the latest callback in a ref so its (unstable) identity never lands in
   // the effect deps below. Otherwise a parent that passes an inline function

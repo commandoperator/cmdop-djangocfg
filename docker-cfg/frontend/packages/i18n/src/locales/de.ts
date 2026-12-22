@@ -285,6 +285,10 @@ export const de: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Noch ein Schritt zur Anmeldung",
+          subtitle: "Hier ist ein zweiter Faktor Pflicht. Richten Sie ihn einmal mit einer Authenticator-App ein.",
+        },
         loading: {
           title: "Einrichten...",
           button: "Laden",

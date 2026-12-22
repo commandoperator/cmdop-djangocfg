@@ -5,23 +5,20 @@
 import * as zod from "zod";
 
 export const oTPVerifyRequestOtpMin = 4;
-export const oTPVerifyRequestOtpMax = 4;
-
-export const oTPVerifyRequestSourceUrlTwoMax = 0;
+export const oTPVerifyRequestOtpMax = 6;
 
 export const OTPVerifyRequest = zod
   .object({
-    identifier: zod
+    identifier: zod.string().min(1).describe("Email address used for OTP request"),
+    otp: zod
       .string()
-      .min(1)
-      .describe("Email address used for OTP request"),
-    otp: zod.string().min(oTPVerifyRequestOtpMin).max(oTPVerifyRequestOtpMax),
+      .min(oTPVerifyRequestOtpMin)
+      .max(oTPVerifyRequestOtpMax)
+      .describe("The code from the letter: 4 or 6 digits, see code_length"),
     source_url: zod
-      .union([zod.url(), zod.string().max(oTPVerifyRequestSourceUrlTwoMax)])
+      .url()
       .optional()
-      .describe(
-        "Source URL for tracking login (e.g., https://app.example.com)",
-      ),
+      .describe("Source URL for tracking login (e.g., https://app.example.com)"),
   })
   .describe("Serializer for OTP verification.");
 

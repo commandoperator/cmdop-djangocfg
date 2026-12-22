@@ -30,6 +30,7 @@ import {
     cfgAccountsTokenBlacklistCreate,
 } from '../../_api/endpoints';
 import { auth } from '../../runtime/auth';
+import { secondFactorSession } from '../hooks/useTwoFactorChallenge';
 import { authLogger } from '../utils/logger';
 
 import type {
@@ -128,8 +129,9 @@ export function AccountsProvider({ children }: AccountsProviderProps) {
     result: OTPVerifyResponse | PasswordLoginResponse,
     callerId: string,
   ): Promise<void> => {
-    if (result.requires_2fa && result.session_id) {
-      authLogger.info('2FA required, session:', result.session_id);
+    const secondFactor = secondFactorSession(result);
+    if (secondFactor) {
+      authLogger.info('A second factor is needed, session:', secondFactor);
       return;
     }
 

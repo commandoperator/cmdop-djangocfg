@@ -285,6 +285,10 @@ export const tr: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Giriş için bir adım daha",
+          subtitle: "Bu site ikinci bir doğrulama ister. Bir doğrulama uygulamasıyla bir kez ayarlayın.",
+        },
         loading: {
           title: "Ayarlanıyor...",
           button: "Yükleniyor",

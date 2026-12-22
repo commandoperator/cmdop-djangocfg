@@ -59,6 +59,7 @@ export {
   beginTwoFactorChallenge,
   dismissOwnedTwoFactorChallenge,
   endTwoFactorChallenge,
+  secondFactorSession,
   useTwoFactorChallenge,
   type TwoFactorChallenge,
 } from './useTwoFactorChallenge';

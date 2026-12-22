@@ -12,6 +12,4 @@ export const GoogleOneTapChallenge = zod.object({
 });
 
 export type GoogleOneTapChallenge = zod.input<typeof GoogleOneTapChallenge>;
-export type GoogleOneTapChallengeOutput = zod.output<
-  typeof GoogleOneTapChallenge
->;
+export type GoogleOneTapChallengeOutput = zod.output<typeof GoogleOneTapChallenge>;

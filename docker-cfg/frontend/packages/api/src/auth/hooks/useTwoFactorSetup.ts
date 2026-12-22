@@ -1,8 +1,16 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { cfgTotpSetupConfirmCreate, cfgTotpSetupCreate } from '../../_api/endpoints';
+import {
+  cfgTotpSetupConfirmCreate,
+  cfgTotpSetupCreate,
+  cfgTotpSetupRequiredConfirmCreate,
+  cfgTotpSetupRequiredCreate,
+} from '../../_api/endpoints';
+import { auth } from '../../runtime/auth';
+import { authTrace } from '../trace';
+import { Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
 import { authLogger } from '../utils/logger';
 import { formatAuthError, logAuthFailure } from '../utils/errors';
 import { isValidTotpCode } from './twoFactor.shared';
@@ -21,6 +29,11 @@ export interface TwoFactorSetupData {
 }
 
 export interface UseTwoFactorSetupOptions {
+  /**
+   * The setup is a step of a sign-in (`TwoFactorChallenge.setup`): there is no session yet, this id stands for the proven
+   * first factor. Call `finishSignIn` once the person has seen the backup codes.
+   */
+  setupSessionId?: string;
   /** Callback when setup is confirmed and backup codes are generated */
   onComplete?: (backupCodes: string[]) => void;
   /** Callback on error */
@@ -44,6 +57,11 @@ export interface UseTwoFactorSetupReturn {
   startSetup: (deviceName?: string) => Promise<TwoFactorSetupData | null>;
   /** Confirm setup with TOTP code - returns backup codes */
   confirmSetup: (code: string) => Promise<string[] | null>;
+  /**
+   * Stores the session of a sign-in that waited for this setup. Separate from `confirmSetup`, because a new session makes
+   * pages navigate and the backup codes are shown only once. False when there is nothing to finish.
+   */
+  finishSignIn: () => boolean;
   /** Reset setup state */
   resetSetup: () => void;
   /** Clear error */
@@ -58,7 +76,8 @@ export interface UseTwoFactorSetupReturn {
 export const useTwoFactorSetup = (
   options: UseTwoFactorSetupOptions = {},
 ): UseTwoFactorSetupReturn => {
-  const { onComplete, onError } = options;
+  const { onComplete, onError, setupSessionId } = options;
+  const signIn = useRef<{ access: string; refresh: string } | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +106,9 @@ export const useTwoFactorSetup = (
     try {
       authLogger.info('Starting 2FA setup...');
 
-      const response = await cfgTotpSetupCreate({ device_name: deviceName });
+      const response = setupSessionId
+        ? await cfgTotpSetupRequiredCreate({ setup_session_id: setupSessionId, device_name: deviceName })
+        : await cfgTotpSetupCreate({ device_name: deviceName });
 
       const data: TwoFactorSetupData = {
         deviceId: response.device_id,
@@ -111,7 +132,17 @@ export const useTwoFactorSetup = (
     } finally {
       setIsLoading(false);
     }
-  }, [onError]);
+  }, [onError, setupSessionId]);
+
+  const finishSignIn = useCallback((): boolean => {
+    const tokens = signIn.current;
+    if (!tokens) return false;
+    signIn.current = null;
+    authTrace('2fa.setup.session');
+    auth.setSession(tokens, { newSession: true });
+    Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, { category: AnalyticsCategory.AUTH, label: '2fa-setup' });
+    return true;
+  }, []);
 
   const confirmSetup = useCallback(async (code: string): Promise<string[] | null> => {
     if (!setupData) {
@@ -134,7 +165,15 @@ export const useTwoFactorSetup = (
     try {
       authLogger.info('Confirming 2FA setup...');
 
-      const response = await cfgTotpSetupConfirmCreate({ device_id: setupData.deviceId, code });
+      const body = { device_id: setupData.deviceId, code };
+      let response;
+      if (setupSessionId) {
+        const done = await cfgTotpSetupRequiredConfirmCreate({ ...body, setup_session_id: setupSessionId });
+        signIn.current = { access: done.access_token, refresh: done.refresh_token };
+        response = done;
+      } else {
+        response = await cfgTotpSetupConfirmCreate(body);
+      }
 
       const codes = response.backup_codes;
       setBackupCodes(codes);
@@ -155,7 +194,7 @@ export const useTwoFactorSetup = (
     } finally {
       setIsLoading(false);
     }
-  }, [setupData, onComplete, onError]);
+  }, [setupData, onComplete, onError, setupSessionId]);
 
   return {
     isLoading,
@@ -166,6 +205,7 @@ export const useTwoFactorSetup = (
     setupStep,
     startSetup,
     confirmSetup,
+    finishSignIn,
     resetSetup,
     clearError,
   };

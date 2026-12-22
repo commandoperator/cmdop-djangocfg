@@ -3,11 +3,7 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type {
-  HttpResponseResolver,
-  PathParams,
-  RequestHandlerOptions,
-} from "msw";
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
 import type { AccountDeleteResponse } from "../../models/accountDeleteResponse.zod";
 import type { CfgAccountsProfileAvatarCreateBody } from "../../models/cfgAccountsProfileAvatarCreateBody.zod";
@@ -36,10 +32,8 @@ export {
 } from "./cfg-accounts-profile.faker";
 
 export const getCfgAccountsProfileRetrieveMockHandler = (
-  overrideResponse?:
-    | User
-    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<User> | User),
-  options?: RequestHandlerOptions,
+  overrideResponse?: User | ((info: Parameters<HttpResponseResolver>[0]) => Promise<User> | User),
+  options?: RequestHandlerOptions
 ) => {
   return http.get(
     "*/cfg/accounts/profile/",
@@ -50,10 +44,10 @@ export const getCfgAccountsProfileRetrieveMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsProfileRetrieveResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -61,18 +55,14 @@ export const getCfgAccountsProfileAvatarCreateMockHandler = (
   overrideResponse?:
     | User
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, CfgAccountsProfileAvatarCreateBody>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, CfgAccountsProfileAvatarCreateBody>>[0]
       ) => Promise<User> | User),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, CfgAccountsProfileAvatarCreateBody>(
     "*/cfg/accounts/profile/avatar/",
     async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, CfgAccountsProfileAvatarCreateBody>
-      >[0],
+      info: Parameters<HttpResponseResolver<PathParams, CfgAccountsProfileAvatarCreateBody>>[0]
     ) => {
       return HttpResponse.json(
         overrideResponse !== undefined
@@ -80,10 +70,10 @@ export const getCfgAccountsProfileAvatarCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsProfileAvatarCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -91,9 +81,9 @@ export const getCfgAccountsProfileDeleteCreateMockHandler = (
   overrideResponse?:
     | AccountDeleteResponse
     | ((
-        info: Parameters<HttpResponseResolver>[0],
+        info: Parameters<HttpResponseResolver>[0]
       ) => Promise<AccountDeleteResponse> | AccountDeleteResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post(
     "*/cfg/accounts/profile/delete/",
@@ -104,10 +94,10 @@ export const getCfgAccountsProfileDeleteCreateMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsProfileDeleteCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -115,29 +105,23 @@ export const getCfgAccountsProfilePartialUpdateMockHandler = (
   overrideResponse?:
     | User
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, CfgUserUpdateRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, CfgUserUpdateRequest>>[0]
       ) => Promise<User> | User),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.put<PathParams, CfgUserUpdateRequest>(
     "*/cfg/accounts/profile/partial/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, CfgUserUpdateRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CfgUserUpdateRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsProfilePartialUpdateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -145,29 +129,23 @@ export const getCfgAccountsProfilePartialPartialUpdateMockHandler = (
   overrideResponse?:
     | User
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>>[0]
       ) => Promise<User> | User),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.patch<PathParams, PatchedCfgUserUpdateRequest>(
     "*/cfg/accounts/profile/partial/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsProfilePartialPartialUpdateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -175,29 +153,23 @@ export const getCfgAccountsProfileUpdateUpdateMockHandler = (
   overrideResponse?:
     | User
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, CfgUserUpdateRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, CfgUserUpdateRequest>>[0]
       ) => Promise<User> | User),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.put<PathParams, CfgUserUpdateRequest>(
     "*/cfg/accounts/profile/update/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, CfgUserUpdateRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CfgUserUpdateRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsProfileUpdateUpdateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -205,29 +177,23 @@ export const getCfgAccountsProfileUpdatePartialUpdateMockHandler = (
   overrideResponse?:
     | User
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>>[0]
       ) => Promise<User> | User),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.patch<PathParams, PatchedCfgUserUpdateRequest>(
     "*/cfg/accounts/profile/update/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, PatchedCfgUserUpdateRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgAccountsProfileUpdatePartialUpdateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 export const getCfgAccountsProfileMock = () => [

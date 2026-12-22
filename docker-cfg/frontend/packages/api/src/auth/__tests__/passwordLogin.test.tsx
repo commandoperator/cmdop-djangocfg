@@ -227,6 +227,20 @@ describe('AuthContext.login (password grant)', () => {
     expect(hardPush).not.toHaveBeenCalled();
   });
 
+  it('returns the setup session and stores NO tokens when a second factor must be set up', async () => {
+    respondWith({ requires_2fa: false, requires_2fa_setup: true, setup_session_id: 'setup-1', access: null, refresh: null, user: null });
+    const { result } = await renderAuth();
+
+    let outcome!: Awaited<ReturnType<typeof result.current.login>>;
+    await act(async () => {
+      outcome = await result.current.login('jane@example.com', 'correct horse', { skipRedirect: true });
+    });
+
+    expect(outcome.success).toBe(true);
+    expect(outcome.session_id).toBe('setup-1');
+    expect(tokens).toEqual({ access: null, refresh: null });
+  });
+
   it('redirects on success when the caller does not opt out', async () => {
     respondWith({ requires_2fa: false, access: 'access-1', refresh: 'refresh-1', user: USER });
     const { result } = await renderAuth();

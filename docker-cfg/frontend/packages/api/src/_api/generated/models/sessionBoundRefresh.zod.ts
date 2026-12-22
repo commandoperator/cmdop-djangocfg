@@ -9,9 +9,7 @@ export const SessionBoundRefresh = zod
     refresh: zod.string(),
     access: zod.string(),
   })
-  .describe(
-    "Preserve stock rotation/blacklist; reject a retired input credential.",
-  );
+  .describe("Preserve stock rotation/blacklist; reject a retired input credential.");
 
 export type SessionBoundRefresh = zod.input<typeof SessionBoundRefresh>;
 export type SessionBoundRefreshOutput = zod.output<typeof SessionBoundRefresh>;

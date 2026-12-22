@@ -28,22 +28,13 @@ export const VerifyResponse = zod
       .object({
         id: zod.int(),
         email: zod.email(),
-        first_name: zod
-          .string()
-          .max(verifyResponseUserOneFirstNameMax)
-          .nullish(),
+        first_name: zod.string().max(verifyResponseUserOneFirstNameMax).nullish(),
         last_name: zod.string().max(verifyResponseUserOneLastNameMax).nullish(),
         full_name: zod
           .string()
-          .describe(
-            "Get the profile name, falling back to a linked Google name and then email.",
-          ),
-        initials: zod
-          .string()
-          .describe("Get user's initials for avatar fallback."),
-        display_username: zod
-          .string()
-          .describe("Get formatted username for display."),
+          .describe("Get the profile name, falling back to a linked Google name and then email."),
+        initials: zod.string().describe("Get user's initials for avatar fallback."),
+        display_username: zod.string().describe("Get formatted username for display."),
         company: zod.string().max(verifyResponseUserOneCompanyMax).nullish(),
         phone: zod.string().max(verifyResponseUserOnePhoneMax).nullish(),
         position: zod.string().max(verifyResponseUserOnePositionMax).nullish(),
@@ -52,13 +43,11 @@ export const VerifyResponse = zod
         avatar: zod.url().nullable(),
         is_staff: zod
           .boolean()
-          .describe(
-            "Designates whether the user can log into this admin site.",
-          ),
+          .describe("Designates whether the user can log into this admin site."),
         is_superuser: zod
           .boolean()
           .describe(
-            "Designates that this user has all permissions without explicitly assigning them.",
+            "Designates that this user has all permissions without explicitly assigning them."
           ),
         date_joined: zod.iso.datetime({ offset: true }),
         last_login: zod.iso.datetime({ offset: true }).nullable(),
@@ -73,10 +62,7 @@ export const VerifyResponse = zod
       .int()
       .optional()
       .describe("Number of remaining backup codes (if backup code was used)"),
-    warning: zod
-      .string()
-      .optional()
-      .describe("Warning message (e.g., low backup codes)"),
+    warning: zod.string().optional().describe("Warning message (e.g., low backup codes)"),
   })
   .describe("Response serializer for successful 2FA verification.");
 

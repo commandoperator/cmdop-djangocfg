@@ -386,6 +386,7 @@ export interface I18nTranslations {
       }
       /** Setup step */
       setup: {
+        required: { title: string; subtitle: string }
         loading: {
           title: string
           button: string

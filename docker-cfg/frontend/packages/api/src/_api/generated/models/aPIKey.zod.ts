@@ -11,9 +11,7 @@ export const APIKey = zod
       .datetime({ offset: true })
       .nullable()
       .describe("When the key was last regenerated"),
-    created_at: zod.iso
-      .datetime({ offset: true })
-      .describe("When the key was created"),
+    created_at: zod.iso.datetime({ offset: true }).describe("When the key was created"),
   })
   .describe("Serializer for API key response (masked).");
 

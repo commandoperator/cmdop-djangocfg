@@ -19,6 +19,4 @@ export const CfgTotpSetupCreateBody = zod
   .describe("Serializer for starting 2FA setup.");
 
 export type CfgTotpSetupCreateBody = zod.input<typeof CfgTotpSetupCreateBody>;
-export type CfgTotpSetupCreateBodyOutput = zod.output<
-  typeof CfgTotpSetupCreateBody
->;
+export type CfgTotpSetupCreateBodyOutput = zod.output<typeof CfgTotpSetupCreateBody>;

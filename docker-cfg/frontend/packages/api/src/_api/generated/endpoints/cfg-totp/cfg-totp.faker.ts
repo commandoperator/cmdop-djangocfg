@@ -9,29 +9,27 @@ import type { CfgTotpDisableResponse200AutoRef } from "../../models/cfgTotpDisab
 import type { DeviceListResponse } from "../../models/deviceListResponse.zod";
 
 export const getCfgTotpDevicesRetrieveResponseMock = (
-  overrideResponse: Partial<Extract<DeviceListResponse, object>> = {},
+  overrideResponse: Partial<Extract<DeviceListResponse, object>> = {}
 ): DeviceListResponse => ({
-  devices: Array.from(
-    { length: faker.number.int({ min: 1, max: 10 }) },
-    (_, i) => i + 1,
-  ).map(() => ({
-    id: faker.string.uuid(),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    is_primary: faker.datatype.boolean(),
-    status: faker.helpers.arrayElement(DeviceStatusEnum.options),
-    created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
-    confirmed_at: faker.helpers.arrayElement([
-      faker.date.past().toISOString().slice(0, 19) + "Z",
-      null,
-    ]),
-    last_used_at: faker.helpers.arrayElement([
-      faker.date.past().toISOString().slice(0, 19) + "Z",
-      null,
-    ]),
-  })),
+  devices: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      is_primary: faker.datatype.boolean(),
+      status: faker.helpers.arrayElement(DeviceStatusEnum.options),
+      created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      confirmed_at: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      last_used_at: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+    })
+  ),
   has_2fa_enabled: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
-export const getCfgTotpDisableCreateResponseMock =
-  (): CfgTotpDisableResponse200AutoRef => ({});
+export const getCfgTotpDisableCreateResponseMock = (): CfgTotpDisableResponse200AutoRef => ({});

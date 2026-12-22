@@ -1,10 +1,12 @@
 'use client';
 
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 
 import {
   AUTH_CONSTANTS,
+  consumeSavedRedirect,
   endTwoFactorChallenge,
+  useCfgRouter,
   useTwoFactorChallenge,
   useTwoFactorVerify,
 } from '@djangocfg/api/auth';
@@ -20,6 +22,8 @@ import {
   OTPInput,
 } from '@djangocfg/ui-core/components';
 
+import { TwoFactorSetup, type TwoFactorSetupProps } from './TwoFactorSetup';
+
 export interface TwoFactorChallengeDialogProps {
   /** Runs once the code is accepted and the session is stored. Without it the dialog navigates itself. */
   onVerified?: () => void;
@@ -33,16 +37,18 @@ export interface TwoFactorChallengeDialogProps {
  * Second-factor prompt over whatever page started the sign-in.
  *
  * Opens when a sign-in step calls `beginTwoFactorChallenge` and owns everything
- * from there: code entry, backup-code fallback, lockout hints. The sign-in form
- * does not know it exists.
+ * from there: code entry, backup-code fallback, lockout hints, or the setup of a
+ * factor the project requires. The sign-in form does not know it exists.
  */
 function TwoFactorChallengeDialogRaw(props: TwoFactorChallengeDialogProps) {
   const challenge = useTwoFactorChallenge();
   const { onCancel } = props;
+  const finishRef = useRef<(() => void) | null>(null);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (open) return;
+      if (finishRef.current) return finishRef.current();
       endTwoFactorChallenge();
       onCancel?.();
     },
@@ -53,9 +59,39 @@ function TwoFactorChallengeDialogRaw(props: TwoFactorChallengeDialogProps) {
     <Dialog open={challenge !== null} onOpenChange={handleOpenChange}>
       {/* A stray click must not discard a verified password or email code. */}
       <DialogContent className="max-w-sm" onInteractOutside={(e) => e.preventDefault()}>
-        {challenge && <Challenge key={challenge.sessionId} sessionId={challenge.sessionId} {...props} />}
+        {challenge?.setup && (
+          <RequiredSetup key={challenge.sessionId} sessionId={challenge.sessionId} finishRef={finishRef} {...props} />
+        )}
+        {challenge && !challenge.setup && <Challenge key={challenge.sessionId} sessionId={challenge.sessionId} {...props} />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The project requires a second factor and the account has none: set it up here, then the sign-in goes on. */
+function RequiredSetup({
+  sessionId,
+  finishRef,
+  onVerified,
+  redirectUrl,
+}: TwoFactorChallengeDialogProps & { sessionId: string } & Pick<TwoFactorSetupProps, 'finishRef'>) {
+  const t = useAppT();
+  const router = useCfgRouter();
+
+  const handleComplete = useCallback(() => {
+    endTwoFactorChallenge();
+    if (onVerified) onVerified();
+    else router.hardPush(consumeSavedRedirect() || redirectUrl || '/private');
+  }, [onVerified, redirectUrl, router]);
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('layouts.auth.setup.required.title')}</DialogTitle>
+        <DialogDescription>{t('layouts.auth.setup.required.subtitle')}</DialogDescription>
+      </DialogHeader>
+      <TwoFactorSetup setupSessionId={sessionId} finishRef={finishRef} onComplete={handleComplete} />
+    </>
   );
 }
 
@@ -145,6 +181,7 @@ function Challenge({
             <OTPInput
               length={AUTH_CONSTANTS.TOTP_LENGTH}
               validationMode="numeric"
+              slotClassName="max-sm:h-9 max-sm:w-9"
               pasteBehavior="clean"
               value={code}
               onChange={setCode}

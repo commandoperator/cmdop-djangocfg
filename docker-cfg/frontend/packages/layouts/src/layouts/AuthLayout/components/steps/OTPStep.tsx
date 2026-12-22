@@ -34,6 +34,7 @@ function OTPStepRaw() {
   const {
     identifier,
     otp,
+    otpLength,
     isLoading,
     error,
     errorCode,
@@ -61,6 +62,9 @@ function OTPStepRaw() {
     resend: t('layouts.auth.otp.resend'),
     changeEmail: t('layouts.auth.otp.changeEmail'),
   }), [t]);
+
+  // A code from a link is in the field before any answer said how long codes are here.
+  const codeLength = Math.max(otpLength, otp.length);
 
   // The server says only "rejected" (wrong, expired or used, one answer for all) or "locked"; say what to do next,
   // in the visitor's language. Any other failure keeps the server's text.
@@ -115,7 +119,7 @@ function OTPStepRaw() {
   const handleOTPComplete = useCallback(
     async (completedValue: string) => {
       if (submitState !== 'idle' || isLoading || isAutoSubmittingFromUrl.current) return;
-      if (completedValue.length !== AUTH.EMAIL_OTP_LENGTH) return;
+      if (completedValue.length !== codeLength) return;
 
       setSubmitState('submitting');
       const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
@@ -132,7 +136,7 @@ function OTPStepRaw() {
         }
       }, AUTH.AUTO_SUBMIT_DELAY);
     },
-    [handleOTPSubmit, isLoading, isAutoSubmittingFromUrl, submitState]
+    [codeLength, handleOTPSubmit, isLoading, isAutoSubmittingFromUrl, submitState]
   );
 
   return (
@@ -151,8 +155,8 @@ function OTPStepRaw() {
           disabled={isLoading || isRateLimited}
           error={Boolean(errorMessage)}
           errorId={errorMessage ? 'auth-otp-error' : undefined}
-          length={AUTH.EMAIL_OTP_LENGTH}
-          size="lg"
+          length={codeLength}
+          size={codeLength > 4 ? 'default' : 'lg'}
         />
 
         {/* Right under the code it is about, not below the mailbox button. */}
@@ -170,7 +174,7 @@ function OTPStepRaw() {
           </AuthButton>
         )}
 
-        <AuthButton loading={isLoading} disabled={otp.length < AUTH.EMAIL_OTP_LENGTH || isRateLimited}>
+        <AuthButton loading={isLoading} disabled={otp.length < codeLength || isRateLimited}>
           {content.button}
         </AuthButton>
 

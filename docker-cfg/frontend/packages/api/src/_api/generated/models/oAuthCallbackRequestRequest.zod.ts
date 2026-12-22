@@ -8,8 +8,6 @@ export const oAuthCallbackRequestRequestCodeMax = 2048;
 
 export const oAuthCallbackRequestRequestStateMax = 64;
 
-export const oAuthCallbackRequestRequestRedirectUriTwoMax = 0;
-
 export const OAuthCallbackRequestRequest = zod
   .object({
     code: zod
@@ -23,20 +21,11 @@ export const OAuthCallbackRequestRequest = zod
       .max(oAuthCallbackRequestRequestStateMax)
       .describe("State token from the authorize response; single use"),
     redirect_uri: zod
-      .union([
-        zod.url(),
-        zod.string().max(oAuthCallbackRequestRequestRedirectUriTwoMax),
-      ])
+      .url()
       .optional()
-      .describe(
-        "Ignored. The server reuses the redirect URI stored with the state.",
-      ),
+      .describe("Ignored. The server reuses the redirect URI stored with the state."),
   })
   .describe("Request to complete OAuth flow (callback handler).");
 
-export type OAuthCallbackRequestRequest = zod.input<
-  typeof OAuthCallbackRequestRequest
->;
-export type OAuthCallbackRequestRequestOutput = zod.output<
-  typeof OAuthCallbackRequestRequest
->;
+export type OAuthCallbackRequestRequest = zod.input<typeof OAuthCallbackRequestRequest>;
+export type OAuthCallbackRequestRequestOutput = zod.output<typeof OAuthCallbackRequestRequest>;

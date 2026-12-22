@@ -3,50 +3,51 @@
  * Do not edit: re-run `make gen`.
  */
 import { HttpResponse, http } from "msw";
-import type {
-  HttpResponseResolver,
-  PathParams,
-  RequestHandlerOptions,
-} from "msw";
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
 import type { ConfirmSetupRequest } from "../../models/confirmSetupRequest.zod";
 import type { ConfirmSetupResponse } from "../../models/confirmSetupResponse.zod";
+import type { RequiredConfirmRequest } from "../../models/requiredConfirmRequest.zod";
+import type { RequiredConfirmResponse } from "../../models/requiredConfirmResponse.zod";
+import type { RequiredSetupRequest } from "../../models/requiredSetupRequest.zod";
 import type { SetupRequest } from "../../models/setupRequest.zod";
 import type { SetupResponse } from "../../models/setupResponse.zod";
 
 import {
   getCfgTotpSetupConfirmCreateResponseMock,
   getCfgTotpSetupCreateResponseMock,
+  getCfgTotpSetupRequiredConfirmCreateResponseMock,
+  getCfgTotpSetupRequiredCreateResponseMock,
 } from "./cfg-totp-setup.faker";
 
 export {
   getCfgTotpSetupCreateResponseMock,
   getCfgTotpSetupConfirmCreateResponseMock,
+  getCfgTotpSetupRequiredCreateResponseMock,
+  getCfgTotpSetupRequiredConfirmCreateResponseMock,
 } from "./cfg-totp-setup.faker";
 
 export const getCfgTotpSetupCreateMockHandler = (
   overrideResponse?:
     | SetupResponse
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SetupRequest>>[0],
+        info: Parameters<HttpResponseResolver<PathParams, SetupRequest>>[0]
       ) => Promise<SetupResponse> | SetupResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, SetupRequest>(
     "*/cfg/totp/setup/",
-    async (
-      info: Parameters<HttpResponseResolver<PathParams, SetupRequest>>[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, SetupRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpSetupCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
   );
 };
 
@@ -54,32 +55,76 @@ export const getCfgTotpSetupConfirmCreateMockHandler = (
   overrideResponse?:
     | ConfirmSetupResponse
     | ((
-        info: Parameters<
-          HttpResponseResolver<PathParams, ConfirmSetupRequest>
-        >[0],
+        info: Parameters<HttpResponseResolver<PathParams, ConfirmSetupRequest>>[0]
       ) => Promise<ConfirmSetupResponse> | ConfirmSetupResponse),
-  options?: RequestHandlerOptions,
+  options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, ConfirmSetupRequest>(
     "*/cfg/totp/setup/confirm/",
-    async (
-      info: Parameters<
-        HttpResponseResolver<PathParams, ConfirmSetupRequest>
-      >[0],
-    ) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, ConfirmSetupRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === "function"
             ? await overrideResponse(info)
             : overrideResponse
           : getCfgTotpSetupConfirmCreateResponseMock(),
-        { status: 200 },
+        { status: 200 }
       );
     },
-    options,
+    options
+  );
+};
+
+export const getCfgTotpSetupRequiredCreateMockHandler = (
+  overrideResponse?:
+    | SetupResponse
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, RequiredSetupRequest>>[0]
+      ) => Promise<SetupResponse> | SetupResponse),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, RequiredSetupRequest>(
+    "*/cfg/totp/setup/required/",
+    async (info: Parameters<HttpResponseResolver<PathParams, RequiredSetupRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCfgTotpSetupRequiredCreateResponseMock(),
+        { status: 200 }
+      );
+    },
+    options
+  );
+};
+
+export const getCfgTotpSetupRequiredConfirmCreateMockHandler = (
+  overrideResponse?:
+    | RequiredConfirmResponse
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, RequiredConfirmRequest>>[0]
+      ) => Promise<RequiredConfirmResponse> | RequiredConfirmResponse),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, RequiredConfirmRequest>(
+    "*/cfg/totp/setup/required/confirm/",
+    async (info: Parameters<HttpResponseResolver<PathParams, RequiredConfirmRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCfgTotpSetupRequiredConfirmCreateResponseMock(),
+        { status: 200 }
+      );
+    },
+    options
   );
 };
 export const getCfgTotpSetupMock = () => [
   getCfgTotpSetupCreateMockHandler(),
   getCfgTotpSetupConfirmCreateMockHandler(),
+  getCfgTotpSetupRequiredCreateMockHandler(),
+  getCfgTotpSetupRequiredConfirmCreateMockHandler(),
 ];

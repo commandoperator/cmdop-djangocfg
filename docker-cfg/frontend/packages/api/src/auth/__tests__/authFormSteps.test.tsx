@@ -87,6 +87,17 @@ describe('useAuthForm: the happy path', () => {
     expect(onOTPSuccess).toHaveBeenCalledTimes(1);
   });
 
+  it('takes the length of the code from the server, four without one', async () => {
+    const { result } = setup();
+    expect(result.current.otpLength).toBe(4);
+    server.requestOTP.mockResolvedValue({ success: true, message: 'sent', resendIn: 30, codeLength: 6 });
+    await toCodeStep(result);
+    expect(result.current.otpLength).toBe(6);
+    act(() => result.current.setOtp('123456'));
+    await act(() => result.current.handleOTPSubmit(EVENT));
+    expect(server.verifyOTP).toHaveBeenCalledWith(EMAIL, '123456', undefined, undefined, true);
+  });
+
   it('starts from the email saved by an earlier sign-in', () => {
     server.getSavedEmail.mockReturnValue(EMAIL);
     const { result } = setup();

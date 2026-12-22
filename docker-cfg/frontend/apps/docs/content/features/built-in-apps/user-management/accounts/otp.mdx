@@ -305,6 +305,18 @@ Default limits (override via settings):
 |-------|---------|---------|
 | Max failed attempts | 5 | `OTP_MAX_VERIFY_ATTEMPTS` |
 | Lockout duration | 15 minutes | `OTP_VERIFY_LOCKOUT_SECONDS` |
+| Wrong codes per address a day | 15 | `OTP_DAILY_WRONG_TRIES` |
+| Digits in a code | 4 | `OTP_CODE_LENGTH` (4 or 6) |
+
+The daily limit holds across codes and lockouts; a sign-in does not reset it. Only wrong codes tried while a code is valid
+count. When it is reached, verify answers `429 otp_locked` with `retry_after`, no new codes are sent, and the owner of the
+account gets one letter. Other sign-in methods keep working.
+
+The log says once, at ERROR, that an address is paused. `python manage.py otp_reset_throttle --email <email>` ends
+the pause for a person who asks; make sure who is asking.
+
+Six digits make guessing a hundred times harder. Update the frontend packages first: the form reads `code_length` from
+the answer to the code request, and an older form has four cells and cannot take six digits.
 
 ---
 

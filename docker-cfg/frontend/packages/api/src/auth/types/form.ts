@@ -30,6 +30,8 @@ export interface OTPRequestResult {
   webmail?: WebmailLink | null;
   /** Seconds until a new code may be requested. */
   resendIn?: number;
+  /** Digits in the code that was sent. Absent: 4. */
+  codeLength?: number;
 }
 
 /**
@@ -117,6 +119,8 @@ export interface AuthFormState {
   resendSeconds: number;
   /** Formatted resend countdown, e.g. "28s" */
   resendLabel: string;
+  /** Digits in the code that was sent: how many cells the form shows. */
+  otpLength: number;
   /** Webmail deep-link for the current identifier's provider (null = no button). */
   webmail: WebmailLink | null;
 }
@@ -141,6 +145,7 @@ export interface AuthFormStateHandlers {
   startRateLimitCountdown: (seconds: number) => void;
   /** Start the countdown before another code may be requested */
   startResendCountdown: (seconds: number) => void;
+  setOtpLength: (length: number) => void;
   /** Set (or clear) the webmail deep-link for the current identifier */
   setWebmail: (webmail: WebmailLink | null) => void;
 }

@@ -35,6 +35,7 @@ import { CFG_KEYS } from '../../runtime/keys';
 import { applyRoleLogPolicy } from '../../log-control';
 import { useCfgRouter, useCfgStored, useQueryParams, useSession } from '../hooks';
 import { suppressGoogleAutoSelect } from '../hooks/googleOneTap';
+import { secondFactorSession } from '../hooks/useTwoFactorChallenge';
 import { clearProfileCache } from '../hooks/useProfileCache';
 import { purgeLegacyTokenStorage } from '../hooks/legacyStorage';
 import { useAuthRedirectManager } from '../hooks/useAuthRedirect';
@@ -399,6 +400,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
           message: result.message || 'OTP code sent to your email address',
           webmail: result.webmail ?? null,
           resendIn: result.resend_in,
+          codeLength: result.code_length,
         };
       } catch (error) {
         logAuthFailure(authLogger, 'Request OTP failed:', error);
@@ -450,13 +452,14 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
           source_url: sourceUrl,
         });
 
-        if (result.requires_2fa && result.session_id) {
-          authLogger.info('2FA required, session:', result.session_id);
+        const secondFactor = secondFactorSession(result);
+        if (secondFactor) {
+          authLogger.info('A second factor is needed, session:', secondFactor);
           return {
             success: true,
             message: 'OTP verified, 2FA required',
             requires_2fa: true,
-            session_id: result.session_id,
+            session_id: secondFactor,
             should_prompt_2fa: result.should_prompt_2fa,
           };
         }
@@ -541,13 +544,14 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
           password,
         });
 
-        if (result.requires_2fa && result.session_id) {
-          authLogger.info('2FA required, session:', result.session_id);
+        const secondFactor = secondFactorSession(result);
+        if (secondFactor) {
+          authLogger.info('A second factor is needed, session:', secondFactor);
           return {
             success: true,
             message: 'Password verified, 2FA required',
             requires_2fa: true,
-            session_id: result.session_id,
+            session_id: secondFactor,
             should_prompt_2fa: result.should_prompt_2fa,
           };
         }

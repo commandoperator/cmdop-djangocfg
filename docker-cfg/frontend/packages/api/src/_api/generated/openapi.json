@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.216",
+    "x-cfg-version": "2.4.230",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -1303,7 +1303,7 @@
     "/cfg/accounts/otp/verify/": {
       "post": {
         "operationId": "cfg_accounts_otp_verify_create",
-        "description": "Verify OTP code and return JWT tokens or 2FA session.\n\nIf user has 2FA enabled:\n- Returns requires_2fa=True with session_id\n- Client must complete 2FA verification at /cfg/totp/verify/\n\nIf user has no 2FA:\n- Returns JWT tokens and user data directly",
+        "description": "Verify OTP code and return JWT tokens or 2FA session.\n\nIf user has 2FA enabled:\n- Returns requires_2fa=True with session_id\n- Client must complete 2FA verification at /cfg/totp/verify/\n\nIf the project requires 2FA and the user has none:\n- Returns requires_2fa_setup=True with setup_session_id\n- Client must set it up at /cfg/totp/setup/required/\n\nOtherwise:\n- Returns JWT tokens and user data directly",
         "tags": [
           "cfg_accounts_otp"
         ],
@@ -2241,6 +2241,78 @@
         "x-async-capable": false
       }
     },
+    "/cfg/totp/setup/required/": {
+      "post": {
+        "operationId": "cfg_totp_setup_required_create",
+        "description": "Start the setup a sign-in waits for.",
+        "tags": [
+          "cfg_totp_setup"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequiredSetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-cfg-auth": "sign-in",
+        "x-async-capable": false
+      }
+    },
+    "/cfg/totp/setup/required/confirm/": {
+      "post": {
+        "operationId": "cfg_totp_setup_required_confirm_create",
+        "description": "Confirm the first code: the factor is on, the backup codes are shown once, the sign-in is finished.",
+        "tags": [
+          "cfg_totp_setup"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequiredConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequiredConfirmResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-cfg-auth": "sign-in",
+        "x-async-capable": false
+      }
+    },
     "/cfg/totp/verify/": {
       "post": {
         "operationId": "cfg_totp_verify_create",
@@ -2826,30 +2898,14 @@
         "description": "Request to start OAuth flow.",
         "properties": {
           "redirect_uri": {
-            "description": "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin.",
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uri"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              }
-            ]
+            "type": "string",
+            "format": "uri",
+            "description": "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin."
           },
           "source_url": {
-            "description": "Optional source URL for registration tracking",
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uri"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              }
-            ]
+            "type": "string",
+            "format": "uri",
+            "description": "Optional source URL for registration tracking"
           }
         }
       },
@@ -2889,17 +2945,9 @@
             "maxLength": 64
           },
           "redirect_uri": {
-            "description": "Ignored. The server reuses the redirect URI stored with the state.",
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uri"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              }
-            ]
+            "type": "string",
+            "format": "uri",
+            "description": "Ignored. The server reuses the redirect URI stored with the state."
           }
         },
         "required": [
@@ -3063,17 +3111,9 @@
             "maxLength": 16
           },
           "redirect_uri": {
-            "description": "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin",
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uri"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              }
-            ]
+            "type": "string",
+            "format": "uri",
+            "description": "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin"
           }
         }
       },
@@ -3177,6 +3217,19 @@
             "default": false,
             "description": "True if a new OAuth connection was created"
           },
+          "requires_2fa_setup": {
+            "type": "boolean",
+            "default": false,
+            "description": "The project requires a second factor and this account has none: set it up to finish the sign-in"
+          },
+          "setup_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then"
+          },
           "should_prompt_2fa": {
             "type": "boolean",
             "description": "True if user should be prompted to enable 2FA"
@@ -3220,17 +3273,9 @@
             "description": "Email address for OTP delivery"
           },
           "source_url": {
-            "description": "Source URL for tracking registration (e.g., https://app.example.com)",
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uri"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              }
-            ]
+            "type": "string",
+            "format": "uri",
+            "description": "Source URL for tracking registration (e.g., https://app.example.com)"
           },
           "marketing_consent": {
             "type": [
@@ -3268,6 +3313,12 @@
             ],
             "description": "Webmail deep-link for the recipient's provider, or null if the domain is unknown."
           },
+          "code_length": {
+            "type": "integer",
+            "maximum": 6,
+            "minimum": 4,
+            "description": "Digits in the code that was sent. A form shows as many cells; absent means 4."
+          },
           "resend_in": {
             "type": "integer",
             "minimum": 0,
@@ -3295,20 +3346,13 @@
           "otp": {
             "type": "string",
             "minLength": 4,
-            "maxLength": 4
+            "description": "The code from the letter: 4 or 6 digits, see code_length",
+            "maxLength": 6
           },
           "source_url": {
-            "description": "Source URL for tracking login (e.g., https://app.example.com)",
-            "oneOf": [
-              {
-                "type": "string",
-                "format": "uri"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              }
-            ]
+            "type": "string",
+            "format": "uri",
+            "description": "Source URL for tracking login (e.g., https://app.example.com)"
           }
         },
         "required": [
@@ -3357,6 +3401,19 @@
               }
             ],
             "description": "User information (if requires_2fa is False)"
+          },
+          "requires_2fa_setup": {
+            "type": "boolean",
+            "default": false,
+            "description": "The project requires a second factor and this account has none: set it up to finish the sign-in"
+          },
+          "setup_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then"
           },
           "should_prompt_2fa": {
             "type": "boolean",
@@ -3451,6 +3508,19 @@
             ],
             "description": "User information (if requires_2fa is False)"
           },
+          "requires_2fa_setup": {
+            "type": "boolean",
+            "default": false,
+            "description": "The project requires a second factor and this account has none: set it up to finish the sign-in"
+          },
+          "setup_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then"
+          },
           "should_prompt_2fa": {
             "type": "boolean",
             "description": "Whether user should be prompted to enable 2FA"
@@ -3491,6 +3561,98 @@
             "maxLength": 64
           }
         }
+      },
+      "RequiredConfirmRequest": {
+        "type": "object",
+        "description": "The first code of the new device; finishes the sign-in.",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Device ID from setup response"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "description": "6-digit TOTP code from authenticator app",
+            "maxLength": 6
+          },
+          "setup_session_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "setup_session_id from the sign-in answer"
+          }
+        },
+        "required": [
+          "code",
+          "device_id",
+          "setup_session_id"
+        ]
+      },
+      "RequiredConfirmResponse": {
+        "type": "object",
+        "description": "The backup codes, shown once, and the tokens of the finished sign-in.",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "backup_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of backup recovery codes (save these!)"
+          },
+          "backup_codes_warning": {
+            "type": "string",
+            "description": "Warning message about backup codes"
+          },
+          "access_token": {
+            "type": "string",
+            "description": "JWT access token"
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "JWT refresh token"
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TotpVerifyUser"
+              }
+            ],
+            "description": "User profile data"
+          }
+        },
+        "required": [
+          "access_token",
+          "backup_codes",
+          "backup_codes_warning",
+          "message",
+          "refresh_token",
+          "user"
+        ]
+      },
+      "RequiredSetupRequest": {
+        "type": "object",
+        "description": "Start the setup that a sign-in is waiting for.",
+        "properties": {
+          "device_name": {
+            "type": "string",
+            "minLength": 1,
+            "default": "Authenticator",
+            "description": "Device name for identification (e.g., 'My iPhone')",
+            "maxLength": 100
+          },
+          "setup_session_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "setup_session_id from the sign-in answer"
+          }
+        },
+        "required": [
+          "setup_session_id"
+        ]
       },
       "SessionBoundRefresh": {
         "type": "object",

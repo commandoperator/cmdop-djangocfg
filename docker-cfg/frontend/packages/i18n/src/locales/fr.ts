@@ -285,6 +285,10 @@ export const fr: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Encore une étape pour vous connecter",
+          subtitle: "Ce site exige un second facteur. Configurez-le une fois avec une application d’authentification.",
+        },
         loading: {
           title: "Configuration...",
           button: "Chargement",

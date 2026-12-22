@@ -42,13 +42,12 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
+              (entry) => Array.from(entry) as [string, string]
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -59,10 +58,7 @@ const getHeaders = (
   >;
 };
 
-const withQueryKey = <T extends object, K>(
-  query: T,
-  queryKey: K,
-): T & { queryKey: K } => {
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
@@ -86,7 +82,7 @@ export const getCfgAccountsProfileRetrieveUrl = () => {
  * @summary Get current user profile
  */
 export const cfgAccountsProfileRetrieve = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<User> => {
   return djangoFetch<User>(getCfgAccountsProfileRetrieveUrl(), {
     ...options,
@@ -105,22 +101,17 @@ export const getCfgAccountsProfileRetrieveQueryOptions = <
   TError = ErrorType<unknown>,
 >(options?: {
   query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>,
-      TError,
-      TData
-    >
+    UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>, TError, TData>
   >;
   request?: SecondParameter<typeof djangoFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey =
-    queryOptions?.queryKey ?? getCfgAccountsProfileRetrieveQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getCfgAccountsProfileRetrieveQueryKey();
 
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>
-  > = ({ signal }) => cfgAccountsProfileRetrieve({ signal, ...requestOptions });
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>> = ({
+    signal,
+  }) => cfgAccountsProfileRetrieve({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>,
@@ -144,11 +135,7 @@ export function useCfgAccountsProfileRetrieve<
 >(
   options: {
     query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>, TError, TData>
     > &
       Pick<
         DefinedInitialDataOptions<
@@ -160,10 +147,8 @@ export function useCfgAccountsProfileRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Retrieve the current authenticated user's profile information.
  * @summary Get current user profile
@@ -174,11 +159,7 @@ export function useCfgAccountsProfileRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>, TError, TData>
     > &
       Pick<
         UndefinedInitialDataOptions<
@@ -190,10 +171,8 @@ export function useCfgAccountsProfileRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Retrieve the current authenticated user's profile information.
  * @summary Get current user profile
@@ -204,18 +183,12 @@ export function useCfgAccountsProfileRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Retrieve the current authenticated user's profile information.
  * @summary Get current user profile
@@ -226,24 +199,15 @@ export function useCfgAccountsProfileRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsProfileRetrieve>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getCfgAccountsProfileRetrieveQueryOptions(options);
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
 
@@ -260,7 +224,7 @@ export const getCfgAccountsProfileAvatarCreateUrl = () => {
  */
 export const cfgAccountsProfileAvatarCreate = async (
   cfgAccountsProfileAvatarCreateBody?: CfgAccountsProfileAvatarCreateBody,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<User> => {
   const formData =
     cfgAccountsProfileAvatarCreateBody === undefined
@@ -268,10 +232,7 @@ export const cfgAccountsProfileAvatarCreate = async (
       : (() => {
           const formData = new FormData();
           if (cfgAccountsProfileAvatarCreateBody?.avatar !== undefined) {
-            formData.append(
-              `avatar`,
-              cfgAccountsProfileAvatarCreateBody.avatar,
-            );
+            formData.append(`avatar`, cfgAccountsProfileAvatarCreateBody.avatar);
           }
           return formData;
         })();
@@ -316,9 +277,7 @@ export const getCfgAccountsProfileAvatarCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsProfileAvatarCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -349,10 +308,7 @@ export type CfgAccountsProfileAvatarCreateMutationVariables = {
  * Upload avatar image for the current authenticated user. Accepts multipart/form-data with 'avatar' field.
  * @summary Upload user avatar
  */
-export const useCfgAccountsProfileAvatarCreate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgAccountsProfileAvatarCreate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsProfileAvatarCreate>>,
@@ -362,17 +318,14 @@ export const useCfgAccountsProfileAvatarCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsProfileAvatarCreate>>,
   TError,
   CfgAccountsProfileAvatarCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsProfileAvatarCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsProfileAvatarCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsProfileDeleteCreateUrl = () => {
   return `/cfg/accounts/profile/delete/`;
@@ -392,17 +345,14 @@ export const getCfgAccountsProfileDeleteCreateUrl = () => {
  * @summary Delete user account
  */
 export const cfgAccountsProfileDeleteCreate = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<AccountDeleteResponse> => {
-  return djangoFetch<AccountDeleteResponse>(
-    getCfgAccountsProfileDeleteCreateUrl(),
-    {
-      ...options,
-      method: "POST",
+  return djangoFetch<AccountDeleteResponse>(getCfgAccountsProfileDeleteCreateUrl(), {
+    ...options,
+    method: "POST",
 
-      schema: AccountDeleteResponse,
-    },
-  );
+    schema: AccountDeleteResponse,
+  });
 };
 
 export const getCfgAccountsProfileDeleteCreateMutationKey = () =>
@@ -427,9 +377,7 @@ export const getCfgAccountsProfileDeleteCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsProfileDeleteCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -463,10 +411,7 @@ export type CfgAccountsProfileDeleteCreateMutationError = ErrorType<unknown>;
  *     The account can be restored by an administrator if needed.
  * @summary Delete user account
  */
-export const useCfgAccountsProfileDeleteCreate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgAccountsProfileDeleteCreate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsProfileDeleteCreate>>,
@@ -476,17 +421,14 @@ export const useCfgAccountsProfileDeleteCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsProfileDeleteCreate>>,
   TError,
   void,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsProfileDeleteCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsProfileDeleteCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsProfilePartialUpdateUrl = () => {
   return `/cfg/accounts/profile/partial/`;
@@ -498,15 +440,12 @@ export const getCfgAccountsProfilePartialUpdateUrl = () => {
  */
 export const cfgAccountsProfilePartialUpdate = async (
   cfgUserUpdateRequest?: CfgUserUpdateRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<User> => {
   return djangoFetch<User>(getCfgAccountsProfilePartialUpdateUrl(), {
     ...options,
     method: "PUT",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(cfgUserUpdateRequest),
     schema: User,
   });
@@ -534,9 +473,7 @@ export const getCfgAccountsProfilePartialUpdateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsProfilePartialUpdateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -567,10 +504,7 @@ export type CfgAccountsProfilePartialUpdateMutationVariables = {
  * Partially update the current authenticated user's profile information. Supports avatar upload.
  * @summary Partial update user profile
  */
-export const useCfgAccountsProfilePartialUpdate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgAccountsProfilePartialUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsProfilePartialUpdate>>,
@@ -580,17 +514,14 @@ export const useCfgAccountsProfilePartialUpdate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsProfilePartialUpdate>>,
   TError,
   CfgAccountsProfilePartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsProfilePartialUpdateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsProfilePartialUpdateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsProfilePartialPartialUpdateUrl = () => {
   return `/cfg/accounts/profile/partial/`;
@@ -602,15 +533,12 @@ export const getCfgAccountsProfilePartialPartialUpdateUrl = () => {
  */
 export const cfgAccountsProfilePartialPartialUpdate = async (
   patchedCfgUserUpdateRequest?: PatchedCfgUserUpdateRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<User> => {
   return djangoFetch<User>(getCfgAccountsProfilePartialPartialUpdateUrl(), {
     ...options,
     method: "PATCH",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(patchedCfgUserUpdateRequest),
     schema: User,
   });
@@ -638,9 +566,7 @@ export const getCfgAccountsProfilePartialPartialUpdateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsProfilePartialPartialUpdateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -662,8 +588,7 @@ export type CfgAccountsProfilePartialPartialUpdateMutationResult = NonNullable<
 >;
 export type CfgAccountsProfilePartialPartialUpdateMutationBody =
   BodyType<PatchedCfgUserUpdateRequest> | undefined;
-export type CfgAccountsProfilePartialPartialUpdateMutationError =
-  ErrorType<unknown>;
+export type CfgAccountsProfilePartialPartialUpdateMutationError = ErrorType<unknown>;
 export type CfgAccountsProfilePartialPartialUpdateMutationVariables = {
   data?: BodyType<PatchedCfgUserUpdateRequest>;
 };
@@ -685,7 +610,7 @@ export const useCfgAccountsProfilePartialPartialUpdate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsProfilePartialPartialUpdate>>,
   TError,
@@ -694,7 +619,7 @@ export const useCfgAccountsProfilePartialPartialUpdate = <
 > => {
   return useMutation(
     getCfgAccountsProfilePartialPartialUpdateMutationOptions(options),
-    queryClient,
+    queryClient
   );
 };
 export const getCfgAccountsProfileUpdateUpdateUrl = () => {
@@ -707,15 +632,12 @@ export const getCfgAccountsProfileUpdateUpdateUrl = () => {
  */
 export const cfgAccountsProfileUpdateUpdate = async (
   cfgUserUpdateRequest?: CfgUserUpdateRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<User> => {
   return djangoFetch<User>(getCfgAccountsProfileUpdateUpdateUrl(), {
     ...options,
     method: "PUT",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(cfgUserUpdateRequest),
     schema: User,
   });
@@ -743,9 +665,7 @@ export const getCfgAccountsProfileUpdateUpdateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsProfileUpdateUpdateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -765,8 +685,7 @@ export const getCfgAccountsProfileUpdateUpdateMutationOptions = <
 export type CfgAccountsProfileUpdateUpdateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgAccountsProfileUpdateUpdate>>
 >;
-export type CfgAccountsProfileUpdateUpdateMutationBody =
-  BodyType<CfgUserUpdateRequest> | undefined;
+export type CfgAccountsProfileUpdateUpdateMutationBody = BodyType<CfgUserUpdateRequest> | undefined;
 export type CfgAccountsProfileUpdateUpdateMutationError = ErrorType<unknown>;
 export type CfgAccountsProfileUpdateUpdateMutationVariables = {
   data?: BodyType<CfgUserUpdateRequest>;
@@ -776,10 +695,7 @@ export type CfgAccountsProfileUpdateUpdateMutationVariables = {
  * Update the current authenticated user's profile information.
  * @summary Update user profile
  */
-export const useCfgAccountsProfileUpdateUpdate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgAccountsProfileUpdateUpdate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsProfileUpdateUpdate>>,
@@ -789,17 +705,14 @@ export const useCfgAccountsProfileUpdateUpdate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsProfileUpdateUpdate>>,
   TError,
   CfgAccountsProfileUpdateUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsProfileUpdateUpdateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsProfileUpdateUpdateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsProfileUpdatePartialUpdateUrl = () => {
   return `/cfg/accounts/profile/update/`;
@@ -811,15 +724,12 @@ export const getCfgAccountsProfileUpdatePartialUpdateUrl = () => {
  */
 export const cfgAccountsProfileUpdatePartialUpdate = async (
   patchedCfgUserUpdateRequest?: PatchedCfgUserUpdateRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<User> => {
   return djangoFetch<User>(getCfgAccountsProfileUpdatePartialUpdateUrl(), {
     ...options,
     method: "PATCH",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(patchedCfgUserUpdateRequest),
     schema: User,
   });
@@ -847,9 +757,7 @@ export const getCfgAccountsProfileUpdatePartialUpdateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsProfileUpdatePartialUpdateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -871,8 +779,7 @@ export type CfgAccountsProfileUpdatePartialUpdateMutationResult = NonNullable<
 >;
 export type CfgAccountsProfileUpdatePartialUpdateMutationBody =
   BodyType<PatchedCfgUserUpdateRequest> | undefined;
-export type CfgAccountsProfileUpdatePartialUpdateMutationError =
-  ErrorType<unknown>;
+export type CfgAccountsProfileUpdatePartialUpdateMutationError = ErrorType<unknown>;
 export type CfgAccountsProfileUpdatePartialUpdateMutationVariables = {
   data?: BodyType<PatchedCfgUserUpdateRequest>;
 };
@@ -894,15 +801,12 @@ export const useCfgAccountsProfileUpdatePartialUpdate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsProfileUpdatePartialUpdate>>,
   TError,
   CfgAccountsProfileUpdatePartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsProfileUpdatePartialUpdateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsProfileUpdatePartialUpdateMutationOptions(options), queryClient);
 };

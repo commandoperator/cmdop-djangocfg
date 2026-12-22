@@ -20,10 +20,13 @@ export interface AuthOTPInputProps {
   length?: number;
 }
 
+/** Six cells fit a 320 px screen. */
+const NARROW_SLOT = 'max-sm:h-10 max-sm:w-10';
+
 /**
  * AuthOTPInput - Reusable OTP input with consistent styling.
  *
- * Used in: OTPStep (email, 4 digits).
+ * Used in: OTPStep (email, 4 or 6 digits).
  *
  * Memoised: re-renders only when value, disabled, autoFocus, size or length
  * change. `onChange` and `onComplete` are compared by reference — callers
@@ -66,6 +69,7 @@ function AuthOTPInputRaw({
         autoFocus={autoFocus}
         error={error}
         size={size}
+        slotClassName={length > 4 ? NARROW_SLOT : undefined}
       />
     </div>
   );

@@ -47,18 +47,28 @@ const install = (script: AccountApiScript): (() => void) => {
     if (method === 'GET' && path.endsWith('/totp/devices/')) {
       return json(200, {
         devices: script.twoFactor
-          ? [{ id: 'mock-device', name: 'Authenticator', is_primary: true, status: 'active', created_at: CREATED, confirmed_at: CREATED, last_used_at: null }]
+          ? [{ id: '00000000-0000-4000-8000-000000000001', name: 'Authenticator', is_primary: true, status: 'active', created_at: CREATED, confirmed_at: CREATED, last_used_at: null }]
           : [],
         has_2fa_enabled: Boolean(script.twoFactor),
       });
     }
-    if (method === 'POST' && path.endsWith('/totp/setup/')) {
+    if (method === 'POST' && (path.endsWith('/totp/setup/') || path.endsWith('/totp/setup/required/'))) {
       return json(200, {
-        device_id: 'mock-device',
+        device_id: '00000000-0000-4000-8000-000000000001',
         secret: SECRET,
         provisioning_uri: `otpauth://totp/Example:jane.cooper%40example.com?secret=${SECRET}&issuer=Example`,
         qr_code_base64: '',
         expires_in: 600,
+      });
+    }
+    if (method === 'POST' && path.endsWith('/totp/setup/required/confirm/')) {
+      return json(200, {
+        message: '2FA enabled successfully',
+        backup_codes: Array.from({ length: 10 }, (_, i) => `a1b2c3d${i}`),
+        backup_codes_warning: 'Store these codes securely. They will not be shown again.',
+        access_token: 'mock-access',
+        refresh_token: 'mock-refresh',
+        user: { id: 1, email: 'jane.cooper@example.com' },
       });
     }
     if (method === 'GET' && path.endsWith('/oauth/providers/')) {

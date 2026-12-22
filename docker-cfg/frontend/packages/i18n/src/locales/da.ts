@@ -285,6 +285,10 @@ export const da: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Et trin mere for at logge ind",
+          subtitle: "Dette websted kræver en ekstra faktor. Sæt den op én gang med en godkendelsesapp.",
+        },
         loading: {
           title: "Konfigurerer...",
           button: "Indlæser",

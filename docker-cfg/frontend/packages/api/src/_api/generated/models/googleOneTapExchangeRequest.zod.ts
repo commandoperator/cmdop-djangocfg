@@ -4,22 +4,13 @@
  */
 import * as zod from "zod";
 
-export const googleOneTapExchangeRequestAttemptIdRegExp = new RegExp(
-  "^[A-Za-z0-9_-]{43}$",
-);
+export const googleOneTapExchangeRequestAttemptIdRegExp = new RegExp("^[A-Za-z0-9_-]{43}$");
 export const googleOneTapExchangeRequestCredentialMax = 16384;
 
 export const GoogleOneTapExchangeRequest = zod.object({
-  attempt_id: zod
-    .string()
-    .min(1)
-    .regex(googleOneTapExchangeRequestAttemptIdRegExp),
+  attempt_id: zod.string().min(1).regex(googleOneTapExchangeRequestAttemptIdRegExp),
   credential: zod.string().min(1).max(googleOneTapExchangeRequestCredentialMax),
 });
 
-export type GoogleOneTapExchangeRequest = zod.input<
-  typeof GoogleOneTapExchangeRequest
->;
-export type GoogleOneTapExchangeRequestOutput = zod.output<
-  typeof GoogleOneTapExchangeRequest
->;
+export type GoogleOneTapExchangeRequest = zod.input<typeof GoogleOneTapExchangeRequest>;
+export type GoogleOneTapExchangeRequestOutput = zod.output<typeof GoogleOneTapExchangeRequest>;

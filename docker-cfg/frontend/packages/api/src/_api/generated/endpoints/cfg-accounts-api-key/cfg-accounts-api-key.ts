@@ -42,13 +42,12 @@ const getHeaders = (
         : Symbol.iterator in source
           ? Array.from(
               source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
+              (entry) => Array.from(entry) as [string, string]
             )
           : Object.entries<string | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -59,10 +58,7 @@ const getHeaders = (
   >;
 };
 
-const withQueryKey = <T extends object, K>(
-  query: T,
-  queryKey: K,
-): T & { queryKey: K } => {
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
@@ -86,7 +82,7 @@ export const getCfgAccountsApiKeyRetrieveUrl = () => {
  * @summary Get API key details
  */
 export const cfgAccountsApiKeyRetrieve = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<APIKey> => {
   return djangoFetch<APIKey>(getCfgAccountsApiKeyRetrieveUrl(), {
     ...options,
@@ -105,22 +101,17 @@ export const getCfgAccountsApiKeyRetrieveQueryOptions = <
   TError = ErrorType<unknown>,
 >(options?: {
   query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>,
-      TError,
-      TData
-    >
+    UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>, TError, TData>
   >;
   request?: SecondParameter<typeof djangoFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey =
-    queryOptions?.queryKey ?? getCfgAccountsApiKeyRetrieveQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getCfgAccountsApiKeyRetrieveQueryKey();
 
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>
-  > = ({ signal }) => cfgAccountsApiKeyRetrieve({ signal, ...requestOptions });
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>> = ({
+    signal,
+  }) => cfgAccountsApiKeyRetrieve({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>,
@@ -144,11 +135,7 @@ export function useCfgAccountsApiKeyRetrieve<
 >(
   options: {
     query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>, TError, TData>
     > &
       Pick<
         DefinedInitialDataOptions<
@@ -160,10 +147,8 @@ export function useCfgAccountsApiKeyRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Retrieve the current user's API key (masked) and metadata.
  * @summary Get API key details
@@ -174,11 +159,7 @@ export function useCfgAccountsApiKeyRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>, TError, TData>
     > &
       Pick<
         UndefinedInitialDataOptions<
@@ -190,10 +171,8 @@ export function useCfgAccountsApiKeyRetrieve<
       >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Retrieve the current user's API key (masked) and metadata.
  * @summary Get API key details
@@ -204,18 +183,12 @@ export function useCfgAccountsApiKeyRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * Retrieve the current user's API key (masked) and metadata.
  * @summary Get API key details
@@ -226,24 +199,15 @@ export function useCfgAccountsApiKeyRetrieve<
 >(
   options?: {
     query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>,
-        TError,
-        TData
-      >
+      UseQueryOptions<Awaited<ReturnType<typeof cfgAccountsApiKeyRetrieve>>, TError, TData>
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getCfgAccountsApiKeyRetrieveQueryOptions(options);
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
   };
 
@@ -259,17 +223,14 @@ export const getCfgAccountsApiKeyRegenerateCreateUrl = () => {
  * @summary Regenerate API key
  */
 export const cfgAccountsApiKeyRegenerateCreate = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<APIKeyRegenerate> => {
-  return djangoFetch<APIKeyRegenerate>(
-    getCfgAccountsApiKeyRegenerateCreateUrl(),
-    {
-      ...options,
-      method: "POST",
+  return djangoFetch<APIKeyRegenerate>(getCfgAccountsApiKeyRegenerateCreateUrl(), {
+    ...options,
+    method: "POST",
 
-      schema: APIKeyRegenerate,
-    },
-  );
+    schema: APIKeyRegenerate,
+  });
 };
 
 export const getCfgAccountsApiKeyRegenerateCreateMutationKey = () =>
@@ -294,9 +255,7 @@ export const getCfgAccountsApiKeyRegenerateCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsApiKeyRegenerateCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -334,17 +293,14 @@ export const useCfgAccountsApiKeyRegenerateCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsApiKeyRegenerateCreate>>,
   TError,
   void,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsApiKeyRegenerateCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsApiKeyRegenerateCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsApiKeyRevealCreateUrl = () => {
   return `/cfg/accounts/api-key/reveal/`;
@@ -355,7 +311,7 @@ export const getCfgAccountsApiKeyRevealCreateUrl = () => {
  * @summary Reveal API key
  */
 export const cfgAccountsApiKeyRevealCreate = async (
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<APIKeyReveal> => {
   return djangoFetch<APIKeyReveal>(getCfgAccountsApiKeyRevealCreateUrl(), {
     ...options,
@@ -387,9 +343,7 @@ export const getCfgAccountsApiKeyRevealCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsApiKeyRevealCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -414,10 +368,7 @@ export type CfgAccountsApiKeyRevealCreateMutationError = ErrorType<unknown>;
  * Return the current full API key WITHOUT rotating it. The same durable value every one of the user's agents uses — for the signed-in user to copy and paste into agent onboarding. Default GET stays masked; this is the explicit reveal action.
  * @summary Reveal API key
  */
-export const useCfgAccountsApiKeyRevealCreate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgAccountsApiKeyRevealCreate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsApiKeyRevealCreate>>,
@@ -427,17 +378,14 @@ export const useCfgAccountsApiKeyRevealCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsApiKeyRevealCreate>>,
   TError,
   void,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsApiKeyRevealCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsApiKeyRevealCreateMutationOptions(options), queryClient);
 };
 export const getCfgAccountsApiKeyTestCreateUrl = () => {
   return `/cfg/accounts/api-key/test/`;
@@ -449,15 +397,12 @@ export const getCfgAccountsApiKeyTestCreateUrl = () => {
  */
 export const cfgAccountsApiKeyTestCreate = async (
   aPIKeyTestRequest: APIKeyTestRequest,
-  options?: Parameters<typeof djangoFetch>[1],
+  options?: Parameters<typeof djangoFetch>[1]
 ): Promise<APIKeyTestResult> => {
   return djangoFetch<APIKeyTestResult>(getCfgAccountsApiKeyTestCreateUrl(), {
     ...options,
     method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(aPIKeyTestRequest),
     schema: APIKeyTestResult,
   });
@@ -485,9 +430,7 @@ export const getCfgAccountsApiKeyTestCreateMutationOptions = <
 > => {
   const mutationKey = getCfgAccountsApiKeyTestCreateMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
@@ -507,21 +450,15 @@ export const getCfgAccountsApiKeyTestCreateMutationOptions = <
 export type CfgAccountsApiKeyTestCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof cfgAccountsApiKeyTestCreate>>
 >;
-export type CfgAccountsApiKeyTestCreateMutationBody =
-  BodyType<APIKeyTestRequest>;
+export type CfgAccountsApiKeyTestCreateMutationBody = BodyType<APIKeyTestRequest>;
 export type CfgAccountsApiKeyTestCreateMutationError = ErrorType<unknown>;
-export type CfgAccountsApiKeyTestCreateMutationVariables = {
-  data: BodyType<APIKeyTestRequest>;
-};
+export type CfgAccountsApiKeyTestCreateMutationVariables = { data: BodyType<APIKeyTestRequest> };
 
 /**
  * Test whether an API key is valid without consuming it.
  * @summary Test API key
  */
-export const useCfgAccountsApiKeyTestCreate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(
+export const useCfgAccountsApiKeyTestCreate = <TError = ErrorType<unknown>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof cfgAccountsApiKeyTestCreate>>,
@@ -531,15 +468,12 @@ export const useCfgAccountsApiKeyTestCreate = <
     >;
     request?: SecondParameter<typeof djangoFetch>;
   },
-  queryClient?: QueryClient,
+  queryClient?: QueryClient
 ): UseMutationResult<
   Awaited<ReturnType<typeof cfgAccountsApiKeyTestCreate>>,
   TError,
   CfgAccountsApiKeyTestCreateMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getCfgAccountsApiKeyTestCreateMutationOptions(options),
-    queryClient,
-  );
+  return useMutation(getCfgAccountsApiKeyTestCreateMutationOptions(options), queryClient);
 };

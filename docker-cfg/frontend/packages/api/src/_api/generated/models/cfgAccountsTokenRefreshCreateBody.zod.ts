@@ -8,13 +8,9 @@ export const CfgAccountsTokenRefreshCreateBody = zod
   .object({
     refresh: zod.string().min(1),
   })
-  .describe(
-    "Preserve stock rotation/blacklist; reject a retired input credential.",
-  );
+  .describe("Preserve stock rotation/blacklist; reject a retired input credential.");
 
-export type CfgAccountsTokenRefreshCreateBody = zod.input<
-  typeof CfgAccountsTokenRefreshCreateBody
->;
+export type CfgAccountsTokenRefreshCreateBody = zod.input<typeof CfgAccountsTokenRefreshCreateBody>;
 export type CfgAccountsTokenRefreshCreateBodyOutput = zod.output<
   typeof CfgAccountsTokenRefreshCreateBody
 >;

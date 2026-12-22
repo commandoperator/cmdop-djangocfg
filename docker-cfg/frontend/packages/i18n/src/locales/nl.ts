@@ -285,6 +285,10 @@ export const nl: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Nog één stap om in te loggen",
+          subtitle: "Deze site vereist een tweede factor. Stel die één keer in met een authenticator-app.",
+        },
         loading: {
           title: "Instellen...",
           button: "Laden",

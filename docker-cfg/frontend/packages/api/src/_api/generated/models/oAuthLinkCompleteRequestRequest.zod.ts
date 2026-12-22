@@ -21,13 +21,9 @@ export const OAuthLinkCompleteRequestRequest = zod
       .max(oAuthLinkCompleteRequestRequestStateMax)
       .describe("State from link start; single use, bound to this user"),
   })
-  .describe(
-    "Finish an explicit link: the provider's code and the state from link start.",
-  );
+  .describe("Finish an explicit link: the provider's code and the state from link start.");
 
-export type OAuthLinkCompleteRequestRequest = zod.input<
-  typeof OAuthLinkCompleteRequestRequest
->;
+export type OAuthLinkCompleteRequestRequest = zod.input<typeof OAuthLinkCompleteRequestRequest>;
 export type OAuthLinkCompleteRequestRequestOutput = zod.output<
   typeof OAuthLinkCompleteRequestRequest
 >;

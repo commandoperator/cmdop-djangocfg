@@ -20,87 +20,50 @@ export const passwordLoginResponseUserOneLanguageMax = 10;
 export const passwordLoginResponseUserOneTimezoneMax = 64;
 
 export const passwordLoginResponseUserOneUnansweredMessagesCountDefault = 0;
+export const passwordLoginResponseRequires2faSetupDefault = false;
 export const PasswordLoginResponse = zod
   .object({
     requires_2fa: zod
       .boolean()
       .default(passwordLoginResponseRequires2faDefault)
       .describe("Whether 2FA verification is required"),
-    session_id: zod
-      .uuid()
-      .nullish()
-      .describe("2FA session ID (if requires_2fa is True)"),
-    refresh: zod
-      .string()
-      .nullish()
-      .describe("JWT refresh token (if requires_2fa is False)"),
-    access: zod
-      .string()
-      .nullish()
-      .describe("JWT access token (if requires_2fa is False)"),
+    session_id: zod.uuid().nullish().describe("2FA session ID (if requires_2fa is True)"),
+    refresh: zod.string().nullish().describe("JWT refresh token (if requires_2fa is False)"),
+    access: zod.string().nullish().describe("JWT access token (if requires_2fa is False)"),
     user: zod
       .union([
         zod
           .object({
             id: zod.int(),
             email: zod.email(),
-            first_name: zod
-              .string()
-              .max(passwordLoginResponseUserOneFirstNameMax)
-              .nullish(),
-            last_name: zod
-              .string()
-              .max(passwordLoginResponseUserOneLastNameMax)
-              .nullish(),
+            first_name: zod.string().max(passwordLoginResponseUserOneFirstNameMax).nullish(),
+            last_name: zod.string().max(passwordLoginResponseUserOneLastNameMax).nullish(),
             full_name: zod
               .string()
               .describe(
-                "Get the profile name, falling back to a linked Google name and then email.",
+                "Get the profile name, falling back to a linked Google name and then email."
               ),
-            initials: zod
-              .string()
-              .describe("Get user's initials for avatar fallback."),
-            display_username: zod
-              .string()
-              .describe("Get formatted username for display."),
-            company: zod
-              .string()
-              .max(passwordLoginResponseUserOneCompanyMax)
-              .nullish(),
-            phone: zod
-              .string()
-              .max(passwordLoginResponseUserOnePhoneMax)
-              .nullish(),
-            position: zod
-              .string()
-              .max(passwordLoginResponseUserOnePositionMax)
-              .nullish(),
-            language: zod
-              .string()
-              .max(passwordLoginResponseUserOneLanguageMax)
-              .nullish(),
-            timezone: zod
-              .string()
-              .max(passwordLoginResponseUserOneTimezoneMax)
-              .nullish(),
+            initials: zod.string().describe("Get user's initials for avatar fallback."),
+            display_username: zod.string().describe("Get formatted username for display."),
+            company: zod.string().max(passwordLoginResponseUserOneCompanyMax).nullish(),
+            phone: zod.string().max(passwordLoginResponseUserOnePhoneMax).nullish(),
+            position: zod.string().max(passwordLoginResponseUserOnePositionMax).nullish(),
+            language: zod.string().max(passwordLoginResponseUserOneLanguageMax).nullish(),
+            timezone: zod.string().max(passwordLoginResponseUserOneTimezoneMax).nullish(),
             avatar: zod.url().nullable(),
             is_staff: zod
               .boolean()
-              .describe(
-                "Designates whether the user can log into this admin site.",
-              ),
+              .describe("Designates whether the user can log into this admin site."),
             is_superuser: zod
               .boolean()
               .describe(
-                "Designates that this user has all permissions without explicitly assigning them.",
+                "Designates that this user has all permissions without explicitly assigning them."
               ),
             date_joined: zod.iso.datetime({ offset: true }),
             last_login: zod.iso.datetime({ offset: true }).nullable(),
             unanswered_messages_count: zod
               .int()
-              .default(
-                passwordLoginResponseUserOneUnansweredMessagesCountDefault,
-              ),
+              .default(passwordLoginResponseUserOneUnansweredMessagesCountDefault),
             api_key: zod.string().nullable(),
           })
           .describe("Serializer for user details."),
@@ -108,16 +71,26 @@ export const PasswordLoginResponse = zod
       ])
       .optional()
       .describe("User information (if requires_2fa is False)"),
+    requires_2fa_setup: zod
+      .boolean()
+      .default(passwordLoginResponseRequires2faSetupDefault)
+      .describe(
+        "The project requires a second factor and this account has none: set it up to finish the sign-in"
+      ),
+    setup_session_id: zod
+      .uuid()
+      .nullish()
+      .describe(
+        "Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then"
+      ),
     should_prompt_2fa: zod
       .boolean()
       .optional()
       .describe("Whether user should be prompted to enable 2FA"),
   })
   .describe(
-    "Password-login response.\n\nMirrors the OTP verify response so a client can treat every login flow\nidentically. ``requires_2fa=True`` carries a session id instead of tokens.",
+    "Password-login response.\n\nMirrors the OTP verify response so a client can treat every login flow\nidentically. ``requires_2fa=True`` carries a session id instead of tokens."
   );
 
 export type PasswordLoginResponse = zod.input<typeof PasswordLoginResponse>;
-export type PasswordLoginResponseOutput = zod.output<
-  typeof PasswordLoginResponse
->;
+export type PasswordLoginResponseOutput = zod.output<typeof PasswordLoginResponse>;

@@ -285,6 +285,10 @@ export const no: I18nTranslations = {
         },
       },
       setup: {
+        required: {
+          title: "Ett steg til for å logge inn",
+          subtitle: "Dette nettstedet krever en ekstra faktor. Sett den opp én gang med en autentiseringsapp.",
+        },
         loading: {
           title: "Konfigurerer...",
           button: "Laster",

@@ -70,6 +70,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     clearError,
     startRateLimitCountdown,
     startResendCountdown,
+    setOtpLength,
     setWebmail,
   } = formState;
 
@@ -152,6 +153,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
         saveIdentifierToStorage(identifier);
         setWebmail(result.webmail ?? null);
         startResendCountdown(result.resendIn ?? AUTH_CONSTANTS.RESEND_COOLDOWN_SECONDS);
+        setOtpLength(result.codeLength ?? AUTH_CONSTANTS.EMAIL_OTP_LENGTH);
         onIdentifierSuccess?.(identifier);
       } else if (result.retryAfter) {
         setStep('identifier');
@@ -167,7 +169,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     marketingConsent, marketingConsentOption,
     validateIdentifier, requestOTP, saveIdentifierToStorage,
     setError, setOtp, setStep, clearError, setWebmail,
-    startRateLimitCountdown, startResendCountdown, onIdentifierSuccess, onError, sourceUrl,
+    startRateLimitCountdown, startResendCountdown, setOtpLength, onIdentifierSuccess, onError, sourceUrl,
   ]);
 
   // Core OTP submit - accepts explicit values to avoid stale closures
@@ -331,6 +333,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
         saveIdentifierToStorage(identifier);
         setWebmail(result.webmail ?? null);
         startResendCountdown(result.resendIn ?? AUTH_CONSTANTS.RESEND_COOLDOWN_SECONDS);
+        setOtpLength(result.codeLength ?? AUTH_CONSTANTS.EMAIL_OTP_LENGTH);
         setOtp('');
       } else {
         if (result.retryAfter) {
@@ -348,7 +351,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     } finally {
       setIsLoading(false);
     }
-  }, [identifier, marketingConsent, marketingConsentOption, requestOTP, saveIdentifierToStorage, setOtp, setError, setIsLoading, clearError, startRateLimitCountdown, startResendCountdown, setWebmail, onError, sourceUrl]);
+  }, [identifier, marketingConsent, marketingConsentOption, requestOTP, saveIdentifierToStorage, setOtp, setError, setIsLoading, clearError, startRateLimitCountdown, startResendCountdown, setOtpLength, setWebmail, onError, sourceUrl]);
 
   const handleBackToIdentifier = useCallback(() => {
     identifierRequestRef.current += 1; // abandon a request still in flight

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { AUTH_CONSTANTS } from '../constants';
 import type { AuthFormState, AuthFormStateHandlers, AuthStep, WebmailLink } from '../types';
 
 const formatCountdown = (s: number): string => {
@@ -47,6 +48,7 @@ export const useAuthFormState = (
 ): UseAuthFormStateReturn => {
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [otp, setOtp] = useState('');
+  const [otpLength, setOtpLength] = useState<number>(AUTH_CONSTANTS.EMAIL_OTP_LENGTH);
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(true);
@@ -70,6 +72,7 @@ export const useAuthFormState = (
     // State
     identifier,
     otp,
+    otpLength,
     password,
     isLoading,
     acceptedTerms,
@@ -86,6 +89,7 @@ export const useAuthFormState = (
     // Handlers
     setIdentifier,
     setOtp,
+    setOtpLength,
     setPassword,
     setAcceptedTerms,
     setMarketingConsent,
