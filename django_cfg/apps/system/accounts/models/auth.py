@@ -2,7 +2,7 @@
 Authentication models (OTP, etc.).
 """
 
-import random
+import secrets
 import string
 from datetime import timedelta
 
@@ -25,6 +25,13 @@ class OTPSecret(models.Model):
     consent_disclosure_version = models.CharField(max_length=64, blank=True, default="")
     consent_jurisdiction_hint = models.CharField(max_length=8, blank=True, default="")
 
+    # What the account gets if this code creates it. Nothing is written to a user before the code is proven.
+    new_account = models.BooleanField(
+        default=False, db_default=False, help_text="Asked for by an address without an account; a right code creates it.")
+    source_url = models.CharField(max_length=2000, blank=True, default="", db_default="")
+    site_key = models.CharField(max_length=64, blank=True, default="", db_default="")
+    language = models.CharField(max_length=10, blank=True, default="", db_default="")
+
     #: How long a code stays valid. Named because the email states this number
     #: to the recipient — a literal in both places drifts the moment one moves,
     #: and the letter is the copy nobody re-checks against the model.
@@ -38,12 +45,17 @@ class OTPSecret(models.Model):
     @staticmethod
     def generate_otp(length=4):
         """Generate random numeric OTP."""
-        return "".join(random.choices(string.digits, k=length))
+        return "".join(secrets.choice(string.digits) for _ in range(length))
 
     @property
     def is_valid(self):
         """Check if OTP is still valid."""
         return not self.is_used and timezone.now() < self.expires_at
+
+    def claim(self) -> bool:
+        """Spend the code. False when a parallel request already did: one code signs in once."""
+        self.is_used = True
+        return bool(type(self).objects.filter(pk=self.pk, is_used=False).update(is_used=True))
 
     def mark_used(self):
         """Mark OTP as used."""

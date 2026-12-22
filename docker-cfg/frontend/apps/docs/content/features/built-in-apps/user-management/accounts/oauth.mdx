@@ -83,7 +83,7 @@ After a verified email is in hand:
    - inactive: `account_inactive`;
    - staff or superuser: `link_not_allowed` (never linked by email). They sign in by email code and connect the provider themselves, see [Connecting a provider to a signed-in account](#connecting-a-provider-to-a-signed-in-account);
    - otherwise the connection is added to that user, whatever `is_email_verified` said. If that account had never been verified, its password is made unusable in the same transaction, so a password set before the email was proven cannot survive the proof.
-3. Nobody owns the mailbox: a new user is created with a verified email.
+3. Nobody owns the mailbox: a new user is created with a verified email, unless [registration is closed](/features/built-in-apps/user-management/accounts/otp#who-may-register) and the address is not invited.
 
 A user who deleted their account (soft delete) loses the stale connection and can register again.
 

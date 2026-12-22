@@ -7,6 +7,8 @@ One read of Redis that answers "why is my scheduled job late?":
   scheduler registry (``rq:cron_schedulers``) within ``max_heartbeat_age``.
 - ``starved``: cron is alive, but a queue's oldest job has waited longer than
   ``max_wait``; ``busy`` names what the workers are running instead.
+- ``failing``: a schedule has had no success within its period plus its margin
+  (``schedule_success.py``); ``failing`` lists them with how the last run ended.
 - ``ok`` otherwise.
 
 ``python manage.py rq_cron_status`` prints it and exits 1 when not ok. It boots
@@ -41,13 +43,14 @@ class BusyWorker:
 
 @dataclass
 class CronStatus:
-    verdict: str  # "ok" | "cron_dead" | "starved"
+    verdict: str  # "ok" | "cron_dead" | "starved" | "failing"
     cron_alive: bool
     heartbeat_age_sec: Optional[float]  # newest rqcron heartbeat
     leader: Optional[str] = None  # the rqcron that enqueues (others are standby)
     queues: List[QueueWait] = field(default_factory=list)
     busy: List[BusyWorker] = field(default_factory=list)
     reason: str = ""
+    failing: List[str] = field(default_factory=list)  # schedules with no success within their period
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -174,7 +177,21 @@ def cron_status(
                 "; ".join(f"{w.queue} waits {w.wait_sec:.0f}s ({w.depth} queued)" for w in late)
                 + f"; workers busy: {jobs}"
             )
+    status.failing = _failing(conn)
+    if status.failing and status.verdict == "ok":
+        status.verdict, status.reason = "failing", "; ".join(status.failing)
     return status
+
+
+def _failing(conn) -> List[str]:
+    from django_cfg.modules.django_rq.services.config_helper import get_rq_config
+
+    from .schedule_success import last_run, read_states
+
+    config = get_rq_config()
+    if config is None or not config.enabled or not config.health.schedule_success_check:
+        return []
+    return [f"{s.func}: last run {last_run(conn, s.name)}" for s in read_states(conn, config.get_all_schedules()) if s.overdue]
 
 
 __all__ = ["BusyWorker", "CronStatus", "QueueWait", "UnknownQueueError", "cron_status"]

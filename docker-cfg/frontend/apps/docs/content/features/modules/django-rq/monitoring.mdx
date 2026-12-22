@@ -237,6 +237,39 @@ http://localhost:8000/django-rq/
 
 ---
 
+## Schedules that stopped succeeding
+
+A daily job can fail every night while the queues look healthy. `rqcron` therefore
+checks every recurring schedule once a minute: **has it succeeded within its period,
+plus a margin?** Only a success counts, so a worker killed for memory, a time limit, an
+exception and a run that never started are all caught the same way.
+
+When one stops succeeding you get one message, and one more when it works again: by
+email to `admin_emails` first, through Telegram when email is not set up or refuses. The
+log gets one `ERROR` line (logger `django_cfg.rq.schedules`). The message says when the
+last success was and how the last run ended ("worker process killed by signal 9",
+"stopped at its time limit", "failed with ValueError"), never the exception's text.
+
+The job also shows on the overview page and in `manage.py rq_cron_status`, which then
+exits 1 with the verdict `failing`.
+
+```python
+RQScheduleConfig(func="shop.tasks.nightly_report", cron="0 3 * * *", timeout=1800,
+                 success_margin=7200)          # alert at 05:00 UTC, not at 04:30
+RQScheduleConfig(func="shop.tasks.best_effort", interval=3600,
+                 success_check=False)          # OFF, and shown as OFF
+```
+
+- The default margin is the job's own timeout plus a tenth of its period, 15 to 60 minutes.
+- A new schedule, and every schedule right after this version is installed, is quiet
+  until its first period has passed. Changing a schedule's time, queue or arguments
+  makes it a new one unless it has a `job_id`.
+- A task that catches its error and returns has succeeded. Let it raise.
+- A manual run does not count, only a run started by `rqcron`.
+- Production or staging without any alert route gets the system check
+  `django_cfg.W065` and a warning when `rqcron` starts.
+- `RQHealthConfig(schedule_success_check=False)` turns it off for the project.
+
 ## Queue-health breach logging
 
 The optional RQ queue-health monitor evaluates each queue on its configured

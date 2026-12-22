@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from django_cfg.core.contract import SIGN_IN_STEP
+from django_cfg.core.edge import get_client_ip
 from django_cfg.core.site import site_for
 from django_cfg.apps.system.totp.services import TOTPService, TwoFactorSessionService
 from django_cfg.modules.base import BaseCfgModule
@@ -112,7 +113,7 @@ class OTPViewSet(viewsets.GenericViewSet):
         try:
             result: OTPRequestResult = OTPService.request_otp(  # type: ignore[assignment]
                 identifier, source_url, accept_language=accept_language, consent=consent,
-                site_key=site.key,
+                site_key=site.key, ip_address=get_client_ip(request),
             )
         except Exception as e:
             logger.error(f"OTP request failed with exception: {str(e)}")

@@ -45,10 +45,13 @@ from django_rq.cron import DjangoCronScheduler
 from rq import cron_job_registry
 from rq.cron import CronJob
 from rq.exceptions import NoSuchJobError
+from rq.job import Callback as RQCallback
 from rq.job import Job, JobStatus
 from rq.queue import Queue
 from rq.scheduler import RQScheduler
 from rq.utils import as_text, now
+
+from .health.schedule_success import SUCCESS_CALLBACK, ScheduleWatch, alert_routes, margin_of
 
 if TYPE_CHECKING:
     from redis import Redis
@@ -208,6 +211,7 @@ class ScheduleCronJob(CronJob):
         if self.description:
             options["description"] = self.description
         queue = django_rq.get_queue(self.queue_name, connection=connection, commit_mode="auto")
+        options.setdefault("on_success", RQCallback(SUCCESS_CALLBACK))
         with connection.pipeline() as pipeline:
             job = queue.enqueue(self.func, args=self.args, kwargs=self.kwargs, pipeline=pipeline, **options)
             stamp = job.enqueued_at.timestamp()
@@ -233,6 +237,8 @@ class DjangoCfgCronScheduler(DjangoCronScheduler):
         self.one_offs: list[RQScheduleConfig] = []
         self.skipped: list[tuple[str, str]] = []  # (func, reason) of entries that could not be registered
         self.is_leader = False
+        self.watch: ScheduleWatch | None = None
+        self._success_check: dict[str, str] = {}  # schedule name -> what the missing-success check allows
         self._leader_seen: str | None = None
         self._delayed = (
             RQScheduler(list(delayed_queues), connection=connection, interval=max(1, int(poll_interval)),
@@ -256,6 +262,13 @@ class DjangoCfgCronScheduler(DjangoCronScheduler):
         scheduler = cls(connection, **kwargs)
         for entry in (rq_config.get_all_schedules() if rq_config and rq_config.enabled else []):
             scheduler.add(entry)
+        if rq_config and rq_config.enabled and rq_config.health.schedule_success_check:
+            # The declared entries, not the registered ones: a schedule that failed to register never succeeds either.
+            scheduler.watch = ScheduleWatch(rq_config.get_all_schedules())
+            if not alert_routes():
+                logger.warning(
+                    "rq cron: no alert route. A schedule that stops succeeding will only be logged: set admin_emails and "
+                    "an email backend, or telegram.")
         return scheduler
 
     def add(self, schedule: RQScheduleConfig) -> ScheduleCronJob | None:
@@ -281,6 +294,8 @@ class DjangoCfgCronScheduler(DjangoCronScheduler):
         except ImportError as e:
             return self._skip(schedule, f"cannot import: {e}")
         self._cron_jobs.append(job)
+        if schedule.success_check:
+            self._success_check[job.name] = f"due time + {margin_of(schedule)}s"
         return job
 
     def _skip(self, schedule, reason: str) -> None:
@@ -351,6 +366,8 @@ class DjangoCfgCronScheduler(DjangoCronScheduler):
                     logger.exception("rq cron: enqueue of %s (%s) failed", job.func_name, job.name)
                 job.set_enqueue_time(enqueue_time)
                 due.append(job)
+        if self.watch is not None:
+            self.watch.tick(self.connection)
         return due
 
     def calculate_sleep_interval(self) -> float:
@@ -423,6 +440,7 @@ class DjangoCfgCronScheduler(DjangoCronScheduler):
                 "schedule": f"cron {job.cron} (UTC)" if job.cron else f"every {job.interval}s",
                 "job_timeout": job.job_options.get("job_timeout"),
                 "result_ttl": job.job_options.get("result_ttl"),
+                "success_check": self._success_check.get(job.name, "OFF"),
             })
         for s in self.one_offs:
             rows.append({"name": schedule_name(s), "func": s.func, "queue": s.queue, "schedule": f"once at {s.scheduled_time}",

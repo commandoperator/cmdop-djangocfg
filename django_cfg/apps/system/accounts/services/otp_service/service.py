@@ -30,11 +30,13 @@ class OTPService:
         accept_language: Optional[str] = None,
         consent: Optional[ConsentCapture] = None,
         site_key: Optional[str] = None,
+        ip_address: str = "",
     ) -> OTPRequestResult:
         """Generate and send OTP to email. Returns OTPRequestResult.
 
         ``site_key`` is the site the letter speaks for (``site_key(request)``);
-        None is the default site.
+        None is the default site. ``ip_address`` is the visitor's own address (``core.edge.get_client_ip``): codes to
+        addresses without an account are limited per IP and day.
         """
         return _request_otp(
             email,
@@ -42,6 +44,7 @@ class OTPService:
             accept_language=accept_language,
             consent=consent,
             site_key=site_key,
+            ip_address=ip_address,
         )
 
     @staticmethod

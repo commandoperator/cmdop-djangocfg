@@ -99,10 +99,16 @@ class UserAPIKeyInline(TabularInline):
     model = UserAPIKey
     extra = 0
     max_num = 1
-    readonly_fields = ["key", "reissued_at", "created_at"]
-    fields = ["key", "reissued_at", "created_at"]
+    readonly_fields = ["masked_key", "reissued_at", "created_at"]
+    fields = ["masked_key", "reissued_at", "created_at"]
     verbose_name = "API Key"
     verbose_name_plural = "API Key"
+
+    def masked_key(self, obj):
+        """The last characters only: the whole key signs in as its owner, and any staff viewer reads this page."""
+        return f"…{str(obj.key)[-4:]}" if obj.key else "-"
+
+    masked_key.short_description = "Key"
 
     def has_add_permission(self, request, obj=None):
         return False

@@ -149,6 +149,14 @@ def _rq(config) -> ModuleStatus:
     except Exception:
         schedules = len(getattr(rq, "schedules", None) or [])
     details = [("Queues", ", ".join(queues)), ("Schedules", str(schedules))]
+    try:
+        unwatched = [s.func.rsplit(".", 1)[-1] for s in rq.get_all_schedules() if not s.success_check and not s.scheduled_time]
+        if not rq.health.schedule_success_check:
+            details.append(("Success check", "OFF for all schedules"))
+        elif unwatched:
+            details.append(("Success check OFF", ", ".join(unwatched)))
+    except Exception:
+        pass
     future = _rq_pool.submit(_cron_status)
     try:
         st = future.result(timeout=RQ_DEADLINE_SECONDS)
@@ -169,6 +177,11 @@ def _rq(config) -> ModuleStatus:
         state = ERROR if schedules else ON
         summary = "rqcron is not running." if schedules else f"{len(queues)} queue(s); no schedules."
         return ModuleStatus("rq", "RQ (background jobs)", state, summary, hint, details)
+    for line in st.failing:
+        details.append(("No success in time", line))
+    if st.failing:
+        return ModuleStatus("rq", "RQ (background jobs)", ERROR, f"{len(st.failing)} scheduled job(s) stopped succeeding.",
+                            "See the job's log; manage.py rq_cron_status prints how its last run ended.", details)
     if st.verdict == "starved":
         return ModuleStatus("rq", "RQ (background jobs)", WARN, "Jobs are waiting longer than 2 minutes.",
                             "Workers are busy or missing; see manage.py rq_cron_status.", details)

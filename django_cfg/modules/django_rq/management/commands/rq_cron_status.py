@@ -49,7 +49,9 @@ class Command(BaseCommand):
                 self.stdout.write(f"  queue {q.queue}: depth={q.depth} wait={wait}")
             for b in st.busy:
                 self.stdout.write(f"  busy {b.worker}: {b.func} {b.running_sec or 0:.0f}s ({','.join(b.queues)})")
-            if st.reason:
+            for line in st.failing:
+                self.stdout.write(f"  no success in time: {line}")
+            if st.reason and not st.failing:
                 self.stdout.write(f"  reason: {st.reason}")
         if st.verdict != "ok":
             sys.exit(1)

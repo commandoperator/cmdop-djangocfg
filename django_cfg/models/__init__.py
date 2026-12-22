@@ -35,6 +35,7 @@ from .api.apple_maps import AppleMapsConfig
 from .api.oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .api.twofactor import TwoFactorConfig
 from .api.account_emails import AccountEmailsConfig
+from .api.registration import RegistrationConfig
 from .base.config import BaseConfig, BaseSettings
 from .base.module import BaseCfgAutoModule
 
@@ -135,4 +136,5 @@ __all__ = [
     # 2FA
     "TwoFactorConfig",
     "AccountEmailsConfig",
+    "RegistrationConfig",
 ]

@@ -25,8 +25,7 @@ sequenceDiagram
     V->>T: check_email(email)
     T-->>V: allowed / cooldown / hourly_limit / daily_limit
     V->>S: request_otp(email, source_url)
-    S->>DB: get_or_create CustomUser (active only)
-    S->>DB: reuse valid OTP or create new OTPSecret
+    S->>DB: reuse valid OTP or create new OTPSecret (no user yet)
     S->>T: record_sent(email)
     V-->>C: 200 {message, resend_in, expires_in, webmail?}
     S-->>E: deliver email after commit (background)
@@ -40,7 +39,7 @@ sequenceDiagram
         S->>S: record_failure → maybe lock
         V-->>C: 401 {error: "Authentication failed"}
     else OTP valid
-        S->>DB: mark OTP as used
+        S->>DB: spend the code and, for a new address, create the user (one transaction)
         S->>S: fire user_email_verified(user, consent)
         S->>S: record_success → clear lockout
         V-->>C: 200 {access, refresh, user, requires_2fa}
@@ -49,6 +48,8 @@ sequenceDiagram
 
 ### Key design decisions
 
+- **The code goes to the mailbox and nowhere else** — no log line, operator notice or admin page holds it. The Telegram notice says who asked, when and on which site.
+- **No user before the proof** — a request never creates or changes a user: anybody can type any address. The `OTPSecret` row keeps the source page, site and language, and the right code creates the account with them. An abandoned request disappears with its code. `post_save(created=True)` and `date_joined` therefore belong to the moment the code was entered.
 - **Anti-enumeration** — all failure paths return identical `HTTP 401 {"error": "Authentication failed"}`. Wrong OTP, expired OTP, unknown email, and locked account are indistinguishable.
 - **Asynchronous delivery** — the response is sent once the OTP row is committed. Rendering and sending the email, the send-log write and the operator Telegram notice run after commit in the background, so the client can open the code screen immediately. A delivery failure is logged and reported to operators, not returned to the client; the user can resend.
 - **Timing hints** — a successful request returns `resend_in` (seconds until a new code may be requested, from `OTP_RESEND_COOLDOWN_SECONDS`) and `expires_in` (seconds the code stays valid), so a client can show a resend countdown without hard-coding either value.
@@ -166,9 +167,57 @@ enforced `OTPSecret` TTL; check the model directly if you need the actual
 
 ---
 
+## Who May Register
+
+Open registration is the default: a right code creates an account. To admit only
+existing accounts and invited addresses:
+
+```python
+from django_cfg import DjangoConfig, RegistrationConfig
+
+class MyConfig(DjangoConfig):
+    registration: RegistrationConfig = RegistrationConfig(
+        mode="closed",
+        invited=["ann@acme.com", "@partner.com"],   # addresses, or a whole domain
+        is_invited="myapp.invitations.is_invited",  # optional: fn(email, site_key) -> bool
+    )
+```
+
+- An account created in the admin counts as existing, so that is the simplest invitation.
+- Anybody else gets the same answer to a code request as a member, after the same
+  work in the database, and no email. The decision is made after the response.
+- Google, GitHub and One Tap obey the same rule: a new person gets `403 link_not_allowed`
+  with "Registration is closed". They proved the address, so this tells nobody else anything.
+- An error in `is_invited` counts as "not invited" and is logged.
+
+**Before you close registration** run `python manage.py registration_check --list`. A user row
+nobody ever proved is not an account in closed mode: no verified email, no sign-in, no password,
+no connected provider, no staff role, and not added in the admin. Until django-cfg 2.4.227 any
+code request created such a row, also for somebody else's address. A row your own code created
+for a real person looks the same: set `is_email_verified` on it, or invite the address.
+
+### Daily limits for new addresses
+
+Code emails to addresses **without** an account are limited per UTC day:
+
+| Setting | Default | Counts |
+|---|---|---|
+| `new_address_codes_per_ip_day` | 20 | One visitor IP (an IPv6 /64 is one), per site. Counted first, so one sender cannot use up the site's day |
+| `new_address_codes_per_day` | 500 | The whole site |
+
+`None` turns a limit off. Above a limit the answer stays the same and nothing is sent; the
+site's limit also logs one error and tells operators. Existing accounts always get their codes.
+Only public addresses count per IP: behind a proxy that is not in your `edge` settings every
+visitor looks like the proxy, and only the site's limit applies.
+
+The counters live in the cache. When it is down, a new address gets no code and an `ERROR`
+says so.
+
+---
+
 ## Brute-Force Protection Layers
 
-Four independent layers working in sequence:
+Four independent layers, besides the daily limit above, working in sequence:
 
 ```mermaid
 graph LR

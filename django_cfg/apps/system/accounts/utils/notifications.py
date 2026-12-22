@@ -393,7 +393,6 @@ class AccountNotifications:
             notification_data = {
                 "email": user.email,
                 "user_type": "New User" if is_new_user else "Existing User",
-                "otp_code": otp_code,
                 "source_url": source_url or "Direct",
                 "timestamp": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC")
             }

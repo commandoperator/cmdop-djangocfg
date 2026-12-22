@@ -5,6 +5,8 @@ django_cfg.W061  A refresh is needed but nothing runs it: django_rq is off, or i
 django_cfg.W063  Production or staging without Redis: the default cache falls back to a per-container file cache, so
                  rate limits and throttles are no longer shared. Warning in this release, an error in the next one;
                  ``cache_default=CacheConfig(backend_override=...)`` keeps a chosen backend explicitly.
+django_cfg.W065  Production or staging where nobody is told when a scheduled job stops succeeding: no admin email with a
+                 sending backend and no Telegram.
 """
 
 from __future__ import annotations
@@ -39,6 +41,25 @@ def check_refreshed_schedules(app_configs, **kwargs):
         hint=(f"Turn django_rq on, or run {commands} from your own scheduler. Until then the stored copy (or the "
               "bundled one) ages: LLM prices drift, and a new Cloudflare range is treated as an unknown proxy."),
         id="django_cfg.W061",
+    )]
+
+
+@register()
+def check_schedule_alert_route(app_configs, **kwargs):
+    config = _config()
+    rq = getattr(config, "django_rq", None)
+    if rq is None or not rq.enabled or not rq.health.schedule_success_check:
+        return []
+    if getattr(config, "env_mode", None) not in ("production", "staging"):
+        return []
+    from django_cfg.modules.django_rq.health.schedule_success import alert_routes
+
+    if alert_routes():
+        return []
+    return [Warning(
+        "No alert route: a scheduled job that stops succeeding will only be written to the log.",
+        hint="Set admin_emails and an email backend, or telegram.",
+        id="django_cfg.W065",
     )]
 
 

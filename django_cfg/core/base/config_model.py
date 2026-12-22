@@ -27,37 +27,38 @@ from django_cfg.modules.django_notion.__cfg__ import NotionConfig  # noqa: F401
 from ...models import (
     AccountEmailsConfig,
     AdminAccessConfig,
-    OperatorAccessConfig,
-    AIAgentPolicy,
-    EdgeConfig,
-    RealtimeConfig,
-    VisitorGeoConfig,
     AdminSiteConfig,
+    AIAgentPolicy,
     AnalyticsConfig,
     ApiKeys,
     AxesConfig,
-    EgressConfig,
-    LLMGovernanceConfig,
     CacheConfig,
     ChatConfig,
-    KnowledgeConfig,
-    KnowledgeBindingConfig,
     CurrencyConfig,
     DatabaseConfig,
     DjangoRQConfig,
     DRFConfig,
+    EdgeConfig,
+    EgressConfig,
     EmailConfig,
     GeoConfig,
     GitHubOAuthConfig,
     GoogleOAuthConfig,
     IndexNowConfig,
+    KnowledgeBindingConfig,
+    KnowledgeConfig,
     LimitsConfig,
+    LLMGovernanceConfig,
+    OperatorAccessConfig,
     PaymentsConfig,
+    RealtimeConfig,
+    RegistrationConfig,
     SimpleHistoryConfig,
     SpectacularConfig,
     StorageConfig,
     TelegramConfig,
     TwoFactorConfig,
+    VisitorGeoConfig,
 )
 from ...models.api.apple_maps import AppleMapsConfig
 from ...modules.django_dashboard.models import DashboardConfig
@@ -491,6 +492,14 @@ class DjangoConfig(BaseModel):
             "Email + password sign-in at /cfg/accounts/token/ (the password grant). Off by default: sign-in by a one-time code "
             "sent to the email is mandatory and universal. Turn it on only by the owner's decision for a project (a CLI, a "
             "service account, a synthetic test host); while off the route answers 404."
+        ),
+    )
+
+    registration: RegistrationConfig = Field(
+        default_factory=RegistrationConfig,
+        description=(
+            "Who may create an account by signing in: mode 'open' (default) or 'closed' (existing and invited addresses "
+            "only), and the daily limit of code emails to addresses without an account."
         ),
     )
 

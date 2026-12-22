@@ -17,6 +17,7 @@ from .oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .rate_limiting import RateLimitConfig, RateLimitRule
 from .twofactor import TwoFactorConfig
 from .account_emails import AccountEmailsConfig
+from .registration import RegistrationConfig
 
 __all__ = [
     "APIConfig",
@@ -35,4 +36,5 @@ __all__ = [
     "OAuthConfig",
     "TwoFactorConfig",
     "AccountEmailsConfig",
+    "RegistrationConfig",
 ]

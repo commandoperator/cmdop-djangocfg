@@ -856,6 +856,18 @@ class RQScheduleConfig(BaseModel):
         description="Stop after this many runs (counted in the run history; None = forever)",
     )
 
+    # "No success within its period plus a margin" (django_rq/health/schedule_success.py)
+    success_check: bool = Field(
+        default=True,
+        description="Alert when this schedule has had no success within its period plus the margin. False is shown as OFF in `rqcron --list` and on the overview",
+    )
+
+    success_margin: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="Seconds after the due time before a missing success is an alert (default: the job's timeout plus a tenth of the period, 15 to 60 minutes)",
+    )
+
     # Common task parameters (automatically added to kwargs)
     limit: Optional[int] = Field(
         default=None,

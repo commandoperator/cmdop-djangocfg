@@ -21,13 +21,13 @@ from .filters import OTPStatusFilter
 
 # ===== OTP Admin =====
 
+# The code itself is never shown, searched or edited here: it would let any staff viewer sign in as anybody.
 otpsecret_config = AdminConfig(
     model=OTPSecret,
 
     # List display
     list_display=[
         "email",
-        "secret",
         "status",
         "created_at",
         "expires_at"
@@ -40,12 +40,6 @@ otpsecret_config = AdminConfig(
             title="Email",
             variant="info",
             icon=Icons.EMAIL
-        ),
-        BadgeField(
-            name="secret",
-            title="Secret",
-            variant="secondary",
-            icon=Icons.KEY
         ),
         DateTimeField(
             name="created_at",
@@ -61,7 +55,7 @@ otpsecret_config = AdminConfig(
 
     # Filters and search
     list_filter=[OTPStatusFilter, "is_used", "created_at"],
-    search_fields=["email", "secret"],
+    search_fields=["email"],
 
     # Readonly fields
     readonly_fields=["created_at", "expires_at"],
@@ -70,7 +64,7 @@ otpsecret_config = AdminConfig(
     fieldsets=[
         FieldsetConfig(
             title="OTP Details",
-            fields=["email", "secret", "is_used"]
+            fields=["email", "is_used"]
         ),
         FieldsetConfig(
             title="Timestamps",

@@ -165,7 +165,6 @@ class Command(SafeCommand):
                 self.console.print("\n[bold]Recent OTPs:[/bold]")
                 otp_table = Table(show_header=True, header_style="bold magenta")
                 otp_table.add_column("Email", style="cyan")
-                otp_table.add_column("Code", style="yellow")
                 otp_table.add_column("Status", style="green")
                 otp_table.add_column("Created", style="dim")
 
@@ -173,7 +172,6 @@ class Command(SafeCommand):
                     status = "✅ Valid" if otp.is_valid else ("🔒 Used" if otp.is_used else "⏰ Expired")
                     otp_table.add_row(
                         otp.email,
-                        otp.secret,
                         status,
                         otp.created_at.strftime("%H:%M:%S")
                     )

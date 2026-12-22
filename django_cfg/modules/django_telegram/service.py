@@ -147,7 +147,7 @@ class DjangoTelegram(BaseCfgModule):
             if token not in self._custom_bots:
                 try:
                     self._custom_bots[token] = TelegramClient(token)
-                    logger.debug(f"Created custom bot instance (token: {token[:10]}...)")
+                    logger.debug(f"Created custom bot instance (bot id: {token.split(':', 1)[0]})")
                 except Exception as e:
                     raise TelegramConfigError(f"Failed to initialize custom Telegram bot: {e}")
             return self._custom_bots[token]

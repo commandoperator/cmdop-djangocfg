@@ -8,10 +8,11 @@ The ``is_email_verified`` hook (sticky flag flipped on the first
 successful OTP) lives here — see ``_mark_user_verified``.
 """
 from __future__ import annotations
-import logging
 
+import logging
 from typing import Optional
 
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from django_cfg.core.config import get_current_config
@@ -19,8 +20,9 @@ from django_cfg.modules.django_telegram import DjangoTelegram
 
 from ...models import CustomUser, OTPSecret
 from ...signals import notify_failed_otp_attempt
-from ..brute_force_service import OTPVerifyThrottle
 from ...utils.notification_policy import sign_in_flow
+from ..brute_force_service import OTPVerifyThrottle
+from ..registration import has_account, may_register
 from ..verification import mark_user_verified as _mark_user_verified
 
 logger = logging.getLogger(__name__)
@@ -75,6 +77,28 @@ def _latest_consent_context(cleaned_email: str) -> Optional[dict]:
 def _link_source(user: CustomUser, source_url: Optional[str]) -> None:
     if source_url:
         CustomUser.objects._link_user_to_source(user, source_url, is_new_user=False)
+
+
+def _create_account(otp_secret: OTPSecret, cleaned_email: str) -> Optional[CustomUser]:
+    """The account a proven address asked for, or None when it may not have one. Once per mailbox, also in parallel."""
+    if not otp_secret.new_account or not may_register(cleaned_email, otp_secret.site_key or None):
+        return None
+    try:
+        with transaction.atomic():
+            user, _ = CustomUser.objects.register_user(cleaned_email, source_url=otp_secret.source_url or None)
+    except IntegrityError:  # another sign-in (Google, a second code) created it a moment ago
+        return CustomUser.objects.by_email(cleaned_email)
+    logger.info("Created user %s after its address was proven", user.pk)
+    return user
+
+
+def _apply_request(user: CustomUser, otp_secret: OTPSecret, created: bool) -> None:
+    """Carry over what the code request said, now that the address is proven."""
+    if otp_secret.language and not user.language:
+        user.language = otp_secret.language
+        user.save(update_fields=["language"])
+    if not created:
+        _link_source(user, otp_secret.source_url)
 
 
 def verify_otp(
@@ -154,6 +178,16 @@ def _try_dev_bypass(cleaned_email: str, source_url: Optional[str]) -> Optional[C
 
         logger.info(f"[DEV MODE] Bypassing OTP verification for {cleaned_email}")
         user = CustomUser.objects.by_email(cleaned_email)
+        if user is None:
+            # Any code works for a sign-up too, as for an existing user, but only after a request for this address.
+            pending = OTPSecret.objects.filter(
+                email__iexact=cleaned_email, new_account=True, is_used=False, expires_at__gt=timezone.now(),
+            ).first()
+            with transaction.atomic():
+                if pending is not None and pending.claim():
+                    user = _create_account(pending, cleaned_email)
+            if user is not None:
+                _apply_request(user, pending, created=True)
 
         # Do not substitute another identity, accept disabled accounts, or
         # bypass a staff/superuser credential even on a development server.
@@ -248,31 +282,40 @@ def _verify_real_otp(
                 logger.error(f"Failed to send failed OTP notification: {e}")
             return None
 
-        otp_secret.mark_used()
+        created = False
+        with transaction.atomic():
+            if not otp_secret.claim():
+                logger.info("OTP for %s was just used by a parallel request", cleaned_email)
+                return None
+            user = CustomUser.objects.by_email(cleaned_email)
+            refused = not has_account(user) and not may_register(cleaned_email, otp_secret.site_key or None)
+            if refused:
+                user = None
+            elif user is None:
+                user = _create_account(otp_secret, cleaned_email)
+                created = user is not None
 
-        user = CustomUser.objects.by_email(cleaned_email)
-
-        # `.first()` yields None rather than raising, so the account being
-        # gone has to be checked here. Without it `user.is_active` raises
-        # AttributeError, which the outer handler logs as an opaque
-        # "Error verifying OTP" instead of naming the deleted account.
+        # Not a new sign-up: the account was deleted or disabled after the code went out, or registration is closed.
         if user is None or not user.is_active:
             logger.warning(
-                f"[DELETED ACCOUNT] OTP verified but account is deleted: {cleaned_email}"
+                f"[DELETED ACCOUNT] OTP verified but there is no active account: {cleaned_email}"
             )
+            if refused:
+                OTPVerifyThrottle.record_failure(cleaned_email)  # closed registration: a hit looks like any wrong code
             notify_failed_otp_attempt(
                 cleaned_email, ip_address=ip_address,
-                reason="Account is deleted or deactivated",
+                reason="No active account, or registration is closed",
             )
             return None
 
+        _apply_request(user, otp_secret, created)
         # Before announcing: the welcome receiver reads `user.language`.
         _persist_language(user, accept_language)
         _mark_user_verified(user, consent=_consent_context(otp_secret))
         _link_source(user, source_url)
 
         try:
-            DjangoTelegram.send_success("Successful OTP Login", {
+            DjangoTelegram.send_success("New User Registered" if created else "Successful OTP Login", {
                 "Email": cleaned_email,
                 "Username": user.username,
                 "Source URL": source_url or "Direct",

@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.227"
+__version__ = "2.4.228"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -68,6 +68,7 @@ from .core.site import Site, SiteConfig, site_for, site_key, sites
 from .core.utils.url_helpers import build_api_url, build_media_url, get_api_url, get_media_url
 from .icons import IconCategories, Icons
 from .models.api.account_emails import AccountEmailsConfig
+from .models.api.registration import RegistrationConfig
 
 # ---------------------------------------------------------------------------
 # [GROUP 3] API models
@@ -277,7 +278,7 @@ __all__ = [
     # API
     "DRFConfig", "SpectacularConfig", "SwaggerUISettings", "RedocUISettings",
     "JWTConfig", "AppleMapsConfig", "GitHubOAuthConfig", "GoogleOAuthConfig", "OAuthConfig", "LimitsConfig",
-    "ApiKeys", "EgressConfig", "LLMGovernanceConfig", "TwoFactorConfig", "AccountEmailsConfig",
+    "ApiKeys", "EgressConfig", "LLMGovernanceConfig", "TwoFactorConfig", "AccountEmailsConfig", "RegistrationConfig",
     # Django models
     "EnvironmentConfig", "AxesConfig",
     "DjangoRQConfig", "RQQueueConfig", "RQScheduleConfig",

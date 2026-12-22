@@ -7,14 +7,13 @@ row it announces is visible, and it runs on a daemon thread so it works with no
 queue configured.
 """
 from __future__ import annotations
-import logging
 
+import logging
 import threading
 from typing import Optional
 
 from django.db import transaction
 from django.utils import timezone
-
 
 logger = logging.getLogger(__name__)
 
@@ -45,24 +44,36 @@ def _notify_operators_failure(email: str, error: Exception) -> None:
 
 
 def deliver_otp(
-    user_id,
+    email: str,
     otp_code: str,
-    is_new_user: bool,
-    source_url: Optional[str],
+    language: str = "",
+    source_url: Optional[str] = None,
     site_key: Optional[str] = None,
+    ip_address: str = "",
 ) -> None:
     """Send the OTP email and the Telegram operator notice. Never raises.
 
-    ``site_key`` is captured on the request thread: the worker has no request to
-    ask which site the visitor was on.
+    An address without an account is asked about here, off the request path: closed registration and the site's daily
+    limit send nothing, and the visitor cannot tell. ``site_key`` is captured on the request thread: the worker has no
+    request to ask which site the visitor was on.
     """
+    from django_cfg.core.site import site_for
+
     from ...models import CustomUser
     from ...utils.notifications import AccountNotifications
+    from ..registration import has_account, may_register, take_new_address_code
 
-    email = ""
     try:
-        user = CustomUser.objects.get(pk=user_id)
-        email = user.email
+        user = CustomUser.objects.by_email(email)
+        is_new_user = not has_account(user)
+        if is_new_user:
+            if not may_register(email, site_key):
+                logger.info("OTP not sent: registration is closed and the address is not invited")
+                return
+            if not take_new_address_code(site_key, ip_address):
+                return
+            # Never saved: the letter only needs an address and a language.
+            user = user or CustomUser(email=email, language=language)
 
         if user.is_test_account:
             logger.info(f"[TEST ACCOUNT] Skipping OTP email for {email}")
@@ -72,27 +83,27 @@ def deliver_otp(
                 otp_code=otp_code,
                 is_new_user=is_new_user,
                 source_url=source_url,
-                site=site_key,
+                site=site_for(key=site_key) if is_new_user else site_key,  # an unsaved user has no site of its own
                 send_email=True,
                 send_telegram=False,
             )
 
-        _notify_operators(user, otp_code, is_new_user, source_url, site_key)
+        _notify_operators(user, is_new_user, source_url, site_key)
     except Exception as exc:
-        logger.error("OTP delivery failed for %s (%s)", email or user_id, type(exc).__name__)
-        _notify_operators_failure(email or str(user_id), exc)
+        logger.error("OTP delivery failed for %s (%s)", email, type(exc).__name__)
+        _notify_operators_failure(email, exc)
 
 
 def _notify_operators(
-    user, otp_code: str, is_new_user: bool, source_url: Optional[str], site_key: Optional[str] = None
+    user, is_new_user: bool, source_url: Optional[str], site_key: Optional[str] = None
 ) -> None:
+    """Tell operators a code was asked for. Never the code: whoever reads the chat could sign in with it."""
     try:
         from django_cfg.modules.django_telegram import DjangoTelegram
 
         data = {
             "Email": user.email,
             "User Type": "New User" if is_new_user else "Existing User",
-            "OTP Code": otp_code,
             "Source URL": source_url or "Direct",
             "Site": site_key or "default",
             "Timestamp": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
@@ -113,16 +124,17 @@ def _notify_operators(
 
 
 def dispatch_otp_delivery(
-    user_id,
+    email: str,
     otp_code: str,
-    is_new_user: bool,
-    source_url: Optional[str],
+    language: str = "",
+    source_url: Optional[str] = None,
     site_key: Optional[str] = None,
+    ip_address: str = "",
 ) -> None:
     """Schedule delivery to start once the surrounding transaction commits."""
 
     def _start() -> None:
-        args = (user_id, otp_code, is_new_user, source_url, site_key)
+        args = (email, otp_code, language, source_url, site_key, ip_address)
         if _run_inline():
             deliver_otp(*args)
             return

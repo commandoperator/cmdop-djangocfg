@@ -151,6 +151,14 @@ class RQHealthConfig(BaseModel):
         description="Enable the RQ queue-health monitor (auto-registers a periodic check)",
     )
 
+    schedule_success_check: bool = Field(
+        default=True,
+        description=(
+            "Report a schedule that has had no success within its period plus a margin: an ERROR log, one alert (admin "
+            "email first, else Telegram) when it starts and one when it recovers. Checked by `rqcron`, not by a worker."
+        ),
+    )
+
     check_interval_sec: int = Field(
         default=60,
         ge=30,
