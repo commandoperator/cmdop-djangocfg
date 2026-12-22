@@ -13,8 +13,8 @@ export type OAuthServerErrorCode = Exclude<OAuthFailureCode, 'cancelled' | 'unkn
 
 /** HTTP status per code, from the backend contract table. Exhaustive: a new code fails typecheck. */
 const STATUS: Record<OAuthServerErrorCode, number> = {
-  oauth_disabled: 503,
-  github_oauth_disabled: 503,
+  oauth_disabled: 404,
+  github_oauth_disabled: 404,
   origin_not_allowed: 400,
   missing_redirect_uri: 400,
   invalid_state: 400,

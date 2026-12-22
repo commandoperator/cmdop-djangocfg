@@ -83,3 +83,24 @@ export const WithDescriptions: Story = {
     </RadioGroup>
   ),
 };
+
+/** The whole card is the target: the item covers it (`absolute inset-0`) and the label lies under it. */
+export const WholeCards: Story = {
+  render: () => (
+    <RadioGroup defaultValue="month" className="grid max-w-sm gap-2">
+      {[
+        { value: 'month', label: 'Monthly' },
+        { value: 'year', label: 'Yearly' },
+      ].map((o) => (
+        <div key={o.value} className="relative rounded-lg border p-4 has-[[data-state=checked]]:border-primary">
+          <RadioGroupItem
+            value={o.value}
+            aria-label={o.label}
+            className="absolute inset-0 aspect-auto h-full w-full rounded-lg border-0 shadow-none [&_svg]:hidden"
+          />
+          <span>{o.label}</span>
+        </div>
+      ))}
+    </RadioGroup>
+  ),
+};

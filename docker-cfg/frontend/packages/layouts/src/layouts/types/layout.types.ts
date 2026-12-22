@@ -132,6 +132,12 @@ export interface BaseLayoutProps {
   pwaMeta?: boolean;
 
   /**
+   * Offers to install the site as an app: a bar at the bottom edge on a phone, a card on a computer. `true` for the
+   * defaults. Off by default. Needs a manifest and icons, no API. See `components/PwaInstall/README.md`.
+   */
+  pwaInstall?: boolean | import('../../components/PwaInstall').PwaInstallConfig;
+
+  /**
    * AI agent policy (the backend's `DjangoConfig.ai_agents`, `GET /cfg/ai-agents/` mapped by `policyFromBackend`).
    * `{ mode: 'deny', policyUrl: '/ai-policy' }` shows the visible notice in the footer and auth layout and adds
    * the `noai` robots and `tdm-reservation` meta as a fallback (prefer `aiAgentMetadata` in server metadata).

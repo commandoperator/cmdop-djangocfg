@@ -14,9 +14,9 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
-      // Keep toasts clear of the notch / home indicator (tokens are 0 without viewport-fit=cover).
-      offset={{ top: 'max(24px, var(--safe-top, 0px))', bottom: 'max(24px, var(--safe-bottom, 0px))', left: 'max(24px, var(--safe-left, 0px))', right: 'max(24px, var(--safe-right, 0px))' }}
-      mobileOffset={{ top: 'max(16px, var(--safe-top, 0px))', bottom: 'max(16px, var(--safe-bottom, 0px))', left: 'max(16px, var(--safe-left, 0px))', right: 'max(16px, var(--safe-right, 0px))' }}
+      // Keep toasts clear of the notch / home indicator (tokens are 0 without viewport-fit=cover) and of the install bar.
+      offset={{ top: 'max(24px, var(--safe-top, 0px))', bottom: 'max(24px, var(--safe-bottom, 0px), calc(var(--pwa-install-h, 0px) + 12px))', left: 'max(24px, var(--safe-left, 0px))', right: 'max(24px, var(--safe-right, 0px))' }}
+      mobileOffset={{ top: 'max(16px, var(--safe-top, 0px))', bottom: 'max(16px, var(--safe-bottom, 0px), calc(var(--pwa-install-h, 0px) + 12px))', left: 'max(16px, var(--safe-left, 0px))', right: 'max(16px, var(--safe-right, 0px))' }}
       richColors
       containerAriaLabel={t("ui.notifications.region")}
       toastOptions={{

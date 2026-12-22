@@ -88,7 +88,7 @@ export function AssistantFab({ label: given, onClick, hint, icon, hotkey = ASSIS
 
   return (
     <div
-      style={{ right: 'max(1rem, env(safe-area-inset-right))', bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+      style={{ right: 'max(1rem, env(safe-area-inset-right))', bottom: 'max(1rem, env(safe-area-inset-bottom), calc(var(--pwa-install-h, 0px) + 0.75rem))' }}
       className="pointer-events-none fixed z-40 flex flex-col items-end gap-2"
     >
       {hint && bubble !== 'off' ? (

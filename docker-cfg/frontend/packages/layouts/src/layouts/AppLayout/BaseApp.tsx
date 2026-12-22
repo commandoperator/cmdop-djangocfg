@@ -17,7 +17,7 @@
  * - AuthDialog (global auth prompt dialog)
  * - AnalyticsProvider (Google Analytics, optional)
  * - LocaleSuggestion (offers the visitor's language when `i18n` has several locales)
- * - PwaProvider (PWA installation, optional)
+ * - PwaInstall (offers to install the site as an app; off until `pwaInstall` is set)
  * - ErrorTrackingProvider (error handling)
  * - ErrorBoundary (React error boundary, enabled by default)
  *
@@ -30,7 +30,7 @@
  *   theme={{ defaultTheme: 'system' }}
  *   auth={{ loginPath: '/auth/login' }}
  *   analytics={{ googleTrackingId: 'G-XXXXXXXXXX' }}
- *   pwaInstall={{ enabled: true, logo: '/logo192.png' }}
+ *   pwaInstall // or pwaInstall={{ hideOn: ['/checkout'] }}
  * >
  *   {children}
  * </BaseApp>
@@ -64,6 +64,7 @@ import { AuthDialog } from '../../snippets/AuthDialog';
 import type { BaseLayoutProps } from '../types/layout.types';
 import { LayoutI18nProvider } from '../../shared/LayoutI18nProvider';
 import { LocaleSuggestion } from '../../components/LocaleSuggestion';
+import { PwaInstall, PwaInstallCapture } from '../../components/PwaInstall';
 import { ProjectNameProvider } from '../../shared/ProjectContext';
 import { PwaManifestCheck, PwaMetaGuard } from './pwaMeta';
 import { AiAgentMetaGuard } from '../../ai-agents/AiAgentMetaGuard';
@@ -138,6 +139,7 @@ export function BaseApp({
   devtools: devtoolsConfig,
   i18n,
   pwaMeta = true,
+  pwaInstall = false,
   aiAgents,
   progressBar = true,
   realtime = {},
@@ -169,6 +171,7 @@ export function BaseApp({
     <>
     {pwaMeta && <PwaMetaGuard />}
     {pwaMeta && <PwaManifestCheck />}
+    {pwaInstall && <PwaInstallCapture />}
     <AiAgentMetaGuard policy={aiAgents} />
     <ThemeProvider
       defaultTheme={theme?.defaultTheme || 'system'}
@@ -237,6 +240,7 @@ export function BaseApp({
                     )}
                     {authEnabled && googleOneTap && <GoogleOneTapMount config={googleOneTap} />}
                     <LocaleSuggestion />
+                    {pwaInstall && <PwaInstall {...(pwaInstall === true ? {} : pwaInstall)} />}
                   </ProjectNameProvider>
                 </LayoutI18nProvider>
                 </AiAgentPolicyProvider>

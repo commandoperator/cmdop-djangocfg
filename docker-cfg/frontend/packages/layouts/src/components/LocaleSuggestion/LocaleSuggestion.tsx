@@ -14,6 +14,7 @@ import {
   reconcileMemory,
   suggestLocale,
 } from './decide';
+import { pausePwaInstall } from '../PwaInstall/store';
 import { readMemory, writeMemory } from './memory';
 import { LocaleSuggestionView } from './LocaleSuggestionView';
 
@@ -92,7 +93,11 @@ function LocaleSuggestionHost({ i18n }: { i18n: I18nLayoutConfig }) {
 
   const excluded = useMemo(() => isExcludedPath(pathname, exclude), [pathname, exclude]);
 
-  if (!settled || !target || excluded) return null;
+  const shown = settled && !!target && !excluded;
+  // Both sit at the bottom of a phone; the install offer waits its turn.
+  useEffect(() => (shown ? pausePwaInstall() : undefined), [shown]);
+
+  if (!shown || !target) return null;
   const browserLanguage = languages[0] ?? target;
 
   const close = () => {

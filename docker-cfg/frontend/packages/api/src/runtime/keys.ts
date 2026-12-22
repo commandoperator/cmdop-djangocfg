@@ -283,6 +283,9 @@ export const CFG_KEYS = {
   uiRouterSerial: { key: 'cfg.ui.router_serial', store: 'session', personal: false },
   uiState: { key: 'cfg.ui.state', store: 'local', personal: false },
   uiLocaleHint: { key: 'cfg.ui.locale_hint', store: 'local', personal: false },
+  // The visitor's answers to "install this app", and whether this browser session was counted as a visit.
+  uiPwaInstall: { key: 'cfg.ui.pwa_install', store: 'local', personal: false },
+  uiPwaVisit: { key: 'cfg.ui.pwa_visit', store: 'session', personal: false },
   chatSpeechLanguage: { key: 'cfg.chat.speech_language', store: 'local', personal: false },
   chatRecentTools: { key: 'cfg.chat.recent_tools', store: 'local', personal: false },
   formsSpeechDebug: { key: 'cfg.forms.speech_debug', store: 'local', personal: false },

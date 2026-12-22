@@ -17,3 +17,5 @@ export * from './RedirectPage';
 export * from './errors/ErrorsTracker';
 // Locale hint (mounted by BaseApp)
 export * from './LocaleSuggestion';
+// "Install the app" (mounted by BaseApp with `pwaInstall`)
+export * from './PwaInstall';

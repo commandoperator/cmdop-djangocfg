@@ -18,6 +18,32 @@ Detection reads the `display-mode` media query, iOS `navigator.standalone` and t
 
 `UiProviders` (so `BaseApp`) also sets `<html data-display-mode="...">`, so CSS can react without JS: `:root[data-display-mode='standalone'] .x { ... }`. Use the attribute and tokens for layout, the hook for behaviour (hide an "install app" prompt, show a back button).
 
+## Offer to install the app
+
+```tsx
+<BaseApp project="Acme" pwaInstall>
+```
+
+A bar at the bottom edge on a phone, a card in the corner on a computer. It opens the browser's own dialog on Android and
+in Chrome or Edge, shows the three steps on an iPhone, and says "open in Safari" inside Telegram or Instagram. It needs the
+manifest and icons below, no API. Off until you set it.
+
+It appears from the second visit after 8 seconds, is silent for 14 days after a "no", and for good after the third. Add
+`?install-prompt=1` to see it at once.
+
+| Setting | Default | |
+|---|---|---|
+| `variant` | `auto` | `bar`, `card` |
+| `name`, `icon` | the page's `application-name` and touch icon | |
+| `minVisits`, `delayMs`, `cooldownDays` | 2, 8000, 14 | when it may appear |
+| `desktop`, `allowNever` | true, true | also on a computer; "Don't show again" |
+| `offsetBottom` | `0px` | lifts it above your own bottom bar |
+| `hideOn` | none | `['/checkout', '/call']`, with everything below |
+| `messages`, `onEvent` | 17 languages, analytics | your words, your handler |
+
+`<PwaInstallButton />` puts the same into a menu. `pausePwaInstall()` holds the offer back during a call or a checkout. A
+fixed button of yours adds `var(--pwa-install-h, 0px)` to its distance from the bottom.
+
 ## Tokens
 
 `--safe-top/right/bottom/left` (equal to `--app-safe-*` when set, otherwise `env(safe-area-inset-*)`) and `--app-height: 100dvh` live in ui-core `base.css`. Safe-area insets are non-zero only when the host sets `viewport-fit=cover`.

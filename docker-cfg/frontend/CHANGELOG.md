@@ -4,7 +4,20 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.765] - 2026-12-22
+
+### Added
+- `<BaseApp pwaInstall>`: offers to install the site as an app. A bar at the bottom edge on a phone, a card on a computer; the browser's own dialog where there is one, the three steps on an iPhone. From the second visit, quiet after a "no", 17 languages, no API. Off by default. Also `PwaInstallButton`, `usePwaInstall()`, `pausePwaInstall()`.
+- Toasts and the assistant's button (`@djangocfg/widget-chat` 0.1.89) move up while the bar is there.
+
+### Fixed
+- `@djangocfg/ui-core`: on phones a radio, checkbox or switch with `absolute inset-0` (the whole card is the target) fell back into the flow and pushed its label away. Any position utility wins now. The invisible hit area ends at 44px and no longer reaches from a large control into its neighbour. A cover of your own for this can go.
+
 ## [2.1.764] - 2026-12-22
+
+### Added
+- Sign-in: when the server requires a second factor and the account has none, the challenge dialog sets one up (17 languages). `secondFactorSession(answer)` and `TwoFactorSetup setupSessionId` for own forms.
+- The code form shows as many cells as the server says (`otpLength`, 4 or 6). For django-cfg 2.4.231.
 
 ## [2.1.763] - 2026-12-22
 

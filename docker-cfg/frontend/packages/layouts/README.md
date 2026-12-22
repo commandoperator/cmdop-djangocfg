@@ -149,6 +149,8 @@ When `routing` is set, `BaseApp` mounts a locale-aware `<Link>` adapter so every
 
 With two or more `locales`, `BaseApp` also offers the visitor their browser's language once, quietly ([`LocaleSuggestion`](src/components/LocaleSuggestion/README.md)); `i18n.suggestion: false` turns it off.
 
+`pwaInstall` offers to install the site as an app ([`PwaInstall`](src/components/PwaInstall/README.md)): a bar on a phone, a card on a computer. Off by default.
+
 ---
 
 ## Monitor & debug

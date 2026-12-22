@@ -41,6 +41,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
       project={settings.app.name}
       theme={{ defaultTheme: 'system', storageKey: 'djangocfg-demo-theme' }}
       i18n={{ locale, locales, onLocaleChange: changeLocale, routing }}
+      // Offered on the second visit; `?install-prompt=1` shows it at once.
+      pwaInstall={{ hideOn: [routes.auth] }}
       auth={{
         apiUrl: settings.api.baseUrl,
         // One sign-in host for the subdomains (README → "Single sign-in host"). Off unless NEXT_PUBLIC_SSO=true; the host is

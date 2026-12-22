@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.230",
+    "x-cfg-version": "2.4.231",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -414,6 +414,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "429": {
             "content": {
               "application/json": {
@@ -425,16 +435,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -508,6 +508,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "409": {
             "content": {
               "application/json": {
@@ -529,16 +539,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -612,6 +612,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "409": {
             "content": {
               "application/json": {
@@ -633,16 +643,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -763,6 +763,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "429": {
             "content": {
               "application/json": {
@@ -774,16 +784,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -857,6 +857,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "409": {
             "content": {
               "application/json": {
@@ -878,16 +888,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -961,6 +961,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "409": {
             "content": {
               "application/json": {
@@ -982,16 +992,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1045,6 +1045,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "429": {
             "content": {
               "application/json": {
@@ -1056,16 +1066,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1130,6 +1130,16 @@
             },
             "description": ""
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            },
+            "description": ""
+          },
           "429": {
             "content": {
               "application/json": {
@@ -1141,16 +1151,6 @@
             "description": ""
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthError"
-                }
-              }
-            },
-            "description": ""
-          },
-          "503": {
             "content": {
               "application/json": {
                 "schema": {

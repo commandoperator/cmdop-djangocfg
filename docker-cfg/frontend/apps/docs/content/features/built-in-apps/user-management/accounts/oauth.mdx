@@ -142,8 +142,8 @@ Every failure is `{ "error": "<code>", "error_description": "<text>" }`. The cod
 
 | Code | HTTP | Meaning |
 |------|------|---------|
-| `oauth_disabled` | 503 | the provider is not configured |
-| `github_oauth_disabled` | 503 | same, GitHub's historical code |
+| `oauth_disabled` | 404 | the provider is not configured |
+| `github_oauth_disabled` | 404 | same, GitHub's historical code |
 | `origin_not_allowed` | 400 | the request `Origin` (or `redirect_uri`) is not an origin of the resolved site |
 | `missing_redirect_uri` | 400 | no site could be resolved or it has no `site_url` |
 | `invalid_state` | 400 | unknown, expired, already used, or issued for another provider |

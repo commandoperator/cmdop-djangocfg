@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A sign-in provider that is not configured answers 404 instead of 503, with the same `oauth_disabled` code. Anybody could call it and fill the log and the monitor with errors.
+
 ## [2.4.231] - 2026-12-22
 
 ### Security

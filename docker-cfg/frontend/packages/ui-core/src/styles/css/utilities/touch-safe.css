@@ -158,17 +158,17 @@
 
   /* Field controls keep their own size (--control-h-*, 16px box, switch track): inflating them made the checkbox a
    * 44px square, squashed the switch and left Select taller than Input. The 44px hit area is an invisible ::after. */
-  :where(button)[role="checkbox"],
-  :where(button)[role="switch"],
-  :where(button)[role="radio"] {
+  /* No specificity: `absolute inset-0` on a radio that covers a whole card must win on a phone too. */
+  :where(button[role="checkbox"], button[role="switch"], button[role="radio"]) {
     position: relative;
   }
+  /* Up to 44px and no further: a control that is larger already must not reach into its neighbour. */
   :where(button)[role="checkbox"]::after,
   :where(button)[role="switch"]::after,
   :where(button)[role="radio"]::after {
     content: "";
     position: absolute;
-    inset: -14px;
+    inset: min(0px, calc((100% - 44px) / 2));
   }
 
   /* Special case: Icon-only buttons. Not field controls: an unchecked Radix checkbox named by aria-label has no
