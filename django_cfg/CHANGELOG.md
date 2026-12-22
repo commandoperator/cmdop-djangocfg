@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.229] - 2026-12-22
+
+**"Sent" now means the mail server or Telegram accepted it.** An email or a Telegram message handed to a background queue was counted as delivered. What that broke:
+1. **RQ schedule alerts (2.4.228):** with a mail server that refuses, the alert was lost instead of going to Telegram.
+2. **`django_notion` lead notes** (Telegram, team email, the letter to the visitor): a refusal marked the note as sent, so it was never tried again. It is retried now, as the settings promise.
+3. **LLM balance alerts:** a refused alert stayed silent for 24 hours. Now the next check tries again.
+4. **`manage.py telegram_bot test` and `send`** printed success also when Telegram refused. They wait for its answer, print the reason and exit with an error.
+
+### Upgrade notes
+- `python manage.py migrate` (`cfg_chat 0010`, additive). A project with its own `AbstractHandoff` table makes its own migration: two text columns.
+
+### Added
+- `DjangoEmailService().send_now(...)` and `DjangoTelegram().send_now(...)` return once the message is accepted and raise otherwise; `send_admin_notification(wait=True)` uses them. Not for the request path.
+- Chat lead form: `ChatHandoffConfig(email=True, email_to=[...])` emails each request to the team; Reply goes to the visitor. The admin shows its delivery next to the Telegram note, and **Send the notes (again)** covers both. System check `django_cfg.W066` when nobody would hear about a request.
+- Chat lead form: `consent_text` may be one text per language (`{"en": "...", "ko": "..."}`); the card shows the page's. The request keeps `consent_language` and `page`, the path it was sent from. Needs `@djangocfg/widget-chat` 0.1.88; an older widget shows the first text.
+
+### Fixed
+- Chat lead form: a person asked for a second time in the same chat got the form again, but the second request was dropped: the first one was returned and nobody was told. Each card is now its own request (`Handoff.thread` is a foreign key; `thread.handoffs` replaces `thread.handoff`). Projects with their own model and a one-to-one keep one request per chat until they change the field.
+- Chat lead form: recording the delivery of the Telegram note could close the caller's PostgreSQL connection inside its transaction.
+
 ## [2.4.228] - 2026-12-22
 
 **Security release: upgrade every project that signs users in with an email code.** Until this version
@@ -45,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 - **New base dependency: [aiogram](https://docs.aiogram.dev) 3** (MIT), with `aiofiles` and `magic-filter`. `pyTelegramBotAPI` (GPL-2.0) is no longer installed: a project that imports `telebot` itself adds it to its own dependencies. aiogram allows `aiohttp<3.15` and `pydantic<2.15`.
-- **About 90 MB more memory in a process that calls Telegram**, from its first call on. A process that never does pays nothing: aiogram is imported on the first call, never with `django_cfg`. Check workers with a tight memory limit.
+- **About 125 MB more memory in a process that calls Telegram**, from its first call on. A process that never does pays nothing: aiogram is imported on the first call, never with `django_cfg`. Check workers with a tight memory limit.
 - **`DjangoTelegram().bot` has a new type**: a synchronous `TelegramClient` instead of `telebot.TeleBot`. Any other Bot API method is `bot.call(lambda b: b.get_chat(chat_id))`.
 - Send one test message after the upgrade: `python manage.py telegram_bot test`.
 

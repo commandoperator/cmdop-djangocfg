@@ -9,6 +9,8 @@ export interface LeadFormBody {
   note?: string;
   consent: true;
   consent_version: string;
+  consent_language?: string;
+  page?: string;
 }
 
 export interface LeadConfig {

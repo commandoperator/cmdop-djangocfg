@@ -13,9 +13,12 @@ Usage:
 
 import json
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from django_cfg.modules.django_telegram import DjangoTelegram, TelegramParseMode
+
+#: Longer than the client's own timeout and its retries, so a refusal is seen, not guessed.
+ANSWER_TIMEOUT_S = 60
 
 
 class Command(BaseCommand):
@@ -105,30 +108,27 @@ class Command(BaseCommand):
     def _send_message(self, telegram: DjangoTelegram, message: str, chat_id: str = None):
         """Send a message."""
         if not message:
-            self.stdout.write(self.style.ERROR('Message required: telegram_bot send "Your message"'))
-            return
+            raise CommandError('Message required: telegram_bot send "Your message"')
 
         if not chat_id and not telegram._custom_chat_id:
             try:
                 config_chat_id = telegram._resolve_chat_id()
                 if not config_chat_id:
-                    self.stdout.write(self.style.ERROR("No chat_id. Use --chat_id=XXX"))
-                    return
+                    raise CommandError("No chat_id. Use --chat_id=XXX")
+            except CommandError:
+                raise
             except Exception:
-                self.stdout.write(self.style.ERROR("No chat_id configured. Use --chat_id=XXX"))
-                return
+                raise CommandError("No chat_id configured. Use --chat_id=XXX")
 
-        telegram.send_message(
-            message=message,
-            chat_id=chat_id,
-            parse_mode=TelegramParseMode.HTML,
-            fail_silently=False,
-        )
-        self.stdout.write("Message queued...")
+        self._deliver(telegram, message, chat_id)
+        self.stdout.write(self.style.SUCCESS("Sent: Telegram accepted the message."))
 
-        from django_cfg.modules.django_telegram import telegram_queue
-        telegram_queue.flush(timeout=5)
-        self.stdout.write(self.style.SUCCESS("Sent!"))
+    def _deliver(self, telegram: DjangoTelegram, message: str, chat_id) -> None:
+        """Send and wait for Telegram's own answer. A refusal is the command's error: exit code 1."""
+        try:
+            telegram.send_now(message, chat_id=chat_id, parse_mode=TelegramParseMode.HTML, timeout=ANSWER_TIMEOUT_S)
+        except Exception as exc:
+            raise CommandError(f"NOT sent: {exc}") from exc
 
     def _send_test(self, telegram: DjangoTelegram, chat_id: str = None):
         """Send test message with chat_id info."""
@@ -137,9 +137,7 @@ class Command(BaseCommand):
         if not target_chat_id:
             chats = telegram.get_chats()
             if not chats:
-                self.stdout.write(self.style.ERROR("No chat_id and no chats found."))
-                self.stdout.write("Use --chat_id=XXX or send a message to the bot first.")
-                return
+                raise CommandError("No chat_id and no chats found. Use --chat_id=XXX or send a message to the bot first.")
 
             self.stdout.write("Select chat:")
             for i, chat in enumerate(chats):
@@ -156,16 +154,7 @@ class Command(BaseCommand):
                 return
 
         message = f"<b>Test from DjangoTelegram</b>\n\nChat ID: <code>{target_chat_id}</code>"
-        telegram.send_message(
-            message=message,
-            chat_id=target_chat_id,
-            parse_mode=TelegramParseMode.HTML,
-            fail_silently=False,
-        )
-
-        from django_cfg.modules.django_telegram import telegram_queue
-        telegram_queue.flush(timeout=5)
-
-        self.stdout.write(self.style.SUCCESS(f"\nTest sent to {target_chat_id}"))
-        self.stdout.write(f"\nUse in config:")
+        self._deliver(telegram, message, target_chat_id)
+        self.stdout.write(self.style.SUCCESS(f"\nTest sent to {target_chat_id}: Telegram accepted it."))
+        self.stdout.write("\nUse in config:")
         self.stdout.write(f'  chat_id = "{target_chat_id}"')

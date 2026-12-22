@@ -132,13 +132,13 @@ describe('createAssistantUi remembers without a word from the host', () => {
   });
 });
 
-function shell(ui: ReturnType<typeof createAssistantUi>) {
+function shell(ui: ReturnType<typeof createAssistantUi>, tablet?: 'sheet') {
   return function Shell() {
     const { open, width, setWidth, setOpen } = ui.useUi();
     ui.useRestore();
     return (
       <AssistantHostProvider>
-        <AssistantFrame docked={open} width={width} {...ui.limits} onWidthChange={setWidth} onClose={ui.close} onOpenChange={setOpen} labels={{ title: 'Helper' }} content={<p>the chat</p>}>
+        <AssistantFrame docked={open} width={width} {...ui.limits} onWidthChange={setWidth} onClose={ui.close} onOpenChange={setOpen} labels={{ title: 'Helper' }} tablet={tablet} content={<p>the chat</p>}>
           <p>the page</p>
         </AssistantFrame>
       </AssistantHostProvider>
@@ -192,5 +192,31 @@ describe('the restored panel', () => {
     now.mockReturnValue(9000);
     await act(async () => ui.open());
     expect(frame().dataset.moving).toBe('true');
+  });
+
+  it('a full-screen sheet on a tablet does not come back by itself, but opens on request', async () => {
+    sessionStorage.setItem(OPEN, '1');
+    screen(1024);
+    const now = vi.spyOn(performance, 'now').mockReturnValue(5000);
+    const ui = createAssistantUi();
+    root = createRoot(container);
+    await act(async () => root!.render(createElement(shell(ui, 'sheet'))));
+    expect([state(ui).open, document.body.textContent?.includes('the chat')]).toEqual([false, false]);
+    now.mockReturnValue(9000);
+    await act(async () => ui.open());
+    expect(state(ui).open).toBe(true);
+    expect(document.body.textContent).toContain('the chat');
+  });
+
+  it('with tablet="sheet" the column still comes back on a wide window, through hydration too', async () => {
+    sessionStorage.setItem(OPEN, '1');
+    const ui = createAssistantUi();
+    const Shell = shell(ui, 'sheet');
+    container.innerHTML = renderToString(createElement(Shell));
+    await act(async () => {
+      root = hydrateRoot(container, createElement(Shell));
+    });
+    expect(state(ui).open).toBe(true);
+    expect(container.textContent).toContain('the chat');
   });
 });

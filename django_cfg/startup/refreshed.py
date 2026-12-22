@@ -64,6 +64,23 @@ def check_schedule_alert_route(app_configs, **kwargs):
 
 
 @register()
+def check_chat_requests_are_heard(app_configs, **kwargs):
+    handoff = getattr(getattr(_config(), "chat", None), "handoff", None)
+    if handoff is None or handoff.on_handoff or handoff.telegram:
+        return []
+    if handoff.email:
+        from django_cfg.modules.django_email import get_admin_emails
+
+        if handoff.email_to or get_admin_emails():
+            return []
+    return [Warning(
+        "Chat requests for a person reach nobody: they are only stored in the admin.",
+        hint="Set email=True (with email_to or admin_emails), telegram=True or on_handoff in ChatConfig.handoff.",
+        id="django_cfg.W066",
+    )]
+
+
+@register()
 def check_production_cache(app_configs, **kwargs):
     config = _config()
     if config is None or getattr(config, "env_mode", None) not in ("production", "staging"):

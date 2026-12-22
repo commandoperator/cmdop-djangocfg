@@ -23,25 +23,25 @@ class AttachmentAdmin(AttachmentAdminMixin, admin.ModelAdmin):
 class HandoffAdmin(admin.ModelAdmin):
     """Requests for a person. The list never shows contact; the detail page unseals it for staff who open one request."""
 
-    list_display = ("created_at", "state", "kind", "site", "telegram_note", "consent_version")
-    list_filter = ("state", "telegram_note", "kind")
-    actions = ("send_telegram_note",)
+    list_display = ("created_at", "state", "kind", "site", "email_note", "telegram_note", "consent_version")
+    list_filter = ("state", "email_note", "telegram_note", "kind")
+    actions = ("send_again",)
     date_hierarchy = "created_at"
-    fields = ("created_at", "state", "kind", "site", "thread", "summary", "contact_view", "telegram_note", "consent_version", "transcript_consent")
-    readonly_fields = ("created_at", "kind", "site", "thread", "summary", "contact_view", "telegram_note", "consent_version", "transcript_consent")
+    fields = ("created_at", "state", "kind", "site", "thread", "summary", "contact_view", "email_note", "telegram_note", "consent_version", "consent_language", "page", "transcript_consent")
+    readonly_fields = ("created_at", "kind", "site", "thread", "summary", "contact_view", "email_note", "telegram_note", "consent_version", "consent_language", "page", "transcript_consent")
 
     def has_add_permission(self, request):
         return False
 
-    @admin.action(description="Send the Telegram note (again) for selected requests", permissions=["change"])
-    def send_telegram_note(self, request, queryset):
-        from django_cfg.apps.tools.chat.handoff import get_desk, send_note
+    @admin.action(description="Send the notes (again) for selected requests", permissions=["change"])
+    def send_again(self, request, queryset):
+        from django_cfg.apps.tools.chat.handoff import get_desk, send_notes
         from django_cfg.apps.tools.chat.settings import chat_config
         from django_cfg.modules.django_llm.agent.chat.handoff import unseal
 
         cfg, desk = chat_config().handoff, get_desk()
-        if cfg is None or desk is None or not cfg.telegram:
-            self.message_user(request, "The Telegram note is off (ChatConfig.handoff.telegram).", messages.ERROR)
+        if cfg is None or desk is None or not (cfg.telegram or cfg.email):
+            self.message_user(request, "The notes are off (ChatConfig.handoff.email, telegram).", messages.ERROR)
             return
         queued = unreadable = 0
         for row in queryset.order_by("created_at"):
@@ -50,10 +50,10 @@ class HandoffAdmin(admin.ModelAdmin):
             except Exception:  # noqa: BLE001 - a rotated key: a note without a contact helps nobody
                 unreadable += 1
                 continue
-            send_note(row, contact)
+            send_notes(row, contact)
             queued += 1
         if queued:
-            self.message_user(request, f"Queued: {queued}. The Telegram note column shows what was delivered.", messages.SUCCESS)
+            self.message_user(request, f"Queued: {queued}. The note columns show what was delivered.", messages.SUCCESS)
         if unreadable:
             self.message_user(request, f"Not sent: {unreadable}. The contact cannot be read with the current keys.", messages.ERROR)
 

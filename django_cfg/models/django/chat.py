@@ -5,9 +5,9 @@ One line turns it on (`chat = ChatConfig()`); everything else has a default. Exi
 chat tables never set it. See `modules/django_llm/agent/chat/@docs/chat-app.md`.
 """
 
-from typing import TYPE_CHECKING, List, Literal, Optional, Union
+from typing import TYPE_CHECKING, Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
 
 from .chat_spend import ChatSpendConfig, ChatSpendRate, ChatVisitorSpendConfig
 from .knowledge import KnowledgeBindingConfig
@@ -114,21 +114,32 @@ class ChatHandoffConfig(BaseModel):
     """`request_human` in the ready chat: the model may offer a contact form for a person from the team (lead capture).
 
     The form goes to `POST /cfg/chat/threads/<id>/handoff/`, never into the chat; the row keeps the contact sealed. After it is
-    stored, `on_handoff(handoff, contact)` runs and, with `telegram=True`, a note goes to Telegram (summary and contact).
+    stored, `on_handoff(handoff, contact)` runs and, with `email=True` or
+    `telegram=True`, the summary and contact go to the team.
     """
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    consent_text: str = Field(min_length=10, max_length=1000, description="Words the visitor agrees to on the card, in the site's language: who receives the contact and why")
+    consent_text: Union[str, Dict[str, str]] = Field(description='Words the visitor agrees to on the card (10 to 1000 characters): who receives the contact and why. One text, or one per language: {"en": "...", "ru": "...", "pt-BR": "..."}; the first is for every other language')
     consent_version: str = Field(default="1", min_length=1, max_length=40, description="Change it whenever the text changes: a form sent against another version is refused")
     fields: List[Literal["name", "email", "phone", "note"]] = Field(default_factory=lambda: ["name", "email", "phone", "note"], description="Fields the card asks for; it must include email or phone")
     per_actor_day: int = Field(default=3, ge=1, description="Requests per visitor or user per UTC day")
     per_ip_day: int = Field(default=10, ge=1, description="Requests per client IP per UTC day")
     retention_days: Optional[int] = Field(default=180, ge=1, description="Delete requests older than this (nightly); None = keep. Independent of thread pruning")
     on_handoff: Optional[str] = Field(default=None, description="Dotted path of `fn(handoff, contact)` run after commit: the project's CRM, email or Notion route")
+    email: bool = Field(default=False, description="Also email each request (summary and contact); Reply goes to the visitor when they left an email")
+    email_to: Optional[List[EmailStr]] = Field(default=None, min_length=1, description="Who gets that email; None = admin_emails")
     telegram: bool = Field(default=False, description="Also post each request (summary and contact) to Telegram through DjangoTelegram")
     telegram_chat_id: Optional[Union[int, str]] = Field(default=None, description="Chat for the note; None = the Telegram module's default chat")
     encryption_key: Optional[SecretStr] = Field(default=None, repr=False, description="Key the contact is sealed with; None = derived from SECRET_KEY (rotate through SECRET_KEY_FALLBACKS)")
+
+    @field_validator("consent_text")
+    @classmethod
+    def said_in_full(cls, value):
+        texts = value if isinstance(value, dict) else {"": value}
+        if not texts or any(not 10 <= len(text.strip()) <= 1000 for text in texts.values()):
+            raise ValueError("handoff.consent_text needs 10 to 1000 characters in every language.")
+        return value
 
     @model_validator(mode="after")
     def reachable(self):

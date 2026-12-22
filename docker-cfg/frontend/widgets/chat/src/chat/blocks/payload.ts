@@ -122,7 +122,8 @@ const LEAD_FIELDS: readonly LeadField[] = ["name", "email", "phone", "note"];
 /** "Talk to a person" (django-cfg `request_human`): the model's summary for the team and the site's consent text, versioned. */
 export interface RequestHumanPayload {
   readonly summary: string;
-  readonly consent: { readonly text: string; readonly version: string };
+  /** `texts`: the same consent per language (`en`, `pt-BR`); `text` is for a language that is not there. */
+  readonly consent: { readonly text: string; readonly version: string; readonly texts?: Readonly<Record<string, string>> };
   readonly fields: readonly LeadField[];
   /** `"sent"` once the server stored the request (a reloaded thread). */
   readonly state?: "sent";
@@ -136,20 +137,36 @@ export interface LeadForm {
   note?: string;
   consent: true;
   consent_version: string;
+  /** Which of the consent `texts` was on the card. */
+  consent_language?: string;
+  /** Path of the page the form was sent from, without its query. */
+  page?: string;
+}
+
+const onlyTexts = (raw: Record<string, unknown>): Record<string, string> =>
+  Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== ""));
+
+/** The consent in the page's language: the exact one (`pt-BR`), its base (`pt`), another variant of it, else the default text (`language` is then absent). */
+export function pickConsent({ text, texts = {} }: RequestHumanPayload["consent"], language: string): { text: string; language?: string } {
+  const wanted = language.toLowerCase();
+  const base = wanted.split("-")[0];
+  const find = (match: (key: string) => boolean) => Object.keys(texts).find((key) => match(key.toLowerCase()));
+  const key = find((k) => k === wanted) ?? find((k) => k === base) ?? find((k) => k.split("-")[0] === base) ?? Object.keys(texts).find((k) => texts[k] === text);
+  return key === undefined ? { text } : { text: texts[key] ?? text, language: key };
 }
 
 /** `null` without consent text and version, or without a field to reach the visitor by (email or phone). */
 export function readRequestHuman(data: unknown): RequestHumanPayload | null {
   if (!isObject(data) || !isObject(data.consent)) return null;
-  const consentText = text(data.consent.text);
+  const defaultText = text(data.consent.text);
   const version = text(data.consent.version);
-  if (consentText === undefined || version === undefined) return null;
+  if (defaultText === undefined || version === undefined) return null;
   const asked = Array.isArray(data.fields) ? data.fields : LEAD_FIELDS;
   const fields = LEAD_FIELDS.filter((field) => asked.includes(field));
   if (!fields.includes("email") && !fields.includes("phone")) return null;
   return {
     summary: typeof data.summary === "string" ? data.summary : "",
-    consent: { text: consentText, version },
+    consent: { text: defaultText, version, ...(isObject(data.consent.texts) ? { texts: onlyTexts(data.consent.texts) } : {}) },
     fields,
     ...(data.state === "sent" ? { state: "sent" as const } : {}),
   };

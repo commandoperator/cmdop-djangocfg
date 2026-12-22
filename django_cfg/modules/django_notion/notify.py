@@ -132,19 +132,19 @@ def send_telegram(project: str, lead: NotionLead, row: NotionOutbox, link: str =
         return SKIPPED
     from django_cfg.modules.django_telegram.types import TelegramParseMode
 
-    ok = tg.send_message(telegram_text(project, lead, link), parse_mode=TelegramParseMode.HTML, fail_silently=False)
-    return SENT if ok else FAILED
+    # `send_now`, here and below: a queued message is not a sent one, and `notify` retries only what raised.
+    tg.send_now(telegram_text(project, lead, link), parse_mode=TelegramParseMode.HTML, timeout=40)
+    return SENT
 
 
 def send_email(project: str, lead: NotionLead, row: NotionOutbox, link: str = "") -> str:
     recipients = [r for r in _admin_emails() if r]
     if not recipients:
         return SKIPPED
-    ok = _email_client().send_simple(
-        subject=subject(project, lead), message=email_text(project, lead, link), recipient_list=recipients,
-        fail_silently=False, headers=headers(lead),
+    _email_client().send_now(
+        subject=subject(project, lead), message=email_text(project, lead, link), recipient_list=recipients, headers=headers(lead),
     )
-    return SENT if ok else FAILED
+    return SENT
 
 
 class _Safe(dict):
@@ -223,11 +223,8 @@ def send_ack(project: str, lead: NotionLead, row: NotionOutbox, link: str = "") 
         return SKIPPED  # one letter per address per 24 h
     subj, body = ack_texts(project, lead, conf.get_notion_config())
     admins = [a for a in _admin_emails() if a]
-    ok = _email_client().send_html(
-        subject=subj, html_message="", text_message=body, recipient_list=[address], text_only=True,
-        reply_to=admins[:1] or None, fail_silently=False,
-    )
-    return SENT if ok else FAILED
+    _email_client().send_now(subject=subj, message=body, recipient_list=[address], reply_to=admins[:1] or None)
+    return SENT
 
 
 def _pending_q(cfg) -> Q:

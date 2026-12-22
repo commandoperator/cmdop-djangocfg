@@ -20,26 +20,30 @@ class MyConfig(DjangoConfig):
         handoff=ChatHandoffConfig(
             consent_text="We pass your contact and this summary to our team so they can reply.",
             consent_version="2026-12",              # change it whenever the text changes
-            on_handoff="myapp.leads.on_handoff",    # fn(handoff, contact), after commit
-            telegram=True,                          # optional note through the Telegram module
+            email=True,                             # to admin_emails, or email_to=["sales@example.com"]
+            telegram=True,                          # a note through the Telegram module
+            on_handoff="myapp.leads.on_handoff",    # fn(handoff, contact): your CRM or ticket route
         ),
     )
 ```
 
-`handoff=None` (the default) turns it off. Apply the chat migrations
-(`cfg_chat` 0007 adds the `cfg_chat_handoff` table).
+`handoff=None` (the default) turns it off. Apply the chat migrations.
+Switch on at least one of `email`, `telegram` and `on_handoff`: without any, requests are only
+stored in the admin, and the system check `django_cfg.W066` says so.
 
 ## Settings
 
 | Field | Default | Meaning |
 |---|---|---|
-| `consent_text` | required | What the person agrees to on the card, in your site's language: who receives the contact and why (10 to 1000 characters) |
+| `consent_text` | required | What the person agrees to on the card: who receives the contact and why (10 to 1000 characters). One text, or one per language: `{"en": "...", "ko": "..."}`. The first is for every other language |
 | `consent_version` | `"1"` | Change it with the text: a form sent against another version is refused |
 | `fields` | `["name", "email", "phone", "note"]` | Fields the card asks for; must include `email` or `phone` |
 | `per_actor_day` | `3` | Requests per visitor or user per UTC day |
 | `per_ip_day` | `10` | Requests per client IP per UTC day |
 | `retention_days` | `180` | Delete requests older than this (nightly `prune_handoffs`); `None` = keep |
 | `on_handoff` | `None` | Dotted path of `fn(handoff, contact)` run after commit: your CRM, email or ticket route |
+| `email` | `False` | Also email each request (summary and contact). Reply goes to the visitor when they left an email |
+| `email_to` | `None` | Who gets that email; `None` = `admin_emails` |
 | `telegram` | `False` | Also post each request (summary and contact) to Telegram |
 | `telegram_chat_id` | `None` | Chat for that note; `None` = the Telegram module's default chat |
 | `encryption_key` | `None` | Key the contact is sealed with; `None` = derived from `SECRET_KEY` |
@@ -55,25 +59,30 @@ class MyConfig(DjangoConfig):
 
    ```json
    {"name": "Ada", "email": "ada@example.com", "phone": "", "note": "Call after 5pm",
-    "consent": true, "consent_version": "2026-12"}
+    "consent": true, "consent_version": "2026-12", "consent_language": "en", "page": "/villas/42"}
    ```
 
    - At least `email` or `phone` is required and validated.
    - No consent, or consent to another version of the text: `400`, nothing stored.
    - A thread where the card was never offered: `409`.
-   - One request per thread: a retry answers `200` with the same row (the first answers `201`).
+   - One request per card: a retry answers `200` with the same row (the first answers `201`).
+     When the person asks again later in the same chat, a new card appears, and that is a new
+     request with its own note.
    - Over `per_actor_day` or `per_ip_day`: `429`. A client address the server cannot determine is refused.
 3. The row in `cfg_chat_handoff` keeps the contact **sealed**. The summary
    stored with it is the one the model wrote into the card, never the request
    body, and emails, phone numbers and the submitted values are stripped from
    it. The admin list never shows the contact; the detail page unseals it for
    staff.
-4. After the transaction commits, `on_handoff(handoff, contact)` runs and,
-   with `telegram=True`, a note is sent. A failure there is logged without the
+4. After the transaction commits, `on_handoff(handoff, contact)` runs, then the
+   email and the Telegram note, each on its own. A failure is logged without the
    contact and never loses the stored request.
-5. The admin list shows whether the note was delivered: waiting, sent or
-   **NOT SENT**. "Sent" means Telegram accepted it. Select requests and run
-   **Send the Telegram note (again)** to resend.
+5. The admin list shows the delivery of each note: waiting, sent or **NOT SENT**.
+   "Sent" means the mail server or Telegram accepted it. Select requests and run
+   **Send the notes (again)** to resend.
+
+The `handoff` given to `on_handoff` carries `id` (a stable key for your own table), `summary`,
+`site`, `page` (the path, as the browser said), `consent_version` and `consent_language`.
 
 The request row is independent of thread pruning: deleting a visitor thread
 keeps the lead until `retention_days`.

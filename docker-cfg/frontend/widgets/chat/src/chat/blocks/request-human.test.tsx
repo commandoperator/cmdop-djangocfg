@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { pickConsent, readRequestHuman } from "./payload";
 import { RequestHumanBlock, requestHumanRenderer } from "./request-human";
 
 const DATA = { summary: "Wants a quote for a villa.", consent: { text: "We pass your contact to our sales team.", version: "2026-12" }, fields: ["name", "email", "phone"] as const };
@@ -28,5 +29,12 @@ describe("request_human card", () => {
     const html = renderToStaticMarkup(<RequestHumanBlock data={{ ...DATA, state: "sent" }} onSubmit={async () => undefined} />);
     expect(html).toContain('data-state="sent"');
     expect(html).not.toContain("<input");
+  });
+  it("shows the consent in the page's language, else the default text", () => {
+    const consent = { text: "English", version: "1", texts: { en: "English", ru: "Русский", "pt-BR": "Português" } };
+    expect(["ru", "ru-RU", "pt-BR", "pt", "de"].map((language) => pickConsent(consent, language).text)).toEqual(["Русский", "Русский", "Português", "Português", "English"]);
+    expect(pickConsent(DATA.consent, "ru")).toEqual({ text: DATA.consent.text });
+    expect(pickConsent(consent, "de").language).toBe("en");
+    expect(readRequestHuman({ ...DATA, consent: { ...consent, texts: { ru: "Русский", de: 7 } } })?.consent.texts).toEqual({ ru: "Русский" });
   });
 });

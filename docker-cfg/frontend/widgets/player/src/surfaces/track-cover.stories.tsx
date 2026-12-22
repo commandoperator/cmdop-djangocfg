@@ -15,6 +15,9 @@ import { TrackCover } from "./track-cover";
 const ARTWORK =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Crect width='96' height='96' fill='%23c2410c'/%3E%3C/svg%3E";
 
+/** Not a picture. Inline, so the error comes at once: a missing host waits for the resolver, which can take longer than the assertion. */
+const BROKEN = "data:image/png;base64,AAAA";
+
 const meta = {
   title: "Widgets/Player/Track cover",
   component: TrackCover,
@@ -90,7 +93,7 @@ export const WithoutAPathTheMediumIsNamed: Story = {
  * honest answer; a broken image reads as a defect.
  */
 export const AFailedCoverFallsBackToTheTile: Story = {
-  args: { src: "https://example.invalid/missing.png", path: "/Users/me/Music/song.mp3" },
+  args: { src: BROKEN, path: "/Users/me/Music/song.mp3" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(async () => {

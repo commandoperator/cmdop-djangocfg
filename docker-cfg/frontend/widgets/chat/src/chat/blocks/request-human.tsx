@@ -3,9 +3,9 @@ import { useState, type ReactNode } from "react";
 
 import { Button, Input } from "@djangocfg/ui-core/components";
 
-import { useChatCopy } from "../../i18n";
+import { useChatCopy, useChatLanguage } from "../../i18n";
 import type { PartRenderProps } from "../primitives";
-import { readRequestHuman, type LeadField, type LeadForm, type RequestHumanPayload } from "./payload";
+import { pickConsent, readRequestHuman, type LeadField, type LeadForm, type RequestHumanPayload } from "./payload";
 import { BLOCK_CARD } from "./style";
 
 export interface RequestHumanBlockProps {
@@ -28,6 +28,10 @@ const INPUT: Record<Exclude<LeadField, "note">, { type: string; autoComplete: st
  */
 export function RequestHumanBlock({ data, onSubmit, pending = false }: RequestHumanBlockProps) {
   const copy = useChatCopy().blocks.human;
+  const bundled = useChatLanguage();
+  // The chat's own words fall back to English for a language it has no dictionary for; the site's consent may still have that language.
+  const language = bundled === "en" && typeof document !== "undefined" ? document.documentElement.lang || bundled : bundled;
+  const consent = pickConsent(data.consent, language);
   const [values, setValues] = useState<Record<LeadField, string>>({ name: "", email: "", phone: "", note: "" });
   const [agreed, setAgreed] = useState(false);
   const [state, setState] = useState<"open" | "sending" | "sent" | "failed" | "limited" | "invalid">(data.state === "sent" ? "sent" : "open");
@@ -47,7 +51,12 @@ export function RequestHumanBlock({ data, onSubmit, pending = false }: RequestHu
   const send = async () => {
     if (!ready) return;
     setState("sending");
-    const form: LeadForm = { consent: true, consent_version: data.consent.version };
+    const form: LeadForm = {
+      consent: true,
+      consent_version: data.consent.version,
+      ...(consent.language ? { consent_language: consent.language } : {}),
+      ...(typeof location !== "undefined" ? { page: location.pathname.slice(0, 300) } : {}),
+    };
     for (const field of data.fields) if (values[field].trim()) form[field] = values[field].trim();
     try {
       await onSubmit(form);
@@ -99,7 +108,7 @@ export function RequestHumanBlock({ data, onSubmit, pending = false }: RequestHu
       </div>
       <label className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <input type="checkbox" className="mt-0.5" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-        <span>{data.consent.text}</span>
+        <span>{consent.text}</span>
       </label>
       <div className="mt-3 flex items-center gap-2">
         <Button type="submit" size="sm" disabled={!ready}>{copy.send}</Button>

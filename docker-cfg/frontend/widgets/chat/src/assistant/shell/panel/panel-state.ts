@@ -24,7 +24,7 @@ export interface UiOptions {
   defaultOpen?: boolean;
   /**
    * The narrowest window (px) where a remembered "open" is restored at page load when `restore` gets no `canOpen` of its own. Default 768: the column and the floating window come back,
-   * the full-screen sheet of a phone does not. A host with `tablet="sheet"` passes its `dockFrom` (1280), or the sheet covers the page after every reload.
+   * the full-screen sheet of a phone does not, nor the sheet of a frame with `tablet="sheet"`.
    * `defaultOpen` still waits for a column (1280) unless this is set. A choice made in a narrower window is remembered all the same.
    */
   restoreFrom?: number;

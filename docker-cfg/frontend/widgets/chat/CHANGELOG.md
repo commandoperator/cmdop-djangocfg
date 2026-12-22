@@ -1,6 +1,11 @@
 # Changelog
 
-## [0.1.87] - unreleased
+## [0.1.88] - unreleased
+
+- **`tablet="sheet"`: the full-screen sheet no longer comes back by itself after a reload.** `AssistantFrame` closes it, so no host has to pass `restoreFrom: 1280`. The column and the floating window come back as before.
+- **`request_human`: the consent in the page's language.** The card reads `consent.texts` (django-cfg after 2.4.228) and sends back `consent_language` and `page`, the path without its query. Without `texts` nothing changes.
+
+## [0.1.87] - 2026-12-22
 
 - **The assistant panel stays open across a reload, by default.** `createAssistantUi()` without `storage` now remembers in the browser: `open` for the tab (sessionStorage; a new tab starts closed), `width` for good (localStorage). `name` separates two assistants of one origin, `storage: false` turns it off, a host's own `storage` works as before.
   - A host that keeps `docked` in its own `useState` has to change once: `const ui = createAssistantUi()` at module level, `ui.useRestore()` in the shell, `docked={open}` from `ui.useUi()`.

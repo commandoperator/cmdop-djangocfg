@@ -184,17 +184,16 @@ def tell(subject: str, message: str) -> bool:
     for route in alert_routes():
         try:
             if route == "email":
-                from django_cfg.modules.django_email import send_admin_email
+                from django_cfg.modules.django_email import get_admin_emails
+                from django_cfg.modules.django_email.service import DjangoEmailService
 
-                if send_admin_email(subject=subject, message=message, fail_silently=False):
-                    return True
+                DjangoEmailService().send_now(subject, message, get_admin_emails())
+                return True
             else:
                 from django_cfg.modules.django_telegram import DjangoTelegram
 
-                if DjangoTelegram().send_message(
-                    f"<b>{escape(subject)}</b>\n\n{escape(message)}", parse_mode="HTML", fail_silently=True, dedupe=False,
-                ):
-                    return True
+                DjangoTelegram().send_now(f"<b>{escape(subject)}</b>\n\n{escape(message)}", parse_mode="HTML")
+                return True
         except Exception as exc:  # noqa: BLE001 - try the next route
             logger.warning("Schedule alert by %s failed (%s)", route, type(exc).__name__)
     return False

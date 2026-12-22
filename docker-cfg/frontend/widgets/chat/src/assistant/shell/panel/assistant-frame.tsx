@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 import { useHotkey } from '@djangocfg/ui-core/hooks';
 import { ChatPanelHeader, PanelCloseButton } from '../../../chat/ui';
@@ -14,7 +14,7 @@ import { ChatDock } from './chat-dock';
 import { headerActions, headingNode } from './header-slots';
 import { noticeNode } from './assistant-notice';
 import { panelLookClass, type PanelLook } from './panel-look';
-import { RESTORE_GRACE_MS, columnLimit, frameSurface, useMediaQuery, useViewportWidth, type AssistantPlacement } from './panel-state';
+import { RESTORE_GRACE_MS, columnLimit, frameSurface, justRestored, useMediaQuery, useViewportWidth, type AssistantPlacement } from './panel-state';
 
 export interface FrameLabels {
   /** Name of the column and its heading (the host's brand). */
@@ -102,6 +102,8 @@ interface Props extends PanelLook {
 /** The window width from which the assistant is a column beside the page, below it a floating window or a sheet. */
 export const DOCK_FROM = 1280;
 
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 /** How long the column takes to open or close; the same number is in `layout.css`. */
 const MOTION_MS = 380;
 
@@ -113,8 +115,8 @@ const MOTION_MS = 380;
  * reflows), with a short fade. `--assistant-w` is a registered length (`layout.css`), so fixed host elements follow the same curve. The column stays mounted until the
  * close finishes. Resizing by hand and the first paint after a page load are not animated.
  */
-export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, placement, requireAuth, lock, guestAccess, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, header, tone, density, notice, children }: Props) {
-  useHotkey(hotkey || ASSISTANT_TOGGLE, () => onOpenChange?.(!wanted), {
+export function AssistantFrame({ docked: open, dockFrom = DOCK_FROM, placement, requireAuth, lock, guestAccess, width, minWidth, maxWidth, defaultWidth, onWidthChange, onClose, onOpenChange, hotkey = ASSISTANT_TOGGLE, labels, content, actions, heading, help, tablet, windowBottom, closeOnNavigate, stageMin, className, fill, header, tone, density, notice, children }: Props) {
+  useHotkey(hotkey || ASSISTANT_TOGGLE, () => onOpenChange?.(!open), {
     enabled: Boolean(hotkey) && onOpenChange !== undefined,
     inInput: true,
     preventDefault: true,
@@ -123,6 +125,13 @@ export function AssistantFrame({ docked: wanted, dockFrom = DOCK_FROM, placement
   const wideWindow = useMediaQuery(`(min-width: ${dockFrom}px)`);
   const surface = frameSurface({ placement, wide: wideWindow, tablet });
   const wide = surface.column;
+  // A panel that came back by itself after a reload must not cover the page: with `tablet="sheet"` it stays closed below the column, and the host is told.
+  const covers = open && !wide && surface.tablet === 'sheet' && justRestored();
+  const wanted = open && !covers;
+  useBrowserLayoutEffect(() => {
+    // Asked again here: during hydration the media query still says "narrow" on a wide window.
+    if (covers && (placement === 'sheet' || !window.matchMedia(`(min-width: ${dockFrom}px)`).matches)) onClose();
+  }, [covers]);  
   // `wanted` means open: the column needs the room, the dock does not.
   const docked = wanted && wide;
   // The dock stays mounted while the window is narrow and is driven by `open`: unmounting it on close would cut the exit animation.

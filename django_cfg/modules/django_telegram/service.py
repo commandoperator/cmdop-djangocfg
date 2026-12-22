@@ -7,6 +7,7 @@ Supports custom bot_token and chat_id per-call with fallback to config defaults.
 from __future__ import annotations
 
 import logging
+import threading
 from typing import TYPE_CHECKING, Any, BinaryIO, Callable, Dict, Optional, Tuple, Union
 
 if TYPE_CHECKING:
@@ -332,6 +333,29 @@ class DjangoTelegram(BaseCfgModule):
             if not fail_silently:
                 raise TelegramSendError(error_msg) from e
             return False
+
+    def send_now(
+        self, message: str, chat_id: Optional[Union[int, str]] = None, parse_mode: Optional[TelegramParseMode] = None,
+        timeout: float = 45,
+    ) -> None:
+        """Send and return only once Telegram accepted the message; raises ``TelegramSendError`` with its reason otherwise.
+
+        ``send_message`` answers True when the message is queued: use this one to fall back or to record a delivery. Do
+        not call it on the request path. No dedupe. After ``timeout`` the message may still arrive.
+        """
+        done, outcome = threading.Event(), []
+
+        def on_result(error: Optional[Exception]) -> None:
+            outcome.append(error)
+            done.set()
+
+        self.send_message(
+            message, chat_id=chat_id, parse_mode=parse_mode, dedupe=False, priority=MessagePriority.HIGH, on_result=on_result,
+        )
+        if not done.wait(timeout):
+            raise TelegramSendError(f"no answer from Telegram in {timeout:g} s; the message may still arrive")
+        if outcome[0] is not None:
+            raise TelegramSendError(str(outcome[0])) from outcome[0]
 
     def send_photo(
         self,

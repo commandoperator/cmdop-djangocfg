@@ -302,6 +302,8 @@ class HandoffRequestSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, max_length=1000, allow_blank=True)
     consent = serializers.BooleanField()
     consent_version = serializers.CharField(max_length=40)
+    consent_language = serializers.CharField(required=False, allow_blank=True, max_length=16, help_text="Which of the card's consent `texts` was shown.")
+    page = serializers.CharField(required=False, allow_blank=True, max_length=300, help_text="Path of the page the form was sent from.")
 
 
 class HandoffSerializer(serializers.Serializer):

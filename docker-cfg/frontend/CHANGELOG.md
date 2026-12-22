@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- `@djangocfg/widget-chat` 0.1.88: with `tablet="sheet"` the full-screen assistant no longer reopens by itself after a reload; no `restoreFrom` needed.
+
 ## [2.1.762] - 2026-12-22
 
 ### Changed

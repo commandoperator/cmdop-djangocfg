@@ -62,7 +62,7 @@ class ThreadChunk(AbstractChatChunk):
 
 
 class Handoff(AbstractHandoff):
-    """A request for a person (`ChatConfig.handoff`). One per thread; pruning the thread keeps the request (`SET_NULL`)."""
+    """A request for a person (`ChatConfig.handoff`). One per card shown; pruning the thread keeps the request (`SET_NULL`)."""
 
     class Note(models.TextChoices):
         NONE = "", "not requested"
@@ -70,10 +70,14 @@ class Handoff(AbstractHandoff):
         SENT = "sent", "sent"
         FAILED = "failed", "NOT SENT"
 
-    thread = models.OneToOneField(Thread, null=True, blank=True, on_delete=models.SET_NULL, related_name="handoff")
+    thread = models.ForeignKey(Thread, null=True, blank=True, on_delete=models.SET_NULL, related_name="handoffs")
     telegram_note = models.CharField(
         max_length=8, choices=Note.choices, blank=True, default=Note.NONE, db_default="",
         help_text="Delivery of the Telegram note (`handoff.telegram`): sent only after Telegram accepted it.",
+    )
+    email_note = models.CharField(
+        max_length=8, choices=Note.choices, blank=True, default=Note.NONE, db_default="",
+        help_text="Delivery of the email (`handoff.email`): sent only after the mail server accepted it.",
     )
 
     class Meta(AbstractHandoff.Meta):

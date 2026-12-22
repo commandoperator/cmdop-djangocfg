@@ -101,8 +101,9 @@ class LLMBalanceNotifier:
                     )
                     return None
 
-                self._send_error_notification(provider, balance_data.error)
-                self._mark_notification_sent(provider, "api_error")
+                # Remembered for 24 h only when somebody was told: otherwise the next check tries again.
+                if self._send_error_notification(provider, balance_data.error):
+                    self._mark_notification_sent(provider, "api_error")
                 return "api_error"
             else:
                 # Non-critical error, just log it
@@ -143,14 +144,12 @@ class LLMBalanceNotifier:
             return None
 
         # Send notification
-        self._send_notification(provider, balance, notification_level)
-
-        # Mark as sent
-        self._mark_notification_sent(provider, notification_level)
+        if self._send_notification(provider, balance, notification_level):
+            self._mark_notification_sent(provider, notification_level)
 
         return notification_level
 
-    def _send_notification(self, provider: str, balance: float, level: str):
+    def _send_notification(self, provider: str, balance: float, level: str) -> bool:
         """
         Send email + telegram notification to admins.
 
@@ -191,6 +190,7 @@ You will receive this notification once per 24 hours until the balance is restor
                 send_telegram=True,
                 send_email=True,
                 fail_silently=True,
+                wait=True,
             )
 
             if result.get("telegram") or result.get("email"):
@@ -198,13 +198,15 @@ You will receive this notification once per 24 hours until the balance is restor
                     f"Sent {level} notification for {provider} "
                     f"(email: {result.get('email')}, telegram: {result.get('telegram')})"
                 )
+                return True
             else:
                 logger.warning(f"Failed to send notification for {provider} - no channels succeeded")
 
         except Exception as e:
             logger.exception(f"Failed to send notification for {provider}: {e}")
+        return False
 
-    def _send_error_notification(self, provider: str, error: str):
+    def _send_error_notification(self, provider: str, error: str) -> bool:
         """
         Send email + telegram notification for API key errors.
 
@@ -244,6 +246,7 @@ You will receive this notification once per 24 hours until the issue is resolved
                 send_telegram=True,
                 send_email=True,
                 fail_silently=True,
+                wait=True,
             )
 
             if result.get("telegram") or result.get("email"):
@@ -251,11 +254,13 @@ You will receive this notification once per 24 hours until the issue is resolved
                     f"Sent API error notification for {provider} "
                     f"(email: {result.get('email')}, telegram: {result.get('telegram')})"
                 )
+                return True
             else:
                 logger.warning(f"Failed to send API error notification for {provider} - no channels succeeded")
 
         except Exception as e:
             logger.exception(f"Failed to send API error notification for {provider}: {e}")
+        return False
 
     def check_all_and_notify(
         self,

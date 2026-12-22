@@ -12,7 +12,8 @@ Rules (`@dev/active/chat-public-audience/HANDOFF.md`, "H0 as designed"):
 *   The summary is the one the model wrote into the stored `request_human` part of that thread, never the POST body; contact
     values and anything shaped like an email or a phone number are stripped from it.
 *   No consent, or consent to another version of the text, stores nothing.
-*   One request per thread: a retry answers the stored row and notifies nobody again.
+*   One request per card: a retry answers the stored row and notifies nobody again. A person asked for later in the same thread
+    draws a new card, which is a new request with its own contact and summary.
 *   The row is saved first; `on_created(row, contact)` runs after commit and a failure there is logged without contact.
 *   Contact is stored sealed (`seal` / `unseal`): Fernet under a key derived from `SECRET_KEY` (and `SECRET_KEY_FALLBACKS`), or an
     explicit key.
@@ -25,7 +26,7 @@ import json
 import logging
 import re
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -66,8 +67,15 @@ class Consent:
     """The words the visitor agrees to on the card, and their version. A new text needs a new version: a form sent against an
     older version is refused, so nobody is held to words they did not see."""
 
-    text: str
+    text: str | Mapping[str, str]  # one text, or `{language: text}`; the first is for every other language
     version: str
+
+    def payload(self) -> dict:
+        """What the card gets: `text` always, `texts` when there is more than one language (the widget picks the page's)."""
+        if isinstance(self.text, str):
+            return {"text": self.text, "version": self.version}
+        texts = dict(self.text)
+        return {"text": next(iter(texts.values())), "version": self.version, "texts": texts}
 
 
 def request_human_tool(consent: Consent, *, fields: Sequence[str] = FIELDS) -> Callable[..., Any]:
@@ -82,7 +90,7 @@ def request_human_tool(consent: Consent, *, fields: Sequence[str] = FIELDS) -> C
             summary: Two or three sentences for the team: what the visitor needs. No names, emails or phone numbers.
         """
         text = strip_contact(" ".join(str(summary).split()), {})  # the card and the stored part never carry an email or a phone
-        data = {"summary": text, "consent": {"text": consent.text, "version": consent.version}, "fields": shown}
+        data = {"summary": text, "consent": consent.payload(), "fields": shown}
         return ToolReturn(return_value=TOOL_ANSWER, metadata=UiPayload(PART_KIND, data))
 
     return request_human
@@ -120,8 +128,8 @@ def unseal(token: str, key: str | None = None) -> dict:
 
 
 class AbstractHandoff(models.Model):
-    """A visitor's or user's request for a person. The concrete model adds `thread` (a nullable one-to-one, `SET_NULL`, so pruning
-    a thread keeps the lead). `contact` is sealed; never list it in admin or log it."""
+    """A visitor's or user's request for a person. The concrete model adds `thread` (a nullable foreign key, `SET_NULL`, so pruning
+    a thread keeps the lead; a one-to-one still works and keeps one request per thread). `contact` is sealed; never list it in admin or log it."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
@@ -134,6 +142,8 @@ class AbstractHandoff(models.Model):
     summary = models.TextField(blank=True, default="", help_text="Written by the model for the team; contact stripped.")
     contact = models.TextField(help_text="Sealed JSON {name, email, phone, note}.")
     consent_version = models.CharField(max_length=40)
+    consent_language = models.CharField(max_length=16, blank=True, default="", db_default="", help_text="Which of the consent texts the card showed; empty when there is one.")
+    page = models.CharField(max_length=300, blank=True, default="", db_default="", help_text="Path of the page the form was sent from, as the browser said; no query.")
     transcript_consent = models.BooleanField(default=False, help_text="Always False in H0: the transcript is never sent.")
 
     class Meta:
@@ -206,19 +216,19 @@ class HandoffDesk:
     _now: Callable[[], datetime] = field(default=timezone.now, repr=False)
 
     def submit(self, service, actor, thread_id: uuid.UUID, raw: Any) -> tuple[Any, bool]:
-        """Store the request of `actor` on its thread. Returns `(row, created)`; a second call returns the first row."""
+        """Store the request of `actor` on its thread. Returns `(row, created)`; a second call for the same card returns its row."""
         who = as_actor(actor)
         if who is None or not (who.is_user or who.is_visitor):
             raise NotFound(str(thread_id))
         thread = service.get(actor, thread_id)
-        existing = self.model.objects.filter(thread=thread).first()
-        if existing is not None:
+        found = self._request_part(service, thread)
+        existing = self._latest(thread)
+        if existing is not None and (found is None or self._is_sent(*found) or self._one_per_thread):
             return existing, False
         raw = raw if isinstance(raw, dict) else {}
         if raw.get("consent") is not True or raw.get("consent_version") != self.consent.version:
             raise InvalidTurn("consent", "required")
         contact = clean_contact(raw, self.fields)
-        found = self._request_part(service, thread)
         if found is None:
             raise InvalidTurn("thread", "no_request", status=409)
         message, index = found
@@ -227,6 +237,11 @@ class HandoffDesk:
         summary = strip_contact(str((message.parts[index].get("data") or {}).get("summary") or ""), contact)
         try:
             with transaction.atomic():
+                message = service.message_model.objects.select_for_update().get(pk=message.pk)
+                if self._is_sent(message, index):  # a concurrent submit of this card won
+                    existing = self._latest(thread)
+                    if existing is not None:
+                        return existing, False
                 row = self.model.objects.create(
                     thread=thread,
                     created_at=now,
@@ -238,16 +253,36 @@ class HandoffDesk:
                     summary=summary,
                     contact=seal(contact, self.key),
                     consent_version=self.consent.version,
+                    **self._said_by_the_card(raw),
                 )
                 self._mark_sent(service, message, index)
-        except IntegrityError:  # a concurrent submit won: one request per thread
-            existing = self.model.objects.filter(thread=thread).first()
+        except IntegrityError:  # a one-to-one model and a concurrent submit won
+            existing = self._latest(thread)
             if existing is None:
                 raise
             return existing, False
         if self.on_created is not None:
             transaction.on_commit(lambda: self._notify(row, contact))
         return row, True
+
+    def _said_by_the_card(self, raw: dict) -> dict:
+        """The consent's language (only one we offer) and the page's path. Both are the browser's word: facts for the team, never a permission."""
+        language, page = raw.get("consent_language"), raw.get("page")
+        known = {} if isinstance(self.consent.text, str) else self.consent.text
+        path = page.split("?")[0].split("#")[0][:300] if isinstance(page, str) and page.startswith("/") and not page.startswith("//") else ""
+        return {"consent_language": language if isinstance(language, str) and language in known else "", "page": path}
+
+    def _latest(self, thread) -> Any:
+        return self.model.objects.filter(thread=thread).order_by("-created_at").first()
+
+    @property
+    def _one_per_thread(self) -> bool:
+        return bool(self.model._meta.get_field("thread").one_to_one)
+
+    @staticmethod
+    def _is_sent(message, index: int) -> bool:
+        parts = message.parts or []
+        return index < len(parts) and (parts[index].get("data") or {}).get("state") == "sent"
 
     def _request_part(self, service, thread) -> tuple[Any, int] | None:
         from django_cfg.modules.django_llm.agent.chat import turn as rules
@@ -263,11 +298,10 @@ class HandoffDesk:
 
     @staticmethod
     def _mark_sent(service, message, index: int) -> None:
-        """Under the answer's row lock: an answer still running would rewrite `parts` when it finishes and lose the mark, so it
+        """Called under the answer's row lock: an answer still running would rewrite `parts` when it finishes and lose the mark, so it
         refuses (409 `running`; the card waits for the end of the answer)."""
         from django_cfg.modules.django_llm.agent.chat import turn as rules
 
-        message = service.message_model.objects.select_for_update().get(pk=message.pk)
         if message.status == rules.Status.RUNNING:
             raise InvalidTurn("thread", "running", status=409)
         parts = list(message.parts or [])

@@ -153,6 +153,7 @@ def send_admin_notification(
     send_telegram: bool = True,
     send_email: bool = True,
     fail_silently: bool = True,
+    wait: bool = False,
 ) -> dict:
     """
     Send notification to admins via email and/or Telegram.
@@ -167,6 +168,8 @@ def send_admin_notification(
         send_telegram: Whether to send Telegram notification
         send_email: Whether to send email notification
         fail_silently: Whether to fail silently
+        wait: Wait for the mail server and Telegram, so True in the result means
+            delivered. Off, True means queued. Not for the request path.
 
     Returns:
         Dict with results: {"telegram": bool, "email": bool}
@@ -185,8 +188,15 @@ def send_admin_notification(
         try:
             from ..django_telegram import send_telegram_message
 
-            telegram_text = f"*{subject}*\n\n{message}"
-            send_telegram_message(telegram_text, parse_mode="Markdown")
+            if wait:
+                from html import escape
+
+                from ..django_telegram import DjangoTelegram, TelegramParseMode
+
+                DjangoTelegram().send_now(f"<b>{escape(subject)}</b>\n\n{escape(message)}", parse_mode=TelegramParseMode.HTML)
+            else:
+                telegram_text = f"*{subject}*\n\n{message}"
+                send_telegram_message(telegram_text, parse_mode="Markdown")
             results["telegram"] = True
         except Exception as e:
             if not fail_silently:
@@ -196,12 +206,18 @@ def send_admin_notification(
     # Send email notification
     if send_email:
         try:
-            results["email"] = send_admin_email(
-                subject=subject,
-                message=message,
-                html_message=html_message,
-                fail_silently=fail_silently,
-            )
+            if wait and not html_message:
+                people = get_admin_emails()
+                if people:
+                    DjangoEmailService().send_now(subject, message, people)
+                    results["email"] = True
+            else:
+                results["email"] = send_admin_email(
+                    subject=subject,
+                    message=message,
+                    html_message=html_message,
+                    fail_silently=fail_silently,
+                )
         except Exception as e:
             if not fail_silently:
                 raise

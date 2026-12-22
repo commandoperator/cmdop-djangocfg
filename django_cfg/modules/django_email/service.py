@@ -275,6 +275,28 @@ class DjangoEmailService(BaseCfgModule):
                 raise
             return 0
 
+    def send_now(
+        self, subject: str, message: str, recipient_list: List[str], reply_to: Optional[List[str]] = None, log_key: str = "",
+        headers: Optional[Dict[str, str]] = None,
+    ) -> None:
+        """Send a plain letter in the caller's thread and return only once the mail server took it; raises otherwise.
+
+        The other methods hand over to a thread and answer True at once: with them nobody can fall back or record a
+        failure. Do not call it on the request path.
+        """
+        row_ids = _open_send(log_key, recipient_list, subject, "")
+        try:
+            sent = EmailMessage(
+                subject=subject, body=message, from_email=self._get_formatted_from_email(None), to=recipient_list,
+                reply_to=reply_to or self._get_reply_to(), headers=dict(headers or {}),
+            ).send()
+            if not sent:
+                raise RuntimeError("the mail backend sent nothing (every recipient suppressed?)")
+        except Exception as exc:
+            _close_send(row_ids, "failed", f"{type(exc).__name__}: {exc}"[:500])
+            raise
+        _close_send(row_ids, "sent", "")
+
     def send_simple(
         self,
         subject: str,
