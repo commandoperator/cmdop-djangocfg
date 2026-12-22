@@ -7,7 +7,7 @@ Supports custom bot_token and chat_id per-call with fallback to config defaults.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, BinaryIO, Dict, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, BinaryIO, Callable, Dict, Optional, Tuple, Union
 
 if TYPE_CHECKING:
     from .shortcuts import TelegramContext, TelegramLinks
@@ -258,12 +258,16 @@ class DjangoTelegram(BaseCfgModule):
         fail_silently: bool = False,
         priority: int = MessagePriority.NORMAL,
         dedupe: bool = True,
+        on_result: Optional[Callable[[Optional[Exception]], None]] = None,
     ) -> bool:
         """Send a text message to Telegram via global queue (non-blocking, rate-limited).
 
         The same text to the same chat inside ``TelegramConfig.dedupe_window_seconds``
         is sent once; repeats are counted and one summary follows. ``dedupe=False``
         sends every call (use it for one-time codes). A dropped repeat returns True.
+
+        True means queued, not delivered. ``on_result(error)`` reports the delivery: ``None`` once Telegram accepted the
+        message, else the exception. It runs in the queue's thread, and never for a dropped repeat or a refused call.
         """
         try:
             effective_token = bot_token or self._custom_bot_token
@@ -318,7 +322,8 @@ class DjangoTelegram(BaseCfgModule):
                 )
                 logger.info(f"Telegram message sent successfully to chat {target_chat_id}")
 
-            self._enqueue_message(_do_send, priority=priority)
+            extra = {"on_result": on_result} if on_result is not None else {}
+            self._enqueue_message(_do_send, priority=priority, **extra)
             return True
 
         except Exception as e:

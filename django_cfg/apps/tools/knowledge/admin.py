@@ -17,7 +17,7 @@ from django_cfg.modules.django_llm.agent.chat.knowledge.docs import PathRejected
 
 from .admin_access import can_see, operator_access, operator_has_perm
 from .models import Collection, Document, Revision
-from .service import KnowledgeService
+from .service import MAX_BULK_APPROVE, KnowledgeService
 from .services import primary_alias
 from .settings import knowledge_config
 
@@ -83,6 +83,58 @@ class CollectionAdmin(_ScopedAdmin):
     list_display = ("key", "title")
     search_fields = ("key", "title")
     fields = ("key", "title")
+    actions = ("approve_candidates",)
+
+    def has_publish_permission(self, request):
+        return self.has_view_permission(request) and bool(operator_access(request).review)
+
+    @admin.action(description="Approve all candidates in the selected collection", permissions=["publish"])
+    def approve_candidates(self, request, queryset):
+        """Confirm first, then publish exactly the revisions the page listed. Public ones are queued for indexing."""
+        rows = list(queryset[:2])
+        if len(rows) != 1 or rows[0].pk not in operator_access(request).review:
+            self.message_user(request, "Select one permitted collection.", messages.ERROR)
+            return None
+        collection, service = rows[0], _service(request)
+        try:
+            if "confirm" in request.POST:
+                result = service.approve_candidates(
+                    collection_id=collection.pk, revision_ids=[UUID(pk) for pk in request.POST.getlist("revision")],
+                )
+                self._report(request, result)
+                return None
+            pending = service.pending_candidates(collection_id=collection.pk)
+            total, revisions = pending.count(), list(pending.defer("markdown")[:MAX_BULK_APPROVE])
+        except (KbError, ValueError):
+            self.message_user(request, "Bulk approval refused.", messages.ERROR)
+            return None
+        if not revisions:
+            self.message_user(request, "No candidates to approve in this collection.", messages.WARNING)
+            return None
+        config = knowledge_config()
+        public = [row for row in revisions if row.document.is_public]
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, "admin/cfg_knowledge/collection/approve.html", {
+            **self.admin_site.each_context(request),
+            "title": f"Approve candidates: {collection}", "opts": self.model._meta, "collection": collection,
+            "revisions": revisions, "total": total, "remaining": total - len(revisions),
+            "public_count": len(public), "public_tokens": sum(row.token_estimate for row in public),
+            "indexing": bool(config.auto_index and config.embedding),
+            "changelist_url": reverse("admin:cfg_knowledge_collection_changelist", current_app=self.admin_site.name),
+        })
+
+    def _report(self, request, result):
+        if result.approved:
+            count = len(result.approved)
+            self.message_user(request, f"Published {count} document{'' if count == 1 else 's'}.", messages.SUCCESS)
+        if result.skipped:
+            paths = Revision.objects.using(primary_alias()).filter(
+                pk__in=result.skipped, document__collection_id__in=operator_access(request).read,
+            ).order_by("document__path").values_list("document__path", flat=True)
+            self.message_user(
+                request, f"Not published: {len(result.skipped)}. They changed since the list was shown, or were "
+                f"refused. {', '.join(paths)}", messages.WARNING,
+            )
 
     def get_readonly_fields(self, request, obj=None):
         return ("key",) if obj else ()

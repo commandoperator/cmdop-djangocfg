@@ -80,6 +80,13 @@ candidate-first workflow. Editors choose visibility; publishers may
 approve, withdraw or request one index rebuild. Historical text and
 derived vectors are not editable through raw admin fields.
 
+To publish many candidates at once, select one collection in **Collections**
+and run **Approve all candidates in the selected collection**. The page lists
+the newest candidate of each document (at most 50 per run), how many are
+available to agents and the tokens to index, and publishes only after you
+confirm. A document that changed since the list was shown is skipped and named.
+From code: `KnowledgeService.approve_candidates(collection_id=, revision_ids=)`.
+
 For a genuinely tenant-scoped staff deployment, optionally configure
 `KnowledgeConfig(admin_binding=KnowledgeBindingConfig(...))`.
 Do not duplicate chat/MCP bindings just to enable normal staff

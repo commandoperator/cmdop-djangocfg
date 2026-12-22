@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.227] - 2026-12-22
+
+### Fixed
+- Chat lead capture: the built-in Telegram note (`ChatConfig.handoff.telegram=True`) was never sent since it appeared in 2.4.186. Each one failed with a `TypeError` in the log ("handoff Telegram note failed"). Requests were stored and `on_handoff` ran. **If you use `telegram=True`:** after the upgrade open **Requests (Handoff)** in the admin, select the requests nobody answered and run **Send the Telegram note (again)**.
+
+### Added
+- Knowledge base admin: **Approve all candidates in the selected collection**. A page lists the newest candidate of each document (at most 50 per run), how many are available to agents and the tokens to index; confirming publishes exactly those revisions. A document with a newer draft, or a refused one, is skipped and named. Same permission as a single publish. From code: `KnowledgeService.pending_candidates()` and `approve_candidates()`.
+- Each request shows the delivery of its Telegram note: waiting, sent or **NOT SENT** (`Handoff.telegram_note`, migration `cfg_chat 0009`, a new column with a default). "Sent" means Telegram accepted it, not that it was queued. A failure is logged as an error with the request id, never the contact.
+- `DjangoTelegram.send_message(on_result=)`: called once with `None` after delivery or with the exception. Without it a failed send is only a log line, since `True` means queued.
+
 ## [2.4.226] - 2026-12-22
 
 ### Upgrade notes

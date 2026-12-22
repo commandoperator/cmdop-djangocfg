@@ -119,13 +119,11 @@ class TelegramMessageQueue:
         while True:
             try:
                 # PriorityQueue returns (priority, count, item)
-                priority, _count, (func, args, kwargs) = self._queue.get(timeout=1)
+                priority, _count, (func, args, kwargs, on_result) = self._queue.get(timeout=1)
 
                 try:
-                    self._deliver(func, args, kwargs)
+                    self._run(func, args, kwargs, on_result)
                     logger.debug(f"Processed telegram message with priority {priority}")
-                except Exception as e:
-                    logger.error(f"Telegram queue processing error: {e}")
                 finally:
                     self._queue.task_done()
                     # Rate limit: 20 messages per second (0.05s delay)
@@ -137,6 +135,26 @@ class TelegramMessageQueue:
             except Exception as e:
                 logger.error(f"Telegram queue worker error: {e}")
                 time.sleep(1)  # Back off on errors
+
+    @classmethod
+    def _run(cls, func, args, kwargs, on_result):
+        """Deliver one message, log a failure and report the outcome."""
+        error = None
+        try:
+            cls._deliver(func, args, kwargs)
+        except Exception as e:
+            error = e
+            logger.error(f"Telegram message was not sent (pid={os.getpid()}): {e}")
+        cls._report(on_result, error)
+
+    @staticmethod
+    def _report(on_result, error):
+        if on_result is None:
+            return
+        try:
+            on_result(error)
+        except Exception as e:
+            logger.error(f"Telegram on_result callback failed: {type(e).__name__}")
 
     @staticmethod
     def _deliver(func, args, kwargs, sleep=time.sleep):
@@ -157,13 +175,15 @@ class TelegramMessageQueue:
             sleep(wait)
             return func(*args, **kwargs)
 
-    def enqueue(self, func, priority=MessagePriority.NORMAL, *args, **kwargs):
+    def enqueue(self, func, priority=MessagePriority.NORMAL, *args, on_result=None, **kwargs):
         """
         Add a message to the queue with priority and smart cleanup.
 
         Args:
             func: Function to execute
             priority: Message priority (1=CRITICAL, 2=HIGH, 3=NORMAL, 4=LOW)
+            on_result: Called once with None after Telegram accepted the message, or with the exception after the last
+                attempt failed or the full queue dropped the message. It runs in the worker thread.
             *args: Positional arguments for func
             **kwargs: Keyword arguments for func
         """
@@ -174,10 +194,7 @@ class TelegramMessageQueue:
         # one extra blocking HTTP call inside a worker job is the right
         # trade for guaranteed delivery.
         if _in_forked_child:
-            try:
-                func(*args, **kwargs)
-            except Exception as e:
-                logger.error(f"Telegram sync send error in child pid={os.getpid()}: {e}")
+            self._run(func, args, kwargs, on_result)
             return
 
         current_size = self._queue.qsize()
@@ -191,6 +208,7 @@ class TelegramMessageQueue:
                     f"Queue FULL ({current_size}/{self.MAX_QUEUE_SIZE}): "
                     f"Dropped priority={priority} message. Total dropped: {self._dropped_count}"
                 )
+                self._report(on_result, RuntimeError("Telegram queue is full"))
                 return
             else:
                 logger.critical(
@@ -208,6 +226,7 @@ class TelegramMessageQueue:
                         f"Dropping NORMAL/LOW priority messages. Dropped: {self._dropped_count}"
                     )
                     self._last_cleanup_warning = time.time()
+                self._report(on_result, RuntimeError("Telegram queue is full"))
                 return
 
         elif current_size >= self.WARNING_THRESHOLD:
@@ -220,11 +239,12 @@ class TelegramMessageQueue:
                         f"Dropping LOW priority messages. Dropped: {self._dropped_count}"
                     )
                     self._last_cleanup_warning = time.time()
+                self._report(on_result, RuntimeError("Telegram queue is full"))
                 return
 
         # Queue the message with counter for tie-breaking (avoids comparing functions)
         count = next(self._counter)
-        self._queue.put((priority, count, (func, args, kwargs)))
+        self._queue.put((priority, count, (func, args, kwargs, on_result)))
         logger.debug(
             f"Telegram message queued with priority {priority} "
             f"(size: {current_size + 1}/{self.MAX_QUEUE_SIZE})"

@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from html import escape
 
+from django.db import close_old_connections
 from django.utils.module_loading import import_string
 
 from django_cfg.apps.tools.chat.settings import chat_config
@@ -45,14 +46,38 @@ def notify(row, contact: dict) -> None:
         except Exception as exc:  # noqa: BLE001 - the lead is stored; never lose it to a hook
             log.error("chat: on_handoff failed for %s (%s)", row.pk, type(exc).__name__)
     if cfg.telegram:
-        try:
-            from django_cfg.modules.django_telegram import DjangoTelegram, TelegramParseMode
+        send_note(row, contact)
 
-            bot = DjangoTelegram()
-            if bot.is_configured():
-                bot.send_message(telegram_text(row, contact), chat_id=cfg.telegram_chat_id, parse_mode=TelegramParseMode.HTML, fail_silently=True, dedupe=False)
-        except Exception as exc:  # noqa: BLE001
-            log.error("chat: handoff Telegram note failed for %s (%s)", row.pk, type(exc).__name__)
+
+def send_note(row, contact: dict) -> None:
+    """Queue the Telegram note and record its delivery on the row, so a request nobody heard about shows in the admin."""
+    from django_cfg.apps.tools.chat.models import Handoff
+
+    def record(error: BaseException | None) -> None:
+        close_old_connections()  # the queue's thread keeps no connection of its own
+        try:
+            note = Handoff.Note.SENT if error is None else Handoff.Note.FAILED
+            Handoff.objects.filter(pk=row.pk).update(telegram_note=note)
+        finally:
+            close_old_connections()
+        if error is not None:
+            log.error("chat: request %s was NOT announced in Telegram (%s); resend it from the admin", row.pk, type(error).__name__)
+
+    cfg = chat_config().handoff
+    try:
+        Handoff.objects.filter(pk=row.pk).update(telegram_note=Handoff.Note.PENDING)
+        from django_cfg.modules.django_telegram import (
+            DjangoTelegram,
+            MessagePriority,
+            TelegramParseMode,
+        )
+
+        DjangoTelegram().send_message(
+            telegram_text(row, contact), chat_id=cfg.telegram_chat_id if cfg is not None else None,
+            parse_mode=TelegramParseMode.HTML, priority=MessagePriority.CRITICAL, dedupe=False, on_result=record,
+        )
+    except Exception as exc:  # noqa: BLE001 - the lead is stored; not configured, no chat or a bad token
+        record(exc)
 
 
 def telegram_text(row, contact: dict) -> str:

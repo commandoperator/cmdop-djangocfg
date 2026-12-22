@@ -1,0 +1,37 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% translate "Home" %}</a> &rsaquo;
+<a href="{{ changelist_url }}">Knowledge base collections</a> &rsaquo; {{ title }}</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+  <p>Publish {{ revisions|length }} of {{ total }} candidates in <strong>{{ collection }}</strong>?
+    Each becomes the version agents read and replaces the published one.</p>
+  <p>{{ public_count }} of them {{ public_count|pluralize:"is,are" }} available to agents{% if indexing %} and will be
+    queued for <strong>paid indexing</strong> (about {{ public_tokens }} tokens){% else %}. Automatic indexing is off,
+    so nothing is sent to a provider now{% endif %}.</p>
+  {% if remaining %}<p>{{ remaining }} more will remain. Run the action again for the next ones.</p>{% endif %}
+  <table>
+    <thead><tr><th>Document</th><th>Title</th><th>Revision</th><th>Available to agents</th><th>Author</th></tr></thead>
+    <tbody>
+      {% for row in revisions %}
+      <tr>
+        <td><a href="{% url 'admin:cfg_knowledge_revision_change' row.pk %}" target="_blank" rel="noopener">{{ row.document.path }}</a></td>
+        <td>{{ row.title }}</td><td>{{ row.number }}</td><td>{{ row.document.is_public|yesno }}</td><td>{{ row.author }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="approve_candidates">
+    <input type="hidden" name="_selected_action" value="{{ collection.pk }}">
+    <input type="hidden" name="confirm" value="1">
+    {% for row in revisions %}<input type="hidden" name="revision" value="{{ row.pk }}">
+    {% endfor %}
+    <div class="submit-row"><input type="submit" value="Publish {{ revisions|length }}" class="default">
+      <a href="{{ changelist_url }}">{% translate "Cancel" %}</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -71,6 +71,9 @@ class MyConfig(DjangoConfig):
 4. After the transaction commits, `on_handoff(handoff, contact)` runs and,
    with `telegram=True`, a note is sent. A failure there is logged without the
    contact and never loses the stored request.
+5. The admin list shows whether the note was delivered: waiting, sent or
+   **NOT SENT**. "Sent" means Telegram accepted it. Select requests and run
+   **Send the Telegram note (again)** to resend.
 
 The request row is independent of thread pruning: deleting a visitor thread
 keeps the lead until `retention_days`.

@@ -7,7 +7,7 @@ and lifecycle transitions; it is not an embedding provider or a second agent.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -19,8 +19,23 @@ from django_cfg.models.django.knowledge import KnowledgeBindingConfig
 
 from .access import KnowledgeAccess, group_access
 from .backend import DatabaseKnowledgeBase
-from .services import add_revision, approve_revision, create_document, request_reindex, save_document, set_visibility, withdraw_revision
+from .services import (
+    add_revision, approve_revision, create_document, pending_candidates, request_reindex, save_document, set_visibility,
+    withdraw_revision,
+)
 from .vectors import PreparedQuery
+
+
+#: Most revisions one bulk approval publishes: each public one is a paid indexing job.
+MAX_BULK_APPROVE = 50
+
+
+@dataclass(frozen=True)
+class BulkApproval:
+    """Revision ids: published now, and left alone (already handled, superseded by a newer draft, or refused)."""
+
+    approved: tuple[UUID, ...]
+    skipped: tuple[UUID, ...]
 
 
 class KnowledgeService:
@@ -102,6 +117,32 @@ class KnowledgeService:
 
     def approve(self, *, document_id: UUID, revision_id: UUID):
         return approve_revision(self._grant(), document_id=document_id, revision_id=revision_id)
+
+    def pending_candidates(self, *, collection_id: UUID):
+        """Candidates a reviewer can publish now: the newest revision of each document, ordered by path."""
+        return pending_candidates(self._grant(), collection_id=collection_id)
+
+    def approve_candidates(self, *, collection_id: UUID, revision_ids: Sequence[UUID]) -> BulkApproval:
+        """Publish the listed candidates of one collection, up to ``MAX_BULK_APPROVE``.
+
+        Pass the ids the reviewer saw: a draft added since is not published in their place. Each revision has its
+        own transaction and a fresh grant, so one refusal does not undo the others.
+        """
+        ids = tuple(dict.fromkeys(revision_ids))
+        if not 1 <= len(ids) <= MAX_BULK_APPROVE or any(type(pk) is not UUID for pk in ids):
+            raise KbError(f"Bulk approval requires 1 to {MAX_BULK_APPROVE} revisions.")
+        documents = dict(self.pending_candidates(collection_id=collection_id).filter(pk__in=ids)
+                         .values_list("pk", "document_id"))
+        approved = []
+        for pk in ids:
+            if pk not in documents:
+                continue
+            try:
+                self.approve(document_id=documents[pk], revision_id=pk)
+            except KbError:
+                continue
+            approved.append(pk)
+        return BulkApproval(tuple(approved), tuple(pk for pk in ids if pk not in approved))
 
     def withdraw(self, *, document_id: UUID, revision_id: UUID) -> None:
         withdraw_revision(self._grant(), document_id=document_id, revision_id=revision_id)

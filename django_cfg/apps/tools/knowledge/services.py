@@ -6,7 +6,7 @@ import hashlib
 from uuid import UUID
 
 from django.db import connections, router, transaction
-from django.db.models import Max
+from django.db.models import Exists, Max, OuterRef
 from django.utils import timezone
 
 from django_cfg.modules.django_llm.agent.chat.knowledge import chunker, docs
@@ -130,6 +130,17 @@ def approve_revision(access: KnowledgeAccess, *, document_id: UUID, revision_id:
         if doc.is_public:
             _schedule_index(alias, row.pk)
         return row
+
+
+def pending_candidates(access: KnowledgeAccess, *, collection_id: UUID):
+    """The newest revision of each document in a reviewable collection, where it is still a candidate."""
+    alias = primary_alias()
+    if collection_id not in access.review:
+        raise KbNotFound("Knowledge collection not found.")
+    newer = Revision.objects.using(alias).filter(document_id=OuterRef("document_id"), number__gt=OuterRef("number"))
+    return Revision.objects.using(alias).filter(
+        document__collection_id=collection_id, state=Revision.State.CANDIDATE,
+    ).exclude(Exists(newer)).select_related("document").order_by("document__path")
 
 
 def withdraw_revision(access: KnowledgeAccess, *, document_id: UUID, revision_id: UUID) -> None:
