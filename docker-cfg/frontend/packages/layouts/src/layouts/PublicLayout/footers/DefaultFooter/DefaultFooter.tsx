@@ -37,7 +37,7 @@ function DefaultFooterRaw({ config }: DefaultFooterProps) {
   const i18n = useLayoutI18nOptional();
   const showThemeSwitcher = config.controls?.showThemeSwitcher !== false;
   const showLocaleSwitcher =
-    config.controls?.showLocaleSwitcher !== false && Boolean(i18n);
+    config.controls?.showLocaleSwitcher !== false && (i18n?.locales.length ?? 0) > 1;
   const showFooterControlsRow = showThemeSwitcher || showLocaleSwitcher;
   const slots = config.slots;
   const aiAgents = config.aiAgents;

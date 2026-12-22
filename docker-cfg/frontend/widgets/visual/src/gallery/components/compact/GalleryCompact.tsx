@@ -11,6 +11,7 @@ import {
 import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react'
 import { GalleryMedia } from '../media'
 import type { GalleryMediaItem } from '../../types'
+import { DOT_BTN } from '../dot'
 
 /** Preset aspect ratios for common use cases */
 export type GalleryAspectRatio = '16/9' | '4/3' | '3/2' | '1/1' | 'auto'
@@ -381,7 +382,8 @@ export const GalleryCompact = memo(function GalleryCompact({
               key={index}
               type="button"
               className={cn(
-                'rounded-full transition-all duration-200',
+                DOT_BTN,
+                'transition-all duration-200',
                 index === currentIndex
                   ? 'w-2 h-2 bg-white shadow-[0_0_4px_rgba(255,255,255,0.8)]'
                   : 'w-1.5 h-1.5 bg-white/50 hover:bg-white/80'

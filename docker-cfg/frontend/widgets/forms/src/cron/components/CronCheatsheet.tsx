@@ -25,7 +25,7 @@ export function CronCheatsheet({ className }: CronCheatsheetProps) {
         <button
           type="button"
           className={cn(
-            'p-1 rounded hover:bg-muted/50 transition-colors',
+            'inline-flex size-6 items-center justify-center rounded hover:bg-muted/50 transition-colors',
             className
           )}
           aria-label="Cron syntax help"

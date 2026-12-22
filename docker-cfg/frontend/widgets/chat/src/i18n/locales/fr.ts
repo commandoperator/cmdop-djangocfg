@@ -165,6 +165,15 @@ export const fr: ChatCopy = {
       limited: "Trop de demandes aujourd'hui. Réessayez plus tard.",
       invalid: "Vérifiez l'e-mail et le numéro de téléphone.",
     },
+    request: {
+      title: "Votre demande",
+      to: "À",
+      replyTo: "Réponse à",
+      ask: "Comment vous joindre ? Un seul moyen suffit.",
+      agree: "En envoyant, vous acceptez :",
+      writeYourself: "L’écrire moi-même",
+      outdated: "Cette carte ne peut plus être envoyée. Utilisez la plus récente.",
+    },
   },
   queue: {
     prompts: {

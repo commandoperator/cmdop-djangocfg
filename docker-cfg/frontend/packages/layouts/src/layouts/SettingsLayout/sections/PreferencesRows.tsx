@@ -14,7 +14,7 @@ import { useLayoutI18nOptional } from '../../../shared/LayoutI18nProvider';
  * Preferences as native SettingRows (Language + Time zone + Theme), so they share the exact
  * row/divider/spacing of the rest of the settings panel. Mirrors the controls
  * from ProfileLayout's PreferencesSection but in the lighter Claude-style row
- * layout. Language only renders when a layout i18n context is present.
+ * layout. Language only renders when there is more than one.
  */
 export const PreferencesRows: React.FC = () => {
   const copy = useSettingsCopy();
@@ -23,7 +23,7 @@ export const PreferencesRows: React.FC = () => {
 
   return (
     <>
-      {layoutI18n && (
+      {layoutI18n && layoutI18n.locales.length > 1 && (
         <SettingRow
           label={copy.prefs.language}
           action={

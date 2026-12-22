@@ -7,6 +7,8 @@
 
 Off until a project sets it. It needs `app/manifest.ts` and icons, and no API. Without a manifest nothing is shown.
 
+> Not tried on a real iPhone or Android phone yet (2026-12-22). Try it on one before you switch it on.
+
 ## What the visitor sees
 
 | Where | What |

@@ -6,7 +6,6 @@ import { useAuth } from '@djangocfg/api/auth';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogTitle,
 } from '@djangocfg/ui-core/components';
 import { useIsMobile } from '@djangocfg/ui-core/hooks';
@@ -88,6 +87,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   return (
     <Dialog open={isOpen && isAuthenticated} onOpenChange={(open) => !open && close()}>
       <DialogContent
+        // The title says it all; without this Radix asks for a description.
+        aria-describedby={undefined}
         // Desktop: large centred card, proportional to the viewport.
         // Mobile: near-fullscreen sheet (small inset) so the phone settings get
         // the whole screen, like Claude. Elevated `bg-card` lifts it off the page.
@@ -104,9 +105,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         <DialogTitle className="sr-only">
           {typeof resolvedTitle === 'string' ? resolvedTitle : 'Settings'}
         </DialogTitle>
-        <DialogDescription className="sr-only">
-          Application settings
-        </DialogDescription>
 
         <SettingsForm
           bare

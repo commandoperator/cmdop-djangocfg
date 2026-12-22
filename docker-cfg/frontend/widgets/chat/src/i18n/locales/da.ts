@@ -163,6 +163,15 @@ export const da: ChatCopy = {
       limited: "For mange henvendelser i dag. Prøv igen senere.",
       invalid: "Tjek e-mail og telefonnummer.",
     },
+    request: {
+      title: "Din henvendelse",
+      to: "Til",
+      replyTo: "Svar til",
+      ask: "Hvordan kan vi kontakte dig? Én oplysning er nok.",
+      agree: "Ved at sende accepterer du:",
+      writeYourself: "Skriv selv",
+      outdated: "Dette kort kan ikke længere sendes. Brug det nyeste.",
+    },
   },
   queue: {
     prompts: {

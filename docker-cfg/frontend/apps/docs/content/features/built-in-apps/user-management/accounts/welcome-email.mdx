@@ -112,10 +112,8 @@ Django-CFG uses the packaged `emails/welcome_email.html` and its plain-text comp
 A project that supplies only HTML keeps its own wording in the plain-text message.
 
 <Callout type="info">
-Default `text_only=True` on the real signal path — this letter is written in
-the first person and asks nothing of the recipient beyond a click, and an
-HTML page dressed up as a typed message reads as marketing however carefully
-it's styled.
+The letter has an HTML part and a plain-text part. For a letter written in the first person that asks for a reply, send the
+text alone: `email = EmailConfig(..., welcome_text_only=True)`. The packaged letter is in English.
 </Callout>
 
 ---

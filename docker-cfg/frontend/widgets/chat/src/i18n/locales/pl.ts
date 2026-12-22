@@ -169,6 +169,15 @@ export const pl: ChatCopy = {
       limited: "Zbyt wiele zgłoszeń dzisiaj. Spróbuj później.",
       invalid: "Sprawdź e-mail i numer telefonu.",
     },
+    request: {
+      title: "Twoje zapytanie",
+      to: "Do",
+      replyTo: "Odpowiedź na",
+      ask: "Jak możemy się skontaktować? Wystarczy jedno.",
+      agree: "Wysyłając, zgadzasz się:",
+      writeYourself: "Napiszę samodzielnie",
+      outdated: "Tej karty nie można już wysłać. Użyj najnowszej.",
+    },
   },
   queue: {
     prompts: {

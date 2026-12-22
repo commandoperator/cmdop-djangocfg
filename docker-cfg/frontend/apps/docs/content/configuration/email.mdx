@@ -33,6 +33,7 @@ Type-safe email service configuration.
 | `default_from` | `str \| None` | `None` | The one sending address for every site. Required in production with `smtp`/`gateway` (startup error otherwise). |
 | `default_from_name` | `str \| None` | `None` | Display name shown in the inbox (defaults to the project name) |
 | `reply_to` | `str \| None` | `None` | Address that receives replies, when it differs from the sender |
+| `welcome_text_only` | `bool` | `False` | Send the [welcome letter](/features/built-in-apps/user-management/accounts/welcome-email) as plain text, without its HTML part |
 | `file_path` | `str` | `"emails/"` | Path for file-based email backend |
 | `timeout` | `int` | `30` | Email send timeout in seconds (1-300) |
 | `gateway_url` | `str \| None` | `None` | Email gateway send endpoint (required for `backend="gateway"`) |

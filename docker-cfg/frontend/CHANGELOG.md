@@ -4,10 +4,19 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.766] - 2026-12-22
+
+### Fixed
+- Two-factor setup, the second-factor prompt, "turn off" and "connect a provider": after a refused code the field is empty and has the focus again. The old digits stayed and typing did nothing until a click.
+- `@djangocfg/widget-visual` 0.2.7: the zoom, download, share and close icons of the gallery lightbox sat left of centre on a phone, where buttons grow to 44px. The same in `@djangocfg/widget-media` 0.1.58 (`ImageViewer` arrows) and `@djangocfg/widget-forms` 0.1.42 (cron help). The dots under the gallery's carousel and compact card grew to large circles there; they are dots again, with a larger touch area.
+- `@djangocfg/widget-visual` 0.2.7: the next picture of the lightbox slides in from its side instead of jumping; not with reduced motion. Coming from before 2.1.745 (2026-12-16), remove your own dark overrides of the lightbox: it is always dark, and an override turns its icons dark on black.
+- Settings: the avatar button and the dialog's description for screen readers were English in every language.
+- A site with one language no longer shows a language switcher (sign-in page, navbar, footer, Preferences).
+
 ## [2.1.765] - 2026-12-22
 
 ### Added
-- `<BaseApp pwaInstall>`: offers to install the site as an app. A bar at the bottom edge on a phone, a card on a computer; the browser's own dialog where there is one, the three steps on an iPhone. From the second visit, quiet after a "no", 17 languages, no API. Off by default. Also `PwaInstallButton`, `usePwaInstall()`, `pausePwaInstall()`.
+- `<BaseApp pwaInstall>`: offers to install the site as an app. A bar at the bottom edge on a phone, a card on a computer; the browser's own dialog where there is one, the three steps on an iPhone. From the second visit, quiet after a "no", 17 languages, no API. Off by default. **Not tried on a real iPhone or Android phone yet: try it on one before a project switches it on.** Also `PwaInstallButton`, `usePwaInstall()`, `pausePwaInstall()`.
 - Toasts and the assistant's button (`@djangocfg/widget-chat` 0.1.89) move up while the bar is there.
 
 ### Fixed

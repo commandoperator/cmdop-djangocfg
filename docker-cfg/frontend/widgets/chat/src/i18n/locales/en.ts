@@ -163,6 +163,15 @@ export const en: ChatCopy = {
       limited: "Too many requests today. Try again later.",
       invalid: "Check the email and phone number.",
     },
+    request: {
+      title: "Your request",
+      to: "To",
+      replyTo: "Reply to",
+      ask: "Where can the team reach you? One is enough.",
+      agree: "By sending you agree:",
+      writeYourself: "Write it myself",
+      outdated: "This card can no longer be sent. Use the newest one.",
+    },
   },
   queue: {
     prompts: {

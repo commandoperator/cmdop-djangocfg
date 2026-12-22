@@ -124,8 +124,10 @@ export const AvatarSection = () => {
         size="sm"
         onClick={handlePick}
         disabled={isUploading}
+        aria-busy={isUploading || undefined}
       >
-        {isUploading ? 'Uploading…' : 'Change avatar'}
+        {isUploading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+        {copy.account.changeAvatar}
       </Button>
 
       <input

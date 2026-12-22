@@ -155,6 +155,71 @@ export function pickConsent({ text, texts = {} }: RequestHumanPayload["consent"]
   return key === undefined ? { text } : { text: texts[key] ?? text, language: key };
 }
 
+/** A request the assistant wrote and the person sends (django-cfg `offer_request`): nothing has been sent while `state` is absent. */
+export interface RequestConfirmPayload {
+  readonly id: string;
+  /** Exactly what the server sends on the press; the card cannot change it. */
+  readonly text: string;
+  readonly recipient?: string;
+  /** The recipient per language; `recipient` is for a language that is not there. */
+  readonly recipients?: Readonly<Record<string, string>>;
+  /** The account's email and phone, masked. */
+  readonly contact: readonly string[];
+  /** What the account lacks: at least one of these is typed on the card. */
+  readonly asks: readonly ("email" | "phone")[];
+  readonly about?: string;
+  readonly consent?: RequestHumanPayload["consent"];
+  /** The project's own form, for who would rather write it themselves. */
+  readonly writeUrl?: string;
+  readonly state?: "sent" | "refused";
+  readonly reference?: string;
+  readonly reason?: string;
+}
+
+/** The press of Send: `POST threads/<id>/requests/<request id>/`. The text is not in it. */
+export interface RequestSend {
+  contact?: { email?: string; phone?: string };
+  consent?: true;
+  consent_version?: string;
+  language?: string;
+  page?: string;
+}
+
+/** Only a path of this site or an https address: the link comes from the project, but a card must not carry `javascript:`. */
+const safeLink = (raw: unknown): string | undefined => {
+  const url = text(raw);
+  return url && (/^https:\/\//i.test(url) || /^\/(?![\/\\])/.test(url)) ? url : undefined;
+};
+
+/** `null` without an id or a text. */
+export function readRequestConfirm(data: unknown): RequestConfirmPayload | null {
+  if (!isObject(data)) return null;
+  const id = text(data.id);
+  const body = text(data.text);
+  if (id === undefined || body === undefined) return null;
+  const consent = isObject(data.consent) ? data.consent : null;
+  const consentText = consent ? text(consent.text) : undefined;
+  const version = consent ? text(consent.version) : undefined;
+  // The server refuses a press without the agreement it asked for, so a card that cannot show it is not drawn.
+  if (consent && (consentText === undefined || version === undefined)) return null;
+  const about = isObject(data.about) ? text(data.about.label) : undefined;
+  const optional = {
+    recipient: text(data.recipient), about, writeUrl: safeLink(data.write_url), reference: text(data.reference), reason: text(data.reason),
+  };
+  return {
+    id,
+    text: body,
+    contact: Array.isArray(data.contact) ? data.contact.filter((item): item is string => typeof item === "string" && item !== "") : [],
+    asks: (["email", "phone"] as const).filter((field) => Array.isArray(data.asks) && data.asks.includes(field)),
+    ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
+    ...(isObject(data.recipients) ? { recipients: onlyTexts(data.recipients) } : {}),
+    ...(consentText !== undefined && version !== undefined
+      ? { consent: { text: consentText, version, ...(isObject(consent?.texts) ? { texts: onlyTexts(consent.texts) } : {}) } }
+      : {}),
+    ...(data.state === "sent" || data.state === "refused" ? { state: data.state } : {}),
+  };
+}
+
 /** `null` without consent text and version, or without a field to reach the visitor by (email or phone). */
 export function readRequestHuman(data: unknown): RequestHumanPayload | null {
   if (!isObject(data) || !isObject(data.consent)) return null;

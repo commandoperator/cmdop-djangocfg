@@ -85,7 +85,7 @@ export function NavControls({
   className,
 }: NavControlsProps) {
   const i18n = useLayoutI18nOptional();
-  const renderLocale = showLocaleSwitcher && Boolean(i18n);
+  const renderLocale = showLocaleSwitcher && (i18n?.locales.length ?? 0) > 1;
   if (!showThemeSwitcher && !renderLocale) return null;
 
   const localeBtnClass =

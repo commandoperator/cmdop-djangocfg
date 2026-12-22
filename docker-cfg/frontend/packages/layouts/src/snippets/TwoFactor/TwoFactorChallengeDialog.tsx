@@ -22,6 +22,7 @@ import {
   OTPInput,
 } from '@djangocfg/ui-core/components';
 
+import { useRefusedCode } from '../../shared/useRefusedCode';
 import { TwoFactorSetup, type TwoFactorSetupProps } from './TwoFactorSetup';
 
 export interface TwoFactorChallengeDialogProps {
@@ -131,6 +132,8 @@ function Challenge({
   );
 
   const { isLoading, error, warning, attemptsRemaining, verifyTOTP, verifyBackupCode, clearError } = verify;
+  // Only the six digits: a mistyped backup code is long, and one letter of it is easier to correct than to type again.
+  const codeRef = useRefusedCode({ checking: isLoading, error: useBackupCode ? null : error, clear: () => setCode('') });
 
   const switchMode = useCallback(() => {
     setUseBackupCode((prev) => !prev);
@@ -177,7 +180,7 @@ function Challenge({
             autoFocus
           />
         ) : (
-          <div className="flex justify-center">
+          <div ref={codeRef} className="flex justify-center">
             <OTPInput
               length={AUTH_CONSTANTS.TOTP_LENGTH}
               validationMode="numeric"

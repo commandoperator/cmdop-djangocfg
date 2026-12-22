@@ -165,6 +165,15 @@ export const it: ChatCopy = {
       limited: "Troppe richieste oggi. Riprova più tardi.",
       invalid: "Controlla email e numero di telefono.",
     },
+    request: {
+      title: "La tua richiesta",
+      to: "A",
+      replyTo: "Risposta a",
+      ask: "Come possiamo contattarti? Basta un recapito.",
+      agree: "Inviando accetti:",
+      writeYourself: "La scrivo io",
+      outdated: "Questa scheda non può più essere inviata. Usa la più recente.",
+    },
   },
   queue: {
     prompts: {

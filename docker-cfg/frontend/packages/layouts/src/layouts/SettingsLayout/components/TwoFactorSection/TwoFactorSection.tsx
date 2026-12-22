@@ -13,6 +13,7 @@ import {
   SettingsBlock,
 } from '@djangocfg/ui-core/components';
 
+import { useRefusedCode } from '../../../../shared/useRefusedCode';
 import { fill, useSettingsCopy, type SettingsCopy } from '../../i18n';
 import { TwoFactorSetupDialog } from './TwoFactorSetupDialog';
 
@@ -42,9 +43,10 @@ function DisableConfirm({
   // Mounted fresh each time the confirmation opens — state starts clean.
   const copy = useSettingsCopy().security;
   const [code, setCode] = useState('');
+  const codeRef = useRefusedCode({ checking: isLoading, error, clear: () => setCode('') });
 
   return (
-    <div className="mt-3 space-y-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+    <div ref={codeRef} className="mt-3 space-y-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
       <div className="flex gap-2.5">
         <ShieldOff className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
         <div className="space-y-1">

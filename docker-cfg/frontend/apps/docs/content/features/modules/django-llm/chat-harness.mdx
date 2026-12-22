@@ -37,6 +37,21 @@ Every tool call is wrapped: it has a time limit (`KindLimits.tool_timeout_s`, 30
 
 A tool returns `ToolReturn(return_value=..., metadata=UiPayload("note", {"text": "..."}))`. Any `kind` string and JSON data; kinds not declared in `payload_kinds` are dropped. Tools never get a scope from the model: `make_deps` builds it on the server.
 
+## Who the model talks to (`about_user`)
+
+On by default. At the end of the instructions stands a short block: first name, language, month of joining, and whether the account
+has an email and a phone (yes or no). A visitor is one line, "not signed in". The model's provider reads all of it, so the email, the
+phone, the surname, ids and roles are never in it. Values are quoted, cut to 80 characters and declared as data: people choose their
+own names. Read when the turn begins; not stored on the thread or in the trace.
+
+```python
+ChatKind(..., about_user=("first_name", "language"))                     # fewer facts
+ChatKind(..., about_user=lambda user: {"plan": user.plan.name})          # the project's own (ORM allowed)
+ChatKind(..., about_user=False)                                          # nothing
+```
+
+`ChatConfig(about_user=...)` sets the ready chat's own kind: `True`, `False` or a list of the five names.
+
 ## Explicit tool-chat model profiles
 
 Django-CFG 2.4.159 adds three vendor-neutral task configuration slots

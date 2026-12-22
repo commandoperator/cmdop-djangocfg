@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PwaInstallConfig } from './types';
 
@@ -49,6 +49,11 @@ async function load(config: PwaInstallConfig = {}) {
   await act(async () => root!.render(<module.PwaInstall name="Acme" {...config} />));
   return module;
 }
+
+// The first import compiles the whole tree. On a busy machine that alone outlasts a test's time, and a test that ran out
+// goes on in the background and spoils the next ones.
+vi.setConfig({ testTimeout: 30_000 });
+beforeAll(async () => void (await import('./index')), 60_000);
 
 beforeEach(() => {
   vi.useFakeTimers();

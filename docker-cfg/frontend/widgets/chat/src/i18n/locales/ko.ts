@@ -160,6 +160,15 @@ export const ko: ChatCopy = {
       limited: "오늘 요청이 너무 많습니다. 나중에 다시 시도해 주세요.",
       invalid: "이메일과 전화번호를 확인해 주세요.",
     },
+    request: {
+      title: "요청 내용",
+      to: "받는 곳",
+      replyTo: "답장 받을 곳",
+      ask: "어떻게 연락드릴까요? 하나만 입력해도 됩니다.",
+      agree: "보내면 다음에 동의하게 됩니다:",
+      writeYourself: "직접 작성하기",
+      outdated: "이 카드는 더 이상 보낼 수 없습니다. 최신 카드를 사용하세요.",
+    },
   },
   queue: {
     prompts: { other: "대기 중인 메시지 {{count}}개" },

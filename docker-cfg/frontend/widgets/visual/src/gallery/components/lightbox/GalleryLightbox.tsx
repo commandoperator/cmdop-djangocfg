@@ -14,6 +14,9 @@ import type { GalleryLightboxProps } from '../../types'
 
 // Liquid-glass control — token-driven (--card / --foreground). The lightbox is
 // always dark (see the root), so these resolve to the theme's dark tokens.
+/** Centred by flex, not by padding: on a phone every button grows to 44px and the icon must stay in the middle. */
+const ROUND_BTN = 'inline-flex size-9 items-center justify-center rounded-full'
+
 const GLASS_BTN =
   'glass-liquid text-foreground/80 transition-colors ' +
   'hover:text-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_12%,transparent)] ' +
@@ -132,6 +135,23 @@ export const GalleryLightbox = memo(function GalleryLightbox({
   }, [open, mounted])
 
   // Navigation handlers
+  // The new picture comes in from the side it was asked for, as the page's carousel does.
+  const stageRef = useRef<HTMLDivElement>(null)
+  const shownIndex = useRef(currentIndex)
+  useEffect(() => {
+    const from = shownIndex.current
+    shownIndex.current = currentIndex
+    if (!open || from === currentIndex) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const step = currentIndex - from
+    const wrapped = images.length > 2 && Math.abs(step) === images.length - 1
+    const side = (step > 0) !== wrapped ? 1 : -1
+    stageRef.current?.animate?.(
+      [{ opacity: 0, transform: `translateX(${side * 2.5}rem)` }, { opacity: 1, transform: 'none' }],
+      { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+    )
+  }, [open, currentIndex, images.length])
+
   const goToPrev = useCallback(() => {
     if (hasMultiple) {
       onIndexChange((currentIndex - 1 + images.length) % images.length)
@@ -316,7 +336,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
             {enableZoom && !isVideo && (
               <button
                 type="button"
-                className={cn(GLASS_BTN, 'p-2 rounded-full')}
+                className={cn(GLASS_BTN, ROUND_BTN)}
                 onClick={handleToggleZoom}
                 aria-label={isZoomed ? labels.zoomOut : labels.zoomIn}
               >
@@ -331,7 +351,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
             {enableDownload && (
               <button
                 type="button"
-                className={cn(GLASS_BTN, 'p-2 rounded-full')}
+                className={cn(GLASS_BTN, ROUND_BTN)}
                 onClick={handleDownload}
                 aria-label={labels.download}
               >
@@ -342,7 +362,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
             {enableShare && (
               <button
                 type="button"
-                className={cn(GLASS_BTN, 'p-2 rounded-full')}
+                className={cn(GLASS_BTN, ROUND_BTN)}
                 onClick={handleShare}
                 aria-label={labels.share}
               >
@@ -352,7 +372,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
 
             <button
               type="button"
-              className={cn(GLASS_BTN, 'p-2 rounded-full')}
+              className={cn(GLASS_BTN, ROUND_BTN)}
               onClick={onClose}
               aria-label={labels.close}
             >
@@ -363,6 +383,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
 
         {/* Main Image */}
         <div
+          ref={stageRef}
           className="flex-1 flex items-center justify-center p-4 pt-16 pb-24 overflow-hidden"
           onClick={handleBackdropClick}
         >

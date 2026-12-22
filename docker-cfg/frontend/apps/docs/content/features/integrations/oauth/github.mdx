@@ -21,7 +21,7 @@ django-cfg switches GitHub sign-in on when `GITHUB_OAUTH__CLIENT_ID` and `GITHUB
 
 ## What GitHub returns
 
-The scope is `user:email read:user`. A profile email counts only when GitHub's `/user/emails` lists it as verified; otherwise the primary verified address is used. An account that hides every email gets a `login@github.local` placeholder user, created unverified: it is never marked verified and no verification signal fires for it. The access token is kept (GitHub is the only provider that stores one).
+The scope is `user:email read:user`. A profile email counts only when GitHub's `/user/emails` lists it as verified; otherwise the primary verified address is used. An account that hides every email gets a `login@github.local` placeholder user, created unverified: it is never marked verified and no verification signal fires for it. The access token reads the profile once and is not stored.
 
 Linking, errors and the callback body are the same as for Google: [OAuth sign-in](/features/built-in-apps/user-management/accounts/oauth).
 

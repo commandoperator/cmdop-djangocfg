@@ -1,6 +1,11 @@
 # Changelog
 
-## [0.1.89] - unreleased
+## [0.1.90] - unreleased
+
+- **A request the assistant writes and the person sends** (django-cfg after 2.4.231, `offer_request`). The card `request_confirm` shows the exact text, who gets it, the masked contact of the account and Send; it asks for an email or a phone only when the account has none. Wire it like the form, 17 languages:
+  `dataRenderers={{ request_confirm: requestConfirmRenderer((requestId, body) => sendRequest({ ...api, threadId, requestId, body })) }}`
+
+## [0.1.89] - 2026-12-22
 
 - **The assistant's round button stays above the install bar** (`BaseApp pwaInstall`): it adds `--pwa-install-h` to its distance from the bottom. Without the bar nothing changes.
 

@@ -46,6 +46,7 @@ stored in the admin, and the system check `django_cfg.W066` says so.
 | `email_to` | `None` | Who gets that email; `None` = `admin_emails` |
 | `telegram` | `False` | Also post each request (summary and contact) to Telegram |
 | `telegram_chat_id` | `None` | Chat for that note; `None` = the Telegram module's default chat |
+| `from_account` | `False` | Signed-in people send a finished request with one press instead of filling the form, see below |
 | `encryption_key` | `None` | Key the contact is sealed with; `None` = derived from `SECRET_KEY` |
 
 ## How it works
@@ -89,6 +90,68 @@ keeps the lead until `retention_days`.
 
 To rotate the sealing key, rotate `SECRET_KEY` through
 `SECRET_KEY_FALLBACKS`, or set `encryption_key` explicitly.
+
+## The assistant writes it, the person sends it
+
+A signed-in person has an account with an email, so they need no form. With `from_account=True` the assistant writes the request
+itself ("let me pass this to the team") and a card shows the exact text, the masked contact, your consent text and **Send**.
+Nothing goes out before the press. Visitors keep the form.
+
+It needs `@djangocfg/widget-chat` 0.1.90 or later (an older widget shows no card), wired like the form:
+
+```tsx
+import { requestConfirmRenderer, requestHumanRenderer, sendRequest, submitLead } from '@djangocfg/widget-chat';
+
+dataRenderers={{
+  request_human: requestHumanRenderer((form) => submitLead({ ...api, threadId, form })),
+  request_confirm: requestConfirmRenderer((requestId, body) => sendRequest({ ...api, threadId, requestId, body })),
+}}
+```
+
+The rules are the server's, not the prompt's:
+
+- What is sent is the text stored with the card. Neither the browser nor the model can change it after it was shown.
+- Only the newest card of a chat can be sent, once. A second press answers the first result.
+- The contact is read from the account at the press and never enters the conversation. If the account has neither email nor phone, the card asks for one.
+- A "yes, send it" in words sends nothing; the assistant points at the button. A misread "sounds good" must not send a request.
+- `per_actor_day` caps requests per person and day (counted in the cache).
+
+The assistant reads on its next turn whether the card was sent, refused or left.
+
+### Your own storage
+
+A kind of your own takes a `RequestDesk`. Your object goes on the card when it is drawn, checked by your code:
+
+```python
+from django_cfg.modules.django_llm.agent.chat.request import REQUEST_KIND, RequestDesk, RequestRefused, offer_request_tool
+
+class About(BaseModel):
+    listing: str
+
+def check(user, about):                         # when the card is drawn
+    villa = Villa.objects.public().filter(slug=about.listing).first()
+    if villa is None:
+        raise RequestRefused("This listing is not available.")
+    return {"slug": villa.slug, "label": villa.title}      # `label` is shown on the card
+
+def store(request):                             # when the person presses Send
+    row, _ = Inquiry.objects.get_or_create(
+        idempotency_key=request.id,             # a UUID made with the card
+        defaults={"user": request.user, "listing_slug": request.data["slug"], "message": request.text, **contact_columns(request.contact)},
+    )
+    return row.number                           # shown on the card and told to the assistant
+
+desk = RequestDesk(on_request=store, data_schema=About, check_data=check, recipient={"en": "The listing's agent"},
+                   write_yourself=lambda user, about: f"/villas/{about['slug']}#contact")
+
+kind = ChatKind(..., build_tools=lambda deps: [*tools, offer_request_tool(desk, deps.user)], payload_kinds=frozenset({REQUEST_KIND}))
+urls(service, ..., requests=desk)               # POST threads/<id>/requests/<request id>/
+```
+
+- `store` may be called again with the same `request.id` when it succeeded and our own write failed. Answer with the same reference.
+- `RequestRefused(reason)` from `store` ends the card with your reason. Any other exception means "not sent": the person can try again.
+- It runs inside a transaction that holds the card, so send emails after commit and keep it short.
+- `request` also has `site`, `context` (the thread's), `language`, `page` and `changed` (contact fields typed on the card).
 
 ## Your own kinds
 

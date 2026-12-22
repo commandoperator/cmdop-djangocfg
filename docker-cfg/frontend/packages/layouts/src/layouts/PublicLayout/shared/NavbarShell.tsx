@@ -166,7 +166,7 @@ function NavbarShellRaw(props: NavbarShellProps) {
   ) : null;
 
   const showThemeSwitcher = props.controls?.showThemeSwitcher === true;
-  const showLocaleSwitcher = props.controls?.showLocaleSwitcher === true;
+  const showLocaleSwitcher = props.controls?.showLocaleSwitcher === true && (i18n?.locales.length ?? 0) > 1;
   const hasControls = showThemeSwitcher || showLocaleSwitcher;
   const controlsNode = hasControls ? (
     <NavControls
@@ -185,7 +185,7 @@ function NavbarShellRaw(props: NavbarShellProps) {
   // an outlined, tinted pill for the site footer, and overriding it from the
   // outside produced exactly the mismatch this pairing must avoid — an outlined
   // flag next to a ghost burger. Here both are ghost squircles of equal size.
-  const mobileLocaleNode = showLocaleSwitcher && i18n ? (
+  const mobileLocaleNode = showLocaleSwitcher ? (
     // Capture-phase close: the navbar (z-1001) stays clickable above an open
     // drawer, so without this the drawer would sit open behind the menu.
     <div

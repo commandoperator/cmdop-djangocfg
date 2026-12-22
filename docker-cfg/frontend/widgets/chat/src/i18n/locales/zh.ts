@@ -160,6 +160,15 @@ export const zh: ChatCopy = {
       limited: "今天的请求过多，请稍后再试。",
       invalid: "请检查电子邮箱和电话号码。",
     },
+    request: {
+      title: "您的请求",
+      to: "收件方",
+      replyTo: "回复至",
+      ask: "我们如何联系您？填写一项即可。",
+      agree: "发送即表示您同意：",
+      writeYourself: "我自己写",
+      outdated: "此卡片已无法发送，请使用最新的卡片。",
+    },
   },
   queue: {
     prompts: { other: "{{count}} 条消息排队中" },

@@ -165,6 +165,15 @@ export const ptBR: ChatCopy = {
       limited: "Muitas solicitações hoje. Tente mais tarde.",
       invalid: "Verifique o e-mail e o telefone.",
     },
+    request: {
+      title: "Sua solicitação",
+      to: "Para",
+      replyTo: "Resposta para",
+      ask: "Como podemos falar com você? Um contato basta.",
+      agree: "Ao enviar, você concorda:",
+      writeYourself: "Escrever eu mesmo",
+      outdated: "Este cartão não pode mais ser enviado. Use o mais recente.",
+    },
   },
   queue: {
     prompts: {

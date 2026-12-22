@@ -45,7 +45,7 @@ export interface LocaleSwitcherProps {
  * Locale switcher with two flavours: a compact dropdown and a fullscreen
  * dialog. Pulls `locale` / `locales` / `onChange` / `brand` / `dialogLabels`
  * from `LayoutI18nProvider` (mounted by `BaseApp`) — no need to thread them
- * through props.
+ * through props. Renders nothing on a site with one language.
  */
 export function LocaleSwitcher({
   variant = 'dialog',
@@ -62,6 +62,8 @@ export function LocaleSwitcher({
   const i18n = useLayoutI18n();
   const [open, setOpen] = React.useState(false);
   const isMobile = useIsMobile();
+
+  if (i18n.locales.length < 2) return null;
 
   if (variant === 'dropdown' && mobileSheet && isMobile) {
     return (

@@ -17,6 +17,8 @@ import {
   Preloader,
 } from '@djangocfg/ui-core/components';
 
+import { useRefusedCode } from '../../shared/useRefusedCode';
+
 const QR_SIZE = 160;
 const COPIED_MS = 2000;
 
@@ -65,6 +67,8 @@ function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: Tw
   const {
     isLoading, error, setupData, backupCodes, backupCodesWarning, setupStep, startSetup, confirmSetup, finishSignIn,
   } = useTwoFactorSetup({ setupSessionId });
+
+  const codeRef = useRefusedCode({ checking: isLoading, error, clear: () => setConfirmCode('') });
 
   const handleDone = useCallback(() => {
     finishSignIn();
@@ -197,7 +201,7 @@ function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: Tw
 
       <p className="text-center text-sm text-muted-foreground">{content.qr.confirmPrompt}</p>
 
-      <div className="flex justify-center">
+      <div ref={codeRef} className="flex justify-center">
         <OTPInput
           length={AUTH_CONSTANTS.TOTP_LENGTH}
           validationMode="numeric"

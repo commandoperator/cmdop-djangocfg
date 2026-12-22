@@ -162,6 +162,15 @@ export const tr: ChatCopy = {
       limited: "Bugün çok fazla talep var. Daha sonra tekrar deneyin.",
       invalid: "E-posta ve telefon numarasını kontrol edin.",
     },
+    request: {
+      title: "Talebiniz",
+      to: "Kime",
+      replyTo: "Yanıt adresi",
+      ask: "Size nasıl ulaşabiliriz? Biri yeterli.",
+      agree: "Göndererek kabul edersiniz:",
+      writeYourself: "Kendim yazayım",
+      outdated: "Bu kart artık gönderilemez. En yenisini kullanın.",
+    },
   },
   queue: {
     prompts: {

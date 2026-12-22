@@ -163,6 +163,15 @@ export const de: ChatCopy = {
       limited: "Heute zu viele Anfragen. Bitte später erneut versuchen.",
       invalid: "Bitte E-Mail und Telefonnummer prüfen.",
     },
+    request: {
+      title: "Ihre Anfrage",
+      to: "An",
+      replyTo: "Antwort an",
+      ask: "Wie erreichen wir Sie? Eine Angabe genügt.",
+      agree: "Mit dem Senden stimmen Sie zu:",
+      writeYourself: "Selbst schreiben",
+      outdated: "Diese Karte kann nicht mehr gesendet werden. Bitte die neueste verwenden.",
+    },
   },
   queue: {
     prompts: {

@@ -15,6 +15,7 @@ import { ZoomIn } from 'lucide-react'
 import { GalleryMedia } from '../media'
 import { GalleryThumbnails } from '../thumbnails'
 import type { GalleryMediaItem } from '../../types'
+import { DOT_BTN } from '../dot'
 
 /** Elements that use the arrow keys themselves: text fields, media, sliders (a seek bar), menus, composite widgets. */
 const OWNS_ARROWS =
@@ -358,7 +359,8 @@ export const GalleryCarousel = memo(function GalleryCarousel({
                 key={index}
                 type="button"
                 className={cn(
-                  'rounded-full transition-all',
+                  DOT_BTN,
+                  'transition-all',
                   index === currentIndex
                     ? 'w-2.5 h-2.5 bg-white shadow-[0_0_4px_rgba(255,255,255,0.8)]'
                     : 'w-2 h-2 bg-white/40'

@@ -5,12 +5,13 @@ description: Auto-configuring Telegram notification service for sending messages
 
 # Telegram Module
 
-Django-CFG's **Telegram Module** provides an auto-configuring notification service for sending messages, photos, and documents to Telegram chats. All messages are queued with rate limiting to avoid hitting Telegram API limits.
+Django-CFG's **Telegram Module** provides an auto-configuring notification service for sending messages, photos, and documents to Telegram chats. Messages are queued and rate limited, so your code does not wait for the network.
 
 ## Features
 
 - **Auto-Configuration** - Reads Telegram settings from DjangoConfig
 - **Custom Credentials** - Override bot_token and chat_id per-call
+- **Delivery Check** - `send_now()` waits for Telegram's answer, `on_result=` reports it later
 - **Rate Limiting** - Global queue with 20 msg/sec limit
 - **Priority System** - CRITICAL, HIGH, NORMAL, LOW priority levels
 - **Queue Protection** - Auto-drops low priority messages when queue is full
@@ -25,6 +26,7 @@ django_telegram/
 ├── __init__.py       # Public exports
 ├── exceptions.py     # TelegramError, TelegramConfigError, TelegramSendError
 ├── types.py          # TelegramParseMode enum
+├── client.py         # synchronous Bot API client over aiogram
 ├── queue.py          # TelegramMessageQueue, MessagePriority
 ├── dedupe.py         # duplicate suppression (key, window, repeat summary)
 ├── formatters.py     # EMOJI_MAP, format_to_yaml, format_message_with_context
@@ -64,7 +66,8 @@ telegram = DjangoTelegram(
 ```
 
 **Instance Methods:**
-- `send_message()` - Send text message
+- `send_message()` - Queue a text message (`True` means queued)
+- `send_now()` - Send and wait for Telegram's answer; raises `TelegramSendError` with its reason
 - `send_photo()` - Send photo
 - `send_document()` - Send document
 - `get_me()` - Get bot information
@@ -91,6 +94,8 @@ from django_cfg.modules.django_telegram import (
 - `DjangoTelegram.send_warning()` - Delegates to `send_warning()`
 - `DjangoTelegram.send_info()` - Delegates to `send_info()`
 - `DjangoTelegram.send_stats()` - Delegates to `send_stats()`
+
+`send_alert` is a function only. Any other Bot API method: `DjangoTelegram().bot.call(lambda bot: bot.get_chat(chat_id))`, where `bot` is an [aiogram](https://docs.aiogram.dev) `Bot`.
 
 ### Priority Levels
 
@@ -134,6 +139,32 @@ telegram.send_message(
     parse_mode=TelegramParseMode.MARKDOWN
 )
 ```
+
+### Did It Arrive?
+
+`send_message()` answers `True` when the message is **queued**. To know what Telegram said:
+
+```python
+from django_cfg.modules.django_telegram import DjangoTelegram, TelegramSendError
+
+telegram = DjangoTelegram()
+
+# Wait for the answer: in a job or a command, never while a page is loading
+try:
+    telegram.send_now("Backup finished", timeout=45)
+except TelegramSendError as error:      # "chat not found", "bot was blocked", no answer in time
+    fall_back_to_email(str(error))
+
+# Or hear about it later
+def delivered(error):                   # None once Telegram accepted it, else the exception
+    Notice.objects.filter(pk=notice.pk).update(sent=error is None)
+
+telegram.send_message("New order", on_result=delivered)
+```
+
+- `on_result` runs in the queue's thread, once per message. It is not called for a repeat that was dropped or for a call that was refused. Database connections it opens are returned for you.
+- `send_now` is not deduped. After a timeout the message may still arrive.
+- From the shell, `python manage.py telegram_bot test` prints Telegram's own answer and exits with 1 when it refused.
 
 ### Send Photo
 
@@ -311,10 +342,14 @@ class MyConfig(DjangoConfig):
 
     telegram = TelegramConfig(
         bot_token="YOUR_BOT_TOKEN",
-        chat_id="YOUR_CHAT_ID",  # Default chat for notifications
+        chat_id=-1001234567890,  # Default chat for notifications (a number)
         parse_mode="HTML",  # Default parse mode
+        disable_notification=False,      # True: no sound
+        disable_web_page_preview=False,  # True: no link preview under a text
     )
 ```
+
+`timeout`, `max_retries`, `retry_delay`, `webhook_url` and `webhook_secret` are accepted and have no effect. The limits are fixed: 30 s for a message, 120 s for a file, one retry after a 429.
 
 ## Rate Limiting & Queue
 
@@ -401,7 +436,7 @@ from django_cfg.modules.django_telegram import (
 telegram = DjangoTelegram()
 
 try:
-    telegram.send_message("Test", fail_silently=False)
+    telegram.send_now("Test")
 except TelegramConfigError as e:
     print(f"Not configured: {e}")
 except TelegramSendError as e:
@@ -409,6 +444,8 @@ except TelegramSendError as e:
 except TelegramError as e:
     print(f"Telegram error: {e}")
 ```
+
+`send_message()` raises only what is known before sending (no bot, no chat). What Telegram refuses later is in the log and in `on_result`.
 
 ## Formatters
 
@@ -484,7 +521,7 @@ python manage.py telegram_bot chats
 # Send message to specific chat
 python manage.py telegram_bot send "Hello!" --chat_id=-1001234567890
 
-# Interactive test (select chat from list)
+# Send a test message and print Telegram's own answer (exit code 1 when it refused)
 python manage.py telegram_bot test
 
 # Use custom bot token
@@ -493,7 +530,7 @@ python manage.py telegram_bot --bot_token="YOUR_TOKEN" chats
 
 ### test_telegram
 
-Test module functionality with configured settings:
+Queues two sample messages. It does not check that they arrive; use `telegram_bot test` for that:
 
 ```bash
 # Send test message using config defaults
@@ -505,7 +542,7 @@ python manage.py test_telegram --message="Custom test message"
 
 ## Queue Flushing
 
-The message queue runs in a daemon thread. For long-running Django apps this works fine,
+The message queue runs in a daemon thread. (An RQ job or another forked child has none and sends at once.) For long-running Django apps this works fine,
 but for short-lived scripts (management commands) you need to flush the queue before exit:
 
 ```python
@@ -514,7 +551,7 @@ from django_cfg.modules.django_telegram import DjangoTelegram, telegram_queue
 telegram = DjangoTelegram(bot_token="...", chat_id="...")
 telegram.send_message("Hello!")
 
-# Wait for queue to process all messages (max 10 seconds)
+# Wait until every message was tried (max 10 seconds); True does not mean accepted
 telegram_queue.flush(timeout=10)
 ```
 

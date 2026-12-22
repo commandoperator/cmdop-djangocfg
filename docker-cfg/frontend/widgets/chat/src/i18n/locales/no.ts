@@ -163,6 +163,15 @@ export const no: ChatCopy = {
       limited: "For mange henvendelser i dag. Prøv igjen senere.",
       invalid: "Sjekk e-post og telefonnummer.",
     },
+    request: {
+      title: "Din henvendelse",
+      to: "Til",
+      replyTo: "Svar til",
+      ask: "Hvordan kan vi nå deg? Én opplysning er nok.",
+      agree: "Ved å sende godtar du:",
+      writeYourself: "Skriv selv",
+      outdated: "Dette kortet kan ikke lenger sendes. Bruk det nyeste.",
+    },
   },
   queue: {
     prompts: {

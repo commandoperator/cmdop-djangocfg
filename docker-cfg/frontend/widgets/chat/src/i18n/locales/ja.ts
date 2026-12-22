@@ -160,6 +160,15 @@ export const ja: ChatCopy = {
       limited: "本日のリクエストが多すぎます。後でもう一度お試しください。",
       invalid: "メールアドレスと電話番号をご確認ください。",
     },
+    request: {
+      title: "お問い合わせ内容",
+      to: "宛先",
+      replyTo: "返信先",
+      ask: "ご連絡先を教えてください。どちらか一つで構いません。",
+      agree: "送信すると次に同意したことになります:",
+      writeYourself: "自分で書く",
+      outdated: "このカードはもう送信できません。最新のカードをご利用ください。",
+    },
   },
   queue: {
     prompts: { other: "{{count}} 件のメッセージが待機中" },

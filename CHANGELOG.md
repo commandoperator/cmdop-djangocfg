@@ -7,8 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The assistant writes a request, the person sends it with one press.** `ChatHandoffConfig.from_account=True`: a signed-in person sees the finished text on a card with Send, and it goes with the contact of their account. Visitors keep the form. A kind of your own takes `chat.request.RequestDesk` with your storage, your object on the card and your refusals. Off by default; needs `@djangocfg/widget-chat` 0.1.90.
+- `closes_answer`: mark a chat tool that only draws a card, and the model does not write the same answer twice. `request_human` has it.
+- `email.welcome_text_only`.
+
 ### Changed
 - A sign-in provider that is not configured answers 404 instead of 503, with the same `oauth_disabled` code. Anybody could call it and fill the log and the monitor with errors.
+- **The welcome letter is the designed one.** It went out as plain text in every project, whatever template the project had. The plain text stays inside as the second part. `email.welcome_text_only = True` brings the old look back.
+- **The chat tells the model who it talks to:** first name, language, month of joining, and whether the account has an email and a phone (yes or no). Never the email, the phone, the surname, ids or roles. A visitor is one line. `about_user` on `ChatKind` and `ChatConfig` takes fewer facts, `False`, and on a kind a function of the project's own.
+- `TelegramConfig.disable_notification` and `disable_web_page_preview` reach Telegram; before they did nothing.
+
+### Security
+- **No token of a sign-in provider is stored.** GitHub's was kept as plain text although nothing read it after the sign-in. Deleting an account now also clears the name, email and avatar the provider gave.
+
+### Removed
+- A second copy of the `telegram_bot` command inside `modules/django_telegram`, which Django never found.
+
+### Upgrade notes
+- `python manage.py migrate`: `django_cfg_accounts 0035` erases stored provider tokens for good, and the provider's name, email and avatar of accounts deleted earlier. The columns stay, so the previous version runs on it. Signing in goes by the provider's user id and keeps working. Code of yours that reads `OAuthConnection.access_token` gets an empty string.
+- Database dumps made before keep the old tokens. With GitHub sign-in, revoke them once **after** the upgrade: GitHub, the OAuth app's settings, "Revoke all user tokens". Nobody is signed out of your site.
+- **People will receive a different welcome letter.** Look at it first: `manage.py send_welcome_email you@example.com`. The packaged one is in English; your own `emails/welcome*` template is used as before, now with its HTML.
+- The first name of a signed-in user goes to the provider of your chat model. Set `about_user=False` where it must not.
 
 ## [2.4.231] - 2026-12-22
 

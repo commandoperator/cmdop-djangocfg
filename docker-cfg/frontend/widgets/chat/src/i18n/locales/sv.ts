@@ -163,6 +163,15 @@ export const sv: ChatCopy = {
       limited: "För många förfrågningar i dag. Försök igen senare.",
       invalid: "Kontrollera e-post och telefonnummer.",
     },
+    request: {
+      title: "Din förfrågan",
+      to: "Till",
+      replyTo: "Svar till",
+      ask: "Hur når vi dig? Ett sätt räcker.",
+      agree: "Genom att skicka godkänner du:",
+      writeYourself: "Skriv själv",
+      outdated: "Det här kortet kan inte längre skickas. Använd det senaste.",
+    },
   },
   queue: {
     prompts: {

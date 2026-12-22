@@ -163,6 +163,15 @@ export const nl: ChatCopy = {
       limited: "Te veel aanvragen vandaag. Probeer het later opnieuw.",
       invalid: "Controleer het e-mailadres en telefoonnummer.",
     },
+    request: {
+      title: "Je aanvraag",
+      to: "Aan",
+      replyTo: "Antwoord naar",
+      ask: "Hoe kunnen we je bereiken? Eén gegeven is genoeg.",
+      agree: "Door te verzenden ga je akkoord:",
+      writeYourself: "Zelf schrijven",
+      outdated: "Deze kaart kan niet meer worden verzonden. Gebruik de nieuwste.",
+    },
   },
   queue: {
     prompts: {

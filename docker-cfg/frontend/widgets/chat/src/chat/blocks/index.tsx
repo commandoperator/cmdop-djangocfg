@@ -4,21 +4,23 @@ import type { PartRenderProps } from "../primitives";
 import { ApprovalBlock } from "./approval";
 import { AskBlock } from "./ask";
 import { ChangesBlock } from "./changes";
+import { RequestConfirmBlock, requestConfirmRenderer } from "./request-confirm";
 import { RequestHumanBlock, requestHumanRenderer } from "./request-human";
-import { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, readRequestHuman, type BlockKind } from "./payload";
+import { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, readRequestConfirm, readRequestHuman, type BlockKind } from "./payload";
 import { useBlockReply } from "./use-block-reply";
 export { ObjectRow, type ObjectRowProps } from "./objects/object-row";
 export { ObjectsBlock, type ObjectsBlockProps } from "./objects/objects-block";
 export { CompareBlock, type CompareBlockProps } from "./objects/compare-block";
 export { BreakdownBlock, type BreakdownBlockProps } from "./objects/breakdown-block";
 
-export { ApprovalBlock, AskBlock, ChangesBlock, RequestHumanBlock, requestHumanRenderer };
+export { ApprovalBlock, AskBlock, ChangesBlock, RequestConfirmBlock, requestConfirmRenderer, RequestHumanBlock, requestHumanRenderer };
+export type { RequestConfirmBlockProps, RequestResult } from "./request-confirm";
 export type { RequestHumanBlockProps } from "./request-human";
 export type { ApprovalBlockProps } from "./approval";
 export type { AskBlockProps } from "./ask";
 export type { ChangesBlockProps } from "./changes";
-export { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, readRequestHuman };
-export type { ApprovalChange, ApprovalPayload, AskOption, AskPayload, BlockKind, ChangedItem, ChangesPayload, LeadField, LeadForm, RequestHumanPayload } from "./payload";
+export { BLOCK_KINDS, BLOCK_REPLY, readApproval, readAsk, readChanges, readRequestConfirm, readRequestHuman };
+export type { ApprovalChange, ApprovalPayload, AskOption, AskPayload, BlockKind, ChangedItem, ChangesPayload, LeadField, LeadForm, RequestConfirmPayload, RequestHumanPayload, RequestSend } from "./payload";
 export { useBlockReply };
 
 export const isBlockKind = (kind: string): kind is BlockKind => (BLOCK_KINDS as readonly string[]).includes(kind);

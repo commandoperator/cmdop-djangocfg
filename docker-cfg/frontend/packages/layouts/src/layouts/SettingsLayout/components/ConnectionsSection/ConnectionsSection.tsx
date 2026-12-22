@@ -19,6 +19,7 @@ import {
 } from '@djangocfg/ui-core/components';
 
 import { providerName } from '../../../AuthLayout/components/oauth/providers';
+import { useRefusedCode } from '../../../../shared/useRefusedCode';
 import { fill, useSettingsCopy } from '../../i18n';
 
 /**
@@ -37,6 +38,7 @@ export const ConnectionsSection: React.FC = () => {
   const [asking, setAsking] = useState<OAuthProviderId | null>(null);
   const [busy, setBusy] = useState<OAuthProviderId | null>(null);
   const [code, setCode] = useState('');
+  const codeRef = useRefusedCode({ checking: busy !== null, error, clear: () => setCode('') });
 
   useEffect(() => { fetchStatus(); }, [fetchStatus]);
 
@@ -98,7 +100,7 @@ export const ConnectionsSection: React.FC = () => {
               }
             />
             {asking === provider && (
-              <div className="mt-3 space-y-3 rounded-lg border p-4">
+              <div ref={codeRef} className="mt-3 space-y-3 rounded-lg border p-4">
                 <p className="text-[13px] text-muted-foreground">{fill(copy.codeHint, { provider: name })}</p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <OTPInput
