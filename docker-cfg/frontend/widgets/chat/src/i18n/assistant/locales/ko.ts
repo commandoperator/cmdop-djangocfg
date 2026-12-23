@@ -30,6 +30,8 @@ export const ko: AssistantCopy = {
   stopSharingPage: '이 페이지 공유 안 함',
   pageNotShared: '이 페이지는 공유되지 않습니다',
   sharePage: '공유',
+  askAbout: '이것에 대해 질문하기',
+  stopAskingAbout: '이 주제 해제',
   newChat: '새 채팅',
   sessions: '이전 채팅',
   sessionsEmpty: '이전 채팅이 아직 없습니다',

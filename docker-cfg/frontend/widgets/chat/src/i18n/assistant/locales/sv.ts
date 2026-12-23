@@ -30,6 +30,8 @@ export const sv: AssistantCopy = {
   stopSharingPage: 'Dela inte den här sidan',
   pageNotShared: 'Den här sidan delas inte',
   sharePage: 'Dela',
+  askAbout: 'Fråga om detta',
+  stopAskingAbout: 'Sluta fråga om detta',
   newChat: 'Ny chatt',
   sessions: 'Tidigare chattar',
   sessionsEmpty: 'Inga tidigare chattar ännu',

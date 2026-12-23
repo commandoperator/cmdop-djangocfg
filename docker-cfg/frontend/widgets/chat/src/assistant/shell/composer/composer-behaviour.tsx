@@ -7,7 +7,8 @@ import { useComposer } from '../../../chat/composer';
 import { useTurn } from '../../../chat/store';
 
 import { useCaretFocus } from './focus/use-caret-focus';
-import { clearPendingPrompt, usePendingPrompt } from './handoff';
+import { onAsk, takePendingAsk } from '../../../chat/core';
+import { usePendingAsk } from './handoff';
 import { useComposerNodes } from './focus/use-composer-nodes';
 import { DICTATION_TOGGLE } from './keys';
 import { useFocusArea } from './focus/use-focus-area';
@@ -35,21 +36,34 @@ export function ComposerBehaviour({ focusWhen = false, refocus = false }: Props)
   const latest = useRef(composer);
   latest.current = composer;
 
-  // A prompt asked from outside the assistant (`askAssistant`): into the draft, then sent once the draft holds it and sending is allowed.
-  const pendingPrompt = usePendingPrompt();
+  // A question asked from outside the assistant (`askAssistant`): into the draft, then sent once the draft holds it and sending is allowed.
+  // Words the person had written and not sent come back after it; a question that is only offered never takes their place.
+  const pending = usePendingAsk();
+  const unsent = useRef('');
   const draftText = composer.draft.text;
   const canSend = composer.canSend;
   useEffect(() => {
-    if (!pendingPrompt) return;
-    if (draftText !== pendingPrompt) {
-      latest.current.setText(pendingPrompt);
+    if (!pending) return;
+    if (!pending.send) {
+      if (!draftText.trim()) latest.current.setText(pending.text);
+      takePendingAsk();
+      return;
+    }
+    if (draftText !== pending.text) {
+      if (draftText.trim()) unsent.current = draftText;
+      latest.current.setText(pending.text);
       return;
     }
     if (canSend) {
-      clearPendingPrompt();
+      takePendingAsk();
       latest.current.send();
+      if (unsent.current) latest.current.setText(unsent.current);
+      unsent.current = '';
     }
-  }, [pendingPrompt, draftText, canSend]);
+  }, [pending, draftText, canSend]);
+
+  // Asked while the chat is open: on a device with a keyboard the caret goes to the field, for the person's own words.
+  useEffect(() => (refocus ? onAsk(() => field()?.focus()) : undefined), [refocus, field]);
 
   const recording = useRecording(nodes);
   useHeightFloor(nodes, recording);

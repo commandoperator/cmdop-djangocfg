@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { PageShare, PageShareState } from '../../../chat/core';
+import { askedSubject, clearAskedSubject, subscribeAsked, type PageShare, type PageShareState } from '../../../chat/core';
 import type { ChatContext } from '../../wire/frames';
 import { ChatHttpError } from '../../wire/transport';
 
@@ -62,13 +62,15 @@ function mainHeading(doc: Document): string | undefined {
   return undefined;
 }
 
+const SUBJECT_KIND = /^[a-z][a-z0-9_]{0,39}$/;
+
 /** What the page declares about itself: `<main data-ai-subject="vehicle" data-ai-subject-label="Opel Meriva 2003">`. */
 function declaredSubject(doc: Document): PageInfo['subject'] {
   const el = doc.querySelector('[data-ai-subject-label]');
   const label = clip(el?.getAttribute('data-ai-subject-label'), 200);
   if (!label) return undefined;
   const kind = el?.getAttribute('data-ai-subject') ?? '';
-  return /^[a-z][a-z0-9_]{0,39}$/.test(kind) ? { kind, label } : { label };
+  return SUBJECT_KIND.test(kind) ? { kind, label } : { label };
 }
 
 /** The page as it is right now; `undefined` outside a browser. */
@@ -91,7 +93,12 @@ export function readPage(): PageInfo | undefined {
 /** The host's context for this turn with the page added under `_page` (the host's own `_page`, if any, wins). */
 export function withPage(context: ChatContext | undefined, option: PageOption | undefined): ChatContext | undefined {
   const page = pageToAdd(context, option);
-  return page ? { ...(context ?? {}), [PAGE_KEY]: page } : context;
+  const asked = askedSubject();
+  if (!asked) return page ? { ...(context ?? {}), [PAGE_KEY]: page } : context;
+  // The person pressed "Ask about this": it goes with the turn even where the page itself does not.
+  const { label, kind } = asked;
+  const subject = kind && SUBJECT_KIND.test(kind) ? { kind, label } : { label };
+  return { ...(context ?? {}), ...asked.context, [PAGE_KEY]: { ...(context?.[PAGE_KEY] as PageInfo | undefined), ...page, subject } };
 }
 
 /**
@@ -212,6 +219,8 @@ export function createPageShare(source: PageShareSource): PageShare {
   return {
     read(): PageShareState | null {
       if (typeof window === 'undefined' || source.refused()) return null;
+      const asked = askedSubject();
+      if (asked) return { kind: 'shared', label: asked.label, asked: true };
       const option = source.option();
       if (option === false) return null;
       const context = source.context();
@@ -224,13 +233,16 @@ export function createPageShare(source: PageShareSource): PageShare {
       return icon ? { kind: 'shared', label, icon } : { kind: 'shared', label };
     },
     setMuted(muted) {
+      if (muted && askedSubject()) return clearAskedSubject();
       setPageMuted(currentPath(), muted);
     },
     subscribe(listener) {
       mutedListeners.add(listener);
       const off = source.subscribe(listener);
+      const offAsked = subscribeAsked(listener);
       return () => {
         mutedListeners.delete(listener);
+        offAsked();
         off();
       };
     },

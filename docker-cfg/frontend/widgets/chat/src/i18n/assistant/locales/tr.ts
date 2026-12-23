@@ -30,6 +30,8 @@ export const tr: AssistantCopy = {
   stopSharingPage: 'Bu sayfayı paylaşma',
   pageNotShared: 'Bu sayfa paylaşılmıyor',
   sharePage: 'Paylaş',
+  askAbout: 'Bunun hakkında sor',
+  stopAskingAbout: 'Bunun hakkında sormayı bırak',
   newChat: 'Yeni sohbet',
   sessions: 'Önceki sohbetler',
   sessionsEmpty: 'Henüz önceki sohbet yok',

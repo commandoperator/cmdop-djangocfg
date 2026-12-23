@@ -1,0 +1,27 @@
+'use client';
+
+import type { ComponentProps, ReactNode } from 'react';
+import { MessageCircleQuestion } from 'lucide-react';
+
+import { Button } from '@djangocfg/ui-core/components';
+
+import { askAssistant, type AskInput } from '../../../chat/core';
+import { useAssistantCopy } from '../../../i18n/assistant';
+
+export interface AskAssistantButtonProps extends Omit<ComponentProps<typeof Button>, 'onClick' | 'children' | 'prompt'>, AskInput {
+  /** The words on the button. Absent: "Ask about this" in the reader's language. */
+  children?: ReactNode;
+}
+
+/** "Ask about this car": opens the assistant on `subject`, with a question or without one. Put it on a card or a product page. */
+export function AskAssistantButton({ subject, prompt, send, children, variant = 'outline', size = 'sm', type = 'button', ...button }: AskAssistantButtonProps) {
+  const copy = useAssistantCopy();
+  // A list has many of them: each says what it is about to somebody who does not see the card around it.
+  const name = subject && children === undefined ? `${copy.askAbout}: ${subject.label}` : undefined;
+  return (
+    <Button aria-label={name} {...button} variant={variant} size={size} type={type} onClick={() => askAssistant({ subject, prompt, send })}>
+      <MessageCircleQuestion aria-hidden className="size-4" />
+      {children ?? copy.askAbout}
+    </Button>
+  );
+}

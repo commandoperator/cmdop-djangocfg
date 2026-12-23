@@ -46,6 +46,9 @@ export interface AssistantCopy {
   stopSharingPage: string;
   pageNotShared: string;
   sharePage: string;
+  /** The button on a card or a product page that opens the assistant on that thing, and the × that ends it. */
+  askAbout: string;
+  stopAskingAbout: string;
   /** Sessions: start a new chat, the list of earlier ones, and its empty line. */
   newChat: string;
   sessions: string;

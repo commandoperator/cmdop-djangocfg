@@ -1,6 +1,12 @@
 # Changelog
 
-## [0.1.92] - unreleased
+## [0.1.93] - 2026-12-23
+
+- **"Ask about this" for cards and product pages.** `<AskAssistantButton subject={{ label, kind, context }} prompt send />` opens the assistant on a thing: it stands above the field, goes to the model with every turn and ends with ×, with another subject or on another page. In 17 languages. For a button of your own: `askAssistant({ subject, prompt, send })`.
+- `askAssistant` opens the assistant by itself where `AssistantFrame` has `onOpenChange`. A host that opened it beside the call may drop that line; doing both does no harm.
+- A question sent from outside no longer throws away what the person had written and not sent.
+
+## [0.1.92] - 2026-12-23
 
 - `useVisitorClaim`, `claimVisitorThread`, `submitLead` and `sendRequest`: `getToken` may answer with a promise. Pass `auth.freshToken` (`@djangocfg/api` 2.1.768), so a token that has run out is renewed. When the renewal cannot reach the API, the visitor's conversation stays for the next load.
 

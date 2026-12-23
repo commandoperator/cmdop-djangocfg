@@ -37,6 +37,26 @@ Every tool call is wrapped: it has a time limit (`KindLimits.tool_timeout_s`, 30
 
 A tool returns `ToolReturn(return_value=..., metadata=UiPayload("note", {"text": "..."}))`. Any `kind` string and JSON data; kinds not declared in `payload_kinds` are dropped. Tools never get a scope from the model: `make_deps` builds it on the server.
 
+## A button that asks about a thing on the page
+
+```tsx
+import { AskAssistantButton } from '@djangocfg/widget-chat/assistant';
+
+<AskAssistantButton subject={{ kind: 'vehicle', label: car.name, context: { car: car.slug } }} />
+<AskAssistantButton subject={{ label: car.name }} prompt="Is this car still available?" />
+```
+
+It opens the assistant (`AssistantFrame` needs `onOpenChange`, as for the shortcut), shows the thing above the field and tells the model
+with every turn what the person means, until they press ×, ask about something else or go to another page. The conversation goes on;
+nothing is reset.
+
+- `prompt` is sent at once; with `send={false}` it is only offered in the field. Words the person had not sent yet are never lost.
+- `label` goes to the model as data. `context` goes to your tools: declare its keys on the chat kind and list them in
+  `transient_context`, else the server keeps the last car on the thread after the person has moved on. Look the thing up on the server by
+  that key and check that this person may see it; the browser can send anything.
+- Your own button or link: `askAssistant({ subject, prompt, send })`. A plain string is a question, sent at once.
+- It needs the session of the package (`useSession`): the subject travels in `context._page`, which django-cfg takes since 2.4.194.
+
 ## Who the model talks to (`about_user`)
 
 On by default. At the end of the instructions stands a short block: first name, language, month of joining, and whether the account

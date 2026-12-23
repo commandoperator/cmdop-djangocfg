@@ -30,6 +30,8 @@ export const ptBR: AssistantCopy = {
   stopSharingPage: 'Não compartilhar esta página',
   pageNotShared: 'Esta página não é compartilhada',
   sharePage: 'Compartilhar',
+  askAbout: 'Perguntar sobre isto',
+  stopAskingAbout: 'Parar de perguntar sobre isto',
   newChat: 'Novo chat',
   sessions: 'Chats anteriores',
   sessionsEmpty: 'Ainda não há chats anteriores',

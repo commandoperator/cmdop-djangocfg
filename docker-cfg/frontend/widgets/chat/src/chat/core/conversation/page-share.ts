@@ -6,7 +6,7 @@ import { sharedSlot } from "./shared-state";
  * that the user stopped this page (`muted`). It is the same rule the adapter applies when it sends, so the plaque cannot
  * promise what the wire does not keep.
  */
-export type PageShareState = { readonly kind: "shared"; readonly label: string; readonly icon?: string } | { readonly kind: "muted" };
+export type PageShareState = { readonly kind: "shared"; readonly label: string; readonly icon?: string; /** A thing the person asked about by a button (`askAssistant`), not the page. */ readonly asked?: true } | { readonly kind: "muted" };
 
 export interface PageShare {
   /** The page as it is right now. `null`: nothing goes and there is nothing to undo (sending off, a host's own `_page`, an older server, no title). */

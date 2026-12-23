@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.776] - 2026-12-23
+
+### Added
+- `@djangocfg/widget-chat` 0.1.93: `AskAssistantButton` and `askAssistant({ subject, prompt })`, "Ask about this" on a card or a product page. The assistant opens on that thing. See the package changelog.
+
 ## [2.1.775] - 2026-12-23
 
 **From this version on, page views and pages per visit in Google Analytics are lower because each view is counted once; visitors are unchanged.**

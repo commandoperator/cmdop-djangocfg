@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'vitest';
 
-import type { SendRequest, StreamChunk } from '../../../chat/core';
+import { askAssistant, clearAskedSubject, onAsk, pendingAsk, takePendingAsk, type SendRequest, type StreamChunk } from '../../../chat/core';
 import { internalPath, opensInNewTab, safeHref } from '../../../chat/core/links';
 import type { Frame } from '../../wire/frames';
 import { ChatHttpError, type ChatTransport, type SendInput } from '../../wire/transport';
@@ -207,4 +207,43 @@ test('a hidden h1 is not the heading (a placeholder or an sr-only title)', () =>
     document: { title: 'Orders', documentElement: { lang: '' }, querySelectorAll: () => [hidden, shown], querySelector: () => null },
   });
   assert.equal(readPage()?.heading, 'Order 1042');
+});
+
+test('"Ask about this" goes with every turn on its page, over what the page says of itself', () => {
+  browser('/catalog', { title: 'Cars', subject: ['list', 'All cars'] });
+  askAssistant({ subject: { label: ' Opel  Meriva 2003 ', kind: 'vehicle', context: { car: 'meriva' } }, prompt: 'Is it available?' });
+  const subject = { kind: 'vehicle', label: 'Opel Meriva 2003' };
+  assert.deepEqual(withPage({ page: 'home', car: 'other' }, true), { page: 'home', car: 'meriva', _page: { url: 'https://shop.test/catalog', title: 'Cars', subject } });
+  // Where the page itself does not go (switched off, stopped by the person), what they asked about still does, alone.
+  assert.deepEqual(withPage(undefined, false), { car: 'meriva', _page: { subject } });
+  assert.deepEqual(withPage({ _page: { title: 'mine' } }, true), { car: 'meriva', _page: { title: 'mine', subject } });
+  assert.deepEqual(pendingAsk(), { text: 'Is it available?', send: true, path: '/catalog' });
+
+  browser('/contacts', { title: 'Contacts' });
+  assert.equal(pendingAsk(), null);
+  assert.deepEqual(withPage(undefined, true), { _page: { url: 'https://shop.test/contacts', title: 'Contacts' } });
+  browser('/catalog', { title: 'Cars' });
+  clearAskedSubject();
+  assert.deepEqual(withPage(undefined, true), { _page: { url: 'https://shop.test/catalog', title: 'Cars' } });
+  takePendingAsk();
+});
+
+test('an odd kind is left out, nothing to ask is nothing, a plain question waits on any page', () => {
+  browser('/catalog', { title: 'Cars' });
+  let opened = 0;
+  const off = onAsk(() => (opened += 1));
+  askAssistant('   ');
+  askAssistant({ subject: { label: ' ' } });
+  assert.equal(opened, 0);
+  askAssistant({ subject: { label: 'Meriva', kind: 'Vehicle <b>' } });
+  assert.deepEqual((withPage(undefined, false) as { _page: unknown })._page, { subject: { label: 'Meriva' } });
+  clearAskedSubject();
+  askAssistant('Where is my order?');
+  off();
+  askAssistant('Where is my order?');
+  assert.equal(opened, 2);
+  browser('/orders');
+  assert.equal(pendingAsk()?.text, 'Where is my order?');
+  takePendingAsk();
+  assert.equal(pendingAsk(), null);
 });

@@ -30,6 +30,8 @@ export const ja: AssistantCopy = {
   stopSharingPage: 'このページを共有しない',
   pageNotShared: 'このページは共有されていません',
   sharePage: '共有する',
+  askAbout: 'これについて質問',
+  stopAskingAbout: 'この話題を外す',
   newChat: '新しいチャット',
   sessions: '過去のチャット',
   sessionsEmpty: '過去のチャットはまだありません',

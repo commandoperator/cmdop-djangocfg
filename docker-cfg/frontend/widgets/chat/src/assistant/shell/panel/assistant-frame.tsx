@@ -6,6 +6,7 @@ import { useHotkey } from '@djangocfg/ui-core/hooks';
 import { ChatPanelHeader, PanelCloseButton } from '../../../chat/ui';
 
 import { ASSISTANT_TOGGLE } from '../composer/keys';
+import { onAsk } from '../../../chat/core';
 import { AssistantSlot, useHeaderActions } from './host';
 import { useAssistantCopy } from '../../../i18n/assistant';
 import { GatedBody, type AssistantLockOptions } from '../access/assistant-auth-gate';
@@ -58,7 +59,7 @@ interface Props extends PanelLook {
   onClose: () => void;
   /**
    * Makes the open state settable from the keyboard: with it the frame binds `hotkey` (default ⌘J / Ctrl+J) to "toggle", from anywhere on the page and from inside
-   * a text field. The host passes its own setter (`setOpen`). Absent: no key is bound.
+   * a text field. The host passes its own setter (`setOpen`). Absent: no key is bound. `askAssistant` and `AskAssistantButton` open the assistant through it as well.
    */
   onOpenChange?: (open: boolean) => void;
   /** The combination for `onOpenChange` (a `useHotkey` string). `false` turns the key off. The floating button's tooltip shows the same default. */
@@ -122,6 +123,10 @@ export function AssistantFrame({ docked: open, dockFrom = DOCK_FROM, placement, 
     preventDefault: true,
     description: 'Open or close the assistant',
   });
+  // "Ask about this car" on the page opens the assistant.
+  const openRef = useRef(onOpenChange);
+  openRef.current = onOpenChange;
+  useEffect(() => onAsk(() => openRef.current?.(true)), []);
   const wideWindow = useMediaQuery(`(min-width: ${dockFrom}px)`);
   const surface = frameSurface({ placement, wide: wideWindow, tablet });
   const wide = surface.column;

@@ -30,6 +30,8 @@ export const nl: AssistantCopy = {
   stopSharingPage: 'Deze pagina niet delen',
   pageNotShared: 'Deze pagina wordt niet gedeeld',
   sharePage: 'Delen',
+  askAbout: 'Vraag hierover',
+  stopAskingAbout: 'Niet meer hierover vragen',
   newChat: 'Nieuwe chat',
   sessions: 'Eerdere chats',
   sessionsEmpty: 'Nog geen eerdere chats',

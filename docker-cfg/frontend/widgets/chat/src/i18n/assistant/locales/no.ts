@@ -30,6 +30,8 @@ export const no: AssistantCopy = {
   stopSharingPage: 'Ikke del denne siden',
   pageNotShared: 'Denne siden deles ikke',
   sharePage: 'Del',
+  askAbout: 'Spør om dette',
+  stopAskingAbout: 'Slutt å spørre om dette',
   newChat: 'Ny chat',
   sessions: 'Tidligere chatter',
   sessionsEmpty: 'Ingen tidligere chatter ennå',

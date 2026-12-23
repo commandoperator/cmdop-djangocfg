@@ -30,6 +30,8 @@ export const zh: AssistantCopy = {
   stopSharingPage: '不共享此页面',
   pageNotShared: '此页面未共享',
   sharePage: '共享',
+  askAbout: '咨询此内容',
+  stopAskingAbout: '不再咨询此内容',
   newChat: '新对话',
   sessions: '以前的对话',
   sessionsEmpty: '还没有以前的对话',

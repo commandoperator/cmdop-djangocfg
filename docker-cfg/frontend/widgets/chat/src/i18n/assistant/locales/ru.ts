@@ -30,6 +30,8 @@ export const ru: AssistantCopy = {
   stopSharingPage: 'Не показывать эту страницу',
   pageNotShared: 'Эта страница не передаётся',
   sharePage: 'Показать',
+  askAbout: 'Спросить об этом',
+  stopAskingAbout: 'Больше не спрашивать об этом',
   newChat: 'Новый чат',
   sessions: 'Прошлые чаты',
   sessionsEmpty: 'Прошлых чатов пока нет',

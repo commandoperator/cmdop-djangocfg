@@ -30,6 +30,8 @@ export const es: AssistantCopy = {
   stopSharingPage: 'No compartir esta página',
   pageNotShared: 'Esta página no se comparte',
   sharePage: 'Compartir',
+  askAbout: 'Preguntar sobre esto',
+  stopAskingAbout: 'Dejar de preguntar sobre esto',
   newChat: 'Nuevo chat',
   sessions: 'Chats anteriores',
   sessionsEmpty: 'Aún no hay chats anteriores',

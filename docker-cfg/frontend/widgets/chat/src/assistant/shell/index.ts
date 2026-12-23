@@ -6,7 +6,8 @@
 export { AssistantChat, type DataPartRenderer } from './conversation/assistant-chat';
 export { DEFAULT_MODEL, useModelAliases } from './conversation/models';
 export { useAssistantCopy, useAssistantLocale, ASSISTANT_DICTIONARIES, type AssistantCopy } from '../../i18n/assistant';
-export { askAssistant } from './composer/handoff';
+export { askAssistant, type AskInput, type AskSubject } from '../../chat/core';
+export { AskAssistantButton, type AskAssistantButtonProps } from './launcher/ask-button';
 export { SUGGESTION_ICON_KEYS, suggestionIcon, type SuggestionIconKey } from './composer/suggestion-icons';
 export { ChatDock } from './panel/chat-dock';
 export { AssistantFrame, DOCK_FROM, type FrameLabels } from './panel/assistant-frame';

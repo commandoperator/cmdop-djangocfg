@@ -16,7 +16,7 @@ export {
 } from '../chat/core';
 export { scriptedTransport, type ScriptStep } from './session';
 export { useAssistantCopy, useAssistantLocale, ASSISTANT_DICTIONARIES, type AssistantCopy } from './shell';
-export { askAssistant } from './shell';
+export { askAssistant, AskAssistantButton, type AskAssistantButtonProps, type AskInput, type AskSubject } from './shell';
 export { ChatDock } from './shell';
 export { AssistantFrame, DOCK_FROM, type FrameLabels, frameSurface, placementForPanelMode, type AssistantPlacement } from './shell';
 export { AssistantNotice, type AssistantNoticeProps, type PanelLook } from './shell';

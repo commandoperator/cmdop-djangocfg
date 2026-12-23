@@ -56,6 +56,7 @@ The host supplies the four `--site-header-*` values above. `tone` accepts `inher
 | mount a chat | [getting started](@docs/getting-started.md), [concepts](@docs/concepts.md), [capabilities](@docs/capabilities.md), [subpaths](@docs/subpaths.md) |
 | change how it behaves | [composer](@docs/composer.md), [attachments](@docs/attachments.md), [blocks](@docs/blocks.md), [media](@docs/media.md), [run block](@docs/run-block.md), [room](@docs/room.md), [phones](@docs/phones.md) |
 | add a site assistant | [assistant](@docs/assistant.md) |
+| put "Ask about this" on a card or a product page | [assistant shell](@docs/assistant-shell.md#a-button-that-asks-about-a-thing-on-the-page) |
 | let the chat see the page | [page tooling](@docs/page-tooling.md) |
 | fit the assistant to a host | [Header, tone and density](#fit-the-assistant-panel-to-a-host) |
 | restyle, translate, test | [styling](@docs/styling.md), [i18n](@docs/i18n.md), [testing](@docs/testing.md) |
