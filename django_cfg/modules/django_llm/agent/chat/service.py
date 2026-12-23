@@ -33,7 +33,7 @@ from pydantic import BaseModel, ValidationError
 from pydantic_ai.models import Model
 
 from django_cfg.modules.django_llm.agent.bus.events import RunEvent, encode_sse
-from django_cfg.modules.django_llm.agent.chat import contract, kind as kinds
+from django_cfg.modules.django_llm.agent.chat import contract, kind as kinds, profile
 from django_cfg.modules.django_llm.agent.chat.actor import as_actor, hook_actor, supports_visitors
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, SpendDenied, SpendTicket
 from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, CancelSignal
@@ -175,6 +175,7 @@ class Opened:
     page: dict | None = None  # the page the user has open (`chat.page`), this turn only; never stored
     client: Any = None  # the kind's validated `_client` (`chat.page.take_client`), this turn only; never stored
     person: dict | None = None  # facts about the user for the prompt (`chat.person`), this turn only; never stored
+    learner: Any = None  # the tool that puts this user's profile right (`chat.profile`); None for a visitor or a kind without it
 
 
 def day_start(now: datetime) -> datetime:
@@ -576,7 +577,11 @@ class ChatService:
                 replaced = chat_kind.on_turn(deps, info)
                 deps = deps if replaced is None else replaced
             person = facts_of(chat_kind.about_user, scope_user) if started.runs_model else None
-            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client, person)
+            learner = None
+            if started.runs_model and chat_kind.learns_user and scope_user is not None and profile.takes_tools(parse_chain(policy.models) or chat_kind.models):
+                spoken = "\n".join([str(h.get("content") or "") for h in prior if h.get("role") == "user"] + [started.user.text or ""])
+                learner = profile.tool_for(scope_user, spoken)
+            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client, person, learner)
         except BaseException:
             if ticket is not None and money is not None:
                 self._release_reserved(money, ticket)
@@ -847,7 +852,7 @@ class ChatService:
             source = kind_source(
                 chat_kind, opened.deps, history, prompt, model=model, out=out,
                 pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
-                trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, **({"paid_attempt": attempt} if attempt is not None else {}),
+                trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, **({"paid_attempt": attempt} if attempt is not None else {}),
             )
             # The whole turn (host factory models, tools, retrieval) runs under "chat" ("chat.anonymous" for a visitor)
             # unless the host set a purpose.

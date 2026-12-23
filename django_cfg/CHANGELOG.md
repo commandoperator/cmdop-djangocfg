@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.237] - 2026-12-23
+
+### Added
+- **The chat puts the profile right.** A signed-in person who tells the assistant their name, or writes in another language than their profile says, has it saved at once, without a question. Also last name, company and job; a phone only where there is none; the email never. Only words from the person's own messages count, so a page or a document cannot rename anybody. On by default in every chat kind: `ChatKind(learn_user=False)`, `ChatConfig(learn_user=False)`; off by itself where `about_user=False`. Every change stands in the account's activity with the old and the new value; deleting the account empties it. Paid chats do not have it.
+
+### Changed
+- The chat no longer tells the model whether the account has an email: people sign in by email, so it said nothing. Name `has_email` in `about_user` to have it back.
+
+### Upgrade notes
+- **Privacy page:** what people tell the chat about themselves is now kept in their profile. Say so, or set `learn_user=False`. A project with `about_user=False` has nothing to do.
+- A test of yours that compares the exact list of tools of a chat kind sees one more, `remember_about_user`.
+
 ## [2.4.236] - 2026-12-23
 
 ### Added

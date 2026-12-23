@@ -104,6 +104,7 @@ async def kind_source(
     page: dict | None = None,
     client: Any = None,
     person: dict | None = None,
+    learner: Any = None,
 ) -> AsyncIterator[SSEEvent]:
     """Events of one answer, ending in exactly one `DoneEvent` or `ErrorEvent`.
 
@@ -161,6 +162,8 @@ async def kind_source(
             tools += kb.tools
         elif paid_attempt is not None:
             paid_attempt.approve_tools(tools)
+        if learner is not None and paid_attempt is None and _tool_name(learner) not in {_tool_name(t) for t in tools}:
+            tools.append(learner)  # a paid chat runs only the tools of its allowlist
         if page or client is not None or person is not None:
             from django_cfg.modules.django_llm.agent.chat.page import client_block, page_block
             from django_cfg.modules.django_llm.agent.chat.person import person_block

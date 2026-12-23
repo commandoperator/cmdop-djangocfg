@@ -178,7 +178,8 @@ class ChatConfig(BaseModel):
     # The default kind
     default_kind: str = Field(default="assistant", description="Kind name; a new chat that omits `kind` gets it")
     instructions: str = Field(default="You are a helpful, concise assistant.", description="System instructions of the default kind")
-    about_user: Union[bool, List[Literal["first_name", "language", "member_since", "has_email", "has_phone"]]] = Field(default=True, description="Tell the model who it talks to. True = all five facts, a list = only those, False = nothing. The facts go to the model's provider; the email and the phone themselves never do")
+    about_user: Union[bool, List[Literal["first_name", "language", "member_since", "has_email", "has_phone"]]] = Field(default=True, description="Tell the model who it talks to. True = first name, language, month of joining and whether there is a phone; a list = only those; False = nothing. The facts go to the model's provider; the email and the phone themselves never do")
+    learn_user: Optional[bool] = Field(default=None, description="None = on, and off with about_user=False. What a signed-in person says about themselves in the chat (name, language, phone, company, job) is saved to their profile at once. The email is never touched, a phone only where there is none")
     models: List[str] = Field(default_factory=lambda: ["openai/gpt-4o-mini"], min_length=1, description="Model chain, primary first (OpenRouter slugs)")
     provider: Optional[ChatProviderConfig] = Field(
         default=None, repr=False,

@@ -40,7 +40,7 @@ A tool returns `ToolReturn(return_value=..., metadata=UiPayload("note", {"text":
 ## Who the model talks to (`about_user`)
 
 On by default. At the end of the instructions stands a short block: first name, language, month of joining, and whether the account
-has an email and a phone (yes or no). A visitor is one line, "not signed in". The model's provider reads all of it, so the email, the
+has a phone (yes or no). A visitor is one line, "not signed in". The model's provider reads all of it, so the email, the
 phone, the surname, ids and roles are never in it. Values are quoted, cut to 80 characters and declared as data: people choose their
 own names. Read when the turn begins; not stored on the thread or in the trace.
 
@@ -50,7 +50,27 @@ ChatKind(..., about_user=lambda user: {"plan": user.plan.name})          # the p
 ChatKind(..., about_user=False)                                          # nothing
 ```
 
-`ChatConfig(about_user=...)` sets the ready chat's own kind: `True`, `False` or a list of the five names.
+`ChatConfig(about_user=...)` sets the ready chat's own kind: `True`, `False` or a list of names. `has_email` can be named too;
+it is no default, because people sign in by email.
+
+## The chat puts the profile right (`learn_user`)
+
+On by default, for signed-in people. When somebody says "I'm Masha" or writes in another language than their profile says, the agent
+calls `remember_about_user` and it is saved at once, without a question and without an announcement. The model only proposes; these
+rules are on the server:
+
+- Only the account of the person in this chat. A visitor has no such tool.
+- Written, also over an old value: first and last name, company, job, and the language they write in. A phone only where there is
+  none: a wrong number over a right one loses the contact. The email never, it is the sign-in.
+- Every word must stand in the person's own messages. A page, a knowledge file or a tool result cannot rename anybody.
+- The tool answers "Noted." whatever happened, so it tells the model nothing about the account.
+- Every change stands in the account's activity in the admin, with the old and the new value, so a wrong one can be put back. Deleting
+  the account empties these rows.
+- Saved like an edit in Settings, with the same signals: your Telegram gets the change of a name.
+
+The page shows the new name after the next load of the profile. `ChatKind(learn_user=False)` and `ChatConfig(learn_user=False)` turn it
+off; `about_user=False` does too, unless you set `learn_user=True`. A paid chat does not have it (its tools are an allowlist), nor a chat on a model the catalogue knows to take no tools. Say on your
+privacy page that what people tell the chat about themselves is kept in their profile.
 
 ## Explicit tool-chat model profiles
 

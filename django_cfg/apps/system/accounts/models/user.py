@@ -329,6 +329,7 @@ class CustomUser(AbstractUser):
         3. Set deleted_at timestamp
         4. Delete avatar file
         5. Clear the name, email and avatar of connected sign-in providers
+        6. Empty the activity rows that quote the old and new name (what the chat put right)
         """
         # 1. Deactivate
         self.is_active = False
@@ -352,6 +353,7 @@ class CustomUser(AbstractUser):
         with transaction.atomic():
             self.save()
             OAuthConnection.forget_person(self)
+            self.activities.filter(object_type="chat_profile").update(description="")
 
     def restore(self) -> None:
         """

@@ -146,10 +146,16 @@ class ChatKind:
     after_tool: Callable[[Any, str, str], Any] | None = None  # (deps, tool name, result text) -> payloads or None (sync or async); runs after each tool result
     client_schema: type[BaseModel] | None = None  # the hidden user context `_client` this kind accepts (currency, country, timezone ...): validated per turn, unknown keys dropped, given to `make_deps` as `KindScope.client`, never stored
     client_in_prompt: bool = True  # also tell the model the client context, as one data block after the instructions
-    about_user: Any = True  # tell the model who it talks to (`chat.person`): True = first name, language, member since, has email / phone; a tuple of those names, a function(user) -> dict, or False
+    about_user: Any = True  # tell the model who it talks to (`chat.person`): True = first name, language, member since, has a phone; a tuple of fact names, a function(user) -> dict, or False
+    learn_user: bool | None = None  # None = on, and off with `about_user=False`; what a signed-in person says about themselves (name, language, phone, company, job) is saved to their profile at once (`chat.profile`); not in paid chats
     attachments: "AttachmentPolicy | None" = None  # opt-in files on a message (default off: the routes answer 404 and history carries none); see chat.attachments
     detach: bool = False  # opt-in: the answer keeps running when the reader disconnects (a closed tab, a lost network) and is stored `done`; off, a disconnect cancels it (what was said is kept, `cancelled`). Needs an ASGI host and `timeout_s` bounds it; turn it on for tool-using kinds that mutate data
     knowledge: Any = None  # opt-in knowledge base (default off): True, a subfolder name, a Path, a KnowledgeBase, `Knowledge(...)`, or a callable of the deps; see chat.knowledge
+
+    @property
+    def learns_user(self) -> bool:
+        """`learn_user`, or when it is not set: a kind that tells the model nothing about the person keeps nothing from them either."""
+        return self.about_user is not False if self.learn_user is None else self.learn_user
 
     def allows_empty_text(self, turn_context: Mapping[str, Any] | None) -> bool:
         """True when `turn_context` holds a value under one of `empty_text_with`: the turn then needs no words of its own."""
