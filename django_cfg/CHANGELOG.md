@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.233] - 2026-12-23
+
 ### Security
 - **`asgiref>=3.12.1` is required, 3.14.0 recommended.** With one before 3.12 a visitor who leaves at an unlucky moment can stop a whole ASGI process: it answers nobody until it is restarted. A bare Django died after 240 aborted requests. An old lock file keeps the old version, so on any django-cfg version run `uv lock --upgrade-package asgiref` now. 3.12 and 3.13 do not hang, but log "CurrentThreadExecutor already quit or is broken" for one or two of a hundred aborted requests; 3.14.0 does not: none in 162,000. It came out on 15 December 2026, so it is not the minimum: if it gives you trouble, `uv lock --upgrade-package "asgiref==3.13.0"` goes back.
 
@@ -14,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Geo: a reload no longer makes doubles.** `geo_populate --force` puts right the places that are in the table and adds nothing to a country that has rows. `--add-new` adds the really new ones, never a double of a city that is here. An id that names another place now is left alone, and `is_active` is never changed.
 
 ### Added
-- **A short access token with a long session**, off by default: `JWTConfig(access_token_lifetime_minutes=60, refresh_rotation_days=30, refresh_reuse_grace_seconds=60)`. The refresh token is swapped once a month instead of at every renewal, and a lost answer is given again for a minute, so nobody is signed out by a tunnel. A copied access token is dead within the hour after a sign-out. Do not switch it on yet: it needs `@djangocfg/api` 2.1.768 (`auth.freshToken()` for requests of your own) and our trial in a browser. The checklist is in the docs, JWT Configuration.
+- **A short access token with a long session**, off by default: `JWTConfig(access_token_lifetime_minutes=60, refresh_rotation_days=30, refresh_reuse_grace_seconds=60)`. The refresh token is swapped once a month instead of at every renewal, and a lost answer is given again for a minute, so nobody is signed out by a tunnel. A copied access token is dead within the hour after a sign-out. It needs `@djangocfg/api` 2.1.768 (`auth.freshToken()` for requests of your own). The checklist before you switch is in the docs, JWT Configuration.
 - `ChatConfig.request_desk`: a dotted path to your own `RequestDesk`. The ready chat sends the requests from its cards there, also without `handoff`. Until now this needed your own mount of the chat routes.
 - **`modules/django_github`:** a typed client that reads GitHub: repository by name or id, files, readme, latest release, search, many repositories at once. "Not found", "rate limited" and "not answering" are different errors. `FakeGitHub` for tests; `owner_id` in `add()` and `rename()` plays a repository, or its name, going to another account.
 - **Public ids of users.** `public_id` (a random UUID) and `short_code` (five characters to read to support), in the profile API and the admin, where search finds both. For display only: never sign in, grant a right or accept a claim by them.

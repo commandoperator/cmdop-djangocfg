@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.233] - 2026-12-23
+
 ### Security
 - **`asgiref>=3.12.1` is required, 3.14.0 recommended.** With one before 3.12 a visitor who leaves at an unlucky moment can stop a whole ASGI process: it answers nobody until it is restarted. A bare Django died after 240 aborted requests. An old lock file keeps the old version, so on any django-cfg version run `uv lock --upgrade-package asgiref` now. 3.12 and 3.13 do not hang, but log "CurrentThreadExecutor already quit or is broken" for one or two of a hundred aborted requests; 3.14.0 does not: none in 162,000. It came out on 15 December 2026, so it is not the minimum: if it gives you trouble, `uv lock --upgrade-package "asgiref==3.13.0"` goes back.
 

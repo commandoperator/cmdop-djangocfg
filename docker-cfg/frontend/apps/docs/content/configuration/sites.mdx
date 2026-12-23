@@ -29,6 +29,11 @@ DjangoConfig has two layers. The **deployment** is this Django process; a **site
 
 Without `sites`, the deployment fields `site_url`, `support_email`, `logo_url` and `default_locale` describe the single synthesised site (below). Once `sites` is declared they move onto the `SiteConfig` entries and must not stay on `DjangoConfig`.
 
+Outside development every address must be `https`, the logo's too. An image build that runs `collectstatic` in production
+mode without your addresses stops with "Sites must use https outside development". Give that one step a placeholder,
+inline and not as `ENV`, so it never reaches the running service. If your config reads `APP__SITE_URL`:
+`RUN APP__SITE_URL=https://build.invalid python manage.py collectstatic --noinput`.
+
 ## One site: nothing to configure
 
 Without `sites`, django-cfg builds a single site called `default` from fields you already set.
