@@ -332,6 +332,8 @@ export interface I18nTranslations {
       identifier: {
         title: string
         subtitle: {
+          /** With provider buttons above the email field */
+          any: string
           email: string
           phone: string
         }

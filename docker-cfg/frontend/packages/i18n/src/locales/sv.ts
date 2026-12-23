@@ -239,6 +239,7 @@ export const sv: I18nTranslations = {
       identifier: {
         title: "Logga in",
         subtitle: {
+          any: "Välj hur du vill fortsätta",
           email: "Ange din e-post för att fortsätta",
           phone: "Ange ditt telefonnummer för att fortsätta",
         },

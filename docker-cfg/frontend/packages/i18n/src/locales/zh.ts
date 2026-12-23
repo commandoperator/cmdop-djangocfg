@@ -239,6 +239,7 @@ export const zh: I18nTranslations = {
       identifier: {
         title: "登录",
         subtitle: {
+          any: "选择继续方式",
           email: "输入您的电子邮件以继续",
           phone: "输入您的电话号码以继续",
         },

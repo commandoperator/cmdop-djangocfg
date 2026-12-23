@@ -239,6 +239,7 @@ export const ar: I18nTranslations = {
       identifier: {
         title: "تسجيل الدخول",
         subtitle: {
+          any: "اختر طريقة المتابعة",
           email: "أدخل بريدك الإلكتروني للمتابعة",
           phone: "أدخل رقم هاتفك للمتابعة",
         },

@@ -239,6 +239,7 @@ export const ko: I18nTranslations = {
       identifier: {
         title: "로그인",
         subtitle: {
+          any: "계속할 방법을 선택하세요",
           email: "계속하려면 이메일을 입력하세요",
           phone: "계속하려면 전화번호를 입력하세요",
         },

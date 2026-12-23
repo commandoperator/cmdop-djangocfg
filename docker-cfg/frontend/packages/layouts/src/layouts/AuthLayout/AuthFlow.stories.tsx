@@ -420,6 +420,8 @@ export const OAuthProvidersLoading: Story = {
     await expect(getOAuthApiMock().calls[0]!.path).toMatch(/\/oauth\/providers\/$/);
     await expect(canvas.getByRole('textbox')).toBeEnabled();
     await expect(providerButtons(canvasElement)).toHaveLength(0);
+    // Neither line yet: it is read aloud and must not say one thing and then another.
+    await expect(canvasElement.querySelector('.auth-subtitle')).toHaveTextContent(/^\s*$/);
     // The reserved room is decoration: hidden from assistive technology, not a teaser.
     const reserve = canvasElement.querySelector('.auth-oauth-reserve');
     await expect(reserve).not.toBeNull();
@@ -440,6 +442,7 @@ export const OAuthNoneEnabled: Story = {
     await expect(providerButtons(canvasElement)).toHaveLength(0);
     await expect(canvas.queryByRole('group')).toBeNull();
     await expect(canvas.queryByText('or')).toBeNull();
+    await waitFor(() => expect(canvas.getByText('Enter your email to continue')).toBeVisible());
     await expect(canvasElement.querySelector('.auth-oauth-reserve')).toBeNull();
     await expect(canvas.queryByText(/Google|GitHub/)).toBeNull();
   },
@@ -482,6 +485,8 @@ export const OAuthGoogle: Story = {
     const [google] = await readyButtons(canvasElement, 1);
     await expect(google).toHaveAccessibleName('Continue with Google');
     await expect(google).toBeEnabled();
+    await waitFor(() => expect(canvas.getByText('Choose how to continue')).toBeVisible());
+    await expect(canvas.queryByText('Enter your email to continue')).toBeNull();
     await waitFor(() => expect(canvas.getByText('or')).toBeVisible());
     // Buttons above the field: it must not take focus (the keyboard would cover them).
     await expect(canvas.getByRole('textbox')).not.toHaveFocus();
@@ -617,6 +622,7 @@ export const OAuthRussian: Story = {
   play: async ({ canvasElement }) => {
     await readyButtons(canvasElement, 2);
     const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByText(ru.layouts.auth.identifier.subtitle.any)).toBeVisible());
     await expectOneLine(canvas.getByRole('button', { name: 'Войти через Google' }));
     await expectOneLine(canvas.getByRole('button', { name: ru.layouts.auth.identifier.oauth.continueWith.replace('{provider}', 'GitHub') }));
   },

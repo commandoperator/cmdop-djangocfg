@@ -239,6 +239,7 @@ export const tr: I18nTranslations = {
       identifier: {
         title: "Giriş yap",
         subtitle: {
+          any: "Nasıl devam etmek istediğinizi seçin",
           email: "Devam etmek için e-postanızı girin",
           phone: "Devam etmek için telefon numaranızı girin",
         },

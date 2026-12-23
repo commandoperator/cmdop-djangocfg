@@ -239,6 +239,7 @@ export const en: I18nTranslations = {
       identifier: {
         title: "Sign in",
         subtitle: {
+          any: "Choose how to continue",
           email: "Enter your email to continue",
           phone: "Enter your phone number to continue",
         },

@@ -239,6 +239,7 @@ export const ja: I18nTranslations = {
       identifier: {
         title: "サインイン",
         subtitle: {
+          any: "続行する方法を選択してください",
           email: "メールアドレスを入力してください",
           phone: "電話番号を入力してください",
         },

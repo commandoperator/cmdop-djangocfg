@@ -239,6 +239,7 @@ export const da: I18nTranslations = {
       identifier: {
         title: "Log ind",
         subtitle: {
+          any: "Vælg, hvordan du vil fortsætte",
           email: "Indtast din e-mail for at fortsætte",
           phone: "Indtast dit telefonnummer for at fortsætte",
         },

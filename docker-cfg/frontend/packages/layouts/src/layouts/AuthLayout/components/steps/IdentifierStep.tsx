@@ -85,6 +85,7 @@ function IdentifierStepRaw() {
   const content = useMemo(() => ({
     title: t('layouts.auth.identifier.title'),
     subtitle: {
+      any: t('layouts.auth.identifier.subtitle.any'),
       email: t('layouts.auth.identifier.subtitle.email'),
     },
     placeholder: {
@@ -94,6 +95,8 @@ function IdentifierStepRaw() {
   }), [t]);
 
   const hasOAuth = oauth.providers.length > 0;
+  // An empty line holds the place until the list is here: the line is read aloud, so it must not say one thing and then another.
+  const subtitle = hasOAuth ? content.subtitle.any : oauth.isReady ? content.subtitle.email : '\u00a0';
 
   // With buttons above it, the field must not grab focus: on a phone the
   // keyboard would cover them. Without providers the page behaves as it always
@@ -115,7 +118,7 @@ function IdentifierStepRaw() {
           logo={logo}
           brandElsewhere={hasBrandPanel}
           title={content.title}
-          subtitle={content.subtitle.email}
+          subtitle={subtitle}
         />
       )}
 

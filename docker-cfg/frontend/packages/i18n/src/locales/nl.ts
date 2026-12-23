@@ -239,6 +239,7 @@ export const nl: I18nTranslations = {
       identifier: {
         title: "Inloggen",
         subtitle: {
+          any: "Kies hoe je wilt doorgaan",
           email: "Voer je e-mail in om door te gaan",
           phone: "Voer je telefoonnummer in om door te gaan",
         },

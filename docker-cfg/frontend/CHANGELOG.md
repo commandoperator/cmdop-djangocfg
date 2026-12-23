@@ -4,6 +4,10 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.769] - 2026-12-23
+
+- **Sign-in page:** with Google or GitHub buttons the line under the title says "Choose how to continue" instead of "Enter your email to continue", in 17 languages. Without buttons nothing changes.
+
 ## [2.1.768] - 2026-12-23
 
 - **api: `auth.freshToken()`** and `useAuth().freshToken`: the access token for a request of your own, renewed first when it has run out. `null` when signed out; it rejects when the API cannot be reached, and the session stays. `getToken()` still gives the stored token as it is.

@@ -239,6 +239,7 @@ export const ru: I18nTranslations = {
       identifier: {
         title: "Вход",
         subtitle: {
+          any: "Выберите, как продолжить",
           email: "Введите email для продолжения",
           phone: "Введите номер телефона для продолжения",
         },

@@ -239,6 +239,7 @@ export const ptBR: I18nTranslations = {
       identifier: {
         title: "Entrar",
         subtitle: {
+          any: "Escolha como continuar",
           email: "Digite seu e-mail para continuar",
           phone: "Digite seu número de telefone para continuar",
         },
