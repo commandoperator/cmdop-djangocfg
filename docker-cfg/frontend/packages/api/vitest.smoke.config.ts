@@ -1,5 +1,5 @@
 /**
- * Smoke suite of the GENERATED client (H2.1 of djangocfg `@dev/active/orval-client-hardening`).
+ * Smoke suite of the GENERATED client (H2.1 of djangocfg `@dev/completed/orval-client-hardening`).
  *
  * `smoke/**` calls operations from the tracked Orval tree in `src/_api/generated`, the output of
  * `manage.py gen --target packages` in `solution/django` (`make generate` here). That tree's runtime shim imports

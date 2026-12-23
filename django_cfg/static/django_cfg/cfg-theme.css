@@ -13,7 +13,7 @@
      `new-york-v4/ui/{button,badge,alert,input,table}.tsx` for the component recipes.
    - Tailwind CSS 4.3.4 `theme.css` for the tone colours (green, amber, blue, red) and shadow-xs/md.
    - Geist / Geist Mono variable fonts from npm `geist` 1.9.2 (SIL OFL 1.1, fonts/Geist-OFL.txt).
-   Mapping table and inventory: @dev/active/modern-django/M2c-theme.md. */
+   Mapping table and inventory: @dev/completed/modern-django/M2c-theme.md. */
 
 @font-face {
     font-family: "Geist";

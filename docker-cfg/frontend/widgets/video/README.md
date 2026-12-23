@@ -4,7 +4,7 @@ A universal video player for every site: Video.js v10 skin, HLS through hls.js, 
 an expired source, a stall, offline), quality, audio and subtitle choice, picture-in-picture, iPhone fullscreen.
 
 **Status: ready for its first release** (still `private` in the manifest until the release flips it). Plan:
-[`widgets/@dev/active/video-player`](../@dev/active/video-player/PLAN.md).
+[`widgets/@dev/completed/video-player`](../@dev/completed/video-player/PLAN.md).
 
 ## Use
 

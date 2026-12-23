@@ -15,8 +15,9 @@ if TYPE_CHECKING:
 
 from ..base import BaseCfgModule
 from . import dedupe as _dedupe
-from .client import TelegramClient, read_upload
+from .client import TelegramClient, Upload, read_upload
 from .exceptions import TelegramConfigError, TelegramSendError
+from .fit import CAPTION_LIMIT, TEXT_LIMIT, fit, plain
 from .formatters import EMOJI_MAP, escape_for_parse_mode
 from .queue import MessagePriority, telegram_queue
 from .types import TelegramParseMode
@@ -267,6 +268,7 @@ class DjangoTelegram(BaseCfgModule):
         priority: int = MessagePriority.NORMAL,
         dedupe: bool = True,
         on_result: Optional[Callable[[Optional[Exception]], None]] = None,
+        long_as_file: bool = False,
     ) -> bool:
         """Send a text message to Telegram via global queue (non-blocking, rate-limited).
 
@@ -276,6 +278,9 @@ class DjangoTelegram(BaseCfgModule):
 
         True means queued, not delivered. ``on_result(error)`` reports the delivery: ``None`` once Telegram accepted the
         message, else the exception. It runs in the queue's thread, and never for a dropped repeat or a refused call.
+
+        A text over Telegram's 4096 characters is cut in the middle and goes out plain. ``long_as_file=True`` sends it
+        whole instead, as ``message.txt`` with the cut text as the caption.
         """
         try:
             effective_token = bot_token or self._custom_bot_token
@@ -322,10 +327,19 @@ class DjangoTelegram(BaseCfgModule):
 
             def _do_send():
                 prefixed_message = f"{self.prefix_for(parse_mode_str)}{message}"
+                text, mode = fit(prefixed_message, parse_mode_str, TEXT_LIMIT)
+                if long_as_file and text != prefixed_message:
+                    caption, mode = fit(prefixed_message, parse_mode_str, CAPTION_LIMIT)
+                    bot_instance.send_document(
+                        chat_id=target_chat_id,
+                        document=Upload(plain(prefixed_message, parse_mode_str).encode("utf-8", "replace"), "message.txt"),
+                        caption=caption, parse_mode=mode, disable_notification=silent,
+                    )
+                    return
                 bot_instance.send_message(
                     chat_id=target_chat_id,
-                    text=prefixed_message,
-                    parse_mode=parse_mode_str,
+                    text=text,
+                    parse_mode=mode,
                     disable_notification=silent,
                     disable_web_page_preview=self._option("disable_web_page_preview"),
                     reply_to_message_id=reply_to_message_id,
@@ -410,11 +424,12 @@ class DjangoTelegram(BaseCfgModule):
                 prefixed_caption = (
                     f"{prefix}{caption}" if caption else prefix.strip() or None
                 )
+                prefixed_caption, mode = fit(prefixed_caption or "", parse_mode_str, CAPTION_LIMIT)
                 bot_instance.send_photo(
                     chat_id=target_chat_id,
                     photo=photo,
-                    caption=prefixed_caption,
-                    parse_mode=parse_mode_str,
+                    caption=prefixed_caption or None,
+                    parse_mode=mode,
                     disable_notification=self._option("disable_notification"),
                 )
                 logger.info(f"Telegram photo sent successfully to chat {target_chat_id}")
@@ -468,11 +483,12 @@ class DjangoTelegram(BaseCfgModule):
                 prefixed_caption = (
                     f"{prefix}{caption}" if caption else prefix.strip() or None
                 )
+                prefixed_caption, mode = fit(prefixed_caption or "", parse_mode_str, CAPTION_LIMIT)
                 bot_instance.send_document(
                     chat_id=target_chat_id,
                     document=document,
-                    caption=prefixed_caption,
-                    parse_mode=parse_mode_str,
+                    caption=prefixed_caption or None,
+                    parse_mode=mode,
                     disable_notification=self._option("disable_notification"),
                 )
                 logger.info(f"Telegram document sent successfully to chat {target_chat_id}")

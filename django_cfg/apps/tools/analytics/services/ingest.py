@@ -1,6 +1,6 @@
 """The ingest hot path: validate -> INSERT -> 202. Synchronously, in the request.
 
-This is deliberately boring, and the plan (@dev/active/analytics/PLAN.md §0)
+This is deliberately boring, and the plan (@dev/completed/analytics/PLAN.md §0)
 explains at length why every clever alternative was rejected. The short version,
 measured on real durable storage:
 

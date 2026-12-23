@@ -22,5 +22,5 @@ Configuration:
         analytics = AnalyticsConfig()
     ```
 
-See @dev/active/analytics/PLAN.md for the measurements and the rejected designs.
+See @dev/completed/analytics/PLAN.md for the measurements and the rejected designs.
 """

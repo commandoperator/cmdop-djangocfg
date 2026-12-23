@@ -216,7 +216,7 @@ is its command. Public guide: `apps/docs/content/features/modules/django-notion/
   report and manifest carry counts, primary keys and page ids only. A source named like an action (`delete`, `save`) or a method with `alters_data` is refused; an exclusion rule that raises leaves the row out and the plan goes on; the manifest is appended row by row (`execute(..., manifest_path=)`), so an interrupted run keeps it.
 - `read_data_source_rows(client, throttle, data_source, columns)` reads the selected text fields by page ID. It returns after all pages have been checked. Distinct pages can have the same business key.
 - Origin: extracted from a production project's lead import, generalised for every project.
-  (`@dev/active/notion-model-export/PLAN.md`, step N2).
+  (`@dev/completed/notion-model-export/PLAN.md`, step N2).
 
 ## Dead rows
 

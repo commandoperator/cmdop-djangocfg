@@ -37,7 +37,7 @@ describe("Response's consumers want the chat, not just markdown", () => {
    * a control at all.
    *
    * Unskip when the first host mounts the chat — see
-   * `widgets/@dev/active/ui-tools-to-widgets/PLAN.md`, Phase 4.
+   * `widgets/@dev/completed/ui-tools-to-widgets/PLAN.md`, Phase 4.
    */
   it.skip("finds the consumers it is reasoning about", () => {
     expect(consumers.length).toBeGreaterThan(2);

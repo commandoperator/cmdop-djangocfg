@@ -6,7 +6,7 @@ First-party, self-hosted analytics: pageviews, sessions, user journeys.
 Design constraint (non-negotiable): **zero extra runtime processes.** No Celery,
 no RQ worker, no consumer daemon, no sidecar. Ingest is a synchronous INSERT in
 the request thread — the same baseline Umami and Shynet ship in production.
-See ``@dev/active/analytics/PLAN.md``.
+See ``@dev/completed/analytics/PLAN.md``.
 """
 
 from pydantic import BaseModel, ConfigDict, Field

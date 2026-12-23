@@ -3,7 +3,7 @@ The one map from our semantic tones and sizes to the ``cfg-*`` classes.
 
 Every HTML emitter in ``modules/django_admin`` reads these helpers; ``cfg.css``
 (``static/django_admin/css/cfg.css``) styles the names. The contract is in
-``@dev/active/modern-django/cfg-classes.md``. No Tailwind class is emitted.
+``@dev/completed/modern-django/cfg-classes.md``. No Tailwind class is emitted.
 """
 
 from __future__ import annotations

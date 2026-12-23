@@ -5,7 +5,7 @@ package. The Django generator owns the OpenAPI slice and invokes the pinned
 workspace binary through ``pnpm exec``. This keeps generation reproducible and
 avoids the floating ``npx ...@latest`` behavior of the old Hey API wrapper.
 
-Output hygiene (H2.9a of ``@dev/active/orval-client-hardening``):
+Output hygiene (H2.9a of ``@dev/completed/orval-client-hardening``):
 
 * Every file Orval writes starts with a banner: the Orval version and the
   django-cfg contract (``info["x-cfg-contract"]``, stamped into the slice by

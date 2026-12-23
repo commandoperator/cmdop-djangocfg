@@ -6,7 +6,7 @@
  *   here; pass your own keyed style URL to `mapStyle` to use it).
  * `liberty` / `bright` / `positron` — **OpenFreeMap** public instance:
  *   genuinely free, no key, no limits, commercial use allowed (donation-
- *   funded, no SLA). See `packages/@dev/active/ui-tools-plan14-map-capabilities`.
+ *   funded, no SLA). See `packages/@dev/completed/ui-tools-plan14-map-capabilities`.
  *
  * For a self-hosted / offline single-file basemap, use the PMTiles helper
  * (`addPMTilesProtocol`) and pass a `pmtiles://…`-backed style instead.

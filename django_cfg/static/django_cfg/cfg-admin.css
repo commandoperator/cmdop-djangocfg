@@ -5,7 +5,7 @@
    Class names: the table in @dev/research/admin-light-theme-2026-11-18.md section 3
    (what modules/django_admin/utils/html/_classes.py emits: cfg-badge--<tone>,
    cfg-<tone>, cfg-muted, cfg-strong, cfg-small, cfg-box--<tone>, cfg-kv, ...),
-   plus the extra names of @dev/active/modern-django/cfg-classes.md.
+   plus the extra names of @dev/completed/modern-django/cfg-classes.md.
    Tones: success, warning, danger, info, primary, neutral. */
 
 /* ---- Icons: Material Symbols Outlined from our static (Icons enum names) ---- */

@@ -28,6 +28,7 @@ django_telegram/
 ├── types.py          # TelegramParseMode enum
 ├── client.py         # synchronous Bot API client over aiogram
 ├── queue.py          # TelegramMessageQueue, MessagePriority
+├── fit.py            # cuts what Telegram would refuse for its length
 ├── dedupe.py         # duplicate suppression (key, window, repeat summary)
 ├── formatters.py     # EMOJI_MAP, format_to_yaml, format_message_with_context
 ├── shortcuts.py      # send_error, send_success, send_warning, etc.
@@ -164,6 +165,8 @@ telegram.send_message("New order", on_result=delivered)
 
 - `on_result` runs in the queue's thread, once per message. It is not called for a repeat that was dropped or for a call that was refused. Database connections it opens are returned for you.
 - `send_now` is not deduped. After a timeout the message may still arrive.
+- A text over 4096 characters or a caption over 1024 would be refused by Telegram. The middle is cut out and it goes out without
+  markup. `send_message(..., long_as_file=True)` sends the whole text as `message.txt` instead.
 - From the shell, `python manage.py telegram_bot test` prints Telegram's own answer and exits with 1 when it refused.
 
 ### Send Photo

@@ -8,7 +8,7 @@
  * key, no account, no usage limit. MapLibre renders 3D terrain and hillshade
  * natively from a `raster-dem` source — no external tile service needed.
  *
- * See `packages/@dev/active/ui-tools-plan14-map-capabilities/reports/research.md` §2.
+ * See `packages/@dev/completed/ui-tools-plan14-map-capabilities/reports/research.md` §2.
  */
 import type { RasterDEMSourceSpecification } from 'maplibre-gl'
 
