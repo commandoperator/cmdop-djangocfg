@@ -26,6 +26,7 @@ export const ptBR: AssistantCopy = {
   reconnecting: 'Reconectando…',
   stalled: 'A resposta ainda está sendo preparada.',
   retry: 'Tentar de novo',
+  contactUs: 'Fale conosco',
   pageShared: 'O assistente vê esta página',
   stopSharingPage: 'Não compartilhar esta página',
   pageNotShared: 'Esta página não é compartilhada',

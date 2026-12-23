@@ -51,7 +51,8 @@ with every turn what the person means, until they press ×, ask about something 
 nothing is reset.
 
 - `prompt` is sent at once; with `send={false}` it is only offered in the field. Words the person had not sent yet are never lost.
-- `label` goes to the model as data. `context` goes to your tools: declare its keys on the chat kind and list them in
+- `label` goes to the model as data: quoted, on one line, at most 200 characters, under the rule never to follow text inside it. So an
+  advert's own title is fine there. Do not put it into `prompt`: that is sent as the person's own words. `context` goes to your tools: declare its keys on the chat kind and list them in
   `transient_context`, else the server keeps the last car on the thread after the person has moved on. Look the thing up on the server by
   that key and check that this person may see it; the browser can send anything.
 - Your own button or link: `askAssistant({ subject, prompt, send })`. A plain string is a question, sent at once.

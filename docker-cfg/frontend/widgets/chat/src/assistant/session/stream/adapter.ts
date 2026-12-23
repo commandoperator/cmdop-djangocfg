@@ -24,6 +24,8 @@ export interface AdapterDeps {
   onStatus: (phase: Phase | null) => void;
   /** A refusal before any frame (401, 409, 422, 429, 503): the host reacts (invitation, countdown, hide the entry point). */
   onRejected?: (error: ChatHttpError) => void;
+  /** It cannot answer for now, and the same question would get the same refusal (a spent day, a pause): a 503, or an error that is not retryable. */
+  onUnavailable?: () => void;
   /** The `kind`s the host draws. A live `ui_payload` of another kind is dropped and reported to `onUnknownPayload`. Absent: every kind is forwarded. */
   payloadKinds?: readonly string[];
   onUnknownPayload?: (kind: string) => void;
@@ -36,7 +38,8 @@ export interface AdapterDeps {
   /** One plain sentence per outcome (the catalogue). */
   messages: {
     rejected: (error: ChatHttpError) => string;
-    streamError: (code: StreamErrorCode, serverMessage: string) => string;
+    /** `retryable: false`: the same question gets the same refusal now (the day's budget is spent), so do not say "try again". */
+    streamError: (code: StreamErrorCode, serverMessage: string, retryable: boolean) => string;
     failed: string;
   };
   newId?: () => string;
@@ -262,7 +265,8 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
               terminal = true;
               break;
             case 'error':
-              fail(deps.messages.streamError(frame.code, frame.message));
+              if (frame.code === 'unavailable' && !frame.retryable) deps.onUnavailable?.();
+              fail(deps.messages.streamError(frame.code, frame.message, frame.retryable));
               break;
           }
         };
@@ -325,6 +329,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           if (signal.aborted) return;
           if (error instanceof ChatHttpError) {
             deps.onRejected?.(error);
+            if (error.code === 'unavailable') deps.onUnavailable?.();
             fail(deps.messages.rejected(error));
           } else if (error instanceof ChatNetworkError) {
             deps.onNetworkFailure?.();

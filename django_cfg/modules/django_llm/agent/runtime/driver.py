@@ -76,6 +76,7 @@ from django_cfg.modules.django_llm.agent.runtime.errors import (
     describe,
     error_code_for,
     is_provider_failure,
+    retry_can_help,
 )
 
 logger = logging.getLogger(__name__)
@@ -517,7 +518,7 @@ class DrivenRun:
             status = "error"
             code = error_code_for(exc)
             message = cfg.error_messages.get(code, "")
-            retryable = True
+            retryable = retry_can_help(exc)
         finally:
             if wake is not None:
                 wake.cancel()

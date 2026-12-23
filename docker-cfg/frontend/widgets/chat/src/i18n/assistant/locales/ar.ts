@@ -26,6 +26,7 @@ export const ar: AssistantCopy = {
   reconnecting: 'إعادة الاتصال…',
   stalled: 'ما زالت الإجابة قيد الإعداد.',
   retry: 'إعادة المحاولة',
+  contactUs: 'تواصل معنا',
   pageShared: 'يرى المساعد هذه الصفحة',
   stopSharingPage: 'لا تشارك هذه الصفحة',
   pageNotShared: 'هذه الصفحة غير مشاركة',

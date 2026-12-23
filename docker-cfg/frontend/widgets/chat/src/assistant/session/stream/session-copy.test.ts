@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ChatHttpError } from '../../wire/transport';
+import { ASSISTANT_DICTIONARIES } from '../../../i18n/assistant';
 import { en } from '../../../i18n/assistant/locales/en';
 import { sessionCopyFor } from './session-copy';
 
@@ -21,5 +22,17 @@ describe('the words for a refusal', () => {
   it('a failed answer says the answer failed, not a search', () => {
     expect(sessionCopyFor(en).messages.failed).toBe(en.failed);
     expect(en.failed).not.toMatch(/search/i);
+  });
+});
+
+describe('a stream that ends in an error', () => {
+  it('does not ask to try again where the same question gets the same refusal, in any language', () => {
+    for (const copy of Object.values(ASSISTANT_DICTIONARIES)) {
+      const { streamError } = sessionCopyFor(copy).messages;
+      expect(streamError('unavailable', '', false)).toBe(copy.errUnavailable);
+      expect(streamError('unavailable', '', true)).toBe(copy.failed);
+      expect(streamError('failed', '', false)).toBe(copy.failed);
+      expect(copy.errUnavailable).not.toBe(copy.failed);
+    }
   });
 });

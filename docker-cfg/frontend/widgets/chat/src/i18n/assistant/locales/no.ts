@@ -26,6 +26,7 @@ export const no: AssistantCopy = {
   reconnecting: 'Kobler til igjen…',
   stalled: 'Svaret lages fortsatt.',
   retry: 'Prøv igjen',
+  contactUs: 'Kontakt oss',
   pageShared: 'Assistenten ser denne siden',
   stopSharingPage: 'Ikke del denne siden',
   pageNotShared: 'Denne siden deles ikke',

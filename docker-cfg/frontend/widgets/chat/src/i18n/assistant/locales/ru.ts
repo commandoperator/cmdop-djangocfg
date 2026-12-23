@@ -26,6 +26,7 @@ export const ru: AssistantCopy = {
   reconnecting: 'Подключаемся снова…',
   stalled: 'Ответ ещё готовится.',
   retry: 'Повторить',
+  contactUs: 'Связаться с нами',
   pageShared: 'Ассистент видит эту страницу',
   stopSharingPage: 'Не показывать эту страницу',
   pageNotShared: 'Эта страница не передаётся',

@@ -54,7 +54,7 @@ from django_cfg.modules.django_llm.agent.runtime.detach import detached
 from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult
 from django_cfg.modules.django_llm.agent.runtime.tally import UsageTally
 from django_cfg.modules.django_llm.agent.trace import MessageJsonSink, Recorder, TraceSink
-from django_cfg.modules.django_llm.core.errors import LLMPurposePaused
+from django_cfg.modules.django_llm.core.errors import LLMBudgetError, LLMPurposeBudgetSpent
 from django_cfg.modules.django_llm.governance import check_paused, default_purpose
 
 
@@ -468,13 +468,16 @@ class ChatService:
     def ensure_available(self, purpose: str = CHAT_PURPOSE) -> None:
         """Raise `ServiceUnavailable` while the policy's `available` says no, or while the LLM purpose of chat turns is
         paused (`DjangoConfig.llm.paused_purposes`: the host's `llm_purpose` scope, else `purpose`: "chat", or
-        "chat.anonymous" for a visitor's thread). Cheap; call it before reading or storing anything."""
+        "chat.anonymous" for a visitor's thread), or its daily budget is spent. Cheap; call it before reading or storing anything."""
         gate = self.policy.available
         if gate is not None and not gate():
             raise ServiceUnavailable()
         try:
             check_paused(default=purpose)
-        except LLMPurposePaused as err:
+        except LLMPurposeBudgetSpent as err:
+            now = timezone.now()
+            raise ServiceUnavailable(retry_after=int((day_start(now) + timedelta(days=1) - now).total_seconds()) + 1) from err
+        except LLMBudgetError as err:  # paused, or a budget whose ledger cannot be read
             raise ServiceUnavailable() from err
 
     def reap_stale(self, now: datetime | None = None) -> int:

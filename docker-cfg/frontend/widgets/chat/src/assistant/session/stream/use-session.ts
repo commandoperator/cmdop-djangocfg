@@ -67,7 +67,10 @@ export interface SessionDeps {
 /** `id` is the transcript's identity (the session plus a revision: a new one reseeds the widget); `session` is the session itself, `null` before the first send. */
 export type ThreadState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; id: string; session: string | null; history: ChatMessage[] };
 
-/** `reconnecting`: the stream was lost and the server is being asked; `stalled`: the answer is still running after the budget (offer Retry). */
+/**
+ * `reconnecting`: the stream was lost and the server is being asked; `stalled`: the answer is still running after the budget (offer Retry);
+ * `unavailable`: it cannot answer for now, so the chat offers the site's contact page (`AssistantChat contact`).
+ */
 export type { SessionNotice };
 
 export interface Session {
@@ -114,6 +117,7 @@ export function useSession(given: SessionDeps): Session {
   const onActive = useCallback((active: boolean) => {
     activity.current.busy = active;
     if (active) {
+      setNotice((shown) => (shown === 'unavailable' ? null : shown)); // asked again: perhaps it can now
       activity.current.empty = false;
       activity.current.turn += 1;
     }
@@ -255,6 +259,7 @@ export function useSession(given: SessionDeps): Session {
         payloadKinds: kinds,
         onUnknownPayload: (kind) => ref.current.onUnknownPayload?.(kind),
         onActive,
+        onUnavailable: () => setNotice('unavailable'),
         onRejected: (error) => {
           // The session vanished (purged, or another account's): forget it, the next send starts a fresh one.
           if (error.code === 'not_found') remember(null, getLifetimeSignal());
@@ -263,7 +268,7 @@ export function useSession(given: SessionDeps): Session {
         onNetworkFailure: () => ref.current.onNetworkFailure?.(),
         messages: {
           rejected: (error) => ref.current.copy.messages.rejected(error),
-          streamError: (code, message) => ref.current.copy.messages.streamError(code, message),
+          streamError: (code, message, retryable) => ref.current.copy.messages.streamError(code, message, retryable),
           get failed() {
             return ref.current.copy.messages.failed;
           },

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.242] - 2026-12-23
+
+**The same `daily_budget_usd` lets more chat calls through from this version on, because each now counts what it costs and not one cent. If you raised a budget or lowered `unpriced_call_usd` because chats spent it too fast, set it back.**
+
+### Fixed
+- **A chat no longer spends `daily_budget_usd` many times too fast.** Every model request of an agent was booked as a call of unknown cost, one cent (`unpriced_call_usd`), whatever it had cost: an answer with three tool calls took four cents from the day. Requests are now booked at the catalogue's price for their tokens. A call without a price is said in the log once a day.
+- **A send on a spent day was a server error (500).** It is now `503 unavailable` with `Retry-After` until 00:00 UTC, before anything is stored. In the middle of an answer the error is `unavailable` and `retryable: false`: the same question would get the same refusal. The same for a paused purpose, an unpaid or refused provider account and a retired model.
+
 ## [2.4.241] - 2026-12-23
 
 ### Changed

@@ -26,6 +26,7 @@ export const zh: AssistantCopy = {
   reconnecting: '正在重新连接…',
   stalled: '仍在生成回答。',
   retry: '重试',
+  contactUs: '联系我们',
   pageShared: '助手可以看到此页面',
   stopSharingPage: '不共享此页面',
   pageNotShared: '此页面未共享',

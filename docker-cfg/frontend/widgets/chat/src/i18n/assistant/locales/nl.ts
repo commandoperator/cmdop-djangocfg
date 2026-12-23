@@ -26,6 +26,7 @@ export const nl: AssistantCopy = {
   reconnecting: 'Opnieuw verbinden…',
   stalled: 'Het antwoord wordt nog gemaakt.',
   retry: 'Opnieuw proberen',
+  contactUs: 'Neem contact op',
   pageShared: 'De assistent ziet deze pagina',
   stopSharingPage: 'Deze pagina niet delen',
   pageNotShared: 'Deze pagina wordt niet gedeeld',

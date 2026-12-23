@@ -4,12 +4,14 @@ The widget knows three codes (`unavailable`, `timeout`, `failed`) and maps each 
 own sentence; the exception text never travels. Behind that user code sits `ErrorInfo.code`,
 the closed internal vocabulary an operator and the trace read (`provider_credit` is
 "the account is out of money", which the user sees only as `unavailable`).
-Product-free: it reads only pydantic-ai's and the standard library's exception types.
+Product-free: it reads only pydantic-ai's, the standard library's and this module's own exception types.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from django_cfg.modules.django_llm.core.errors import LLMBudgetError
 
 #: Default customer-facing sentence per code, English. A host overrides them (and
 #: translates them) by passing its own mapping to the driver.
@@ -26,9 +28,11 @@ PROVIDER_RATE_LIMITED = "provider_rate_limited"  # 429
 PROVIDER_CREDIT = "provider_credit"  # 402: the account is out of credit
 PROVIDER_AUTH = "provider_auth"  # 401 / 403: the key is refused
 MODEL_RETIRED = "model_retired"  # 404 / 410: the slug no longer exists
+#: Not the provider: our own daily budget is spent, or the purpose is paused. No request was made, and none helps now.
+SPEND_LIMIT = "limit"
 
 #: Which cause to report when a fall-over chain fails with several: the one an operator must act on first.
-_ACTION_ORDER = (PROVIDER_CREDIT, PROVIDER_AUTH, MODEL_RETIRED, PROVIDER_RATE_LIMITED, PROVIDER_UNAVAILABLE)
+_ACTION_ORDER = (SPEND_LIMIT, PROVIDER_CREDIT, PROVIDER_AUTH, MODEL_RETIRED, PROVIDER_RATE_LIMITED, PROVIDER_UNAVAILABLE)
 
 _HTTP_CAUSE = {402: PROVIDER_CREDIT, 401: PROVIDER_AUTH, 403: PROVIDER_AUTH, 404: MODEL_RETIRED, 410: MODEL_RETIRED, 429: PROVIDER_RATE_LIMITED, 408: PROVIDER_UNAVAILABLE}
 
@@ -58,6 +62,8 @@ def _leaves(exc: BaseException) -> list[BaseException]:
 def _classify_one(exc: BaseException) -> ErrorInfo:
     if isinstance(exc, TimeoutError):  # asyncio.TimeoutError is an alias since 3.11
         return ErrorInfo("timeout")
+    if isinstance(exc, LLMBudgetError):
+        return ErrorInfo("unavailable", SPEND_LIMIT, False)
     try:
         from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
     except Exception:  # noqa: BLE001 - pydantic-ai is the plane's dependency, but never fail the mapping
@@ -110,6 +116,11 @@ def describe(exc: BaseException) -> str:
     if isinstance(exc, BaseExceptionGroup):
         parts.append("members=[" + "; ".join(describe(leaf) for leaf in _leaves(exc)) + "]")
     return " ".join(parts)
+
+
+def retry_can_help(exc: BaseException) -> bool:
+    """False where the same question gets the same refusal: a spent budget, an unpaid or refused account, a retired model."""
+    return classify(exc).retryable
 
 
 def is_provider_failure(exc: BaseException) -> bool:

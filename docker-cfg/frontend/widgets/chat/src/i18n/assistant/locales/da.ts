@@ -26,6 +26,7 @@ export const da: AssistantCopy = {
   reconnecting: 'Forbinder igen…',
   stalled: 'Svaret er stadig undervejs.',
   retry: 'Prøv igen',
+  contactUs: 'Kontakt os',
   pageShared: 'Assistenten kan se denne side',
   stopSharingPage: 'Del ikke denne side',
   pageNotShared: 'Denne side deles ikke',

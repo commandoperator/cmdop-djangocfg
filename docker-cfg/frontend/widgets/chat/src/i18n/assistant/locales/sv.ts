@@ -26,6 +26,7 @@ export const sv: AssistantCopy = {
   reconnecting: 'Återansluter…',
   stalled: 'Svaret är fortfarande på väg.',
   retry: 'Försök igen',
+  contactUs: 'Kontakta oss',
   pageShared: 'Assistenten ser den här sidan',
   stopSharingPage: 'Dela inte den här sidan',
   pageNotShared: 'Den här sidan delas inte',

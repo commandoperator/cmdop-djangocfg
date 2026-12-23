@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- `@djangocfg/widget-chat` 0.1.94: when the assistant cannot answer for now (the day's budget is spent), it says so instead of "Try again", and `AssistantChat contact={{ href }}` offers the site's contact page. Needs django-cfg 2.4.242.
+
 ## [2.1.776] - 2026-12-23
 
 ### Added

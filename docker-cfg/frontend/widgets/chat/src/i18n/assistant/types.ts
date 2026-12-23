@@ -1,5 +1,5 @@
 /** The line above the composer when the connection dropped or an answer stalled; each value is the copy key it reads (`reconnecting`, `stalled`). */
-export type SessionNotice = Extract<keyof AssistantCopy, 'reconnecting' | 'stalled'>;
+export type SessionNotice = Extract<keyof AssistantCopy, 'reconnecting' | 'stalled'> | 'unavailable';
 
 /** Every string the assistant draws itself, in one language. The dictionaries are bundled (`locales/`), so a host passes a language and nothing else. `{{name}}` marks a value to fill. */
 export interface AssistantCopy {
@@ -41,6 +41,8 @@ export interface AssistantCopy {
   reconnecting: string;
   stalled: string;
   retry: string;
+  /** The link to the site's contact page while the assistant cannot answer. */
+  contactUs: string;
   /** The page plaque above the composer: what it means (read before the page's name), its ×, and the muted state with its undo. */
   pageShared: string;
   stopSharingPage: string;

@@ -71,7 +71,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
 )
 from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, aprice_run
 from django_cfg.modules.django_llm.agent.runtime.clamp import clamp_text
-from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES, describe, error_code_for, is_provider_failure
+from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES, describe, error_code_for, retry_can_help, is_provider_failure
 from django_cfg.modules.django_llm.agent.runtime.limits import RunLimits, resolve_run_limits
 from django_cfg.modules.django_llm.agent.runtime.tally import UsageTally
 from django_cfg.modules.django_llm.agent.runtime.ui_payloads import DirectivePayload, UiPayload
@@ -762,7 +762,7 @@ async def stream_agent_run(
     except Exception as exc:
         _log_failure(log_prefix, "stream error", exc)
         code = error_code_for(exc)
-        yield ErrorEvent(error=DEFAULT_ERROR_MESSAGES[code] if widget else _format_user_error(exc), code=code)
+        yield ErrorEvent(error=DEFAULT_ERROR_MESSAGES[code] if widget else _format_user_error(exc), code=code, retryable=retry_can_help(exc))
         return
 
     elapsed = round((time.monotonic() - t0) * 1000)

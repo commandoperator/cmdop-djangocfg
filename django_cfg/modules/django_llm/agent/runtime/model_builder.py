@@ -43,14 +43,15 @@ if TYPE_CHECKING:
     from django_cfg.models.django.chat import ChatProviderConfig
     from django_cfg.modules.django_llm.agent.runtime.bounded_model import BoundedAttempt
 
-from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.models import Model
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from django_cfg.modules.django_llm.agent.runtime.errors import describe
-from django_cfg.modules.django_llm.governance import check_paused, record_spend, scoped_purpose
+from django_cfg.modules.django_llm.agent.runtime.booking import book_request
+from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
 
 logger = logging.getLogger(__name__)
 
@@ -68,28 +69,48 @@ class PurposeGatedChatModel(OpenAIChatModel):
     turns, titles and attachment reads), else ``"default"``.
     """
 
-    def __init__(self, *args, llm_purpose: str | None = None, **kwargs):
+    def __init__(self, *args, llm_purpose: str | None = None, slug: str = "", **kwargs):
         self._llm_purpose = llm_purpose
+        self._slug = slug  # as the catalogue names it: api.openai.com is asked for "gpt-4o-mini", the price stands under "openai/gpt-4o-mini"
         super().__init__(*args, **kwargs)
 
-    def _check_purpose(self) -> None:
+    def _check_purpose(self) -> str:
         from django_cfg.modules.django_llm.catalog.lifecycle import ensure_active_models
 
         ensure_active_models((self.model_name,))
-        purpose = check_paused(scoped_purpose() or self._llm_purpose)
-        # The agent plane does not see the provider's cost: one unpriced call per model request, queued so the
-        # event loop never waits on the database (the paid chat path settles in its own ledger).
-        record_spend(purpose, None, wait=False)
+        return check_paused(scoped_purpose() or self._llm_purpose)
+
+    def _book(self, purpose: str, usage) -> None:
+        """One finished request in the spend ledger (the paid chat path settles in its own)."""
+        book_request(purpose, self._slug or self.model_name, usage)
 
     async def request(self, messages, model_settings, model_request_parameters):
-        self._check_purpose()
-        return await super().request(messages, model_settings, model_request_parameters)
+        purpose = self._check_purpose()
+        try:
+            response = await super().request(messages, model_settings, model_request_parameters)
+        except ModelHTTPError:  # refused by the provider: nothing was made, nothing is owed
+            raise
+        except BaseException:  # cut off: it may have cost something
+            self._book(purpose, None)
+            raise
+        self._book(purpose, response.usage)
+        return response
 
     @asynccontextmanager
     async def request_stream(self, messages, model_settings, model_request_parameters, run_context=None):
-        self._check_purpose()
-        async with super().request_stream(messages, model_settings, model_request_parameters, run_context=run_context) as response:
-            yield response
+        purpose = self._check_purpose()
+        response = None
+        try:
+            async with super().request_stream(messages, model_settings, model_request_parameters, run_context=run_context) as response:
+                yield response
+        except ModelHTTPError:
+            if response is not None:
+                self._book(purpose, response.usage)
+            raise
+        except BaseException:
+            self._book(purpose, response.usage if response is not None else None)
+            raise
+        self._book(purpose, response.usage)
 
 
 def is_malformed_response(exc: Exception) -> bool:
@@ -231,7 +252,7 @@ def build_chat_model(
         prefs = provider_prefs.to_dict() if isinstance(provider_prefs, ProviderPolicy) else dict(provider_prefs)
         body["provider"] = {**body.get("provider", {}), **prefs}
     settings = {"extra_body": body} if body else None
-    return PurposeGatedChatModel(resolved_name, provider=model_provider, settings=settings, llm_purpose=purpose)
+    return PurposeGatedChatModel(resolved_name, provider=model_provider, settings=settings, llm_purpose=purpose, slug=model_name)
 
 
 def parse_fallbacks(raw: str) -> tuple[str, ...]:

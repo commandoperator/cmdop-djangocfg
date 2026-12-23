@@ -53,11 +53,12 @@ interface HarnessProps {
   /** What the server says when the client reconciles after a lost stream. */
   reconciled?: StoredConversation;
   loadDelay?: number;
+  contact?: { href: string };
   /** What the server still sends for an answer that was being written when the page opened (`transport.attach`). */
   rest?: ScriptStep[];
 }
 
-function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest }: HarnessProps) {
+function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest, contact }: HarnessProps) {
   const transport = useMemo<ChatTransport>(
     () => ({ ...scriptedTransport(script), ...(rest ? { attach: (input) => scriptedTransport(rest).open({ text: '', clientId: '', signal: input.signal }) } : {}) }),
     [script, rest],
@@ -74,7 +75,7 @@ function Harness({ script, thread = { id: null, messages: [] }, reconciled, load
   if (session.thread.kind !== 'ready') return <p className="p-4 text-sm text-muted-foreground">{session.thread.kind === 'error' ? 'Could not load the conversation.' : 'Loading…'}</p>;
   return (
     <div className="mx-auto flex h-[640px] max-w-md flex-col rounded-xl border">
-      <AssistantChat adapter={session.adapter} dataRenderers={dataRenderers} suggestions={SUGGESTIONS} conversation={{ id: session.thread.id, history: session.thread.history }} draftRoom={session.thread.session ?? 'new'} notice={session.notice} onRetry={session.reload} className="h-full min-h-0" />
+      <AssistantChat adapter={session.adapter} dataRenderers={dataRenderers} suggestions={SUGGESTIONS} conversation={{ id: session.thread.id, history: session.thread.history }} draftRoom={session.thread.session ?? 'new'} notice={session.notice} onRetry={session.reload} contact={contact} className="h-full min-h-0" />
     </div>
   );
 }
@@ -95,6 +96,27 @@ export const RateLimited: Story = { args: { script: [{ throw: new ChatHttpError(
 export const BusyInAnotherTab: Story = { args: { script: [{ throw: new ChatHttpError(409, 'busy') }] } };
 export const SignedOut: Story = { args: { script: [{ throw: new ChatHttpError(401, 'unauthorized') }] } };
 export const Unavailable: Story = { args: { script: [{ throw: new ChatHttpError(503, 'unavailable') }] } };
+/** The day's budget is spent: the site's contact page is offered above the field, and goes when the next answer comes. */
+export const UnavailableWithContact: Story = {
+  tags: ['contract'],
+  args: { script: [run, status('thinking'), { frame: { type: 'error', code: 'unavailable', message: 'x', retryable: false } }], contact: { href: '#contact' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /refund policy/i }));
+    await expect(await canvas.findByRole('link', { name: 'Contact us' }, { timeout: 5000 })).toHaveAttribute('href', '#contact');
+  },
+};
+/** The same without a contact page: only the sentence. A failure that may pass offers no page either. */
+export const TemporaryFailureOffersNoContact: Story = {
+  tags: ['contract'],
+  args: { script: [run, { frame: { type: 'error', code: 'unavailable', message: 'x', retryable: true } }], contact: { href: '#contact' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /refund policy/i }));
+    await canvas.findByText('Something went wrong. Try again.', undefined, { timeout: 5000 });
+    await expect(canvas.queryByRole('link', { name: 'Contact us' })).toBeNull();
+  },
+};
 export const Offline: Story = { args: { script: [{ throw: new ChatNetworkError() }] } };
 /** The stream is cut mid-answer; the client asks the server and the stored answer replaces the partial one. */
 export const InterruptedThenReconciled: Story = {

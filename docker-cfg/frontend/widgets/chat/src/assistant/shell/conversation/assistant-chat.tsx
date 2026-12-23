@@ -16,7 +16,7 @@ import { bundledEarcons } from '../composer/dictation/earcons';
 import { createWholeTranscriptSpeech } from '../composer/dictation/whole-transcript';
 import { AssistantComposer } from '../composer/assistant-composer';
 import { MessageFooter } from './message-footer';
-import { NoticeLine } from './notice-line';
+import { NoticeLine, type AssistantContact } from './notice-line';
 import { PagePlaque } from './page-plaque';
 
 /** Draws one `data` part of a known `kind`. Return `undefined` to hand the part to the widget's own renderer. */
@@ -73,6 +73,11 @@ interface Props {
   /** A plain line above the composer: reconnecting, or a stalled run with its Retry (`onRetry`). */
   notice?: SessionNotice | null;
   onRetry?: () => void;
+  /**
+   * The site's way to a person (`{ href: '/contact' }`), offered above the field while the assistant cannot answer: the day's budget is spent, it is paused.
+   * Give it: else somebody with a question reads "try again later" and goes. Absent: only the sentence.
+   */
+  contact?: AssistantContact;
   /** Raise to put the caret in the field (the panel was just opened on a device with a keyboard). Not applied on first render. */
   focusWhen?: boolean;
   /** A keyboard device: after a send the caret goes back to the field (to the microphone when the send ended a dictation). */
@@ -89,7 +94,7 @@ const NO_SUGGESTIONS: NonNullable<Props['suggestions']> = [];
  * recall of sent prompts with the arrow keys, an unsent draft that survives a reload). The widget's packaged layout shows only a bare composer, so the layout
  * is composed here from its own primitives: every behaviour is the widget's, nothing is re-implemented.
  */
-export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, pagePlaque = true, focusWhen, refocus, className }: Props) {
+export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, pagePlaque = true, focusWhen, refocus, className }: Props) {
   const renderers = useMemo<PartRegistry>(
     () => ({
       text: ({ part }: PartRenderProps) => (part.type === 'text' ? <Response>{part.text}</Response> : null),
@@ -133,11 +138,11 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
       // moved the input. Only a rare notice (reconnecting, stalled) uses this slot.
       footer: (
         <>
-          {notice ? <NoticeLine notice={notice} onRetry={onRetry} /> : null}
+          {notice ? <NoticeLine notice={notice} onRetry={onRetry} contact={contact} /> : null}
         </>
       ),
     }),
-    [notice, onRetry],
+    [notice, onRetry, contact],
   );
   const frame = `assistant-chat flex h-full min-h-0 flex-col ${className ?? ''}`;
   const body = (

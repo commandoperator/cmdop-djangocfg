@@ -158,7 +158,7 @@ def _budgets() -> dict:
     return dict(budgets) if budgets else {}
 
 
-def _records_spend() -> bool:
+def records_spend() -> bool:
     llm = _governance()
     return llm is not None and bool(getattr(llm, "record_spend", False))
 
@@ -292,10 +292,21 @@ def record_spend(purpose: str, cost_usd: Optional[float] = None, source: Optiona
 
     ``wait=False`` for callers on an event loop: the write is queued, never awaited.
     """
-    if _records_spend():
+    if records_spend():
         from . import spend
 
+        if cost_usd is None:
+            _warn_unpriced(purpose)
         spend.record(purpose, cost_usd, source, wait=wait)
+
+
+def _warn_unpriced(purpose: str) -> None:
+    """A call of unknown cost under a budget: said once a day, or the budget goes on calls that cost far less."""
+    for rule in _budgets():
+        if rule == WILDCARD or purpose == rule or purpose.startswith(rule + "."):
+            _warn_budget_once(purpose, "unpriced:" + rule, f"LLM purpose {purpose!r}: a call without a known price counts "
+                              f"{_unpriced_micro() / 1_000_000:g} USD toward daily budget {rule!r} (unpriced_call_usd).")
+            return
 
 
 def admit(purpose: Optional[str] = None, *, default: str = DEFAULT_PURPOSE) -> Admission:

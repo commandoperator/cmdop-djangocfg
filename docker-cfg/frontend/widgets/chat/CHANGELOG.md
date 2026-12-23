@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.94] - 2026-12-23
+
+- **A spent day is not "Try again".** An answer that ends in `error {code: "unavailable", retryable: false}` (django-cfg 2.4.242: the daily budget is spent, the provider's account is refused) says "The assistant is resting. Try again later.", as a refused send does. `SessionCopy.messages.streamError` gets `retryable` as its third argument; your own two-argument function keeps working.
+- **A way to a person meanwhile.** `<AssistantChat contact={{ href: '/contact' }} />` puts a "Contact us" link above the field while the assistant cannot answer, in 17 languages. Give it wherever the site has such a page. `Session.notice` can now be `unavailable` too: a host that draws notices itself should know the word.
+
 ## [0.1.93] - 2026-12-23
 
 - **"Ask about this" for cards and product pages.** `<AskAssistantButton subject={{ label, kind, context }} prompt send />` opens the assistant on a thing: it stands above the field, goes to the model with every turn and ends with ×, with another subject or on another page. In 17 languages. For a button of your own: `askAssistant({ subject, prompt, send })`.

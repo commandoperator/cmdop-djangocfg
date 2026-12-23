@@ -30,7 +30,7 @@ function rejectedText(copy: AssistantCopy, error: ChatHttpError): string {
 /** What a session says (refusals, progress labels, a failed turn) in the dictionary's language. */
 export function sessionCopyFor(copy: AssistantCopy): SessionCopy {
   return {
-    messages: { rejected: (error) => rejectedText(copy, error), streamError: () => copy.failed, failed: copy.failed },
+    messages: { rejected: (error) => rejectedText(copy, error), streamError: (code, _message, retryable) => (code === 'unavailable' && !retryable ? copy.errUnavailable : copy.failed), failed: copy.failed },
     status: { thinking: copy.statusThinking, searching: copy.statusSearching, answering: copy.statusAnswering },
     failedText: copy.failed,
   };

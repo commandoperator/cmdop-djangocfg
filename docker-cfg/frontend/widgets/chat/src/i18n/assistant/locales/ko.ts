@@ -26,6 +26,7 @@ export const ko: AssistantCopy = {
   reconnecting: '다시 연결하는 중…',
   stalled: '아직 답변을 준비 중입니다.',
   retry: '다시 시도',
+  contactUs: '문의하기',
   pageShared: '어시스턴트가 이 페이지를 보고 있습니다',
   stopSharingPage: '이 페이지 공유 안 함',
   pageNotShared: '이 페이지는 공유되지 않습니다',

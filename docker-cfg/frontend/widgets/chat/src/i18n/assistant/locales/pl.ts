@@ -26,6 +26,7 @@ export const pl: AssistantCopy = {
   reconnecting: 'Łączę ponownie…',
   stalled: 'Odpowiedź wciąż powstaje.',
   retry: 'Spróbuj ponownie',
+  contactUs: 'Skontaktuj się z nami',
   pageShared: 'Asystent widzi tę stronę',
   stopSharingPage: 'Nie udostępniaj tej strony',
   pageNotShared: 'Ta strona nie jest udostępniana',

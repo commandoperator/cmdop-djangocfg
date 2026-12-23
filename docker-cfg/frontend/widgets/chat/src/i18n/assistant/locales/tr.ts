@@ -26,6 +26,7 @@ export const tr: AssistantCopy = {
   reconnecting: 'Yeniden bağlanıyor…',
   stalled: 'Yanıt hâlâ hazırlanıyor.',
   retry: 'Tekrar dene',
+  contactUs: 'Bize ulaşın',
   pageShared: 'Asistan bu sayfayı görüyor',
   stopSharingPage: 'Bu sayfayı paylaşma',
   pageNotShared: 'Bu sayfa paylaşılmıyor',

@@ -69,8 +69,10 @@ class Pulse:
 
     async def during(self, stream: AsyncIterator[str], message_id: uuid.UUID) -> AsyncIterator[str]:
         """`stream`, with signs of life beside it for as long as it is open."""
+        from django_cfg.core.utils.background import own_connections  # a cache in the database
+
         over = threading.Event()
-        thread = threading.Thread(target=self._beating, args=(message_id, over), name="django-llm-chat-pulse", daemon=True)
+        thread = threading.Thread(target=own_connections(self._beating), args=(message_id, over), name="django-llm-chat-pulse", daemon=True)
         thread.start()
         try:
             async for chunk in stream:
@@ -82,8 +84,6 @@ class Pulse:
                 over.set()
 
     def _beating(self, message_id: uuid.UUID, over: threading.Event) -> None:
-        from django.db import connections
-
         until = time.monotonic() + MAX_S
         while True:
             try:
@@ -96,7 +96,6 @@ class Pulse:
             self.stop(message_id)
         except Exception:  # noqa: BLE001 - it expires on its own
             log.debug("chat: the sign of life of %s was left to expire", message_id)
-        connections.close_all()  # this thread's own (a cache in the database)
 
 
 __all__ = ["Pulse"]

@@ -26,6 +26,7 @@ export const ja: AssistantCopy = {
   reconnecting: '再接続中…',
   stalled: 'まだ回答を作成中です。',
   retry: '再試行',
+  contactUs: 'お問い合わせ',
   pageShared: 'アシスタントはこのページを参照しています',
   stopSharingPage: 'このページを共有しない',
   pageNotShared: 'このページは共有されていません',
