@@ -69,11 +69,20 @@ _BROKEN_OFF = re.compile(r"Timeout|TimedOut|ReadError|RemoteProtocol|Disconnect|
 
 
 def _said(content: Any) -> Mapping[str, Any]:
-    if isinstance(content, str) and content.lstrip().startswith("{"):
-        try:
-            content = json.loads(content)
-        except ValueError:
-            return {}
+    """The mapping a result holds: as it is, as JSON, as JSON inside `untrusted(...)`, or the raw half of a `BaseTool` result."""
+    if isinstance(content, str):
+        from django_cfg.modules.django_llm.agent.chat.kind import NOTICE
+        from django_cfg.modules.django_llm.agent.tools.core._base_tool import strip_raw
+
+        text, raw = strip_raw(content)
+        text = text.strip().removeprefix(NOTICE).lstrip()
+        if isinstance(raw, Mapping):
+            content = raw
+        elif text.startswith("{"):
+            try:
+                content = json.loads(text)
+            except ValueError:
+                return {}
     return content if isinstance(content, Mapping) else {}
 
 

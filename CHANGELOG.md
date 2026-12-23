@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.245] - 2026-12-23
+
+### Fixed
+- A failed `@changes_data` tool that returns its result through `untrusted(...)`, or as a `BaseTool` result, now gets its "Not done" line. In 2.4.244 only a bare dict or JSON was read, so such a failure passed for a success, and the line never came. No change is needed in a project.
+
 ## [2.4.244] - 2026-12-23
 
 ### Added
