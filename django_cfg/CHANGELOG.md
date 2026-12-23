@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.236] - 2026-12-23
+
+### Added
+- `manage.py check` tells a project whose config has no `jwt` which lifetimes apply (`django_cfg.I067`): SimpleJWT's own, 5 minutes for the access token and a new sign-in after 1 day. With `jwt = JWTConfig()` it is a year. Information only: nothing changes, and it is gone once `jwt` is set, long or short.
+
 ## [2.4.235] - 2026-12-23
 
 ### Changed

@@ -16,6 +16,9 @@ Pydantic model. No manual `SIMPLE_JWT` dict needed.
 | Refresh token | 1 year, renewed at each use | 1 day, then the person signs in again |
 | A used refresh token | rotated and refused | works again until it expires |
 
+`manage.py check` says so (`django_cfg.I067`) while the field is missing. It never fills the field in for you: that would
+turn the sessions of a running project from a day into a year.
+
 ## Quick Start
 
 ```python

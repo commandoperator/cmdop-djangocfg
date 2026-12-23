@@ -47,6 +47,7 @@ These modules register checks when imported; they never stop startup.
 | `django_cfg.W012` | `admin_access` asks for a path or `enabled=False` but the admin is still mounted elsewhere (for example a hard-coded `path("admin/", admin.site.urls)`) |
 | `django_cfg.W013` | A production admin has no private Host/CIDR allowlist, even if it uses a custom path. An unguessable URL is not an access-control boundary. |
 | `django_cfg.W020` | `security_domains` repeats a host that a declared site already allows |
+| `django_cfg.I067` | The config has no `jwt`, so SimpleJWT's own lifetimes apply (5 minutes, then a new sign-in after 1 day). Information, not a warning: [set `jwt`](/features/built-in-apps/user-management/accounts/jwt) either way and it is gone |
 | command shadowing | A project management command is silently replaced by a django-cfg command of the same name (the earlier app in `INSTALLED_APPS` wins) |
 
 ---
