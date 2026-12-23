@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.773] - 2026-12-23
+
 ### Fixed
 - `@djangocfg/ui-core`: `Dialog`, `AlertDialog` and `Sheet` opened from code, without their `*Trigger`, give the focus back to the element that opened them. It stayed on the page, so a keyboard or screen-reader user started again at the top. A host that moves the focus itself, or calls `preventDefault()` in `onCloseAutoFocus`, keeps the last word.
 
