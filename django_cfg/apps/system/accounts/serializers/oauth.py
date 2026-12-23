@@ -31,6 +31,12 @@ class OAuthAuthorizeRequestSerializer(serializers.Serializer):
         help_text="Optional source URL for registration tracking"
     )
 
+    select_account = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Make the provider ask which account to use. Google always asks; GitHub only when this is true"
+    )
+
     def validate_source_url(self, value):
         # A site's `site_url`, never the raw value: see `resolve_source_url`.
         return resolve_source_url(value) or ""
@@ -220,4 +226,9 @@ class OAuthErrorSerializer(serializers.Serializer):
     error_description = serializers.CharField(
         required=False,
         help_text="Human-readable error description"
+    )
+
+    email = serializers.EmailField(
+        required=False,
+        help_text="Only with `registration_closed` on a callback: the address the person has just proved at the provider"
     )

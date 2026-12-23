@@ -72,7 +72,8 @@ class OAuthService:
 
     @classmethod
     def start(
-        cls, provider: OAuthProvider, *, redirect_uri: str, source_url: str = "", link_user_id: int | None = None
+        cls, provider: OAuthProvider, *, redirect_uri: str, source_url: str = "", link_user_id: int | None = None,
+        select_account: bool = False,
     ) -> Tuple[str, str]:
         """Create the attempt's state row; return ``(authorization_url, state)``.
 
@@ -101,6 +102,7 @@ class OAuthService:
             state=state,
             code_challenge=pkce_challenge(verifier) if verifier else "",
             nonce=nonce,
+            select_account=select_account,
         )
         logger.info("OAuth %s started, state %s...", provider.id, state[:8])
         return f"{provider.authorize_url}?{urlencode(params)}", state
@@ -310,7 +312,7 @@ class OAuthService:
                 raise OAuthError(OAuthErrorCode.EMAIL_NOT_VERIFIED)
         # Only an address the provider vouched for can match an invitation.
         if not has_account(user) and not may_register(email if verified else "", _site_key(source_url)):
-            raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED, "Registration is closed: ask for an invitation")
+            raise OAuthError(OAuthErrorCode.REGISTRATION_CLOSED, email=email if verified else "")
         if user is not None:
             if not user.is_active:
                 raise OAuthError(OAuthErrorCode.ACCOUNT_INACTIVE)

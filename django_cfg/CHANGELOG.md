@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.234] - 2026-12-23
+
+### Changed
+- **Closed registration: a sign-in with Google or GitHub is refused with its own code, `registration_closed`** (403), and the answer to that person has `email`, the address the provider has just proved. It was `link_not_allowed`, and the page then advised an email code that is never sent. The email code path stays silent, as before.
+
+### Added
+- `select_account` in the body of `oauth/<provider>/authorize/`: GitHub then asks which account to use (Google always does).
+
+### Upgrade notes
+- Only with `RegistrationConfig(mode="closed")`: code of your own that looks for `link_not_allowed` to find a closed registration must look for `registration_closed`. The new sign-in page comes with npm 2.1.771; an older one shows its general sentence and a retry.
+
 ## [2.4.233] - 2026-12-23
 
 ### Security

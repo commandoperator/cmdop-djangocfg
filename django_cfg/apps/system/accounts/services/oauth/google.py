@@ -102,7 +102,7 @@ class GoogleProvider(OAuthProvider):
     uses_nonce = True
     console_url = "https://console.cloud.google.com/auth/clients"
 
-    def build_authorize_params(self, *, redirect_uri, state, code_challenge="", nonce=""):
+    def build_authorize_params(self, *, redirect_uri, state, code_challenge="", nonce="", select_account=False):  # noqa: ARG002 - always asks
         config = self.config()
         params = {
             "client_id": config.client_id,

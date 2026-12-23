@@ -26,6 +26,7 @@ class OAuthErrorCode(str, Enum):
     HOSTED_DOMAIN_NOT_ALLOWED = "hosted_domain_not_allowed"
     ACCOUNT_INACTIVE = "account_inactive"
     LINK_NOT_ALLOWED = "link_not_allowed"
+    REGISTRATION_CLOSED = "registration_closed"  # no account, and the address is not invited
     RATE_LIMITED = "rate_limited"
     PROVIDER_UNAVAILABLE = "provider_unavailable"
     SERVER_ERROR = "server_error"
@@ -57,6 +58,7 @@ HTTP_STATUS: Dict[OAuthErrorCode, int] = {
     OAuthErrorCode.HOSTED_DOMAIN_NOT_ALLOWED: 403,
     OAuthErrorCode.ACCOUNT_INACTIVE: 403,
     OAuthErrorCode.LINK_NOT_ALLOWED: 403,
+    OAuthErrorCode.REGISTRATION_CLOSED: 403,
     OAuthErrorCode.RATE_LIMITED: 429,
     OAuthErrorCode.PROVIDER_UNAVAILABLE: 502,
     OAuthErrorCode.SERVER_ERROR: 500,
@@ -79,6 +81,7 @@ DESCRIPTIONS: Dict[OAuthErrorCode, str] = {
     OAuthErrorCode.HOSTED_DOMAIN_NOT_ALLOWED: "This Google Workspace domain is not allowed",
     OAuthErrorCode.ACCOUNT_INACTIVE: "This account is disabled",
     OAuthErrorCode.LINK_NOT_ALLOWED: "This account cannot be signed in with this provider",
+    OAuthErrorCode.REGISTRATION_CLOSED: "Registration is closed: ask for an invitation",
     OAuthErrorCode.RATE_LIMITED: "Too many requests",
     OAuthErrorCode.PROVIDER_UNAVAILABLE: "The provider is temporarily unavailable",
     OAuthErrorCode.SERVER_ERROR: "Authentication failed",
@@ -89,10 +92,15 @@ DESCRIPTIONS: Dict[OAuthErrorCode, str] = {
 
 
 class OAuthError(Exception):
-    """A sign-in failure with a wire code. ``description`` is safe to show a user."""
+    """A sign-in failure with a wire code. ``description`` is safe to show a user.
 
-    def __init__(self, code: OAuthErrorCode, description: Optional[str] = None):
+    ``email``: the address this person has just proved at the provider, for the answer to them. Not in the text of the
+    exception, so it does not reach a log.
+    """
+
+    def __init__(self, code: OAuthErrorCode, description: Optional[str] = None, *, email: str = ""):
         self.code = code
+        self.email = email
         self.description = description or DESCRIPTIONS[code]
         self.status = HTTP_STATUS[code]
         super().__init__(f"{code.value}: {self.description}")
@@ -160,9 +168,9 @@ class OAuthProvider(ABC):
 
     @abstractmethod
     def build_authorize_params(
-        self, *, redirect_uri: str, state: str, code_challenge: str = "", nonce: str = ""
+        self, *, redirect_uri: str, state: str, code_challenge: str = "", nonce: str = "", select_account: bool = False
     ) -> Dict[str, str]:
-        """Query parameters of the authorization URL."""
+        """Query parameters of the authorization URL. ``select_account``: the provider must ask which account."""
 
     @abstractmethod
     def exchange_code(self, *, code: str, redirect_uri: str, code_verifier: str = "") -> TokenSet:

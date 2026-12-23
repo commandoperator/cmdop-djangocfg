@@ -48,11 +48,11 @@ from ..services.oauth.redirect import resolve_redirect_uri
 logger = logging.getLogger(__name__)
 
 
-def error_response(code: OAuthErrorCode, description: str = "", status_code: int = 0) -> Response:
-    """The wire shape of every OAuth failure: ``{error, error_description}``."""
+def error_response(code: OAuthErrorCode, description: str = "", status_code: int = 0, email: str = "") -> Response:
+    """The wire shape of every OAuth failure: ``{error, error_description}``, and ``email`` when it was refused."""
     error = OAuthError(code, description or None)
     return Response(
-        {"error": error.code.value, "error_description": error.description},
+        {"error": error.code.value, "error_description": error.description, **({"email": email} if email else {})},
         status=status_code or error.status,
     )
 
@@ -104,6 +104,7 @@ class OAuthAuthorizeView(APIView):
                 provider,
                 redirect_uri=redirect_uri,
                 source_url=serializer.validated_data.get("source_url", ""),
+                select_account=serializer.validated_data["select_account"],
             )
         except OAuthError as exc:
             logger.warning("OAuth %s authorize refused: %s", provider.id, exc.code.value)
@@ -143,7 +144,7 @@ class OAuthCallbackView(APIView):
             body = finalize_login(request, result, sender=type(self))
         except OAuthError as exc:
             logger.warning("OAuth %s callback refused: %s", provider.id, exc.code.value)
-            return error_response(exc.code, exc.description)
+            return error_response(exc.code, exc.description, email=exc.email)
         except Exception:
             logger.exception("OAuth %s callback failed", provider.id)
             return error_response(OAuthErrorCode.SERVER_ERROR)

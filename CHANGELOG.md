@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.234] - 2026-12-23
+
 ### Changed
 - **Closed registration: a sign-in with Google or GitHub is refused with its own code, `registration_closed`** (403), and the answer to that person has `email`, the address the provider has just proved. It was `link_not_allowed`, and the page then advised an email code that is never sent. The email code path stays silent, as before.
 

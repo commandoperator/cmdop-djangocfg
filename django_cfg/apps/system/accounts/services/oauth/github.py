@@ -36,12 +36,14 @@ class GitHubProvider(OAuthProvider):
     disabled_code = OAuthErrorCode.GITHUB_OAUTH_DISABLED
     console_url = "https://github.com/settings/developers"
 
-    def build_authorize_params(self, *, redirect_uri, state, code_challenge="", nonce=""):
+    def build_authorize_params(self, *, redirect_uri, state, code_challenge="", nonce="", select_account=False):
         return {
             "client_id": self.config().client_id,
             "redirect_uri": redirect_uri,
             "scope": self.scope,
             "state": state,
+            # GitHub takes the account that is signed in, unless told to ask.
+            **({"prompt": "select_account"} if select_account else {}),
         }
 
     def _post_token(self, data: Dict[str, str]) -> Dict[str, Any]:
