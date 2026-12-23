@@ -39,7 +39,7 @@ export type ConsentView =
  */
 export function useConsent({ apiUrl, mcpPath = '/mcp/', request, clientHint }: UseConsentArgs) {
   const copy = useMcpCopy().consent;
-  const { isAuthenticated, isLoading, user, getToken } = useAuth();
+  const { isAuthenticated, isLoading, user, freshToken } = useAuth();
   const [outcome, setOutcome] = useState<ConsentOutcome | { kind: 'idle' } | { kind: 'sending' }>({ kind: 'idle' });
   const inFlight = useRef(false);
 
@@ -55,9 +55,10 @@ export function useConsent({ apiUrl, mcpPath = '/mcp/', request, clientHint }: U
     setOutcome({ kind: 'sending' });
     let next: ConsentOutcome;
     try {
+      const token = await freshToken();
       const response = await fetch(approveUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken() ?? ''}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
         body: JSON.stringify({ request, allow }),
       });
       next = settleDecision(allow, response.status, await response.json().catch(() => null));

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ isAuthenticated: false }));
-vi.mock('@djangocfg/api/auth', () => ({ useAuth: () => ({ isAuthenticated: auth.isAuthenticated, getToken: () => 'jwt' }) }));
+vi.mock('@djangocfg/api/auth', () => ({ useAuth: () => ({ isAuthenticated: auth.isAuthenticated, freshToken: async () => 'jwt' }) }));
 
 import { McpSetupButton } from './McpSetupButton';
 

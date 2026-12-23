@@ -16,6 +16,8 @@
 import { cookies } from 'next/headers';
 import { CFG_KEYS } from '@djangocfg/api/storage';
 
+import { hasRunOut } from './expiry';
+
 async function readSessionCookie(name: string): Promise<string | null> {
   try {
     const raw = (await cookies()).get(name)?.value;
@@ -36,10 +38,14 @@ export function getServerRefreshToken(): Promise<string | null> {
   return readSessionCookie(CFG_KEYS.refreshToken.key);
 }
 
-/** `{ Authorization: 'Bearer …' }` for a server-side fetch; `{}` when signed out. */
+/**
+ * `{ Authorization: 'Bearer …' }` for a server-side fetch; `{}` when signed out, and when the access token has run
+ * out: the server cannot renew it, and a public endpoint answers 401 to a dead token but serves a guest. The browser
+ * renews it as soon as the page is alive.
+ */
 export async function serverAuthHeaders(): Promise<Record<string, string>> {
   const token = await getServerAccessToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token && !hasRunOut(token) ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /** Whether a session cookie is present (not whether it is still valid). */

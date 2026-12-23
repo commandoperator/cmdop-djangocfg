@@ -79,6 +79,7 @@ export const MockAuthProvider: React.FC<MockAuthProviderProps> = ({
     checkAuthAndRedirect: noopAsync,
 
     getToken: () => 'mock-access-token',
+    freshToken: async () => 'mock-access-token',
     getRefreshToken: () => 'mock-refresh-token',
 
     getSavedEmail: () => user?.email ?? null,

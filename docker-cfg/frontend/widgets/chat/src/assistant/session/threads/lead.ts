@@ -20,7 +20,7 @@ export interface LeadConfig {
   threadId: string;
   form: LeadFormBody;
   /** A signed-in user's bearer; without one the visitor token of `store` is sent. */
-  getToken?: () => string | null | undefined;
+  getToken?: () => string | null | undefined | Promise<string | null | undefined>;
   store?: VisitorStore;
   trailingSlash?: boolean;
   fetch?: typeof globalThis.fetch;
@@ -51,7 +51,7 @@ export async function sendRequest(config: RequestConfig): Promise<{ state: 'sent
 async function post<T>(config: Omit<LeadConfig, 'form'>, path: string, body: object): Promise<T> {
   const { baseUrl, mount, threadId, trailingSlash = true } = config;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const bearer = config.getToken?.();
+  const bearer = await config.getToken?.();
   const visitor = config.store?.token();
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   else if (visitor) headers['X-Visitor-Token'] = visitor;

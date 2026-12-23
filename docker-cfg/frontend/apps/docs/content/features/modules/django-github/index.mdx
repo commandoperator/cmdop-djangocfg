@@ -72,5 +72,6 @@ fake = FakeGitHub()
 fake.add("octo", "site", id=7, files={"proof.txt": "abc"})
 github = fake.client()      # the real client, only the network is replaced
 fake.rename("octo", "site", "octo", "home")
+fake.rename("octo", "home", "other", "home", owner_id=2)   # transferred to another account
 fake.down = True            # now every call raises GitHubUnavailable
 ```

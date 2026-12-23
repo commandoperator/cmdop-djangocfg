@@ -143,8 +143,8 @@ export function visitorSessionStorage(store: VisitorStore) {
 }
 
 export interface ClaimConfig extends Pick<VisitorConfig, 'baseUrl' | 'mount' | 'store' | 'trailingSlash' | 'fetch'> {
-  /** The signed-in user's bearer. */
-  getToken: () => string | null | undefined;
+  /** The signed-in user's bearer: `auth.freshToken`, which renews one that has run out. */
+  getToken: () => string | null | undefined | Promise<string | null | undefined>;
 }
 
 /**
@@ -156,7 +156,8 @@ export async function claimVisitorThread(config: ClaimConfig): Promise<string | 
   const { store, baseUrl, mount, trailingSlash = true } = config;
   const token = store.token();
   const thread = store.thread();
-  const bearer = config.getToken();
+  // A renewal that could not reach the API leaves the conversation here for the next load.
+  const bearer = await Promise.resolve().then(config.getToken).catch(() => null);
   if (!token || !thread || !bearer) {
     if (bearer) store.clear();
     return null;

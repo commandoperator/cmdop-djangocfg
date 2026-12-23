@@ -30,7 +30,7 @@ import { ASSISTANT_ON, chatCalls, CHAT_MOUNT, API_ORIGIN } from './_lib/chat';
  */
 export default function AssistantPage() {
   if (!ASSISTANT_ON) notFound();
-  const { isAuthenticated, getToken } = useAuth();
+  const { isAuthenticated, freshToken } = useAuth();
   const store = useMemo(() => createVisitorStore(), []);
   const [claimed, setClaimed] = useState<string | null>(null);
 
@@ -39,7 +39,7 @@ export default function AssistantPage() {
     baseUrl: API_ORIGIN,
     mount: CHAT_MOUNT,
     store,
-    getToken,
+    getToken: freshToken,
     onClaimed: setClaimed,
   });
 
@@ -54,7 +54,7 @@ export default function AssistantPage() {
         </header>
         <div className="min-h-0 flex-1 rounded-2xl border border-border bg-card">
           {isAuthenticated ? (
-            <SignedInChat key="user" getToken={getToken} open={claimed} />
+            <SignedInChat key="user" freshToken={freshToken} open={claimed} />
           ) : (
             <VisitorChat key="visitor" store={store} />
           )}
@@ -69,8 +69,8 @@ function VisitorChat({ store }: { store: VisitorStore }) {
   return <Room transport={transport} api={api} lead={(threadId, form) => submitLead({ baseUrl: API_ORIGIN, mount: CHAT_MOUNT, threadId, form, store })} />;
 }
 
-function SignedInChat({ getToken, open }: { getToken: () => string | null | undefined; open: string | null }) {
-  const client: ChatThreadCalls = useMemo(() => chatCalls(getToken), [getToken]);
+function SignedInChat({ freshToken, open }: { freshToken: () => Promise<string | null>; open: string | null }) {
+  const client: ChatThreadCalls = useMemo(() => chatCalls(freshToken), [freshToken]);
   const { transport, api } = useMemo(() => createChatTransport({ client, baseUrl: API_ORIGIN, mount: CHAT_MOUNT }), [client]);
   return (
     <Room
@@ -78,7 +78,7 @@ function SignedInChat({ getToken, open }: { getToken: () => string | null | unde
       api={api}
       storage={useRememberedSession('djangocfg-demo:assistant')}
       open={open}
-      lead={(threadId, form) => submitLead({ baseUrl: API_ORIGIN, mount: CHAT_MOUNT, threadId, form, getToken })}
+      lead={(threadId, form) => submitLead({ baseUrl: API_ORIGIN, mount: CHAT_MOUNT, threadId, form, getToken: freshToken })}
     />
   );
 }

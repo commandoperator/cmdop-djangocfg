@@ -71,6 +71,9 @@ def cleanup_jwt_blacklist() -> dict:
     try:
         from django.core.management import call_command
         call_command("flushexpiredtokens", verbosity=0)
+        from ..models import RefreshTokenSwap
+
+        RefreshTokenSwap.objects.filter(expires_at__lt=timezone.now()).delete()
         logger.info("JWT blacklist flush completed")
         return {"status": "ok"}
     except Exception as e:

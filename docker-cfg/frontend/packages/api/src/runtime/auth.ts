@@ -607,6 +607,20 @@ export const auth = {
     }
     return s.refreshInflight;
   },
+  /**
+   * The access token for a request of your own (`fetch`, a form post): renewed first when it has run out, as the
+   * generated calls do. `null` when signed out, also when this renewal is what ended the session. Rejects when the
+   * API could not be reached or could not answer: the session stays, try again later.
+   */
+  async freshToken(): Promise<string | null> {
+    if (!auth.needsRefresh()) return auth.getToken();
+    try {
+      return await auth.refreshNow();
+    } catch (error) {
+      if (isTransientRefreshError(error)) throw error;
+      return null;
+    }
+  },
   onUnauthorized(callback: (() => void) | null) {
     const s = state();
     s.unauthorized = callback;

@@ -34,6 +34,12 @@ export interface DjangoCfgTransportOptions {
    */
   getAuthToken?: () => string | null | undefined
 
+  /**
+   * Renews the access token before an ordinary flush. Return `null` when it needs no renewal. The events wait in the
+   * queue meanwhile, and a page that goes away sends them without waiting.
+   */
+  renewAuth?: () => Promise<unknown> | null
+
   /** On an isolated host pass the SDK credential resolver; unload then uses credential-free keepalive fetch. */
   getRequestCredentials?: () => RequestCredentials
 
@@ -80,6 +86,10 @@ export function djangocfg(options: DjangoCfgTransportOptions = {}): AnalyticsTra
     identify: (id) => {
       userId = id
     },
-    flush: (final) => beacon.flush(final),
+    flush: (final) => {
+      const renewal = final || beacon.pending === 0 ? null : options.renewAuth?.()
+      if (!renewal) beacon.flush(final)
+      else void renewal.catch(() => undefined).then(() => beacon.flush(false))
+    },
   }
 }

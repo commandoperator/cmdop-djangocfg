@@ -6,6 +6,7 @@
     fake.down = True          # every call: GitHubUnavailable
     fake.spent = True         # every call: GitHubRateLimited
     fake.rename("octo", "site", "octo", "new-site")
+    fake.rename("octo", "site", "other", "site", owner_id=2)   # transferred: the same repository, another account
 """
 
 from __future__ import annotations
@@ -33,10 +34,10 @@ class FakeGitHub:
     def client(self, token: Any = "test-token", **kwargs: Any) -> GitHubClient:
         return GitHubClient(token, transport=httpx.MockTransport(self._answer), **{"retries": 0, "search_interval": 0, **kwargs})
 
-    def add(self, owner: str, name: str, *, id: int, files: dict[str, str] | None = None, release: str | None = None, **fields: Any) -> None:
+    def add(self, owner: str, name: str, *, id: int, owner_id: int | None = None, files: dict[str, str] | None = None, release: str | None = None, **fields: Any) -> None:
         """``fields``: any field of GitHub's own REST answer, such as ``stargazers_count`` or ``private``."""
         self._repositories[id] = {
-            "id": id, "node_id": f"R_{id}", "name": name, "owner": {"login": owner, "id": 1000 + id}, "description": None, "homepage": None,
+            "id": id, "node_id": f"R_{id}", "name": name, "owner": {"login": owner, "id": 1000 + id if owner_id is None else owner_id}, "description": None, "homepage": None,
             "html_url": f"https://github.com/{owner}/{name}", "default_branch": "main", "language": None, "license": None, "topics": [],
             "stargazers_count": 0, "forks_count": 0, "open_issues_count": 0, "private": False, "fork": False, "archived": False,
             "created_at": "2026-01-01T00:00:00Z", "pushed_at": "2026-01-02T00:00:00Z", **fields,
@@ -48,12 +49,13 @@ class FakeGitHub:
     def remove(self, id: int) -> None:
         self._repositories.pop(id)
 
-    def rename(self, owner: str, name: str, new_owner: str, new_name: str) -> None:
+    def rename(self, owner: str, name: str, new_owner: str, new_name: str, *, owner_id: int | None = None) -> None:
+        """Without ``owner_id`` the account is the same one under a new login; with it, the repository went to another account."""
         repository = self._by_name(owner, name)
         if repository is None:
             raise KeyError(f"{owner}/{name}")
         self._moved[f"{owner}/{name}".lower()] = repository["id"]
-        repository.update(name=new_name, owner={**repository["owner"], "login": new_owner}, html_url=f"https://github.com/{new_owner}/{new_name}")
+        repository.update(name=new_name, owner={**repository["owner"], "login": new_owner, **({} if owner_id is None else {"id": owner_id})}, html_url=f"https://github.com/{new_owner}/{new_name}")
 
     def _by_name(self, owner: str, name: str) -> dict[str, Any] | None:
         wanted = f"{owner}/{name}".lower()

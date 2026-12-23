@@ -689,6 +689,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
       loadCurrentProfile,
       checkAuthAndRedirect,
       getToken: () => auth.getToken(),
+      freshToken: () => auth.freshToken(),
       getRefreshToken: () => auth.getRefreshToken(),
       getSavedEmail: () => storedEmail,
       saveEmail: setStoredEmail,
@@ -782,6 +783,7 @@ const defaultAuthState: AuthContextType = {
     authLogger.warn('useAuth: checkAuthAndRedirect called outside AuthProvider');
   },
   getToken: () => null,
+  freshToken: async () => null,
   getRefreshToken: () => null,
   getSavedEmail: () => null,
   saveEmail: () => {

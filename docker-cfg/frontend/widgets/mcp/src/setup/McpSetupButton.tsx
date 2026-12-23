@@ -48,7 +48,7 @@ export function McpSetupButton({ server: partial, promptUrl, onDismiss, locale, 
   const server = resolveMcpServer(partial);
   const name = useServerName(server.url, Boolean(partial?.name)) ?? server.name;
   const line = setupPromptText(copy.prompt, name, setupPromptUrl(server, promptUrl));
-  const { isAuthenticated, getToken } = useAuth();
+  const { isAuthenticated, freshToken } = useAuth();
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [text, setText] = useState(line);
   const busy = useRef(false);
@@ -59,7 +59,7 @@ export function McpSetupButton({ server: partial, promptUrl, onDismiss, locale, 
     busy.current = true;
     clearTimeout(timer.current);
     const make = isAuthenticated
-      ? fetchSetupCode(setupCodeUrl(server), getToken()).then((code) => (code ? withSetupCode(line, code) : line))
+      ? freshToken().catch(() => null).then((token) => fetchSetupCode(setupCodeUrl(server), token)).then((code) => (code ? withSetupCode(line, code) : line))
       : Promise.resolve(line);
     try {
       const { text: made, copied } = await copyWhenReady(make, copyText);

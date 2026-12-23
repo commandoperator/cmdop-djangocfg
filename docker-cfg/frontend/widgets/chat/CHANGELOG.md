@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.1.91] - unreleased
+## [0.1.92] - unreleased
+
+- `useVisitorClaim`, `claimVisitorThread`, `submitLead` and `sendRequest`: `getToken` may answer with a promise. Pass `auth.freshToken` (`@djangocfg/api` 2.1.768), so a token that has run out is renewed. When the renewal cannot reach the API, the visitor's conversation stays for the next load.
+
+## [0.1.91] - 2026-12-23
 
 - **An answer survives a page reload.** A thread opened while its last answer is still being written (a reload, a language switch, another session) goes on with it: the text grows from where it was stored, the composer waits, Stop stops it on the server. Before, it was drawn as interrupted and never grew, and a new question met 409 `busy`. A transport without `attach` reads the thread until the answer is there.
   - It needs the server to keep writing: `ChatKind(detach=True)`. With `detach=False` a reload still cancels the answer.

@@ -19,6 +19,7 @@ export function StoryAuth({ session, children }: { session: StorySession; childr
       isAuthenticated: session === "signedIn",
       routes: { auth: "/auth", defaultCallback: "/", defaultAuthCallback: "/auth" },
       getToken: () => "story-token",
+      freshToken: async () => "story-token",
       saveRedirectUrl: () => {},
     }),
     [base, session],

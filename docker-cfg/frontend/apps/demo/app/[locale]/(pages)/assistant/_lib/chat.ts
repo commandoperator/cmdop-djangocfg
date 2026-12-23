@@ -10,9 +10,9 @@ export const CHAT_MOUNT = '/cfg/chat';
  * The three thread calls the chat kit needs, for django-cfg's ready chat app. A project with a generated client for
  * its own chat mount passes those operations instead; the sample's client does not include the framework's routes.
  */
-export function chatCalls(getToken: () => string | null | undefined): ChatThreadCalls {
+export function chatCalls(freshToken: () => Promise<string | null>): ChatThreadCalls {
   async function call<T>(path: string, init: RequestInit = {}): Promise<ChatCallResult<T>> {
-    const token = getToken();
+    const token = await freshToken();
     const response = await fetch(`${API_ORIGIN}${CHAT_MOUNT}/${path}`, {
       ...init,
       credentials: 'omit',

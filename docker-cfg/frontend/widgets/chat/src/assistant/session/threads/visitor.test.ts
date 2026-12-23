@@ -97,6 +97,18 @@ describe('claim after sign-in', () => {
     expect(store.token()).toBeNull();
   });
 
+  it('waits for a renewed bearer; a renewal that fails keeps the visitor for the next load', async () => {
+    const store = createVisitorStore('k', memory());
+    store.setToken('signed');
+    store.setThread('th1');
+    const call = vi.fn<typeof globalThis.fetch>(async () => json(200, { id: 'th1' }));
+    expect(await claimVisitorThread({ ...BASE, store, fetch: call, getToken: () => Promise.reject(new Error('offline')) })).toBeNull();
+    expect(call).not.toHaveBeenCalled();
+    expect(store.thread()).toBe('th1');
+    expect(await claimVisitorThread({ ...BASE, store, fetch: call, getToken: async () => 'renewed' })).toBe('th1');
+    expect((call.mock.calls[0]![1] as RequestInit).headers).toMatchObject({ Authorization: 'Bearer renewed' });
+  });
+
   it('nothing to claim without a sign-in keeps the visitor', async () => {
     const store = createVisitorStore('k', memory());
     store.setToken('signed');

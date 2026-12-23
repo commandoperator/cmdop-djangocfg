@@ -3,7 +3,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView, TokenBlacklistView
 
-from .serializers.session import SessionBoundRefreshSerializer
+from .serializers.session import SessionBlacklistSerializer, SessionBoundRefreshSerializer
 from .views import OTPViewSet, PasswordLoginView
 from .views.oauth import (
     LINK_VIEWS,
@@ -50,6 +50,8 @@ class CustomTokenBlacklistView(TokenBlacklistView):
     Then ``user_sessions_revoked`` closes the user's realtime sockets: the
     other devices refresh their own tokens and reconnect, this one stays out.
     """
+
+    serializer_class = SessionBlacklistSerializer
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)

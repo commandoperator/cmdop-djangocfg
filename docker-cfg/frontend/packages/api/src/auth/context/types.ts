@@ -75,7 +75,10 @@ export interface AuthContextType {
   checkAuthAndRedirect: () => Promise<void>;
 
   // Token Methods
+  /** The stored access token as it is; it may have run out. For a request use `freshToken`. */
   getToken: () => string | null;
+  /** The access token for a request of your own, renewed first when it has run out. See `auth.freshToken`. */
+  freshToken: () => Promise<string | null>;
   getRefreshToken: () => string | null;
 
   // Email Methods

@@ -75,6 +75,38 @@ jwt = JWTConfig(
 > a leaked access token, sent on every request, then expires in minutes while
 > the long refresh token keeps the user logged in.
 
+### A short access token with a long session
+
+An ordinary sign-out ends the refresh token; a copy of the access token works until it expires. With one hour it is dead
+within the hour, and people stay signed in:
+
+```python
+jwt = JWTConfig(
+    access_token_lifetime_minutes=60,
+    refresh_rotation_days=30,          # swap the refresh token once a month, not at every renewal
+    refresh_reuse_grace_seconds=60,    # a lost answer is given again
+)
+```
+
+Set the three together. Both `refresh_*` settings are off by default, and an upgrade changes nothing.
+
+- **`refresh_rotation_days`.** A renewal answers with a new access token and the same refresh token until that one is this
+  old. Without it every renewal swaps the refresh token: with one hour that is several times a day, each with two table
+  rows kept for a year. The price: a stolen refresh token is noticed later. It must be less than `refresh_token_lifetime_days`.
+- **`refresh_reuse_grace_seconds`.** When the answer to a swap is lost (a tunnel, a closed laptop), the browser still holds
+  the old token. For this long it gets the same new token again instead of a sign-in page. Never after a sign-out,
+  `logout_all` or a changed `tokens_valid_after`. A sign-out with the old token ends the new one too.
+- **After the grace time** the old token is refused, the new one lives on, and the log has one line:
+  `A swapped refresh token came back: user_id=…, … s after its swap`. Many of them for one person can mean a copied token.
+
+Before you switch a project:
+
+1. Search it for `getToken(`. A request of your own takes `await auth.freshToken()`: it renews a token that has run out.
+2. Search it for `serverAuthHeaders(`. The server cannot renew: after an idle hour the first page is the guest's, and the
+   browser puts it right.
+3. Programs that copied an access token stop after an hour. Give them an API key.
+4. Tokens already issued keep their old lifetime. `logout_all` ends them, and signs everybody out once.
+
 ### Security Settings
 
 ```python

@@ -4,6 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.768] - 2026-12-23
+
+- **api: `auth.freshToken()`** and `useAuth().freshToken`: the access token for a request of your own, renewed first when it has run out. `null` when signed out; it rejects when the API cannot be reached, and the session stays. `getToken()` still gives the stored token as it is.
+- **analytics:** `djangocfg({ renewAuth })` renews the token before an ordinary flush. `BaseApp` does it for you.
+- **nextjs:** `serverAuthHeaders()` leaves out an access token that has run out. A public endpoint answers 401 to a dead token but serves a guest.
+- `@djangocfg/widget-mcp` 0.4.51 and `@djangocfg/widget-chat` 0.1.92 use it.
+
 ## [2.1.767] - 2026-12-23
 
 - **api: sign-out revokes the refresh token on the server.** The page changes right after the click, and the browser could cut the request, so the token stayed valid until it expired. The request now outlives the page.

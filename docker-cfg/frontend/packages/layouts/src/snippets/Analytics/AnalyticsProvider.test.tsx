@@ -8,6 +8,8 @@ import { AnalyticsProvider } from './AnalyticsProvider';
 const f = vi.hoisted(() => ({
   create: vi.fn((_options: unknown) => ({ name: 'djangocfg' })),
   token: vi.fn(() => 'synthetic-token'),
+  needsRefresh: vi.fn(() => false),
+  fresh: vi.fn(async () => 'renewed'),
   credentials: vi.fn((_default: string) => 'same-origin'),
 }));
 vi.mock('@djangocfg/analytics', () => ({
@@ -18,7 +20,7 @@ vi.mock('@djangocfg/analytics', () => ({
   useAnalyticsClient: () => null,
 }));
 vi.mock('@djangocfg/api', () => ({
-  auth: { getToken: f.token, getRequestCredentials: f.credentials },
+  auth: { getToken: f.token, needsRefresh: f.needsRefresh, freshToken: f.fresh, getRequestCredentials: f.credentials },
 }));
 vi.mock('@djangocfg/api/auth', () => ({ useAuth: () => ({ user: null }), setAnalyticsSink: vi.fn() }));
 vi.mock('@djangocfg/i18n', () => ({ useLocaleOptional: () => undefined }));
@@ -34,10 +36,13 @@ describe('layouts first-party analytics transport selection', () => {
       expect(f.create.mock.calls.at(-1)?.[0]).toMatchObject({ ingestPath: undefined });
       act(() => root.render(<AnalyticsProvider ingestPath="/api/cfg/analytics/collect/">test</AnalyticsProvider>));
       const options = f.create.mock.calls.at(-1)?.[0] as {
-        ingestPath?: string; getAuthToken: () => string; getRequestCredentials: () => string;
+        ingestPath?: string; getAuthToken: () => string; renewAuth: () => Promise<unknown> | null; getRequestCredentials: () => string;
       };
       expect(options.ingestPath).toBe('/api/cfg/analytics/collect/');
       expect(options.getAuthToken()).toBe('synthetic-token');
+      expect(options.renewAuth()).toBeNull();
+      f.needsRefresh.mockReturnValueOnce(true);
+      expect(options.renewAuth()).toBeInstanceOf(Promise);
       expect(options.getRequestCredentials()).toBe('same-origin');
       expect(f.credentials).toHaveBeenCalledWith('include');
     } finally {

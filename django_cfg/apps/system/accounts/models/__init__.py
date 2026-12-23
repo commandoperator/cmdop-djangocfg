@@ -37,6 +37,9 @@ from .registration import (
 # Import API key model
 from .api_key import UserAPIKey
 
+# Import token models
+from .token_swap import RefreshTokenSwap
+
 # Import user models
 from .user import CustomUser
 
@@ -72,4 +75,7 @@ __all__ = [
 
     # API key model
     'UserAPIKey',
+
+    # Token models
+    'RefreshTokenSwap',
 ]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.51 - unreleased
+
+- The consent page and the setup button renew an access token that has run out before they send it. Needs `@djangocfg/api` 2.1.768.
+
 ## 0.4.50 - 2026-12-08
 
 - **Breaking: one setup pill and a consent route, no legacy.** `McpSetupButton` (Cloudflare-style pill, one line copied, project name from the server's `resource_name`, 17 locales) and `McpConsentPage` for the host route `/connect/mcp/authorize` (signed request in the fragment, guest → sign-in → back, no auto-approval). Removed: `McpConnect`, Quick connect, key access and renewal, the `/info/` panel, `mcpSettingsSection` and the key-carrying command builders. Needs django-cfg 2.4.186 and @djangocfg/layouts 2.1.696.

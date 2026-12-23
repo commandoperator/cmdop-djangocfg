@@ -49,6 +49,9 @@ const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cfg/accounts/profile
 });
 ```
 
+With a short access token the first page after an idle time is the guest's: the server cannot renew a token, so an
+expired one is not sent. The browser renews it as soon as the page is alive.
+
 `getServerAccessToken()`, `getServerRefreshToken()` and `hasServerSession()` are also exported. Without Next.js, parse the header yourself with `readCookie(cookieHeader, CFG_KEYS.accessToken.key)` from `@djangocfg/api/storage`.
 
 ## Backend

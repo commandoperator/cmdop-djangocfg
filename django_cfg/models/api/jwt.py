@@ -12,7 +12,7 @@ Related code: middleware/authentication.py.
 from datetime import timedelta
 from typing import Any, Dict, Optional, Tuple
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class JWTConfig(BaseModel):
@@ -64,6 +64,26 @@ class JWTConfig(BaseModel):
     blacklist_after_rotation: bool = Field(
         default=True,
         description="Blacklist old tokens after rotation"
+    )
+
+    refresh_rotation_days: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=364,
+        description=(
+            "Swap the refresh token only when it is at least this many days old; a younger one mints a new access "
+            "token and stays. None: swap on every renewal. Set it together with a short access token (30 is a good value)."
+        )
+    )
+
+    refresh_reuse_grace_seconds: int = Field(
+        default=0,
+        ge=0,
+        le=300,
+        description=(
+            "For this long a swapped refresh token still answers, with the same successor, so a lost answer does not "
+            "sign the person out. Never after a sign-out or `logout_all`. 0: off."
+        )
     )
 
     # === Security Settings ===
@@ -148,6 +168,13 @@ class JWTConfig(BaseModel):
             raise ValueError("At least one auth header type must be specified")
         return v
 
+    @model_validator(mode="after")
+    def validate_rotation_before_expiry(self) -> "JWTConfig":
+        """A token that runs out before it may be swapped would end the session."""
+        if self.refresh_rotation_days is not None and self.refresh_rotation_days >= self.get_effective_refresh_token_days():
+            raise ValueError("refresh_rotation_days must be less than refresh_token_lifetime_days")
+        return self
+
     @classmethod
     def long_lived(cls, **overrides: Any) -> "JWTConfig":
         """Access and refresh tokens at the 1-year maximum (this is also the default)."""
@@ -228,6 +255,11 @@ class JWTConfig(BaseModel):
                 # Sliding tokens deliberately NOT configured: AUTH_TOKEN_CLASSES
                 # only accepts AccessToken and no sliding views are wired —
                 # emitting SLIDING_* keys here was dead config.
+            },
+            # Ours, not SimpleJWT's: read by accounts/serializers/session.py.
+            "DJANGO_CFG_REFRESH": {
+                "ROTATION_DAYS": self.refresh_rotation_days,
+                "REUSE_GRACE_SECONDS": self.refresh_reuse_grace_seconds,
             },
         }
 

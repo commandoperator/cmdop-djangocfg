@@ -349,6 +349,8 @@ Without the `jwt` field nothing below applies: SimpleJWT's 5 minutes and one day
 | Setting | Default | Why |
 |---------|---------|-----|
 | `access_token_lifetime_minutes` | `None` (1 year) | Long by default. `JWTConfig.short_lived()` gives 30 minutes. |
+| `refresh_rotation_days` | `None` | Swap the refresh token only when it is this old. See [a short access token](/features/built-in-apps/user-management/accounts/jwt#a-short-access-token-with-a-long-session). |
+| `refresh_reuse_grace_seconds` | `0` | A swapped refresh token gets the same successor again for this long. |
 | `refresh_token_lifetime_days` | `365` | Long — users "log in once", stay logged in. |
 | `rotate_refresh_tokens` | `True` | Each refresh issues a new refresh token. |
 | `blacklist_after_rotation` | `True` | A reused (stolen) refresh token is revoked. |
