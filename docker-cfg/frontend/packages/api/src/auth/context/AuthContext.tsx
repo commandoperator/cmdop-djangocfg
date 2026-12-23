@@ -407,13 +407,14 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
 
         if (error instanceof APIError) {
           const body = error.response as
-            | { retry_after?: number; retryAfter?: number }
+            | { retry_after?: number; retryAfter?: number; error_code?: string }
             | undefined;
           const retryAfter = body?.retry_after ?? body?.retryAfter;
           return {
             success: false,
             statusCode: error.statusCode,
             message: formatAuthError(error),
+            errorCode: body?.error_code,
             retryAfter: typeof retryAfter === 'number' ? retryAfter : undefined,
           };
         }

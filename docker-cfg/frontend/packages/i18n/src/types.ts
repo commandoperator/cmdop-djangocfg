@@ -377,6 +377,8 @@ export interface I18nTranslations {
           invalidCode: string
           /** Too many wrong codes; `{time}` is the countdown until codes are accepted again. */
           locked: string
+          /** The server cannot count wrong codes just now, so it takes none (`sign_in_unavailable`) */
+          unavailable: string
         }
       }
       /** Two-factor step */

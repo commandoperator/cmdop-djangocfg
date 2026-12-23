@@ -274,6 +274,7 @@ export const ar: I18nTranslations = {
         errors: {
           invalidCode: "لم يعمل هذا الرمز. تحقّق منه أو أرسل رمزًا جديدًا.",
           locked: "رموز خاطئة كثيرة جدًا. حاول مرة أخرى بعد {time}.",
+          unavailable: "تسجيل الدخول بالرمز غير متاح مؤقتًا. حاول مرة أخرى بعد دقيقة.",
         },
       },
       twoFactor: {

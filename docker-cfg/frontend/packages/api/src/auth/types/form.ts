@@ -25,6 +25,8 @@ export interface OTPRequestResult {
   success: boolean;
   message: string;
   statusCode?: number;
+  /** Machine-readable failure code, e.g. `cooldown`, `sign_in_unavailable`. */
+  errorCode?: string;
   retryAfter?: number;
   /** Webmail deep-link for the recipient's provider, or null if unknown. */
   webmail?: WebmailLink | null;
@@ -105,7 +107,7 @@ export interface AuthFormState {
   error: string;
   /**
    * Machine-readable reason for `error`, when the server gave one: `invalid_otp` (the code was wrong, expired or
-   * used; the server does not say which), `otp_locked` (too many wrong codes; `rateLimitLabel` counts down). A
+   * used; the server does not say which), `otp_locked` (too many wrong codes; `rateLimitLabel` counts down), `sign_in_unavailable` (try again in a minute). A
    * layout translates by this; `error` is the fallback text.
    */
   errorCode: string | null;

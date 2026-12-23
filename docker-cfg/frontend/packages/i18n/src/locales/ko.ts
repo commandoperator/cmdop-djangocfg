@@ -274,6 +274,7 @@ export const ko: I18nTranslations = {
         errors: {
           invalidCode: "이 코드가 맞지 않습니다. 확인하거나 새 코드를 보내 주세요.",
           locked: "잘못된 코드가 너무 많습니다. {time} 후에 다시 시도하세요.",
+          unavailable: "지금은 코드로 로그인할 수 없습니다. 1분 후에 다시 시도하세요.",
         },
       },
       twoFactor: {

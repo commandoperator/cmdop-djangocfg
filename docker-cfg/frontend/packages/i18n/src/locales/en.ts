@@ -274,6 +274,7 @@ export const en: I18nTranslations = {
         errors: {
           invalidCode: "That code didn't work. Check it, or send a new code.",
           locked: "Too many wrong codes. Try again in {time}.",
+          unavailable: "Sign-in by code is unavailable for the moment. Try again in a minute.",
         },
       },
       twoFactor: {

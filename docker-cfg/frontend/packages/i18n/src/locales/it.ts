@@ -274,6 +274,7 @@ export const it: I18nTranslations = {
         errors: {
           invalidCode: "Questo codice non ha funzionato. Controllalo o richiedine uno nuovo.",
           locked: "Troppi codici errati. Riprova tra {time}.",
+          unavailable: "L’accesso con codice non è al momento disponibile. Riprova tra un minuto.",
         },
       },
       twoFactor: {

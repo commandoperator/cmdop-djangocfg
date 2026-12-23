@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.772] - 2026-12-23
+
+- **Sign-in page:** when the server cannot take codes just now (django-cfg 2.4.235, `sign_in_unavailable`), it says so in the page's language, in 17 languages: "Sign-in by code is unavailable for the moment. Try again in a minute."
+- **api:** `requestOTP()` gives `errorCode` on a failure, and the form's `errorCode` is set after a refused request and a refused resend, not only after a wrong code.
+
 ## [2.1.771] - 2026-12-23
 
 - **Sign-in page, closed registration:** somebody whom Google or GitHub brings with an address that has no access reads which address it was, and gets the button "Use another account": the provider then asks which one. In 17 languages. Until now the page said "Sign in with an email code first", and no code ever came. Needs django-cfg 2.4.234; with an older server the page stays as it was.

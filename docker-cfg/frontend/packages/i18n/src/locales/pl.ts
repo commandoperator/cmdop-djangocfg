@@ -274,6 +274,7 @@ export const pl: I18nTranslations = {
         errors: {
           invalidCode: "Ten kod nie zadziałał. Sprawdź go lub wyślij nowy kod.",
           locked: "Zbyt wiele błędnych kodów. Spróbuj ponownie za {time}.",
+          unavailable: "Logowanie kodem jest chwilowo niedostępne. Spróbuj ponownie za minutę.",
         },
       },
       twoFactor: {

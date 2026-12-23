@@ -274,6 +274,7 @@ export const nl: I18nTranslations = {
         errors: {
           invalidCode: "Die code werkte niet. Controleer hem of vraag een nieuwe code aan.",
           locked: "Te veel onjuiste codes. Probeer het over {time} opnieuw.",
+          unavailable: "Inloggen met een code is even niet beschikbaar. Probeer het over een minuut opnieuw.",
         },
       },
       twoFactor: {

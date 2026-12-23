@@ -39,6 +39,7 @@ function IdentifierStepRaw() {
     identifier,
     isLoading,
     error,
+    errorCode,
     isRateLimited,
     rateLimitLabel,
     logo,
@@ -141,7 +142,7 @@ function IdentifierStepRaw() {
           className="auth-input"
         />
 
-        <AuthError message={error} />
+        <AuthError message={errorCode === 'sign_in_unavailable' ? t('layouts.auth.otp.errors.unavailable') : error} />
 
                 {consentEnabled && (
           <label className="auth-optin">

@@ -274,6 +274,7 @@ export const de: I18nTranslations = {
         errors: {
           invalidCode: "Dieser Code hat nicht funktioniert. Prüfen Sie ihn oder fordern Sie einen neuen an.",
           locked: "Zu viele falsche Codes. Versuchen Sie es in {time} erneut.",
+          unavailable: "Die Anmeldung per Code ist gerade nicht verfügbar. Versuchen Sie es in einer Minute erneut.",
         },
       },
       twoFactor: {

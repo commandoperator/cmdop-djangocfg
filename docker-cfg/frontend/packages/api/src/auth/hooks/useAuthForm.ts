@@ -134,10 +134,11 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     const request = ++identifierRequestRef.current;
     const isCurrent = () => request === identifierRequestRef.current;
 
-    const rollBack = (msg: string) => {
+    const rollBack = (msg: string, code?: string) => {
       if (!isCurrent()) return;
       setStep('identifier');
       setError(msg);
+      setErrorCode(code ?? null);
       onError?.(msg);
     };
 
@@ -159,7 +160,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
         setStep('identifier');
         startRateLimitCountdown(result.retryAfter);
       } else {
-        rollBack(result.message);
+        rollBack(result.message, result.errorCode);
       }
     } catch {
       rollBack('An unexpected error occurred');
@@ -168,7 +169,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     identifier, acceptedTerms, requireTermsAcceptance,
     marketingConsent, marketingConsentOption,
     validateIdentifier, requestOTP, saveIdentifierToStorage,
-    setError, setOtp, setStep, clearError, setWebmail,
+    setError, setErrorCode, setOtp, setStep, clearError, setWebmail,
     startRateLimitCountdown, startResendCountdown, setOtpLength, onIdentifierSuccess, onError, sourceUrl,
   ]);
 
@@ -341,6 +342,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
           clearError(); // countdown in rateLimitLabel is enough feedback
         } else {
           setError(result.message);
+          setErrorCode(result.errorCode ?? null);
           onError?.(result.message);
         }
       }
@@ -351,7 +353,7 @@ export const useAuthForm = (options: UseAuthFormOptions): AuthFormReturn => {
     } finally {
       setIsLoading(false);
     }
-  }, [identifier, marketingConsent, marketingConsentOption, requestOTP, saveIdentifierToStorage, setOtp, setError, setIsLoading, clearError, startRateLimitCountdown, startResendCountdown, setOtpLength, setWebmail, onError, sourceUrl]);
+  }, [identifier, marketingConsent, marketingConsentOption, requestOTP, saveIdentifierToStorage, setOtp, setError, setErrorCode, setIsLoading, clearError, startRateLimitCountdown, startResendCountdown, setOtpLength, setWebmail, onError, sourceUrl]);
 
   const handleBackToIdentifier = useCallback(() => {
     identifierRequestRef.current += 1; // abandon a request still in flight

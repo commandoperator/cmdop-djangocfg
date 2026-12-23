@@ -274,6 +274,7 @@ export const no: I18nTranslations = {
         errors: {
           invalidCode: "Koden fungerte ikke. Sjekk den, eller send en ny kode.",
           locked: "For mange feil koder. Prøv igjen om {time}.",
+          unavailable: "Innlogging med kode er ikke tilgjengelig akkurat nå. Prøv igjen om et minutt.",
         },
       },
       twoFactor: {

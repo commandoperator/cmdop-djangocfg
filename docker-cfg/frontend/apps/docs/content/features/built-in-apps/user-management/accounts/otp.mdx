@@ -167,6 +167,14 @@ enforced `OTPSecret` TTL; check the model directly if you need the actual
 
 ---
 
+### When Redis is down
+
+The limits on wrong codes are counted in the cache. While it does not answer, nobody may try a code: `otp/request/`,
+`otp/verify/` and the password grant answer 503 with `error_code: "sign_in_unavailable"` and `Retry-After: 60`, also for
+the right code. The sign-in page says so in the visitor's language. Google and GitHub go on working, connecting a
+provider in Settings does not, and people who are signed in stay signed in. You get one log line and one Telegram
+message per half hour and machine, not one per attempt.
+
 ## Who May Register
 
 Open registration is the default: a right code creates an account. To admit only

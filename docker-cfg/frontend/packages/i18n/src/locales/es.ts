@@ -274,6 +274,7 @@ export const es: I18nTranslations = {
         errors: {
           invalidCode: "Ese código no funcionó. Revísalo o solicita uno nuevo.",
           locked: "Demasiados códigos incorrectos. Inténtalo de nuevo en {time}.",
+          unavailable: "El acceso con código no está disponible en este momento. Inténtalo de nuevo en un minuto.",
         },
       },
       twoFactor: {

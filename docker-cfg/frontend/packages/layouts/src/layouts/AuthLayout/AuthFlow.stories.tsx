@@ -234,6 +234,14 @@ export const IdentifierError: Story = {
   },
 };
 
+/** The server cannot count wrong codes just now: the reason in the page's language, not the server's English. */
+export const IdentifierUnavailable: Story = {
+  args: { step: 'identifier', identifier: 'jane@example.com', error: 'server prose', errorCode: 'sign_in_unavailable', locale: 'ru' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(ru.layouts.auth.otp.errors.unavailable);
+  },
+};
+
 export const IdentifierRateLimited: Story = {
   args: {
     step: 'identifier',

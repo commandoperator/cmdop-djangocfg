@@ -274,6 +274,7 @@ export const tr: I18nTranslations = {
         errors: {
           invalidCode: "Bu kod işe yaramadı. Kontrol edin veya yeni bir kod gönderin.",
           locked: "Çok fazla yanlış kod. {time} sonra tekrar deneyin.",
+          unavailable: "Kodla giriş şu anda kullanılamıyor. Bir dakika sonra tekrar deneyin.",
         },
       },
       twoFactor: {

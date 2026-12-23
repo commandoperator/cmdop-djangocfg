@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.233",
+    "x-cfg-version": "2.4.234",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -1294,6 +1294,16 @@
               }
             },
             "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTPErrorResponse"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "x-cfg-auth": "sign-in",
@@ -1351,6 +1361,16 @@
             "description": ""
           },
           "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTPErrorResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1856,6 +1876,16 @@
             "description": ""
           },
           "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordLoginError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3249,7 +3279,7 @@
       },
       "OTPErrorResponse": {
         "type": "object",
-        "description": "Typed error response for OTP operations.\n\nerror_code values:\n  - invalid_identifier   — malformed email\n  - cooldown             — too soon after last request (retry_after = seconds)\n  - hourly_limit         — hourly quota exceeded   (retry_after = seconds until reset)\n  - daily_limit          — daily quota exceeded    (retry_after = seconds until reset)\n  - rate_limited         — IP-level rate limit hit (no retry_after)\n  - user_creation_failed — internal error creating account\n  - send_failed          — transport error (email / SMS)\n  - internal_error       — unexpected server error",
+        "description": "Typed error response for OTP operations.\n\nerror_code values:\n  - invalid_identifier   — malformed email\n  - cooldown             — too soon after last request (retry_after = seconds)\n  - hourly_limit         — hourly quota exceeded   (retry_after = seconds until reset)\n  - daily_limit          — daily quota exceeded    (retry_after = seconds until reset)\n  - rate_limited         — IP-level rate limit hit (no retry_after)\n  - user_creation_failed — internal error creating account\n  - send_failed          — transport error (email / SMS)\n  - internal_error       — unexpected server error\n  - sign_in_unavailable  — 503: the cache that counts wrong codes does not answer; try again in a minute",
         "properties": {
           "error": {
             "type": "string",

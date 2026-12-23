@@ -274,6 +274,7 @@ export const ja: I18nTranslations = {
         errors: {
           invalidCode: "このコードは使えませんでした。確認するか、新しいコードを送信してください。",
           locked: "間違ったコードが多すぎます。{time} 後にもう一度お試しください。",
+          unavailable: "現在、コードでのログインをご利用いただけません。1分後にもう一度お試しください。",
         },
       },
       twoFactor: {

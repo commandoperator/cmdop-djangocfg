@@ -274,6 +274,7 @@ export const zh: I18nTranslations = {
         errors: {
           invalidCode: "此验证码无效。请检查，或发送新的验证码。",
           locked: "错误验证码过多。请在 {time} 后重试。",
+          unavailable: "验证码登录暂时不可用，请一分钟后重试。",
         },
       },
       twoFactor: {

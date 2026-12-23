@@ -139,6 +139,21 @@ describe('useAuthForm: the email step', () => {
     expect(result.current.error).toBe('Signups are closed');
   });
 
+  it('the reason reaches the form, on the first request and on a resend, and the next one clears it', async () => {
+    server.requestOTP.mockResolvedValue({ success: false, message: 'prose', errorCode: 'sign_in_unavailable' });
+    const { result } = setup();
+    await toCodeStep(result);
+    expect([result.current.step, result.current.errorCode]).toEqual(['identifier', 'sign_in_unavailable']);
+
+    server.requestOTP.mockResolvedValue({ success: true, message: 'sent', resendIn: 30 });
+    await act(() => result.current.handleIdentifierSubmit(EVENT));
+    expect([result.current.step, result.current.errorCode]).toEqual(['otp', null]);
+
+    server.requestOTP.mockResolvedValue({ success: false, message: 'prose', errorCode: 'sign_in_unavailable' });
+    await act(() => result.current.handleResendOTP());
+    expect([result.current.step, result.current.errorCode]).toEqual(['otp', 'sign_in_unavailable']);
+  });
+
   it('a network failure rolls back with a generic message', async () => {
     server.requestOTP.mockRejectedValue(new Error('offline'));
     const { result } = setup();

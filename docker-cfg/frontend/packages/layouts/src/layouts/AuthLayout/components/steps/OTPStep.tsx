@@ -73,6 +73,7 @@ function OTPStepRaw() {
     if (errorCode === 'otp_locked') {
       return isRateLimited ? t('layouts.auth.otp.errors.locked', { time: rateLimitLabel }) : '';
     }
+    if (errorCode === 'sign_in_unavailable') return t('layouts.auth.otp.errors.unavailable');
     return error;
   }, [t, error, errorCode, isRateLimited, rateLimitLabel]);
 

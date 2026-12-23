@@ -274,6 +274,7 @@ export const ptBR: I18nTranslations = {
         errors: {
           invalidCode: "Esse código não funcionou. Confira ou peça um novo código.",
           locked: "Muitos códigos incorretos. Tente novamente em {time}.",
+          unavailable: "O acesso por código está indisponível no momento. Tente novamente em um minuto.",
         },
       },
       twoFactor: {
