@@ -22,6 +22,8 @@ interface AccountSectionProps {
   enableSecurity?: boolean;
   /** "Sign out everywhere else". Default: as `enableSecurity`. */
   otherDevices?: SettingsBuiltins['otherDevices'];
+  /** The site has API keys: the question of "Other devices" says that they go on. */
+  apiKeys?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
   enableDeleteAccount = true,
   enableSecurity = true,
   otherDevices = enableSecurity,
+  apiKeys = true,
 }) => {
   const copy = useSettingsCopy();
   const { labels, save: onFieldSave, logout } = useProfileSave();
@@ -109,7 +112,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
             </Button>
           }
         />
-        {otherDevices && <OtherDevicesRow {...(otherDevices === true ? {} : otherDevices)} />}
+        {otherDevices && <OtherDevicesRow apiKeys={apiKeys} {...(otherDevices === true ? {} : otherDevices)} />}
       </SettingsBlock>
 
       {enableDeleteAccount && (

@@ -4,6 +4,10 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- `@djangocfg/widget-chat` 0.1.96: lists in an answer show their numbers and bullets.
+- `@djangocfg/layouts`: the question of "Other devices" speaks of an API key only where the site has them (`builtins.apiKeys`). In your own `SettingsCopy` the sentence is `otherDevices.confirmApiKey` now, apart from `confirmText`.
+
 ## [2.1.778] - 2026-12-23
 
 ### Added

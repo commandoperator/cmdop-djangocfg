@@ -105,12 +105,12 @@ class KindLimits:
     """Bounds of one answer of a kind. (`runtime.limits.RunLimits` is the usage-limit subset; this adds the rest.)"""
 
     request_limit: int = 12  # model requests in one answer
-    tool_calls_limit: int | None = 24
+    tool_calls_limit: int | None = 24  # at most this many run in one answer; more come back as "not run", and the model answers with what it has
     timeout_s: float = 90.0  # wall clock of one answer; must stay below the store's stale window
     max_tokens: int = 2000
     tool_output_chars: int = 4000  # stored and replayed tool outputs are cut to this
     replay_tool_calls_of: int = 2  # tool pairs are replayed only for the latest N answers; older ones are text
-    tool_calls_soft: int | None = None  # after N tool calls in one answer every tool is hidden, so the model answers in words (the hard cap above ends in `error`)
+    tool_calls_soft: int | None = None  # after N tool calls in one answer the model may call no more and is asked for the answer. Set it well above one step: models ask for ten searches at once
     detect_loops: bool = True  # an agent that repeats itself is told to stop, and the last request a limit allows is the answer (`capabilities.loops`, Pydantic AI Harness). Off for a kind that brings its own `DetectLoops` in `capabilities`
     keep_tool_results: int | None = None  # compaction tier 2: only the newest N tool results of the run stay in full; older ones become a stub
     tool_result_chars: int | None = 12000  # compaction tier 1: one tool result is cut to this many characters before the model reads it (`[cut: kept N of M chars]`); None = unbounded

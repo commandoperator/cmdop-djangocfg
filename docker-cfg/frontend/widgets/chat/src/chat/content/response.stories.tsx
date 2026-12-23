@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { AnchorHTMLAttributes } from "react";
+import { expect, within } from "storybook/test";
 
 import { Response } from "./response";
 
@@ -35,6 +36,24 @@ export const Prose: Story = {
       "That is why editing the frontend changes nothing a browser can see until",
       "`make gen-webui` syncs the embed **and** the process turns over.",
     ].join("\n"),
+  },
+};
+
+/** Lists keep their numbers and bullets, "10." included; a list that is not prose gets none. */
+export const ListsHaveMarkers: Story = {
+  tags: ["contract"],
+  args: { children: [...Array.from({ length: 11 }, (_, i) => `${i + 1}. Step ${i + 1}`), "", "- a point", "- another"].join("\n") },
+  render: (args) => (
+    <div className="chat-surface max-w-sm">
+      <div className="overflow-hidden"><Response {...args} /></div>
+      <ul aria-label="A card"><li>not prose</li></ul>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const [ordered, bullets] = await within(canvasElement).findAllByRole("list");
+    await expect(getComputedStyle(ordered!).listStyle).toBe("outside none decimal");
+    await expect(getComputedStyle(bullets!).listStyle).toBe("outside none disc");
+    await expect(getComputedStyle(within(canvasElement).getByRole("list", { name: "A card" })).listStyleType).toBe("none");
   },
 };
 

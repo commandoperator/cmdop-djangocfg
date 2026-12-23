@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+
+import { isDev } from '@djangocfg/ui-core/lib';
 
 import type { AttachmentsCapability, ChatSoundsCapability, ModelsCapability, VoiceSoundsCapability } from '../../../chat/core';
 import { useSpeechLanguage } from '@djangocfg/ui-core/lib/speech-language';
@@ -77,6 +79,7 @@ interface Props {
   /**
    * The site's way to a person (`{ href: '/contact' }`), offered above the field while the assistant cannot answer: the day's budget is spent, it is paused.
    * Give it: else somebody with a question reads "try again later" and goes. Absent: only the sentence.
+   * It is part of the notice line, so it needs `notice={session.notice}` beside it.
    */
   contact?: AssistantContact;
   /**
@@ -150,6 +153,10 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
     }),
     [notice, onRetry, contact],
   );
+  const contactIsLost = isDev && contact !== undefined && notice === undefined;
+  useEffect(() => {
+    if (contactIsLost) console.warn('AssistantChat: `contact` is shown in the notice line; pass `notice={session.notice}` too, or it never appears.');
+  }, [contactIsLost]);
   const frame = `assistant-chat flex h-full min-h-0 flex-col ${className ?? ''}`;
   const body = (
     <>

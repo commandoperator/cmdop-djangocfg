@@ -1,7 +1,6 @@
 """Keep one answer's tool traffic bounded: a soft tool cap and two compaction tiers, as agent hooks.
 
-* `soft_cap(n)` is a `prepare_tools` hook: after `n` tool calls in the run every tool is hidden, so the model answers in
-  words. (`KindLimits.tool_calls_limit` is the hard cap: it ends the run in `error`.)
+* `soft_cap(n)` is a `prepare_tools` hook for paid runs: after `n` tool calls every tool is hidden. Other runs have `capabilities.tool_budget`.
 * `compactor(keep, clamp)` is a history processor run before each model request: tier 1 cuts a tool result longer than `clamp`
   characters (and says how much was kept: `[cut: kept N of M chars]`), tier 2 replaces every tool result but the newest `keep` with a stub. Only what the model reads changes; the
   stored `tool_calls` are untouched.

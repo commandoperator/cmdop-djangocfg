@@ -60,19 +60,24 @@ class Hang:
 Step = Say | Call | Boom | Hang | list
 
 
+def _callable_tools(info: AgentInfo) -> list[str]:
+    choice = (info.model_settings or {}).get("tool_choice")
+    return [] if choice == "none" else [t.name for t in info.function_tools]
+
+
 class ScriptedModel(FunctionModel):
     """A `FunctionModel` that records what each request was sent in `requests` and the tools offered in `tools_offered`."""
 
     def __init__(self, steps: tuple[Step, ...]):
         self._steps = list(steps)
         self.requests: list[list[ModelMessage]] = []
-        self.tools_offered: list[list[str]] = []  # per request: the tool names the model was offered
+        self.tools_offered: list[list[str]] = []  # per request: the tools the model may call; none when `tool_choice` forbids them
         super().__init__(function=self._call, stream_function=self._stream, model_name="scripted")
 
     async def _call(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         """A non-streamed request (`agent.run`): the step's `Say` text, no tool calls. Raises a step's `Boom`."""
         self.requests.append(list(messages))
-        self.tools_offered.append([t.name for t in info.function_tools])
+        self.tools_offered.append(_callable_tools(info))
         if len(self.requests) > len(self._steps):
             raise AssertionError(f"script exhausted: model request #{len(self.requests)} but {len(self._steps)} steps")
         step = self._steps[len(self.requests) - 1]
@@ -84,7 +89,7 @@ class ScriptedModel(FunctionModel):
 
     async def _stream(self, messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[Any]:
         self.requests.append(list(messages))
-        self.tools_offered.append([t.name for t in info.function_tools])
+        self.tools_offered.append(_callable_tools(info))
         if len(self.requests) > len(self._steps):
             raise AssertionError(f"script exhausted: model request #{len(self.requests)} but {len(self._steps)} steps")
         step = self._steps[len(self.requests) - 1]

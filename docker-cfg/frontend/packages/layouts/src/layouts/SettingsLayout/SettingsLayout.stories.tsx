@@ -609,6 +609,7 @@ export const SignOutOtherDevices: Story = {
     await userEvent.click(button);
     const asked = await page.findByRole('alertdialog', { name: 'Sign out on all other devices?' });
     await expect(asked).not.toHaveTextContent(/AI apps/); // said only where the host says it is so
+    await expect(asked).toHaveTextContent(/Your API key keeps working\./);
     await userEvent.click(within(asked).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(asked).not.toBeInTheDocument());
     await expect(getAccountApiMock().calls).not.toContain(SIGN_OUT_OTHERS);
@@ -619,6 +620,21 @@ export const SignOutOtherDevices: Story = {
     await page.findByText('Signed out on all other devices');
     await expect(getAccountApiMock().calls.filter((call) => call === SIGN_OUT_OTHERS)).toHaveLength(1);
     await expect(auth.getRefreshToken()).toBe('mock-refresh-2');
+  },
+};
+
+/** A site without API keys (`builtins.apiKeys: false`) does not speak of one. */
+export const SignOutOtherDevicesWithoutKeys: Story = {
+  tags: ['contract'],
+  args: { withAppSections: false, security: true, apiKeys: false },
+  beforeEach: withSession(),
+  render: (args) => <SettingsInlineFrame {...args} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Sign out: Other devices' }));
+    const asked = await within(canvasElement.ownerDocument.body).findByRole('alertdialog', { name: 'Sign out on all other devices?' });
+    await expect(asked).toHaveTextContent(/This device stays signed in\./);
+    await expect(asked).not.toHaveTextContent(/API key/);
+    await userEvent.click(within(asked).getByRole('button', { name: 'Cancel' }));
   },
 };
 

@@ -12,14 +12,14 @@ import { useSettingsCopy } from '../i18n';
 import type { OtherDevicesOptions } from '../types';
 
 /** "Sign out everywhere else": every other session ends, this device goes on with a new one. */
-export const OtherDevicesRow: React.FC<OtherDevicesOptions> = ({ aiApps = false, note }) => {
+export const OtherDevicesRow: React.FC<OtherDevicesOptions & { apiKeys?: boolean }> = ({ aiApps = false, note, apiKeys = true }) => {
   const copy = useSettingsCopy().otherDevices;
   const [busy, setBusy] = useState(false);
 
   const signOutOthers = async () => {
     const sure = await window.dialog.confirm({
       title: copy.confirmTitle,
-      message: aiApps ? `${copy.confirmText} ${copy.confirmAiApps}` : copy.confirmText,
+      message: [copy.confirmText, apiKeys && copy.confirmApiKey, aiApps && copy.confirmAiApps].filter(Boolean).join(' '),
       confirmText: copy.confirm,
       cancelText: copy.cancel,
       variant: 'destructive',

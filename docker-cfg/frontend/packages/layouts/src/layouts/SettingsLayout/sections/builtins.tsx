@@ -52,7 +52,7 @@ export function buildBuiltinSections({
       group: BUILTIN_GROUP.id,
       title: copy.nav.account,
       keywords: ['profile', 'name', 'email', 'avatar', 'security', '2fa', 'two-factor', 'mfa', 'authenticator', 'devices', 'sessions', 'sign out'],
-      content: <AccountSection enableDeleteAccount={enableDeleteAccount} enableSecurity={security} otherDevices={otherDevices} />,
+      content: <AccountSection enableDeleteAccount={enableDeleteAccount} enableSecurity={security} otherDevices={otherDevices} apiKeys={apiKeys} />,
     });
   }
 

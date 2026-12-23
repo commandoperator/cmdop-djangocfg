@@ -31,7 +31,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     UIPayloadEvent,
 )
 from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closing_tool_names, closing_tools_capability
-from django_cfg.modules.django_llm.agent.capabilities import bad_arguments_capability, lenient_json_args_capability, loop_capabilities, tool_guard_capability, usage_tally_capability
+from django_cfg.modules.django_llm.agent.capabilities import bad_arguments_capability, lenient_json_args_capability, loop_capabilities, ToolBudget, tool_guard_capability, usage_tally_capability
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
 from django_cfg.modules.django_llm.agent.chat.turn import StoredMessage
@@ -171,13 +171,15 @@ async def kind_source(
             tail = "\n\n".join(b for b in (person_block(person), client_block(client), page_block(page)) if b)
             if tail:
                 instructions = f"{instructions}\n\n{tail}"  # last: the stable prefix above stays cacheable
-        if limits.tool_calls_soft is not None:
+        if limits.tool_calls_soft is not None and paid_attempt is not None:
             caps.append(PrepareTools(soft_cap(limits.tool_calls_soft)))
         keep = limits.keep_tool_results
         if keep is None and kb is not None:
             keep = kb.session.caps.keep_tool_results  # a kind's own setting wins over the knowledge base's
         if keep is not None or limits.tool_result_chars is not None:
             caps.append(ProcessHistory(compactor(keep, limits.tool_result_chars)))
+        # A paid run keeps the library's own limit: its bounds were reviewed with it.
+        budget = [ToolBudget(soft=limits.tool_calls_soft, hard=limits.tool_calls_limit)] if paid_attempt is None else []
         guard = tool_guard_capability(timeouts=tool_timeouts(tools), default_timeout_s=limits.tool_timeout_s)
         if trace is not None and trace.level > 0:
             declared = {**(kb.trace_tools() if kb is not None else {}), **(kind.trace_tools or {})}
@@ -185,9 +187,9 @@ async def kind_source(
                 declared.update(kb.trace_tools())  # private database reads never log query/path/content
 
             # bad_arguments first: on a validation error the trace (later in the list) records it before this one recovers.
-            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), guard]
+            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), *budget, guard]
         else:
-            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), guard]
+            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), *budget, guard]
         if limits.detect_loops and paid_attempt is None:  # a paid run has its own bounds and admits no message of ours
             caps.extend(loop_capabilities(trace.loop_found if trace is not None and trace.level > 0 else None))
         caps.append(usage_tally_capability(out.usage))
@@ -228,7 +230,7 @@ async def kind_source(
         wire="widget",
         limits=RunLimits(
             request_limit=min(limits.request_limit, paid_attempt.config.max_requests) if paid_attempt else limits.request_limit,
-            tool_calls_limit=limits.tool_calls_limit,
+            tool_calls_limit=limits.tool_calls_limit if paid_attempt is not None else None,
         ),
         payload_kinds=kind.payload_kinds,
         phase_for_tool=kind.phase_for_tool,

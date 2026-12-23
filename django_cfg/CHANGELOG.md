@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.243] - 2026-12-23
+
+### Fixed
+- **More tool calls than an answer may make no longer end it in an error.** A model that asked for twelve searches at once under `KindLimits(tool_calls_limit=5)` got none of them; the person read "try again", and the same question failed every time. Now the first five run, the others come back as "not run", and the model answers with what it has. It is told how many were left out and to say so, so that five of twelve do not read as the whole list.
+- After `tool_calls_soft` the tools stay in the request and may not be called (`tool_choice: none`), and the model is told to answer. They used to vanish from it, and one model then wrote its next tool call into the answer as text. Paid runs (`ChatConfig.spend`) are unchanged.
+
+### Changed
+- In the test kit `ScriptedModel.tools_offered` lists the tools a request may call: `[]` where `tool_choice` forbids them. Tests of the soft limit go on as they are.
+
 ## [2.4.242] - 2026-12-23
 
 **The same `daily_budget_usd` lets more chat calls through from this version on, because each now counts what it costs and not one cent. If you raised a budget or lowered `unpriced_call_usd` because chats spent it too fast, set it back.**

@@ -91,6 +91,17 @@
 .chat-surface :where(li) {
   margin-block: 0.15em;
 }
+/* The markers themselves. streamdown asks for them with Tailwind classes (`list-decimal`), which exist only where the host's
+ * Tailwind scans streamdown; without them the reset leaves an indented list with no numbers. Named by streamdown's own
+ * attribute, so a <ul> of a card inside the surface gets no bullets. Outside the text, with room for "10." in the gutter:
+ * the row clips what stands left of it. */
+.chat-surface [data-streamdown="unordered-list"] {
+  list-style: disc outside;
+}
+.chat-surface [data-streamdown="ordered-list"] {
+  list-style: decimal outside;
+  padding-inline-start: 2.1em;
+}
 .chat-surface :where(li > ul, li > ol) {
   margin-block: 0.15em;
 }

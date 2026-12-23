@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.96] - 2026-12-23
+
+- **Lists in an answer show their numbers and bullets.** They were indented and bare in every app whose Tailwind does not scan `streamdown`. Only lists of an answer are concerned, not a `<ul>` of a card.
+- `AssistantChat contact` without `notice` is said in the console in development: the link stands in the notice line, so it needs `notice={session.notice}`.
+
 ## [0.1.95] - 2026-12-23
 
 - **A guest is invited to sign in, quietly.** `<AssistantChat guestInvite />` for a public chat: after three answers one line stands above the field, "Sign in to keep this conversation.", with a "Sign in" button and ×. In 17 languages, or your own `text`; `after` and `onSignIn` to taste. Off by default. Never shown to a signed-in reader, never in place of an answer, quiet for 30 days after ×. Use it with `useVisitorClaim`, which moves the conversation to the account.
