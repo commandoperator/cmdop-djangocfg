@@ -7,7 +7,6 @@ from dataclasses import asdict
 from django.db import transaction
 from django.utils.cache import patch_cache_control
 from django.utils.decorators import method_decorator
-from django_ratelimit.decorators import ratelimit
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.parsers import JSONParser
@@ -15,6 +14,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.core.cache_outage import rate_limited
 from django_cfg.core.contract import SIGN_IN_STEP
 from django_cfg.core.exceptions import ConfigurationError
 from django_cfg.core.site import site_for
@@ -86,7 +86,7 @@ class OneTapView(APIView):
 class GoogleOneTapChallengeView(OneTapView):
     @extend_schema(tags=["cfg_accounts_oauth"], request=None,
                    responses={200: GoogleOneTapChallengeSerializer, **ERRORS}, extensions=SIGN_IN_STEP)
-    @method_decorator(ratelimit(key="ip", rate="20/m", block=False))
+    @method_decorator(rate_limited(key="ip", rate="20/m", on_outage=False))
     def post(self, request):
         binding = secrets.token_urlsafe(32)
         challenge = self.context(request, binding).start()
@@ -101,7 +101,7 @@ class GoogleOneTapChallengeView(OneTapView):
 class GoogleOneTapExchangeView(OneTapView):
     @extend_schema(tags=["cfg_accounts_oauth"], request=GoogleOneTapExchangeSerializer,
                    responses={200: OAuthTokenResponseSerializer, **ERRORS}, extensions=SIGN_IN_STEP)
-    @method_decorator(ratelimit(key="ip", rate="10/m", block=False))
+    @method_decorator(rate_limited(key="ip", rate="10/m", on_outage=False))
     def post(self, request):
         length = request.META.get("CONTENT_LENGTH") or ""
         if not length.isdecimal() or len(length) > 6 or int(length) > 20480:

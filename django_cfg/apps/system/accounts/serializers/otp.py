@@ -213,6 +213,7 @@ class OTPErrorResponseSerializer(serializers.Serializer):
       - user_creation_failed — internal error creating account
       - send_failed          — transport error (email / SMS)
       - internal_error       — unexpected server error
+      - sign_in_unavailable  — 503: the cache that counts wrong codes does not answer; try again in a minute
     """
 
     error = serializers.CharField(

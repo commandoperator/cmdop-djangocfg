@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.235] - 2026-12-23
+
+### Changed
+- **Redis is down: sign-in no longer answers 500.** Google and GitHub sign people in as usual: only their rate limit needs the cache, and it steps aside. The email code and password steps answer 503 `sign_in_unavailable` with `Retry-After`: the limits on guessing live in the cache, and without them nobody may try, not even with the right code. Connecting a provider in Settings stays closed too. Open sessions were never touched.
+- One log line and one Telegram message per half hour about the outage, instead of an error for every person who tries.
+
 ## [2.4.234] - 2026-12-23
 
 ### Changed

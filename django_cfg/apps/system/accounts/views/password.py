@@ -37,6 +37,7 @@ from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from django_cfg.core.cache_outage import CacheOutageMixin
 from django_cfg.core.contract import SIGN_IN_STEP
 from django_cfg.modules.base import BaseCfgModule
 
@@ -68,11 +69,12 @@ PASSWORD_LOGIN_IP_RATE = "10/m"
         200: PasswordLoginResponseSerializer,
         401: PasswordLoginErrorSerializer,
         429: PasswordLoginErrorSerializer,
+        503: PasswordLoginErrorSerializer,
     },
     tags=["cfg_accounts_auth"],
     extensions=SIGN_IN_STEP,
 )
-class PasswordLoginView(TokenObtainPairView):
+class PasswordLoginView(CacheOutageMixin, TokenObtainPairView):
     """Obtain a JWT pair with email + password.
 
     Returns the same envelope as OTP verify: either ``requires_2fa=True`` with

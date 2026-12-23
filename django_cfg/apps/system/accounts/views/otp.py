@@ -8,6 +8,7 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from django_cfg.core.cache_outage import CacheOutageMixin, is_cache_outage
 from django_cfg.core.contract import SIGN_IN_STEP
 from django_cfg.core.edge import get_client_ip
 from django_cfg.core.site import site_for
@@ -60,7 +61,7 @@ EXPLICIT_CONSENT_COUNTRIES = frozenset({
 
 
 
-class OTPViewSet(viewsets.GenericViewSet):
+class OTPViewSet(CacheOutageMixin, viewsets.GenericViewSet):
     """OTP authentication ViewSet with nested router support."""
 
     permission_classes = [permissions.AllowAny]
@@ -81,6 +82,7 @@ class OTPViewSet(viewsets.GenericViewSet):
             400: OTPErrorResponseSerializer,
             429: OTPErrorResponseSerializer,
             500: OTPErrorResponseSerializer,
+            503: OTPErrorResponseSerializer,
         },
         tags=["cfg_accounts_otp"],
         extensions=SIGN_IN_STEP,
@@ -115,6 +117,8 @@ class OTPViewSet(viewsets.GenericViewSet):
                 site_key=site.key, ip_address=get_client_ip(request),
             )
         except Exception as e:
+            if is_cache_outage(e):
+                raise
             logger.error(f"OTP request failed with exception: {str(e)}")
             logger.error(f"Full traceback: {traceback.format_exc()}")
             return Response(
@@ -212,6 +216,7 @@ class OTPViewSet(viewsets.GenericViewSet):
             200: OTPVerifyResponseSerializer,
             401: OTPErrorResponseSerializer,
             429: OTPErrorResponseSerializer,
+            503: OTPErrorResponseSerializer,
         },
         tags=["cfg_accounts_otp"],
         extensions=SIGN_IN_STEP,

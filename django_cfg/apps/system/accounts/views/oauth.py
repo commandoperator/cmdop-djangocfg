@@ -12,13 +12,13 @@ from typing import Dict, Tuple, Type
 
 from django.db import transaction
 from django.utils.decorators import method_decorator
-from django_ratelimit.decorators import ratelimit
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.core.cache_outage import rate_limited
 from django_cfg.core.contract import SIGN_IN_STEP
 
 from ..models.oauth import OAuthConnection
@@ -220,8 +220,9 @@ def make_link_views(provider) -> Tuple[Type[APIView], Type[APIView]]:
                  {"provider_id": provider.id, "__doc__": f"Connect {provider.name} to the signed-in account."})
     complete = type(f"{provider.name}LinkCompleteView", (OAuthLinkCompleteView,),
                     {"provider_id": provider.id, "__doc__": f"Finish connecting {provider.name}."})
-    start = method_decorator(ratelimit(key="user_or_ip", rate="10/m", block=False), name="post")(start)
-    complete = method_decorator(ratelimit(key="user_or_ip", rate="10/m", block=False), name="post")(complete)
+    # Closed without the cache: this limit also stands between a stolen session and the authenticator code.
+    start = method_decorator(rate_limited(key="user_or_ip", rate="10/m", on_outage=True), name="post")(start)
+    complete = method_decorator(rate_limited(key="user_or_ip", rate="10/m", on_outage=True), name="post")(complete)
     start = extend_schema_view(post=extend_schema(
         tags=["cfg_accounts_oauth"], request=OAuthLinkStartRequestSerializer,
         responses={200: OAuthAuthorizeResponseSerializer, **LINK_ERRORS},
@@ -256,8 +257,8 @@ def make_views(provider) -> Tuple[Type[APIView], Type[APIView]]:
         (OAuthCallbackView,),
         {"provider_id": provider.id, "__doc__": f"Complete {provider.name} sign-in."},
     )
-    authorize = method_decorator(ratelimit(key="ip", rate="20/m", block=False), name="post")(authorize)
-    callback = method_decorator(ratelimit(key="ip", rate="10/m", block=False), name="post")(callback)
+    authorize = method_decorator(rate_limited(key="ip", rate="20/m", on_outage=False), name="post")(authorize)
+    callback = method_decorator(rate_limited(key="ip", rate="10/m", on_outage=False), name="post")(callback)
     authorize = extend_schema_view(
         post=extend_schema(
             tags=["cfg_accounts_oauth"],
