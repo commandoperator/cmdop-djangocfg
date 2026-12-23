@@ -252,6 +252,12 @@ export const tr: I18nTranslations = {
           continueWith: "{provider} ile devam et",
           groupLabel: "Bir sağlayıcıyla giriş yap",
         },
+        consent: {
+          both: "Devam ederek {terms} ve {privacy} metinlerini kabul etmiş olursunuz.",
+          one: "Devam ederek {document} metnini kabul etmiş olursunuz.",
+          terms: "Kullanım Koşulları",
+          privacy: "Gizlilik Politikası",
+        },
         channel: {
           email: "E-posta",
           phone: "Telefon",

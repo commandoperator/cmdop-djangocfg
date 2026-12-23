@@ -252,6 +252,12 @@ export const ko: I18nTranslations = {
           continueWith: "{provider}로 계속",
           groupLabel: "외부 계정으로 로그인",
         },
+        consent: {
+          both: "계속하면 {terms} 및 {privacy}에 동의하는 것으로 간주됩니다.",
+          one: "계속하면 {document}에 동의하는 것으로 간주됩니다.",
+          terms: "이용약관",
+          privacy: "개인정보 처리방침",
+        },
         channel: {
           email: "이메일",
           phone: "전화",

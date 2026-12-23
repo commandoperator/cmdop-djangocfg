@@ -348,6 +348,15 @@ export interface I18nTranslations {
           /** Accessible name of the group of provider buttons */
           groupLabel: string
         }
+        /** The line under the button: going on is the consent. The names are links, in the form the sentence needs. */
+        consent: {
+          /** Template with {terms} and {privacy} */
+          both: string
+          /** Template with {document}, when the site has only one of the two */
+          one: string
+          terms: string
+          privacy: string
+        }
         channel: {
           email: string
           phone: string

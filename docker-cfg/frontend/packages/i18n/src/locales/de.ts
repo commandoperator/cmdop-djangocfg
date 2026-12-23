@@ -252,6 +252,12 @@ export const de: I18nTranslations = {
           continueWith: "Mit {provider} fortfahren",
           groupLabel: "Mit einem Anbieter anmelden",
         },
+        consent: {
+          both: "Wenn Sie fortfahren, stimmen Sie den {terms} und der {privacy} zu.",
+          one: "Wenn Sie fortfahren, stimmen Sie Folgendem zu: {document}.",
+          terms: "Nutzungsbedingungen",
+          privacy: "Datenschutzerklärung",
+        },
         channel: {
           email: "E-Mail",
           phone: "Telefon",

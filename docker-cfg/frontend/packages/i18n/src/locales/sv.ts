@@ -252,6 +252,12 @@ export const sv: I18nTranslations = {
           continueWith: "Fortsätt med {provider}",
           groupLabel: "Logga in med en leverantör",
         },
+        consent: {
+          both: "Genom att fortsätta godkänner du {terms} och {privacy}.",
+          one: "Genom att fortsätta godkänner du {document}.",
+          terms: "villkoren",
+          privacy: "integritetspolicyn",
+        },
         channel: {
           email: "E-post",
           phone: "Telefon",

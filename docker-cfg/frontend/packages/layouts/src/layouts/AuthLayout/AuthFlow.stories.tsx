@@ -478,13 +478,15 @@ export const OAuthGithub: Story = {
 export const OAuthGoogle: Story = {
   tags: ['contract'],
   parameters: { a11y: { test: 'error' } },
-  args: { ...AUTH_IDENTIFIER, termsUrl: 'https://example.com/terms' },
+  args: { ...AUTH_IDENTIFIER, termsUrl: 'https://example.com/terms', privacyUrl: undefined },
   beforeEach: oauthApiMock({ providers: ['google'] }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const [google] = await readyButtons(canvasElement, 1);
     await expect(google).toHaveAccessibleName('Continue with Google');
     await expect(google).toBeEnabled();
+    // Only the terms are given: one link, and no "and".
+    await expect(canvasElement.querySelector('.auth-consent')).toHaveTextContent('By continuing you agree to the Terms.');
     await waitFor(() => expect(canvas.getByText('Choose how to continue')).toBeVisible());
     await expect(canvas.queryByText('Enter your email to continue')).toBeNull();
     await waitFor(() => expect(canvas.getByText('or')).toBeVisible());
@@ -617,13 +619,15 @@ export const OAuthLongLabelGerman: Story = {
 };
 
 export const OAuthRussian: Story = {
-  args: { ...AUTH_IDENTIFIER, locale: 'ru' },
+  args: { ...AUTH_IDENTIFIER, locale: 'ru', termsUrl: 'https://example.com/terms', privacyUrl: 'https://example.com/privacy' },
   beforeEach: oauthApiMock({ providers: ['github', 'google'] }),
   play: async ({ canvasElement }) => {
     await readyButtons(canvasElement, 2);
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByText(ru.layouts.auth.identifier.subtitle.any)).toBeVisible());
     await expectOneLine(canvas.getByRole('button', { name: 'Войти через Google' }));
+    await expect(canvasElement.querySelector('.auth-consent')).toHaveTextContent('Продолжая, вы принимаете условия использования и политику конфиденциальности.');
+    await expect(canvas.getByRole('link', { name: 'политику конфиденциальности' })).toHaveAttribute('href', 'https://example.com/privacy');
     await expectOneLine(canvas.getByRole('button', { name: ru.layouts.auth.identifier.oauth.continueWith.replace('{provider}', 'GitHub') }));
   },
 };

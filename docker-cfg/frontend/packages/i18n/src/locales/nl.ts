@@ -252,6 +252,12 @@ export const nl: I18nTranslations = {
           continueWith: "Doorgaan met {provider}",
           groupLabel: "Inloggen met een provider",
         },
+        consent: {
+          both: "Door verder te gaan, ga je akkoord met de {terms} en het {privacy}.",
+          one: "Door verder te gaan, ga je akkoord met het volgende: {document}.",
+          terms: "Gebruiksvoorwaarden",
+          privacy: "Privacybeleid",
+        },
         channel: {
           email: "E-mail",
           phone: "Telefoon",

@@ -252,6 +252,12 @@ export const ja: I18nTranslations = {
           continueWith: "{provider}でログイン",
           groupLabel: "外部アカウントでログイン",
         },
+        consent: {
+          both: "続行すると、{terms}と{privacy}に同意したことになります。",
+          one: "続行すると、{document}に同意したことになります。",
+          terms: "利用規約",
+          privacy: "プライバシーポリシー",
+        },
         channel: {
           email: "メール",
           phone: "電話",

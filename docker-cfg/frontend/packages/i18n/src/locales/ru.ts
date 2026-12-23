@@ -252,6 +252,12 @@ export const ru: I18nTranslations = {
           continueWith: "Войти через {provider}",
           groupLabel: "Войти через сторонний сервис",
         },
+        consent: {
+          both: "Продолжая, вы принимаете {terms} и {privacy}.",
+          one: "Продолжая, вы принимаете {document}.",
+          terms: "условия использования",
+          privacy: "политику конфиденциальности",
+        },
         channel: {
           email: "Email",
           phone: "Телефон",

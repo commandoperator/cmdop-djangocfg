@@ -252,6 +252,12 @@ export const zh: I18nTranslations = {
           continueWith: "使用 {provider} 登录",
           groupLabel: "使用第三方账号登录",
         },
+        consent: {
+          both: "继续即表示您同意{terms}和{privacy}。",
+          one: "继续即表示您同意{document}。",
+          terms: "《使用条款》",
+          privacy: "《隐私政策》",
+        },
         channel: {
           email: "电子邮件",
           phone: "电话",

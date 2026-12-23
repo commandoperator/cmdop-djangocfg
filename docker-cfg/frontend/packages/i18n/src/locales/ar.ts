@@ -252,6 +252,12 @@ export const ar: I18nTranslations = {
           continueWith: "المتابعة عبر {provider}",
           groupLabel: "تسجيل الدخول عبر مزوّد",
         },
+        consent: {
+          both: "بالمتابعة، فإنك توافق على {terms} و{privacy}.",
+          one: "بالمتابعة، فإنك توافق على {document}.",
+          terms: "شروط الاستخدام",
+          privacy: "سياسة الخصوصية",
+        },
         channel: {
           email: "البريد الإلكتروني",
           phone: "الهاتف",

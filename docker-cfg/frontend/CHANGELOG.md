@@ -4,6 +4,10 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.770] - 2026-12-23
+
+- **Sign-in page:** the consent line under the button ("By continuing you agree to the Terms and Privacy Policy") is in the page's language, in all 17. In English it is unchanged.
+
 ## [2.1.769] - 2026-12-23
 
 - **Sign-in page:** with Google or GitHub buttons the line under the title says "Choose how to continue" instead of "Enter your email to continue", in 17 languages. Without buttons nothing changes.

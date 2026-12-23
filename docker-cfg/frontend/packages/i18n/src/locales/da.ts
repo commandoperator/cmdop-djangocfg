@@ -252,6 +252,12 @@ export const da: I18nTranslations = {
           continueWith: "Fortsæt med {provider}",
           groupLabel: "Log ind med en udbyder",
         },
+        consent: {
+          both: "Når du fortsætter, accepterer du {terms} og {privacy}.",
+          one: "Når du fortsætter, accepterer du {document}.",
+          terms: "vilkårene",
+          privacy: "privatlivspolitikken",
+        },
         channel: {
           email: "E-mail",
           phone: "Telefon",

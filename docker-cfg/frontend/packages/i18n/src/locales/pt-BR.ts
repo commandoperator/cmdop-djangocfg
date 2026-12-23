@@ -252,6 +252,12 @@ export const ptBR: I18nTranslations = {
           continueWith: "Continuar com {provider}",
           groupLabel: "Entrar com um provedor",
         },
+        consent: {
+          both: "Ao continuar, você concorda com os {terms} e a {privacy}.",
+          one: "Ao continuar, você concorda com o seguinte: {document}.",
+          terms: "Termos de Uso",
+          privacy: "Política de Privacidade",
+        },
         channel: {
           email: "E-mail",
           phone: "Telefone",

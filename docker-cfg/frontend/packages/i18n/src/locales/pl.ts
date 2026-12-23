@@ -252,6 +252,12 @@ export const pl: I18nTranslations = {
           continueWith: "Kontynuuj z {provider}",
           groupLabel: "Zaloguj się przez dostawcę",
         },
+        consent: {
+          both: "Kontynuując, akceptujesz {terms} i {privacy}.",
+          one: "Kontynuując, akceptujesz {document}.",
+          terms: "Regulamin",
+          privacy: "Politykę prywatności",
+        },
         channel: {
           email: "E-mail",
           phone: "Telefon",
