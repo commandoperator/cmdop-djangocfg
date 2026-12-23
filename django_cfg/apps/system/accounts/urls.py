@@ -3,7 +3,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView, TokenBlacklistView
 
-from .serializers.session import SessionBlacklistSerializer, SessionBoundRefreshSerializer
+from .serializers.session import SessionBlacklistSerializer, SessionBoundRefreshSerializer, SignOutOthersSerializer
 from .views import OTPViewSet, PasswordLoginView
 from .views.oauth import (
     LINK_VIEWS,
@@ -60,6 +60,17 @@ class CustomTokenBlacklistView(TokenBlacklistView):
         return response
 
 
+@extend_schema(tags=["cfg_accounts_auth"])
+class SignOutOthersView(TokenRefreshView):
+    """Sign out on every other device.
+
+    Takes this device's refresh token and answers with a new pair for it. Every other refresh and access token of the person,
+    connected MCP clients and, for staff, admin sessions end. API keys stay.
+    """
+
+    serializer_class = SignOutOthersSerializer
+
+
 def _announce_logout(raw) -> None:
     from rest_framework_simplejwt.exceptions import TokenError
     from rest_framework_simplejwt.settings import api_settings as jwt_settings
@@ -80,6 +91,7 @@ token_patterns = [
     path('', PasswordLoginView.as_view(), name='token_obtain_pair'),
     path('refresh/', CustomTokenRefreshView.as_view(), name='token_refresh'),
     path('blacklist/', CustomTokenBlacklistView.as_view(), name='token_blacklist'),
+    path('sign-out-others/', SignOutOthersView.as_view(), name='token_sign_out_others'),
 ]
 
 # Profile-related URLs

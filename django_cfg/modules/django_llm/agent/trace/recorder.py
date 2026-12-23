@@ -176,6 +176,13 @@ class Recorder:
         self.end(step_id, status, error=error, tokens=tokens, cost_usd=cost)
         return step_id
 
+    def loop_found(self, loop: Any) -> None:
+        """The agent repeated itself and was told so (`capabilities.loops`): which tools, never their arguments."""
+        self.add(
+            StepKind.GUARDRAIL, StepStatus.ERROR, name=", ".join(loop.tool_names) or "answer", label="Repeated itself",
+            error=error_of(TraceErrorCode.LOOP_DETECTED, True),
+        )
+
     def _publish(self, raw: TraceStep, *, settled: bool = False) -> None:
         shaped = shape_step(raw, self.level, self._redactor)
         if settled:

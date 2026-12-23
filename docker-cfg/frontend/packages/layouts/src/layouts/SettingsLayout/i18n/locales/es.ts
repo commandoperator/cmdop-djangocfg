@@ -51,6 +51,16 @@ export const es: SettingsCopy = {
     disabling: "Desactivando…",
     disable: "Desactivar 2FA",
   },
+  otherDevices: {
+    title: "Otros dispositivos",
+    hint: "¿Perdiste el teléfono o iniciaste sesión en un ordenador ajeno? Este dispositivo seguirá conectado.",
+    confirmTitle: "¿Cerrar sesión en todos los demás dispositivos?",
+    confirmText: "Habrá que volver a iniciar sesión en los demás teléfonos, ordenadores y navegadores, y también en las aplicaciones de IA conectadas. Este dispositivo seguirá conectado. Tu clave de API seguirá funcionando.",
+    confirm: "Cerrar sesión",
+    cancel: "Cancelar",
+    done: "Sesión cerrada en todos los demás dispositivos",
+    failed: "No se pudo cerrar sesión en los demás dispositivos. Inténtalo de nuevo.",
+  },
   connections: {
     title: "Métodos de inicio de sesión",
     connected: "Conectado: {{email}}",

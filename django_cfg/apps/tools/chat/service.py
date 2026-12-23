@@ -22,6 +22,13 @@ def on_answer(message, outcome) -> None:
     thread = getattr(message, "thread", None)
     if getattr(thread, "visitor", ""):
         visitor_breaker.on_answer(message, outcome)
+    elif getattr(thread, "owner_id", None) and chat_config().user_daily_token_budget:
+        person_breaker(thread.owner_id).on_answer(message, outcome)
+
+
+def person_breaker(user_id) -> TokenBreaker:
+    """One person's tokens of the day (`user_daily_token_budget`)."""
+    return TokenBreaker(budget=lambda: chat_config().user_daily_token_budget, key=f"cfg_chat:user-tokens:{user_id}:{{day}}")
 
 
 def policy() -> ChatPolicy:
@@ -36,7 +43,7 @@ def policy() -> ChatPolicy:
     return ChatPolicy(
         messages_per_day=cfg.messages_per_day,
         send_rate=cfg.send_rate,
-        check_quota=quota if cfg.audience == "public" else None,
+        check_quota=quota if cfg.audience == "public" or cfg.user_daily_token_budget is not None else None,
         visitor_status=visitor_status if cfg.audience == "public" else None,
         max_text_chars=cfg.max_text_chars,
         title_models=tuple(cfg.title_models) or None,
@@ -51,7 +58,7 @@ IP_DAY = "cfg_chat:visitor:ip:{ip}:{day}"
 
 
 def quota(actor, thread, now) -> None:
-    """The ready app's cap on a public mount (it replaces the plain daily cap, so users keep theirs here too).
+    """The ready app's cap on a public mount or with a token budget per person (it replaces the plain daily cap, so users keep theirs here too).
     A visitor: the visitors' daily token share (`visitor_daily_token_budget`), `visitor_send_rate` per minute, `visitor_messages` per day, `visitor_ip_messages` per IP per day; over either daily
     cap the answer is `sign_in_required`. A user: `messages_per_day`, as without visitors."""
     from datetime import timedelta
@@ -84,6 +91,10 @@ def quota(actor, thread, now) -> None:
             if used > cfg.visitor_ip_messages:
                 raise SignInRequired("ip")
         return
+    if cfg.user_daily_token_budget is not None and actor is not None:
+        person = person_breaker(getattr(who.user if who is not None else actor, "pk", actor))
+        if person.is_open():
+            raise QuotaExceeded("tokens", retry_after=person.seconds_left())
     cap = cfg.messages_per_day
     if cap is not None and Message.objects.sent_by(actor, day_start(now)).count() >= cap:
         raise RateLimited(who.label if who is not None else "")

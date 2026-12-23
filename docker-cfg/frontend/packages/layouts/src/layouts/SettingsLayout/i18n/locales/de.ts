@@ -51,6 +51,16 @@ export const de: SettingsCopy = {
     disabling: "Wird deaktiviert…",
     disable: "2FA deaktivieren",
   },
+  otherDevices: {
+    title: "Andere Geräte",
+    hint: "Handy verloren oder an einem fremden Computer angemeldet? Dieses Gerät bleibt angemeldet.",
+    confirmTitle: "Auf allen anderen Geräten abmelden?",
+    confirmText: "Auf allen anderen Handys, Computern und Browsern ist eine neue Anmeldung nötig, auch in verbundenen KI-Apps. Dieses Gerät bleibt angemeldet. Ihr API-Schlüssel funktioniert weiter.",
+    confirm: "Abmelden",
+    cancel: "Abbrechen",
+    done: "Auf allen anderen Geräten abgemeldet",
+    failed: "Die anderen Geräte konnten nicht abgemeldet werden. Versuchen Sie es erneut.",
+  },
   connections: {
     title: "Anmeldemethoden",
     connected: "Verbunden: {{email}}",

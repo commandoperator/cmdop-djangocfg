@@ -34,6 +34,17 @@ def issue_tokens(user, request, sender: type) -> dict[str, str]:
     return pair
 
 
+def go_on(user, session_id: str | None) -> dict[str, str]:
+    """A new pair for a session whose refresh token has just passed the checks of a renewal, a required second factor among
+    them. No new sign-in: no login alert, and with the same session id the browser keeps what it has loaded."""
+    from ..tokens import SESSION_ID_CLAIM, SessionRefreshToken
+
+    refresh = SessionRefreshToken.for_user(user)
+    if session_id:
+        refresh[SESSION_ID_CLAIM] = session_id
+    return {"access": str(refresh.access_token), "refresh": str(refresh)}
+
+
 def sign_in(user, request, sender: type) -> dict[str, Any]:
     """The answer body all sign-in endpoints share, without ``user``. Tokens are null when a step is still missing."""
     from django_cfg.apps.system.totp.services import TOTPService, TwoFactorSessionService
@@ -53,4 +64,4 @@ def sign_in(user, request, sender: type) -> dict[str, Any]:
     return {**body, **issue_tokens(user, request, sender), "should_prompt_2fa": user.should_prompt_2fa}
 
 
-__all__ = ["issue_tokens", "must_set_up_second_factor", "sign_in"]
+__all__ = ["go_on", "issue_tokens", "must_set_up_second_factor", "sign_in"]

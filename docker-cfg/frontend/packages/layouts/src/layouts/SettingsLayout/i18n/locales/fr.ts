@@ -51,6 +51,16 @@ export const fr: SettingsCopy = {
     disabling: "Désactivation…",
     disable: "Désactiver la 2FA",
   },
+  otherDevices: {
+    title: "Autres appareils",
+    hint: "Téléphone perdu ou connexion sur l'ordinateur d'un tiers ? Cet appareil reste connecté.",
+    confirmTitle: "Se déconnecter de tous les autres appareils ?",
+    confirmText: "Il faudra se reconnecter sur tous les autres téléphones, ordinateurs et navigateurs, ainsi que dans les applications d'IA connectées. Cet appareil reste connecté. Votre clé API continue de fonctionner.",
+    confirm: "Déconnecter",
+    cancel: "Annuler",
+    done: "Tous les autres appareils sont déconnectés",
+    failed: "Impossible de déconnecter les autres appareils. Réessayez.",
+  },
   connections: {
     title: "Méthodes de connexion",
     connected: "Associé : {{email}}",

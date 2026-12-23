@@ -111,6 +111,7 @@ class KindLimits:
     tool_output_chars: int = 4000  # stored and replayed tool outputs are cut to this
     replay_tool_calls_of: int = 2  # tool pairs are replayed only for the latest N answers; older ones are text
     tool_calls_soft: int | None = None  # after N tool calls in one answer every tool is hidden, so the model answers in words (the hard cap above ends in `error`)
+    detect_loops: bool = True  # an agent that repeats itself is told to stop, and the last request a limit allows is the answer (`capabilities.loops`, Pydantic AI Harness). Off for a kind that brings its own `DetectLoops` in `capabilities`
     keep_tool_results: int | None = None  # compaction tier 2: only the newest N tool results of the run stay in full; older ones become a stub
     tool_result_chars: int | None = 12000  # compaction tier 1: one tool result is cut to this many characters before the model reads it (`[cut: kept N of M chars]`); None = unbounded
     tool_timeout_s: float | None = 30.0  # wall clock of one tool call without a `ToolMeta` of its own (one with `ToolMeta` uses `resolved_timeout()`); None = no limit

@@ -50,6 +50,16 @@ export interface SettingsCopy {
     disabling: string;
     disable: string;
   };
+  otherDevices: {
+    title: string;
+    hint: string;
+    confirmTitle: string;
+    confirmText: string;
+    confirm: string;
+    cancel: string;
+    done: string;
+    failed: string;
+  };
   connections: {
     title: string;
     connected: string;

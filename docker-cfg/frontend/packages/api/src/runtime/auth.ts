@@ -48,6 +48,7 @@ export interface RefreshResult {
 }
 
 const REFRESH_PATH = '/cfg/accounts/token/refresh/';
+const SIGN_OUT_OTHERS_PATH = '/cfg/accounts/token/sign-out-others/';
 /** The expiry timer fires this long after `exp`, so the token is really dead when the snapshot flips. */
 const EXPIRY_GRACE_MS = 250;
 const MAX_TIMEOUT_MS = 0x7fffffff;
@@ -341,8 +342,8 @@ const browserClientId = (s: SharedAuthState): string | null => {
  * Throws `NetworkError` when the host cannot be reached and `APIError` for a non-2xx answer; returns an empty
  * `access` for a 2xx body without one. `refreshNow` decides which of those end the session.
  */
-const defaultRefresh: RefreshHandler = async (refresh) => {
-  const url = resolveApiUrl(REFRESH_PATH);
+const exchangeAt = (path: string): RefreshHandler => async (refresh) => {
+  const url = resolveApiUrl(path);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -364,6 +365,8 @@ const defaultRefresh: RefreshHandler = async (refresh) => {
     refresh: typeof body?.refresh === 'string' ? body.refresh : refresh,
   };
 };
+const defaultRefresh = exchangeAt(REFRESH_PATH);
+const signOutOthersExchange = exchangeAt(SIGN_OUT_OTHERS_PATH);
 
 class SessionRefreshRejected extends Error {
   readonly name = 'SessionRefreshRejected';
@@ -394,6 +397,76 @@ const traceRefreshFailure = (error: unknown, kept: boolean): void => {
     kept,
   });
 };
+
+/** One renewal for every caller (see `auth.refreshNow`). `exchange` takes the place of the refresh call and is always sent. */
+async function renew(exchange: RefreshHandler | null): Promise<string | null> {
+  const s = synced();
+  if (!s.refreshToken) return null;
+  if (exchange || !s.refreshInflight || s.refreshVersion !== s.snapshot.sessionVersion) {
+    const startedRefresh = s.refreshToken;
+    const startedAccess = s.accessToken;
+    const startedVersion = s.snapshot.sessionVersion;
+    storeTrace('refresh.start', { locked: webLocks() !== null });
+    let dispatchedAccess = startedAccess;
+    let dispatchedRefresh = startedRefresh;
+    const superseded = (live: SharedAuthState) =>
+      live.refreshToken !== dispatchedRefresh || live.accessToken !== dispatchedAccess;
+    const run = async (): Promise<string | null> => {
+      const live = synced();
+      if (live.snapshot.sessionVersion !== startedVersion) return live.accessToken;
+      const current = live.refreshToken;
+      if (!current) return null;
+      const rotatedElsewhere = current !== startedRefresh || live.accessToken !== startedAccess;
+      if (!exchange && rotatedElsewhere && live.accessToken && isLive(live, live.accessToken)) {
+        storeTrace('refresh', { ok: true, adopted: true });
+        return live.accessToken;
+      }
+      dispatchedAccess = live.accessToken;
+      dispatchedRefresh = current;
+      const result = await (exchange ?? live.refreshHandler ?? defaultRefresh)(current);
+      // An account change or logout while awaiting the refresh owns the newer session.
+      const latest = synced();
+      if (latest.snapshot.sessionVersion !== startedVersion || superseded(latest)) return latest.accessToken;
+      if (!result || typeof result.access !== 'string' || !result.access) {
+        throw new SessionRefreshRejected('Session refresh returned no access token');
+      }
+      const rotated = Boolean(result.refresh && result.refresh !== current);
+      checkClock(live, result.access);
+      const nextRefresh = result.refresh ?? current;
+      // A refresh accepted for this exact session proves continuity even for opaque credentials. External
+      // token replacement has no such proof and still invalidates an unidentified principal's lifetime.
+      if (live.snapshot.principalId === null && principalOf(current) === null
+        && principalOf(result.access) === null && principalOf(nextRefresh) === null) {
+        live.sessionIdentity = { ...live.sessionIdentity, accessToken: result.access, refreshToken: nextRefresh };
+      }
+      auth.setSession({ access: result.access, refresh: nextRefresh });
+      storeTrace('refresh', { ok: true, rotated });
+      return result.access;
+    };
+    const locks = webLocks();
+    const serialized = async (): Promise<string | null> => (locks ? await locks.request(authCookieKeys().refreshLock, run) : run());
+    const inflight = serialized()
+      .catch((error: unknown) => {
+        // A competing refresh can win without changing the session version.
+        // Its credentials also survive a late rejection of the old pair.
+        const latest = synced();
+        if (latest.snapshot.sessionVersion === startedVersion && superseded(latest)) return latest.accessToken;
+        const kept = isTransientRefreshError(error);
+        traceRefreshFailure(error, kept);
+        if (!kept && synced().snapshot.sessionVersion === startedVersion) expire(s, 'refresh-failed');
+        throw error;
+      })
+      .finally(() => {
+        if (s.refreshInflight === inflight) {
+          s.refreshInflight = null;
+          s.refreshVersion = null;
+        }
+      });
+    s.refreshInflight = inflight;
+    s.refreshVersion = startedVersion;
+  }
+  return s.refreshInflight;
+}
 
 export const auth = {
   getToken: () => synced().accessToken,
@@ -539,73 +612,26 @@ export const auth = {
    * rejects. A failure that says nothing about the token (see `isTransientRefreshError`) rejects with that error
    * and keeps the session.
    */
-  async refreshNow(): Promise<string | null> {
-    const s = synced();
-    if (!s.refreshToken) return null;
-    if (!s.refreshInflight || s.refreshVersion !== s.snapshot.sessionVersion) {
-      const startedRefresh = s.refreshToken;
-      const startedAccess = s.accessToken;
-      const startedVersion = s.snapshot.sessionVersion;
-      storeTrace('refresh.start', { locked: webLocks() !== null });
-      let dispatchedAccess = startedAccess;
-      let dispatchedRefresh = startedRefresh;
-      const superseded = (live: SharedAuthState) =>
-        live.refreshToken !== dispatchedRefresh || live.accessToken !== dispatchedAccess;
-      const run = async (): Promise<string | null> => {
-        const live = synced();
-        if (live.snapshot.sessionVersion !== startedVersion) return live.accessToken;
-        const current = live.refreshToken;
-        if (!current) return null;
-        const rotatedElsewhere = current !== startedRefresh || live.accessToken !== startedAccess;
-        if (rotatedElsewhere && live.accessToken && isLive(live, live.accessToken)) {
-          storeTrace('refresh', { ok: true, adopted: true });
-          return live.accessToken;
-        }
-        dispatchedAccess = live.accessToken;
-        dispatchedRefresh = current;
-        const result = await (live.refreshHandler ?? defaultRefresh)(current);
-        // An account change or logout while awaiting the refresh owns the newer session.
-        const latest = synced();
-        if (latest.snapshot.sessionVersion !== startedVersion || superseded(latest)) return latest.accessToken;
-        if (!result || typeof result.access !== 'string' || !result.access) {
-          throw new SessionRefreshRejected('Session refresh returned no access token');
-        }
-        const rotated = Boolean(result.refresh && result.refresh !== current);
-        checkClock(live, result.access);
-        const nextRefresh = result.refresh ?? current;
-        // A refresh accepted for this exact session proves continuity even for opaque credentials. External
-        // token replacement has no such proof and still invalidates an unidentified principal's lifetime.
-        if (live.snapshot.principalId === null && principalOf(current) === null
-          && principalOf(result.access) === null && principalOf(nextRefresh) === null) {
-          live.sessionIdentity = { ...live.sessionIdentity, accessToken: result.access, refreshToken: nextRefresh };
-        }
-        auth.setSession({ access: result.access, refresh: nextRefresh });
-        storeTrace('refresh', { ok: true, rotated });
-        return result.access;
-      };
-      const locks = webLocks();
-      const serialized = async (): Promise<string | null> => (locks ? await locks.request(authCookieKeys().refreshLock, run) : run());
-      const inflight = serialized()
-        .catch((error: unknown) => {
-          // A competing refresh can win without changing the session version.
-          // Its credentials also survive a late rejection of the old pair.
-          const latest = synced();
-          if (latest.snapshot.sessionVersion === startedVersion && superseded(latest)) return latest.accessToken;
-          const kept = isTransientRefreshError(error);
-          traceRefreshFailure(error, kept);
-          if (!kept && synced().snapshot.sessionVersion === startedVersion) expire(s, 'refresh-failed');
-          throw error;
-        })
-        .finally(() => {
-          if (s.refreshInflight === inflight) {
-            s.refreshInflight = null;
-            s.refreshVersion = null;
-          }
-        });
-      s.refreshInflight = inflight;
-      s.refreshVersion = startedVersion;
-    }
-    return s.refreshInflight;
+  refreshNow: (): Promise<string | null> => renew(null),
+  /**
+   * End every other session of this person: other browsers, phones, connected MCP clients. This one goes on with a new
+   * token pair. It takes the place of a renewal, under the same lock, so no tab presents the old pair meanwhile.
+   *
+   * Rejects when the server could not be asked or has no such address (django-cfg before 2.4.240): nothing has changed
+   * then, as far as this page can know.
+   */
+  async signOutOthers(): Promise<void> {
+    // Not `if`: a caller may start the next renewal in the very turn the last one ends.
+    for (let running = state().refreshInflight; running; running = state().refreshInflight) await running.catch(() => null);
+    if (!synced().refreshToken) throw new SessionRefreshRejected('There is no session to keep');
+    let ended = false;
+    await renew(async (refresh) => {
+      const pair = await signOutOthersExchange(refresh);
+      ended = true;
+      return pair;
+    });
+    // The session changed hands meanwhile (another account, a sign-out in another tab), or the call lost to a renewal.
+    if (!ended) throw new SessionRefreshRejected('The other sessions were not ended');
   },
   /**
    * The access token for a request of your own (`fetch`, a form post): renewed first when it has run out, as the

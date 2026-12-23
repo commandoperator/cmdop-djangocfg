@@ -193,6 +193,7 @@ class ChatConfig(BaseModel):
     messages_per_day: Optional[int] = Field(default=200, ge=1, description="User messages per user per UTC day; None = no cap (429 over it)")
     max_text_chars: int = Field(default=4000, ge=1, description="Longest user message (400 over it)")
     daily_token_budget: Optional[int] = Field(default=None, ge=1, description="Legacy site-wide token counter per UTC day; not a monetary reservation. None = no token cap")
+    user_daily_token_budget: Optional[int] = Field(default=None, ge=1, description="Tokens one signed-in person may use per UTC day, questions and answers together (429 over it, until midnight UTC). None = no cap per person")
     spend: Optional[ChatSpendConfig] = Field(default=None, description="Durable finite USD allocation and reviewed full-turn bounds; requires PostgreSQL and an explicitly provisioned allocation. None retains legacy behavior")
 
     # Attachments (off by default; see agent/chat/@docs/chat-attachments.md)

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.240] - 2026-12-23
+
+### Changed
+- **A chat agent that goes round in circles is stopped: a change of behaviour, on for every chat kind.** To keep the old behaviour: `KindLimits(detect_loops=False)`. The same tool call with the same result three times, two calls in turn, or a passage repeated in one response: the model is told so and answers. The last request a limit allows is now the answer; before, the run ended in an error and the person got nothing. Everything is counted within one answer: the same question asked again later gets its lookup again. Paid runs (`ChatConfig.spend`) are unchanged. Done by Pydantic AI Harness (`DetectLoops`, `WrapUpAtLimits`); the trace shows a `loop_detected` step. Tested with a scripted model only: try a question whose search finds nothing with your own model first.
+
+### Added
+- `ChatConfig.user_daily_token_budget`: tokens one signed-in person may use per day, so that one person cannot use up `daily_token_budget` of the whole site. Off by default.
+- **Sign out on all other devices.** `POST /cfg/accounts/token/sign-out-others/` ends every other session of a person (browsers, phones, connected MCP clients, admin sessions of staff) and answers with a new token pair for the device it came from. API keys stay. The button is in Settings of `@djangocfg/layouts` 2.1.774. Until now only `manage.py logout_all --email` could do it, and it ended this device too.
+
+### Fixed
+- An entry in the account's activity without a user agent was lost with an error in the log.
+
 ## [2.4.239] - 2026-12-23
 
 ### Fixed

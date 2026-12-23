@@ -51,6 +51,16 @@ export const ptBR: SettingsCopy = {
     disabling: "Desativando…",
     disable: "Desativar 2FA",
   },
+  otherDevices: {
+    title: "Outros dispositivos",
+    hint: "Perdeu o celular ou entrou no computador de outra pessoa? Este dispositivo continua conectado.",
+    confirmTitle: "Sair de todos os outros dispositivos?",
+    confirmText: "Será preciso entrar de novo nos outros celulares, computadores e navegadores, e também nos apps de IA conectados. Este dispositivo continua conectado. Sua chave de API continua funcionando.",
+    confirm: "Sair",
+    cancel: "Cancelar",
+    done: "Você saiu de todos os outros dispositivos",
+    failed: "Não foi possível sair dos outros dispositivos. Tente novamente.",
+  },
   connections: {
     title: "Métodos de login",
     connected: "Conectado: {{email}}",

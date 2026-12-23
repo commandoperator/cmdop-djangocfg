@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
 
 import "../../styles/index.css";
 
@@ -75,4 +76,13 @@ export const Admin: Story = { args: { scenario: "privacy", privacy: "admin", def
 export const Arabic: Story = { args: { scenario: "tool-error", locale: "ar", dir: "rtl", autoplay: true, speed: Number.POSITIVE_INFINITY } };
 
 /** The stream is cut, then the stored answer is loaded from the server and replaces the partial one. */
-export const Reconnect: Story = { args: { scenario: "plain-answer", fault: "reconnect", autoplay: true, speed: 4 } };
+export const Reconnect: Story = {
+  args: { scenario: "plain-answer", fault: "reconnect", autoplay: true, speed: 4 },
+  // Checked once the stored answer is in: a heading whose words are still on their way is empty for a moment.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByText("Reconnecting…")).toBeVisible(), { timeout: 15_000 });
+    await waitFor(() => expect(canvas.queryByText("Reconnecting…")).toBeNull(), { timeout: 5_000 });
+    await expect(canvas.getByRole("heading", { name: "Converting dates" })).toBeVisible();
+  },
+};

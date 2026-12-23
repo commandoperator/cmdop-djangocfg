@@ -11,6 +11,8 @@ export interface AccountApiScript {
   twoFactor?: boolean;
   /** The sign-in providers the server offers; none by default. */
   providers?: readonly ('github' | 'google')[];
+  /** "Sign out everywhere else" answers 503. */
+  signOutOthersFails?: boolean;
 }
 
 export interface AccountApiMock {
@@ -75,6 +77,9 @@ const install = (script: AccountApiScript): (() => void) => {
       return json(200, { providers: (script.providers ?? []).map((id) => ({ id, name: PROVIDER_NAMES[id], icon: id })) });
     }
     if (method === 'GET' && path.endsWith('/oauth/connections/')) return json(200, []);
+    if (method === 'POST' && path.endsWith('/token/sign-out-others/')) {
+      return script.signOutOthersFails ? json(503, { detail: 'Unavailable' }) : json(200, { access: 'mock-access-2', refresh: 'mock-refresh-2' });
+    }
     if (method === 'GET' && path.endsWith('/accounts/api-key/')) {
       return json(200, { key: 'cfg_mock_0000000000000000', reissued_at: null, created_at: CREATED });
     }

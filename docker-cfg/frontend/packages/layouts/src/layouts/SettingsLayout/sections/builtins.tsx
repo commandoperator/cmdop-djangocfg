@@ -51,7 +51,7 @@ export function buildBuiltinSections({
       icon: UserRound,
       group: BUILTIN_GROUP.id,
       title: copy.nav.account,
-      keywords: ['profile', 'name', 'email', 'avatar', 'security', '2fa', 'two-factor', 'mfa', 'authenticator'],
+      keywords: ['profile', 'name', 'email', 'avatar', 'security', '2fa', 'two-factor', 'mfa', 'authenticator', 'devices', 'sessions', 'sign out'],
       content: <AccountSection enableDeleteAccount={enableDeleteAccount} enableSecurity={security} />,
     });
   }

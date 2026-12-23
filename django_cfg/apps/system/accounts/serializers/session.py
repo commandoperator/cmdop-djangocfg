@@ -4,6 +4,7 @@ Without the two settings of ``JWTConfig`` (``refresh_rotation_days``, ``refresh_
 SimpleJWT rotation plus the account's session cutoff.
 """
 import logging
+import time
 from datetime import timedelta
 
 from django.conf import settings
@@ -131,6 +132,36 @@ class SessionBoundRefreshSerializer(TokenRefreshSerializer):
             jti=refresh[api_settings.JTI_CLAIM], successor_jti=new[api_settings.JTI_CLAIM], successor_iat=new["iat"], successor_exp=new["exp"],
             swapped_at=timezone.now(), expires_at=datetime_from_epoch(refresh["exp"]),
         )
+
+
+class SignOutOthersSerializer(SessionBoundRefreshSerializer):
+    """One refresh token in, a new pair out; every other session of the person has ended.
+
+    The token goes through all the checks of a renewal first. The old pair ends as well: a copy of it on another device is no
+    better than any other session. If the answer is lost, this device signs in again like the rest.
+    """
+
+    def validate(self, attrs):
+        from ..services.activity_service import ActivityService
+        from ..services.sessions import end_all_sessions
+        from ..signals import user_sessions_revoked
+        from .. import tokens
+        from ..services.sign_in import go_on
+
+        with transaction.atomic():
+            pair = super().validate(attrs)
+            token = _SignedRefreshToken(pair.get("refresh") or attrs["refresh"])
+            user = _locked_user(token)
+            cutoff = end_all_sessions(user)
+        # `iat` has whole seconds and the cutoff refuses its own second: the new pair is made in the next one.
+        time.sleep(max(0.0, int(cutoff.timestamp()) + 1 - time.time()))
+        fresh = go_on(user, token.get(tokens.SESSION_ID_CLAIM))
+        meta = getattr(self.context.get("request"), "META", {})
+        ActivityService.log_activity(
+            user, "logout", description="Signed out on all other devices", user_agent=meta.get("HTTP_USER_AGENT", "")[:500],
+        )
+        user_sessions_revoked.send(sender=type(self), user_ids=[user.pk])
+        return fresh
 
 
 # The name of the stock serializer: the generated clients keep their types.

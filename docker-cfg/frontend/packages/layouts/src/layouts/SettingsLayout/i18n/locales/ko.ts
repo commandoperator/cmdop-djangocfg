@@ -51,6 +51,16 @@ export const ko: SettingsCopy = {
     disabling: "해제 중…",
     disable: "2단계 인증 해제",
   },
+  otherDevices: {
+    title: "다른 기기",
+    hint: "휴대폰을 잃어버렸거나 다른 사람의 컴퓨터에서 로그인하셨나요? 이 기기는 로그인 상태로 유지됩니다.",
+    confirmTitle: "다른 모든 기기에서 로그아웃할까요?",
+    confirmText: "다른 휴대폰, 컴퓨터, 브라우저와 연결된 AI 앱에서는 다시 로그인해야 합니다. 이 기기는 로그인 상태로 유지됩니다. API 키는 계속 작동합니다.",
+    confirm: "로그아웃",
+    cancel: "취소",
+    done: "다른 모든 기기에서 로그아웃했습니다",
+    failed: "다른 기기에서 로그아웃하지 못했습니다. 다시 시도해 주세요.",
+  },
   connections: {
     title: "로그인 방법",
     connected: "연결됨: {{email}}",

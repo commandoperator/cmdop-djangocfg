@@ -72,9 +72,13 @@ class TokenBreaker:
     def check(self) -> None:
         """For a view gate: raise `ServiceUnavailable` (retry-after: the next UTC midnight) while open."""
         if self.is_open():
-            now = self.clock().astimezone(dt_timezone.utc)
-            midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=dt_timezone.utc)
-            raise ServiceUnavailable(retry_after=int((midnight - now).total_seconds()) + 1)
+            raise ServiceUnavailable(retry_after=self.seconds_left())
+
+    def seconds_left(self) -> int:
+        """Until the next UTC midnight, when the count starts anew."""
+        now = self.clock().astimezone(dt_timezone.utc)
+        midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=dt_timezone.utc)
+        return int((midnight - now).total_seconds()) + 1
 
     def on_answer(self, message: Any, outcome: Any) -> None:
         """For `ChatService(on_answer=...)`: spend the answer's tokens."""

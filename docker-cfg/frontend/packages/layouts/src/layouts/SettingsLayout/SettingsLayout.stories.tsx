@@ -14,9 +14,11 @@ import {
   buildMockUser,
   type MockAuthProviderProps,
   accountApiMock,
+  getAccountApiMock,
 } from '@djangocfg/layouts/testing';
-import { Button, SettingRow, SettingsBlock } from '@djangocfg/ui-core/components';
+import { Button, SettingRow, SettingsBlock, Toaster } from '@djangocfg/ui-core/components';
 
+import { auth } from '@djangocfg/api';
 import { I18nProvider } from '@djangocfg/i18n';
 import { ar, da, de, en, es, fr, it, ja, ko, nl, no, pl, ptBR, ru, sv, tr, zh } from '@djangocfg/i18n/locales';
 import { LayoutI18nProvider } from '../../shared/LayoutI18nProvider';
@@ -571,5 +573,68 @@ export const DialogEditSafety: Story = {
     // A second Escape, with no edit open, still closes the dialog.
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument());
+  },
+};
+
+/** A story session with a refresh token, so there is something to keep. Nothing of it is left for the next story. */
+const withSession = (script?: Parameters<typeof accountApiMock>[0]) => () => {
+  const remove = accountApiMock(script)();
+  auth.setSession({ access: 'mock-access', refresh: 'mock-refresh' }, { newSession: true });
+  return () => {
+    auth.clearSession();
+    remove();
+  };
+};
+
+const SIGN_OUT_OTHERS = 'POST /cfg/accounts/token/sign-out-others/';
+
+/** Settings > Account: every other session ends, this one goes on with a new pair. */
+export const SignOutOtherDevices: Story = {
+  tags: ['contract'],
+  args: { withAppSections: false, security: true },
+  beforeEach: withSession(),
+  render: (args) => (
+    <>
+      <SettingsInlineFrame {...args} />
+      <Toaster />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const button = await within(canvasElement).findByRole('button', { name: 'Sign out: Other devices' });
+
+    await userEvent.click(button);
+    const asked = await page.findByRole('alertdialog', { name: 'Sign out on all other devices?' });
+    await userEvent.click(within(asked).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(asked).not.toBeInTheDocument());
+    await expect(getAccountApiMock().calls).not.toContain(SIGN_OUT_OTHERS);
+
+    await userEvent.click(button);
+    const again = await page.findByRole('alertdialog', { name: 'Sign out on all other devices?' });
+    await userEvent.click(within(again).getByRole('button', { name: 'Sign out' }));
+    await page.findByText('Signed out on all other devices');
+    await expect(getAccountApiMock().calls.filter((call) => call === SIGN_OUT_OTHERS)).toHaveLength(1);
+    await expect(auth.getRefreshToken()).toBe('mock-refresh-2');
+  },
+};
+
+/** The server cannot do it now: the person is told, and stays signed in with what they had. */
+export const SignOutOtherDevicesFails: Story = {
+  tags: ['contract'],
+  args: { withAppSections: false, security: true },
+  parameters: { consoleAllowed: [/Could not sign out the other devices/] },
+  beforeEach: withSession({ signOutOthersFails: true }),
+  render: (args) => (
+    <>
+      <SettingsInlineFrame {...args} />
+      <Toaster />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Sign out: Other devices' }));
+    await userEvent.click(within(await page.findByRole('alertdialog')).getByRole('button', { name: 'Sign out' }));
+    await page.findByText('Could not sign out the other devices. Try again.');
+    await expect(auth.getRefreshToken()).toBe('mock-refresh');
   },
 };

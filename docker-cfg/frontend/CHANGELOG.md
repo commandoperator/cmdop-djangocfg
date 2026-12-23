@@ -4,6 +4,10 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- `@djangocfg/layouts`: Settings > Account has **Other devices > Sign out**, in 17 languages: every other session ends, this device stays signed in. Hide it with `builtins.security: false`. It needs django-cfg 2.4.240; an older server gives "Could not sign out the other devices".
+- `@djangocfg/api`: `auth.signOutOthers()` for an interface of your own. It takes the place of a token renewal and holds the same lock, so another tab never presents the old pair.
+
 ## [2.1.773] - 2026-12-23
 
 ### Fixed

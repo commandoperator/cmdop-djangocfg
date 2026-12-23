@@ -51,6 +51,16 @@ export const en: SettingsCopy = {
     disabling: "Disabling…",
     disable: "Disable 2FA",
   },
+  otherDevices: {
+    title: "Other devices",
+    hint: "Lost your phone or signed in on someone else's computer? This device stays signed in.",
+    confirmTitle: "Sign out on all other devices?",
+    confirmText: "Every other phone, computer and browser will have to sign in again, and so will connected AI apps. This device stays signed in. Your API key keeps working.",
+    confirm: "Sign out",
+    cancel: "Cancel",
+    done: "Signed out on all other devices",
+    failed: "Could not sign out the other devices. Try again.",
+  },
   connections: {
     title: "Sign-in methods",
     connected: "Connected: {{email}}",

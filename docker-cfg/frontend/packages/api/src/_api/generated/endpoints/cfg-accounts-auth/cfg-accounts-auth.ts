@@ -12,9 +12,11 @@ import type {
 
 import { PasswordLoginResponse } from "../../models/passwordLoginResponse.zod";
 import { SessionBoundRefresh } from "../../models/sessionBoundRefresh.zod";
+import { SignOutOthers } from "../../models/signOutOthers.zod";
 import type { PasswordLoginError } from "../../models/passwordLoginError.zod";
 import type { PasswordLoginRequest } from "../../models/passwordLoginRequest.zod";
 import type { SessionBoundRefreshRequest } from "../../models/sessionBoundRefreshRequest.zod";
+import type { SignOutOthersRequest } from "../../models/signOutOthersRequest.zod";
 import type { TokenBlacklistRequest } from "../../models/tokenBlacklistRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
@@ -351,4 +353,104 @@ export const useCfgAccountsTokenRefreshCreate = <TError = ErrorType<unknown>, TC
   TContext
 > => {
   return useMutation(getCfgAccountsTokenRefreshCreateMutationOptions(options), queryClient);
+};
+export const getCfgAccountsTokenSignOutOthersCreateUrl = () => {
+  return `/cfg/accounts/token/sign-out-others/`;
+};
+
+/**
+ * Sign out on every other device.
+ *
+ * Takes this device's refresh token and answers with a new pair for it. Every other refresh and access token of the person,
+ * connected MCP clients and, for staff, admin sessions end. API keys stay.
+ */
+export const cfgAccountsTokenSignOutOthersCreate = async (
+  signOutOthersRequest: SignOutOthersRequest,
+  options?: Parameters<typeof djangoFetch>[1]
+): Promise<SignOutOthers> => {
+  return djangoFetch<SignOutOthers>(getCfgAccountsTokenSignOutOthersCreateUrl(), {
+    auth: "none",
+    ...options,
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(signOutOthersRequest),
+    schema: SignOutOthers,
+  });
+};
+
+export const getCfgAccountsTokenSignOutOthersCreateMutationKey = () =>
+  ["cfgAccountsTokenSignOutOthersCreate"] as const;
+
+export const getCfgAccountsTokenSignOutOthersCreateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cfgAccountsTokenSignOutOthersCreate>>,
+    TError,
+    CfgAccountsTokenSignOutOthersCreateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof djangoFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cfgAccountsTokenSignOutOthersCreate>>,
+  TError,
+  CfgAccountsTokenSignOutOthersCreateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCfgAccountsTokenSignOutOthersCreateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cfgAccountsTokenSignOutOthersCreate>>,
+    CfgAccountsTokenSignOutOthersCreateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return cfgAccountsTokenSignOutOthersCreate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CfgAccountsTokenSignOutOthersCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cfgAccountsTokenSignOutOthersCreate>>
+>;
+export type CfgAccountsTokenSignOutOthersCreateMutationBody = BodyType<SignOutOthersRequest>;
+export type CfgAccountsTokenSignOutOthersCreateMutationError = ErrorType<unknown>;
+export type CfgAccountsTokenSignOutOthersCreateMutationVariables = {
+  data: BodyType<SignOutOthersRequest>;
+};
+
+/**
+ * Sign out on every other device.
+ *
+ * Takes this device's refresh token and answers with a new pair for it. Every other refresh and access token of the person,
+ * connected MCP clients and, for staff, admin sessions end. API keys stay.
+ */
+export const useCfgAccountsTokenSignOutOthersCreate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cfgAccountsTokenSignOutOthersCreate>>,
+      TError,
+      CfgAccountsTokenSignOutOthersCreateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof djangoFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof cfgAccountsTokenSignOutOthersCreate>>,
+  TError,
+  CfgAccountsTokenSignOutOthersCreateMutationVariables,
+  TContext
+> => {
+  return useMutation(getCfgAccountsTokenSignOutOthersCreateMutationOptions(options), queryClient);
 };

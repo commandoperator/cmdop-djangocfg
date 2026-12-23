@@ -6,6 +6,7 @@ import { faker } from "@faker-js/faker";
 
 import type { PasswordLoginResponse } from "../../models/passwordLoginResponse.zod";
 import type { SessionBoundRefresh } from "../../models/sessionBoundRefresh.zod";
+import type { SignOutOthers } from "../../models/signOutOthers.zod";
 import type { User } from "../../models/user.zod";
 
 export const getCfgAccountsTokenCreateResponseUserMock = (
@@ -81,6 +82,14 @@ export const getCfgAccountsTokenCreateResponseMock = (
 export const getCfgAccountsTokenRefreshCreateResponseMock = (
   overrideResponse: Partial<Extract<SessionBoundRefresh, object>> = {}
 ): SessionBoundRefresh => ({
+  refresh: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  access: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getCfgAccountsTokenSignOutOthersCreateResponseMock = (
+  overrideResponse: Partial<Extract<SignOutOthers, object>> = {}
+): SignOutOthers => ({
   refresh: faker.string.alpha({ length: { min: 10, max: 20 } }),
   access: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,

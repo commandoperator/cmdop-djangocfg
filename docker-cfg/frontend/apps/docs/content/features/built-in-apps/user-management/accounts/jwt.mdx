@@ -227,6 +227,15 @@ Access tokens are not covered by the refresh-token blacklist, and with long life
 python manage.py logout_all [--email "$USER_EMAIL"] [--dry-run]
 ```
 
+A person does it for themselves in Settings > Account: **Other devices > Sign out**. Every other phone, computer, browser and
+connected MCP client has to sign in again, for staff the admin too. The device they press it on stays, and API keys keep working.
+
+- `POST /cfg/accounts/token/sign-out-others/` with `{refresh}` answers with a new `{access, refresh}` for this device. It takes up to
+  a second: a token carries whole seconds, and the new one has to be younger than the cutoff.
+- In your own interface call `auth.signOutOthers()` from `@djangocfg/api`, not the endpoint: it holds the renewal lock, so another
+  tab does not present the old token meanwhile. It rejects when the server could not be asked; the session stays then.
+- `builtins={{ security: false }}` hides the row together with two-factor and sign-in methods. It needs django-cfg 2.4.240.
+
 It blacklists every live refresh token, sets `CustomUser.tokens_valid_after` to now and clears Django sessions.
 `JWTAuthenticationWithLastLogin` rejects any access token issued at or before that cutoff with code `token_revoked`,
 whatever its `exp`. API keys are untouched. With `--email` only that user is affected (sessions are cleared only for

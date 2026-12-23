@@ -51,6 +51,16 @@ export const da: SettingsCopy = {
     disabling: "Slår fra…",
     disable: "Slå 2FA fra",
   },
+  otherDevices: {
+    title: "Andre enheder",
+    hint: "Har du mistet telefonen eller logget ind på en andens computer? Denne enhed forbliver logget ind.",
+    confirmTitle: "Log ud på alle andre enheder?",
+    confirmText: "På alle andre telefoner, computere og browsere skal der logges ind igen, også i tilknyttede AI-apps. Denne enhed forbliver logget ind. Din API-nøgle virker stadig.",
+    confirm: "Log ud",
+    cancel: "Annuller",
+    done: "Logget ud på alle andre enheder",
+    failed: "De andre enheder kunne ikke logges ud. Prøv igen.",
+  },
   connections: {
     title: "Loginmetoder",
     connected: "Forbundet: {{email}}",

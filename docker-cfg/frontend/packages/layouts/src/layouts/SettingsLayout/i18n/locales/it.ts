@@ -51,6 +51,16 @@ export const it: SettingsCopy = {
     disabling: "Disattivazione…",
     disable: "Disattiva 2FA",
   },
+  otherDevices: {
+    title: "Altri dispositivi",
+    hint: "Hai perso il telefono o effettuato l'accesso su un computer altrui? Questo dispositivo resta connesso.",
+    confirmTitle: "Uscire da tutti gli altri dispositivi?",
+    confirmText: "Su tutti gli altri telefoni, computer e browser sarà necessario accedere di nuovo, anche nelle app di IA collegate. Questo dispositivo resta connesso. La tua chiave API continua a funzionare.",
+    confirm: "Esci",
+    cancel: "Annulla",
+    done: "Uscita da tutti gli altri dispositivi completata",
+    failed: "Impossibile uscire dagli altri dispositivi. Riprova.",
+  },
   connections: {
     title: "Metodi di accesso",
     connected: "Collegato: {{email}}",

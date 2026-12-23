@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.234",
+    "x-cfg-version": "2.4.239",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -1957,6 +1957,38 @@
         "x-async-capable": false
       }
     },
+    "/cfg/accounts/token/sign-out-others/": {
+      "post": {
+        "operationId": "cfg_accounts_token_sign_out_others_create",
+        "description": "Sign out on every other device.\n\nTakes this device's refresh token and answers with a new pair for it. Every other refresh and access token of the person,\nconnected MCP clients and, for staff, admin sessions end. API keys stay.",
+        "tags": [
+          "cfg_accounts_auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutOthersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutOthers"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-async-capable": false
+      }
+    },
     "/cfg/totp/backup-codes/": {
       "get": {
         "operationId": "cfg_totp_backup_codes_retrieve",
@@ -3770,6 +3802,36 @@
           "provisioning_uri",
           "qr_code_base64",
           "secret"
+        ]
+      },
+      "SignOutOthers": {
+        "type": "object",
+        "description": "One refresh token in, a new pair out; every other session of the person has ended.\n\nThe token goes through all the checks of a renewal first. The old pair ends as well: a copy of it on another device is no\nbetter than any other session. If the answer is lost, this device signs in again like the rest.",
+        "properties": {
+          "refresh": {
+            "type": "string"
+          },
+          "access": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "access",
+          "refresh"
+        ]
+      },
+      "SignOutOthersRequest": {
+        "type": "object",
+        "description": "One refresh token in, a new pair out; every other session of the person has ended.\n\nThe token goes through all the checks of a renewal first. The old pair ends as well: a copy of it on another device is no\nbetter than any other session. If the answer is lost, this device signs in again like the rest.",
+        "properties": {
+          "refresh": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refresh"
         ]
       },
       "TokenBlacklistRequest": {

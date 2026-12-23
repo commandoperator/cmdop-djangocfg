@@ -51,6 +51,16 @@ export const sv: SettingsCopy = {
     disabling: "Stänger av…",
     disable: "Stäng av 2FA",
   },
+  otherDevices: {
+    title: "Andra enheter",
+    hint: "Tappat bort telefonen eller loggat in på någon annans dator? Den här enheten förblir inloggad.",
+    confirmTitle: "Logga ut på alla andra enheter?",
+    confirmText: "På alla andra telefoner, datorer och webbläsare krävs ny inloggning, även i anslutna AI-appar. Den här enheten förblir inloggad. Din API-nyckel fortsätter att fungera.",
+    confirm: "Logga ut",
+    cancel: "Avbryt",
+    done: "Utloggad på alla andra enheter",
+    failed: "Det gick inte att logga ut de andra enheterna. Försök igen.",
+  },
   connections: {
     title: "Inloggningsmetoder",
     connected: "Kopplat: {{email}}",

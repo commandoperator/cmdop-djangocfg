@@ -51,6 +51,16 @@ export const zh: SettingsCopy = {
     disabling: "正在关闭…",
     disable: "关闭双重验证",
   },
+  otherDevices: {
+    title: "其他设备",
+    hint: "手机丢失，或在他人电脑上登录过？此设备将保持登录。",
+    confirmTitle: "退出所有其他设备？",
+    confirmText: "其他手机、电脑、浏览器以及已连接的 AI 应用都需要重新登录。此设备将保持登录。您的 API 密钥仍可使用。",
+    confirm: "退出登录",
+    cancel: "取消",
+    done: "已退出所有其他设备",
+    failed: "无法退出其他设备，请重试。",
+  },
   connections: {
     title: "登录方式",
     connected: "已关联：{{email}}",

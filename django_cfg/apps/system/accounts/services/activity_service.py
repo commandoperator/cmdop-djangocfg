@@ -67,9 +67,9 @@ class ActivityService:
                 activity_type=activity_type,
                 description=description,
                 ip_address=ip_address,
-                user_agent=user_agent,
+                user_agent=user_agent or "",  # the column takes no NULL: the row was lost
                 object_id=object_id,
-                object_type=object_type,
+                object_type=object_type or "",
                 **_geo_columns(geo, edge_trusted),
             )
 

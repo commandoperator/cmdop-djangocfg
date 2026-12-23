@@ -51,6 +51,16 @@ export const pl: SettingsCopy = {
     disabling: "Wyłączanie…",
     disable: "Wyłącz 2FA",
   },
+  otherDevices: {
+    title: "Inne urządzenia",
+    hint: "Zgubiony telefon lub logowanie na cudzym komputerze? To urządzenie pozostanie zalogowane.",
+    confirmTitle: "Wylogować na wszystkich innych urządzeniach?",
+    confirmText: "Na pozostałych telefonach, komputerach i w przeglądarkach trzeba będzie zalogować się ponownie, także w połączonych aplikacjach AI. To urządzenie pozostanie zalogowane. Klucz API będzie nadal działać.",
+    confirm: "Wyloguj",
+    cancel: "Anuluj",
+    done: "Wylogowano na wszystkich innych urządzeniach",
+    failed: "Nie udało się wylogować innych urządzeń. Spróbuj ponownie.",
+  },
   connections: {
     title: "Metody logowania",
     connected: "Połączono: {{email}}",

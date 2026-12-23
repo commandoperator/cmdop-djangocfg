@@ -37,6 +37,7 @@ class MyConfig(DjangoConfig):
 | `visitor_messages` | `10` | Messages one visitor may send per UTC day before `sign_in_required` |
 | `visitor_ip_messages` | `40` | Visitor messages per client IP per UTC day over all tokens, so a new token does not buy a new quota |
 | `visitor_daily_token_budget` | `None` | Tokens all visitors together may use per UTC day, a share of `daily_token_budget`. Spent: every visitor gets `sign_in_required` until 00:00 UTC, signed-in users go on. `None` = visitors share the site budget |
+| `user_daily_token_budget` | `None` | Tokens one signed-in person may use per UTC day, questions and answers together. Over it a send answers `429` with `Retry-After` until midnight UTC, so one person cannot use up `daily_token_budget`. Works on a signed-in mount too. |
 | `visitor_send_rate` | `6` | Visitor messages per rolling minute; `None` = only `send_rate` applies |
 | `visitor_token_days` | `7` | Lifetime of a visitor token (1 to 90) |
 | `visitor_prune_days` | `14` | Delete visitor threads idle this many days (nightly `prune_visitors`); `None` = `prune_days` applies |

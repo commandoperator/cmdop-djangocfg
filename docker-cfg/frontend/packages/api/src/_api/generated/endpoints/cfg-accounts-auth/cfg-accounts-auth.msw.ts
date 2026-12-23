@@ -9,16 +9,20 @@ import type { PasswordLoginRequest } from "../../models/passwordLoginRequest.zod
 import type { PasswordLoginResponse } from "../../models/passwordLoginResponse.zod";
 import type { SessionBoundRefresh } from "../../models/sessionBoundRefresh.zod";
 import type { SessionBoundRefreshRequest } from "../../models/sessionBoundRefreshRequest.zod";
+import type { SignOutOthers } from "../../models/signOutOthers.zod";
+import type { SignOutOthersRequest } from "../../models/signOutOthersRequest.zod";
 import type { TokenBlacklistRequest } from "../../models/tokenBlacklistRequest.zod";
 
 import {
   getCfgAccountsTokenCreateResponseMock,
   getCfgAccountsTokenRefreshCreateResponseMock,
+  getCfgAccountsTokenSignOutOthersCreateResponseMock,
 } from "./cfg-accounts-auth.faker";
 
 export {
   getCfgAccountsTokenCreateResponseMock,
   getCfgAccountsTokenRefreshCreateResponseMock,
+  getCfgAccountsTokenSignOutOthersCreateResponseMock,
 } from "./cfg-accounts-auth.faker";
 
 export const getCfgAccountsTokenCreateMockHandler = (
@@ -89,8 +93,33 @@ export const getCfgAccountsTokenRefreshCreateMockHandler = (
     options
   );
 };
+
+export const getCfgAccountsTokenSignOutOthersCreateMockHandler = (
+  overrideResponse?:
+    | SignOutOthers
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, SignOutOthersRequest>>[0]
+      ) => Promise<SignOutOthers> | SignOutOthers),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, SignOutOthersRequest>(
+    "*/cfg/accounts/token/sign-out-others/",
+    async (info: Parameters<HttpResponseResolver<PathParams, SignOutOthersRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCfgAccountsTokenSignOutOthersCreateResponseMock(),
+        { status: 200 }
+      );
+    },
+    options
+  );
+};
 export const getCfgAccountsAuthMock = () => [
   getCfgAccountsTokenCreateMockHandler(),
   getCfgAccountsTokenBlacklistCreateMockHandler(),
   getCfgAccountsTokenRefreshCreateMockHandler(),
+  getCfgAccountsTokenSignOutOthersCreateMockHandler(),
 ];

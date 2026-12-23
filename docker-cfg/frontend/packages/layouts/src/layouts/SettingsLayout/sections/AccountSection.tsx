@@ -12,11 +12,12 @@ import { ConnectionsSection } from '../components/ConnectionsSection';
 import { TwoFactorSection } from '../components/TwoFactorSection';
 import { useSettingsCopy } from '../i18n';
 import { DeleteAccountRow } from './DeleteAccountRow';
+import { OtherDevicesRow } from './OtherDevicesRow';
 
 interface AccountSectionProps {
   /** Render the "Danger zone" delete-account control. Default: true. */
   enableDeleteAccount?: boolean;
-  /** Render the "Security" block (two-factor auth). Default: true. */
+  /** Render two-factor auth, sign-in methods and "sign out everywhere else". Default: true. */
   enableSecurity?: boolean;
 }
 
@@ -104,6 +105,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
             </Button>
           }
         />
+        {enableSecurity && <OtherDevicesRow />}
       </SettingsBlock>
 
       {enableDeleteAccount && (

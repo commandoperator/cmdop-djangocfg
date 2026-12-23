@@ -51,6 +51,16 @@ export const nl: SettingsCopy = {
     disabling: "Uitschakelen…",
     disable: "2FA uitschakelen",
   },
+  otherDevices: {
+    title: "Andere apparaten",
+    hint: "Telefoon kwijt of ingelogd op andermans computer? Dit apparaat blijft ingelogd.",
+    confirmTitle: "Uitloggen op alle andere apparaten?",
+    confirmText: "Op alle andere telefoons, computers en browsers moet je opnieuw inloggen, ook in gekoppelde AI-apps. Dit apparaat blijft ingelogd. Je API-sleutel blijft werken.",
+    confirm: "Uitloggen",
+    cancel: "Annuleren",
+    done: "Uitgelogd op alle andere apparaten",
+    failed: "Uitloggen op de andere apparaten is mislukt. Probeer het opnieuw.",
+  },
   connections: {
     title: "Inlogmethoden",
     connected: "Gekoppeld: {{email}}",
