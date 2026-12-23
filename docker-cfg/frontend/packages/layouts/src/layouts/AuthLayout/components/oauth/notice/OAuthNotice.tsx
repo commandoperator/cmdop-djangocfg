@@ -23,12 +23,18 @@ function OAuthNoticeRaw({ failure, sourceUrl, onDismiss }: OAuthNoticeProps) {
     if (isOAuthProviderId(provider)) void start(provider);
   }, [start, provider]);
 
+  const handleOtherAccount = useCallback(() => {
+    if (isOAuthProviderId(provider)) void start(provider, { selectAccount: true });
+  }, [start, provider]);
+
   return (
     <OAuthNoticeView
       provider={provider}
       code={failure.code}
+      email={failure.email}
       origin={typeof window === 'undefined' ? undefined : window.location.origin}
       onRetry={isOAuthProviderId(provider) ? handleRetry : undefined}
+      onOtherAccount={isOAuthProviderId(provider) ? handleOtherAccount : undefined}
       retrying={isLoading}
       onDismiss={onDismiss}
     />

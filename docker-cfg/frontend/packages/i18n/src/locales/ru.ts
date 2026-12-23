@@ -330,6 +330,9 @@ export const ru: I18nTranslations = {
         notice: {
           useOtherMethod: "Для этого аккаунта нужен другой способ входа.",
           linkNotAllowedTitle: "Сначала войдите по коду из письма",
+          closedTitle: "У этого адреса нет доступа",
+          closedBody: "В {provider} вы вошли как {email}. Регистрация здесь закрыта: выберите другой аккаунт или попросите приглашение.",
+          otherAccount: "Выбрать другой аккаунт",
           retry: "Повторить вход через {provider}",
           dismiss: "Закрыть",
           originNotAllowedHint: "Для разработчиков: {origin} не входит в origins сайта Django. Добавьте его в origins сайта и зарегистрируйте {origin}/auth?provider={id} как redirect URI у провайдера.",
@@ -343,6 +346,7 @@ export const ru: I18nTranslations = {
           hosted_domain_not_allowed: "Аккаунты с этим доменом не могут войти здесь.",
           account_inactive: "Аккаунт отключён. Обратитесь в поддержку.",
           link_not_allowed: "{provider} ещё не подключён к этому аккаунту. Войдите по коду из письма, затем подключите {provider} в настройках, в разделе «Безопасность».",
+          registration_closed: "У этого аккаунта {provider} здесь нет доступа. Регистрация закрыта: выберите другой аккаунт или попросите приглашение.",
           rate_limited: "Слишком много попыток. Подождите немного и повторите.",
           provider_unavailable: "Провайдер сейчас недоступен. Попробуйте чуть позже.",
           not_configured: "Вход через {provider} недоступен на этом сайте. Войдите по почте.",

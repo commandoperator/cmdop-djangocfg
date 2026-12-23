@@ -81,7 +81,7 @@ describe('useOAuthLogin', () => {
       });
 
       expect(clearSession).toHaveBeenCalled();
-      expect(sdk.cfgAccountsOauthGoogleAuthorizeCreate).toHaveBeenCalledWith({ source_url: 'https://app.example.com' });
+      expect(sdk.cfgAccountsOauthGoogleAuthorizeCreate).toHaveBeenCalledWith({ source_url: 'https://app.example.com', select_account: false });
       expect(sdk.cfgAccountsOauthGithubAuthorizeCreate).not.toHaveBeenCalled();
       expect(sessionStorage.getItem(STATE_KEY)).toBe('st-1');
       expect(sessionStorage.getItem(PROVIDER_KEY)).toBe('google');
@@ -106,7 +106,7 @@ describe('useOAuthLogin', () => {
       expect(result.current.loadingProvider).toBeNull();
       expect(result.current.errorCode).toBe('oauth_disabled');
       expect(result.current.error).toBe('Not configured');
-      expect(onError).toHaveBeenCalledWith('Not configured', 'oauth_disabled');
+      expect(onError).toHaveBeenCalledWith('Not configured', 'oauth_disabled', undefined);
       expect(sessionStorage.getItem(STATE_KEY)).toBeNull();
     });
   });
@@ -143,7 +143,7 @@ describe('useOAuthLogin', () => {
 
       expect(sdk.cfgAccountsOauthGoogleCallbackCreate).not.toHaveBeenCalled();
       expect(result.current.errorCode).toBe('invalid_state');
-      expect(onError).toHaveBeenCalledWith(expect.any(String), 'invalid_state');
+      expect(onError).toHaveBeenCalledWith(expect.any(String), 'invalid_state', undefined);
       expect(tokens.access).toBeNull();
     });
 

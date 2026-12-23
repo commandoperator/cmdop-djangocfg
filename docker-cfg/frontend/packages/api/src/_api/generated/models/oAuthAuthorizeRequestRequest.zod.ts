@@ -4,6 +4,7 @@
  */
 import * as zod from "zod";
 
+export const oAuthAuthorizeRequestRequestSelectAccountDefault = false;
 export const OAuthAuthorizeRequestRequest = zod
   .object({
     redirect_uri: zod
@@ -13,6 +14,12 @@ export const OAuthAuthorizeRequestRequest = zod
         "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin."
       ),
     source_url: zod.url().optional().describe("Optional source URL for registration tracking"),
+    select_account: zod
+      .boolean()
+      .default(oAuthAuthorizeRequestRequestSelectAccountDefault)
+      .describe(
+        "Make the provider ask which account to use. Google always asks; GitHub only when this is true"
+      ),
   })
   .describe("Request to start OAuth flow.");
 

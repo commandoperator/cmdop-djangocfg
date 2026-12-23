@@ -45,6 +45,12 @@ describe('OAuthNoticeView', () => {
     ]);
   });
 
+  it('names the refused address when it is known, else the provider', () => {
+    const body = (props: Partial<OAuthNoticeViewProps>) => render({ code: 'registration_closed', ...props }).host.querySelector('.auth-oauth-notice-body')!.textContent;
+    expect(body({ email: 'jane@example.com' })).toBe('layouts.auth.oauth.notice.closedBody {"email":"jane@example.com","provider":"GitHub"}');
+    expect(body({})).toBe('layouts.auth.oauth.error.registration_closed {"provider":"GitHub"}');
+  });
+
   it('uses one layout for every kind of notice: icon, text, close', () => {
     for (const code of ['invalid_state', 'link_not_allowed', 'origin_not_allowed', 'rate_limited'] as const) {
       const { host } = render({ code, origin: 'https://app.example.com' });

@@ -330,6 +330,9 @@ export const ja: I18nTranslations = {
         notice: {
           useOtherMethod: "このアカウントには別のログイン方法を使用してください。",
           linkNotAllowedTitle: "まずメールのコードでログインしてください",
+          closedTitle: "このアドレスにはアクセス権がありません",
+          closedBody: "{provider} には {email} でログインしています。新規登録は受け付けていません。別のアカウントを使うか、招待を依頼してください。",
+          otherAccount: "別のアカウントを使う",
           retry: "{provider} でもう一度試す",
           dismiss: "閉じる",
           originNotAllowedHint: "開発者向け: {origin} は Django サイトの origin ではありません。サイトの origins に追加し、プロバイダーに {origin}/auth?provider={id} をリダイレクト URI として登録してください。",
@@ -343,6 +346,7 @@ export const ja: I18nTranslations = {
           hosted_domain_not_allowed: "このドメインのアカウントではログインできません。",
           account_inactive: "このアカウントは無効です。サポートにお問い合わせください。",
           link_not_allowed: "{provider} はまだこのアカウントに接続されていません。メールで届くコードでログインしてから、設定の「セキュリティ」で {provider} を接続してください。",
+          registration_closed: "この {provider} アカウントにはアクセス権がありません。新規登録は受け付けていません。別のアカウントを使うか、招待を依頼してください。",
           rate_limited: "試行回数が多すぎます。しばらくしてからもう一度お試しください。",
           provider_unavailable: "プロバイダーが現在利用できません。しばらくしてからもう一度お試しください。",
           not_configured: "このサイトでは{provider}でのログインを利用できません。メールでログインしてください。",

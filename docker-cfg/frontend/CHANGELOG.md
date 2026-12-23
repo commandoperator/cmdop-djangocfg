@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.771] - 2026-12-23
+
+- **Sign-in page, closed registration:** somebody whom Google or GitHub brings with an address that has no access reads which address it was, and gets the button "Use another account": the provider then asks which one. In 17 languages. Until now the page said "Sign in with an email code first", and no code ever came. Needs django-cfg 2.4.234; with an older server the page stays as it was.
+- **api:** `useOAuthLogin().start(provider, { selectAccount: true })`, and `onError(message, code, email)`: `email` comes only with `registration_closed`. Show it to the person, do not log it.
+
 ## [2.1.770] - 2026-12-23
 
 - **Sign-in page:** the consent line under the button ("By continuing you agree to the Terms and Privacy Policy") is in the page's language, in all 17. In English it is unchanged.

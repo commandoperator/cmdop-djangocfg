@@ -4,9 +4,13 @@
  */
 import * as zod from "zod";
 
-export const TokenBlacklistRequest = zod.object({
-  refresh: zod.string().min(1),
-});
+export const TokenBlacklistRequest = zod
+  .object({
+    refresh: zod.string().min(1),
+  })
+  .describe(
+    "Sign-out. A browser that never got its new token signs out with the old one: that ends the new one too."
+  );
 
 export type TokenBlacklistRequest = zod.input<typeof TokenBlacklistRequest>;
 export type TokenBlacklistRequestOutput = zod.output<typeof TokenBlacklistRequest>;

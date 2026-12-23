@@ -10,6 +10,7 @@ export const OAUTH_ERROR_KEYS = {
   hosted_domain_not_allowed: 'layouts.auth.oauth.error.hosted_domain_not_allowed',
   account_inactive: 'layouts.auth.oauth.error.account_inactive',
   link_not_allowed: 'layouts.auth.oauth.error.link_not_allowed',
+  registration_closed: 'layouts.auth.oauth.error.registration_closed',
   rate_limited: 'layouts.auth.oauth.error.rate_limited',
   provider_unavailable: 'layouts.auth.oauth.error.provider_unavailable',
   not_configured: 'layouts.auth.oauth.error.not_configured',
@@ -19,8 +20,8 @@ export const OAUTH_ERROR_KEYS = {
 
 export type OAuthErrorKey = (typeof OAUTH_ERROR_KEYS)[keyof typeof OAUTH_ERROR_KEYS];
 
-/** The next step a notice points at: the email field below (no button; focus moves there), a retry button, or nothing the visitor can do. */
-export type OAuthNoticeAction = 'email' | 'retry' | 'none';
+/** The next step a notice points at: the email field below (no button; focus moves there), a retry button, the same provider with another account, or nothing the visitor can do. */
+export type OAuthNoticeAction = 'email' | 'retry' | 'switch' | 'none';
 
 interface Rule {
   /** Which sentence the visitor reads. */
@@ -52,6 +53,8 @@ const RULES: Record<OAuthFailureCode, Rule> = {
   hosted_domain_not_allowed: email('hosted_domain_not_allowed'),
   account_inactive: nothing('account_inactive'),
   link_not_allowed: email('link_not_allowed'),
+  // Not `email`: a code request for this address sends nothing, and says so to nobody.
+  registration_closed: { copy: 'registration_closed', action: 'switch' },
   rate_limited: nothing('rate_limited'),
   provider_unavailable: retry('provider_unavailable'),
   cancelled: nothing('cancelled'),
@@ -72,13 +75,18 @@ export const oauthErrorKey = (code?: OAuthFailureCode | null): OAuthErrorKey =>
   OAUTH_ERROR_KEYS[code ? RULES[code].copy : 'generic'];
 
 export interface OAuthNoticeCopy {
-  /** Only the code that needs a heading has one; the rest are a single sentence. */
-  titleKey?: 'layouts.auth.oauth.notice.linkNotAllowedTitle';
+  /** Only the codes that need a heading have one; the rest are a single sentence. */
+  titleKey?: 'layouts.auth.oauth.notice.linkNotAllowedTitle' | 'layouts.auth.oauth.notice.closedTitle';
   bodyKey: OAuthErrorKey;
   action: OAuthNoticeAction;
   /** Present when the page's own configuration is at fault: a line for whoever deploys it. */
   developerHintKey?: 'layouts.auth.oauth.notice.originNotAllowedHint';
 }
+
+const TITLES: Partial<Record<Rule['copy'], OAuthNoticeCopy['titleKey']>> = {
+  link_not_allowed: 'layouts.auth.oauth.notice.linkNotAllowedTitle',
+  registration_closed: 'layouts.auth.oauth.notice.closedTitle',
+};
 
 /**
  * What the sign-in form tells a visitor whose provider round trip failed.
@@ -90,7 +98,7 @@ export const describeOAuthFailure = (code?: OAuthFailureCode | null): OAuthNotic
   const rule: Rule = code ? RULES[code] : retry('generic');
   if (rule.copy === 'cancelled') return null;
   return {
-    titleKey: rule.copy === 'link_not_allowed' ? 'layouts.auth.oauth.notice.linkNotAllowedTitle' : undefined,
+    titleKey: TITLES[rule.copy],
     bodyKey: OAUTH_ERROR_KEYS[rule.copy],
     action: rule.action,
     developerHintKey: rule.developerHint ? 'layouts.auth.oauth.notice.originNotAllowedHint' : undefined,

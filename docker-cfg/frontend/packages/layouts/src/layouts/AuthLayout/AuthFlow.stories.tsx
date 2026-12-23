@@ -19,6 +19,7 @@ import {
   IdentifierStep,
   MockAuthFormProvider,
   MockAuthProvider,
+  MOCK_REFUSED_EMAIL,
   OAUTH_SERVER_ERROR_CODES,
   oauthApiMock,
   OTPStep,
@@ -915,6 +916,23 @@ export const OAuthCallbackLinkNotAllowed: StoryObj = {
   },
 };
 
+/** Registration is closed: the page names the address that was refused, and the button makes the provider ask for the account. */
+export const OAuthCallbackRegistrationClosed: StoryObj = {
+  ...callbackStory({ query: CALLBACK_QUERY, answer: 'registration_closed' }),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText(en.layouts.auth.oauth.notice.closedTitle);
+    const notice = canvas.getByRole('status');
+    await expect(notice).toHaveTextContent(MOCK_REFUSED_EMAIL);
+    // No code is sent to this address, so the page does not point at the email field.
+    await expect(canvas.getByRole('textbox')).not.toHaveFocus();
+    await userEvent.click(within(notice).getByRole('button', { name: en.layouts.auth.oauth.notice.otherAccount }));
+    await waitFor(() => expect(getOAuthApiMock().navigations).toHaveLength(1));
+    await expect(getOAuthApiMock().calls.at(-1)!.body).toMatchObject({ select_account: true });
+  },
+};
+
 /** The close button and Escape both dismiss the notice. */
 export const OAuthCallbackNoticeDismiss: StoryObj = {
   ...callbackStory({ query: CALLBACK_QUERY, answer: 'rate_limited' }),
@@ -978,6 +996,7 @@ const ERROR_COPY: Record<OAuthServerErrorCode, keyof typeof en.layouts.auth.oaut
   hosted_domain_not_allowed: 'hosted_domain_not_allowed',
   account_inactive: 'account_inactive',
   link_not_allowed: 'link_not_allowed',
+  registration_closed: 'registration_closed',
   rate_limited: 'rate_limited',
   provider_unavailable: 'provider_unavailable',
   server_error: 'generic',
@@ -998,7 +1017,9 @@ export const OAuthCallbackEveryErrorCode: StoryObj = {
     const picker = canvas.getByLabelText('Server answer to the code exchange');
     for (const code of OAUTH_SERVER_ERROR_CODES) {
       if (code !== OAUTH_SERVER_ERROR_CODES[0]) await userEvent.selectOptions(picker, code);
-      const expected = noticeCopy(ERROR_COPY[code]);
+      const expected = code === 'registration_closed'
+        ? en.layouts.auth.oauth.notice.closedBody.replace('{email}', MOCK_REFUSED_EMAIL).replace('{provider}', 'Google')
+        : noticeCopy(ERROR_COPY[code]);
       await waitFor(() => expect(canvas.getByText(expected)).toBeVisible(), { timeout: 4000 });
     }
     // One exchange per code, all of them with the matching state.

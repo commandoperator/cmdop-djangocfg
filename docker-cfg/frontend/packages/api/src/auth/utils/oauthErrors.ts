@@ -20,6 +20,8 @@ export interface OAuthFailure {
   code?: OAuthFailureCode;
   /** English text for callers without a translator: server prose, else a generic sentence. */
   message: string;
+  /** Only with `registration_closed`: the address the provider has just proved. For the person's own screen, not for logs. */
+  email?: string;
 }
 
 // Read from the generated enum: a code the backend adds arrives with `make generate`.
@@ -42,6 +44,7 @@ export const readOAuthFailure = (err: unknown, fallback: string): OAuthFailure =
     return {
       code: code as OAuthErrorCode,
       message: typeof description === 'string' && description ? description : fallback,
+      ...(typeof body?.email === 'string' && body.email ? { email: body.email } : {}),
     };
   }
   return { message: formatAuthError(err, fallback) };

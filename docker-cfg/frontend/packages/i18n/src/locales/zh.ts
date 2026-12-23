@@ -330,6 +330,9 @@ export const zh: I18nTranslations = {
         notice: {
           useOtherMethod: "请使用其他方式登录此账号。",
           linkNotAllowedTitle: "请先使用邮件验证码登录",
+          closedTitle: "此地址没有访问权限",
+          closedBody: "您在 {provider} 上登录的是 {email}。本站已关闭注册：请使用其他账户，或申请邀请。",
+          otherAccount: "使用其他账户",
           retry: "重新尝试 {provider}",
           dismiss: "关闭",
           originNotAllowedHint: "开发者提示：{origin} 不是 Django 站点的 origin。请将其添加到站点 origins，并在提供方处将 {origin}/auth?provider={id} 注册为重定向 URI。",
@@ -343,6 +346,7 @@ export const zh: I18nTranslations = {
           hosted_domain_not_allowed: "此域名下的账户无法在此登录。",
           account_inactive: "此账户已被停用。请联系支持团队。",
           link_not_allowed: "此账户尚未关联 {provider}。请先使用邮件验证码登录，然后在“设置 > 安全”中关联 {provider}。",
+          registration_closed: "此 {provider} 账户没有访问权限。注册已关闭：请使用其他账户，或申请邀请。",
           rate_limited: "尝试次数过多。请稍后再试。",
           provider_unavailable: "服务提供方暂时不可用。请稍后再试。",
           not_configured: "此网站暂不支持使用 {provider} 登录。请改用电子邮件。",

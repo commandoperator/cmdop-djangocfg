@@ -14,6 +14,12 @@ describe('readOAuthFailure', () => {
     expect(failure('teapot').code).toBeUndefined();
   });
 
+  it('carries the refused address, and only a real one', () => {
+    const body = { error: 'registration_closed', error_description: 'prose' };
+    expect(readOAuthFailure({ response: { ...body, email: 'jane@example.com' } }, 'f').email).toBe('jane@example.com');
+    expect(readOAuthFailure({ response: { ...body, email: 7 } }, 'f')).toEqual({ code: 'registration_closed', message: 'prose' });
+  });
+
   it('falls back when the body has no description', () => {
     expect(readOAuthFailure({ response: { error: 'invalid_state' } }, 'fallback')).toEqual({
       code: 'invalid_state',

@@ -330,6 +330,9 @@ export const tr: I18nTranslations = {
         notice: {
           useOtherMethod: "Bu hesap için başka bir oturum açma yöntemi kullanın.",
           linkNotAllowedTitle: "Önce e-posta koduyla giriş yapın",
+          closedTitle: "Bu adresin erişimi yok",
+          closedBody: "{provider} hesabınız: {email}. Kayıtlar kapalı: başka bir hesap kullanın veya davet isteyin.",
+          otherAccount: "Başka bir hesap kullan",
           retry: "{provider} ile tekrar dene",
           dismiss: "Kapat",
           originNotAllowedHint: "Geliştiriciler için: {origin}, Django sitesinin origin'i değil. Sitenin origins listesine ekleyin ve {origin}/auth?provider={id} adresini sağlayıcıda yönlendirme URI'si olarak kaydedin.",
@@ -343,6 +346,7 @@ export const tr: I18nTranslations = {
           hosted_domain_not_allowed: "Bu alan adındaki hesaplar burada giriş yapamaz.",
           account_inactive: "Bu hesap devre dışı. Lütfen destekle iletişime geçin.",
           link_not_allowed: "{provider} bu hesaba henüz bağlı değil. E-postayla gelen kodla giriş yapın, ardından Ayarlar > Güvenlik bölümünden {provider} hesabını bağlayın.",
+          registration_closed: "Bu {provider} hesabının burada erişimi yok. Kayıtlar kapalı: başka bir hesap kullanın veya davet isteyin.",
           rate_limited: "Çok fazla deneme. Biraz bekleyip tekrar deneyin.",
           provider_unavailable: "Sağlayıcı şu an kullanılamıyor. Birazdan tekrar deneyin.",
           not_configured: "Bu sitede {provider} ile giriş kullanılamıyor. Bunun yerine e-posta kullanın.",

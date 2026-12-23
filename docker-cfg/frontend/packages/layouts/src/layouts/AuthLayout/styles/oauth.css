@@ -84,6 +84,8 @@
 
 .auth-oauth-notice-body {
   color: var(--auth-muted);
+  /* It can hold an email address, one word longer than the notice. */
+  overflow-wrap: anywhere;
 }
 
 .auth-oauth-notice-title + .auth-oauth-notice-body {

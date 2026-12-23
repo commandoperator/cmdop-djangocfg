@@ -330,6 +330,9 @@ export const sv: I18nTranslations = {
         notice: {
           useOtherMethod: "Använd en annan inloggningsmetod för det här kontot.",
           linkNotAllowedTitle: "Logga in med en e-postkod först",
+          closedTitle: "Den här adressen har inte åtkomst",
+          closedBody: "Du är inloggad på {provider} som {email}. Registreringen är stängd här: använd ett annat konto eller be om en inbjudan.",
+          otherAccount: "Använd ett annat konto",
           retry: "Försök med {provider} igen",
           dismiss: "Stäng",
           originNotAllowedHint: "För utvecklare: {origin} är inte en origin för Django-webbplatsen. Lägg till den i webbplatsens origins och registrera {origin}/auth?provider={id} som redirect-URI hos leverantören.",
@@ -343,6 +346,7 @@ export const sv: I18nTranslations = {
           hosted_domain_not_allowed: "Konton från den här domänen kan inte logga in här.",
           account_inactive: "Det här kontot är inaktiverat. Kontakta support.",
           link_not_allowed: "{provider} är inte kopplat till det här kontot ännu. Logga in med en kod via e-post och koppla sedan {provider} under Inställningar > Säkerhet.",
+          registration_closed: "Det här {provider}-kontot har inte åtkomst här. Registreringen är stängd: använd ett annat konto eller be om en inbjudan.",
           rate_limited: "För många försök. Vänta en stund och försök igen.",
           provider_unavailable: "Leverantören är inte tillgänglig just nu. Försök igen om en stund.",
           not_configured: "Inloggning med {provider} är inte tillgänglig på den här webbplatsen. Använd e-post i stället.",

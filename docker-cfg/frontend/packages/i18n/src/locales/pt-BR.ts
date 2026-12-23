@@ -330,6 +330,9 @@ export const ptBR: I18nTranslations = {
         notice: {
           useOtherMethod: "Use outro método para entrar nesta conta.",
           linkNotAllowedTitle: "Entre primeiro com um código por e-mail",
+          closedTitle: "Este endereço não tem acesso",
+          closedBody: "No {provider}, você entrou como {email}. O cadastro está fechado: use outra conta ou peça um convite.",
+          otherAccount: "Usar outra conta",
           retry: "Tentar {provider} novamente",
           dismiss: "Fechar",
           originNotAllowedHint: "Para desenvolvedores: {origin} não é uma origem do site Django. Adicione-a às origens do site e registre {origin}/auth?provider={id} como URI de redirecionamento no provedor.",
@@ -343,6 +346,7 @@ export const ptBR: I18nTranslations = {
           hosted_domain_not_allowed: "Contas deste domínio não podem entrar aqui.",
           account_inactive: "Esta conta está desativada. Entre em contato com o suporte.",
           link_not_allowed: "{provider} ainda não está conectado a esta conta. Entre com um código por e-mail e depois conecte {provider} em Configurações, na seção Segurança.",
+          registration_closed: "Esta conta {provider} não tem acesso aqui. O cadastro está fechado: use outra conta ou peça um convite.",
           rate_limited: "Muitas tentativas. Aguarde um momento e tente novamente.",
           provider_unavailable: "O provedor está indisponível no momento. Tente novamente em instantes.",
           not_configured: "O login com {provider} não está disponível neste site. Use o e-mail.",

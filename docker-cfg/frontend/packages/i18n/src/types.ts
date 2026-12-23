@@ -439,6 +439,12 @@ export interface I18nTranslations {
           /** Title of the notice for `link_not_allowed` (staff accounts sign in by email code) */
           useOtherMethod: string
           linkNotAllowedTitle: string
+          /** Title of the notice for `registration_closed` */
+          closedTitle: string
+          /** {email} is the address {provider} proved; without one `error.registration_closed` is shown */
+          closedBody: string
+          /** Button: the same provider again, and it asks which account */
+          otherAccount: string
           /** {provider} is the provider's brand name */
           retry: string
           dismiss: string
@@ -454,6 +460,7 @@ export interface I18nTranslations {
           hosted_domain_not_allowed: string
           account_inactive: string
           link_not_allowed: string
+          registration_closed: string
           rate_limited: string
           provider_unavailable: string
           /** The site cannot start this provider's sign-in (origin or redirect not configured); {provider} is the brand name */

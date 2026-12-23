@@ -330,6 +330,9 @@ export const en: I18nTranslations = {
         notice: {
           useOtherMethod: "Use another sign-in method for this account.",
           linkNotAllowedTitle: "Sign in with an email code first",
+          closedTitle: "This address has no access",
+          closedBody: "You are signed in to {provider} as {email}. Registration is closed here: use another account, or ask for an invitation.",
+          otherAccount: "Use another account",
           retry: "Try {provider} again",
           dismiss: "Dismiss",
           originNotAllowedHint: "For developers: {origin} is not an origin of the Django site. Add it to the site's origins and register {origin}/auth?provider={id} as a redirect URI at the provider.",
@@ -343,6 +346,7 @@ export const en: I18nTranslations = {
           hosted_domain_not_allowed: "Accounts from this domain cannot sign in here.",
           account_inactive: "This account is disabled. Please contact support.",
           link_not_allowed: "{provider} is not connected to this account yet. Sign in with a code by email, then connect {provider} in Settings, under Security.",
+          registration_closed: "This {provider} account has no access here. Registration is closed: use another account, or ask for an invitation.",
           rate_limited: "Too many attempts. Please wait a moment and try again.",
           provider_unavailable: "The provider is unavailable right now. Please try again shortly.",
           not_configured: "{provider} sign-in is not available on this site. Use email instead.",

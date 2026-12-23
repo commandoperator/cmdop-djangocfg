@@ -186,8 +186,9 @@ class MyConfig(DjangoConfig):
 - An account created in the admin counts as existing, so that is the simplest invitation.
 - Anybody else gets the same answer to a code request as a member, after the same
   work in the database, and no email. The decision is made after the response.
-- Google, GitHub and One Tap obey the same rule: a new person gets `403 link_not_allowed`
-  with "Registration is closed". They proved the address, so this tells nobody else anything.
+- Google, GitHub and One Tap obey the same rule: a new person gets `403 registration_closed`.
+  They proved the address, so this tells nobody else anything. The sign-in page names the address and offers
+  "Use another account": mostly it is a member with the wrong account open.
 - An error in `is_invited` counts as "not invited" and is logged.
 
 **Before you close registration** run `python manage.py registration_check --list`. A user row

@@ -330,6 +330,9 @@ export const es: I18nTranslations = {
         notice: {
           useOtherMethod: "Usa otro método para iniciar sesión en esta cuenta.",
           linkNotAllowedTitle: "Primero inicia sesión con un código por correo",
+          closedTitle: "Esta dirección no tiene acceso",
+          closedBody: "En {provider} has iniciado sesión como {email}. El registro está cerrado: usa otra cuenta o pide una invitación.",
+          otherAccount: "Usar otra cuenta",
           retry: "Probar {provider} de nuevo",
           dismiss: "Cerrar",
           originNotAllowedHint: "Para desarrolladores: {origin} no es un origen del sitio Django. Añádelo a los orígenes del sitio y registra {origin}/auth?provider={id} como URI de redirección en el proveedor.",
@@ -343,6 +346,7 @@ export const es: I18nTranslations = {
           hosted_domain_not_allowed: "Las cuentas de este dominio no pueden iniciar sesión aquí.",
           account_inactive: "Esta cuenta está desactivada. Contacta con soporte.",
           link_not_allowed: "{provider} aún no está conectado a esta cuenta. Inicia sesión con un código por correo y luego conecta {provider} en Configuración, en Seguridad.",
+          registration_closed: "Esta cuenta de {provider} no tiene acceso aquí. El registro está cerrado: usa otra cuenta o pide una invitación.",
           rate_limited: "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
           provider_unavailable: "El proveedor no está disponible ahora. Inténtalo en unos minutos.",
           not_configured: "El inicio de sesión con {provider} no está disponible en este sitio. Usa el correo electrónico.",

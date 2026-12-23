@@ -330,6 +330,9 @@ export const ar: I18nTranslations = {
         notice: {
           useOtherMethod: "استخدم طريقة تسجيل دخول أخرى لهذا الحساب.",
           linkNotAllowedTitle: "سجّل الدخول أولاً برمز البريد الإلكتروني",
+          closedTitle: "هذا العنوان ليس لديه حق الوصول",
+          closedBody: "أنت مسجّل الدخول إلى {provider} باسم {email}. التسجيل مغلق هنا: استخدم حسابًا آخر أو اطلب دعوة.",
+          otherAccount: "استخدام حساب آخر",
           retry: "حاول مع {provider} مرة أخرى",
           dismiss: "إغلاق",
           originNotAllowedHint: "للمطورين: {origin} ليس أحد origins موقع Django. أضفه إلى origins الموقع وسجّل {origin}/auth?provider={id} كعنوان إعادة توجيه لدى المزوّد.",
@@ -343,6 +346,7 @@ export const ar: I18nTranslations = {
           hosted_domain_not_allowed: "لا يمكن للحسابات من هذا النطاق تسجيل الدخول هنا.",
           account_inactive: "هذا الحساب معطّل. يرجى التواصل مع الدعم.",
           link_not_allowed: "{provider} غير مرتبط بهذا الحساب بعد. سجّل الدخول برمز يصلك بالبريد الإلكتروني، ثم اربط {provider} من الإعدادات، في قسم الأمان.",
+          registration_closed: "حساب {provider} هذا ليس لديه حق الوصول هنا. التسجيل مغلق: استخدم حسابًا آخر أو اطلب دعوة.",
           rate_limited: "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
           provider_unavailable: "المزوّد غير متاح حاليًا. حاول مرة أخرى بعد قليل.",
           not_configured: "تسجيل الدخول عبر {provider} غير متاح على هذا الموقع. استخدم البريد الإلكتروني بدلًا من ذلك.",

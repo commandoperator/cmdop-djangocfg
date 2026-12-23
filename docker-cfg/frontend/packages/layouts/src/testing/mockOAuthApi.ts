@@ -25,6 +25,7 @@ const STATUS: Record<OAuthServerErrorCode, number> = {
   hosted_domain_not_allowed: 403,
   account_inactive: 403,
   link_not_allowed: 403,
+  registration_closed: 403,
   rate_limited: 429,
   provider_unavailable: 502,
   server_error: 500,
@@ -87,8 +88,15 @@ const ROUTE = /\/oauth\/(?:(providers)|(github|google)\/(authorize|callback))\/?
 const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+/** The address the mocked provider proved when registration is closed. */
+export const MOCK_REFUSED_EMAIL = 'jane.private@example.com';
+
 const failure = (code: OAuthServerErrorCode): Response =>
-  json(STATUS[code], { error: code, error_description: `Mock server answered ${code}.` });
+  json(STATUS[code], {
+    error: code,
+    error_description: `Mock server answered ${code}.`,
+    ...(code === 'registration_closed' ? { email: MOCK_REFUSED_EMAIL } : {}),
+  });
 
 const NEVER = new Promise<Response>(() => {});
 

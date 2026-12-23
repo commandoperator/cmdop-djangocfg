@@ -51,9 +51,9 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
   const handledRef = useRef(false);
 
   const fail = useCallback(
-    (providerId: string, code: OAuthFailureCode | undefined, message?: string) => {
+    (providerId: string, code: OAuthFailureCode | undefined, message?: string, email?: string) => {
       // Cancel is not an error: the visitor is simply back at the form.
-      if (describeOAuthFailure(code)) setOAuthNotice({ provider: providerId, code });
+      if (describeOAuthFailure(code)) setOAuthNotice({ provider: providerId, code, email });
       setStatus('idle');
       onError?.(errorText(code, message, providerId));
     },
@@ -71,7 +71,7 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
       setStep('success');
       onSuccess?.(user, isNewUser, providerId);
     },
-    onError: (message, code) => failRef.current(providerRef.current ?? '', code, message),
+    onError: (message, code, email) => failRef.current(providerRef.current ?? '', code, message, email),
     onRequires2FA: (sessionId) => {
       // The dialog needs the page; this overlay would cover it.
       setStatus('challenge');

@@ -5,6 +5,9 @@ import React from 'react';
 
 import type { OAuthFailureCode } from '@djangocfg/api/auth';
 
+import '../../../styles/auth.css';
+import '../../../styles/oauth.css';
+
 import { OAuthNoticeView } from './OAuthNoticeView';
 
 const meta: Meta<typeof OAuthNoticeView> = {
@@ -42,6 +45,18 @@ export const OriginNotAllowed: Story = {
 
 export const StaffAccount: Story = { args: { code: 'link_not_allowed' } };
 
+/** A long address breaks inside the notice. */
+export const RegistrationClosed: Story = {
+  args: { code: 'registration_closed', email: 'a.very.long.private.address.of.somebody@mail.department.example.com', onOtherAccount: fn() },
+  play: async ({ canvasElement, args }) => {
+    const notice = within(canvasElement).getByRole('status');
+    await expect(notice.scrollWidth).toBeLessThanOrEqual(notice.clientWidth);
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Use another account' }));
+    await expect(args.onOtherAccount).toHaveBeenCalled();
+    await expect(args.onRetry).not.toHaveBeenCalled();
+  },
+};
+
 /** A provider this client has no button for cannot be retried: no retry button is shown and the email field takes focus. */
 export const UnknownProvider: Story = { args: { provider: 'gitlab', code: 'unknown_provider', onRetry: undefined } };
 
@@ -64,6 +79,7 @@ const CODES: OAuthFailureCode[] = [
   'hosted_domain_not_allowed',
   'account_inactive',
   'link_not_allowed',
+  'registration_closed',
   'rate_limited',
   'provider_unavailable',
   'oauth_disabled',

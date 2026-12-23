@@ -330,6 +330,9 @@ export const da: I18nTranslations = {
         notice: {
           useOtherMethod: "Brug en anden loginmetode til denne konto.",
           linkNotAllowedTitle: "Log først ind med en e-mailkode",
+          closedTitle: "Denne adresse har ikke adgang",
+          closedBody: "Du er logget ind på {provider} som {email}. Registrering er lukket her: brug en anden konto, eller bed om en invitation.",
+          otherAccount: "Brug en anden konto",
           retry: "Prøv {provider} igen",
           dismiss: "Luk",
           originNotAllowedHint: "Til udviklere: {origin} er ikke en origin for Django-sitet. Tilføj den til sitets origins, og registrer {origin}/auth?provider={id} som redirect-URI hos udbyderen.",
@@ -343,6 +346,7 @@ export const da: I18nTranslations = {
           hosted_domain_not_allowed: "Konti fra dette domæne kan ikke logge ind her.",
           account_inactive: "Denne konto er deaktiveret. Kontakt support.",
           link_not_allowed: "{provider} er endnu ikke forbundet til denne konto. Log ind med en kode på e-mail, og forbind derefter {provider} under Indstillinger > Sikkerhed.",
+          registration_closed: "Denne {provider}-konto har ikke adgang her. Registrering er lukket: brug en anden konto, eller bed om en invitation.",
           rate_limited: "For mange forsøg. Vent et øjeblik, og prøv igen.",
           provider_unavailable: "Udbyderen er ikke tilgængelig lige nu. Prøv igen om lidt.",
           not_configured: "Log ind med {provider} er ikke tilgængeligt på dette websted. Brug e-mail i stedet.",

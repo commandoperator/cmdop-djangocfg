@@ -102,6 +102,8 @@ export interface AuthFormContextType
 export interface OAuthFailure {
   provider: string;
   code?: OAuthFailureCode;
+  /** The address the provider proved, with `registration_closed`. */
+  email?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

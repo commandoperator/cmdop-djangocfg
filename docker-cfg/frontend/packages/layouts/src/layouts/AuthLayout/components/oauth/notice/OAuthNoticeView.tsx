@@ -14,10 +14,14 @@ export interface OAuthNoticeViewProps {
   /** Provider id as it came back in the URL. */
   provider: string;
   code?: OAuthFailureCode;
+  /** The address the provider proved; the server sends it only with `registration_closed`. */
+  email?: string;
   /** The page origin, shown in the developer hint for `origin_not_allowed`. */
   origin?: string;
   /** Runs the provider again. Absent when this client has no button for the provider: the notice then offers no retry. */
   onRetry?: () => void;
+  /** Runs the provider again and makes it ask which account to use. */
+  onOtherAccount?: () => void;
   retrying?: boolean;
   /** Closes the notice (button or Escape). */
   onDismiss: () => void;
@@ -34,7 +38,7 @@ export interface OAuthNoticeViewProps {
  * wrong, so it informs without interrupting. Renders nothing for a cancelled
  * sign-in.
  */
-function OAuthNoticeViewRaw({ provider, code, origin, onRetry, retrying = false, onDismiss }: OAuthNoticeViewProps) {
+function OAuthNoticeViewRaw({ provider, code, email, origin, onRetry, onOtherAccount, retrying = false, onDismiss }: OAuthNoticeViewProps) {
   const t = useAppT();
   const copy = describeOAuthFailure(code);
 
@@ -52,20 +56,22 @@ function OAuthNoticeViewRaw({ provider, code, origin, onRetry, retrying = false,
 
   const name = providerName(provider);
   // A retry for a provider this client has no button for would go nowhere.
-  const canRetry = copy.action === 'retry' && !!onRetry;
+  const again = copy.action === 'retry' ? onRetry : copy.action === 'switch' ? onOtherAccount : undefined;
 
   return (
     <div role="status" className="auth-oauth-notice">
       <Info className="auth-oauth-notice-icon" aria-hidden="true" />
       <div className="auth-oauth-notice-text">
         {copy.titleKey && <p className="auth-oauth-notice-title">{t(copy.titleKey)}</p>}
-        <p className="auth-oauth-notice-body">{t(copy.bodyKey, { provider: name })}</p>
+        <p className="auth-oauth-notice-body">
+          {copy.action === 'switch' && email ? t('layouts.auth.oauth.notice.closedBody', { email, provider: name }) : t(copy.bodyKey, { provider: name })}
+        </p>
         {copy.developerHintKey && origin && (
           <p className="auth-oauth-hint">{t(copy.developerHintKey, { origin, id: provider })}</p>
         )}
-        {canRetry && (
-          <Button type="button" variant="outline" size="sm" className="mt-3" disabled={retrying} onClick={onRetry}>
-            {t('layouts.auth.oauth.notice.retry', { provider: name })}
+        {again && (
+          <Button type="button" variant="outline" size="sm" className="mt-3" disabled={retrying} onClick={again}>
+            {copy.action === 'switch' ? t('layouts.auth.oauth.notice.otherAccount') : t('layouts.auth.oauth.notice.retry', { provider: name })}
           </Button>
         )}
       </div>

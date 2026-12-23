@@ -330,6 +330,9 @@ export const pl: I18nTranslations = {
         notice: {
           useOtherMethod: "Wybierz inną metodę logowania do tego konta.",
           linkNotAllowedTitle: "Najpierw zaloguj się kodem z e-maila",
+          closedTitle: "Ten adres nie ma dostępu",
+          closedBody: "W {provider} zalogowano Cię jako {email}. Rejestracja jest tu zamknięta: użyj innego konta lub poproś o zaproszenie.",
+          otherAccount: "Użyj innego konta",
           retry: "Spróbuj ponownie przez {provider}",
           dismiss: "Zamknij",
           originNotAllowedHint: "Dla programistów: {origin} nie jest originem witryny Django. Dodaj go do originów witryny i zarejestruj {origin}/auth?provider={id} jako redirect URI u dostawcy.",
@@ -343,6 +346,7 @@ export const pl: I18nTranslations = {
           hosted_domain_not_allowed: "Konta z tej domeny nie mogą się tutaj logować.",
           account_inactive: "To konto jest wyłączone. Skontaktuj się z pomocą techniczną.",
           link_not_allowed: "{provider} nie jest jeszcze połączony z tym kontem. Zaloguj się kodem z e-maila, a potem połącz {provider} w Ustawieniach, w sekcji Bezpieczeństwo.",
+          registration_closed: "To konto {provider} nie ma tu dostępu. Rejestracja jest zamknięta: użyj innego konta lub poproś o zaproszenie.",
           rate_limited: "Zbyt wiele prób. Poczekaj chwilę i spróbuj ponownie.",
           provider_unavailable: "Dostawca jest teraz niedostępny. Spróbuj ponownie za chwilę.",
           not_configured: "Logowanie przez {provider} nie jest dostępne w tej witrynie. Użyj e-maila.",

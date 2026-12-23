@@ -107,8 +107,11 @@ export interface UseOAuthLoginOptions {
   sourceUrl?: string;
   /** The endpoint types `user` as a free-form object; narrow it at the call site. */
   onSuccess?: (user: OAuthUser, isNewUser: boolean, provider: OAuthProviderId) => void;
-  /** `message` is server prose or an English fallback; `code` lets the caller choose its own copy. */
-  onError?: (message: string, code?: OAuthFailureCode) => void;
+  /**
+   * `message` is server prose or an English fallback; `code` lets the caller choose its own copy. `email` comes only
+   * with `registration_closed`: the address the provider proved, to show to this person.
+   */
+  onError?: (message: string, code?: OAuthFailureCode, email?: string) => void;
   /** Called when 2FA is required instead of a session. */
   onRequires2FA?: (sessionId: string, shouldPrompt2FA: boolean) => void;
   redirectUrl?: string;
@@ -123,8 +126,8 @@ export interface UseOAuthLoginReturn {
   loadingProvider: OAuthProviderId | null;
   error: string | null;
   errorCode: OAuthFailureCode | null;
-  /** Redirects the tab to the provider. Resolves only if it failed to start. */
-  start: (provider: OAuthProviderId) => Promise<void>;
+  /** Redirects the tab to the provider. Resolves only if it failed to start. `selectAccount`: it asks which account to use. */
+  start: (provider: OAuthProviderId, options?: { selectAccount?: boolean }) => Promise<void>;
   /** Exchanges the `code` the provider returned. The stored `state` must match; there is no unchecked path. */
   complete: (provider: OAuthProviderId, code: string, state: string) => Promise<void>;
 }
@@ -160,18 +163,18 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
-  const fail = useCallback((provider: OAuthProviderId, message: string, code?: OAuthFailureCode) => {
+  const fail = useCallback((provider: OAuthProviderId, message: string, code?: OAuthFailureCode, email?: string) => {
     setError(message);
     setErrorCode(code ?? null);
     setLoadingProvider(null);
-    optionsRef.current.onError?.(message, code);
+    optionsRef.current.onError?.(message, code, email);
     Analytics.event(AnalyticsEvent.AUTH_OAUTH_FAIL, {
       category: AnalyticsCategory.AUTH,
       label: provider,
     });
   }, []);
 
-  const start = useCallback(async (provider: OAuthProviderId) => {
+  const start = useCallback(async (provider: OAuthProviderId, { selectAccount = false }: { selectAccount?: boolean } = {}) => {
     setLoadingProvider(provider);
     setError(null);
     setErrorCode(null);
@@ -188,7 +191,7 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
 
       // No `redirect_uri`: the server derives it from the request origin.
       const sourceUrl = optionsRef.current.sourceUrl || window.location.href;
-      const response = await ADAPTERS[provider].authorize({ source_url: sourceUrl });
+      const response = await ADAPTERS[provider].authorize({ source_url: sourceUrl, select_account: selectAccount });
       if (!response.authorization_url || !response.state) {
         throw new Error('Failed to get authorization URL');
       }
@@ -274,7 +277,7 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
     } catch (err) {
       authLogger.error(`${provider} OAuth callback error:`, err);
       const failure = readOAuthFailure(err, 'Authentication failed');
-      fail(provider, failure.message, failure.code);
+      fail(provider, failure.message, failure.code, failure.email);
     }
   }, [fail]);
 
