@@ -46,6 +46,10 @@ export interface AssistantCopy {
   retry: string;
   /** The link to the site's contact page while the assistant cannot answer. */
   contactUs: string;
+  /** Under an answer whose action failed, before the action's name, or alone. */
+  notDone: string;
+  /** The same for an action that broke off (a timeout): it may have been done. */
+  notCertain: string;
   /** The page plaque above the composer: what it means (read before the page's name), its ×, and the muted state with its undo. */
   pageShared: string;
   stopSharingPage: string;

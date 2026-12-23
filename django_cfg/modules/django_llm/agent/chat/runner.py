@@ -31,6 +31,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     UIPayloadEvent,
 )
 from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closing_tool_names, closing_tools_capability
+from django_cfg.modules.django_llm.agent.capabilities.failed_actions import NOT_DONE, FailedActions, changing_tools
 from django_cfg.modules.django_llm.agent.capabilities import bad_arguments_capability, lenient_json_args_capability, loop_capabilities, ToolBudget, tool_guard_capability, usage_tally_capability
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
@@ -139,6 +140,7 @@ async def kind_source(
 
         extra: dict[str, Any] = {}
         caps: list[Any] = []
+        actions: FailedActions | None = None
         instructions = kind.build_instructions(deps)
         tools = list(kind.build_tools(deps))
         kb = None
@@ -190,6 +192,9 @@ async def kind_source(
             caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), *budget, guard]
         else:
             caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), *budget, guard]
+        if paid_attempt is None and (changing := changing_tools(tools, _tool_name, tool_categories(tools))):
+            actions = FailedActions(changing)
+            caps.append(actions)
         if limits.detect_loops and paid_attempt is None:  # a paid run has its own bounds and admits no message of ours
             caps.extend(loop_capabilities(trace.loop_found if trace is not None and trace.level > 0 else None))
         caps.append(usage_tally_capability(out.usage))
@@ -251,6 +256,9 @@ async def kind_source(
                     log.warning("chat:%s: answer cites a knowledge file it did not open", kind.name)
                     said.append(note)
                     yield TextDeltaEvent(delta=note)
+                if actions is not None and (notice := actions.notice()) is not None:
+                    log.warning("chat:%s: not done: %s", kind.name, ", ".join(f"{name} ({outcome})" for name, outcome in actions.open.items()))
+                    yield UIPayloadEvent(kind=NOT_DONE, data=notice)
                 if kind.closing_payloads is not None:
                     for closing in _closing(kind, deps, "".join(said)):
                         yield closing

@@ -29,6 +29,8 @@ export const zh: AssistantCopy = {
   stalled: '仍在生成回答。',
   retry: '重试',
   contactUs: '联系我们',
+  notDone: '未完成',
+  notCertain: '无法确定是否已完成',
   pageShared: '助手可以看到此页面',
   stopSharingPage: '不共享此页面',
   pageNotShared: '此页面未共享',

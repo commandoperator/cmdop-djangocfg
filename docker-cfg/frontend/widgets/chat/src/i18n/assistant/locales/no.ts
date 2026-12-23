@@ -29,6 +29,8 @@ export const no: AssistantCopy = {
   stalled: 'Svaret lages fortsatt.',
   retry: 'Prøv igjen',
   contactUs: 'Kontakt oss',
+  notDone: 'Ikke utført',
+  notCertain: 'Usikkert om det ble utført',
   pageShared: 'Assistenten ser denne siden',
   stopSharingPage: 'Ikke del denne siden',
   pageNotShared: 'Denne siden deles ikke',

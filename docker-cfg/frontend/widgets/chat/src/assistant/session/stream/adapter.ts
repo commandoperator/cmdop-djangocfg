@@ -1,6 +1,7 @@
 import { isStoppedByUser, type ChatAdapter, type ChatMessage, type SendRequest, type StreamChunk } from '../../../chat/core';
 
 import { stepPart } from '../../wire/trace';
+import { NOT_DONE_KIND } from '../../../chat/core/conversation/not-done';
 import type { ChatContext, Frame, Phase, StreamErrorCode } from '../../wire/frames';
 import { StreamLostError } from '../../wire/parse-sse';
 import { ChatHttpError, ChatNetworkError, type ChatTransport, type SendInput } from '../../wire/transport';
@@ -244,7 +245,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
             }
             case 'ui_payload':
               if (!messageId) break;
-              if (deps.payloadKinds && !deps.payloadKinds.includes(frame.kind)) {
+              if (deps.payloadKinds && frame.kind !== NOT_DONE_KIND && !deps.payloadKinds.includes(frame.kind)) {
                 deps.onUnknownPayload?.(frame.kind);
                 break;
               }

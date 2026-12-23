@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.244] - 2026-12-23
+
+### Added
+- **An action that failed is never left standing as done.** Mark a chat tool that sends, books or saves with `@changes_data(label="Viewing request")` (`agent.capabilities`). When it fails, the model is told at once to say so, and the answer gets the line "Not done: Viewing request" whatever the model wrote (payload `not_done`, drawn by `@djangocfg/widget-chat` 0.1.97). Tools whose `ToolMeta` category changes something count without the mark. A failure is an exception, bad arguments, a call over the limit, `{"error": ...}` or `{"ok": false}`; plain text is a success. After a timeout or a broken connection the line says "Not certain whether it was done", since the send may have gone out. Waiting for the person (`{"waiting": true}`, `ModelRetry`, a refused approval) gives no line, and a later success of the same tool settles it.
+
 ## [2.4.243] - 2026-12-23
 
 ### Fixed

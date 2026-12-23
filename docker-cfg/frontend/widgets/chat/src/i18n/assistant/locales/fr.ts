@@ -29,6 +29,8 @@ export const fr: AssistantCopy = {
   stalled: 'La réponse est encore en cours.',
   retry: 'Réessayer',
   contactUs: 'Nous contacter',
+  notDone: 'Non effectué',
+  notCertain: 'Exécution incertaine',
   pageShared: 'L’assistant voit cette page',
   stopSharingPage: 'Ne pas partager cette page',
   pageNotShared: 'Cette page n’est pas partagée',

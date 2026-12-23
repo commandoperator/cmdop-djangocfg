@@ -29,6 +29,8 @@ export const ja: AssistantCopy = {
   stalled: 'まだ回答を作成中です。',
   retry: '再試行',
   contactUs: 'お問い合わせ',
+  notDone: '実行されていません',
+  notCertain: '実行されたか確認できません',
   pageShared: 'アシスタントはこのページを参照しています',
   stopSharingPage: 'このページを共有しない',
   pageNotShared: 'このページは共有されていません',

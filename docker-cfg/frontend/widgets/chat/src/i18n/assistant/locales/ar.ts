@@ -29,6 +29,8 @@ export const ar: AssistantCopy = {
   stalled: 'ما زالت الإجابة قيد الإعداد.',
   retry: 'إعادة المحاولة',
   contactUs: 'تواصل معنا',
+  notDone: 'لم يتم التنفيذ',
+  notCertain: 'غير مؤكد ما إذا تم التنفيذ',
   pageShared: 'يرى المساعد هذه الصفحة',
   stopSharingPage: 'لا تشارك هذه الصفحة',
   pageNotShared: 'هذه الصفحة غير مشاركة',

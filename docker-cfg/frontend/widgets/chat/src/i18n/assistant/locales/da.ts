@@ -29,6 +29,8 @@ export const da: AssistantCopy = {
   stalled: 'Svaret er stadig undervejs.',
   retry: 'Prøv igen',
   contactUs: 'Kontakt os',
+  notDone: 'Ikke udført',
+  notCertain: 'Uvist, om det blev udført',
   pageShared: 'Assistenten kan se denne side',
   stopSharingPage: 'Del ikke denne side',
   pageNotShared: 'Denne side deles ikke',

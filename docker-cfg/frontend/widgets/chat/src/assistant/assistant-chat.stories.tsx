@@ -119,6 +119,18 @@ export const TemporaryFailureOffersNoContact: Story = {
     await expect(canvas.queryByRole('link', { name: 'Contact us' })).toBeNull();
   },
 };
+/** The action failed and the model wrote "sent" all the same: the chat's own line stands under the answer. The host declares nothing for it. */
+export const FailedActionIsSaid: Story = {
+  tags: ['contract'],
+  args: { script: [run, ...words('Done, your request is sent!'), { frame: { type: 'ui_payload', kind: 'not_done', data: { actions: ['Viewing request', ''], uncertain: ['Letter to the owner'] } } }, done] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /refund policy/i }));
+    await expect(await canvas.findByText('Not done: Viewing request', undefined, { timeout: 5000 })).toBeVisible();
+    await expect(canvas.getByText('Not certain whether it was done: Letter to the owner')).toBeVisible();
+    await expect(canvas.getByText('Done, your request is sent!')).toBeVisible();
+  },
+};
 const talkOf = (answers: number): StoredConversation => ({
   id: 'c1',
   messages: Array.from({ length: answers }, (_, i) => i + 1).flatMap((n) => [stored({ id: `old-q${n}`, seq: n * 2 - 1, text: `Question ${n}` }), stored({ id: `old-a${n}`, seq: n * 2, role: 'assistant', text: `Answer ${n}` })]),

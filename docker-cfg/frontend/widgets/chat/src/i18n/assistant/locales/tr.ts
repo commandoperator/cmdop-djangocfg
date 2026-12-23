@@ -29,6 +29,8 @@ export const tr: AssistantCopy = {
   stalled: 'Yanıt hâlâ hazırlanıyor.',
   retry: 'Tekrar dene',
   contactUs: 'Bize ulaşın',
+  notDone: 'Yapılmadı',
+  notCertain: 'Yapılıp yapılmadığı belli değil',
   pageShared: 'Asistan bu sayfayı görüyor',
   stopSharingPage: 'Bu sayfayı paylaşma',
   pageNotShared: 'Bu sayfa paylaşılmıyor',

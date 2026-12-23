@@ -29,6 +29,8 @@ export const en: AssistantCopy = {
   stalled: 'Still working on the answer.',
   retry: 'Retry',
   contactUs: 'Contact us',
+  notDone: 'Not done',
+  notCertain: 'Not certain whether it was done',
   pageShared: 'The assistant sees this page',
   stopSharingPage: 'Don’t share this page',
   pageNotShared: 'This page is not shared',

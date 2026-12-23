@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.97] - 2026-12-23
+
+- **An answer whose action failed says so.** A model sometimes writes "your request is sent" when it was not. django-cfg 2.4.244 adds a `not_done` payload to such an answer, and the chat draws "Not done: Viewing request" under it, or "Not certain whether it was done" after a timeout, live and after a reload, in 17 languages. Nothing to declare; `dataRenderers={{ not_done }}` draws it your way.
+
 ## [0.1.96] - 2026-12-23
 
 - **Lists in an answer show their numbers and bullets.** They were indented and bare in every app whose Tailwind does not scan `streamdown`. Only lists of an answer are concerned, not a `<ul>` of a card.

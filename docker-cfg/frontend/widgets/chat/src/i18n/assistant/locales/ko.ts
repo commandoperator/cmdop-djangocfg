@@ -29,6 +29,8 @@ export const ko: AssistantCopy = {
   stalled: '아직 답변을 준비 중입니다.',
   retry: '다시 시도',
   contactUs: '문의하기',
+  notDone: '처리되지 않음',
+  notCertain: '처리 여부를 확인할 수 없음',
   pageShared: '어시스턴트가 이 페이지를 보고 있습니다',
   stopSharingPage: '이 페이지 공유 안 함',
   pageNotShared: '이 페이지는 공유되지 않습니다',

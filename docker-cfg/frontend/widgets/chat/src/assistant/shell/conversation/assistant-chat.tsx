@@ -19,6 +19,8 @@ import { createWholeTranscriptSpeech } from '../composer/dictation/whole-transcr
 import { AssistantComposer } from '../composer/assistant-composer';
 import { MessageFooter } from './message-footer';
 import { GuestInvite, type GuestInviteOptions } from '../access/guest-invite';
+import { NOT_DONE_KIND } from '../../../chat/core/conversation/not-done';
+import { NotDone } from './not-done';
 import { NoticeLine, type AssistantContact } from './notice-line';
 import { PagePlaque } from './page-plaque';
 
@@ -112,6 +114,7 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
         if (part.type === 'data') {
           const drawn = dataRenderers[part.kind]?.(part.data, props);
           if (drawn !== undefined) return drawn;
+          if (part.kind === NOT_DONE_KIND) return <NotDone data={part.data} />;
         }
         return DataRenderer(props);
       },
