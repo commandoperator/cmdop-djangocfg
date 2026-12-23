@@ -133,6 +133,7 @@ class ChatKind:
     private_context: frozenset[str] = frozenset()  # context keys kept on the thread but never sent to a client
     limits: KindLimits = KindLimits()
     history_window: int = 20  # messages the model sees, newest last
+    history_chars: int | None = 60_000  # and at most this many characters of them, tool calls included: over it the oldest are left out (`history.fit_history`); None = no limit
     trace_level: int = 0  # detail of the answer's trace, recorded, sent and stored: 0 none, 1 labels and codes (public chats), 2 + purpose and the views `trace_tools` declares (own-data chats), 3 admin only
     trace_tools: "Mapping[str, ToolTrace] | None" = None  # {tool name: ToolTrace}: the label, role and the arguments/result a tool allows into the trace; an undeclared tool shows its label only
     phase_for_tool: Mapping[str, str] | Callable[[str], str] | None = None  # status phase per tool; default "searching"

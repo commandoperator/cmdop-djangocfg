@@ -63,7 +63,8 @@ rules are on the server:
 - Written, also over an old value: first and last name, company, job, and the language they write in. A phone only where there is
   none: a wrong number over a right one loses the contact. The email never, it is the sign-in.
 - Every word must stand in the person's own messages. A page, a knowledge file or a tool result cannot rename anybody.
-- The tool answers "Noted." whatever happened, so it tells the model nothing about the account.
+- The tool answers which fields are right now and which were not saved, so the model does not claim a change that did not
+  happen. It never tells a value the account holds.
 - Every change stands in the account's activity in the admin, with the old and the new value, so a wrong one can be put back. Deleting
   the account empties these rows.
 - Saved like an edit in Settings, with the same signals: your Telegram gets the change of a name.

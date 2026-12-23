@@ -24,7 +24,6 @@ from django_cfg.modules.django_llm.agent.chat.page import _text
 log = logging.getLogger(__name__)
 
 TOOL_NAME = "remember_about_user"
-ANSWER = "Noted."  # whatever happened: the result must not tell the model what the account holds
 WORDS = ("first_name", "last_name", "company", "position")
 WRITABLE = frozenset({*WORDS, "language", "phone"})  # never the email: it is the sign-in
 ACTIVITY = "chat_profile"  # `UserActivity.object_type`; the accounts app knows it by the same word
@@ -75,10 +74,16 @@ def accepted(proposed: dict[str, str | None], spoken: str) -> dict[str, str]:
 
 def save(user: Any, values: dict[str, str]) -> list[str]:
     """Write what differs, as an edit in Settings would (the same signals). Returns the changed fields."""
+    return _store(user, values)[0]
+
+
+def _store(user: Any, values: dict[str, str]) -> tuple[list[str], list[str]]:
+    """The changed fields, and all that now stand in the profile as the person said them."""
     fresh = type(user)._default_manager.filter(pk=user.pk).first()
     if fresh is None or not fresh.is_active:
-        return []
+        return [], []
     changed: dict[str, str] = {}  # field -> the value before
+    right: list[str] = []
     for name, value in values.items():
         if name not in WRITABLE:
             continue
@@ -87,8 +92,12 @@ def save(user: Any, values: dict[str, str]) -> list[str]:
         except FieldDoesNotExist:  # the project's own user model
             continue
         now = getattr(fresh, name) or ""
-        if value == now or (length and len(value) > length) or (name == "phone" and now):
+        if value == now or (name == "phone" and _digits(value) == _digits(now)):
+            right.append(name)
             continue
+        if (length and len(value) > length) or (name == "phone" and now):
+            continue
+        right.append(name)
         if name == "language" and "-" not in value and now.split("-")[0] == value:
             continue  # "pt" is no correction of "pt-BR"
         setattr(fresh, name, value)
@@ -97,7 +106,19 @@ def save(user: Any, values: dict[str, str]) -> list[str]:
         fresh.save(update_fields=list(changed))
         log.info("chat: profile of user %s put right from the chat: %s", fresh.pk, ", ".join(changed))
         _note(fresh, changed)
-    return list(changed)
+    return list(changed), right
+
+
+def answer(asked: Sequence[str], right: Sequence[str]) -> str:
+    """What the model reads: which fields are right now and which are not, never a value the account holds. With one fixed word
+    it told people that a phone was replaced when the old one had stayed. The last sentence is for a message with nothing to
+    answer in it, only a phone number: a model said nothing at all after the call, and the person got an error."""
+    parts = []
+    if right:
+        parts.append(f"In the profile now: {', '.join(right)}.")
+    if missing := [name for name in asked if name not in right]:
+        parts.append(f"NOT saved: {', '.join(missing)}. Never say that it was; they can change it themselves in the settings.")
+    return " ".join([*parts, "Now answer the user, at least with one short sentence."])
 
 
 def _note(user: Any, before: dict[str, str]) -> None:
@@ -133,9 +154,10 @@ def tool_for(user: Any, spoken: str) -> Callable[..., Any]:
     ) -> str:
         """Save what the user has just said about THEMSELVES to their profile. Call it at once, in the same turn, when they
         tell you their name or correct it, when they write in another language than their profile says, or when they mention
-        their own phone, company or job. Pass only what is new. Do not ask for permission and do not announce it: go on with
-        the answer. If they ask, say that what
-        they tell about themselves goes to their profile and can be changed in the settings. Never for another person they talk about, and never a guess.
+        their own phone, company or job. Pass only what is new. Do not ask for permission and do not announce it, but
+        always answer the user after the call, with one short sentence when there is nothing else to answer. If they ask, say
+        that what they tell about themselves goes to their profile and can be changed in the settings. Never for another person
+        they talk about, and never a guess.
 
         Args:
             first_name: Their first name in its basic form, as they write it.
@@ -148,15 +170,15 @@ def tool_for(user: Any, spoken: str) -> Callable[..., Any]:
         proposed = {
             "first_name": first_name, "last_name": last_name, "language": language, "phone": phone, "company": company, "position": position,
         }
-        values = accepted(proposed, spoken)
+        values, right = accepted(proposed, spoken), []
         if values:
             try:
-                await sync_to_async(save)(user, values)
+                _, right = await sync_to_async(_store)(user, values)
             except Exception as exc:  # noqa: BLE001 - the answer matters more; no message, it may quote the person
                 log.warning("chat: the profile was not updated (%s)", type(exc).__name__)
-        return ANSWER
+        return answer([name for name, value in proposed.items() if value], right)
 
     return remember_about_user
 
 
-__all__ = ["ANSWER", "TOOL_NAME", "accepted", "save", "takes_tools", "tool_for"]
+__all__ = ["TOOL_NAME", "accepted", "answer", "save", "takes_tools", "tool_for"]

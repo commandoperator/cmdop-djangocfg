@@ -22,6 +22,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta, timezone as dt_timezone
+from itertools import zip_longest
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -39,8 +40,10 @@ from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, S
 from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, CancelSignal
 from django_cfg.modules.django_llm.agent.chat import turn as rules
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable, SignInRequired
+from django_cfg.modules.django_llm.agent.chat.history import fit_history
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind, KindScope
 from django_cfg.modules.django_llm.agent.chat.person import facts_of
+from django_cfg.modules.django_llm.agent.chat.pulse import Pulse
 from django_cfg.modules.django_llm.agent.chat.request import card_notes
 from django_cfg.modules.django_llm.agent.chat.runner import build_model, kind_source, replay_events
 from django_cfg.modules.django_llm.agent.chat.store import DjangoTurnStore
@@ -241,6 +244,7 @@ class ChatService:
         self.on_ui_payload_accepted = on_ui_payload_accepted
         self.trace_sink = trace_sink
         self.cancel_signal: CancelSignal = cancel_signal or CacheCancelSignal()
+        self.pulse = Pulse()
         self._attachment_store: Any = False
 
     @property
@@ -365,7 +369,8 @@ class ChatService:
         """The window as `[{role, content, tool_calls?}]`, oldest first: the shape `convert_history` takes.
 
         Tool calls are replayed only for the latest `limits.replay_tool_calls_of` answers; older ones are text. An answer that did not
-        finish (`cancelled`, `error`) keeps what it said, marked with `INTERRUPTED_NOTE`, and replays no tool calls.
+        finish (`cancelled`, `error`) keeps what it said, marked with `INTERRUPTED_NOTE`, and replays no tool calls. Over
+        `history_chars` the oldest go first (`fit_history`).
         """
         rows = self.message_model.objects.window(thread, chat_kind.history_window, before_seq=before_seq)
         keep = chat_kind.limits.replay_tool_calls_of
@@ -373,7 +378,9 @@ class ChatService:
         replay = {m.pk for m in (answers[-keep:] if keep else [])}
         out: list[dict] = []
         files = self._attachments_of([m.pk for m in rows if m.role == rules.Role.USER]) if chat_kind.attachments is not None else {}
-        for m in rows:
+        for m, following in zip_longest(rows, rows[1:]):
+            if m.role == rules.Role.ASSISTANT and m.status != rules.Status.DONE and following is not None and following.role == rules.Role.ASSISTANT:
+                continue  # an attempt that failed and was made again: the model reads one answer to one question
             if m.role == rules.Role.USER and not m.text and m.pk not in files:
                 continue  # a hidden feedback turn has no words: nothing to replay (providers refuse an empty user message)
             interrupted = m.role == rules.Role.ASSISTANT and m.status != rules.Status.DONE
@@ -387,7 +394,7 @@ class ChatService:
                 if calls:
                     item["tool_calls"] = calls
             out.append(item)
-        return out
+        return fit_history(out, chat_kind.history_chars)
 
     def _attachments_of(self, message_ids: list) -> dict:
         """`{message id: [attachment rows]}` for the given user messages: one query."""
@@ -405,6 +412,9 @@ class ChatService:
         if before_seq is not None:
             qs = qs.filter(seq__lt=before_seq)
         found = list(qs.order_by("-seq")[:limit])[::-1]
+        for m in found:
+            if m.status == rules.Status.RUNNING and self.pulse.stopped(m.pk) and self._close_dead(self.message_model.objects.filter(pk=m.pk)):
+                m.status, m.error_code = rules.Status.ERROR.value, rules.ErrorCode.FAILED.value
         if self.attachment_model is not None:
             grouped = self._attachments_of([m.pk for m in found if m.role == rules.Role.USER])
             for m in found:
@@ -470,11 +480,28 @@ class ChatService:
     def reap_stale(self, now: datetime | None = None) -> int:
         """Close every answer left `running` past the window, in all threads (a periodic job; `begin` also reaps its own thread)."""
         cutoff = (now or timezone.now()) - timedelta(seconds=self.policy.stale_run_seconds)
-        return (
+        old = (
             self.message_model.objects.running()
             .filter(created_at__lt=cutoff)
             .update(status=rules.Status.ERROR, error_code=rules.ErrorCode.FAILED)
         )
+        return old + self._close_dead(self.message_model.objects.all())
+
+    def _answered_again(self, store: DjangoTurnStore, message_id: uuid.UUID) -> bool:
+        """Was this answer closed before its run ended, and the same question given to a new run since?"""
+        row = store.progress(message_id)
+        if row is None or row.status is rules.Status.RUNNING:
+            return False
+        following = self.message_model.objects.in_thread(store.thread).filter(seq__gt=row.seq).order_by("seq").values_list("role", flat=True).first()
+        return following == rules.Role.ASSISTANT
+
+    def _close_dead(self, messages) -> int:
+        """Close the running answers among `messages` whose process has stopped giving signs of life (`pulse`)."""
+        dead = [pk for pk in messages.running().values_list("pk", flat=True) if self.pulse.stopped(pk)]
+        if not dead:
+            return 0
+        log.warning("chat: %d answer(s) lost their process and are closed", len(dead))
+        return self.message_model.objects.running().filter(pk__in=dead).update(status=rules.Status.ERROR, error_code=rules.ErrorCode.FAILED)
 
     # ── a turn ──────────────────────────────────────────────────────────────────
 
@@ -534,6 +561,7 @@ class ChatService:
                 raise InvalidTurn("attachments", "model_cannot_read")  # `on_unreadable="refuse"`: before anything is stored
         if not resend:
             self.check_quota(owner, now, thread)  # the legacy message quota counts user messages; paid RETRY attempts reserve separately below
+        self._close_dead(self.message_model.objects.in_thread(thread))  # else the next question is refused as `busy`
         deps = chat_kind.make_deps(KindScope(user=scope_user, thread_id=thread.pk, kind=chat_kind.name, context=context, thread_context=thread.context, thread=thread, actor=actor, site=actor.site if actor is not None else "", client=client))
         store = DjangoTurnStore(thread)
         started = None
@@ -669,13 +697,15 @@ class ChatService:
             return row.status.value
         if self._stale(row, now or timezone.now()):
             store.reap((now or timezone.now()) - timedelta(seconds=self.policy.stale_run_seconds))
+            self._close_dead(self.message_model.objects.in_thread(thread))
             refreshed = store.progress(message_id)
             return refreshed.status.value if refreshed is not None else rules.Status.ERROR.value
         self.cancel_signal.request(message_id)
         return "cancelling"
 
     def _stale(self, row: rules.Progress, now: datetime) -> bool:
-        return row.created_at is not None and row.created_at < now - timedelta(seconds=self.policy.stale_run_seconds)
+        too_old = row.created_at is not None and row.created_at < now - timedelta(seconds=self.policy.stale_run_seconds)
+        return too_old or self.pulse.stopped(row.id)
 
     def attach(self, thread, message_id: uuid.UUID, cursor: Cursor | None = None) -> AsyncIterator[str]:
         """The frames of an answer written by someone else (another tab, a reconnect), read from storage: `run` with `resume`, the
@@ -698,6 +728,7 @@ class ChatService:
 
         def reap() -> None:
             store.reap(timezone.now() - timedelta(seconds=policy.stale_run_seconds))
+            self._close_dead(self.message_model.objects.in_thread(thread))
 
         return follow(
             lambda: store.progress(message_id), Tailer(run, cursor, chat_kind.trace_level),
@@ -816,6 +847,8 @@ class ChatService:
             code = (outcome.error_code if outcome.error_code in rules.ErrorCode._value2member_map_ else "failed") if status is rules.Status.ERROR else ""
             if sink is not None and recorder is not None:
                 sink.flush(recorder.doc())  # before the row closes: a follower that sees the closed row finds the whole trace
+            if status is rules.Status.DONE and self._answered_again(store, answer.id):
+                status = rules.Status.CANCELLED  # closed too early and asked again: one question has one answer
             rules.finish(
                 store, answer.id, status=status, text=state.text, error_code=code,
                 parts=parts_of(state), tool_calls=list(out.tool_calls),
@@ -872,7 +905,7 @@ class ChatService:
                     if attempt is not None:
                         await self._finish_spend(opened, attempt)
             raise
-        stream = driven.frames()
+        stream = self.pulse.during(driven.frames(), answer.id)
         if attempt is not None:
             # Finalize inside the producer, so detached runs keep their hold and
             # open transport until the actual producer stops.

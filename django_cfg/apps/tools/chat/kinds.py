@@ -71,6 +71,7 @@ def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
             replay_tool_calls_of=0 if isinstance(cfg.knowledge, KnowledgeBindingConfig) else kinds.KindLimits().replay_tool_calls_of,
         ),
         history_window=cfg.history_window,
+        history_chars=cfg.history_chars,
         about_user=cfg.about_user if isinstance(cfg.about_user, bool) else tuple(cfg.about_user),
         learn_user=cfg.learn_user,
         knowledge=_knowledge(cfg),

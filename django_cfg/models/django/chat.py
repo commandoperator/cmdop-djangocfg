@@ -187,6 +187,7 @@ class ChatConfig(BaseModel):
     )
     title_models: List[str] = Field(default_factory=list, description="Cheap chain that writes the thread title after the first answer; empty = trimmed first message")
     history_window: int = Field(default=20, ge=1, description="Messages the model sees")
+    history_chars: Optional[int] = Field(default=60_000, ge=1000, description="At most this many characters of them, tool calls included; over it the oldest are left out. None = no limit")
     max_tokens: int = Field(default=2000, ge=1, description="Answer length bound")
 
     # Policy
