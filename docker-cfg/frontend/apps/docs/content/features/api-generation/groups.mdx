@@ -100,9 +100,10 @@ openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(
 | `apps` | `List[str]` | - | Yes | Django app labels to include. Supports wildcards (e.g., `"django_cfg.*"`) |
 | `title` | `str` | - | Yes | Human-readable title. Shown in Swagger UI and Redoc |
 | `description` | `str` | `""` | No | Detailed explanation of group purpose |
-| `tags` | `List[str]` | `[]` | No | Explicit OpenAPI tag set; when empty it is derived from `apps` |
+| `tags` | `List[str]` | `[]` | No | Explicit OpenAPI tag set; when empty it is derived from `apps`. The group's clients and its schema page show only operations with these tags |
 | `version` | `str` | `"v1"` | No | API version (semantic versioning recommended) |
 | `auth_required` | `bool` | `False` | No | Whether authentication is required for this group |
+| `schema_auth_required` | `bool \| None` | `None` | No | Whether the schema, Swagger and ReDoc pages need a sign-in; `None` follows `auth_required` |
 
 **Examples:**
 
@@ -142,6 +143,12 @@ In the built-in URL configuration the actual prefix is `/cfg/openapi/`:
 The `auth_required=True` group flag protects all three inspection endpoints
 with DRF `IsAuthenticated`; otherwise the group is intentionally public. Set
 the flag explicitly for production APIs whose schema must not be anonymous.
+
+`schema_auth_required=True` closes only these three pages and leaves the group's API open to anonymous clients.
+
+Two groups may share an app and differ by `tags`, one public and one not. The public one needs its `tags`: a group without
+tags shows every operation of its apps on its schema page. `manage.py check` warns about a public group without tags beside a
+private one (`django_cfg.W068`). The private group may do without: its page wants a sign-in.
 
 ## Examples
 

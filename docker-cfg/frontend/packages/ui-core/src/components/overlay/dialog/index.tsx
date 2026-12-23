@@ -6,6 +6,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Cross2Icon } from '@radix-ui/react-icons';
 
 import { cn } from '../../../lib/utils';
+import { useFocusReturn } from '../use-focus-return';
 
 const Dialog = DialogPrimitive.Root
 
@@ -76,7 +77,10 @@ interface DialogContentProps
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, fullscreen = false, closeButton, ...props }, ref) => (
+>(({ className, children, fullscreen = false, closeButton, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const focus = useFocusReturn(onOpenAutoFocus, onCloseAutoFocus);
+
+  return (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -127,6 +131,7 @@ const DialogContent = React.forwardRef<
         className
       )}
       {...props}
+      {...focus}
     >
       {children}
       {closeButton === undefined ? (
@@ -139,7 +144,8 @@ const DialogContent = React.forwardRef<
       )}
     </DialogPrimitive.Content>
   </DialogPortal>
-))
+  )
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({

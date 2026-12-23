@@ -14,6 +14,7 @@ class DjangoGeneratorConfig(AppConfig):
         from types import ModuleType
 
         from django_cfg.core.state.registry import get_current_config
+        from . import checks  # noqa: F401  (registers the check of the groups)
         from .openapi.groups.manager import GroupManager
         from .openapi.service import get_openapi_service
 

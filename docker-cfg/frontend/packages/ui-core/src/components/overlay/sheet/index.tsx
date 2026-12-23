@@ -7,6 +7,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { Cross2Icon } from '@radix-ui/react-icons';
 
 import { cn } from '../../../lib/utils';
+import { useFocusReturn } from '../use-focus-return';
 
 const Sheet = SheetPrimitive.Root
 
@@ -58,7 +59,10 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, ...props }, ref) => (
+>(({ side = "right", className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const focus = useFocusReturn(onOpenAutoFocus, onCloseAutoFocus);
+
+  return (
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content
@@ -66,6 +70,7 @@ const SheetContent = React.forwardRef<
       aria-describedby={undefined}
       className={cn(sheetVariants({ side }), className)}
       {...props}
+      {...focus}
     >
       <SheetPrimitive.Close className="absolute right-4 top-[max(1rem,var(--safe-top,0px))] rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-1 focus:ring-ring disabled:pointer-events-none data-[state=open]:bg-secondary">
         <Cross2Icon className="h-4 w-4" />
@@ -74,7 +79,8 @@ const SheetContent = React.forwardRef<
       {children}
     </SheetPrimitive.Content>
   </SheetPortal>
-))
+  )
+})
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 const SheetHeader = ({

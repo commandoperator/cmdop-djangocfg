@@ -1,4 +1,6 @@
+import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   Button,
   Sheet,
@@ -135,4 +137,31 @@ export const AllSides: Story = {
       ))}
     </div>
   ),
+};
+
+/** Opened and closed by the host's own state, with no `SheetTrigger`: the focus goes back to the button all the same. */
+export const OpenedFromCode: Story = {
+  tags: ['contract'],
+  render: function OpenedFromCodeStory() {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Open from code</Button>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent>
+            <SheetTitle>Opened from code</SheetTitle>
+            <Button onClick={() => setOpen(false)}>Done</Button>
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const opener = within(canvasElement).getByRole('button', { name: 'Open from code' });
+    await userEvent.click(opener);
+    const panel = await within(document.body).findByRole('dialog', { name: 'Opened from code' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(panel).not.toBeInTheDocument(), { timeout: 3_000 });
+    await waitFor(() => expect(opener).toHaveFocus());
+  },
 };

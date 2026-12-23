@@ -181,7 +181,7 @@ def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200) -> Que
 
     try:
         import django_rq
-        from rq import Worker
+        from django_cfg.modules.django_rq.reads import live_workers, registry_count
 
         queue = django_rq.get_queue(queue_name)
         redis_conn = queue.connection
@@ -208,13 +208,13 @@ def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200) -> Que
 
         # Failed registry
         try:
-            metrics.failed_count = len(queue.failed_job_registry)
+            metrics.failed_count = registry_count(queue.failed_job_registry)
         except Exception as exc:
             logger.warning(f"failed-registry lookup failed for '{queue_name}': {exc}")
 
         # Worker liveness
         try:
-            workers = Worker.all(queue=queue)
+            workers = live_workers(queue)
             metrics.worker_count = len(workers)
             age, limit = _freshest_worker(redis_conn, workers)
             metrics.worker_heartbeat_age_sec = age

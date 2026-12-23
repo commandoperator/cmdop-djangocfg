@@ -60,10 +60,11 @@ class NotionTarget(BaseModel):
         description="Overrides of DEFAULT_COLUMNS: logical name -> column name, or None to not write that column "
         "(its value goes to Details).",
     )
-    lookup_before_retry: bool = Field(
-        default=False,
-        description="After an ambiguous failure (timeout, 5xx) query the data source by the idempotency key before "
-        "creating again. Needs the Read content capability; off keeps Insert-only setups working (at-least-once).",
+    lookup_before_retry: Optional[bool] = Field(
+        default=None,
+        description="After an unclear failure (timeout, 5xx) look for the page by its idempotency key before creating "
+        "it again. Needs the Read content capability and the run_id column. None: look, and create when Notion refuses "
+        "the look (Insert-only: a rare duplicate beats a lost lead). True: never create without an answer. False: never look.",
     )
 
     @field_validator("database_id", "data_source_id")

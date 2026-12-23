@@ -36,6 +36,13 @@ class OpenAPIGroupConfig(BaseModel):
 
     auth_required: bool = False
 
+    # Who may read the schema, Swagger and ReDoc pages of this group. None: as `auth_required` says.
+    schema_auth_required: bool | None = None
+
+    @property
+    def schema_is_private(self) -> bool:
+        return self.auth_required if self.schema_auth_required is None else self.schema_auth_required
+
     @field_validator("name")
     @classmethod
     def _validate_name(cls, v: str) -> str:

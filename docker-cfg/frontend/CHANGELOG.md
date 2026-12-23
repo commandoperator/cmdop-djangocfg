@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- `@djangocfg/ui-core`: `Dialog`, `AlertDialog` and `Sheet` opened from code, without their `*Trigger`, give the focus back to the element that opened them. It stayed on the page, so a keyboard or screen-reader user started again at the top. A host that moves the focus itself, or calls `preventDefault()` in `onCloseAutoFocus`, keeps the last word.
+
 ## [2.1.772] - 2026-12-23
 
 - **Sign-in page:** when the server cannot take codes just now (django-cfg 2.4.235, `sign_in_unavailable`), it says so in the page's language, in 17 languages: "Sign-in by code is unavailable for the moment. Try again in a minute."

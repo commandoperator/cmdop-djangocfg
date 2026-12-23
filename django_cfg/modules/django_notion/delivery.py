@@ -7,13 +7,14 @@ from datetime import timedelta
 from functools import partial
 from typing import Any, Optional, Tuple
 
+from django.core.cache import cache
 from django.db import router, transaction
 from django.db.models import F
 from django.utils import timezone
 
 from . import client as client_mod
 from . import conf, keys
-from .exceptions import NotionConfigError
+from .exceptions import NotionConfigError, NotionLookupUnavailable
 from .lead import NotionLead
 from .models import NotionOutbox
 from .properties import _build, details_children
@@ -60,17 +61,35 @@ def _claim(row_id: int) -> NotionOutbox | None:
     return rows.filter(pk=row_id, status=Status.SENDING, locked_at=now).first()
 
 
-def _find_existing(client, data_source_id: str, column: Optional[str], key: str) -> Optional[str]:
+def _find_existing(client, data_source_id: str, target, key: str) -> Optional[str]:
+    """The page an earlier attempt made, ``None`` when there is none. No answer is not "none": that raises, unless the
+    integration may not read at all and the target does not insist (``lookup_before_retry=None``)."""
+    strict = target.lookup_before_retry is True
+    column = target.column("run_id")
     if not column:
+        if strict:
+            raise NotionLookupUnavailable("lookup_before_retry=True needs the run_id column")
         return None
     try:
         res = client.data_sources.query(
-            data_source_id, filter={"property": column, "rich_text": {"equals": key}}, page_size=1
+            data_source_id, filter={"property": column, "rich_text": {"equals": key}}, page_size=2,
+            sorts=[{"timestamp": "created_time", "direction": "ascending"}],
         )
-        results = res.get("results") or []
-        return results[0]["id"] if results else None
-    except Exception:
-        return None  # no Read content: fall back to at-least-once
+    except Exception as exc:
+        status = getattr(exc, "status", None)
+        # 429, 5xx, timeout: ask again later. Another 4xx is a refusal that asking again does not change.
+        if not strict and isinstance(status, int) and 400 <= status < 500 and _classify(exc)[0] != "rate":
+            logger.warning("django_notion: row %s may be in Notion already, but the lookup was refused (%s); creating it", key, status)
+            return None
+        if _classify(exc)[0] == "rate":
+            raise
+        raise NotionLookupUnavailable(f"the page may exist already, and Notion did not say: {_safe_message(exc)}") from exc
+    results = res.get("results") if isinstance(res, dict) else None
+    if not isinstance(results, list) or (not results and res.get("has_more")):
+        raise NotionLookupUnavailable("the page may exist already, and Notion's answer was incomplete")
+    if len(results) > 1:
+        logger.warning("django_notion: row %s is in Notion more than once; keeping the oldest page", key)
+    return str(results[0]["id"]) if results else None
 
 
 def deliver(row_id: int) -> str:
@@ -78,6 +97,8 @@ def deliver(row_id: int) -> str:
     row = _claim(row_id)
     if row is None:
         return "skipped"
+    unclear = row.maybe_created  # stays true until Notion says that the page exists or does not
+    creating = False
     try:
         if row.notion_page_id:  # created earlier, only the bookkeeping was lost
             return _mark_sent(row, row.notion_page_id)
@@ -87,8 +108,8 @@ def deliver(row_id: int) -> str:
             raise NotionConfigError(f"target {row.target!r} is not configured")
         client = client_mod.get_client(target)
         data_source_id = client_mod.resolve_data_source(client, target)
-        if row.maybe_created and target.lookup_before_retry:
-            found = _find_existing(client, data_source_id, target.column("run_id"), row.key)
+        if unclear and target.lookup_before_retry is not False:
+            found = _find_existing(client, data_source_id, target, row.key)
             if found:
                 return _mark_sent(row, found)
         lead = _with_brand(client, data_source_id, target, NotionLead(**row.payload))
@@ -100,10 +121,15 @@ def deliver(row_id: int) -> str:
         children = details_children(lead, target)
         if children:
             kwargs["children"] = children
+        creating = True
         page = client.pages.create(**kwargs)
         return _mark_sent(row, str(page["id"]))
     except Exception as exc:
-        return _mark_failed(row, exc, cfg_max=_max_attempts(), backoff_cap=_backoff_cap())
+        # Only a create without an answer makes a page nobody knows of; no other failure clears an older doubt.
+        return _mark_failed(
+            row, exc, cfg_max=_max_attempts(), backoff_cap=_backoff_cap(),
+            maybe_created=unclear or (creating and _classify(exc)[2]),
+        )
 
 
 def _with_brand(client, data_source_id: str, target, lead: NotionLead) -> NotionLead:
@@ -156,8 +182,8 @@ def _wake_announcement(row_id: int, *, using: str) -> None:
         logger.exception("django_notion: could not wake the announcement of row %s", row_id)
 
 
-def _mark_failed(row: NotionOutbox, exc: Exception, *, cfg_max: int, backoff_cap: int) -> str:
-    kind, retry_after, ambiguous = _classify(exc)
+def _mark_failed(row: NotionOutbox, exc: Exception, *, cfg_max: int, backoff_cap: int, maybe_created: bool) -> str:
+    kind, retry_after, _ = _classify(exc)
     attempts = row.attempts
     message = _safe_message(exc)
     now = timezone.now()
@@ -173,15 +199,42 @@ def _mark_failed(row: NotionOutbox, exc: Exception, *, cfg_max: int, backoff_cap
     rows = _leased_rows(row)
     updated = rows.update(
         status=status, attempts=attempts, last_error=message, next_attempt_at=now + timedelta(seconds=delay),
-        locked_at=None, maybe_created=ambiguous or (row.maybe_created and kind == "rate"),
+        locked_at=None, maybe_created=maybe_created,
     )
     if not updated:
         return "skipped"
-    logger.warning("django_notion: row %s %s after attempt %s: %s", row.key, status, row.attempts, message)
-    if status == Status.DEAD:
+    if status != Status.DEAD:
+        logger.warning("django_notion: row %s %s after attempt %s: %s", row.key, status, row.attempts, message)
+    else:
+        logger.error("django_notion: a lead is NOT in Notion, row %s given up after attempt %s: %s", row.key, row.attempts, message)
         alias = rows.db
         transaction.on_commit(
             partial(notion_outbox_dead.send_robust, sender=NotionOutbox, row_id=row.pk, using=alias),
             using=alias,
         )
+        transaction.on_commit(partial(_tell_given_up, alias), using=alias, robust=True)
     return status
+
+
+def _tell_given_up(using: str) -> None:
+    """One Telegram message an hour while leads are given up. No key and no person in it: the admin shows the rows. Never raises."""
+    try:
+        if not conf.get_notion_config().notify_telegram:
+            return
+        try:
+            if not cache.add("django_notion:given-up-told", 1, timeout=3600):
+                return
+        except Exception:  # noqa: BLE001 - without the cache a second message is better than none
+            pass
+        dead = NotionOutbox.objects.using(using).filter(status=Status.DEAD).count()
+        from .notify import _telegram_client
+
+        telegram = _telegram_client()
+        if telegram.is_configured:
+            telegram.send_message(
+                f"Leads not in Notion: {dead}. Delivery was given up; the leads are saved in the project. "
+                "Look at the outbox rows with status dead in the admin, then press Retry.",
+                fail_silently=True,
+            )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("django_notion: the alert about given-up leads was not sent (%s)", type(exc).__name__)

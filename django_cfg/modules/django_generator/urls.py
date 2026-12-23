@@ -18,6 +18,28 @@ def _is_django_configured() -> bool:
         return False
 
 
+def _schema_generator(base: type, tags: list[str]) -> type:
+    """A group with its own `tags` shares its apps with another group: its schema shows only what carries those tags.
+
+    The same cut as in the generated clients, so a private operation cannot be read in a public group's schema.
+    """
+    if not tags:
+        return base
+
+    from .openapi.pipeline.slicer import _normalize_tag, slice_by_tags
+
+    allowed = {_normalize_tag(tag) for tag in tags}
+
+    class GroupSchemaGenerator(base):
+        def get_schema(self, request=None, public=False):
+            spec = slice_by_tags(super().get_schema(request=request, public=public), set(tags))
+            if "tags" in spec:  # names and descriptions of the other groups
+                spec["tags"] = [t for t in spec["tags"] if _normalize_tag(str(t.get("name", ""))) in allowed]
+            return spec
+
+    return GroupSchemaGenerator
+
+
 def get_openapi_urls() -> list[Any]:
     """Return URL patterns for each configured group.
 
@@ -28,7 +50,7 @@ def get_openapi_urls() -> list[Any]:
     * ``/{group_name}/redoc/`` — ReDoc.
 
     The group-level ``auth_required`` flag protects all three inspection
-    endpoints.  It is deliberately explicit: passing ``AllowAny`` to
+    endpoints, unless ``schema_auth_required`` says otherwise.  It is deliberately explicit: passing ``AllowAny`` to
     ``SpectacularAPIView`` would otherwise bypass the project's DRF default
     permission classes.
     """
@@ -54,13 +76,14 @@ def get_openapi_urls() -> list[Any]:
     patterns: list[Any] = []
     for group in service.list_groups():
         urlconf_name = f"_django_generator_urlconf_{group.name}"
-        permission_classes = [IsAuthenticated] if group.auth_required else [AllowAny]
+        permission_classes = [IsAuthenticated] if group.schema_is_private else [AllowAny]
         schema_url_name = f"openapi-schema-{group.name}"
         patterns.append(
             path(
                 f"{group.name}/schema/",
                 SpectacularAPIView.as_view(
                     urlconf=urlconf_name,
+                    generator_class=_schema_generator(SpectacularAPIView.generator_class, group.tags),
                     api_version=group.version,
                     permission_classes=permission_classes,
                 ),

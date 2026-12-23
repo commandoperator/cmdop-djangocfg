@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '@djangocfg/ui-core';
@@ -45,17 +45,12 @@ function DialogDemo({
   latencyMs?: number;
 }) {
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-
-  const closeAndRestoreFocus = () => {
-    setOpen(false);
-    requestAnimationFrame(() => triggerRef.current?.focus());
-  };
+  const close = () => setOpen(false);
 
   return (
     <PaymentProvider adapter={createMockPaymentAdapter({ outcome, latencyMs })}>
-      <Button ref={triggerRef} onClick={() => setOpen(true)}>Open checkout</Button>
-      <CheckoutDialog open={open} onClose={closeAndRestoreFocus} title={title}>
+      <Button onClick={() => setOpen(true)}>Open checkout</Button>
+      <CheckoutDialog open={open} onClose={close} title={title}>
         <CheckoutForm
           amount={2900}
           currency="usd"
@@ -63,8 +58,8 @@ function DialogDemo({
           summaryTitle="Pro plan"
           summaryNote="Billed monthly"
           isMock
-          onSuccess={closeAndRestoreFocus}
-          onCancel={closeAndRestoreFocus}
+          onSuccess={close}
+          onCancel={close}
         />
       </CheckoutDialog>
     </PaymentProvider>

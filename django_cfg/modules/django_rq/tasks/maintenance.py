@@ -19,6 +19,8 @@ from rq.registry import (
     StartedJobRegistry,
 )
 
+from ..reads import registry_count
+
 logger = logging.getLogger(__name__)
 
 # A job id in any of these is alive; a delayed job (`enqueue_in`, `Retry(interval)`) waits in the scheduled one.
@@ -449,9 +451,9 @@ def get_rq_stats(queue_name: str = "default") -> Dict[str, any]:
             "queue": {
                 "name": queue_name,
                 "queued": len(queue),
-                "finished": len(finished_registry),
-                "failed": len(failed_registry),
-                "started": len(started_registry),
+                "finished": registry_count(finished_registry),
+                "failed": registry_count(failed_registry),
+                "started": registry_count(started_registry),
             },
             "jobs": {
                 "total": len(redis_conn.keys("rq:job:*")),

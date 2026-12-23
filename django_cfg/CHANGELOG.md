@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.239] - 2026-12-23
+
+### Fixed
+- **A lead no longer lands in Notion twice.** After a timeout or a 5xx the next attempt first asks Notion for the page, now by default. No answer is not taken for "there is none": nothing is created, and it asks again later. Several pages for one lead: the oldest is kept. An integration that may not read creates the page as before; `lookup_before_retry=True` never creates without an answer, `False` never asks. A lead that is given up after about an hour is told in Telegram now, one message an hour with the number of such leads.
+- **A public API schema no longer shows another group's operations.** Two `OpenAPIGroupConfig` groups over one app, told apart by `tags`, served the same schema page: paths, descriptions and field names of the private group stood in the public one. No data was readable. The page now has the same cut as the generated clients.
+- **Queue status and health checks change nothing in Redis.** RQ cleans up while it counts: looking at a queue could fail an abandoned job, run its failure callback and forget workers. That is left to the workers' own maintenance.
+
+### Added
+- `OpenAPIGroupConfig.schema_auth_required`: close the schema, Swagger and ReDoc pages of a group whose API stays open. Not set, they follow `auth_required`.
+- `manage.py check` warns when the schema page of a public OpenAPI group shows a private group's operations: both take the same app, and the public one has no `tags` (`django_cfg.W068`).
+
+### Upgrade notes
+- A public and a private group over one app: the public one needs its `tags`, without them its page still shows every operation of the app. `manage.py check` tells you (`django_cfg.W068`).
+- `lookup_before_retry` was `False` when not set and is `None` now: set `False` to keep the old way.
+
 ## [2.4.238] - 2026-12-23
 
 ### Fixed

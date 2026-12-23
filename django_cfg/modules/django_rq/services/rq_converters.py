@@ -12,6 +12,7 @@ from rq import Queue, Worker
 from rq.job import Job
 from rq.job import JobStatus as RQJobStatus
 
+from ..reads import live_workers, registry_count
 from .models import RQJobModel, RQQueueModel, RQWorkerModel, JobStatus, WorkerState
 
 
@@ -154,14 +155,14 @@ def queue_to_model(queue: Queue, queue_name: str) -> RQQueueModel:
     """
     # Get job counts from registries
     queued_jobs = len(queue.get_job_ids())
-    started_jobs = len(queue.started_job_registry)
-    finished_jobs = len(queue.finished_job_registry)
-    failed_jobs = len(queue.failed_job_registry)
-    deferred_jobs = len(queue.deferred_job_registry)
-    scheduled_jobs = len(queue.scheduled_job_registry)
+    started_jobs = registry_count(queue.started_job_registry)
+    finished_jobs = registry_count(queue.finished_job_registry)
+    failed_jobs = registry_count(queue.failed_job_registry)
+    deferred_jobs = registry_count(queue.deferred_job_registry)
+    scheduled_jobs = registry_count(queue.scheduled_job_registry)
 
     # Get worker count
-    workers = Worker.all(queue=queue)
+    workers = live_workers(queue)
     worker_count = len(workers)
 
     # Get oldest job timestamp

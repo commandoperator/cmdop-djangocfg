@@ -116,7 +116,8 @@ def cron_status(
     """
     import django_rq
     from django.conf import settings
-    from rq import Worker
+
+    from django_cfg.modules.django_rq.reads import live_workers
 
     declared = list(getattr(settings, "RQ_QUEUES", None) or {})
     if queue_names:
@@ -145,7 +146,7 @@ def cron_status(
     busy: List[BusyWorker] = []
     seen = set()
     for q in queues:
-        for w in Worker.all(queue=q):
+        for w in live_workers(q):
             if w.name in seen:
                 continue
             seen.add(w.name)

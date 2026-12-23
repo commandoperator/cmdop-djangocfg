@@ -289,7 +289,7 @@ capabilities page ties **Read content** to Retrieve a database. So:
 - For a deployment preflight, run `python manage.py notion_doctor --require-read` once before starting the service.
   It exits nonzero if any target schema cannot be read or a configured column is missing or has the wrong type.
   Other warnings, such as a missing suggested select option, remain advisory. The deployment chooses when to run the command.
-- `lookup_before_retry=True` also needs Read content.
+- The look before a second attempt (`lookup_before_retry`, below) needs Read content.
 - `project_keys` needs Read content for the Brand option match (`data_sources.retrieve`, cached 5 minutes). Without it the
   page is still created, with Brand empty, and `notion_doctor` warns.
 
@@ -298,10 +298,19 @@ integration.**
 
 ### Duplicates
 
-The Notion API has no idempotency key. After a timeout or 5xx the page may exist already; with an Insert-only token we cannot
-look. The row is marked `maybe_created`; the retry then creates the page again (at-least-once, a rare duplicate beats a lost lead).
-The `Hub run id` column holds the key, so duplicates are searchable. With Read content and `lookup_before_retry=True` the
-retry first queries `Hub run id = key`.
+The Notion API has no idempotency key. After a timeout or 5xx the page may exist already; the row is marked
+`maybe_created`, and the next attempt first asks Notion for the page with `Hub run id = key`:
+
+| Notion answers | `lookup_before_retry=None` (default) | `True` | `False` |
+|---|---|---|---|
+| the page is there | the row is `sent` with that page (the oldest, if there are several) | the same | not asked: a second page |
+| there is none | the page is created | the same | created |
+| nothing (timeout, 5xx, 429, half an answer) | no page, asked again later | the same | created |
+| "you may not read" (Insert-only token), or no `run_id` column | created: a rare duplicate beats a lost lead | no page; `dead` after `max_attempts` | created |
+
+`maybe_created` stays set until Notion has said yes or no. A row is given up after `max_attempts` (8, about an hour) and one
+Telegram message an hour says how many leads are not in Notion; `notion_outbox_health` then exits with 1. The team's own Telegram and email about
+the lead do not wait for Notion. **Retry** in the admin starts the row again.
 
 ### Live check (owner, staging)
 

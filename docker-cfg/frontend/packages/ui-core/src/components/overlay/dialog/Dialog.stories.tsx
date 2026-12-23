@@ -1,3 +1,4 @@
+import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
@@ -173,4 +174,31 @@ export const LongContent: Story = {
       </DialogContent>
     </Dialog>
   ),
+};
+
+/** Opened and closed by the host's own state, with no `DialogTrigger`: the focus goes back to the button all the same. */
+export const OpenedFromCode: Story = {
+  tags: ['contract'],
+  render: function OpenedFromCodeStory() {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Open from code</Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogTitle>Opened from code</DialogTitle>
+            <Button onClick={() => setOpen(false)}>Done</Button>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const opener = within(canvasElement).getByRole('button', { name: 'Open from code' });
+    await userEvent.click(opener);
+    const panel = await within(document.body).findByRole('dialog', { name: 'Opened from code' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(panel).not.toBeInTheDocument(), { timeout: 3_000 });
+    await waitFor(() => expect(opener).toHaveFocus());
+  },
 };
