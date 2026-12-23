@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.780] - 2026-12-23
+
 ### Added
 - `@djangocfg/widget-chat` 0.1.97: "Not done: ..." under an answer whose action failed (django-cfg 2.4.244).
 
