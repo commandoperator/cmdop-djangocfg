@@ -6,6 +6,7 @@ import '../styles/index.css';
 
 import { KB_RENDERERS } from './examples/kb-assistant';
 import { AssistantChat } from './shell';
+import type { GuestInviteOptions } from './shell';
 import { scriptedTransport, type ScriptStep } from './session';
 import type { ThreadApi } from './session';
 import { useSession, type SessionCopy } from './session';
@@ -54,11 +55,12 @@ interface HarnessProps {
   reconciled?: StoredConversation;
   loadDelay?: number;
   contact?: { href: string };
+  guestInvite?: boolean | GuestInviteOptions;
   /** What the server still sends for an answer that was being written when the page opened (`transport.attach`). */
   rest?: ScriptStep[];
 }
 
-function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest, contact }: HarnessProps) {
+function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest, contact, guestInvite }: HarnessProps) {
   const transport = useMemo<ChatTransport>(
     () => ({ ...scriptedTransport(script), ...(rest ? { attach: (input) => scriptedTransport(rest).open({ text: '', clientId: '', signal: input.signal }) } : {}) }),
     [script, rest],
@@ -75,7 +77,7 @@ function Harness({ script, thread = { id: null, messages: [] }, reconciled, load
   if (session.thread.kind !== 'ready') return <p className="p-4 text-sm text-muted-foreground">{session.thread.kind === 'error' ? 'Could not load the conversation.' : 'Loading…'}</p>;
   return (
     <div className="mx-auto flex h-[640px] max-w-md flex-col rounded-xl border">
-      <AssistantChat adapter={session.adapter} dataRenderers={dataRenderers} suggestions={SUGGESTIONS} conversation={{ id: session.thread.id, history: session.thread.history }} draftRoom={session.thread.session ?? 'new'} notice={session.notice} onRetry={session.reload} contact={contact} className="h-full min-h-0" />
+      <AssistantChat adapter={session.adapter} dataRenderers={dataRenderers} suggestions={SUGGESTIONS} conversation={{ id: session.thread.id, history: session.thread.history }} draftRoom={session.thread.session ?? 'new'} notice={session.notice} onRetry={session.reload} contact={contact} guestInvite={guestInvite} className="h-full min-h-0" />
     </div>
   );
 }
@@ -116,6 +118,37 @@ export const TemporaryFailureOffersNoContact: Story = {
     await canvas.findByText('Something went wrong. Try again.', undefined, { timeout: 5000 });
     await expect(canvas.queryByRole('link', { name: 'Contact us' })).toBeNull();
   },
+};
+const talkOf = (answers: number): StoredConversation => ({
+  id: 'c1',
+  messages: Array.from({ length: answers }, (_, i) => i + 1).flatMap((n) => [stored({ id: `old-q${n}`, seq: n * 2 - 1, text: `Question ${n}` }), stored({ id: `old-a${n}`, seq: n * 2, role: 'assistant', text: `Answer ${n}` })]),
+});
+const forgetInvite = () => {
+  const clear = () => window.localStorage.removeItem('cfg.chat.invite.dismissed');
+  clear();
+  return clear;
+};
+/** A guest's third answer brings the line, never before it; "Not now" puts it away, for a month in this browser. */
+export const GuestIsInvitedToSignIn: Story = {
+  tags: ['contract'],
+  args: { script: [run, ...words('The third answer.'), done], thread: talkOf(2), guestInvite: true },
+  beforeEach: forgetInvite,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('Answer 2');
+    await expect(canvas.queryByText('Sign in to keep this conversation.')).toBeNull();
+    await userEvent.type(canvas.getByRole('textbox'), 'And this?{Enter}');
+    await expect(await canvas.findByText('Sign in to keep this conversation.', undefined, { timeout: 5000 })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Not now' }));
+    await expect(canvas.queryByText('Sign in to keep this conversation.')).toBeNull();
+    await expect(Number(window.localStorage.getItem('cfg.chat.invite.dismissed'))).toBeGreaterThan(0);
+  },
+};
+/** What signing in gives here, in the site's own words; a guest who comes back to a longer conversation sees it at once. */
+export const GuestInviteInOwnWords: Story = {
+  args: { script: [run, done], thread: talkOf(3), guestInvite: { text: 'Sign in to save cars and get price alerts.' } },
+  beforeEach: forgetInvite,
 };
 export const Offline: Story = { args: { script: [{ throw: new ChatNetworkError() }] } };
 /** The stream is cut mid-answer; the client asks the server and the stored answer replaces the partial one. */

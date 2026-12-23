@@ -16,6 +16,7 @@ import { bundledEarcons } from '../composer/dictation/earcons';
 import { createWholeTranscriptSpeech } from '../composer/dictation/whole-transcript';
 import { AssistantComposer } from '../composer/assistant-composer';
 import { MessageFooter } from './message-footer';
+import { GuestInvite, type GuestInviteOptions } from '../access/guest-invite';
 import { NoticeLine, type AssistantContact } from './notice-line';
 import { PagePlaque } from './page-plaque';
 
@@ -78,6 +79,11 @@ interface Props {
    * Give it: else somebody with a question reads "try again later" and goes. Absent: only the sentence.
    */
   contact?: AssistantContact;
+  /**
+   * A public chat: after a few answers a guest is told, in one quiet line above the field, that signing in keeps the conversation. `true`, or
+   * `{ after, text, onSignIn }`. Give it only where `useVisitorClaim` moves the conversation to the account, else the line is not true.
+   */
+  guestInvite?: boolean | GuestInviteOptions;
   /** Raise to put the caret in the field (the panel was just opened on a device with a keyboard). Not applied on first render. */
   focusWhen?: boolean;
   /** A keyboard device: after a send the caret goes back to the field (to the microphone when the send ended a dictation). */
@@ -94,7 +100,7 @@ const NO_SUGGESTIONS: NonNullable<Props['suggestions']> = [];
  * recall of sent prompts with the arrow keys, an unsent draft that survives a reload). The widget's packaged layout shows only a bare composer, so the layout
  * is composed here from its own primitives: every behaviour is the widget's, nothing is re-implemented.
  */
-export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, pagePlaque = true, focusWhen, refocus, className }: Props) {
+export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, guestInvite = false, pagePlaque = true, focusWhen, refocus, className }: Props) {
   const renderers = useMemo<PartRegistry>(
     () => ({
       text: ({ part }: PartRenderProps) => (part.type === 'text' ? <Response>{part.text}</Response> : null),
@@ -150,6 +156,7 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
       <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message}>{footer?.(message)}</MessageFooter>} />
       {readOnly ?? (
         <>
+          {guestInvite ? <GuestInvite {...(guestInvite === true ? {} : guestInvite)} /> : null}
           {pagePlaque ? <PagePlaque adapter={adapter} /> : null}
           <AssistantComposer speech={speech} draftRoom={draftRoom ?? conversation.id ?? 'assistant'} focusWhen={focusWhen} refocus={refocus} compact={shape?.compact} />
         </>

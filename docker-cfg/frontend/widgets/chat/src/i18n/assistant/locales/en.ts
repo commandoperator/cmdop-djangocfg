@@ -9,6 +9,8 @@ export const en: AssistantCopy = {
   guestClosedTitle: 'Sign in to keep chatting',
   guestClosedBody: 'Guest chat is used up for today. Sign in to continue; your conversation stays.',
   signIn: 'Sign in',
+  guestInvite: 'Sign in to keep this conversation.',
+  guestInviteLater: 'Not now',
   hint: 'Ask the assistant?',
   statusThinking: 'Thinking…',
   statusSearching: 'Searching…',

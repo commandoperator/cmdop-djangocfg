@@ -9,6 +9,8 @@ export const ptBR: AssistantCopy = {
   guestClosedTitle: 'Entre para continuar',
   guestClosedBody: 'O chat de convidado acabou por hoje. Entre para continuar; sua conversa fica salva.',
   signIn: 'Entrar',
+  guestInvite: 'Entre para guardar esta conversa.',
+  guestInviteLater: 'Agora não',
   hint: 'Perguntar ao assistente?',
   statusThinking: 'Pensando…',
   statusSearching: 'Buscando…',

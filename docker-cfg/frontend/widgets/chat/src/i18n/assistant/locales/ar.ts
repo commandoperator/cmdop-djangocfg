@@ -9,6 +9,8 @@ export const ar: AssistantCopy = {
   guestClosedTitle: 'سجّل الدخول لمتابعة المحادثة',
   guestClosedBody: 'انتهت محادثة الضيوف لهذا اليوم. سجّل الدخول للمتابعة، وستبقى محادثتك محفوظة.',
   signIn: 'تسجيل الدخول',
+  guestInvite: 'سجّل الدخول للاحتفاظ بهذه المحادثة.',
+  guestInviteLater: 'ليس الآن',
   hint: 'اسأل المساعد؟',
   statusThinking: 'أفكر…',
   statusSearching: 'أبحث…',

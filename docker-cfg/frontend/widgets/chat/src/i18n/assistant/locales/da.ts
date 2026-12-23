@@ -9,6 +9,8 @@ export const da: AssistantCopy = {
   guestClosedTitle: 'Log ind for at fortsætte',
   guestClosedBody: 'Gæstechatten er brugt op for i dag. Log ind for at fortsætte; samtalen gemmes.',
   signIn: 'Log ind',
+  guestInvite: 'Log ind for at beholde samtalen.',
+  guestInviteLater: 'Ikke nu',
   hint: 'Spørg assistenten?',
   statusThinking: 'Tænker…',
   statusSearching: 'Søger…',

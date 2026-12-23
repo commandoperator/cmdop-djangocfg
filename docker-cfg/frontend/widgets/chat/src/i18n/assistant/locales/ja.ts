@@ -9,6 +9,8 @@ export const ja: AssistantCopy = {
   guestClosedTitle: 'サインインして続ける',
   guestClosedBody: '本日のゲストチャットの上限に達しました。サインインすると、会話をそのまま続けられます。',
   signIn: 'サインイン',
+  guestInvite: 'ログインすると、この会話を保存できます。',
+  guestInviteLater: '後で',
   hint: 'アシスタントに聞いてみる？',
   statusThinking: '考え中…',
   statusSearching: '検索中…',

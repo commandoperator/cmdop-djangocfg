@@ -9,6 +9,8 @@ export const ko: AssistantCopy = {
   guestClosedTitle: '로그인하고 계속하기',
   guestClosedBody: '오늘 게스트 채팅을 모두 사용했습니다. 로그인하면 대화를 이어서 할 수 있습니다.',
   signIn: '로그인',
+  guestInvite: '로그인하면 이 대화를 보관할 수 있어요.',
+  guestInviteLater: '나중에',
   hint: '어시스턴트에게 물어볼까요?',
   statusThinking: '생각 중…',
   statusSearching: '검색 중…',

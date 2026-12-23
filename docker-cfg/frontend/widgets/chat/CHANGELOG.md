@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.95] - 2026-12-23
+
+- **A guest is invited to sign in, quietly.** `<AssistantChat guestInvite />` for a public chat: after three answers one line stands above the field, "Sign in to keep this conversation.", with a "Sign in" button and ×. In 17 languages, or your own `text`; `after` and `onSignIn` to taste. Off by default. Never shown to a signed-in reader, never in place of an answer, quiet for 30 days after ×. Use it with `useVisitorClaim`, which moves the conversation to the account.
+
 ## [0.1.94] - 2026-12-23
 
 - **A spent day is not "Try again".** An answer that ends in `error {code: "unavailable", retryable: false}` (django-cfg 2.4.242: the daily budget is spent, the provider's account is refused) says "The assistant is resting. Try again later.", as a refused send does. `SessionCopy.messages.streamError` gets `retryable` as its third argument; your own two-argument function keeps working.

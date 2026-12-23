@@ -9,6 +9,8 @@ export const de: AssistantCopy = {
   guestClosedTitle: 'Anmelden, um weiterzuchatten',
   guestClosedBody: 'Der Gast-Chat ist für heute aufgebraucht. Melden Sie sich an, um fortzufahren; Ihr Gespräch bleibt erhalten.',
   signIn: 'Anmelden',
+  guestInvite: 'Melde dich an, um diese Unterhaltung zu behalten.',
+  guestInviteLater: 'Nicht jetzt',
   hint: 'Den Assistenten fragen?',
   statusThinking: 'Ich denke nach…',
   statusSearching: 'Suche…',

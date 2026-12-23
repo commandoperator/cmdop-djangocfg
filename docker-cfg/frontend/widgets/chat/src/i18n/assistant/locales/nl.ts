@@ -9,6 +9,8 @@ export const nl: AssistantCopy = {
   guestClosedTitle: 'Log in om verder te chatten',
   guestClosedBody: 'De gastchat is voor vandaag op. Log in om verder te gaan; je gesprek blijft bewaard.',
   signIn: 'Inloggen',
+  guestInvite: 'Log in om dit gesprek te bewaren.',
+  guestInviteLater: 'Niet nu',
   hint: 'De assistent iets vragen?',
   statusThinking: 'Even nadenken…',
   statusSearching: 'Zoeken…',

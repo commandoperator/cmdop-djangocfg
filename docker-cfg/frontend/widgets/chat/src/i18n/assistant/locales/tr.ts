@@ -9,6 +9,8 @@ export const tr: AssistantCopy = {
   guestClosedTitle: 'Devam etmek için giriş yapın',
   guestClosedBody: 'Misafir sohbeti bugünlük doldu. Devam etmek için giriş yapın; sohbetiniz korunur.',
   signIn: 'Giriş yap',
+  guestInvite: 'Bu sohbeti saklamak için oturum açın.',
+  guestInviteLater: 'Şimdi değil',
   hint: 'Asistana soralım mı?',
   statusThinking: 'Düşünüyorum…',
   statusSearching: 'Arıyorum…',

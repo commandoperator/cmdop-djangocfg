@@ -14,6 +14,9 @@ export interface AssistantCopy {
   guestClosedTitle: string;
   guestClosedBody: string;
   signIn: string;
+  /** The quiet line for a guest who has had a few answers, and its ×. */
+  guestInvite: string;
+  guestInviteLater: string;
   /** The floating button's teaser. */
   hint: string;
   /** What the assistant is doing while an answer streams. */

@@ -9,6 +9,8 @@ export const ru: AssistantCopy = {
   guestClosedTitle: 'Войдите, чтобы продолжить',
   guestClosedBody: 'Гостевой чат на сегодня исчерпан. Войдите, чтобы продолжить: разговор сохранится.',
   signIn: 'Войти',
+  guestInvite: 'Войдите, чтобы сохранить эту переписку.',
+  guestInviteLater: 'Не сейчас',
   hint: 'Спросить ассистента?',
   statusThinking: 'Думаю…',
   statusSearching: 'Ищу…',

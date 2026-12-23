@@ -5,6 +5,7 @@
  */
 export { AssistantChat, type DataPartRenderer } from './conversation/assistant-chat';
 export type { AssistantContact } from './conversation/notice-line';
+export type { GuestInviteOptions } from './access/guest-invite';
 export { DEFAULT_MODEL, useModelAliases } from './conversation/models';
 export { useAssistantCopy, useAssistantLocale, ASSISTANT_DICTIONARIES, type AssistantCopy } from '../../i18n/assistant';
 export { askAssistant, type AskInput, type AskSubject } from '../../chat/core';

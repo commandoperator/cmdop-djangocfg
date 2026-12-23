@@ -160,3 +160,15 @@ build_tools=lambda deps: chat_mcp_tools(
 
 To let a visitor leave a contact for a person from your team, add
 [lead capture](/features/modules/django-llm/chat-lead-capture).
+
+## Invite a guest to sign in
+
+After a few answers a guest can be told, in one quiet line above the field, that signing in keeps the conversation:
+
+```tsx
+<AssistantChat guestInvite />                                                     // after 3 answers, in the reader's language
+<AssistantChat guestInvite={{ after: 5, text: t('chat.invite'), onSignIn: openDialog }} />
+```
+
+It appears after an answer, never instead of one, and never to a signed-in reader. After × it stays away for 30 days in that browser.
+Use it only together with `useVisitorClaim`: without the claim the conversation is not kept, and the line would not be true.

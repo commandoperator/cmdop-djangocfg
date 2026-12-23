@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.778] - 2026-12-23
+
+### Added
+- `@djangocfg/widget-chat` 0.1.95: `AssistantChat guestInvite`, one quiet line that invites a guest of a public chat to sign in after a few answers. Off by default.
+
 ## [2.1.777] - 2026-12-23
 
 ### Fixed

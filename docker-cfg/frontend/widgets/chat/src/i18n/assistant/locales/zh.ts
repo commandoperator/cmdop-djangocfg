@@ -9,6 +9,8 @@ export const zh: AssistantCopy = {
   guestClosedTitle: '登录后继续聊天',
   guestClosedBody: '今天的访客聊天额度已用完。登录即可继续，对话会保留。',
   signIn: '登录',
+  guestInvite: '登录即可保留这段对话。',
+  guestInviteLater: '暂不',
   hint: '问问助手？',
   statusThinking: '思考中…',
   statusSearching: '正在搜索…',

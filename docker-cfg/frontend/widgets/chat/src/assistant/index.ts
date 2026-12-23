@@ -1,4 +1,4 @@
-export { AssistantChat, type AssistantContact, type DataPartRenderer } from './shell';
+export { AssistantChat, type AssistantContact, type DataPartRenderer, type GuestInviteOptions } from './shell';
 export { DEFAULT_MODEL, useModelAliases } from './shell';
 // The interactive blocks are chat's and need no registration (`kind`: ask, approval, changes); re-exported for a host that draws one itself.
 export { ApprovalBlock, AskBlock, ChangesBlock, type ApprovalPayload, type AskPayload, type ChangesPayload } from '../chat/blocks';

@@ -9,6 +9,8 @@ export const pl: AssistantCopy = {
   guestClosedTitle: 'Zaloguj się, aby kontynuować',
   guestClosedBody: 'Czat dla gości wyczerpał się na dziś. Zaloguj się, aby kontynuować; rozmowa zostanie zachowana.',
   signIn: 'Zaloguj się',
+  guestInvite: 'Zaloguj się, aby zachować tę rozmowę.',
+  guestInviteLater: 'Nie teraz',
   hint: 'Zapytać asystenta?',
   statusThinking: 'Myślę…',
   statusSearching: 'Szukam…',

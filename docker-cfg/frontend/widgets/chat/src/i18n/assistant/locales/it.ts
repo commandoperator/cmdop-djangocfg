@@ -9,6 +9,8 @@ export const it: AssistantCopy = {
   guestClosedTitle: 'Accedi per continuare',
   guestClosedBody: 'La chat ospite è esaurita per oggi. Accedi per continuare: la conversazione resta.',
   signIn: 'Accedi',
+  guestInvite: 'Accedi per conservare questa conversazione.',
+  guestInviteLater: 'Non ora',
   hint: 'Chiedere all’assistente?',
   statusThinking: 'Sto pensando…',
   statusSearching: 'Cerco…',
