@@ -44,6 +44,14 @@ An attributed visitor is not an authenticated user. Test normal and
 actual unload delivery, consent, site attribution and persisted events.
 See [Closing the API](/deployment/closing-the-api).
 
+### One page, one page view in Google
+
+The package sends every page view itself and keeps Google's own count of page changes ("Page changes based on browser
+history events", on by default in every GA4 property) from adding a second one; nothing has to be changed in Google. A page
+that also runs a Tag Manager container is left alone: clear that setting in the property there. An address goes to Google
+without its query, except `utm_*`, `gclid` and its kind. "Site search" of enhanced measurement still reads search words
+from the address by itself: turn it off in the property if those are private.
+
 ### Consent-gated GA4
 
 ```tsx

@@ -13,12 +13,15 @@ import { TwoFactorSection } from '../components/TwoFactorSection';
 import { useSettingsCopy } from '../i18n';
 import { DeleteAccountRow } from './DeleteAccountRow';
 import { OtherDevicesRow } from './OtherDevicesRow';
+import type { SettingsBuiltins } from '../types';
 
 interface AccountSectionProps {
   /** Render the "Danger zone" delete-account control. Default: true. */
   enableDeleteAccount?: boolean;
-  /** Render two-factor auth, sign-in methods and "sign out everywhere else". Default: true. */
+  /** Render two-factor auth and sign-in methods. Default: true. */
   enableSecurity?: boolean;
+  /** "Sign out everywhere else". Default: as `enableSecurity`. */
+  otherDevices?: SettingsBuiltins['otherDevices'];
 }
 
 /**
@@ -32,6 +35,7 @@ interface AccountSectionProps {
 export const AccountSection: React.FC<AccountSectionProps> = ({
   enableDeleteAccount = true,
   enableSecurity = true,
+  otherDevices = enableSecurity,
 }) => {
   const copy = useSettingsCopy();
   const { labels, save: onFieldSave, logout } = useProfileSave();
@@ -105,7 +109,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
             </Button>
           }
         />
-        {enableSecurity && <OtherDevicesRow />}
+        {otherDevices && <OtherDevicesRow {...(otherDevices === true ? {} : otherDevices)} />}
       </SettingsBlock>
 
       {enableDeleteAccount && (

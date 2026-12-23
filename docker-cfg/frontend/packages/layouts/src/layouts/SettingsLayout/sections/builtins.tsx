@@ -41,7 +41,7 @@ export function buildBuiltinSections({
   generalRows,
   copy,
 }: BuildBuiltinArgs): SettingsSection[] {
-  const { general = true, account = true, security = true, apiKeys = true, debug = false } = builtins;
+  const { general = true, account = true, security = true, otherDevices = security, apiKeys = true, debug = false } = builtins;
   const sections: SettingsSection[] = [];
 
   if (account) {
@@ -52,7 +52,7 @@ export function buildBuiltinSections({
       group: BUILTIN_GROUP.id,
       title: copy.nav.account,
       keywords: ['profile', 'name', 'email', 'avatar', 'security', '2fa', 'two-factor', 'mfa', 'authenticator', 'devices', 'sessions', 'sign out'],
-      content: <AccountSection enableDeleteAccount={enableDeleteAccount} enableSecurity={security} />,
+      content: <AccountSection enableDeleteAccount={enableDeleteAccount} enableSecurity={security} otherDevices={otherDevices} />,
     });
   }
 

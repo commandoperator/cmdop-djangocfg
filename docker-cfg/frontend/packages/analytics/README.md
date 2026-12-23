@@ -56,6 +56,21 @@ automatically create a Google script tag. For new setups, configure the
 privacy mode below, where consent and allowed public routes still gate every
 GA4 tag request and event. Apps without a configured GA4 ID do not dispatch it.
 
+### One page, one page view
+
+The transport sends every page view itself, the first one too, and both modes keep Google's own notice of a page change
+out of the data layer. Without that, "Page changes based on browser history events" (enhanced measurement, on by default
+in every property, and no `gtag` parameter turns it off) counts each move inside the site a second time. Nothing has to be
+changed in Google. A page that also runs a Tag Manager container is left alone: clear that setting in the property there.
+
+An address goes to Google without its query and fragment, except `utm_*`, `gclid`, `gbraid`, `wbraid` and `dclid`; the same
+for the page before. Two things stay yours: what stands in the path itself, and "Site search" of enhanced measurement, which
+reads `q`, `s`, `search`, `query` and `keyword` from the address by itself and sends the words (`view_search_results`). Turn it
+off in the property if those words are private.
+
+After a change here, or when page views look doubled: `GA4_ID=G-... node test/ga4-real-tag.mjs` tries Google's real tag in a
+browser and sends nothing.
+
 ## Consent-gated Google measurement
 
 For new GA4 integrations, use the explicit privacy mode rather than the
@@ -97,7 +112,7 @@ while the vendor script is loading are dropped; trusted server-side business
 facts remain the conversion authority. No ad consent is granted.
 
 Before enabling in a real host, review the provider's property settings:
-disable enhanced measurement/automatic history and form tracking, ad
+disable form tracking and site search of enhanced measurement, ad
 features and any independently installed tags; inspect real browser requests
 for URL/identity leakage and duplicate pageviews. The external script's
 behavior and actual receiver delivery cannot be proven by an SDK unit test.

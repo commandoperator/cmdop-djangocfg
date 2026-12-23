@@ -7,7 +7,8 @@ const require = createRequire(import.meta.url)
 const storyRequire = createRequire(new URL('../../../apps/storybook/package.json', import.meta.url))
 const { chromium } = storyRequire('playwright')
 const ts = require('typescript')
-const source = readFileSync(new URL('../src/transports/ga4-privacy.ts', import.meta.url), 'utf8')
+const read = (name) => readFileSync(new URL(`../src/transports/${name}.ts`, import.meta.url), 'utf8')
+const source = read('ga4-page') + read('ga4-privacy').replace(/^import \{ keepPageChangesOurs \}.*$/m, '')
 const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
 const browser = await chromium.launch({headless:true,args:['--no-sandbox']})
 try {

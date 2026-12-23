@@ -55,6 +55,8 @@ export interface SettingsCopy {
     hint: string;
     confirmTitle: string;
     confirmText: string;
+    /** Added to `confirmText` where the host says so (`builtins.otherDevices.aiApps`). */
+    confirmAiApps: string;
     confirm: string;
     cancel: string;
     done: string;

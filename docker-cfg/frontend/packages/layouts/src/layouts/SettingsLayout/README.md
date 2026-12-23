@@ -161,9 +161,14 @@ toggled via `builtins`:
 
 | id          | flag                 | default | content                              |
 | ----------- | -------------------- | ------- | ------------------------------------ |
-| `account`   | `builtins.account`   | `true`  | avatar, inline-editable profile/work fields, **Security** block (two-factor auth, sign-in methods) and "Other devices > Sign out" (all three: hide with `builtins.security: false`) and a **collapsible Danger zone** (delete account) |
+| `account`   | `builtins.account`   | `true`  | avatar, inline-editable profile/work fields, **Security** block (two-factor auth, sign-in methods) and "Other devices > Sign out" (all three: hide with `builtins.security: false`; the last alone with `builtins.otherDevices: false`) and a **collapsible Danger zone** (delete account) |
 | `general`   | `builtins.general`   | `true`  | **General** block: **Theme** (`ThemeSegmented`), **Time zone** (`TimezoneSelect` → `useTimezone`, sent as `X-Timezone`) and **Language** (shown when a layout i18n context exists); host rows from `generalRows` follow in a second block ("Other") |
 | `api-keys`  | `builtins.apiKeys`   | `true`  | API key display / regenerate / test (row-style) |
+
+**Say what "Other devices" reaches on your site.** It ends the sessions of this backend. If AI apps sign in to this backend (its
+MCP sign-in), they lose their access too: pass `builtins={{ otherDevices: { aiApps: true } }}` and the question before the press says so.
+If your users' apps are connected to another service, leave it out, and add a `note` (a sentence, with a link if you like) on where
+to end those: somebody who lost a laptop must not believe that they are cut off.
 
 `generalRows` (on `SettingsDialog` / `SettingsForm` / `PrivateLayout settings`) takes
 your own `SettingRow`s for preferences only the host knows (e.g. a product-specific toggle); the layout adds none itself.

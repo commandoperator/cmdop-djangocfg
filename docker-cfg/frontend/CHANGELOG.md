@@ -4,6 +4,18 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.775] - 2026-12-23
+
+**From this version on, page views and pages per visit in Google Analytics are lower because each view is counted once; visitors are unchanged.**
+
+### Added
+- `@djangocfg/layouts`: `builtins.otherDevices` for "Other devices > Sign out": `false` hides it alone, `{ aiApps, note }` says what is true on your site. **If AI apps sign in to your backend (MCP), pass `{ aiApps: true }`.**
+
+### Fixed
+- `@djangocfg/layouts`: the question before "Other devices > Sign out" no longer claims on every site that connected AI apps lose their access. Where they are connected to another service they stay connected.
+- `@djangocfg/analytics`: **a page is counted once in Google Analytics.** A move inside a site was counted twice, by us and by Google's enhanced measurement (on by default in every property); on some pages the first view was counted twice too. No setting in Google has to be changed. A page that also runs a Tag Manager container is left alone.
+- `@djangocfg/analytics`: page addresses go to Google without their query, except campaign and click ids (`utm_*`, `gclid` and its kind). Search words, emails and tokens in an address went along until now. Reports by query parameter are empty from now on.
+
 ## [2.1.774] - 2026-12-23
 
 ### Added

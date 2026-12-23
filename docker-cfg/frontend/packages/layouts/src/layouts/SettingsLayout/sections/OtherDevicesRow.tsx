@@ -9,16 +9,17 @@ import { toast } from '@djangocfg/ui-core/hooks';
 
 import { profileLogger } from '../../../utils/logger';
 import { useSettingsCopy } from '../i18n';
+import type { OtherDevicesOptions } from '../types';
 
 /** "Sign out everywhere else": every other session ends, this device goes on with a new one. */
-export const OtherDevicesRow: React.FC = () => {
+export const OtherDevicesRow: React.FC<OtherDevicesOptions> = ({ aiApps = false, note }) => {
   const copy = useSettingsCopy().otherDevices;
   const [busy, setBusy] = useState(false);
 
   const signOutOthers = async () => {
     const sure = await window.dialog.confirm({
       title: copy.confirmTitle,
-      message: copy.confirmText,
+      message: aiApps ? `${copy.confirmText} ${copy.confirmAiApps}` : copy.confirmText,
       confirmText: copy.confirm,
       cancelText: copy.cancel,
       variant: 'destructive',
@@ -40,7 +41,7 @@ export const OtherDevicesRow: React.FC = () => {
   return (
     <SettingRow
       label={copy.title}
-      description={copy.hint}
+      description={note ? <>{copy.hint} {note}</> : copy.hint}
       action={
         <Button variant="outline" size="sm" onClick={signOutOthers} disabled={busy} className="shrink-0" aria-label={`${copy.confirm}: ${copy.title}`}>
           {busy ? <Loader2 className="size-4 animate-spin" /> : <MonitorSmartphone className="size-4" />}

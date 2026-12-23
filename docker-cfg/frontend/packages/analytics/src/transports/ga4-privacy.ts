@@ -3,6 +3,7 @@
  * and a closed projection; the first-party transport is independent.
  */
 import type { AnalyticsEventPayload, AnalyticsTransport } from '../core/types'
+import { keepPageChangesOurs } from './ga4-page'
 
 type Scalar = string | number | boolean
 
@@ -148,6 +149,7 @@ export function consentGa4(trackingId: string, policy: Ga4PrivacyOptions): Analy
       failed: false, changed: refresh, owner, lastPathname: null }
     tags.set(w, owned)
     w.dataLayer = layer
+    keepPageChangesOurs(w) // the tag's own page views carry the real address
     w.gtag = command
     w['ga-disable-' + trackingId] = true
     command('consent', 'default', denied)

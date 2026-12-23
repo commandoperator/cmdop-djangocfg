@@ -64,6 +64,16 @@ export interface SettingsSection {
 }
 
 /** Toggle flags for the built-in sections shipped by SettingsLayout. */
+export interface OtherDevicesOptions {
+  /**
+   * AI apps connected to THIS backend (its MCP sign-in) lose their access as well: the question before the press says so.
+   * Default: false. Leave it out when the apps of your users are connected to another service, whose sessions go on.
+   */
+  aiApps?: boolean;
+  /** A sentence of your own under the row, for example where to end the sessions this button does not reach. */
+  note?: React.ReactNode;
+}
+
 export interface SettingsBuiltins {
   /** Appearance (theme) + language. Default: true. */
   general?: boolean;
@@ -71,6 +81,11 @@ export interface SettingsBuiltins {
   account?: boolean;
   /** Two-factor block inside Account. Default: true; needs the totp API. */
   security?: boolean;
+  /**
+   * "Other devices > Sign out" inside Account. Default: as `security`. `false` hides it alone. An object says what is
+   * true on this site, see `OtherDevicesOptions`.
+   */
+  otherDevices?: boolean | OtherDevicesOptions;
   /** API keys. Default: true. */
   apiKeys?: boolean;
   /**

@@ -271,12 +271,15 @@ const GROUPS = [
 
 // ─── Frame ────────────────────────────────────────────────────────────────────
 
+type SettingsBuiltins = NonNullable<React.ComponentProps<typeof SettingsForm>['builtins']>;
+
 interface SettingsFrameArgs {
   preset?: 'full' | 'sparse' | 'admin';
   security?: boolean;
   apiKeys?: boolean;
   searchable?: boolean | 'auto';
   withAppSections?: boolean;
+  otherDevices?: SettingsBuiltins['otherDevices'];
 }
 
 function presetToUser(preset: SettingsFrameArgs['preset']): MockAuthProviderProps['user'] {
@@ -316,7 +319,7 @@ function WithLocales({ children }: { children: React.ReactNode }) {
 function frameProps(args: SettingsFrameArgs) {
   return {
     generalRows: GENERAL_ROWS,
-    builtins: { security: args.security, apiKeys: args.apiKeys },
+    builtins: { security: args.security, apiKeys: args.apiKeys, otherDevices: args.otherDevices },
     searchable: args.searchable,
     sections: args.withAppSections ? APP_SECTIONS : [],
     groups: args.withAppSections ? GROUPS : undefined,
@@ -605,6 +608,7 @@ export const SignOutOtherDevices: Story = {
 
     await userEvent.click(button);
     const asked = await page.findByRole('alertdialog', { name: 'Sign out on all other devices?' });
+    await expect(asked).not.toHaveTextContent(/AI apps/); // said only where the host says it is so
     await userEvent.click(within(asked).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(asked).not.toBeInTheDocument());
     await expect(getAccountApiMock().calls).not.toContain(SIGN_OUT_OTHERS);
@@ -636,5 +640,25 @@ export const SignOutOtherDevicesFails: Story = {
     await userEvent.click(within(await page.findByRole('alertdialog')).getByRole('button', { name: 'Sign out' }));
     await page.findByText('Could not sign out the other devices. Try again.');
     await expect(auth.getRefreshToken()).toBe('mock-refresh');
+  },
+};
+
+/** What the button reaches differs between sites: the host says it, and may add a sentence with a link of its own. */
+export const SignOutOtherDevicesOnThisSite: Story = {
+  tags: ['contract'],
+  args: {
+    withAppSections: false,
+    security: false,
+    otherDevices: { aiApps: true, note: <>Your workspaces stay connected: <a className="underline" href="#workspaces">end them there</a>.</> },
+  },
+  beforeEach: withSession(),
+  render: (args) => <SettingsInlineFrame {...args} />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(await within(canvasElement).findByRole('link', { name: 'end them there' })).toBeVisible();
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Sign out: Other devices' }));
+    await expect(await page.findByRole('alertdialog')).toHaveTextContent(/Connected AI apps will have to sign in again too\./);
+    await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(page.queryByRole('alertdialog')).toBeNull());
   },
 };
