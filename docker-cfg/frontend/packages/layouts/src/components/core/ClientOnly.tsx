@@ -25,6 +25,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 
 import { Preloader } from '@djangocfg/ui-core/components';
+import { useShellCopy } from '../../shared/shell-copy';
 
 export interface ClientOnlyProps {
   children: ReactNode;
@@ -35,18 +36,11 @@ export interface ClientOnlyProps {
   fallback?: ReactNode;
 }
 
-/**
- * Default fallback - fullscreen preloader
- */
-const defaultFallback = (
-  <Preloader
-    variant="fullscreen"
-    text="Loading..."
-    size="lg"
-    backdrop={true}
-    backdropOpacity={80}
-  />
-);
+/** Default fallback: a fullscreen preloader in the page's language. */
+function DefaultFallback() {
+  const copy = useShellCopy();
+  return <Preloader variant="fullscreen" text={copy.loading} size="lg" backdrop={true} backdropOpacity={80} />;
+}
 
 /**
  * ClientOnly - Prevents SSR hydration mismatch
@@ -58,7 +52,7 @@ const defaultFallback = (
  */
 export function ClientOnly({
   children,
-  fallback = defaultFallback,
+  fallback = <DefaultFallback />,
 }: ClientOnlyProps) {
   const [mounted, setMounted] = useState(false);
 

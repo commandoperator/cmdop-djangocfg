@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useMemo } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import '../styles/index.css';
 
@@ -11,7 +11,7 @@ import type { ThreadApi } from './session';
 import { useSession, type SessionCopy } from './session';
 import type { Frame } from './wire';
 import type { StoredConversation, StoredMessage } from './wire';
-import { ChatHttpError, ChatNetworkError } from './wire';
+import { ChatHttpError, ChatNetworkError, type ChatTransport } from './wire';
 
 /**
  * The chat's failure and edge states, each driven through the production adapter and session with a scripted transport (the real code path). The full, everything-on assistant is `Widgets/Chat/Assistant/Complete`;
@@ -53,10 +53,15 @@ interface HarnessProps {
   /** What the server says when the client reconciles after a lost stream. */
   reconciled?: StoredConversation;
   loadDelay?: number;
+  /** What the server still sends for an answer that was being written when the page opened (`transport.attach`). */
+  rest?: ScriptStep[];
 }
 
-function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300 }: HarnessProps) {
-  const transport = useMemo(() => scriptedTransport(script), [script]);
+function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest }: HarnessProps) {
+  const transport = useMemo<ChatTransport>(
+    () => ({ ...scriptedTransport(script), ...(rest ? { attach: (input) => scriptedTransport(rest).open({ text: '', clientId: '', signal: input.signal }) } : {}) }),
+    [script, rest],
+  );
   const api = useMemo<ThreadApi>(() => {
     let calls = 0;
     return {
@@ -96,6 +101,21 @@ export const InterruptedThenReconciled: Story = {
   args: {
     script: [run, ...words('A client can ask for a ref'), { throw: new Error('lost'), after: 200 }].map((s) => ('throw' in s ? { throw: new (class extends Error {})('lost') } : s)),
     reconciled: { id: 'c1', messages: [stored({ id: 'u1', seq: 1, text: 'What is our refund policy?' }), stored({ id: 'a1', seq: 2, role: 'assistant', text: TEXT, parts: [{ kind: 'citations', data: { items: ITEMS } }] })] },
+  },
+};
+
+/** The page was opened again in the middle of an answer: the text goes on from where it was, and the composer offers Stop until it ends. */
+export const ReloadedMidAnswer: Story = {
+  args: {
+    script: [run, ...words('Sure. '), done],
+    thread: { id: 'c1', messages: [stored({ id: 'u1', seq: 1, text: 'What is our refund policy?' }), stored({ id: 'a1', seq: 2, role: 'assistant', text: 'A client can ask for a refund ', status: 'running' })] },
+    rest: [run, ...words('within 14 days of paying, and the money comes back in five working days.'), done],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('button', { name: /stop/i }, { timeout: 4000 });
+    await canvas.findByText('A client can ask for a refund within 14 days of paying, and the money comes back in five working days.', {}, { timeout: 6000 });
+    await waitFor(() => expect(canvas.queryByRole('button', { name: /stop/i })).toBeNull());
   },
 };
 

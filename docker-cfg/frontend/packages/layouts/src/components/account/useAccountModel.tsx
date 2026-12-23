@@ -17,6 +17,7 @@ import type { UserMenuGroup, UserMenuLocaleConfig } from '../../layouts/types';
 import { useLayoutI18nOptional } from '../../shared/LayoutI18nProvider';
 import { AccountMenuHeader } from './AccountMenuHeader';
 import { flattenAccountMenu, useAccountMenuParts } from './useAccountMenuItems';
+import { useShellCopy } from '../../shared/shell-copy';
 
 export interface AccountView {
   source: 'user' | 'dev-fallback';
@@ -53,6 +54,7 @@ export function useAccountModel({
 }: UseAccountModelOptions = {}) {
   const { user } = useAuth();
   const contextI18n = useLayoutI18nOptional();
+  const copy = useShellCopy();
   const locale = (i18n ?? contextI18n)?.locale;
 
   /**
@@ -63,7 +65,7 @@ export function useAccountModel({
     if (user) {
       return {
         source: 'user',
-        displayName: profileName(user) || 'User',
+        displayName: profileName(user) || copy.user,
         email: user.email ?? null,
         avatarUrl: avatarUrl || user.avatar || '',
         plan,
@@ -76,7 +78,7 @@ export function useAccountModel({
       avatarUrl: avatarUrl || '',
       plan: plan ?? 'No session',
     };
-  }, [user, plan, avatarUrl]);
+  }, [user, plan, avatarUrl, copy]);
 
   // `email` with no address to show has no header at all (no empty pinned block above the rows).
   const hasHeader = identity === 'card' || Boolean(account.email) || account.source === 'dev-fallback';

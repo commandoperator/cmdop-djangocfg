@@ -4,6 +4,8 @@
  */
 import * as zod from "zod";
 
+export const requiredConfirmResponseUserOneShortCodeMax = 8;
+
 export const requiredConfirmResponseUserOneFirstNameMax = 50;
 
 export const requiredConfirmResponseUserOneLastNameMax = 50;
@@ -29,6 +31,8 @@ export const RequiredConfirmResponse = zod
     user: zod
       .object({
         id: zod.int(),
+        public_id: zod.uuid().nullish(),
+        short_code: zod.string().max(requiredConfirmResponseUserOneShortCodeMax).nullish(),
         email: zod.email(),
         first_name: zod.string().max(requiredConfirmResponseUserOneFirstNameMax).nullish(),
         last_name: zod.string().max(requiredConfirmResponseUserOneLastNameMax).nullish(),

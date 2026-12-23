@@ -7,6 +7,7 @@ import { cn } from '@djangocfg/ui-core/lib';
 import { useSettingsContext } from '../context';
 import { SettingsNavItem } from './SettingsNavItem';
 import { SettingsSearch } from './SettingsSearch';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 /**
  * Left rail: optional title, optional search, then grouped section items.
@@ -16,6 +17,7 @@ import { SettingsSearch } from './SettingsSearch';
 export const SettingsNav: React.FC = () => {
   const { groups, searchable, activeId, setActive, query } = useSettingsContext();
 
+  const copy = useShellCopy();
   const hasResults = groups.some((g) => g.sections.length > 0);
 
   return (
@@ -33,7 +35,7 @@ export const SettingsNav: React.FC = () => {
       <div className="flex-1 space-y-4 overflow-y-auto px-1 pb-2">
         {!hasResults && query && (
           <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">
-            No matching settings
+            {copy.noSettings}
           </p>
         )}
 

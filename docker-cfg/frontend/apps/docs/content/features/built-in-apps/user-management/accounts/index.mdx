@@ -130,6 +130,19 @@ def enroll_newsletter(sender, user, consent=None, **kwargs):
 
 ---
 
+## Public ids
+
+Every user has two names that may be shown outside, beside the primary key:
+
+| Field | Example | For |
+| --- | --- | --- |
+| `public_id` | a random UUID | links, exports, other systems |
+| `short_code` | `K7M2Q` | a person reads it to support; admin search finds it |
+
+The profile API returns both, read-only. They never change, also not when the account is deleted. The code has no `0`, `O`, `1` or `I`.
+
+They prove nothing: never sign in, grant a right or accept a claim by them. A user made with `bulk_create` gets them at the next `save()`.
+
 ## Enable
 
 ```python

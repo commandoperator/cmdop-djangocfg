@@ -11,6 +11,7 @@ import { LocaleSwitcherDropdown } from './LocaleSwitcherDropdown';
 import { LocaleSwitcherSheet } from './LocaleSwitcherSheet';
 import { LocaleSwitcherTrigger } from './LocaleSwitcherTrigger';
 import type { LocaleSwitcherVariant } from './types';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface LocaleSwitcherProps {
   /**
@@ -60,6 +61,7 @@ export function LocaleSwitcher({
   mobileSheet = false,
 }: LocaleSwitcherProps) {
   const i18n = useLayoutI18n();
+  const copy = useShellCopy();
   const [open, setOpen] = React.useState(false);
   const isMobile = useIsMobile();
 
@@ -77,7 +79,7 @@ export function LocaleSwitcher({
           variant={buttonVariant}
           size={size}
           className={className}
-          ariaLabel={i18n.dialogLabels?.triggerLabel ?? 'Change language'}
+          ariaLabel={i18n.dialogLabels?.triggerLabel ?? copy.languageChange}
           onClick={() => setOpen(true)}
         />
         <LocaleSwitcherSheet
@@ -122,7 +124,7 @@ export function LocaleSwitcher({
         variant={buttonVariant}
         size={size}
         className={className}
-        ariaLabel={i18n.dialogLabels?.triggerLabel ?? 'Change language'}
+        ariaLabel={i18n.dialogLabels?.triggerLabel ?? copy.languageChange}
         onClick={() => setOpen(true)}
       />
       <LocaleSwitcherDialog

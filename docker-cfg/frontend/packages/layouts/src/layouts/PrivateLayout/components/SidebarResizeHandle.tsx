@@ -8,11 +8,13 @@
 import React, { useRef } from 'react';
 
 import { useSidebarWidthContext } from '../hooks';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 const KEY_STEP = 16;
 
 export function SidebarResizeHandle() {
   const sidebarWidth = useSidebarWidthContext();
+  const copy = useShellCopy();
   const origin = useRef<{ x: number; width: number } | null>(null);
 
   if (!sidebarWidth?.enabled) return null;
@@ -52,7 +54,7 @@ export function SidebarResizeHandle() {
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize sidebar"
+      aria-label={copy.sidebarResize}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={width}

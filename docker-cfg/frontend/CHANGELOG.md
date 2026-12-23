@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.767] - 2026-12-23
+
+- **api: sign-out revokes the refresh token on the server.** The page changes right after the click, and the browser could cut the request, so the token stayed valid until it expired. The request now outlives the page.
+- **api: a page with `requireAuth={false}` shows no "Checking your sign-in…" for a frame.** The server sends its content too.
+- **api:** the profile has `public_id` and `short_code`. Both may be missing or null: a server before django-cfg 2.4.233 does not send them.
+- **layouts: no English left in the shells.** The loading lines of a guarded page, the language picker, the theme buttons, "More", "Actions", "Home", the sidebar's names for a screen reader, the avatar messages, "attempts left" and the staff-only page speak the page's language (17 languages). Texts a host passes itself still win. A test scans the sources, so a new English word fails.
+- **layouts: the error message a visitor sees** (server error, no connection, no access) is translated too; the number for support stays. In English the title "Invalid data received" / "Invalid server response" is now "The server sent an unexpected answer".
+
 ## [2.1.766] - 2026-12-22
 
 ### Fixed

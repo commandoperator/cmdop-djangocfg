@@ -33,6 +33,7 @@ import React, {
 import { toast } from '@djangocfg/ui-core/hooks';
 import { useDebugMode, isProduction } from '@djangocfg/devtools';
 
+import { useShellCopy } from '../../../../shared/shell-copy';
 import { generateErrorId, shouldShowError, shouldThrottleProdToast } from './errorDedupe';
 import { createErrorToast } from '../components/ErrorToast';
 import { generateShortErrorId, getProductionToast } from '../utils/formatters';
@@ -92,6 +93,7 @@ export function ErrorTrackingProvider({
   // below, and a fresh object each render would detach and re-attach every
   // window listener on every render — including the re-render each tracked
   // error causes, dropping any error dispatched inside that gap.
+  const copy = useShellCopy();
   const validationConfig: Required<ValidationErrorConfig> = useMemo(
     () => ({ ...DEFAULT_VALIDATION_CONFIG, ...userValidationConfig }),
     [userValidationConfig]
@@ -174,13 +176,13 @@ export function ErrorTrackingProvider({
           });
         } else if (!shouldThrottleProdToast(detail.type)) {
           const errorId = detail.reference || generateShortErrorId();
-          const { title, description } = getProductionToast(detail, errorId);
+          const { title, description } = getProductionToast(detail, errorId, copy.errors);
           toast.error(title, { description, duration: config.duration });
         }
       }
     },
     // `isProduction` is a module constant, not reactive state.
-    [onError, onMonitorCapture, isDebugMode]
+    [onError, onMonitorCapture, isDebugMode, copy]
   );
 
   // The listener effect must not re-run when the handler changes identity: hosts

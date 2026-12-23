@@ -148,8 +148,19 @@ kind = ChatKind(..., build_tools=lambda deps: [*tools, offer_request_tool(desk, 
 urls(service, ..., requests=desk)               # POST threads/<id>/requests/<request id>/
 ```
 
+With the ready chat you do not mount anything. Name the desk (or a function that returns it) in the config, from 2.4.233:
+
+```python
+chat = ChatConfig(request_desk="apps.assistant.requests.desk")
+```
+
+It works without `handoff`. The default kind then offers this desk's card to signed-in people; a kind of your own still lists
+`offer_request_tool(desk, ...)` itself, with the same desk. `request_desk` together with `handoff.from_account` is a configuration error.
+
+
 - `store` may be called again with the same `request.id` when it succeeded and our own write failed. Answer with the same reference.
 - `RequestRefused(reason)` from `store` ends the card with your reason. Any other exception means "not sent": the person can try again.
+- The transaction is on the chat's database. A row in another database is not rolled back with it: rely on `request.id`.
 - It runs inside a transaction that holds the card, so send emails after commit and keep it short.
 - `request` also has `site`, `context` (the thread's), `language`, `page` and `changed` (contact fields typed on the card).
 

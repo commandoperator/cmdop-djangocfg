@@ -60,6 +60,15 @@ export function isStoppedByUser(reason: unknown): boolean {
   return typeof reason === "object" && reason !== null && (reason as Record<symbol, unknown>)[STOP_MARK] === true;
 }
 
+/** An answer the server is still writing, found in a loaded transcript. */
+export interface FollowRequest {
+  /** As stored so far. The chunks continue THIS message: no `message-start`, a known part id is the same part. */
+  readonly message: ChatMessage;
+  readonly signal: AbortSignal;
+}
+
 export interface ChatAdapter {
   sendMessage(request: SendRequest): Promise<ReadableStream<StreamChunk>>;
+  /** Go on with an answer after a reload. Present ⇒ a transcript loaded with a last message in `streaming` is followed to its end. */
+  followMessage?(request: FollowRequest): Promise<ReadableStream<StreamChunk>>;
 }

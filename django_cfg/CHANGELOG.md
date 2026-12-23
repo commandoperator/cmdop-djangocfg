@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **`asgiref>=3.14.0` is required.** With one before 3.12 a visitor who leaves at an unlucky moment can stop a whole ASGI process: it answers nobody until it is restarted. A bare Django died after 240 aborted requests. An old lock file keeps the old version, so on any django-cfg version run `uv lock --upgrade-package asgiref` now. 3.12 and 3.13 do not hang, but log "CurrentThreadExecutor already quit or is broken" for one or two of a hundred aborted requests; 3.14.0 does not: none in 162,000.
+
+### Changed
+- **Geo: a reload no longer makes doubles.** `geo_populate --force` puts right the places that are in the table and adds nothing to a country that has rows. `--add-new` adds the really new ones, never a double of a city that is here. An id that names another place now is left alone, and `is_active` is never changed.
+
+### Added
+- `ChatConfig.request_desk`: a dotted path to your own `RequestDesk`. The ready chat sends the requests from its cards there, also without `handoff`. Until now this needed your own mount of the chat routes.
+- **`modules/django_github`:** a typed client that reads GitHub: repository by name or id, files, readme, latest release, search, many repositories at once. "Not found", "rate limited" and "not answering" are different errors. `FakeGitHub` for tests.
+- **Public ids of users.** `public_id` (a random UUID) and `short_code` (five characters to read to support), in the profile API and the admin, where search finds both. For display only: never sign in, grant a right or accept a claim by them.
+- `geo_populate --check` shows per country what is moved, renamed, new, doubling a city here, or not in the data any more. It writes nothing.
+- A warning at `migrate` (`cfg_geo.W001`) when cities stand more than 1 km from the installed data. About one second for the full data set.
+
+### Upgrade notes
+- `python manage.py migrate`: `django_cfg_accounts 0036` adds the two columns, `0037` fills existing users in batches of 1,000. Users made by `bulk_create`, or by the previous version during the deploy, get theirs at the next `save()`.
+- **Sign-out** (npm released together with this version). In the browser the request that revokes the refresh token could be cut, so the token lived on: with `jwt = JWTConfig()` 365 days, and rotation gives a new year at each use. Without a `jwt` field in your config SimpleJWT's own values apply: one day, no rotation. To end what is left of earlier sign-outs, run `manage.py logout_all` once (`--email` for one person, `--dry-run` to count); everybody signs in again.
+- Know what an ordinary sign-out ends: the refresh token of that browser. A copied access token works until it expires: a year with `JWTConfig()`, 5 minutes without a `jwt` field. `manage.py logout_all` ends both kinds at once, for one person or for all; there is no "sign out everywhere" button for the person yet. `JWTConfig.short_lived()` makes access tokens short.
+- Code that calls `GeoDataLoader().populate_database(force=True)` to add new cities to a filled country must pass `add_new=True`.
+
 ## [2.4.232] - 2026-12-22
 
 ### Added

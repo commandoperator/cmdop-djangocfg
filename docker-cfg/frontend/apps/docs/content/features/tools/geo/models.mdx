@@ -3,6 +3,8 @@ title: Geo Models
 description: Country, State, City models and DTOs in Django-CFG Geo Tool.
 ---
 
+import { Callout } from 'nextra/components';
+
 # Geo Models
 
 Data models and DTOs for geographic data.
@@ -205,9 +207,14 @@ python manage.py geo_populate
 # Only selected markets (ISO2 codes) — states & cities cascade to them
 python manage.py geo_populate --countries BB,BS,KY
 
-# Reapply the installed data to the selected rows
+# How the cities here differ from the installed data; writes nothing
+python manage.py geo_populate --check
+
+# Put right the places that are here
 python manage.py geo_populate --force
 
+# ... and add the ones that are really new
+python manage.py geo_populate --force --add-new
 ```
 
 Running `manage.py geo_populate` gives the command control of that process’s
@@ -218,12 +225,32 @@ countries. An empty configured list selects the full dataset.
 
 The startup import runs in the background when `auto_populate=True` and the
 country table is empty. A command run on a populated database requires
-`--force` to import again. The importer updates or creates selected rows and
-retains existing rows outside the selection.
+`--force` to import again.
 
-Tables filled before 2.4.172 (6 December 2026) come from an older export with other ids for some cities. On those, `--force`
-adds such a city again under its new id, beside the old row your records point at. Compare the ids of a country with the
-installed data first, and reload single countries where they are the same. `--force` also sets `is_active` back to true.
+### Reloading a filled table
+
+The upstream data changes ids between exports, and your records point at the ids you have. So a reload compares first
+(from 2.4.233):
+
+| A shipped city | `--force` | `--force --add-new` |
+| --- | --- | --- |
+| is here, moved or renamed | put right | put right |
+| is new | left out | added |
+| doubles a city that is here (same name, within 25 km) | left out | left out |
+| has an id that names another place here | left as it is | left as it is |
+| is here but not in the data any more | left as it is | left as it is |
+
+- A country with no rows yet is loaded whole, with `--force` alone. The upstream data carries some towns twice under two ids
+  (5,835 pairs of one name within 25 km, most in Romania, Mexico and Poland), and these come as they are.
+- `is_active` is yours: a place you hid stays hidden.
+- `--force` replaces names and coordinates you corrected by hand. Run `--check` first, it prints the counts per country.
+- `manage.py migrate` and `manage.py check --database default` warn with `cfg_geo.W001` when cities stand more than 1 km
+  from the installed data. Moved on purpose? Add the id to `SILENCED_SYSTEM_CHECKS`.
+
+<Callout type="warning">
+Before 2.4.233 `--force` wrote every shipped row: on a table filled before 2.4.172 (6 December 2026) it added such cities
+a second time and set `is_active` back to true. Upgrade before you reload.
+</Callout>
 
 Older installations may already contain loose `countries.json`, `states.json` or `cities.json` files in the Geo cache directory. A normal import uses each available file and reads the remaining tables from the installed snapshot. Use `geo_populate --force --countries BB,BS` to bypass the loose files. `--clear-cache` removes those three legacy files where present. Use it only when you intend to discard the local copies.
 

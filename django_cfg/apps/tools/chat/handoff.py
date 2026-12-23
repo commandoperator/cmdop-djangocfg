@@ -10,6 +10,7 @@ import logging
 import threading
 from html import escape
 
+from django.core.exceptions import ImproperlyConfigured
 from django.db import close_old_connections, transaction
 from django.utils.module_loading import import_string
 
@@ -39,8 +40,11 @@ def get_desk() -> HandoffDesk | None:
 
 
 def get_request_desk() -> RequestDesk | None:
-    """`handoff.from_account`: a signed-in person sends the assistant's request from a card. The row is a `Handoff` like the form's."""
-    cfg = chat_config().handoff
+    """Who receives a request sent from a card: the project's `request_desk`, else with `handoff.from_account` a `Handoff` row like the form's."""
+    config = chat_config()
+    if config.request_desk is not None:
+        return _own_desk(config.request_desk)
+    cfg = config.handoff
     if cfg is None or not cfg.from_account:
         return None
     return RequestDesk(
@@ -49,6 +53,18 @@ def get_request_desk() -> RequestDesk | None:
         contact_of=lambda user: {key: value for key, value in account_contact(user).items() if key in cfg.fields},
         per_day=cfg.per_actor_day,
     )
+
+
+def _own_desk(path: str) -> RequestDesk:
+    try:
+        desk = import_string(path)
+    except (ImportError, ValueError) as exc:
+        raise ImproperlyConfigured(f"ChatConfig.request_desk: cannot import {path!r}: {exc}") from exc
+    if callable(desk) and not isinstance(desk, RequestDesk):
+        desk = desk()
+    if not isinstance(desk, RequestDesk):
+        raise ImproperlyConfigured(f"ChatConfig.request_desk: {path!r} is not a RequestDesk and does not return one.")
+    return desk
 
 
 def store_request(request: ChatRequest) -> str:

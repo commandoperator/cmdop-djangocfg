@@ -3,7 +3,8 @@
 // Layer: `session` imports `wire`, `store`, `core`, `utils` and `i18n`; it draws nothing, so a host with its own UI can use it alone.
 export { scriptedTransport, type ScriptStep } from './stream/scripted-transport';
 export { useSession, type Session, type SessionCopy, type SessionDeps, type SessionNotice, type ThreadState } from './stream/use-session';
-export { createStreamAdapter, sendFeedbackTurn, type AdapterDeps } from './stream/adapter';
+export { createStreamAdapter, type AdapterDeps } from './stream/adapter';
+export { sendFeedbackTurn } from './stream/feedback';
 export { isPageShared, usePageShared } from './stream/page';
 export { reconcile, type Reconciled } from './stream/reconcile';
 export { fromStored, fromStoredThread } from './stream/from-stored';

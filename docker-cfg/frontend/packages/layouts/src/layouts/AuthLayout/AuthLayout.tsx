@@ -38,6 +38,7 @@ import './styles/fullsplit-shell.css';
 
 import type { AuthLayoutProps } from './types';
 import { AuthLayoutContext } from './layoutContext';
+import { useShellCopy } from '../../shared/shell-copy';
 export { useAuthLayoutContext } from './layoutContext';
 
 // ─── Layout-level context (header suppression, etc.) ─────────────────────────
@@ -133,8 +134,9 @@ export const AuthLayout: React.FC<AuthLayoutProps> = (props) => {
   // Single sign-in: a follower host never shows the form. The provider is already sending the
   // visitor to the sign-in host (with `next`); this only keeps the form from flashing meanwhile.
   const { sso, isAuthenticated } = useAuth();
+  const copy = useShellCopy();
   if (sso?.enabled && !sso.isAuthHost && !isAuthenticated) {
-    return <Preloader variant="fullscreen" text="Redirecting to sign-in..." size="lg" />;
+    return <Preloader variant="fullscreen" text={copy.toSignIn} size="lg" />;
   }
 
   return (

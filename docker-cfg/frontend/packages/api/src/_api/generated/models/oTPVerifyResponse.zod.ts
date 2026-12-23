@@ -5,6 +5,8 @@
 import * as zod from "zod";
 
 export const oTPVerifyResponseRequires2faDefault = false;
+export const oTPVerifyResponseUserOneShortCodeMax = 8;
+
 export const oTPVerifyResponseUserOneFirstNameMax = 50;
 
 export const oTPVerifyResponseUserOneLastNameMax = 50;
@@ -35,6 +37,8 @@ export const OTPVerifyResponse = zod
         zod
           .object({
             id: zod.int(),
+            public_id: zod.uuid().nullish(),
+            short_code: zod.string().max(oTPVerifyResponseUserOneShortCodeMax).nullish(),
             email: zod.email(),
             first_name: zod.string().max(oTPVerifyResponseUserOneFirstNameMax).nullish(),
             last_name: zod.string().max(oTPVerifyResponseUserOneLastNameMax).nullish(),

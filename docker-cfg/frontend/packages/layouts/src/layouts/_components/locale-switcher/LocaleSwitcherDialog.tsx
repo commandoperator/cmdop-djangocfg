@@ -18,21 +18,13 @@ import type {
   LocaleSwitcherLabels,
   LocaleSwitcherSharedProps,
 } from './types';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface LocaleSwitcherDialogProps extends LocaleSwitcherSharedProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   brand?: LocaleSwitcherBrand;
 }
-
-const DEFAULT_LABELS: Required<LocaleSwitcherLabels> = {
-  dialogTitle: 'Choose your language',
-  dialogSubtitle: 'Pick the language you want to browse the site in.',
-  searchPlaceholder: 'Search language…',
-  emptyResults: 'No languages found',
-  closeLabel: 'Close',
-  triggerLabel: 'Change language',
-};
 
 /**
  * Fullscreen language picker dialog. Slides up from the bottom on mobile,
@@ -53,10 +45,19 @@ export function LocaleSwitcherDialog({
   i18nLabels,
 }: LocaleSwitcherDialogProps) {
   const isMobile = useIsMobile();
+  const copy = useShellCopy();
 
   const merged = React.useMemo(
-    () => ({ ...DEFAULT_LABELS, ...i18nLabels }),
-    [i18nLabels],
+    (): Required<LocaleSwitcherLabels> => ({
+      dialogTitle: copy.languageTitle,
+      dialogSubtitle: copy.languageSubtitle,
+      searchPlaceholder: copy.languageSearch,
+      emptyResults: copy.languageNone,
+      closeLabel: copy.close,
+      triggerLabel: copy.languageChange,
+      ...i18nLabels,
+    }),
+    [copy, i18nLabels],
   );
 
   const handleSelect = React.useCallback(

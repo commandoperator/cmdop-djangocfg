@@ -17,6 +17,7 @@ import {
   isForbidden,
   authTrace,
 } from '@djangocfg/api/auth';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 /**
  * Circuit breaker. A redirect that never lands (the sign-in page sends the user straight back) would otherwise
@@ -77,6 +78,7 @@ export function useAuthGuard({
   const authLoading = status === 'resolving';
   const resolvedAuthPath = authPath ?? routes.auth;
   const router = useRouter();
+  const copy = useShellCopy();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [looping, setLooping] = useState(false);
 
@@ -123,8 +125,8 @@ export function useAuthGuard({
   const loadingText = looping
     ? 'Sign-in loop stopped. Open the console and run __cfgAuth.dump()'
     : isRedirecting
-      ? 'Redirecting to login...'
-      : 'Authenticating...';
+      ? copy.toSignIn
+      : copy.checking;
 
   return {
     isLoading,

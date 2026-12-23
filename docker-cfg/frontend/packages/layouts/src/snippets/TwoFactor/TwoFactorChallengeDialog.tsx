@@ -24,6 +24,7 @@ import {
 
 import { useRefusedCode } from '../../shared/useRefusedCode';
 import { TwoFactorSetup, type TwoFactorSetupProps } from './TwoFactorSetup';
+import { fill, useShellCopy } from '../../shared/shell-copy';
 
 export interface TwoFactorChallengeDialogProps {
   /** Runs once the code is accepted and the session is stored. Without it the dialog navigates itself. */
@@ -104,6 +105,7 @@ function Challenge({
   const t = useAppT();
   const [code, setCode] = useState('');
   const [useBackupCode, setUseBackupCode] = useState(false);
+  const words = useShellCopy();
 
   const verify = useTwoFactorVerify({
     onSuccess: () => {
@@ -203,7 +205,7 @@ function Challenge({
         )}
         {attemptsRemaining !== null && attemptsRemaining <= 3 && (
           <p className="text-sm text-muted-foreground">
-            {attemptsRemaining} attempt{attemptsRemaining === 1 ? '' : 's'} remaining
+            {fill(words.attemptsLeft, { count: String(attemptsRemaining) })}
           </p>
         )}
 

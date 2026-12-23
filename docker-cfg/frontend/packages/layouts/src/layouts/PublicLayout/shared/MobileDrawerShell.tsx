@@ -23,6 +23,7 @@ import { useMobileNavPanel } from '../hooks';
 import { NavControls } from '../primitives/NavControls';
 
 import type { NavigationItem, UserMenuConfig } from '../../types';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface MobileDrawerShellProps {
   isOpen?: boolean;
@@ -54,6 +55,7 @@ export function MobileDrawerShell(props: MobileDrawerShellProps) {
   const { isAuthenticated, user, routes } = useAuth();
   const pathname = usePathnameWithoutLocale();
   const t = useAppT();
+  const copy = useShellCopy();
   const { mounted, visible } = useMobileNavPanel({
     isOpen: mobileMenuOpen,
     onClose: closeMobileMenu,
@@ -62,15 +64,15 @@ export function MobileDrawerShell(props: MobileDrawerShellProps) {
   useBodyScrollLock(mobileMenuOpen && isTabletOrBelow);
 
   const labels = useMemo(() => ({
-    quickActions: 'Actions',
+    quickActions: copy.actions,
     signIn: t('layouts.profile.login'),
-  }), [t]);
+  }), [t, copy]);
 
   const mobileNavigation = useMemo(() => {
     const hasHome = navigation.some((item) => item.href === '/');
     if (hasHome) return navigation;
-    return [{ label: 'Home', href: '/' }, ...navigation];
-  }, [navigation]);
+    return [{ label: copy.home, href: '/' }, ...navigation];
+  }, [navigation, copy]);
 
   const isActivePath = (href: string) => {
     if (href === '/') return pathname === '/';

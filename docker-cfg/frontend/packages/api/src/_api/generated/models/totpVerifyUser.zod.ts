@@ -4,6 +4,8 @@
  */
 import * as zod from "zod";
 
+export const totpVerifyUserShortCodeMax = 8;
+
 export const totpVerifyUserFirstNameMax = 50;
 
 export const totpVerifyUserLastNameMax = 50;
@@ -22,6 +24,8 @@ export const totpVerifyUserUnansweredMessagesCountDefault = 0;
 export const TotpVerifyUser = zod
   .object({
     id: zod.int(),
+    public_id: zod.uuid().nullish(),
+    short_code: zod.string().max(totpVerifyUserShortCodeMax).nullish(),
     email: zod.email(),
     first_name: zod.string().max(totpVerifyUserFirstNameMax).nullish(),
     last_name: zod.string().max(totpVerifyUserLastNameMax).nullish(),

@@ -16,6 +16,7 @@ export default {
   'django-realtime': 'Realtime (WebSocket)',
 
   'django-notion': 'Notion Leads',
+  'django-github': 'GitHub',
 
   // ── Commerce ─────────────────────────────────────────────────
   'django-payments': 'Payments',

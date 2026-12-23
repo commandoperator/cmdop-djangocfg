@@ -18,6 +18,7 @@ import {
 } from '@djangocfg/ui-core/components';
 
 import { useRefusedCode } from '../../shared/useRefusedCode';
+import { useShellCopy } from '../../shared/shell-copy';
 
 const QR_SIZE = 160;
 const COPIED_MS = 2000;
@@ -62,6 +63,7 @@ function useCopy() {
 function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: TwoFactorSetupProps) {
   const t = useAppT();
   const { copied, copy } = useCopy();
+  const words = useShellCopy();
   const [confirmCode, setConfirmCode] = useState('');
 
   const {
@@ -194,7 +196,7 @@ function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: Tw
           </code>
           <Button type="button" variant="link" size="sm" onClick={() => void copy(setupData.secret)}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            {copied ? content.done.copied : 'Copy'}
+            {copied ? content.done.copied : words.copy}
           </Button>
         </CollapsibleContent>
       </Collapsible>

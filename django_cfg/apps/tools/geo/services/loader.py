@@ -11,6 +11,7 @@ from django.db import connections, router, transaction
 from django.db.models.signals import post_save, pre_save
 
 from ._dataset import installed_rows
+from .comparison import REFRESHED, Kind, Table
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,6 @@ def _coordinate(value) -> float | None:
 def _country_fields(row: dict) -> dict:
     return {
         "id": row["id"],
-        "is_active": True,
         "iso2": row["iso2"],
         "name": row["name"],
         "latitude": _coordinate(row.get("latitude")),
@@ -42,7 +42,6 @@ def _country_fields(row: dict) -> dict:
 def _state_fields(row: dict) -> dict:
     return {
         "id": row["id"],
-        "is_active": True,
         "name": row["name"],
         "country_id": row["country_id"],
         "iso2": row.get("state_code") or row.get("iso2"),
@@ -55,7 +54,6 @@ def _state_fields(row: dict) -> dict:
 def _city_fields(row: dict) -> dict:
     return {
         "id": row["id"],
-        "is_active": True,
         "name": row["name"],
         "state_id": row.get("state_id"),
         "country_id": row["country_id"],
@@ -109,10 +107,8 @@ class GeoDataLoader:
         """Read a complete local table. With force, bypass loose legacy cache files."""
         return list(self._rows(filename, force))
 
-    def populate_database(self, force: bool = False, countries: list[str] | None = None) -> dict:
-        """Atomically upsert the selected ISO2 markets; an empty selection imports all."""
-        from ..models import City, Country, State
-
+    def _selection(self, force: bool, countries: list[str] | None):
+        """The chosen countries and a reader of the states or cities that belong to them."""
         wanted = {code.strip().upper() for code in countries or [] if code and code.strip()}
         country_rows = self.download_json("countries.json", force=force)
         if wanted:
@@ -135,15 +131,68 @@ class GeoDataLoader:
                 if not wanted or row["country_id"] in country_ids:
                     yield row
 
+        return country_rows, children
+
+    def compare(self, countries: list[str] | None = None) -> Table:
+        """How the cities in the database differ from the installed data. Writes nothing; without a selection, the countries that have cities here."""
+        from ..models import City, Country
+
+        using = router.db_for_read(City)
+        if not countries:
+            filled = City.objects.using(using).order_by().values("country_id").distinct()
+            countries = list(Country.objects.using(using).filter(pk__in=filled).values_list("iso2", flat=True))
+            if not countries:
+                return Table({})
+            shipped = {row["iso2"] for row in self.download_json("countries.json", force=True)}
+            countries = [code for code in countries if code in shipped]
+        country_rows, children = self._selection(True, countries)
+        table = Table.read(City, [row["id"] for row in country_rows], using)
+        for _ in table.sort(map(_city_fields, children("cities.json"))):
+            pass
+        return table
+
+    def populate_database(self, force: bool = False, countries: list[str] | None = None, add_new: bool = False) -> dict:
+        """Atomically load the selected ISO2 markets; an empty selection means all.
+
+        A country with no rows yet is loaded whole. In one that has them, the rows that are there are put right and nothing is
+        added: `add_new` adds the places that are really new, never one that is here under another id. `is_active` is the
+        project's own and is never changed. An id that names another place now is left as it is.
+        """
+        from ..models import City, Country, State
+
+        country_rows, children = self._selection(force, countries)
+        country_ids = {row["id"] for row in country_rows}
         using = router.db_for_write(Country)
         if any(router.db_for_write(model) != using for model in (State, City)):
             raise ImproperlyConfigured("Geo countries, states and cities must share one writable database")
+
+        def chosen(table: Table, rows: Iterable[dict]) -> Iterator[dict]:
+            for kind, row in table.sort(rows):
+                if row["country_id"] not in table.filled or kind in REFRESHED or (add_new and kind is Kind.NEW):
+                    yield row
+
         with transaction.atomic(using=using):
-            stats = {
-                "countries": _upsert(Country, map(_country_fields, country_rows), using),
-                "states": _upsert(State, map(_state_fields, children("states.json")), using),
-                "cities": _upsert(City, map(_city_fields, children("cities.json")), using),
-            }
+            stats = {"countries": _upsert(Country, map(_country_fields, country_rows), using)}
+            states = Table.read(State, country_ids, using)
+            usable: set[int] = set()
+
+            def loaded_states() -> Iterator[dict]:
+                for row in chosen(states, map(_state_fields, children("states.json"))):
+                    usable.add(row["id"])
+                    yield row
+
+            stats["states"] = _upsert(State, loaded_states(), using)
+            cities = Table.read(City, country_ids, using)
+
+            def loaded_cities() -> Iterator[dict]:
+                for row in chosen(cities, map(_city_fields, children("cities.json"))):
+                    # A state that was not loaded (new, or its id names another one here): the city keeps the state it has.
+                    if row["state_id"] is not None and row["state_id"] not in usable:
+                        held = cities.held.get(row["id"])
+                        row["state_id"] = held.state_id if held else None
+                    yield row
+
+            stats["cities"] = _upsert(City, loaded_cities(), using)
         logger.info("Geo database populated: %s", stats)
         return stats
 

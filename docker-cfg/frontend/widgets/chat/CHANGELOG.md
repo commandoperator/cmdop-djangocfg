@@ -1,6 +1,12 @@
 # Changelog
 
-## [0.1.90] - unreleased
+## [0.1.91] - unreleased
+
+- **An answer survives a page reload.** A thread opened while its last answer is still being written (a reload, a language switch, another session) goes on with it: the text grows from where it was stored, the composer waits, Stop stops it on the server. Before, it was drawn as interrupted and never grew, and a new question met 409 `busy`. A transport without `attach` reads the thread until the answer is there.
+  - It needs the server to keep writing: `ChatKind(detach=True)`. With `detach=False` a reload still cancels the answer.
+  - Own adapters: `ChatAdapter.followMessage` is optional; without it nothing changes. `sendFeedbackTurn` and `createStreamAdapter` are exported as before.
+
+## [0.1.90] - 2026-12-22
 
 - **A request the assistant writes and the person sends** (django-cfg after 2.4.231, `offer_request`). The card `request_confirm` shows the exact text, who gets it, the masked contact of the account and Send; it asks for an email or a phone only when the account has none. Wire it like the form, 17 languages:
   `dataRenderers={{ request_confirm: requestConfirmRenderer((requestId, body) => sendRequest({ ...api, threadId, requestId, body })) }}`

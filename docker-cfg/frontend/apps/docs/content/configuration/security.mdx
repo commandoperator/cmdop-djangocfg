@@ -344,6 +344,8 @@ class MyConfig(DjangoConfig):
     jwt: JWTConfig = JWTConfig()  # long sessions: 1-year access and refresh, rotation + blacklist on
 ```
 
+Without the `jwt` field nothing below applies: SimpleJWT's 5 minutes and one day do.
+
 | Setting | Default | Why |
 |---------|---------|-----|
 | `access_token_lifetime_minutes` | `None` (1 year) | Long by default. `JWTConfig.short_lived()` gives 30 minutes. |

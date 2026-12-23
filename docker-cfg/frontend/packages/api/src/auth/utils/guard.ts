@@ -15,7 +15,7 @@
  */
 
 export interface GuardInput {
-  /** First client render matches SSR (preloader) until mounted, to avoid hydration mismatch. */
+  /** On a protected route the first client render matches SSR (preloader) until mounted, to avoid hydration mismatch. */
   mounted: boolean;
   /** Whether this route requires authentication. */
   requireAuth: boolean;
@@ -55,8 +55,8 @@ export function isForbidden(s: GuardInput): boolean {
  * content. Mirrors useAuthGuard's formula exactly.
  */
 export function resolveGuardIsLoading(s: GuardInput): boolean {
+  if (!s.requireAuth) return false; // public route: never blocks, and the server renders the same page
   if (!s.mounted) return true; // pre-hydration: always preloader
-  if (!s.requireAuth) return false; // public route: never blocks
   if (isForbidden(s)) return false; // resolved: render the wall, don't spin
   return s.authLoading || s.isRedirecting || !s.isAuthenticated;
 }

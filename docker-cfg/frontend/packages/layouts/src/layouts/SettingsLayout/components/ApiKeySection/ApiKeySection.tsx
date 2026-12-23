@@ -14,8 +14,9 @@ import { toast } from '@djangocfg/ui-core/hooks';
 import { copyText, cn } from '@djangocfg/ui-core/lib';
 import { useAppT } from '@djangocfg/i18n';
 
-import { useSettingsLocale } from '../../i18n';
+import { useSettingsCopy, useSettingsLocale } from '../../i18n';
 import { ApiKeyProvider, useApiKeyContext } from './context';
+import { useShellCopy } from '../../../../shared/shell-copy';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -50,6 +51,7 @@ function isMasked(key: string): boolean {
  * mask stays on screen); a key that was just regenerated is already full and is copied as it is.
  */
 function CopyKeyButton() {
+  const copy = useShellCopy();
   const t = useAppT();
   const { fullKey } = useApiKeyContext();
   const [state, setState] = React.useState<'idle' | 'busy' | 'copied'>('idle');
@@ -57,7 +59,7 @@ function CopyKeyButton() {
     setState('busy');
     const key = await fullKey();
     const ok = key ? await copyText(key) : false;
-    if (!ok) toast.error('Failed to copy the API key');
+    if (!ok) toast.error(copy.keyCopyFailed);
     setState(ok ? 'copied' : 'idle');
     if (ok) window.setTimeout(() => setState('idle'), 2000);
   };
@@ -83,6 +85,7 @@ function CopyKeyButton() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function ApiKeyCard() {
+  const settings = useSettingsCopy();
   const locale = useSettingsLocale();
   const {
     labels,
@@ -134,7 +137,7 @@ function ApiKeyCard() {
           : labels.confirmRegenerate}
       </Button>
       <Button variant="ghost" size="sm" onClick={disarm} disabled={isRegenerating}>
-        Cancel
+        {settings.security.cancel}
       </Button>
     </div>
   ) : (

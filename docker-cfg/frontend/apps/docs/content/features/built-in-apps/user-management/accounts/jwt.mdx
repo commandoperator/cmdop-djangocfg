@@ -6,8 +6,15 @@ description: Type-safe JWT token configuration via JWTConfig — secure defaults
 # JWT Configuration
 
 Django-CFG wraps `djangorestframework-simplejwt` in a type-safe `JWTConfig`
-Pydantic model. No manual `SIMPLE_JWT` dict needed — and it is **secure by
-default**, so most projects write nothing at all.
+Pydantic model. No manual `SIMPLE_JWT` dict needed.
+
+**Declare the `jwt` field.** `JWTConfig` works only where your config has it. Without the field SimpleJWT's own values apply:
+
+| | `jwt = JWTConfig()` | no `jwt` field |
+| --- | --- | --- |
+| Access token | 1 year | 5 minutes |
+| Refresh token | 1 year, renewed at each use | 1 day, then the person signs in again |
+| A used refresh token | rotated and refused | works again until it expires |
 
 ## Quick Start
 
@@ -18,7 +25,7 @@ class MyConfig(DjangoConfig):
     jwt = JWTConfig()  # long sessions: 1-year access and refresh · rotation + blacklist on
 ```
 
-That bare `JWTConfig()` already gives the recommended posture. Override only if
+That bare `JWTConfig()` gives long sessions that can be revoked. Override only if
 you have a specific reason.
 
 ---

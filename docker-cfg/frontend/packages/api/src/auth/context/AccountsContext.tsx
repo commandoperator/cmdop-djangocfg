@@ -166,10 +166,11 @@ export function AccountsProvider({ children }: AccountsProviderProps) {
   const logout = useCallback(() => {
     // Best-effort server-side revocation: without blacklisting, a stolen
     // refresh token survives "logout" until it expires. Fire-and-forget —
-    // local logout must never block on the network.
+    // local logout must never block on the network. `keepalive`: the caller
+    // leaves the page at once, and the browser would cut a plain request.
     const refresh = auth.getRefreshToken();
     if (refresh) {
-      cfgAccountsTokenBlacklistCreate({ refresh }).catch(() => {
+      cfgAccountsTokenBlacklistCreate({ refresh }, { keepalive: true }).catch(() => {
         authLogger.warn('Refresh-token blacklist failed (logged out locally anyway)');
       });
     }

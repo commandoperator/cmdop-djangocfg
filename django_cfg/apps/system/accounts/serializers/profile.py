@@ -13,6 +13,10 @@ class UserSerializer(serializers.ModelSerializer):
     display_username = serializers.ReadOnlyField()
     avatar = serializers.SerializerMethodField()
     api_key = serializers.SerializerMethodField()
+    # `required=False` and not `read_only`: a read-only field is required in the schema, and then a newer browser client refuses
+    # the sign-in answer of an older server, which has no such field. `validate` below keeps them unwritable.
+    public_id = serializers.UUIDField(required=False, allow_null=True)
+    short_code = serializers.CharField(max_length=8, required=False, allow_null=True)
     # Explicit nullable fields for proper OpenAPI schema generation
     last_login = serializers.DateTimeField(read_only=True, allow_null=True)
     unanswered_messages_count = serializers.IntegerField(read_only=True, default=0)
@@ -30,6 +34,8 @@ class UserSerializer(serializers.ModelSerializer):
         model = CustomUser
         fields = [
             "id",
+            "public_id",
+            "short_code",
             "email",
             "first_name",
             "last_name",
@@ -59,6 +65,9 @@ class UserSerializer(serializers.ModelSerializer):
             "unanswered_messages_count",
             "api_key",
         ]
+
+    def validate(self, attrs):
+        return {name: value for name, value in attrs.items() if name not in ("public_id", "short_code")}
 
     def get_full_name(self, obj: CustomUser) -> str:
         """Get the profile name, falling back to a linked Google name and then email."""

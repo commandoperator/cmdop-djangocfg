@@ -11,6 +11,7 @@ import { cn } from '@djangocfg/ui-core/lib';
 
 import { LucideIcon } from '../../../components';
 import type { SidebarViewConfig } from '../types';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 interface SidebarViewsProps {
   views: SidebarViewConfig[];
@@ -19,8 +20,9 @@ interface SidebarViewsProps {
 }
 
 export function SidebarViews({ views, active, onChange }: SidebarViewsProps) {
+  const copy = useShellCopy();
   return (
-    <div role="tablist" aria-label="Sidebar views" className="mb-1 flex items-center gap-1 px-2">
+    <div role="tablist" aria-label={copy.sidebarViews} className="mb-1 flex items-center gap-1 px-2">
       {views.map((view) => {
         const on = view.id === active;
         return (

@@ -4,6 +4,8 @@
  */
 import * as zod from "zod";
 
+export const userShortCodeMax = 8;
+
 export const userFirstNameMax = 50;
 
 export const userLastNameMax = 50;
@@ -22,6 +24,8 @@ export const userUnansweredMessagesCountDefault = 0;
 export const User = zod
   .object({
     id: zod.int(),
+    public_id: zod.uuid().nullish(),
+    short_code: zod.string().max(userShortCodeMax).nullish(),
     email: zod.email(),
     first_name: zod.string().max(userFirstNameMax).nullish(),
     last_name: zod.string().max(userLastNameMax).nullish(),

@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, Button } from '@djangocfg/ui-core/components';
 import { profileName } from '../../../components/account/profileName';
 import { useSettingsCopy } from '../i18n';
 import { profileLogger } from '../../../utils/logger';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
@@ -27,6 +28,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
  */
 export const AvatarSection = () => {
   const copy = useSettingsCopy();
+  const words = useShellCopy();
   const { user, uploadAvatar } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -41,11 +43,11 @@ export const AvatarSection = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+      toast.error(words.avatarPick);
       return;
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      toast.error('File size must be less than 5MB');
+      toast.error(words.avatarTooLarge);
       return;
     }
 
@@ -54,10 +56,10 @@ export const AvatarSection = () => {
     setIsUploading(true);
     try {
       await uploadAvatar(file);
-      toast.success('Avatar updated');
+      toast.success(words.avatarUpdated);
     } catch (error) {
       setPreviewUrl(null); // roll back optimistic preview
-      toast.error('Failed to upload avatar');
+      toast.error(words.avatarFailed);
       profileLogger.error('Avatar upload error:', error);
     } finally {
       setIsUploading(false);
@@ -89,7 +91,7 @@ export const AvatarSection = () => {
       >
         <Avatar className="h-16 w-16 overflow-hidden rounded-full ring-1 ring-foreground/10 transition-transform group-hover:scale-105 md:h-20 md:w-20">
           {displayUrl ? (
-            <img src={displayUrl} alt="Avatar" className="h-full w-full object-cover" />
+            <img src={displayUrl} alt={words.avatar} className="h-full w-full object-cover" />
           ) : (
             <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-xl font-semibold text-primary-foreground">
               {initials}

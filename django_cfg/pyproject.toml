@@ -87,6 +87,7 @@ dependencies = [
     # (the extras repeat it for projects that pick Django through an extra).
     "django>=6.1.4,<6.2",  # Required Django line; December 2, 2026 security fixes.
     "sqlparse>=0.6.1,<0.7",  # Django SQL parser security floor.
+    "asgiref>=3.14.0,<4.0",  # Before 3.12 a visitor who leaves early can hang the whole ASGI process (#535); before 3.14 it logs an error (#621).
 
     # Database
     "psycopg[binary,pool]>=3.2.0,<4.0",

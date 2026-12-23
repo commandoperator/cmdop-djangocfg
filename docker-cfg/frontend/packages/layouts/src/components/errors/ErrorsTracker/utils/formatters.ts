@@ -8,6 +8,9 @@ import type { ZodError } from 'zod';
 import type { ValidationErrorDetail, CORSErrorDetail, NetworkErrorDetail, RuntimeErrorDetail, ErrorDetail } from '../types';
 import type { DevtoolsEvent } from '@djangocfg/devtools';
 import { EventType, EventLevel } from '@djangocfg/devtools';
+import { fill } from '@djangocfg/i18n/copy';
+import { en } from '../../../../shared/shell-copy/locales/en';
+import type { ShellCopy } from '../../../../shared/shell-copy/types';
 
 /**
  * Safely read Zod issues. The error toast must never crash itself, so we
@@ -180,61 +183,27 @@ export function generateShortErrorId(): string {
 }
 
 /**
- * Production-safe toast content — no internal details exposed
- * Returns user-friendly title + description with error ID for support
+ * Production-safe toast content: no internal details, in the visitor's language,
+ * with the error number to give to support.
  */
-export function getProductionToast(detail: ErrorDetail, errorId: string): { title: string; description: string } {
+export function getProductionToast(detail: ErrorDetail, errorId: string, copy: ShellCopy['errors'] = en.errors): { title: string; description: string } {
+  const say = (title: string, text: string) => ({ title, description: `${text} ${fill(copy.reference, { id: errorId })}` });
   switch (detail.type) {
     case 'validation':
-      return {
-        title: 'Invalid data received',
-        description: `Please try again. Reference: ${errorId}`,
-      };
+      return say(copy.badAnswer, copy.tryAgain);
     case 'cors':
-      return {
-        title: 'Server unavailable',
-        description: `Unable to reach the server. Reference: ${errorId}`,
-      };
+      return say(copy.serverDown, copy.unreachable);
     case 'network': {
       const status = detail.statusCode;
-      if (status && status >= 200 && status < 300) {
-        return {
-          title: 'Invalid server response',
-          description: `Please try again. Reference: ${errorId}`,
-        };
-      }
-      if (status && status >= 500) {
-        return {
-          title: 'Server error',
-          description: `We're working on it. Reference: ${errorId}`,
-        };
-      }
-      if (status === 403) {
-        return {
-          title: 'Access denied',
-          description: `You don't have permission. Reference: ${errorId}`,
-        };
-      }
-      if (status === 404) {
-        return {
-          title: 'Not found',
-          description: `The requested resource was not found. Reference: ${errorId}`,
-        };
-      }
-      return {
-        title: 'Connection error',
-        description: `Please check your connection and try again. Reference: ${errorId}`,
-      };
+      if (status && status >= 200 && status < 300) return say(copy.badAnswer, copy.tryAgain);
+      if (status && status >= 500) return say(copy.serverError, copy.workingOnIt);
+      if (status === 403) return say(copy.denied, copy.noPermission);
+      if (status === 404) return say(copy.notFound, copy.missing);
+      return say(copy.connection, copy.checkConnection);
     }
     case 'runtime':
-      return {
-        title: 'Something went wrong',
-        description: `An unexpected error occurred. Reference: ${errorId}`,
-      };
+      return say(copy.wrong, copy.unexpected);
     default:
-      return {
-        title: 'Something went wrong',
-        description: `Please try again. Reference: ${errorId}`,
-      };
+      return say(copy.wrong, copy.tryAgain);
   }
 }

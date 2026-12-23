@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@djangocfg/api/auth';
 import { Preloader } from '@djangocfg/ui-core/components';
 import { useCfgRouter } from '@djangocfg/api/auth';
+import { useShellCopy } from '../../shared/shell-copy';
 
 export interface RedirectPageProps {
   /**
@@ -47,10 +48,11 @@ export interface RedirectPageProps {
 export function RedirectPage({
   authenticatedPath = '/private',
   unauthenticatedPath,
-  loadingText = 'Loading...',
+  loadingText,
 }: RedirectPageProps) {
   const { isAuthenticated, routes } = useAuth();
   const router = useCfgRouter();
+  const copy = useShellCopy();
   const resolvedUnauthPath = unauthenticatedPath ?? routes.auth;
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export function RedirectPage({
   return (
     <Preloader
       variant="fullscreen"
-      text={loadingText}
+      text={loadingText ?? copy.loading}
       size="lg"
     />
   );

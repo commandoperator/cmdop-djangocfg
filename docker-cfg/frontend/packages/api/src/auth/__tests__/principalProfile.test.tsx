@@ -146,6 +146,13 @@ describe('profiles follow the session principal', () => {
     expect(page.cache.getCachedProfile()?.full_name).toBe('Fresh profile');
   });
 
+  it('revokes the refresh token with a request that outlives the page', async () => {
+    const page = await boot();
+    act(() => page.read().account.logout());
+    const call = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith('/cfg/accounts/token/blacklist/'));
+    expect(call?.[1]).toMatchObject({ method: 'POST', keepalive: true });
+  });
+
   it('does not restore a profile or cache after logout during a read', async () => {
     const page = await boot();
     await waitFor(() => expect(page.requests).toHaveLength(1));

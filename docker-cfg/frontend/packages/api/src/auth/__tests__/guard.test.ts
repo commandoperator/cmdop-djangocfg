@@ -34,7 +34,8 @@ describe('resolveGuardIsLoading', () => {
     expect(resolveGuardIsLoading(s({ mounted: false, isAuthenticated: false }))).toBe(true);
   });
 
-  it('public route never blocks once mounted', () => {
+  it('public route never blocks, not even for the frame before mount', () => {
+    expect(resolveGuardIsLoading(s({ mounted: false, requireAuth: false, isAuthenticated: false }))).toBe(false);
     expect(resolveGuardIsLoading(s({ requireAuth: false, isAuthenticated: false }))).toBe(false);
   });
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
-import type { ChatAdapter } from "../core/conversation/adapter";
+import type { ChatAdapter, FollowRequest } from "../core/conversation/adapter";
 import type { ChatCapabilities } from "../core/capabilities";
 import { createChatEvents, type ChatEvents } from "../core/conversation/events";
 import { ChatContext } from "./context";
@@ -69,7 +69,14 @@ export function ChatProvider({
       // Indirection, not the prop: the store keeps this object for its lifetime,
       // so reading the ref at call time is what lets the adapter change under a
       // transcript that must survive the change.
-      adapter: { sendMessage: (request) => liveAdapter.current.sendMessage(withModel(request, liveModel.current)) },
+      adapter: {
+        sendMessage: (request) => liveAdapter.current.sendMessage(withModel(request, liveModel.current)),
+        // A getter: whether an answer can be followed is the LIVE adapter's answer too.
+        get followMessage() {
+          const { current } = liveAdapter;
+          return current.followMessage && ((request: FollowRequest) => current.followMessage!(request));
+        },
+      },
       makeId: () => crypto.randomUUID(),
       now: () => Date.now(),
     });

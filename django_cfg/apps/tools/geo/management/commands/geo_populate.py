@@ -3,7 +3,9 @@ Management command to populate geo database.
 
 Usage:
     python manage.py geo_populate
-    python manage.py geo_populate --force              # Reapply the installed snapshot
+    python manage.py geo_populate --check              # How this database differs; writes nothing
+    python manage.py geo_populate --force              # Put right the places that are here
+    python manage.py geo_populate --force --add-new    # ... and add the ones that are really new
     python manage.py geo_populate --countries BB,BS,KY # Only these markets
 
 Without a filter this imports the full dr5hn dataset (250 countries, ~5,000
@@ -23,7 +25,17 @@ class Command(BaseCommand):
         parser.add_argument(
             "--force",
             action="store_true",
-            help="Reapply the installed snapshot even when Geo rows exist"
+            help="Put right the rows that exist (hidden places stay hidden); a country with no rows yet is loaded whole"
+        )
+        parser.add_argument(
+            "--add-new",
+            action="store_true",
+            help="With --force: also add places that are new in the installed data, except those already here under another id"
+        )
+        parser.add_argument(
+            "--check",
+            action="store_true",
+            help="Show per country how the cities here differ from the installed data, and write nothing"
         )
         parser.add_argument(
             "--clear-cache",
@@ -61,6 +73,32 @@ class Command(BaseCommand):
             # which is the historical behaviour.
             return []
 
+    def _report(self, table) -> None:
+        from django_cfg.apps.tools.geo.models import Country
+        from django_cfg.apps.tools.geo.services.comparison import Kind
+
+        columns = {
+            Kind.MOVED: "moved", Kind.RENAMED: "renamed", Kind.NEW: "new", Kind.DOUBLE: "doubles of a city here",
+            Kind.OTHER_PLACE: "id names another place", Kind.MISSING: "not in the data any more",
+        }
+        codes = dict(Country.objects.values_list("pk", "iso2"))
+
+        def line(counts) -> str:
+            return ", ".join(f"{counts[kind]} {label}" for kind, label in columns.items() if counts[kind])
+
+        for pk, counts in sorted(table.counts.items(), key=lambda item: codes.get(item[0], "")):
+            if line(counts):
+                self.stdout.write(f"{codes.get(pk, pk)}: {line(counts)}")
+        total = line(table.total())
+        if not total:
+            self.stdout.write(self.style.SUCCESS("The cities are the same as in the installed data."))
+            return
+        self.stdout.write(self.style.WARNING(f"Cities, all: {total}"))
+        self.stdout.write(
+            "--force corrects the moved and renamed ones. --force --add-new also adds the new ones. "
+            "The other three are never touched: decide about them yourself."
+        )
+
     def handle(self, *args, **options):
         from django_cfg.apps.tools.geo.models import Country
         from django_cfg.apps.tools.geo.services.loader import GeoDataLoader
@@ -70,6 +108,10 @@ class Command(BaseCommand):
         countries = self._resolve_countries(options.get("countries"))
         if countries:
             self.stdout.write(f"Country filter: {', '.join(countries)}")
+
+        if options["check"]:
+            self._report(loader.compare(countries))
+            return
 
         # Clear cache if requested
         if options["clear_cache"]:
@@ -83,7 +125,7 @@ class Command(BaseCommand):
             self.stdout.write(
                 self.style.WARNING(
                     f"Geo data already exists ({count} countries). "
-                    "Use --force to repopulate."
+                    "--check shows how it differs from the installed data, --force puts it right."
                 )
             )
             return
@@ -94,6 +136,7 @@ class Command(BaseCommand):
             stats = loader.populate_database(
                 force=options["force"],
                 countries=countries,
+                add_new=options["add_new"],
             )
             self.stdout.write(
                 self.style.SUCCESS(

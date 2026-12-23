@@ -9,6 +9,7 @@ import { useThemeContext } from '@djangocfg/ui-core/theme';
 
 import { LocaleSwitcher } from '../../_components/LocaleSwitcher';
 import { useLayoutI18nOptional } from '../../../shared/LayoutI18nProvider';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface NavControlsProps {
   /** Show the theme (light / system / dark) pill. @default false */
@@ -33,6 +34,7 @@ function ThemeModeControl({ size }: { size: 'compact' | 'default' }) {
   const isActive = (value: 'system' | 'light' | 'dark') => currentTheme === value;
 
   const btnSize = size === 'compact' ? 'h-7 w-7' : 'h-8 w-8';
+  const copy = useShellCopy();
   const iconSize = size === 'compact' ? 'h-3.5 w-3.5' : 'h-4 w-4';
   const baseItemClass = `${btnSize} rounded-full p-0 text-muted-foreground hover:text-foreground`;
   const activeItemClass = 'bg-background/80 text-foreground shadow-sm';
@@ -45,7 +47,7 @@ function ThemeModeControl({ size }: { size: 'compact' | 'default' }) {
         size="icon"
         className={cn(baseItemClass, isActive('system') && activeItemClass)}
         onClick={() => setTheme('system')}
-        aria-label="Use system theme"
+        aria-label={copy.themeSystem}
       >
         <Laptop className={iconSize} />
       </Button>
@@ -55,7 +57,7 @@ function ThemeModeControl({ size }: { size: 'compact' | 'default' }) {
         size="icon"
         className={cn(baseItemClass, isActive('light') && activeItemClass)}
         onClick={() => setTheme('light')}
-        aria-label="Use light theme"
+        aria-label={copy.themeLight}
       >
         <Sun className={iconSize} />
       </Button>
@@ -65,7 +67,7 @@ function ThemeModeControl({ size }: { size: 'compact' | 'default' }) {
         size="icon"
         className={cn(baseItemClass, isActive('dark') && activeItemClass)}
         onClick={() => setTheme('dark')}
-        aria-label="Use dark theme"
+        aria-label={copy.themeDark}
       >
         <Moon className={iconSize} />
       </Button>

@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 
 import { Button } from '@djangocfg/ui-core/components';
 import { useForcedTheme, useThemeContext } from '@djangocfg/ui-core/theme';
+import { useShellCopy } from '../../../../shared/shell-copy';
 
 interface ThemeModeControlProps {
   /** What to do when the route forces a theme via `ThemeOverride`. */
@@ -15,7 +16,7 @@ interface ThemeModeControlProps {
 
 export function ThemeModeControl({
   lockedBehavior = 'disable',
-  lockedTitle = 'Theme is set for this page',
+  lockedTitle,
 }: ThemeModeControlProps) {
   const { theme, setTheme } = useThemeContext();
   const forcedTheme = useForcedTheme();
@@ -27,6 +28,7 @@ export function ThemeModeControl({
 
   const isLocked = Boolean(forcedTheme);
   // When locked, the active item reflects the forced theme — not the user's pick.
+  const copy = useShellCopy();
   const currentTheme: 'system' | 'light' | 'dark' = isLocked
     ? forcedTheme!
     : mounted
@@ -39,9 +41,9 @@ export function ThemeModeControl({
     icon: typeof Laptop;
     label: string;
   }> = [
-    { key: 'system', icon: Laptop, label: 'Use system theme' },
-    { key: 'light',  icon: Sun,    label: 'Use light theme' },
-    { key: 'dark',   icon: Moon,   label: 'Use dark theme' },
+    { key: 'system', icon: Laptop, label: copy.themeSystem },
+    { key: 'light',  icon: Sun,    label: copy.themeLight },
+    { key: 'dark',   icon: Moon,   label: copy.themeDark },
   ];
 
   const baseItemClass = 'h-8 w-8 rounded-full p-0 text-muted-foreground hover:text-foreground';
@@ -56,7 +58,7 @@ export function ThemeModeControl({
     'inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/30 p-1',
     isLocked ? 'cursor-not-allowed' : '',
   ].filter(Boolean).join(' ');
-  const containerTitle = isLocked ? lockedTitle : undefined;
+  const containerTitle = isLocked ? (lockedTitle ?? copy.themeLocked) : undefined;
 
   return (
     <div className={containerClass} title={containerTitle} aria-disabled={isLocked}>

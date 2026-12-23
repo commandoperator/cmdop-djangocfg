@@ -13,7 +13,8 @@ import { sessionCopyFor } from './session-copy';
 import type { ChatContext, Phase } from '../../wire/frames';
 import type { StoredConversation, StoredThread } from '../../wire/stored';
 import { ThreadNotFoundError, type ChatHttpError, type ChatTransport } from '../../wire/transport';
-import { createStreamAdapter, sendFeedbackTurn, type AdapterDeps } from './adapter';
+import { createStreamAdapter, type AdapterDeps } from './adapter';
+import { sendFeedbackTurn } from './feedback';
 import { fromStoredThread } from './from-stored';
 import { reconcile } from './reconcile';
 import { NO_SESSION, restoreSession, type SessionStorage, type ThreadApi } from '../threads/sessions';
@@ -136,7 +137,10 @@ export function useSession(given: SessionDeps): Session {
       if (signal.aborted) return;
       revision.current += 1;
       remember(conversation.id, signal);
-      const history = fromStoredThread(conversation.messages, ref.current.copy.failedText);
+      // An answer the server is still writing (a reload in the middle of it): the store goes on with it through the adapter's `followMessage`.
+      const running = conversation.messages.at(-1)?.status === 'running';
+      const follow = running && Boolean(ref.current.transport.attach);
+      const history = fromStoredThread(conversation.messages, ref.current.copy.failedText, follow);
       activity.current.empty = history.length === 0;
       setThread({
         kind: 'ready',
@@ -144,9 +148,32 @@ export function useSession(given: SessionDeps): Session {
         session: conversation.id,
         history,
       });
+      // A transport that cannot follow: read the thread until the answer is there.
+      if (running && !follow) settle.current();
     },
     [remember],
   );
+  const settle = useRef<() => void>(() => undefined);
+  settle.current = () => {
+    const owner = getLifetimeSignal();
+    if (owner.aborted) return;
+    const api = ref.current.api;
+    if (!api) return setNotice('stalled');
+    setNotice('reconnecting');
+    live.current?.abort();
+    const controller = new AbortController();
+    live.current = controller;
+    const signal = AbortSignal.any([owner, controller.signal]);
+    reconcile({ fetchConversation: (readSignal) => api.load(current.current ?? '', readSignal), signal }).then(
+      (result) => {
+        if (signal.aborted) return;
+        if (result.outcome === 'timeout') return setNotice('stalled');
+        setNotice(null);
+        seed(result.conversation, signal);
+      },
+      () => !signal.aborted && setNotice('stalled'),
+    );
+  };
 
   const load = useCallback(() => {
     const owner = getLifetimeSignal();
@@ -241,26 +268,7 @@ export function useSession(given: SessionDeps): Session {
             return ref.current.copy.messages.failed;
           },
         },
-        onInterrupted: () => {
-          const owner = getLifetimeSignal();
-          if (owner.aborted) return;
-          const api = ref.current.api;
-          if (!api) return setNotice('stalled');
-          setNotice('reconnecting');
-          live.current?.abort();
-          const controller = new AbortController();
-          live.current = controller;
-          const signal = AbortSignal.any([owner, controller.signal]);
-          reconcile({ fetchConversation: (readSignal) => api.load(current.current ?? '', readSignal), signal }).then(
-            (result) => {
-              if (signal.aborted) return;
-              if (result.outcome === 'timeout') return setNotice('stalled');
-              setNotice(null);
-              seed(result.conversation, signal);
-            },
-            () => !signal.aborted && setNotice('stalled'),
-          );
-        },
+        onInterrupted: () => settle.current(),
       });
       // The plaque above the composer reads the same inputs the adapter sends with (`AssistantChat` finds it through the adapter).
       return attachPageShare(

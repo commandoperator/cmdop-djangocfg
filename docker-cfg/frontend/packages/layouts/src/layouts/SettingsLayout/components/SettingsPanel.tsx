@@ -6,6 +6,7 @@ import { ScrollArea } from '@djangocfg/ui-core/components';
 
 import { useSettingsContext } from '../context';
 import { useSettingsIntent } from '../intent/useSettingsIntent';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 /**
  * Right side: the active section's detail in an independently scrolling body.
@@ -17,12 +18,13 @@ import { useSettingsIntent } from '../intent/useSettingsIntent';
  */
 export const SettingsPanel: React.FC = () => {
   const { active } = useSettingsContext();
+  const copy = useShellCopy();
   const intent = useSettingsIntent(active?.id ?? '');
 
   if (!active) {
     return (
       <div className="flex h-full items-center justify-center p-10">
-        <p className="text-sm text-muted-foreground">No section selected</p>
+        <p className="text-sm text-muted-foreground">{copy.noSection}</p>
       </div>
     );
   }

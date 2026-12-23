@@ -11,6 +11,11 @@ export const getCfgAccountsProfileRetrieveResponseMock = (
   overrideResponse: Partial<Extract<User, object>> = {}
 ): User => ({
   id: faker.number.int(),
+  public_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  short_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 8, max: 8 } }),
+    null,
+  ]),
   email: faker.internet.email(),
   first_name: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 50 } }),
@@ -57,6 +62,11 @@ export const getCfgAccountsProfileAvatarCreateResponseMock = (
   overrideResponse: Partial<Extract<User, object>> = {}
 ): User => ({
   id: faker.number.int(),
+  public_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  short_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 8, max: 8 } }),
+    null,
+  ]),
   email: faker.internet.email(),
   first_name: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 50 } }),
@@ -111,6 +121,11 @@ export const getCfgAccountsProfilePartialUpdateResponseMock = (
   overrideResponse: Partial<Extract<User, object>> = {}
 ): User => ({
   id: faker.number.int(),
+  public_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  short_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 8, max: 8 } }),
+    null,
+  ]),
   email: faker.internet.email(),
   first_name: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 50 } }),
@@ -157,6 +172,11 @@ export const getCfgAccountsProfilePartialPartialUpdateResponseMock = (
   overrideResponse: Partial<Extract<User, object>> = {}
 ): User => ({
   id: faker.number.int(),
+  public_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  short_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 8, max: 8 } }),
+    null,
+  ]),
   email: faker.internet.email(),
   first_name: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 50 } }),
@@ -203,6 +223,11 @@ export const getCfgAccountsProfileUpdateUpdateResponseMock = (
   overrideResponse: Partial<Extract<User, object>> = {}
 ): User => ({
   id: faker.number.int(),
+  public_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  short_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 8, max: 8 } }),
+    null,
+  ]),
   email: faker.internet.email(),
   first_name: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 50 } }),
@@ -249,6 +274,11 @@ export const getCfgAccountsProfileUpdatePartialUpdateResponseMock = (
   overrideResponse: Partial<Extract<User, object>> = {}
 ): User => ({
   id: faker.number.int(),
+  public_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  short_code: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 8, max: 8 } }),
+    null,
+  ]),
   email: faker.internet.email(),
   first_name: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 50 } }),

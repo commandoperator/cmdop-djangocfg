@@ -14,6 +14,7 @@ from django_cfg.modules.django_cleanup import delete_file
 
 from ..managers.user_manager import UserManager
 from ..managers.user_queryset import STAFF_MFA_FIELDS
+from ..public_id import free_short_code
 from .base import user_avatar_path
 
 _UNSET = object()
@@ -33,6 +34,17 @@ class CustomUser(AbstractUser):
         editable=False,
         default='',
         help_text="Canonical email used to match accounts across sign-in methods.",
+    )
+
+    # For support and display, beside the primary key (see ``public_id.py``). Null only for a row written by older code
+    # or ``bulk_create``; the next ``save()`` fills it.
+    public_id = models.UUIDField(
+        null=True, unique=True, editable=False,
+        help_text="Random id that may be shown outside. Never proof of who somebody is.",
+    )
+    short_code = models.CharField(
+        max_length=8, null=True, unique=True, editable=False,
+        help_text="Short code a person can read to support. Never proof of who somebody is.",
     )
 
     # Profile fields
@@ -136,6 +148,7 @@ class CustomUser(AbstractUser):
         update_fields = kwargs.get('update_fields')
         if update_fields is not None and 'email' in update_fields and 'email_key' not in update_fields:
             kwargs['update_fields'] = [*update_fields, 'email_key']
+        self._fill_public_ids(kwargs)
         adding = self._state.adding
         # A stale full-model save must never restore a former proof generation.
         # Partial non-security updates (last_login, activity, profile) retain it.
@@ -157,6 +170,18 @@ class CustomUser(AbstractUser):
             from ..signals import user_sessions_revoked
 
             user_sessions_revoked.send(sender=self.__class__, user_ids=[self.pk])
+
+    def _fill_public_ids(self, kwargs: dict) -> None:
+        loaded = self.__dict__  # a deferred field is not an empty one
+        missing = [name for name in ('public_id', 'short_code') if loaded.get(name, _UNSET) is None]
+        if not missing:
+            return
+        if 'public_id' in missing:
+            self.public_id = uuid.uuid4()
+        if 'short_code' in missing:
+            self.short_code = free_short_code(self.__class__._base_manager)
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = [*kwargs['update_fields'], *missing]
 
     @property
     def is_admin(self) -> bool:

@@ -1,0 +1,76 @@
+---
+title: GitHub
+description: A typed Python client that reads public and private GitHub repositories, with "not found", "rate limited" and "not answering" kept apart.
+---
+
+import { Callout } from 'nextra/components';
+
+# GitHub
+
+`django_github` reads GitHub: a repository, its files, releases and search. It never writes. There are no models and no
+settings; you make a client where you need it.
+
+```python
+from django_cfg.modules.django_github import GitHubClient, GitHubNotFound, GitHubUnavailable
+
+with GitHubClient(token=settings.GITHUB_TOKEN) as github:
+    repository = github.repository("django", "django")
+    proof = github.file("octo", "site", ".well-known/proof.txt").text
+```
+
+## Calls
+
+| Call | Returns |
+| --- | --- |
+| `repository(owner, name)` | `Repository`; a renamed one is found under its old name |
+| `repository_by_id(id)` | `Repository`; the numeric id survives a rename and a transfer |
+| `repositories(node_ids, releases=False)` | `{node_id: Repository or None}`; needs a token |
+| `readme(owner, name)` | `File` with `content` (bytes) and `text` |
+| `file(owner, name, path, ref=None)` | `File` as it is now, up to 1 MB. The raw host may be minutes behind |
+| `latest_release(owner, name)` | `Release`; drafts and pre-releases do not count |
+| `search_repositories(query, sort=None, per_page=30, page=1)` | `SearchPage`; `incomplete` means GitHub ran out of time |
+| `rate_limit()` | what is left in each bucket; asking is free |
+
+Store `repository.id` or `node_id`, not the name.
+
+`repositories(...)` asks for 25 at a time, because GitHub cuts a query after 10 seconds: fifty of the biggest repositories already
+fail. A batch that fails with a 5xx is halved and asked again. `releases=True` also counts the releases and makes it about twice as slow.
+
+## Errors
+
+| Error | Meaning | What to do |
+| --- | --- | --- |
+| `GitHubNotFound` | GitHub says it is not there. A private repository your token cannot see looks the same | Believe it |
+| `GitHubRateLimited` | The limit is spent, or down to the reserve. `retry_at` says until when | Come back later |
+| `GitHubUnavailable` | No usable answer: network, timeout, 5xx | Change nothing, try later |
+| `GitHubRefused` | 401, 403, 422, 451 or not a file; see `status` | Fix the token or the call |
+
+`GitHubRateLimited` is a `GitHubUnavailable`, so one `except GitHubUnavailable` covers "ask again later".
+
+<Callout type="warning">
+Withdraw a proof or a badge only on `GitHubNotFound`, never on another error: GitHub being down says nothing about the repository.
+</Callout>
+
+## Token and limits
+
+- Without a token GitHub allows 60 calls an hour per address and no `repositories(...)`. With one, 5,000.
+- `token` may be a function. It is called before each request, so a token that changes every hour works.
+- Some calls stay unspent in each bucket for whoever else uses the token: 50 `core`, 1 `search`, 50 `graphql`. Change it with
+  `reserve={"core": 500}`. The count is kept per client in one process.
+- A new client does not know what is left. Before a long batch call `rate_limit()` once: it is free, and the reserve holds from then on.
+- `client.calls` counts the requests sent, per bucket.
+- Searches wait for each other: 2.1 seconds with a token, 6.1 without. Do not search inside a page request.
+- Reads are repeated twice after a network failure or a 5xx. `retries=0` turns it off.
+- Traffic goes through [`DjangoConfig.egress`](/configuration/egress) when you set one.
+
+## Tests
+
+```python
+from django_cfg.modules.django_github.testing import FakeGitHub
+
+fake = FakeGitHub()
+fake.add("octo", "site", id=7, files={"proof.txt": "abc"})
+github = fake.client()      # the real client, only the network is replaced
+fake.rename("octo", "site", "octo", "home")
+fake.down = True            # now every call raises GitHubUnavailable
+```

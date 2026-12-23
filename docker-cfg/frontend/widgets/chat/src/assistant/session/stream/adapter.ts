@@ -1,4 +1,4 @@
-import { isStoppedByUser, type ChatAdapter, type StreamChunk } from '../../../chat/core';
+import { isStoppedByUser, type ChatAdapter, type ChatMessage, type SendRequest, type StreamChunk } from '../../../chat/core';
 
 import { stepPart } from '../../wire/trace';
 import type { ChatContext, Frame, Phase, StreamErrorCode } from '../../wire/frames';
@@ -60,45 +60,7 @@ const wait = (ms: number, signal: AbortSignal) =>
     signal.addEventListener('abort', done, { once: true });
   });
 
-const defaultId = () => globalThis.crypto.randomUUID();
-
-/**
- * A hidden "system feedback" turn: posts empty text with `context.feedback = {message_id, payload}` and drains the run. No user bubble is added and nothing
- * enters the live transcript (the answer is stored on the server; the host reseeds from it). Resolves when the run ends; a refusal before any frame
- * (409 `already_given`, 409 `busy`, 429 ...) reaches `onRejected` and is thrown as the `ChatHttpError`, so the caller can branch on `error.code`.
- */
-export async function sendFeedbackTurn(
-  deps: Pick<AdapterDeps, 'transport' | 'threadFor' | 'getContext' | 'onStatus' | 'onRejected' | 'onActive' | 'onNetworkFailure' | 'newId' | 'getLifetimeSignal'>,
-  messageId: string,
-  payload: unknown,
-  parentSignal: AbortSignal,
-): Promise<void> {
-  const lifetime = deps.getLifetimeSignal?.();
-  const signal = lifetime ? AbortSignal.any([parentSignal, lifetime]) : parentSignal;
-  signal.throwIfAborted();
-  const clientId = (deps.newId ?? defaultId)();
-  deps.onActive?.(true);
-  try {
-    const threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
-    signal.throwIfAborted();
-    const context = { ...deps.getContext(), feedback: { message_id: messageId, payload } };
-    for await (const frame of deps.transport.open({ threadId, text: '', clientId, context, signal })) {
-      if (signal.aborted) break;
-      if (frame.type === 'status') deps.onStatus(frame.phase);
-      if (frame.type === 'done' || frame.type === 'error') break;
-    }
-  } catch (error) {
-    if (signal.aborted) throw signal.reason;
-    if (error instanceof ChatHttpError) deps.onRejected?.(error);
-    else if (error instanceof ChatNetworkError) deps.onNetworkFailure?.();
-    throw error;
-  } finally {
-    if (!lifetime?.aborted) {
-      deps.onStatus(null);
-      deps.onActive?.(false);
-    }
-  }
-}
+export const defaultId = () => globalThis.crypto.randomUUID();
 
 /**
  * The wire to the widget. Maps one run's frames to chunks (`run` opens the assistant message, `text_delta` grows its text, the optional `reasoning_delta` / `reasoning_end` frames drive the widget's own Reasoning part, `ui_payload` adds a card part after the text
@@ -142,242 +104,260 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
   let unsent: { text: string; clientId: string } | null = null;
   let lastLifetime: AbortSignal | undefined;
 
-  return {
-    async sendMessage({ text, attachments, model, signal: parentSignal }) {
-      const lifetime = deps.getLifetimeSignal?.();
-      const cancellation = new AbortController();
-      const signal = AbortSignal.any([parentSignal, cancellation.signal, ...(lifetime ? [lifetime] : [])]);
-      signal.throwIfAborted();
-      if (lifetime !== lastLifetime) {
-        unsent = null;
-        lastLifetime = lifetime;
-      }
-      const clientId = unsent?.text === text ? unsent.clientId : newId();
-      unsent = { text, clientId };
-      let cancelled = false;
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      const clearTimer = () => {
-        if (timer) clearTimeout(timer);
-        timer = null;
-      };
+  type Outgoing = Pick<SendRequest, 'text' | 'attachments' | 'model'>;
 
-      return new ReadableStream<StreamChunk>({
-        async start(controller) {
-          let messageId = '';
-          let textPart: string | null = null;
-          /** The open reasoning part (optional `reasoning_delta` frames); sealed by `reasoning_end` or by the next part. */
-          let thoughtPart: string | null = null;
-          let parts = 0;
-          /** Step ids already drawn: a step is sent twice (running, then settled) and the second frame updates the same part. */
-          const steps = new Set<string>();
-          let pending = '';
-          /** The part `pending` belongs to, with the chunk that carries it. */
-          let pendingKind: 'text-delta' | 'reasoning-delta' = 'text-delta';
-          let terminal = false;
-          /** Where a reconnect resumes: the last run position seen (SSE `id:`) and the answer text held (UTF-16 units). */
-          let lastEventId = 0;
-          let textHeld = 0;
-          let threadId: string | undefined;
-          const onEventId = (id: number) => {
-            if (id > lastEventId) lastEventId = id;
-          };
-          // Stop pressed: ask the server to stop the answer too, so it is stored as cancelled instead of finished unseen.
-          // Leaving the room or unmounting carries no such reason: the answer may finish and is there on return.
-          const onStop = () => {
-            if (!isStoppedByUser(parentSignal.reason) || !messageId || messageId.startsWith('local-') || !threadId) return;
-            void deps.transport.cancel?.({ threadId, messageId });
-          };
-          parentSignal.addEventListener('abort', onStop, { once: true });
-          deps.onActive?.(true);
-          signal.addEventListener('abort', clearTimer, { once: true });
-          const enqueue = (chunk: StreamChunk) => {
-            if (!cancelled && !signal.aborted) controller.enqueue(chunk);
-          };
+  /** One run as chunks: a prompt just sent (`turn`), or the rest of an answer that was stored unfinished (`stored`). */
+  const runOf = (parentSignal: AbortSignal, turn: Outgoing | null, stored: ChatMessage | null): ReadableStream<StreamChunk> => {
+    const lifetime = deps.getLifetimeSignal?.();
+    const cancellation = new AbortController();
+    const signal = AbortSignal.any([parentSignal, cancellation.signal, ...(lifetime ? [lifetime] : [])]);
+    signal.throwIfAborted();
+    if (lifetime !== lastLifetime) {
+      unsent = null;
+      lastLifetime = lifetime;
+    }
+    const clientId = turn && unsent?.text === turn.text ? unsent.clientId : newId();
+    if (turn) unsent = { text: turn.text, clientId };
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const clearTimer = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+    };
 
-          const open = (id: string) => {
-            messageId = id;
-            enqueue({ type: 'message-start', messageId: id, createdAt: Date.now() });
-          };
-          const flush = () => {
-            clearTimer();
-            const target = pendingKind === 'text-delta' ? textPart : thoughtPart;
-            if (pending && target) enqueue({ type: pendingKind, partId: target, delta: pending });
-            pending = '';
-          };
-          const queue = (kind: 'text-delta' | 'reasoning-delta', delta: string) => {
-            if (pending && pendingKind !== kind) flush();
-            pendingKind = kind;
-            pending += delta;
-            if (coalesceMs === 0) flush();
-            else timer ??= setTimeout(flush, coalesceMs);
-          };
-          const endThought = (elapsedMs?: number, tokens?: number) => {
-            if (!thoughtPart) return;
-            flush();
-            enqueue({ type: 'reasoning-end', partId: thoughtPart, ...(elapsedMs === undefined ? {} : { elapsedMs }), ...(tokens === undefined ? {} : { tokens }) });
-            thoughtPart = null;
-          };
-          const fail = (message: string) => {
-            endThought();
-            flush();
-            if (!messageId) open(`local-${clientId}`);
-            enqueue({ type: 'error', message });
-            terminal = true;
-          };
-          const handle = (frame: Frame) => {
-            switch (frame.type) {
-              case 'run':
-                unsent = null;
-                // A reconnect starts with `run` (resume) for the message already open: nothing new to open.
-                if (messageId !== frame.message_id) open(frame.message_id);
-                break;
-              case 'status':
-                deps.onStatus(frame.phase);
-                break;
-              case 'text_delta':
-                if (!messageId) break;
-                textHeld += frame.delta.length;
+    return new ReadableStream<StreamChunk>({
+      async start(controller) {
+        const held = stored?.parts.find((part) => part.type === 'text');
+        let messageId = stored?.id ?? '';
+        let textPart: string | null = held?.id ?? null;
+        /** The open reasoning part (optional `reasoning_delta` frames); sealed by `reasoning_end` or by the next part. */
+        let thoughtPart: string | null = null;
+        let parts = 0;
+        /** A follow gets every stored part again: a known one is redrawn in place, by the ids `fromStored` gave, and breaks no text. */
+        const known = new Set(stored?.parts.map((part) => part.id));
+        let cards = 0;
+        const freshId = (kind: 't' | 'r') => `${messageId}:${stored ? 'f' : ''}${kind}${parts++}`;
+        /** Step ids already drawn: a step is sent twice (running, then settled) and the second frame updates the same part. */
+        const steps = new Set<string>();
+        let pending = '';
+        /** The part `pending` belongs to, with the chunk that carries it. */
+        let pendingKind: 'text-delta' | 'reasoning-delta' = 'text-delta';
+        let terminal = false;
+        /** Where a reconnect resumes: the last run position seen (SSE `id:`) and the answer text held (UTF-16 units). */
+        let lastEventId = 0;
+        let textHeld = held?.type === 'text' ? held.text.length : 0;
+        let threadId: string | undefined;
+        const onEventId = (id: number) => {
+          if (id > lastEventId) lastEventId = id;
+        };
+        // Stop pressed: ask the server to stop the answer too, so it is stored as cancelled instead of finished unseen.
+        // Leaving the room or unmounting carries no such reason: the answer may finish and is there on return.
+        const onStop = () => {
+          if (!isStoppedByUser(parentSignal.reason) || !messageId || messageId.startsWith('local-') || !threadId) return;
+          void deps.transport.cancel?.({ threadId, messageId });
+        };
+        parentSignal.addEventListener('abort', onStop, { once: true });
+        deps.onActive?.(true);
+        signal.addEventListener('abort', clearTimer, { once: true });
+        const enqueue = (chunk: StreamChunk) => {
+          if (!cancelled && !signal.aborted) controller.enqueue(chunk);
+        };
+
+        const open = (id: string) => {
+          messageId = id;
+          enqueue({ type: 'message-start', messageId: id, createdAt: Date.now() });
+        };
+        const flush = () => {
+          clearTimer();
+          const target = pendingKind === 'text-delta' ? textPart : thoughtPart;
+          if (pending && target) enqueue({ type: pendingKind, partId: target, delta: pending });
+          pending = '';
+        };
+        const queue = (kind: 'text-delta' | 'reasoning-delta', delta: string) => {
+          if (pending && pendingKind !== kind) flush();
+          pendingKind = kind;
+          pending += delta;
+          if (coalesceMs === 0) flush();
+          else timer ??= setTimeout(flush, coalesceMs);
+        };
+        const endThought = (elapsedMs?: number, tokens?: number) => {
+          if (!thoughtPart) return;
+          flush();
+          enqueue({ type: 'reasoning-end', partId: thoughtPart, ...(elapsedMs === undefined ? {} : { elapsedMs }), ...(tokens === undefined ? {} : { tokens }) });
+          thoughtPart = null;
+        };
+        const fail = (message: string) => {
+          endThought();
+          flush();
+          if (!messageId) open(`local-${clientId}`);
+          enqueue({ type: 'error', message });
+          terminal = true;
+        };
+        const handle = (frame: Frame) => {
+          switch (frame.type) {
+            case 'run':
+              unsent = null;
+              // A reconnect starts with `run` (resume) for the message already open: nothing new to open.
+              if (messageId !== frame.message_id) open(frame.message_id);
+              break;
+            case 'status':
+              deps.onStatus(frame.phase);
+              break;
+            case 'text_delta':
+              if (!messageId) break;
+              textHeld += frame.delta.length;
+              endThought();
+              if (!textPart) {
+                textPart = freshId('t');
+                enqueue({ type: 'text-start', partId: textPart });
+              }
+              queue('text-delta', frame.delta);
+              break;
+            case 'reasoning_delta':
+              if (!messageId) break;
+              if (!thoughtPart) {
+                flush();
+                textPart = null;
+                thoughtPart = freshId('r');
+                enqueue({ type: 'reasoning-start', partId: thoughtPart });
+              }
+              queue('reasoning-delta', frame.delta);
+              break;
+            case 'reasoning_end':
+              endThought(frame.elapsed_ms ?? undefined, frame.tokens ?? undefined);
+              break;
+            case 'trace_step': {
+              if (!messageId) break;
+              const part = stepPart(messageId, frame.step);
+              if (!steps.has(frame.step.stepId) && !known.has(part.id)) {
+                // A new step ends the open thought and the open text: whatever follows is a new part after it.
+                steps.add(frame.step.stepId);
                 endThought();
-                if (!textPart) {
-                  textPart = `${messageId}:t${parts++}`;
-                  enqueue({ type: 'text-start', partId: textPart });
-                }
-                queue('text-delta', frame.delta);
+                flush();
+                textPart = null;
+              }
+              enqueue({ type: 'step', part });
+              break;
+            }
+            case 'ui_payload':
+              if (!messageId) break;
+              if (deps.payloadKinds && !deps.payloadKinds.includes(frame.kind)) {
+                deps.onUnknownPayload?.(frame.kind);
                 break;
-              case 'reasoning_delta':
-                if (!messageId) break;
-                if (!thoughtPart) {
-                  flush();
-                  textPart = null;
-                  thoughtPart = `${messageId}:r${parts++}`;
-                  enqueue({ type: 'reasoning-start', partId: thoughtPart });
-                }
-                queue('reasoning-delta', frame.delta);
-                break;
-              case 'reasoning_end':
-                endThought(frame.elapsed_ms ?? undefined, frame.tokens ?? undefined);
-                break;
-              case 'trace_step': {
-                if (!messageId) break;
-                if (!steps.has(frame.step.stepId)) {
-                  // A new step ends the open thought and the open text: whatever follows is a new part after it.
-                  steps.add(frame.step.stepId);
+              }
+              {
+                const id = `${messageId}:w${stored ? cards++ : parts++}`;
+                if (!known.has(id)) {
                   endThought();
                   flush();
                   textPart = null;
                 }
-                enqueue({ type: 'step', part: stepPart(messageId, frame.step) });
-                break;
+                enqueue({ type: 'data', part: { type: 'data', id, kind: frame.kind, data: frame.data } });
               }
-              case 'ui_payload':
-                if (!messageId) break;
-                if (deps.payloadKinds && !deps.payloadKinds.includes(frame.kind)) {
-                  deps.onUnknownPayload?.(frame.kind);
-                  break;
-                }
-                endThought();
-                flush();
-                textPart = null;
-                enqueue({ type: 'data', part: { type: 'data', id: `${messageId}:w${parts++}`, kind: frame.kind, data: frame.data } });
-                break;
-              case 'done':
-                endThought();
-                flush();
-                enqueue({ type: 'finish' });
-                terminal = true;
-                break;
-              case 'error':
-                fail(deps.messages.streamError(frame.code, frame.message));
-                break;
-            }
-          };
-
-          /**
-           * The stream was lost after the answer began: follow it again from storage, after the last frame seen, a few times.
-           * `true` when a closing frame arrived. A follow that ends without one is a cancelled answer; a refusal (404 ...) ends the tries.
-           */
-          const resume = async (): Promise<boolean> => {
-            const attach = deps.transport.attach;
-            if (!attach || !threadId || !messageId || messageId.startsWith('local-')) return false;
-            for (const delay of resumeDelays) {
-              await wait(delay, signal);
-              if (signal.aborted) return false;
+              break;
+            case 'done':
               endThought();
               flush();
-              try {
-                for await (const frame of attach.call(deps.transport, { threadId, messageId, after: lastEventId, textOffset: textHeld, signal, onEventId })) {
-                  if (signal.aborted) return false;
-                  handle(frame);
-                  if (terminal) return true;
-                }
-                return false;
-              } catch (error) {
-                if (signal.aborted) return false;
-                if (error instanceof StreamLostError) continue;
-                if (error instanceof ChatNetworkError) {
-                  deps.onNetworkFailure?.();
-                  continue;
-                }
-                return false;
-              }
-            }
-            return false;
-          };
+              enqueue({ type: 'finish' });
+              terminal = true;
+              break;
+            case 'error':
+              fail(deps.messages.streamError(frame.code, frame.message));
+              break;
+          }
+        };
 
-          try {
-            threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
-            signal.throwIfAborted();
+        /**
+         * The stream was lost after the answer began: follow it again from storage, after the last frame seen, a few times.
+         * `true` when a closing frame arrived. A follow that ends without one is a cancelled answer; a refusal (404 ...) ends the tries.
+         */
+        const resume = async (): Promise<boolean> => {
+          const attach = deps.transport.attach;
+          if (!attach || !threadId || !messageId || messageId.startsWith('local-')) return false;
+          for (const delay of stored ? [0, ...resumeDelays] : resumeDelays) {
+            await wait(delay, signal);
+            if (signal.aborted) return false;
+            endThought();
+            flush();
             try {
-              for await (const frame of openTurn({ threadId, text, clientId, ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal, onEventId })) {
-                if (signal.aborted) break;
+              for await (const frame of attach.call(deps.transport, { threadId, messageId, after: lastEventId, textOffset: textHeld, signal, onEventId })) {
+                if (signal.aborted) return false;
                 handle(frame);
-                if (terminal) break;
+                if (terminal) return true;
               }
+              return false;
             } catch (error) {
-              if (!(error instanceof StreamLostError) || signal.aborted || !messageId) throw error;
-            }
-            if (!terminal && !signal.aborted) await resume();
-            if (!terminal) {
-              endThought();
-              flush();
-              if (!signal.aborted) {
-                enqueue({ type: 'interrupted' });
-                deps.onInterrupted?.();
+              if (signal.aborted) return false;
+              if (error instanceof StreamLostError) continue;
+              if (error instanceof ChatNetworkError) {
+                deps.onNetworkFailure?.();
+                continue;
               }
+              return false;
+            }
+          }
+          return false;
+        };
+
+        try {
+          threadId = deps.threadFor ? await deps.threadFor(signal) : undefined;
+          signal.throwIfAborted();
+          if (turn) try {
+            const { text, attachments, model } = turn;
+            for await (const frame of openTurn({ threadId, text, clientId, ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal, onEventId })) {
+              if (signal.aborted) break;
+              handle(frame);
+              if (terminal) break;
             }
           } catch (error) {
-            if (signal.aborted) return;
-            if (error instanceof ChatHttpError) {
-              deps.onRejected?.(error);
-              fail(deps.messages.rejected(error));
-            } else if (error instanceof ChatNetworkError) {
-              deps.onNetworkFailure?.();
-              fail(deps.messages.failed);
-            } else if (error instanceof StreamLostError) {
-              endThought();
-              flush();
+            if (!(error instanceof StreamLostError) || signal.aborted || !messageId) throw error;
+          }
+          if (!terminal && !signal.aborted) await resume();
+          if (!terminal) {
+            endThought();
+            flush();
+            if (!signal.aborted) {
               enqueue({ type: 'interrupted' });
               deps.onInterrupted?.();
-            } else {
-              fail(deps.messages.failed);
             }
-          } finally {
-            clearTimer();
-            signal.removeEventListener('abort', clearTimer);
-            parentSignal.removeEventListener('abort', onStop);
-            if (!lifetime?.aborted) {
-              deps.onStatus(null);
-              deps.onActive?.(false);
-            }
-            if (!cancelled) controller.close();
           }
-        },
-        cancel() {
-          cancelled = true;
+        } catch (error) {
+          if (signal.aborted) return;
+          if (error instanceof ChatHttpError) {
+            deps.onRejected?.(error);
+            fail(deps.messages.rejected(error));
+          } else if (error instanceof ChatNetworkError) {
+            deps.onNetworkFailure?.();
+            fail(deps.messages.failed);
+          } else if (error instanceof StreamLostError) {
+            endThought();
+            flush();
+            enqueue({ type: 'interrupted' });
+            deps.onInterrupted?.();
+          } else {
+            fail(deps.messages.failed);
+          }
+        } finally {
           clearTimer();
-          cancellation.abort();
-        },
-      });
-    },
+          signal.removeEventListener('abort', clearTimer);
+          parentSignal.removeEventListener('abort', onStop);
+          if (!lifetime?.aborted) {
+            deps.onStatus(null);
+            deps.onActive?.(false);
+          }
+          if (!cancelled) controller.close();
+        }
+      },
+      cancel() {
+        cancelled = true;
+        clearTimer();
+        cancellation.abort();
+      },
+    });
+  };
+
+  return {
+    sendMessage: async (request) => runOf(request.signal, request, null),
+    ...(deps.transport.attach ? { followMessage: async ({ message, signal }) => runOf(signal, null, message) } : {}),
   };
 }

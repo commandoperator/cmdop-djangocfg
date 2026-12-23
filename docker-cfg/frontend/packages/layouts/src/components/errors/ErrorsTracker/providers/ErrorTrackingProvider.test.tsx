@@ -32,7 +32,7 @@ describe('production diagnostic references', () => {
           response: { ok: 'private' }, timestamp: new Date(),
         },
       })));
-      expect(showError).toHaveBeenCalledWith('Invalid data received', expect.objectContaining({
+      expect(showError).toHaveBeenCalledWith('The server sent an unexpected answer', expect.objectContaining({
         description: 'Please try again. Reference: ERR-VALIDATION',
       }));
 
@@ -41,7 +41,7 @@ describe('production diagnostic references', () => {
                   statusCode: 503, error: 'HTTP 503', timestamp: new Date() },
       })));
       expect(showError).toHaveBeenCalledWith('Server error', expect.objectContaining({
-        description: "We're working on it. Reference: ERR-NETWORK",
+        description: 'We’re working on it. Reference: ERR-NETWORK',
       }));
       expect(showError).toHaveBeenCalledTimes(2);
     } finally {

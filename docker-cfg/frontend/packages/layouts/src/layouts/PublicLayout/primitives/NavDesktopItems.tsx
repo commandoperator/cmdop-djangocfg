@@ -13,6 +13,7 @@ import { useResponsiveOverflow } from '../hooks/useResponsiveOverflow';
 import type { PublicDesktopDropdownRenderer } from '../navbarTypes';
 import { DesktopDropdownPortal } from './DesktopDropdownPortal';
 import { labelCls, navItemActiveCls, navItemCls, popoverCls, subMenuLinkCls } from './navDesktopStyles';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 interface NavDesktopItemsProps {
   /** Full ordered item list; overflow is computed responsively. */
@@ -34,6 +35,7 @@ function NavDesktopItemsRaw({
   renderDesktopDropdown,
 }: NavDesktopItemsProps) {
   const { openDropdownKey, scheduleOpen, scheduleClose, closeDropdown } = dropdown;
+  const copy = useShellCopy();
   const [portalAnchor, setPortalAnchor] = React.useState<{ key: string; element: HTMLElement } | null>(null);
 
   const { visibleCount, containerRef, itemRef, measured } = useResponsiveOverflow({
@@ -201,7 +203,7 @@ function NavDesktopItemsRaw({
                 moreActive && navItemActiveCls,
               )}
             >
-              <span className={labelCls}>More</span>
+              <span className={labelCls}>{copy.more}</span>
               <span className="inline-flex size-3.5 shrink-0 items-center justify-center" aria-hidden>
                 <ChevronDown
                   className={cn(

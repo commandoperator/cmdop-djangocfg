@@ -32,6 +32,8 @@ class GeoAppConfig(AppConfig):
 
     def ready(self) -> None:
         """Initialize app on Django startup."""
+        from . import checks  # noqa: F401  (registers cfg_geo.W001)
+
         # Skip during migrations and other management commands
         skip_commands = ["migrate", "makemigrations", "collectstatic", "createsuperuser"]
         if sys.argv[1:2] == ["geo_populate"] or any(cmd in sys.argv for cmd in skip_commands):

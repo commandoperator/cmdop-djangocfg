@@ -15,6 +15,7 @@ import { usePrivateLayoutContext } from '../context';
 import { SIDEBAR_SPACING } from '../geometry';
 import { PrivateSidebarTrigger } from './PrivateSidebarTrigger';
 import { SidebarBrandSwitcher } from './SidebarBrandSwitcher';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 const BRAND_LINK =
   'flex min-w-0 items-center gap-2.5 rounded-lg py-1 pointer-coarse:min-h-11 text-sidebar-foreground no-underline outline-none ring-sidebar-ring transition-opacity hover:no-underline hover:opacity-80 focus-visible:ring-2';
@@ -25,6 +26,7 @@ const BRAND_NAME = 'truncate text-base font-semibold tracking-tight md:text-sm m
 function SidebarBrandRaw({ bordered = false }: { bordered?: boolean }) {
   const { header, homeHref, brandTitle, brandMonogram, isMobile } = usePrivateLayoutContext();
 
+  const copy = useShellCopy();
   const { isMobile: drawer, setOpenMobile } = useSidebar();
   // On a phone the drawer closes on click, also when the target is the current page (no pathname change).
   const closeDrawer = React.useCallback(() => {
@@ -43,7 +45,7 @@ function SidebarBrandRaw({ bordered = false }: { bordered?: boolean }) {
         customBrand
       )
     ) : (
-      <Link href={homeHref} className={BRAND_LINK} aria-label={brandTitle || 'Home'} onClick={closeDrawer}>
+      <Link href={homeHref} className={BRAND_LINK} aria-label={brandTitle || copy.home} onClick={closeDrawer}>
         <span
           className={cn(
             'flex shrink-0 items-center justify-center rounded-lg bg-sidebar-primary',

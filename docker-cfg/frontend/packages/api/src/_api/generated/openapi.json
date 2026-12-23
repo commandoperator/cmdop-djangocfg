@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.231",
+    "x-cfg-version": "2.4.232",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -3752,6 +3752,20 @@
             "type": "integer",
             "readOnly": true
           },
+          "public_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "short_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 8
+          },
           "email": {
             "type": "string",
             "format": "email",
@@ -3889,6 +3903,20 @@
           "id": {
             "type": "integer",
             "readOnly": true
+          },
+          "public_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "short_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 8
           },
           "email": {
             "type": "string",

@@ -8,6 +8,7 @@ import { cn } from '@djangocfg/ui-core/lib';
 
 import { LocaleCard } from './LocaleCard';
 import { getLocaleMeta, type LocaleMeta } from './localeMeta';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface LocaleGridProps {
   locale: string;
@@ -34,11 +35,12 @@ export function LocaleGrid({
   locales,
   onSelect,
   labels,
-  searchPlaceholder = 'Search language…',
-  emptyResults = 'No languages found',
+  searchPlaceholder,
+  emptyResults,
   compact = false,
   searchThreshold = DEFAULT_SEARCH_THRESHOLD,
 }: LocaleGridProps) {
+  const copy = useShellCopy();
   const [query, setQuery] = React.useState('');
 
   const entries = React.useMemo<LocaleEntry[]>(
@@ -77,7 +79,7 @@ export function LocaleGrid({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchPlaceholder}
+            placeholder={searchPlaceholder ?? copy.languageSearch}
             className="h-11 rounded-xl pl-10 pr-9"
             // Avoid forcing the keyboard open on mobile.
             autoFocus={false}
@@ -86,7 +88,7 @@ export function LocaleGrid({
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Clear search"
+              aria-label={copy.clearSearch}
               className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
@@ -99,7 +101,7 @@ export function LocaleGrid({
       <div className="flex-1 min-h-0 overflow-y-auto p-px">
         {filtered.length === 0 ? (
           <div className="flex h-full items-center justify-center py-12 text-sm text-muted-foreground">
-            {emptyResults}
+            {emptyResults ?? copy.languageNone}
           </div>
         ) : (
           <div

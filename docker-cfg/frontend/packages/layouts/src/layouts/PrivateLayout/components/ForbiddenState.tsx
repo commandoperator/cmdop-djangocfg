@@ -19,6 +19,7 @@ import { ShieldAlert } from 'lucide-react';
 
 import { useAuth } from '@djangocfg/api/auth';
 import { Button } from '@djangocfg/ui-core/components';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface ForbiddenStateProps {
   /** Heading. Defaults to a staff-access message. */
@@ -28,10 +29,12 @@ export interface ForbiddenStateProps {
 }
 
 export function ForbiddenState({
-  title = 'Staff access required',
-  description = 'Your account is signed in but does not have staff permissions for this area. Sign out and use a staff account, or ask an administrator to grant access.',
+  title,
+  description,
 }: ForbiddenStateProps) {
   const { user, logout } = useAuth();
+  const copy = useShellCopy();
+  const [before, after] = copy.signedInAs.split('{{email}}');
 
   return (
     <div
@@ -43,19 +46,19 @@ export function ForbiddenState({
       </div>
 
       <div className="space-y-2">
-        <h1 className="text-lg font-semibold">{title}</h1>
-        <p className="max-w-md text-sm text-muted-foreground">{description}</p>
+        <h1 className="text-lg font-semibold">{title ?? copy.staffTitle}</h1>
+        <p className="max-w-md text-sm text-muted-foreground">{description ?? copy.staffText}</p>
         {/* Naming the account is the fastest way to spot the usual cause:
             signed in on the right site with the wrong account. */}
         {user?.email && (
           <p className="text-xs text-muted-foreground">
-            Signed in as <span className="font-medium">{user.email}</span>
+            {before}<span className="font-medium">{user.email}</span>{after}
           </p>
         )}
       </div>
 
       <Button variant="outline" size="sm" onClick={logout}>
-        Sign out
+        {copy.signOut}
       </Button>
     </div>
   );

@@ -196,10 +196,10 @@ customuser_config = AdminConfig(
         FilterConfig(field="is_email_verified", type="boolean"),
         FilterConfig(field="date_joined", type="range_date"),
     ],
-    search_fields=["email", "first_name", "last_name"],
+    search_fields=["email", "first_name", "last_name", "short_code", "public_id"],
 
     # Readonly fields
-    readonly_fields=["date_joined", "last_login", "deleted_at", "email_verified_at"],
+    readonly_fields=["public_id", "short_code", "date_joined", "last_login", "deleted_at", "email_verified_at"],
 
     # Ordering
     ordering=["-date_joined"],
@@ -267,7 +267,7 @@ class CustomUserAdmin(BaseUserAdmin, PydanticAdmin):
         (
             "Personal Information",
             {
-                "fields": ("email", "first_name", "last_name", "avatar"),
+                "fields": ("email", "first_name", "last_name", "avatar", "short_code", "public_id"),
             },
         ),
         (

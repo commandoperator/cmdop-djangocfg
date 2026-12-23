@@ -35,7 +35,8 @@ import {
   type TranscriptState,
 } from "../core/conversation/transcript";
 import { messageOf } from "../utils";
-import { ABORTED, aborted, sendRequest } from "./send-request";
+import { readStream } from "./read-stream";
+import { sendRequest } from "./send-request";
 import { createSubscribers, type Listener } from "./subscribers";
 
 export interface ChatState {
@@ -101,7 +102,7 @@ export interface ChatStore {
    * which then drains into the wrong room.
    */
   leaveRoom(): void;
-  /** Seed from history. Replaces the transcript wholesale; not a merge. */
+  /** Seed from history. Replaces the transcript wholesale; not a merge. A last message still `streaming` is followed (`followMessage`). */
   load(messages: readonly ChatMessage[]): void;
   /**
    * Add a message that arrived from elsewhere (another participant, the
@@ -211,6 +212,53 @@ export function createChatStore(options: StoreOptions): ChatStore {
     );
   }
 
+  /** One turn from its stream to its end: a prompt just sent, or a stored answer the server is still writing. */
+  async function runTurn(controller: AbortController, failedId: string, open: () => Promise<ReadableStream<StreamChunk>>): Promise<void> {
+    // A follow started by `load` may replace a turn that is only now noticing its abort: the old one must not touch the new.
+    const current = () => state.inFlight === controller;
+    try {
+      await readStream(await open(), controller.signal, (chunk) => {
+        if (current()) applyChunk(chunk);
+      });
+      // A stream that ends without a terminal frame is an interruption, not a
+      // completion: the reply may still have been persisted server-side, so
+      // the host reconciles rather than showing a permanent error. Routed
+      // through `fail` so a stream that closed before `message-start` is
+      // still visible rather than silently doing nothing.
+      if (current() && (state.transcript.streamingId !== null || controller.signal.aborted)) {
+        fail({ state: "interrupted" }, failedId);
+      }
+    } catch (error) {
+      if (current()) fail(controller.signal.aborted ? { state: "interrupted" } : { state: "failed", message: messageOf(error) }, failedId);
+    } finally {
+      if (current()) endTurn(controller);
+    }
+  }
+
+  function endTurn(controller: AbortController): void {
+    apply({ ...state, inFlight: null }, []);
+
+    // Drain the next queued prompt — unattended, because a queue that
+    // needed a "go" button would be a to-do list, not a queue.
+    //
+    // NOT after an abort. The user pressed Stop; sending the next prompt
+    // would make Stop start something, which is the opposite of what the
+    // control says. Their queue survives for when they choose to continue.
+    // Read and cleared together: a forced release is spent by the abort it
+    // was set for, so a later plain Stop cannot inherit it.
+    const forced = releaseAfterAbort;
+    releaseAfterAbort = false;
+    if (controller.signal.aborted && !forced) return;
+
+    const { next, rest } = dequeue(state.queue);
+    if (next === null) return;
+    apply({ ...state, queue: rest }, []);
+    // `void`: this send owns its own errors, and awaiting it would chain
+    // every queued turn onto the first one's promise, so an abort deep in
+    // the chain would settle a caller that is long gone.
+    void store.send(next.draft);
+  }
+
   const store: ChatStore = {
     getState: () => state,
 
@@ -225,13 +273,19 @@ export function createChatStore(options: StoreOptions): ChatStore {
     load(messages) {
       const byId: Record<string, ChatMessage> = {};
       for (const message of messages) byId[message.id] = message;
+      const last = messages.at(-1);
+      const follow = last?.role === "assistant" && last.status.state === "streaming" ? options.adapter.followMessage : undefined;
+      const controller = follow ? new AbortController() : null;
       apply(
         {
           ...state,
-          transcript: { ids: messages.map((m) => m.id), byId, streamingId: null },
+          transcript: { ids: messages.map((m) => m.id), byId, streamingId: follow && last ? last.id : null },
+          ...(controller ? { inFlight: controller } : {}),
         },
         messages.map((m) => m.id),
       );
+      if (!follow || !controller || !last) return;
+      void runTurn(controller, last.id, () => follow({ message: last, signal: controller.signal }));
     },
 
     receive(message) {
@@ -291,67 +345,9 @@ export function createChatStore(options: StoreOptions): ChatStore {
         [outbound.message.id],
       );
 
-      try {
-        const stream = await options.adapter.sendMessage(sendRequest(draft, outbound.message.id, outbound.text, history, controller.signal));
-        const reader = stream.getReader();
-        // The loop races each read against the abort signal rather than
-        // checking it between reads. A transport that ignores the signal parks
-        // in `read()` forever, and a between-reads check never runs again — so
-        // Stop would look dead precisely on the stalled turn it exists for.
-        for (;;) {
-          const next = await Promise.race([reader.read(), aborted(controller.signal)]);
-          if (next === ABORTED) {
-            void reader.cancel().catch(() => undefined);
-            break;
-          }
-          if (next.done) break;
-          applyChunk(next.value);
-        }
-        // A stream that ends without a terminal frame is an interruption, not a
-        // completion: the reply may still have been persisted server-side, so
-        // the host reconciles rather than showing a permanent error. Routed
-        // through `fail` so a stream that closed before `message-start` is
-        // still visible rather than silently doing nothing.
-        if (state.transcript.streamingId !== null || controller.signal.aborted) {
-          fail({ state: "interrupted" }, outbound.message.id);
-        }
-      } catch (error) {
-        fail(
-          controller.signal.aborted
-            ? { state: "interrupted" }
-            : { state: "failed", message: messageOf(error) },
-          outbound.message.id,
-        );
-      } finally {
-        apply({ ...state, inFlight: null }, []);
-
-        // Drain the next queued prompt — unattended, because a queue that
-        // needed a "go" button would be a to-do list, not a queue.
-        //
-        // NOT after an abort. The user pressed Stop; sending the next prompt
-        // would make Stop start something, which is the opposite of what the
-        // control says. Their queue survives for when they choose to continue.
-        // Read and cleared together: a forced release is spent by the abort it
-        // was set for, so a later plain Stop cannot inherit it.
-        const forced = releaseAfterAbort;
-        releaseAfterAbort = false;
-
-        if (!controller.signal.aborted || forced) {
-          const { next, rest } = dequeue(state.queue);
-          if (next !== null) {
-            apply({ ...state, queue: rest }, []);
-            // `store.send`, never `this.send`: every consumer destructures
-            // (`const { send } = useChatStore()`), and a `this` that arrives
-            // undefined would throw here — inside a `finally`, where it would
-            // mask whatever the turn was actually doing.
-            //
-            // `void`: this send owns its own errors, and awaiting it would chain
-            // every queued turn onto the first one's promise, so an abort deep in
-            // the chain would settle a caller that is long gone.
-            void store.send(next.draft);
-          }
-        }
-      }
+      await runTurn(controller, outbound.message.id, () =>
+        options.adapter.sendMessage(sendRequest(draft, outbound.message.id, outbound.text, history, controller.signal)),
+      );
     },
 
     enqueue(draft) {

@@ -14,6 +14,7 @@ import { cn } from '@djangocfg/ui-core/lib';
 
 import { getLocaleMeta } from './localeMeta';
 import type { LocaleSwitcherSharedProps } from './types';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface LocaleSwitcherSheetProps extends LocaleSwitcherSharedProps {
   open: boolean;
@@ -28,7 +29,8 @@ export interface LocaleSwitcherSheetProps extends LocaleSwitcherSharedProps {
  * and native name; the current one is checked. Choosing applies and closes.
  */
 export function LocaleSwitcherSheet({ locale, locales, onChange, labels, i18nLabels, title, open, onOpenChange }: LocaleSwitcherSheetProps) {
-  const heading = title ?? i18nLabels?.dialogTitle ?? 'Language';
+  const copy = useShellCopy();
+  const heading = title ?? i18nLabels?.dialogTitle ?? copy.languageTitle;
   return (
     <ResponsiveSheet open={open} onOpenChange={onOpenChange}>
       <ResponsiveSheetContent width="sm">

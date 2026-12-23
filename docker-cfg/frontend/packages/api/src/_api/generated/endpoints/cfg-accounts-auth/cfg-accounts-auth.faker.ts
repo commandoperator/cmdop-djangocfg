@@ -13,6 +13,11 @@ export const getCfgAccountsTokenCreateResponseUserMock = (
 ): User => ({
   ...{
     id: faker.number.int(),
+    public_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+    short_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 8, max: 8 } }),
+      null,
+    ]),
     email: faker.internet.email(),
     first_name: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 50 } }),

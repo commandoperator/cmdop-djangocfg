@@ -19,6 +19,7 @@ import type { HeaderConfig } from '../types';
 import { LAYOUT_BAR_HEIGHT } from '../geometry';
 import { PrivateSidebarTrigger } from './PrivateSidebarTrigger';
 import { PrivateTopBarAccount } from './PrivateTopBarAccount';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 interface PrivateContentProps {
   children: ReactNode;
@@ -77,6 +78,7 @@ export function PrivateContent({
   }, [pathname]);
 
   const { isMobile, state } = useSidebar();
+  const copy = useShellCopy();
 
   const showBar = hasSidebar && (isMobile || state === 'collapsed');
 
@@ -115,7 +117,7 @@ export function PrivateContent({
             {titleHref ? (
               <Link
                 href={titleHref}
-                aria-label={typeof title === 'string' && title ? title : 'Home'}
+                aria-label={typeof title === 'string' && title ? title : copy.home}
                 className="rounded-md text-foreground no-underline outline-none ring-ring pointer-coarse:block pointer-coarse:w-fit pointer-coarse:max-w-full pointer-coarse:truncate pointer-coarse:py-2.5 transition-opacity hover:no-underline hover:opacity-80 focus-visible:ring-2"
               >
                 {title}

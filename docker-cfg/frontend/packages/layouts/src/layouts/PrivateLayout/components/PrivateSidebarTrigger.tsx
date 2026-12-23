@@ -15,14 +15,16 @@ import { Button, useSidebar } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
 import { TRIGGER_CLASS } from '../geometry';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export const PrivateSidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
   const { toggleSidebar, isMobile, openMobile, open } = useSidebar();
+  const copy = useShellCopy();
   const isOpen = isMobile ? openMobile : open;
-  const label = isOpen ? 'Close sidebar' : 'Open sidebar';
+  const label = isOpen ? copy.sidebarClose : copy.sidebarOpen;
 
   return (
     <Button

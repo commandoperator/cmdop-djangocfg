@@ -228,9 +228,16 @@ class ChatConfig(BaseModel):
     visitor_token_days: int = Field(default=7, ge=1, le=90, description="How long a visitor token works")
     visitor_prune_days: Optional[int] = Field(default=14, ge=1, description="Delete visitor threads idle this many days (nightly); None = `prune_days` applies")
     handoff: Optional[ChatHandoffConfig] = Field(default=None, description="Let the model offer a contact form for a person from the team (lead capture); None = off")
+    request_desk: Optional[str] = Field(default=None, min_length=1, description="Dotted path of a `RequestDesk`, or of a function without arguments that returns one: the project's own storage for requests a signed-in person sends from a card. Works without `handoff`; not together with `handoff.from_account`")
     send_rate: Optional[int] = Field(default=None, ge=1, description="Messages per actor per rolling minute (users and visitors); None = no burst cap")
     reap_interval: Optional[int] = Field(default=60, ge=10, description="Seconds between closing answers stuck in `running`; None = not scheduled")
     prune_days: Optional[int] = Field(default=180, ge=1, description="Delete threads idle this many days (nightly 03:17); None = keep forever")
+
+    @model_validator(mode="after")
+    def one_request_desk(self):
+        if self.request_desk is not None and self.handoff is not None and self.handoff.from_account:
+            raise ValueError("Choose request_desk (your storage) or handoff.from_account (the ready one), not both: a card has one receiver.")
+        return self
 
     @model_validator(mode="after")
     def public_audience(self):

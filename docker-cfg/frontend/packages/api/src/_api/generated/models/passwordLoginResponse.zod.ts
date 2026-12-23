@@ -5,6 +5,8 @@
 import * as zod from "zod";
 
 export const passwordLoginResponseRequires2faDefault = false;
+export const passwordLoginResponseUserOneShortCodeMax = 8;
+
 export const passwordLoginResponseUserOneFirstNameMax = 50;
 
 export const passwordLoginResponseUserOneLastNameMax = 50;
@@ -35,6 +37,8 @@ export const PasswordLoginResponse = zod
         zod
           .object({
             id: zod.int(),
+            public_id: zod.uuid().nullish(),
+            short_code: zod.string().max(passwordLoginResponseUserOneShortCodeMax).nullish(),
             email: zod.email(),
             first_name: zod.string().max(passwordLoginResponseUserOneFirstNameMax).nullish(),
             last_name: zod.string().max(passwordLoginResponseUserOneLastNameMax).nullish(),

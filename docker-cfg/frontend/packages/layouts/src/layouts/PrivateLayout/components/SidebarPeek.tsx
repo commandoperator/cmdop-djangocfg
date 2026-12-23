@@ -11,9 +11,11 @@ import React from 'react';
 import { useSidebarPeek } from '../hooks';
 import { SidebarBody } from './SidebarBody';
 import { SidebarResizeHandle } from './SidebarResizeHandle';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export function SidebarPeek() {
   const peek = useSidebarPeek();
+  const copy = useShellCopy();
   if (!peek) return null;
 
   return (
@@ -32,7 +34,7 @@ export function SidebarPeek() {
           data-sidebar="peek"
           data-state={peek.state}
           role="complementary"
-          aria-label="Navigation"
+          aria-label={copy.navigation}
           inert={peek.state === 'closed'}
           {...peek.panelProps}
           className={[
