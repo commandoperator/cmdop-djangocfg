@@ -92,7 +92,7 @@ class ImageGenClient(BaseCfgModule):
 
     @staticmethod
     def _uses_chat_multimodal(model: str) -> bool:
-        return model.startswith("google/gemini-") and "image" in model
+        return model.startswith("google/gemini-") and ("image" in model or "nano-banana" in model)
 
     def _chat_once(
         self, prompt: str, *, model: str, size: ImageSize, quality: ImageQuality,

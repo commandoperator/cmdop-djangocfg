@@ -8,10 +8,12 @@ from __future__ import annotations
 #: 2.5-flash-image's 0.00250, and carries double the context (65536 vs 32768).
 #: An image already costs ~44 chat turns, so the default tier is where the
 #: money is; anything better is a deliberate ask by the caller.
+#: `balanced` and `premium` are the released names: the router withdraws both
+#: `-preview` names on 2026-12-28. Same models, same prices (checked 2026-12-24).
 NANO_BANANA_MODELS: dict[str, str] = {
     "fast": "google/gemini-3.1-flash-lite-image",
-    "balanced": "google/gemini-3.1-flash-image-preview",
-    "premium": "google/gemini-3-pro-image-preview",
+    "balanced": "google/gemini-3.1-flash-image",
+    "premium": "google/gemini-3-pro-image",
 }
 
 

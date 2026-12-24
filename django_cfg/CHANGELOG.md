@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.248] - 2026-12-24
+
+### Fixed
+- **Image generation and image editing keep working after 28 December.** The router withdraws `google/gemini-3.1-flash-image-preview` and `google/gemini-3-pro-image-preview` that day; they were our `balanced` and `best`/`premium` models, and so the defaults of `ImageGenClient` and `ImageEditClient`. The defaults are now the released names, `google/gemini-3.1-flash-image` and `google/gemini-3-pro-image`: same models, same prices. **If your project names a `-preview` image model itself, change it too.**
+- Google's image models named `nano-banana` are asked the way Google's other image models are.
+
 ## [2.4.247] - 2026-12-24
 
 ### Added
