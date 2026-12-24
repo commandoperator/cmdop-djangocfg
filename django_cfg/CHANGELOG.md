@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.256] - 2026-12-24
+
+### Fixed
+- **`GET /cfg/mcp/info/` and the listings of MCP profiles answer again.** In 2.4.255 each request ended in a 500: the rate limit asked the view for its profile in a way only the JSON-RPC view knew. The MCP endpoint itself was not affected.
+
 ## [2.4.255] - 2026-12-24
 
 **A security release: update now.** It is the outcome of a review of the whole framework. No migration.

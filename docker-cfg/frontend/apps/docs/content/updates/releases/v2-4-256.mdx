@@ -1,0 +1,11 @@
+---
+title: "Release v2.4.256"
+description: "GET /cfg/mcp/info/ and the listings of MCP profiles answer again."
+---
+
+# Release v2.4.256
+
+24 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.256/).
+
+## Fixed
+- **`GET /cfg/mcp/info/` and the listings of MCP profiles answer again.** In 2.4.255 each request ended in a 500: the rate limit asked the view for its profile in a way only the JSON-RPC view knew. The MCP endpoint itself was not affected.

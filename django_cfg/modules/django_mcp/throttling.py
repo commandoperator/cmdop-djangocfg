@@ -67,8 +67,12 @@ class MCPRateThrottle(SimpleRateThrottle):
 
     def allow_request(self, request, view):
         """A profile's own ``rate_limit`` counts for the requests that profile answers."""
-        find = getattr(view, "_get_profile", None)
-        rate = getattr(find(), "rate_limit", None) if find is not None else None
+        rate = None
+        try:
+            find = getattr(view, "_get_profile", None)
+            rate = getattr(find(), "rate_limit", None) if find is not None else None
+        except Exception as exc:  # noqa: BLE001 — never break a request on config
+            logger.warning("MCP throttle could not read the profile's rate (%s); using %s", exc, self.rate)
         if rate:
             self.rate = str(rate)
             self.num_requests, self.duration = self.parse_rate(self.rate)

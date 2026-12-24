@@ -63,9 +63,13 @@ class MCPInfoView(APIView):
     #: Profile this view serves; see ``MCPView.profile``.
     profile: str | None = None
 
-    def _get_profile(self, mcp_config):
-        """The profile answering this request, or ``None``."""
+    def _get_profile(self, mcp_config=None):
+        """The profile answering this request, or ``None``. Without an argument, as the throttle asks, from the live config."""
         try:
+            if mcp_config is None:
+                from django_cfg.core.state import get_current_config
+
+                mcp_config = getattr(get_current_config(), "mcp", None)
             if self.profile is None:
                 from .__cfg__ import root_profile
 
