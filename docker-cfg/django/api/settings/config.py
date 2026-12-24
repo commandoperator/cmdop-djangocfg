@@ -30,6 +30,7 @@ from django_cfg import (
     DashboardConfig,
     # API
     OpenAPIClientConfig,
+    VisitorGeoConfig,
     # Background Tasks
     DjangoRQConfig,
     # Realtime (WebSocket topics)
@@ -201,6 +202,8 @@ class DjangoCfgConfig(DjangoConfig):
     egress: Optional[EgressConfig] = build_egress()
     llm: Optional[LLMGovernanceConfig] = build_llm()
     openapi_client: OpenAPIClientConfig = build_openapi_client_config()
+    # GET /cfg/visitor/: a page asks where its visitor is. @djangocfg/api carries the client (generation.py).
+    visitor_geo: VisitorGeoConfig = VisitorGeoConfig(endpoint=True)
 
     # ╔══════════════════════════════════════════════════════════════════════════╗
     # ║                          BACKGROUND TASKS                                ║

@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.239",
+    "x-cfg-version": "2.4.248",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -2504,6 +2504,32 @@
         "x-cfg-auth": "sign-in",
         "x-async-capable": false
       }
+    },
+    "/cfg/visitor/": {
+      "get": {
+        "operationId": "cfg_visitor_retrieve",
+        "description": "The place of whoever sends the request, from their network address. Ask from the browser. What the project's `visitor_geo.level` does not allow, or nobody knows, is empty; it is never guessed.",
+        "summary": "Where the visitor is",
+        "tags": [
+          "cfg_visitor"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorPlace"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-async-capable": false
+      }
     }
   },
   "components": {
@@ -4231,6 +4257,56 @@
           "message",
           "refresh_token",
           "user"
+        ]
+      },
+      "VisitorPlace": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2; empty when unknown"
+          },
+          "country_name": {
+            "type": "string",
+            "description": "English name of the country; empty when unknown"
+          },
+          "region": {
+            "type": "string",
+            "description": "Region or state; empty below level=region or when unknown"
+          },
+          "city": {
+            "type": "string",
+            "description": "City; empty below level=city or when unknown"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone; empty below level=region or when unknown"
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Rounded degrees; null below level=city or when unknown"
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Rounded degrees; null below level=city or when unknown"
+          }
+        },
+        "required": [
+          "city",
+          "country",
+          "country_name",
+          "latitude",
+          "longitude",
+          "region",
+          "timezone"
         ]
       },
       "WebmailLink": {

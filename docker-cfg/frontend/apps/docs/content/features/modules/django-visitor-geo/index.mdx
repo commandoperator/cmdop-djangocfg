@@ -80,6 +80,44 @@ Helpers:
 - `geo.bucket(level)` gives the key to count by: `(country,)`, `(country, region_code)` or `(country, region_code, city)`.
 - `geo.country_record()` gives the reference app's `Country` row when that app is installed, otherwise `None`.
 
+## The visitor's place for a page
+
+A map that should open on the visitor's city, a currency, a clock: the page itself can ask. Switch the address on:
+
+```python
+visitor_geo = VisitorGeoConfig(level="city", endpoint=True)
+```
+
+`GET /cfg/visitor/` then answers anybody, without a sign-in:
+
+```json
+{
+  "country": "GE", "country_name": "Georgia", "region": "Tbilisi", "city": "Tbilisi",
+  "timezone": "Asia/Tbilisi", "latitude": 41.7, "longitude": 44.8
+}
+```
+
+What `level` does not allow, or nobody knows, is `""` (`null` for the coordinates). It is never guessed. In React:
+
+```tsx
+import { useVisitorPlace } from '@djangocfg/api/hooks';
+
+function VisitorMap() {
+  const { place, isLoading } = useVisitorPlace();
+  if (isLoading) return <MapSkeleton />;
+  const known = place?.latitude != null && place.longitude != null;
+  return <Map center={known ? [place.latitude, place.longitude] : DEFAULT_CENTER} />;
+}
+```
+
+<Callout type="warning">
+**Ask from the browser, not from the page's server.** A request from a Next.js server component comes from your own host, so it gives the server's place or nothing. The hook asks only in the browser.
+</Callout>
+
+- **Keep a default view.** The place is often unknown, and a city taken from a network address is often a neighbouring town: good for the first view of a map, not for an address field.
+- One address may ask 60 times a minute. The answer carries `no-store`, so no cache gives it to another visitor. Nothing is stored.
+- Behind a proxy of your own, `/cfg/visitor/` must keep the visitor's Cloudflare headers, like every other request.
+
 ## Levels and privacy
 
 ```python
@@ -268,6 +306,7 @@ python manage.py cfg_edge_ranges --refresh  # fetch api.cloudflare.com/client/v4
 | `django_cfg.W040` | `edge.trust="secret"` with no `edge.secret`: no request is ever trusted |
 | `django_cfg.W041` | `edge.trust="cloudflare"` and the ranges are old: the stored copy is older than 14 days (the daily refresh fails or does not run; the last error is shown), or none is stored and the bundled copy is older than 180 days. Run `cfg_edge_ranges --refresh` |
 | `django_cfg.W042` | `visitor_geo.level="city"` with `coords_precision=2` (about 1 km, close to an address) |
+| `django_cfg.W069` | `visitor_geo.endpoint` is on with `level="off"`: the address answers, always with nothing |
 
 ## Configuration reference
 
@@ -276,6 +315,7 @@ python manage.py cfg_edge_ranges --refresh  # fetch api.cloudflare.com/client/v4
 | Field | Default | Description |
 |---|---|---|
 | `level` | `"country"` | `off`, `country`, `region`, `city` |
+| `endpoint` | `False` | Serve `GET /cfg/visitor/`, [the visitor's place for a page](#the-visitors-place-for-a-page) |
 | `asn` | `False` | Read the network number from `asn_header` |
 | `asn_header` | `"X-Edge-ASN"` | Header your ASN Transform Rule writes |
 | `bot` | `False` | Read `cf-bot-score` / `cf-verified-bot` (Enterprise) |

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.249] - 2026-12-24
+
+### Added
+- **`GET /cfg/visitor/` tells a page where its visitor is**, so a map can open on their city: country, region, city, time zone and rounded coordinates, as far as `visitor_geo.level` allows. Off by default: `VisitorGeoConfig(endpoint=True)`. Public, limited to 60 requests a minute for one address, never cached; nothing is stored. Unknown stays empty. City and coordinates need `level="city"` and Cloudflare's "Add visitor location headers". `@djangocfg/api` 2.1.783 has the client and `useVisitorPlace()`. `django_cfg.W069` when it is on with `level="off"`.
+
+### Fixed
+- **"Open Gmail" on the sign-in page opens the right mailbox and finds a code that went to spam.** The link named our own sending address as the Google account, so with several accounts Gmail opened the first one; it now names the person's address. The search covers Spam and Trash too, and only the last day.
+
 ## [2.4.248] - 2026-12-24
 
 ### Fixed

@@ -7,3 +7,4 @@ export * from "./cfg-totp/cfg-totp";
 export * from "./cfg-totp-backup-codes/cfg-totp-backup-codes";
 export * from "./cfg-totp-setup/cfg-totp-setup";
 export * from "./cfg-totp-verify/cfg-totp-verify";
+export * from "./cfg-visitor/cfg-visitor";

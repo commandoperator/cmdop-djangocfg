@@ -6,6 +6,7 @@ django_cfg.W041  The Cloudflare ranges in use are old: the stored copy is older 
                  A new Cloudflare range would be treated as an unknown proxy. Run `manage.py cfg_edge_ranges --refresh`.
 django_cfg.W042  visitor_geo.level="city" with coords_precision 2: about 1 km, close to an address. Use 1 unless
                  the product needs it.
+django_cfg.W069  visitor_geo.endpoint=True with level="off": GET /cfg/visitor/ answers, and always with nothing.
 """
 
 from __future__ import annotations
@@ -61,5 +62,11 @@ def check_edge(app_configs, **kwargs):
             "visitor_geo keeps coordinates to about 1 km.",
             hint="Set visitor_geo.coords_precision=1 (about 11 km) unless the product needs more.",
             id="django_cfg.W042",
+        ))
+    if geo.endpoint and geo.level == "off":
+        problems.append(Warning(
+            "visitor_geo.endpoint is on but visitor_geo.level is 'off': GET /cfg/visitor/ never knows a place.",
+            hint="Set visitor_geo.level to 'country', 'region' or 'city', or turn the endpoint off.",
+            id="django_cfg.W069",
         ))
     return problems

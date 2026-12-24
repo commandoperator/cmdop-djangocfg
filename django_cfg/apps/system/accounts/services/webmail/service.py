@@ -52,7 +52,7 @@ class WebmailService:
 
         clean_sender = cls._clean_sender(sender if sender is not None else cls._config_sender(site))
 
-        return cls._build_link(spec, clean_sender)
+        return cls._build_link(spec, clean_sender, email.strip().lower())
 
     # -- internals ----------------------------------------------------------
 
@@ -93,16 +93,12 @@ class WebmailService:
             return None
 
     @classmethod
-    def _build_link(cls, spec: ProviderSpec, sender: Optional[str]) -> WebmailLink:
-        """Build the concrete URL from a spec + sender, choosing search vs inbox."""
+    def _build_link(cls, spec: ProviderSpec, sender: Optional[str], recipient: str) -> WebmailLink:
+        """Build the concrete URL from a spec and the two addresses, choosing search vs inbox."""
         # Use search only when the provider supports it AND we know the sender.
-        if spec.search_url_template and sender:
-            encoded = quote(sender, safe="")
-            url = spec.search_url_template.replace("{sender}", encoded)
-            is_search = True
-        else:
-            url = spec.inbox_url_template.replace("{sender}", quote(sender or "", safe=""))
-            is_search = False
+        is_search = bool(spec.search_url_template and sender)
+        template = spec.search_url_template if is_search else spec.inbox_url_template
+        url = template.replace("{sender}", quote(sender or "", safe="")).replace("{recipient}", quote(recipient, safe=""))
 
         return WebmailLink(
             provider=spec.provider,

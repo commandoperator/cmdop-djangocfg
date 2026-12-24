@@ -50,6 +50,13 @@ class VisitorGeoConfig(BaseSettings):
             "Managed Transform on the zone. City and coordinates are personal data: opt in deliberately."
         ),
     )
+    endpoint: bool = Field(
+        default=False,
+        description=(
+            "Serve GET /cfg/visitor/: country, region, city, timezone and coordinates of whoever asks, as far as "
+            "`level` allows. Public, so a page can open a map on its visitor's city"
+        ),
+    )
     asn: bool = Field(
         default=False,
         description="Read the network number from `asn_header` (a Cloudflare Transform Rule: to_string(ip.src.asnum))",

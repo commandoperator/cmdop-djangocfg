@@ -24,7 +24,7 @@ QueryClient from `BaseApp`; they do not mount a provider of their own.
 | `@djangocfg/api/auth/server` | Next.js middleware (`proxyMiddleware`) |
 | `@djangocfg/api/storage` | `cfg.<area>.<name>` storage keys, `createStorage`, single sign-in helpers. No React, no client |
 | `@djangocfg/api/clients` | Generated operations and models, plus the `auth` store |
-| `@djangocfg/api/hooks` | Domain hooks (`useApiKey`) and selected generated hooks |
+| `@djangocfg/api/hooks` | Domain hooks (`useApiKey`, `useVisitorPlace`) and selected generated hooks |
 | `@djangocfg/api/mocks` | Generated MSW handlers and Faker factories |
 
 There is no `@djangocfg/api/query` any more. `ApiQueryProvider` and `createApiQueryClient` are gone: `BaseApp` owns

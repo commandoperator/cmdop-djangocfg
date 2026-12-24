@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **A page can ask where its visitor is**: `useVisitorPlace()` in `@djangocfg/api/hooks` gives country, region, city, time zone and rounded coordinates, asked once and only in the browser. It needs django-cfg 2.4.249 with `VisitorGeoConfig(endpoint=True)`; without it `place` stays `null`. The generated `cfgVisitorRetrieve` and `useCfgVisitorRetrieve` are in the client too.
+
 ## [2.1.782] - 2026-12-24
 
 ### Fixed

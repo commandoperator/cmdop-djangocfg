@@ -93,5 +93,6 @@ export * from "./user.zod";
 export * from "./verifyBackupRequest.zod";
 export * from "./verifyRequest.zod";
 export * from "./verifyResponse.zod";
+export * from "./visitorPlace.zod";
 export * from "./webmailLink.zod";
 export * from "./webmailLinkProviderEnum.zod";

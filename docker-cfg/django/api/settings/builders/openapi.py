@@ -46,6 +46,8 @@ def build_openapi_client_config() -> OpenAPIClientConfig:
         drf_description="Complete API documentation for Django CFG Demo Project",
         drf_version="1.0.0",
         groups=[
+            # Not an installed app, so it has no group of its own accord.
+            OpenAPIGroupConfig(name="cfg_visitor", apps=["django_cfg.apps.api.visitor"], title="Visitor API", description="Where the visitor of a page is", version="1.0.0"),
             OpenAPIGroupConfig(
                 name="profiles",
                 apps=["apps.profiles"],

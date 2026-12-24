@@ -28,6 +28,8 @@ class NoIndexMiddleware:
         response = self.get_response(request)
         # Merged, not replaced: noindex first, then whatever inner layers set (noai from the AI agent policy).
         response["X-Robots-Tag"] = merge_directives(X_ROBOTS_TAG, (response.get("X-Robots-Tag") or "").split(","))
-        if request.path.startswith("/cfg/") or is_admin_path(request.path):
+        # A view that already forbids storing keeps its own words ("private, no-store").
+        stored = "no-store" not in response.get("Cache-Control", "")
+        if stored and (request.path.startswith("/cfg/") or is_admin_path(request.path)):
             response["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return response

@@ -6,8 +6,9 @@ honest: only Gmail and Outlook (business) expose a *documented* sender-search
 deep link; Yahoo / Mail.ru / Yandex / AOL search links are OBSERVED (work in
 practice, no official doc); everything else is inbox-only.
 
-Templates use ``{sender}`` for the URL-encoded sender address. ``from:`` is
-pre-encoded as ``from%3A`` inside the templates so we only encode the address.
+Templates use ``{sender}`` for the URL-encoded sender address and ``{recipient}``
+for the address of the person who signs in. ``from:`` is pre-encoded as
+``from%3A`` inside the templates so we only encode the addresses.
 
 To add a provider: add a :class:`ProviderSpec` and list its domains in
 ``DOMAIN_TO_PROVIDER``. Lookup is exact-domain; unknown domains resolve to None.
@@ -23,16 +24,16 @@ from .types import ProviderConfidence, ProviderSpec, WebmailProvider
 # Per-provider specs
 # ---------------------------------------------------------------------------
 
-# Gmail: authuser={sender} selects the account by address (more robust than u/0
-# when the user has multiple Google accounts — the common case is that the
-# recipient mailbox IS the signed-in account).
+# Gmail: authuser={recipient} opens the mailbox the code went to; u/0 would be
+# whichever Google account signed in first. An ordinary search leaves out Spam
+# and Trash (support.google.com/mail/answer/7190), and a code nobody finds is
+# often in Spam: hence in:anywhere. newer_than:1d hides the codes of other days.
 _GMAIL = ProviderSpec(
     provider=WebmailProvider.GMAIL,
     label="Gmail",
     confidence=ProviderConfidence.VERIFIED,
-    search_url_template="https://mail.google.com/mail/?authuser={sender}#search/from%3A{sender}",
-    # Inbox fallback: no {sender} → use positional u/0 rather than an empty authuser=.
-    inbox_url_template="https://mail.google.com/mail/u/0/#inbox",
+    search_url_template="https://mail.google.com/mail/?authuser={recipient}#search/from%3A{sender}+in%3Aanywhere+newer_than%3A1d",
+    inbox_url_template="https://mail.google.com/mail/?authuser={recipient}#inbox",
 )
 
 # Outlook personal (outlook.com/hotmail/live/msn) — OWA "deeplink/search".

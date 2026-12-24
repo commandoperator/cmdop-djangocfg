@@ -11,6 +11,7 @@ from django.urls import include, path
 from django_cfg.modules.base import BaseCfgModule
 from django_cfg.modules.django_mcp.distribution.setup import mcp_setup_prompt
 from django_cfg.modules.django_mcp.urls import profile_urlpatterns
+from django_cfg.modules.django_visitor_geo.geo import get_visitor_geo_config
 
 
 def get_enabled_cfg_apps() -> List[str]:
@@ -120,6 +121,10 @@ urlpatterns = [
     # MapKit JS tokens: 404 unless DjangoConfig.apple_maps is set.
     path('cfg/maps/', include('django_cfg.apps.api.maps.urls')),
 ]
+
+# Where the visitor of a page is (VisitorGeoConfig(endpoint=True)).
+if get_visitor_geo_config().endpoint:
+    urlpatterns.append(path('cfg/visitor/', include('django_cfg.apps.api.visitor.urls')))
 
 # Business apps (conditional based on config)
 base_module = BaseCfgModule()

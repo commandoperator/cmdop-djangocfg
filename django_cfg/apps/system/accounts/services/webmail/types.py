@@ -81,8 +81,9 @@ class ProviderSpec(BaseModel):
     """
     Static spec for one provider family, keyed by its domains in :mod:`.providers`.
 
-    ``search_url_template`` / ``inbox_url_template`` use ``{sender}`` as the
-    placeholder for the URL-encoded sender address. ``search_url_template`` is
+    ``search_url_template`` / ``inbox_url_template`` use ``{sender}`` and
+    ``{recipient}`` as placeholders for the URL-encoded addresses of our letter
+    and of the person who signs in. ``search_url_template`` is
     ``None`` for inbox-only providers.
     """
 

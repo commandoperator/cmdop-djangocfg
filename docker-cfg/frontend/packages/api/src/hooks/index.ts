@@ -5,3 +5,5 @@ export { useApiKey, type UseApiKeyReturn, type ApiKeyTestResult } from './useApi
 // prop, else one provided above it, else `createAppQueryClient()`).
 export { useCfgAccountsOtpConsentPolicyRetrieve } from '../_api/endpoints';
 export type { ConsentPolicy } from '../_api/models';
+export { useVisitorPlace, type UseVisitorPlaceReturn } from './useVisitorPlace';
+export type { VisitorPlace } from '../_api/models';
