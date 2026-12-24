@@ -1,101 +1,42 @@
 ---
-title: Payments Webhooks
-description: How Stripe webhooks are verified, made idempotent, processed asynchronously via RQ, and replayed after a handler fix.
+title: Payment Events
+description: How a Stripe event becomes a plan, why order and repeats do not matter, and how to set the endpoint up.
 ---
 
-# Webhooks
+# Events
 
-Stripe notifies your app of the real payment outcome by calling
-`/cfg/payments/webhook/stripe/`. This is where a `pending`/`processing` payment
-actually becomes `succeeded`, `failed`, or `refunded`.
+## Set it up
 
----
+In Stripe add an endpoint `https://api.example.com/cfg/payments/webhook/stripe/`, and put its signing secret into
+`STRIPE__WEBHOOK_SECRET`. `python manage.py payments_doctor` prints the list of events to switch on.
 
-## The endpoint
+On your own machine `python manage.py payments_listen` forwards the same events with the Stripe CLI.
 
-`POST /cfg/payments/webhook/stripe/` — served by `StripeWebhookView`.
+## What happens to an event
 
-- **Not JWT-authenticated.** Authentication is the **Stripe signature**:
-  `authentication_classes = []`, `permission_classes = [AllowAny]`, and the view
-  is CSRF-exempt.
-- The **raw request body is never re-parsed** (`parser_classes = []`) — signature
-  verification must run against the exact bytes Stripe sent.
-- Excluded from the generated OpenAPI client (`@extend_schema(exclude=True)`) —
-  it is not a client-callable API.
+1. The signature is checked. A test event on a live key, or the reverse, answers 200 and is left alone.
+2. The event is stored and committed: its id, its type and what it is about, not its content.
+3. The payer is asked for the state as it is now, outside a transaction.
+4. In one transaction the answer is recorded and your handler is called.
+5. If something fails, the answer is 500 and the event stays undone. Stripe sends it again, and a job tries every ten
+   minutes for four days, then once a day until it is done.
 
-### Signature verification
+An event carries no facts here. It says that something is worth asking about, so a repeat, a late one or a wrong order
+does no harm. If somebody else recorded an answer while we asked, we ask again.
 
-The view reads the raw `request.body` and the `Stripe-Signature` header and calls
-the provider's `verify_and_parse_webhook`. On a bad or absent signature it returns
-`400 {"detail": "Invalid signature."}`.
+| Answer | Meaning |
+| --- | --- |
+| 200 | `handled`, `duplicate`, or `ignored` (nothing of ours) |
+| 400 | The signature matches no secret |
+| 404 | No payer of this name |
+| 500 | Failed; send it again |
+| 503 | No webhook secret is set |
 
-Verification iterates over **every** configured webhook secret (the
-comma-separated `stripe_webhook_secret`), so a
-[rotation](/features/modules/django-payments/configuration#stripe-credentials)
-never drops a delivery.
+## Whose subscription is it
 
----
+Everything the application makes at the payer carries `cfg_installation` and `cfg_account` in its metadata.
 
-## Idempotent processing
-
-On a valid signature the view enqueues the RQ task
-`django_cfg.apps.payments.tasks.process_webhook_event` on the `"default"` queue
-and immediately returns `200 {"received": True}`.
-
-<Callout type="info">
-**RQ optional, with a synchronous fallback.** If RQ/Redis is unavailable, the
-view falls back to processing the event **inline** in the request. Either path
-ends in the same idempotent `PaymentService.handle_webhook`.
-</Callout>
-
-`handle_webhook` is idempotent on the Stripe **event id**:
-
-1. `get_or_create` a `PaymentEvent` on the unique `event_id`. A replayed event
-   that is already processed is a no-op.
-2. Link the related `Payment` and apply the event:
-   - `payment.succeeded` → status `succeeded`, run fulfillment, emit
-     `payment_succeeded`.
-   - `payment.failed` → status `failed`, emit `payment_failed`.
-   - `refund` → set `amount_refunded`, status `refunded`.
-3. On success, stamp `processed_at`. On a handler exception, record the message on
-   the event's `error` field **and re-raise** so the delivery can be retried.
-
-<Callout type="info">
-Subscription-lifecycle events are parsed and **acknowledged** (the event is marked
-processed and a `200` returned) but perform no DB action today — subscription
-fulfillment is a later phase.
-</Callout>
-
----
-
-## Local development
-
-Use the Stripe CLI to forward live test webhooks to your dev server:
-
-```bash
-python manage.py payments_listen
-```
-
-This wrapper fetches the CLI signing secret (`stripe listen --print-secret`),
-prints it as `STRIPE__WEBHOOK_SECRET=whsec_...` for you to set, then foregrounds
-`stripe listen --forward-to <your webhook url>`. See
-[Management Commands](/features/modules/django-payments/management-commands#payments_listen).
-
----
-
-## Replaying a stored event
-
-Because the raw `payload` is stored on every `PaymentEvent`, an event can be
-re-processed after you fix a handler bug — no need to ask Stripe to resend.
-
-```bash
-# no-op if already processed
-python manage.py payments_replay_webhook evt_1ABC...
-
-# re-apply even if already processed (clears processed_at/error first)
-python manage.py payments_replay_webhook evt_1ABC... --force
-```
-
-Under the hood this is `WebhookService.replay(event_id=..., force=...)`, which
-re-parses the stored payload through the provider's parser and runs the same
-idempotent `handle_webhook`. It raises if no stored event matches the id.
+- With our mark: ours. If the account is unknown, it is stored without an owner and is an error in the log: somebody pays
+  and gets nothing.
+- Without a mark, for a customer we know: ours too. You can make one by hand in Stripe's dashboard.
+- Anything else belongs to another product on the same Stripe account.

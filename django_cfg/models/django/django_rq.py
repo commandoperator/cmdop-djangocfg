@@ -573,6 +573,10 @@ class DjangoRQConfig(BaseModel):
         if getattr(config, 'knowledge_base', None):
             schedules.extend(config.knowledge_base.get_rq_schedules())
 
+        # Payments: failed events, owners who are gone, the daily comparison. Not hidden when it fails: it is money.
+        if getattr(config, 'payments', None):
+            schedules.extend(config.payments.get_rq_schedules())
+
         # IndexNow submissions, when configured
         if getattr(config, 'indexnow', None):
             try:

@@ -1,12 +1,13 @@
-"""Payments app configuration."""
-
 from django.apps import AppConfig
 
 
 class PaymentsAppConfig(AppConfig):
-    """Provider-agnostic payments engine (checkout, webhooks, refunds)."""
+    """The umbrella: addresses, admin and checks. It has no models."""
 
     name = "django_cfg.apps.payments"
     label = "cfg_payments"
     verbose_name = "Payments"
-    default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        from . import checks  # noqa: F401  registers the system checks
+

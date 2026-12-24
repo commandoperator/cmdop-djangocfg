@@ -1,115 +1,90 @@
 ---
 title: Payments Configuration
-description: The PaymentsConfig model — provider registry, currency, the ownership and fulfillment seams, and Stripe credentials.
+description: PaymentsConfig, the Stripe keys, and the one class a project writes.
 ---
 
 # Configuration
 
-The payments engine reads **all** of its configuration from a single
-`PaymentsConfig` field on your `DjangoConfig`. There is no separate settings
-block — the config object emits the Django settings the app needs.
+## PaymentsConfig
 
-```python
-from django_cfg import DjangoConfig, PaymentsConfig
-
-class MyConfig(DjangoConfig):
-    payments = PaymentsConfig(
-        owner_model="organizations.Organization",
-        owner_resolver="apps.billing.owner.resolve",
-        fulfillment_hook="apps.orders.hooks.activate_order",
-    )
-```
-
----
-
-## Fields
-
-### Core
-
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `enabled` | `bool` | `True` | Enable the payments app. When on, the app, its migrations, and URLs are installed. |
-| `default_provider` | `str` | `"stripe"` | Provider key used when a checkout does not name one. |
-| `provider_registry` | `dict[str, str]` | `{"stripe": "…providers.stripe.StripeProvider"}` | Provider key → dotted class path. Hosts may add or override entries. |
-| `default_currency` | `str` | `"usd"` | ISO currency code used when a checkout omits one. |
-
-### Ownership seam
-
-Payments belong to an **owner** — the billable party.
-
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `owner_model` | `str \| None` | `None` | Billable owner model as `"app_label.Model"`. `None` → `AUTH_USER_MODEL`. |
-| `owner_resolver` | `str \| None` | `None` | Dotted path to `fn(request) -> owner instance`, used by the API views. |
-
-The `owner_model` value is emitted as the `CFG_PAYMENTS_OWNER_MODEL` setting so
-the `Payment.owner` foreign key and migrations resolve it lazily.
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `True` | Install the application |
+| `handler` | `None` | Dotted path of your `PaymentsHandler`. Without it payments are recorded and give nothing (`django_cfg.W071`) |
+| `owner_model` | the user model | Who pays, as `"app_label.Model"`. Fixed after the first `migrate` |
+| `success_url`, `cancel_url` | `""` | Where the payer's page sends people back to. Absolute addresses; needed for subscriptions |
+| `account_url` | `cancel_url` | Where the payer's portal sends people back to |
+| `grant_environment` | `"live"` | Which payments count here. `"sandbox"` on a dev or staging stand |
+| `installation` | project name and `grant_environment` | Our mark on objects at the payer, so that two installations on one Stripe account keep apart. Needed when the project name is not in Latin letters (`django_cfg.E071`) |
+| `default_currency` | `"usd"` | Used when an offer names no currency |
+| `default_provider` | `"stripe"` | The payer |
+| `provider_registry` | Stripe | Payer name to the dotted path of its class |
+| `stripe` | from the environment | `StripeConfig`, below |
 
 <Callout type="warning">
-If `owner_model` points at anything **other than** the user model, you **must**
-also set `owner_resolver` — otherwise the API views cannot map a request to an
-owner and will raise `ImproperlyConfigured`. When the owner is the user model,
-the default resolver returns `request.user` and no resolver is needed.
+Do not change `installation` (or the project name it comes from) once something is sold: new events of old subscriptions
+would carry a mark that is no longer yours. Set it by hand if you plan to rename the project.
 </Callout>
 
-### Fulfillment seam
+## Stripe
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `fulfillment_hook` | `str \| None` | `None` | Dotted path to `fn(payment) -> None`, invoked when a payment **succeeds** (webhook- or reconciliation-driven). |
+| Field | Environment | Meaning |
+| --- | --- | --- |
+| `secret_key` | `STRIPE__SECRET_KEY` | Server only. A restricted `rk_` key works too |
+| `publishable_key` | `STRIPE__PUBLISHABLE_KEY` | Goes to the browser for one-time payments |
+| `webhook_secret` | `STRIPE__WEBHOOK_SECRET` | Comma-separated while you change it: old and new are both accepted |
+| `timeout` | `STRIPE__TIMEOUT` | Seconds one call may take, 10 by default |
 
-The engine emits `payment_succeeded` / `payment_failed` signals **regardless** of
-whether a hook is configured — the hook is an additional convenience, not the only
-notification path. See [Signals & Tasks](/features/modules/django-payments/signals-tasks).
+Calls to Stripe leave through [the configured egress](/configuration), like every other outgoing call.
 
-<Callout type="info">
-Hook exceptions are logged and recorded on the event's `error` field, but are
-**not** re-raised — a broken fulfillment hook will not cause Stripe to retry the
-webhook. Signal-receiver exceptions, by contrast, **do** propagate into the
-webhook's record-and-retry path.
-</Callout>
+## The handler
 
-### Dunning seam (subscriptions, later phase)
-
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `dunning_mailer` | `str \| None` | `None` | Dotted path to `fn(subscription_data)` for failed-renewal email. `None` = built-in no-op. |
-
-The hook is stable, but subscription billing lands in a later phase.
-
-### Stripe credentials
-
-All three fall back to the environment, so no explicit values are needed if you
-follow the `STRIPE__*` convention.
-
-| Field | Type | Env fallback | Description |
-| --- | --- | --- | --- |
-| `stripe_secret_key` | `str` | `STRIPE__SECRET_KEY` | `sk_test_…` / `sk_live_…` (backend only). |
-| `stripe_publishable_key` | `str` | `STRIPE__PUBLISHABLE_KEY` | `pk_test_…` / `pk_live_…` (safe client-side). |
-| `stripe_webhook_secret` | `str` | `STRIPE__WEBHOOK_SECRET` | `whsec_…`. **Comma-separate to rotate** — old and new are both verified. |
-
-<Callout type="tip">
-**Webhook secret rotation.** `stripe_webhook_secret` accepts a comma-separated
-list. During a rotation, set both the old and new `whsec_…` values; the provider
-tries each until one verifies, so no delivery is dropped mid-rotation. The
-`stripe_webhook_secrets` property exposes the parsed list.
-</Callout>
-
----
-
-## Environment example
-
-```bash
-# .env
-STRIPE__SECRET_KEY=sk_test_51ABC...
-STRIPE__PUBLISHABLE_KEY=pk_test_51ABC...
-STRIPE__WEBHOOK_SECRET=whsec_oldsecret,whsec_newsecret   # mid-rotation
-PAYMENTS_DEFAULT_CURRENCY=usd
+```python
+class Billing(PaymentsHandler):
+    def owner(self, request): ...
+    def offer(self, owner, code): ...
+    def sync_subscriptions(self, owner, live): ...
+    def payment_succeeded(self, payment): ...
+    def payment_adjusted(self, payment): ...
+    def allows_sandbox(self, owner): ...
+    def owner_is_gone(self, owner): ...
+    def email(self, owner): ...
 ```
 
-<Callout type="info">
-For tests, `PAYMENTS_PROVIDER_REGISTRY`, `PAYMENTS_DEFAULT_PROVIDER`, and
-`PAYMENTS_DEFAULT_CURRENCY` Django settings take precedence over the pydantic
-config, so a fake provider can be injected with pytest-django's `settings`
-fixture without touching the config object.
+| Method | When | Default |
+| --- | --- | --- |
+| `owner(request)` | Every signed-in request. Check here that this person may buy for that owner; `None` answers 403 | The user |
+| `offer(owner, code)` | A purchase begins. Answers `SubscriptionOffer` or `ChargeOffer`, or raises `UnknownOffer` | Nothing is for sale |
+| `sync_subscriptions(owner, live)` | Something about the owner's subscriptions was recorded. `live` is the whole list of what counts now, and may be empty | Does nothing |
+| `payment_succeeded(payment)` | A one-time payment is paid, once for each | Does nothing |
+| `payment_adjusted(payment)` | `amount_refunded` or `disputed` changed after it was paid, in either direction | Does nothing |
+| `allows_sandbox(owner)` | A test payment on a live installation, from a payer whose live access also reads test payments (an app store). Stripe's live key does not: its test events are ignored | `False` |
+| `owner_is_gone(owner)` | Who must pay nothing more | `deleted_at` is set |
+| `email(owner)` | Filled in on the payer's page | `owner.email` |
+
+<Callout type="warning">
+`sync_subscriptions`, `payment_succeeded` and `payment_adjusted` run **inside the transaction that records the payment**.
+Write to your own tables; call no network. If one raises, nothing is recorded and the event is tried again. A letter
+belongs in a [signal](/features/modules/django-payments/signals-tasks).
 </Callout>
+
+A product you do not recognise in `live` is a mistake to hear about: let it raise, as `PLANS[item.product_id]` does. The
+event then stays undone, `payments_doctor` shows it, and it heals when the price is added.
+
+### An owner that is not a user
+
+```python
+payments = PaymentsConfig(owner_model="workspaces.Workspace", handler="apps.billing.payments.Billing", ...)
+```
+
+```python
+class Billing(PaymentsHandler):
+    def owner(self, request):
+        member = Membership.objects.filter(user=request.user, role="admin").first()
+        return member.workspace if member else None
+
+    def email(self, owner):
+        return owner.billing_email
+```
+
+If the owner's own migration is not the first of its application, add `run_before = [("cfg_payments_gateway", "0001_initial")]` to it.

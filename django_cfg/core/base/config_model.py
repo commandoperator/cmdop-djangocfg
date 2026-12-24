@@ -604,7 +604,7 @@ class DjangoConfig(BaseModel):
 
     payments: Optional[PaymentsConfig] = Field(
         default=None,
-        description="Payments engine: provider-agnostic checkout, webhooks, refunds (Stripe-first)",
+        description="Payments: one-time payments and subscriptions, Stripe by default",
     )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗

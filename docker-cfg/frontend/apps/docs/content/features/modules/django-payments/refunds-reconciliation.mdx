@@ -1,103 +1,42 @@
 ---
-title: Refunds & Reconciliation
-description: Full and partial refunds, and the reconciliation safety net that recovers payments stuck in processing when a webhook is missed.
+title: Refunds & Safety Nets
+description: Giving money back, and the jobs that find what an event did not tell.
 ---
 
-# Refunds & Reconciliation
-
-Two service-layer flows that keep your payment records true to the provider:
-**refunds** (money back) and **reconciliation** (recover a missed outcome).
-
----
+# Refunds & Safety Nets
 
 ## Refunds
 
-`RefundService.refund` issues a full or partial refund against a settled payment.
+```bash
+python manage.py payments_refund 7d1c... --amount 900
+```
 
 ```python
-from django_cfg.apps.payments.services import RefundService
-from django_cfg.apps.payments.models import Payment
+from django_cfg.apps.payments.charges.services import refund
 
-payment = Payment.objects.get(short_id="pay_a1b2c3")
-
-# Full refund
-RefundService.refund(payment=payment)
-
-# Partial refund — minor units
-RefundService.refund(payment=payment, amount=250)   # $2.50
+refund(payment)            # all that is left
+refund(payment, 900)       # a part, in minor units
 ```
 
-### Rules
+Refunds made in Stripe's dashboard and disputes arrive as events. Whenever `payment.amount_refunded` or `payment.disputed`
+changes, `payment_adjusted(payment)` is called. Decide by both: a dispute that was won and a refund that failed bring the
+money back, and the owner should have the goods again. A mere question of the bank is no dispute here.
 
-The service validates before calling the provider — a bad refund raises
-`RefundError`:
+Refunds of subscription invoices are made in Stripe. They do not end the subscription: end it there too, or with
+`end_subscription`.
 
-- The payment must have an `external_id` (a provider intent to refund).
-- Status must be `succeeded` or `refunded` (partial refunds accumulate).
-- The remaining refundable amount (`amount - amount_refunded`) must be `> 0`.
-- A partial `amount` must not exceed the remaining refundable amount.
+## Jobs
 
-On success it calls the provider, adds to `amount_refunded`, and flips the status
-to `refunded` once fully refunded. The whole operation is atomic.
+With `django_rq` on, two jobs are on the schedule:
 
-### From the CLI
+| Job | When | What |
+| --- | --- | --- |
+| `payments.tasks.sweep` | Every 10 minutes | Tries failed events again; ends what deleted owners still pay for, and closes their open payments |
+| `payments.tasks.compare_with_payer` | Daily, 04:20 UTC | Compares subscriptions with the payer both ways, and one-time payments of the last 30 days. Tries old failed events once more |
 
-```bash
-python manage.py payments_refund pay_a1b2c3            # full refund (prompts)
-python manage.py payments_refund pay_a1b2c3 --amount 250 --yes   # partial, no prompt
-```
+Anything but zeros from the comparison means that events are being lost: look at the endpoint in Stripe. Without
+`django_rq` run `python manage.py payments_doctor --compare` from your own scheduler, every ten minutes if you
+can: it does the work of both jobs.
 
-See [Management Commands](/features/modules/django-payments/management-commands#payments_refund).
-
----
-
-## Reconciliation
-
-Webhooks can be missed — a deploy blip, a Redis outage, a transient 500.
-Reconciliation is the safety net: it **polls the provider** for the real status
-of payments stuck in `processing` and applies it.
-
-```python
-from django_cfg.apps.payments.services import ReconciliationService
-
-# Reconcile everything stuck in `processing` older than the cutoff
-result = ReconciliationService.reconcile_stuck(older_than_hours=1, limit=100)
-print(result.checked, result.updated, result.activated, result.skipped, result.errors)
-
-# Reconcile one payment object
-ReconciliationService.reconcile_payment(payment)
-```
-
-`ReconcileResult` reports `checked`, `updated`, `activated`, `skipped`, and a list
-of `errors`.
-
-### Behaviour
-
-- Payments with no `external_id`, or whose provider doesn't support reconciliation
-  (`ProviderNotSupported`), are **skipped**.
-- A provider status of succeeded → status `succeeded` **and run fulfillment**
-  (same success path as a webhook, so your `fulfillment_hook` and
-  `payment_succeeded` signal fire exactly once).
-- A provider status of failed → status `failed` and `payment_failed` emitted.
-- Payments already in a terminal state are left untouched — reconciliation is
-  **idempotent**.
-
-<Callout type="info">
-Reconciliation and webhooks converge on the **same** `run_fulfillment` path, so a
-payment settled by either route runs your fulfillment hook and signal once — never
-zero times, never twice.
-</Callout>
-
-### Scheduled & on demand
-
-A background task `reconcile_pending_payments` runs
-`reconcile_stuck(older_than_hours=1, limit=200)` on a schedule (see
-[Signals & Tasks](/features/modules/django-payments/signals-tasks)). You can also
-run it by hand:
-
-```bash
-python manage.py payments_reconcile --hours 1 --limit 100
-python manage.py payments_reconcile --short-id pay_a1b2c3   # one payment, ignores --hours
-```
-
-See [Management Commands](/features/modules/django-payments/management-commands#payments_reconcile).
+A subscription that the payer suddenly does not know is never taken as ended. That is what a changed key looks like, and it
+would take everybody's plan at once.

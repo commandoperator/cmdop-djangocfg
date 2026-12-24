@@ -1,27 +1,16 @@
-"""URL configuration for the Payments app.
+"""Mounted at `cfg/payments/`. The umbrella owns every address; the children have no `urls.py`."""
 
-Mounted at ``cfg/payments/`` by django-cfg's URL wiring when
-``PaymentsConfig.enabled`` is on. Specific patterns (webhook, checkout) come
-BEFORE the generic router routes.
-"""
+from django.urls import path
 
-from django.urls import include, path
-from rest_framework.routers import DefaultRouter
-
-from django_cfg.apps.payments.api import (
-    CheckoutCreateView,
-    PaymentViewSet,
-    StripeWebhookView,
-)
+from . import views
 
 app_name = "cfg_payments"
 
-router = DefaultRouter()
-router.register(r"payments", PaymentViewSet, basename="payment")
-
 urlpatterns = [
-    # Webhook is signature-authed + CSRF-exempt; excluded from the OpenAPI client.
-    path("webhook/stripe/", StripeWebhookView.as_view(), name="webhook-stripe"),
-    path("checkout/", CheckoutCreateView.as_view(), name="checkout"),
-    path("", include(router.urls)),
+    path("webhook/<slug:provider>/", views.webhook, name="webhook"),
+    path("checkout/", views.CheckoutView.as_view(), name="checkout"),
+    path("portal/", views.PortalView.as_view(), name="portal"),
+    path("invoices/", views.InvoicesView.as_view(), name="invoices"),
+    path("subscriptions/", views.SubscriptionsView.as_view(), name="subscriptions"),
+    path("payments/", views.PaymentsListView.as_view(), name="payments"),
 ]

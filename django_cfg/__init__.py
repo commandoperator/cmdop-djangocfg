@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.249"
+__version__ = "2.4.250"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -103,7 +103,7 @@ from .models.django.environment import EnvironmentConfig
 from .models.django.geo import GeoConfig
 from .models.django.indexnow import IndexNowConfig, IndexNowSite
 from .models.django.openapi import OpenAPIClientConfig
-from .models.django.payments import PaymentsConfig
+from .models.django.payments import PaymentsConfig, StripeConfig
 from .models.django.rq_health import QueueHealthThresholds, RQHealthConfig
 from .models.django.simple_history import SimpleHistoryConfig
 from .models.django.storage import CDNPurgeConfig, FileCleanupConfig, StorageConfig
@@ -284,7 +284,7 @@ __all__ = [
     "DjangoRQConfig", "RQQueueConfig", "RQScheduleConfig",
     "RQHealthConfig", "QueueHealthThresholds",
     "DjangoLoggingConfig",
-    "CurrencyConfig", "PaymentsConfig", "AdminAccessConfig", "OperatorAccessConfig", "AIAgentPolicy", "EdgeConfig", "VisitorGeoConfig", "GeoOverride", "RealtimeConfig", "GeoConfig", "IndexNowConfig", "IndexNowSite", "Site", "SiteConfig", "site_for", "site_key", "sites", "AnalyticsConfig", "AttachmentsConfig", "ChatConfig", "ChatHandoffConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate", "ChatVisitorSpendConfig", "KnowledgeConfig", "KnowledgeBindingConfig", "KnowledgeEmbeddingConfig", "SimpleHistoryConfig",
+    "CurrencyConfig", "PaymentsConfig", "StripeConfig", "AdminAccessConfig", "OperatorAccessConfig", "AIAgentPolicy", "EdgeConfig", "VisitorGeoConfig", "GeoOverride", "RealtimeConfig", "GeoConfig", "IndexNowConfig", "IndexNowSite", "Site", "SiteConfig", "site_for", "site_key", "sites", "AnalyticsConfig", "AttachmentsConfig", "ChatConfig", "ChatHandoffConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate", "ChatVisitorSpendConfig", "KnowledgeConfig", "KnowledgeBindingConfig", "KnowledgeEmbeddingConfig", "SimpleHistoryConfig",
     "ConstanceConfig", "ConstanceField", "StorageConfig", "FileCleanupConfig", "CDNPurgeConfig", "S3StorageConfig", "OpenAPIClientConfig",
     "EmailConfig", "TelegramConfig", "NotionConfig", "NotionTarget", "NotionLead", "FrontendErrorsConfig",
     # middleware (lazy — DRF reads settings at import time)

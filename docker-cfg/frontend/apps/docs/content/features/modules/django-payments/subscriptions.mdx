@@ -1,0 +1,78 @@
+---
+title: Subscriptions
+description: Selling subscriptions with django-cfg - buying, changing, cancelling, and what each status means.
+---
+
+# Subscriptions
+
+## Addresses
+
+All need a signed-in person.
+
+| Address | Answers |
+| --- | --- |
+| `POST /cfg/payments/checkout/` with `{"code": "pro"}` | `{"url": "..."}`, the payer's page |
+| `GET /cfg/payments/subscriptions/` | The owner's subscriptions, ended ones too |
+| `POST /cfg/payments/portal/` | `{"url": "..."}`, the payer's page for cards, invoices and cancelling |
+| `GET /cfg/payments/invoices/` | Invoices with a link to each, drafts left out |
+
+A refusal is `409` with a `code`:
+
+| Code | Meaning | What to show |
+| --- | --- | --- |
+| `already_subscribed` | A live one exists | The portal |
+| `on_hold` | An unpaid one waits | The portal: paying it there is right, a second one would be paid twice |
+| `in_progress` | A page is being opened, or a payment is being decided | "One moment" |
+| `no_customer` | Nothing was ever bought (portal only) | Your prices |
+
+`503` with `payer_unavailable` means that the payer does not answer.
+
+<Callout type="info">
+The page behind `success_url` says thank you and nothing more. The payer's event does the work, and it can come a few
+seconds later: read `subscriptions/` there until the new one shows.
+</Callout>
+
+## Statuses
+
+| Status | Stripe's word | Keeps what was bought |
+| --- | --- | --- |
+| `active` | `active`, `trialing` | Yes |
+| `grace` | `past_due` | Yes: Stripe still tries the card |
+| `on_hold` | `unpaid`, `paused` | No |
+| `incomplete` | `incomplete` | No |
+| `pending` | a word we do not know | No |
+| `ended` | `canceled`, `incomplete_expired` | No |
+| `revoked` | not used by Stripe | No |
+
+You need this table for texts, not for access: `sync_subscriptions` gets only what counts. Elsewhere use
+`live_subscriptions(owner)`; a filter on `status` would count test payments too.
+
+<Callout type="warning">
+Say in Stripe's settings what happens when all retries of a card fail: cancel the subscription or mark it unpaid. With
+"leave it past due" the subscription stays in `grace`, and the owner keeps the plan without paying.
+</Callout>
+
+## From your own code
+
+```python
+from django_cfg.apps.payments.subscriptions import services
+
+services.live_subscriptions(owner)                       # what counts now
+services.sync_owner(owner)                               # give it once more: a workspace was added, plans changed
+services.change_subscription(subscription, offer)        # another product; the payer settles the difference
+services.end_subscription(subscription)                  # at the period's end
+services.end_subscription(subscription, at_period_end=False)
+```
+
+These ask the payer, so call them outside a transaction. `ATOMIC_REQUESTS` is on by default in django-cfg: put
+`transaction.non_atomic_requests` on a view that uses them.
+
+## Two at once
+
+If an owner ends up with two live subscriptions, both are stored, `sync_subscriptions` gets both, and the log has one
+error. Nothing is ended on its own: which one is extra is for a person to decide.
+
+## A deleted owner
+
+A subscription of an owner who is gone is ended at the payer at once, by a job that runs every ten minutes and tries until
+the payer confirms. Payment records stay after the owner's row is deleted.

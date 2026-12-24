@@ -17,11 +17,10 @@ SECRET_KEY_NAME = "STRIPE__WEBHOOK_SECRET"
 
 
 def _forwarded_events() -> list[str]:
-    """The Stripe event types the engine handles — the keys of the provider's
-    event map, so the dev forwarder can never drift from the handler."""
-    from django_cfg.apps.payments.providers.stripe import _EVENT_MAP
+    """The events the payer understands, so a dev stand gets what a live one gets."""
+    from django_cfg.apps.payments.providers.stripe.payer import EVENTS
 
-    return sorted(_EVENT_MAP.keys())
+    return list(EVENTS)
 
 
 class Command(BaseCommand):
@@ -43,7 +42,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # Resolve the webhook path from urls so it can't drift.
         try:
-            path = reverse("cfg_payments:webhook-stripe")
+            path = reverse("cfg_payments:webhook", args=["stripe"])
         except Exception:
             path = "/cfg/payments/webhook/stripe/"
         forward_url = f"http://{options['host']}{path}"
@@ -68,7 +67,7 @@ class Command(BaseCommand):
         #    django-cfg has no such file to own, so setting it is on the host.)
         self.stdout.write(self.style.SUCCESS(f"{SECRET_KEY_NAME}={secret}"))
         self.stdout.write(
-            "Set this in your environment (or PaymentsConfig.stripe_webhook_secret) "
+            "Set this in your environment (or PaymentsConfig.stripe.webhook_secret) "
             "and restart the Django server so forwarded events verify."
         )
 

@@ -1,0 +1,40 @@
+---
+title: Testing Payments
+description: Test your payments handler with a made-up payer - no keys, no network, no Stripe SDK.
+---
+
+# Testing
+
+`FakePayer` stands in for Stripe. Your handler runs as in production, with real rows and transactions.
+
+```python
+import pytest
+from django_cfg.apps.payments.testing import use_fake_payer
+
+@pytest.fixture
+def payer(monkeypatch):
+    return use_fake_payer(monkeypatch, handler="apps.billing.payments.Billing", grant_environment="live")
+
+@pytest.mark.django_db
+def test_a_paid_plan_is_given_and_taken(payer, user):
+    subscription = payer.buy(user, PRICES["pro"])
+    assert plan_of(user) == "pro"
+
+    payer.set(subscription.external_id, status="grace")
+    assert plan_of(user) == "pro"
+
+    payer.set(subscription.external_id, status="ended")
+    assert plan_of(user) == "free"
+```
+
+| Call | What it does |
+| --- | --- |
+| `payer.buy(owner, product_id)` | Opens a page, pays it, sends the event. Answers your `Subscription` |
+| `payer.pay(page_id)` | Pays, and sends no event: "it is still on its way" |
+| `payer.set(id, status=...)` | Changes a subscription at the payer and sends its event |
+| `payer.set_charge(id, status="succeeded")` | The same for a one-time payment |
+| `payer.send(topic, id, event_id=...)` | Sends an event by itself, or the same one again |
+| `type(payer).down = True` | The payer does not answer |
+
+Worth a test in every project: the plan is given, `grace` keeps it, an empty list takes it away, and a second call with the
+same list changes nothing.

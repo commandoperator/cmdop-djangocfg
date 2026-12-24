@@ -1,53 +1,21 @@
-"""RQ tasks for payments (lazy imports inside, safe to enqueue by dotted path)."""
+"""The safety nets, run by the schedules of `PaymentsConfig.get_rq_schedules()`."""
 
 from __future__ import annotations
 
-import logging
+from . import events
+from .charges import services as charges
+from .subscriptions import services as subscriptions
 
-logger = logging.getLogger(__name__)
+
+def sweep() -> dict[str, int]:
+    """Every ten minutes: events that failed, and owners who are gone but still pay."""
+    return {"events": events.retry_undone(), "ended": subscriptions.end_for_gone_owners(), "cancelled": charges.cancel_for_gone_owners()}
 
 
-def process_webhook_event(
-    provider_name: str,
-    event_id: str,
-    event_type: str,
-    external_id: str,
-    amount: int | None,
-    currency: str | None,
-    raw: dict,
-) -> None:
-    """Fulfill a verified provider webhook event (enqueued by StripeWebhookView).
+def compare_with_payer() -> dict[str, int]:
+    """Once a day: old events that still fail, then what the payer says against what we have.
 
-    Reconstructs the normalized ``WebhookResult`` and delegates to the
-    idempotent ``PaymentService.handle_webhook``.
+    Anything but zero means that events are being lost.
     """
-    from django_cfg.apps.payments.providers.base import WebhookResult
-    from django_cfg.apps.payments.services import PaymentService
-
-    result = WebhookResult(
-        event_id=event_id,
-        event_type=event_type,
-        external_id=external_id,
-        amount=amount,
-        currency=currency,
-        raw=raw,
-    )
-    PaymentService.handle_webhook(result=result, provider_name=provider_name)
-
-
-def reconcile_pending_payments() -> None:
-    """Scheduled job: catch payments stuck in PROCESSING up to the provider.
-
-    Stripe webhooks are the source of truth; this is the safety net for missed
-    deliveries — it polls the provider and applies the real status. Providers
-    that can't poll (no ``retrieve_payment``) are skipped automatically.
-    """
-    from django_cfg.apps.payments.services import ReconciliationService
-
-    result = ReconciliationService.reconcile_stuck(older_than_hours=1, limit=200)
-    if result.updated or result.errors:
-        logger.warning(
-            "payments reconcile: checked=%d updated=%d activated=%d skipped=%d errors=%d",
-            result.checked, result.updated, result.activated,
-            result.skipped, len(result.errors),
-        )
+    events.retry_undone(old_too=True)
+    return {"subscriptions": subscriptions.compare_with_payer(), "charges": charges.compare_with_payer()}

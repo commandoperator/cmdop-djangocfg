@@ -1,11 +1,13 @@
 export default {
   index: { display: 'hidden' },
   'configuration': 'Configuration',
+  'subscriptions': 'Subscriptions',
+  'checkout': 'One-time Payments',
+  'webhooks': 'Events',
+  'refunds-reconciliation': 'Refunds & Safety Nets',
+  'providers': 'Payers',
   'models': 'Data Model',
-  'checkout': 'Checkout & API',
-  'webhooks': 'Webhooks',
-  'refunds-reconciliation': 'Refunds & Reconciliation',
-  'providers': 'Providers',
+  'signals-tasks': 'Signals & Jobs',
   'management-commands': 'Management Commands',
-  'signals-tasks': 'Signals & Tasks',
+  'testing': 'Testing',
 }

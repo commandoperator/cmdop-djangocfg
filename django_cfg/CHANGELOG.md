@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.250] - 2026-12-24
+
+### Added
+- **Subscriptions.** Payments now sell subscriptions as well as one-time payments, with Stripe as the default payer: the payment page, changes, cancelling, the payer's portal, invoices, and deleted accounts that must stop paying. **Not yet tried with a real Stripe account**, only with Stripe's own library and made-up answers: go through a purchase in Stripe's test mode before you take money. A project writes one class, `PaymentsConfig(handler=...)`: what a code costs, and what an owner who pays gets. `sync_subscriptions(owner, live)` always receives the whole list of what counts now.
+- **An event can no longer lose a payment.** It is stored first, then the payer is asked for the state as it is now, so repeats and a wrong order do no harm. Your code runs in the transaction that records the payment: if it fails, nothing is recorded and the event is tried again. A daily job compares everything with the payer and repairs what an event did not tell.
+- **`FakePayer` for tests**: `payer.buy(user, "price_...")` goes the whole way without keys, network or the Stripe SDK.
+
+### Changed
+- **Breaking: the payments application is rebuilt.** It is one super application (`cfg_payments`) with three parts: `gateway`, `charges` and `subscriptions`, each with new tables and migrations. The old `Payment` and `PaymentEvent` tables are not moved: if you have them, move them to another PostgreSQL schema before `migrate` (three statements in the docs, "Coming from an earlier version"). `fulfillment_hook`, `owner_resolver` and `dunning_mailer` became methods of the handler; `stripe_secret_key` and its neighbours moved into `stripe=StripeConfig(...)`, with the same `STRIPE__*` variables. `payments_reconcile` and `payments_replay_webhook` are gone: the jobs do their work. The npm package `@djangocfg/payments` is unchanged.
+
+### Security
+- **The browser can no longer name the amount of a payment.** `POST /cfg/payments/checkout/` accepted `amount` from the request; it now takes a code, and the price comes from your handler.
+
 ## [2.4.249] - 2026-12-24
 
 ### Added

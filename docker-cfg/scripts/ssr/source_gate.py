@@ -15,6 +15,14 @@ _HARD_PATTERNS = [
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),                # aws access key id
     re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),           # google api key
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    # 2026-12-24: a Telegram bot token stood in a public docs example for months; the shapes below had no rule.
+    re.compile(r"(?<![\w:/])(?!123456)\d{8,10}:AA[A-Za-z0-9_-]{33}(?![\w-])"),  # telegram bot
+    re.compile(r"\bnpm_[A-Za-z0-9]{36}\b"),
+    re.compile(r"\bpypi-AgEI[A-Za-z0-9_-]{50,}"),
+    re.compile(r"\bgh[ousr]_[A-Za-z0-9]{36}\b"),       # github app and oauth tokens
+    re.compile(r"\bGOCSPX-[A-Za-z0-9_-]{28}\b"),      # google oauth client secret
+    re.compile(r"\bwhsec_[A-Za-z0-9]{32,}\b"),        # stripe webhook secret
+    re.compile(r"\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\b"),  # sendgrid
 ]
 _URL_CRED_PATTERNS = [
     re.compile(r"(?:postgres|postgresql|mysql|mongodb)://[^:/\s]+:[^@/\s]+@"),

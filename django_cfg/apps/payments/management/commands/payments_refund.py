@@ -1,57 +1,36 @@
-"""Refund a payment from the CLI (admin/support operation)."""
+"""Give the money of a one-time payment back."""
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
-    help = "Refund a payment fully or partially by its short_id."
+    help = "Refund a one-time payment, fully or in part. Asks before it does."
 
     def add_arguments(self, parser):
-        parser.add_argument("short_id", type=str, help="Payment short_id (e.g. pay_abc123)")
-        parser.add_argument(
-            "--amount", type=int, default=None,
-            help="Partial refund amount in MINOR units (cents). Omit for a full refund.",
-        )
-        parser.add_argument(
-            "--yes", action="store_true",
-            help="Skip the confirmation prompt.",
-        )
+        parser.add_argument("payment_id", help="The payment's id, as the admin shows it")
+        parser.add_argument("--amount", type=int, default=None, help="Minor units (cents). Default: all that is left")
+        parser.add_argument("--yes", action="store_true", help="Do not ask")
 
     def handle(self, *args, **options):
-        from django_cfg.apps.payments.models import Payment
-        from django_cfg.apps.payments.services import RefundService
-        from django_cfg.apps.payments.services.refund_service import RefundError
+        from django.core.exceptions import ValidationError
 
-        payment = Payment.objects.filter(short_id=options["short_id"]).first()
-        if payment is None:
-            self.stderr.write(self.style.ERROR(f"No payment {options['short_id']}."))
-            return
-
-        amount = options["amount"]
-        refundable = payment.amount - payment.amount_refunded
-        scope = f"{amount} minor units" if amount is not None else f"FULL ({refundable} minor units)"
-        self.stdout.write(
-            f"Payment {payment.short_id}: {payment.provider} {payment.status}, "
-            f"amount={payment.amount}, refunded={payment.amount_refunded}"
-        )
-        self.stdout.write(self.style.WARNING(f"About to refund: {scope}"))
-
-        if not options["yes"]:
-            answer = input("Proceed? [y/N] ").strip().lower()
-            if answer != "y":
-                self.stdout.write("Aborted.")
-                return
+        from django_cfg.apps.payments.charges.models import Payment
+        from django_cfg.apps.payments.charges.services import RefundRefused, refund
+        from django_cfg.apps.payments.contract import PayerError
 
         try:
-            result = RefundService.refund(payment=payment, amount=amount)
-        except RefundError as exc:
-            self.stderr.write(self.style.ERROR(str(exc)))
+            payment = Payment.objects.filter(pk=options["payment_id"]).first()
+        except ValidationError:
+            payment = None
+        if payment is None:
+            raise CommandError(f"No payment {options['payment_id']}")
+        amount = options["amount"] or payment.amount - payment.amount_refunded
+        self.stdout.write(f"{payment.environment} payment {payment.pk}: paid {payment.amount}, refunded {payment.amount_refunded} {payment.currency}")
+        if not options["yes"] and input(f"Give back {amount} {payment.currency} (minor units)? [y/N] ").strip().lower() != "y":
+            self.stdout.write("Nothing was done.")
             return
-
-        payment.refresh_from_db()
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Refunded {result.amount} ({result.external_id}); "
-                f"payment now {payment.status}, refunded={payment.amount_refunded}."
-            )
-        )
+        try:
+            payment = refund(payment, options["amount"])
+        except (RefundRefused, PayerError) as exc:
+            raise CommandError(str(exc)) from exc
+        self.stdout.write(self.style.SUCCESS(f"Refunded in all: {payment.amount_refunded} {payment.currency}; the payment is {payment.status}."))

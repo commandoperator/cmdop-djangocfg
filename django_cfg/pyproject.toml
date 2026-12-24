@@ -10,7 +10,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.249"
+version = "2.4.250"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -752,6 +752,42 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "payments: domains know the contract, not each other and not a payer"
+type = "layers"
+layers = [
+    "django_cfg.apps.payments.views | django_cfg.apps.payments.admin | django_cfg.apps.payments.tasks",
+    "django_cfg.apps.payments.charges | django_cfg.apps.payments.subscriptions",
+    "django_cfg.apps.payments.gateway",
+    "django_cfg.apps.payments.contract",
+]
+unmatched_ignore_imports_alerting = "none"
+ignore_imports = [
+    # only for type hints, and to look the host's class up
+    "django_cfg.apps.payments.handler -> django_cfg.apps.payments.**",
+    "django_cfg.apps.payments.config -> django_cfg.apps.payments.handler",
+    "django_cfg.core.** -> **",
+    "django_cfg -> **",
+]
+
+[[tool.importlinter.contracts]]
+name = "payments: a payer translates and never touches our records"
+type = "forbidden"
+source_modules = ["django_cfg.apps.payments.providers"]
+forbidden_modules = [
+    "django_cfg.apps.payments.gateway",
+    "django_cfg.apps.payments.charges",
+    "django_cfg.apps.payments.subscriptions",
+]
+unmatched_ignore_imports_alerting = "none"
+ignore_imports = [
+    # only for type hints, and to look the host's class up
+    "django_cfg.apps.payments.handler -> django_cfg.apps.payments.**",
+    "django_cfg.apps.payments.config -> django_cfg.apps.payments.handler",
+    "django_cfg.core.** -> **",
+    "django_cfg -> **",
+]
+
+[[tool.importlinter.contracts]]
 name = "product apps are independent"
 type = "independence"
 modules = [
@@ -888,7 +924,8 @@ ignore_imports = [
     "django_cfg -> django_cfg.**",
     # baseline, optional-extra package outside its owning module
     # apps -> stripe
-    "django_cfg.apps.payments.providers.stripe -> stripe",
+    "django_cfg.apps.payments.providers.stripe.client -> stripe",
+    "django_cfg.apps.payments.providers.stripe.payer -> stripe",
     # models -> boto3
     "django_cfg.models.django.storage_backend -> boto3",
 ]

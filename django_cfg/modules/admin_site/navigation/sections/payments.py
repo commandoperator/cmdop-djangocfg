@@ -9,7 +9,8 @@ def build_payments_section() -> NavigationSection:
         separator=True,
         collapsible=True,
         items=[
-            NavBuilder.item("Payments", Icons.PAYMENTS, "cfg_payments", "payment"),
-            NavBuilder.item("Webhook Events", Icons.WEBHOOK, "cfg_payments", "paymentevent"),
+            NavBuilder.item("Subscriptions", Icons.PAYMENTS, "cfg_payments_subscriptions", "subscription"),
+            NavBuilder.item("Payments", Icons.PAYMENTS, "cfg_payments_charges", "payment"),
+            NavBuilder.item("Events", Icons.WEBHOOK, "cfg_payments_gateway", "providerevent"),
         ],
     )

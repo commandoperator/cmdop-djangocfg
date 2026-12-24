@@ -1,74 +1,59 @@
 ---
 title: Payments
-description: Provider-agnostic one-time payments for django-cfg — Stripe-first checkout, idempotent webhooks, refunds, and reconciliation, wired through a single PaymentsConfig.
+description: One-time payments and subscriptions for Django, with Stripe as the default payer. One config field, one class in your project.
 ---
 
 # Payments
 
-Built-in payments engine for django-cfg (`django_cfg.apps.payments`): a
-provider-agnostic, one-time checkout flow (Stripe-first) with idempotent webhook
-ingestion, refunds, and reconciliation. Everything is configured from a single
-`PaymentsConfig` field on your `DjangoConfig`.
+`django_cfg.apps.payments` takes money: one-time payments and subscriptions, with Stripe as the default payer. You say
+what things cost and what an owner who pays gets. The application does the rest: payment pages, events, repeats, refunds,
+deleted accounts, and a daily comparison with the payer.
 
-<Callout type="info">
-The Stripe SDK is an **optional extra**. Install it with `pip install django-cfg[payments]`.
+<Callout type="warning">
+**2.4.250 is a rebuild.** Tables, settings and imports of the earlier `cfg_payments` application are gone; see
+[Coming from an earlier version](#coming-from-an-earlier-version).
 </Callout>
 
----
-
-## Design at a glance
-
-The engine is built around three deliberate seams so it stays decoupled from
-your domain models:
-
-- **Amounts are integer minor units.** Every amount — request, storage, refund —
-  is an integer in the currency's smallest unit (e.g. cents). No floats, no
-  `Decimal` drift.
-- **The provider is the only vendor-aware layer.** The `stripe` SDK is imported
-  in exactly one place (`providers/stripe.py`). Adding PayPal/crypto later means
-  writing one provider class — nothing else changes.
-- **Ownership and "what was paid for" are seams, not FKs.** A payment belongs to
-  an **owner** (the billable party — a user by default, or your org model). What
-  it was paid *for* is a loose `(reference_kind, reference_id)` string pair, so
-  the engine carries zero knowledge of your order/plan models.
-
-<Callout type="info">
-Subscriptions are a later phase. The provider layer already implements the Stripe
-subscription methods, but the service layer today only fulfills **one-time
-payments** — subscription webhook events are parsed and acknowledged, not acted on.
+<Callout type="warning">
+**Not yet tried with a real Stripe account.** It is tested with Stripe's own library, a made-up payer and simultaneous
+events on PostgreSQL. Go through a purchase, a cancellation and a refund in Stripe's test mode before you take money.
 </Callout>
-
----
 
 ## Quick start
 
-### 1. Install the extra
-
 ```bash
-pip install django-cfg[payments]
+pip install 'django-cfg[payments]'
 ```
 
-### 2. Enable it in your config
-
 ```python
+# config.py
 from django_cfg import DjangoConfig, PaymentsConfig
 
 class MyConfig(DjangoConfig):
     payments = PaymentsConfig(
-        # owner defaults to AUTH_USER_MODEL — set this only for org-level billing
-        # owner_model="organizations.Organization",
-        # owner_resolver="apps.billing.owner.resolve",
-        fulfillment_hook="apps.orders.hooks.activate_order",
+        handler="apps.billing.payments.Billing",
+        success_url="https://my.example.com/billing/thanks",
+        cancel_url="https://my.example.com/billing",
     )
 ```
 
-Enabling `payments` installs the `cfg_payments` app, its migrations, and mounts
-its URLs at `/cfg/payments/`.
+```python
+# apps/billing/payments.py
+from django_cfg.apps.payments.handler import PaymentsHandler, SubscriptionOffer, UnknownOffer
 
-### 3. Provide Stripe credentials
+PRICES = {"pro": "price_1Abc...", "team": "price_1Def..."}
+PLANS = {price: plan for plan, price in PRICES.items()}
 
-Secrets fall back to the environment, so hosts that already follow the
-`STRIPE__*` convention need no explicit values in config:
+class Billing(PaymentsHandler):
+    def offer(self, owner, code):
+        if code not in PRICES:
+            raise UnknownOffer(code)
+        return SubscriptionOffer(product_id=PRICES[code])
+
+    def sync_subscriptions(self, owner, live):
+        plans = [PLANS[item.product_id] for item in live]
+        set_plan(owner, "team" if "team" in plans else "pro" if "pro" in plans else "free")
+```
 
 ```bash
 STRIPE__SECRET_KEY=sk_test_...
@@ -76,54 +61,52 @@ STRIPE__PUBLISHABLE_KEY=pk_test_...
 STRIPE__WEBHOOK_SECRET=whsec_...
 ```
 
-### 4. Run migrations
-
 ```bash
 python manage.py migrate
-```
-
-### 5. Verify the wiring
-
-```bash
 python manage.py payments_doctor
 ```
 
-`payments_doctor` checks that the provider resolves, credentials are present, and
-no payments are stuck or events unprocessed.
+The browser sends a code, never a price: `POST /cfg/payments/checkout/` with `{"code": "pro"}` answers the address of
+Stripe's page.
 
----
+## What it takes care of
 
-## How a payment flows
+| It could happen | What the application does |
+| --- | --- |
+| An event comes twice, late, or in the wrong order | Asks the payer for the state as it is now; the order does not matter |
+| Your code fails while a payment is recorded | Records nothing, and the event is tried again until both succeed |
+| Two clicks, two tabs | One payment page can be paid; the earlier one is closed |
+| A page was paid a moment ago and its event is on its way | The payment is taken in, a second one is refused |
+| Somebody deletes the account and the subscription runs on | It is ended at the payer, tried again until the payer confirms |
+| An event is lost | The daily comparison finds and repairs it, and says so in the log |
+| A test payment reaches the live installation | Gives nothing |
+| Another product uses the same Stripe account | Its subscriptions are left alone |
 
-<Callout type="tip">
-Amounts below are all in **minor units** — `1000` = $10.00 USD.
-</Callout>
+## Parts
 
-1. **Checkout.** Your frontend `POST`s to `/cfg/payments/checkout/` with an
-   amount. The engine creates a `Payment` row (status `pending`), asks the
-   provider to create a Stripe PaymentIntent, stores its id, and returns the
-   `client_secret` for the client to confirm.
-2. **Confirmation.** The client confirms the PaymentIntent with Stripe.js using
-   the returned `client_secret` and `publishable_key`.
-3. **Webhook.** Stripe calls `/cfg/payments/webhook/stripe/`. The engine verifies
-   the signature, records a `PaymentEvent` (idempotent on the Stripe event id),
-   flips the `Payment` to `succeeded`, runs your `fulfillment_hook`, and emits the
-   `payment_succeeded` signal.
-4. **Reconciliation (safety net).** If a webhook is ever missed, a scheduled job
-   polls the provider for payments stuck in `processing` and applies the real
-   status.
+| Part | App label | Keeps |
+| --- | --- | --- |
+| `payments` | `cfg_payments` | Nothing: addresses, admin, jobs, checks |
+| `payments.gateway` | `cfg_payments_gateway` | Who an owner is to a payer, and the payer's events |
+| `payments.charges` | `cfg_payments_charges` | One-time payments |
+| `payments.subscriptions` | `cfg_payments_subscriptions` | Subscriptions, and the purchase in progress |
 
----
+`PaymentsConfig` installs all four. A [payer](/features/modules/django-payments/providers) is a class, not an application.
 
-## Where to go next
+## Coming from an earlier version
 
-<Cards>
-  <Card title="Configuration" href="/features/modules/django-payments/configuration">The `PaymentsConfig` model — provider registry, currency, ownership and fulfillment seams, Stripe credentials.</Card>
-  <Card title="Data Model" href="/features/modules/django-payments/models">`Payment` and `PaymentEvent` — fields, status lifecycle, minor-units, idempotency.</Card>
-  <Card title="Checkout & API" href="/features/modules/django-payments/checkout">The REST API, owner resolution, and confirming a PaymentIntent from the frontend.</Card>
-  <Card title="Webhooks" href="/features/modules/django-payments/webhooks">Signature verification, idempotent processing, and replaying a stored event.</Card>
-  <Card title="Refunds & Reconciliation" href="/features/modules/django-payments/refunds-reconciliation">Full/partial refunds and the safety net for missed webhooks.</Card>
-  <Card title="Providers" href="/features/modules/django-payments/providers">The `PaymentProvider` interface, the Stripe implementation, and custom providers.</Card>
-  <Card title="Management Commands" href="/features/modules/django-payments/management-commands">The five `payments_*` commands: doctor, listen, reconcile, refund, replay.</Card>
-  <Card title="Signals & Tasks" href="/features/modules/django-payments/signals-tasks">`payment_succeeded` / `payment_failed` signals and the RQ background tasks.</Card>
-</Cards>
+- `Payment` and `PaymentEvent` are replaced by the [new tables](/features/modules/django-payments/models). The migrations are new, and there is
+  no automatic move. If the old tables exist, `migrate` stops with "relation already exists". Move them out of the way first.
+  They keep their rows and stay readable there:
+
+  ```sql
+  CREATE SCHEMA payments_before;
+  ALTER TABLE cfg_payments_event SET SCHEMA payments_before;
+  ALTER TABLE cfg_payments_payment SET SCHEMA payments_before;
+  ```
+
+  Renaming them is not enough: their indexes would keep names that the new tables need.
+- `fulfillment_hook`, `owner_resolver` and `dunning_mailer` became methods of one [handler](/features/modules/django-payments/configuration#the-handler).
+- `stripe_secret_key` and its neighbours moved into `stripe=StripeConfig(...)`. The environment variables are the same.
+- `checkout/` takes a `code`. It no longer accepts an amount from the browser.
+- The npm package `@djangocfg/payments` is unchanged.

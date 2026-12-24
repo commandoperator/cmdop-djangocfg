@@ -1,113 +1,117 @@
 """
-Payments configuration model.
+Payments configuration.
 
-Config for the built-in payments engine (`django_cfg.apps.payments`):
-provider-agnostic one-time checkout (Stripe-first), webhook ingestion with
-idempotency, refunds and reconciliation.
+One super application, `django_cfg.apps.payments`: one-time charges and subscriptions, with Stripe as the default payer.
+The host connects by one class, `PaymentsConfig.handler` (see `django_cfg.apps.payments.handler.PaymentsHandler`).
 
-The Stripe SDK is an optional extra — `pip install django-cfg[payments]`.
+The Stripe SDK is an optional extra: `pip install django-cfg[payments]`.
 """
 
-import os
-from typing import Dict, List, Optional
+from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+import re
+from typing import TYPE_CHECKING, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+if TYPE_CHECKING:
+    from django_cfg.models.django.django_rq import RQScheduleConfig
+
+
+class StripeConfig(BaseSettings):
+    """Stripe's keys. Every field comes from `STRIPE__<FIELD>` when it is not given."""
+
+    model_config = SettingsConfigDict(env_prefix="STRIPE__", extra="ignore")
+
+    secret_key: SecretStr = Field(default=SecretStr(""), description="sk_live_... / sk_test_... (or a restricted rk_... key); server only")
+    publishable_key: str = Field(default="", description="pk_live_... / pk_test_...; safe in the browser")
+    webhook_secret: SecretStr = Field(default=SecretStr(""), description="whsec_...; comma-separated while you rotate it")
+    timeout: float = Field(default=10.0, gt=0, le=60, description="Seconds one call to Stripe may take")
+
+    @property
+    def webhook_secrets(self) -> list[str]:
+        return [part.strip() for part in self.webhook_secret.get_secret_value().split(",") if part.strip()]
 
 
 class PaymentsConfig(BaseModel):
     """
-    Payments app configuration.
+    Payments: one-time charges and subscriptions.
 
     Example:
         ```python
-        from django_cfg import DjangoConfig, PaymentsConfig
-
-        class MyConfig(DjangoConfig):
-            payments = PaymentsConfig(
-                owner_model="organizations.Organization",
-                fulfillment_hook="apps.orders.hooks.activate_order",
-            )
+        payments = PaymentsConfig(
+            handler="apps.billing.payments.Billing",
+            success_url="https://my.example.com/billing/thanks",
+            cancel_url="https://my.example.com/billing",
+        )
         ```
-
-    Secrets default from the environment (`STRIPE__SECRET_KEY`,
-    `STRIPE__PUBLISHABLE_KEY`, `STRIPE__WEBHOOK_SECRET`) so hosts that already
-    follow that convention need no explicit values here.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    enabled: bool = Field(default=True, description="Enable payments app")
+    enabled: bool = Field(default=True, description="Install the payments application")
 
-    default_provider: str = Field(
-        default="stripe",
-        description="Provider key used when none is specified",
-    )
-
-    provider_registry: Dict[str, str] = Field(
-        default_factory=lambda: {
-            "stripe": "django_cfg.apps.payments.providers.stripe.StripeProvider",
-        },
-        description="Provider key → dotted class path (hosts may add/override)",
-    )
-
-    default_currency: str = Field(
-        default="usd",
-        description="ISO currency code used when a checkout omits one",
-    )
-
-    # --- Ownership seam -----------------------------------------------------
-    # Payments belong to an "owner" (the billable party). Defaults to
-    # AUTH_USER_MODEL; hosts with org-level billing point it at their org
-    # model ("app_label.Model"). Emitted as the CFG_PAYMENTS_OWNER_MODEL
-    # setting so the Payment FK and migrations resolve it lazily.
-    owner_model: Optional[str] = Field(
+    handler: str | None = Field(
         default=None,
-        description='Billable owner model as "app_label.Model" (default: AUTH_USER_MODEL)',
+        description="Dotted path of your PaymentsHandler subclass: what a code costs, and what a paid owner gets",
     )
-
-    # Resolves the billable owner for API requests: fn(request) -> owner
-    # instance. Defaults to `request.user` when owner_model is the user model;
-    # REQUIRED when owner_model points elsewhere (e.g. an Organization).
-    owner_resolver: Optional[str] = Field(
+    owner_model: str | None = Field(
         default=None,
-        description="Dotted path to fn(request) -> owner instance for API views",
+        description='Who pays, as "app_label.Model" (default: the user model). Fixed after the first migrate',
+    )
+    default_provider: str = Field(default="stripe", description="The payer used when none is named")
+    provider_registry: dict[str, str] = Field(
+        default_factory=lambda: {"stripe": "django_cfg.apps.payments.providers.stripe.StripePayer"},
+        description="Payer name -> dotted path of its class",
+    )
+    default_currency: str = Field(default="usd", description="ISO code used when an offer names no currency")
+
+    success_url: str = Field(default="", description="Where the payer's page sends a person who has paid; that page only says thank you, the event does the work")
+    cancel_url: str = Field(default="", description="Where the payer's page sends a person who has not paid")
+    account_url: str = Field(default="", description="Where the payer's portal sends a person back to (default: cancel_url)")
+
+    grant_environment: Literal["live", "sandbox"] = Field(
+        default="live",
+        description="Which payments count here. 'sandbox' on a dev or staging stand; test payments never grant on a live one",
+    )
+    installation: str = Field(
+        default="",
+        description="Marks what this installation makes at the payer, so that two of them on one account keep apart (default: the project name and grant_environment)",
     )
 
-    # --- Fulfillment seam ---------------------------------------------------
-    # Called after a payment SUCCEEDS (webhook- or reconciliation-driven):
-    # fn(payment) -> None. The engine also emits payment_succeeded /
-    # payment_failed signals regardless of this hook.
-    fulfillment_hook: Optional[str] = Field(
-        default=None,
-        description="Dotted path to fn(payment) invoked on payment success",
-    )
+    stripe: StripeConfig = Field(default_factory=StripeConfig, description="Stripe's keys (STRIPE__* in the environment)")
 
-    # --- Dunning seam (subscriptions land in a later phase; hook is stable) --
-    dunning_mailer: Optional[str] = Field(
-        default=None,
-        description="Dotted path to fn(subscription_data) for failed-renewal email; None = built-in no-op",
-    )
+    @field_validator("installation")
+    @classmethod
+    def _plain(cls, value: str) -> str:
+        if value and not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", value):
+            raise ValueError("payments.installation: Latin letters, digits, '.', '_' and '-', 64 at most")
+        return value
 
-    # --- Stripe credentials (env-fallback: STRIPE__*) ------------------------
-    stripe_secret_key: str = Field(
-        default_factory=lambda: os.environ.get("STRIPE__SECRET_KEY", ""),
-        description="sk_test_… / sk_live_… (backend only)",
-    )
+    @field_validator("success_url", "cancel_url", "account_url")
+    @classmethod
+    def _absolute(cls, value: str) -> str:
+        if value and not re.match(r"https?://[^/\s]+", value):
+            raise ValueError("payments: return addresses are absolute (https://...)")
+        return value
 
-    stripe_publishable_key: str = Field(
-        default_factory=lambda: os.environ.get("STRIPE__PUBLISHABLE_KEY", ""),
-        description="pk_test_… / pk_live_… (safe client-side)",
-    )
+    def get_rq_schedules(self) -> list[RQScheduleConfig]:
+        """The safety nets: events that failed, owners who are gone, and the daily comparison with the payer."""
+        if not self.enabled:
+            return []
+        from django_cfg.models.django.django_rq import RQScheduleConfig
 
-    stripe_webhook_secret: str = Field(
-        default_factory=lambda: os.environ.get("STRIPE__WEBHOOK_SECRET", ""),
-        description="whsec_…; comma-separate to rotate (old+new verified)",
-    )
-
-    @property
-    def stripe_webhook_secrets(self) -> List[str]:
-        """Webhook secrets as a list (comma-separated value → rotation)."""
-        return [s.strip() for s in self.stripe_webhook_secret.split(",") if s.strip()]
+        return [
+            RQScheduleConfig(
+                func="django_cfg.apps.payments.tasks.sweep", interval=600, queue="default",
+                description="Payments: failed events again; end what owners who are gone still pay for",
+            ),
+            RQScheduleConfig(
+                func="django_cfg.apps.payments.tasks.compare_with_payer", cron="20 4 * * *", queue="default",
+                description="Payments: compare every live subscription and open charge with the payer",
+            ),
+        ]
 
 
-__all__ = ["PaymentsConfig"]
+__all__ = ["PaymentsConfig", "StripeConfig"]

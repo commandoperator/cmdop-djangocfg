@@ -1,24 +1,14 @@
-"""django_cfg.apps.payments — provider-agnostic one-time checkout engine.
+"""Payments: one super application for one-time charges and subscriptions, with Stripe as the default payer.
 
-Stripe-first payments with webhook-driven fulfillment:
+The umbrella composes and keeps no models. Its three children each own facts:
 
-- ``models`` — provider-neutral ``Payment`` + ``PaymentEvent`` (webhook log).
-- ``providers`` — the ``PaymentProvider`` contract and the Stripe implementation
-  (the ONLY place the ``stripe`` SDK is imported).
-- ``services`` — checkout orchestration, webhook fulfillment, refunds,
-  reconciliation, health.
-- ``api`` — DRF views mounted at ``cfg/payments/`` (webhook, checkout, list).
+    gateway        cfg_payments_gateway        who an owner is to a payer; which events the payer sent
+    charges        cfg_payments_charges        Payment: one finite charge
+    subscriptions  cfg_payments_subscriptions  Subscription, OpenCheckout: a continuing agreement and its purchase
 
-Enable it on the host config:
+A payer (`providers/stripe/`) is not an application: it translates and keeps nothing. `charges` and `subscriptions` never
+import each other or a payer's module; they get a payer through `contract.py`.
 
-    from django_cfg import DjangoConfig, PaymentsConfig
-
-    class MyConfig(DjangoConfig):
-        payments = PaymentsConfig(
-            owner_model="organizations.Organization",   # default: AUTH_USER_MODEL
-            fulfillment_hook="apps.orders.hooks.activate_order",
-        )
-
-Subscriptions are a later phase — the provider contract already carries the
-subscription DTOs/events, but the service layer only fulfills one-time payments.
+The children stand directly under this package and not in an `apps/` folder, so that `apps.py` stays where Django looks
+for it. All four are installed together by `PaymentsConfig(enabled=True)`.
 """

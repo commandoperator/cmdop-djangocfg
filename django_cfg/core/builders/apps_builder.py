@@ -147,9 +147,14 @@ class InstalledAppsBuilder:
         if self.config.knowledge_base and self.config.knowledge_base.enabled:
             apps.append("django_cfg.apps.tools.knowledge.apps.KnowledgeAppConfig")
 
-        # Payments engine (checkout, webhooks, refunds — Stripe-first)
+        # Payments: the umbrella and its children, always together
         if self.config.payments and self.config.payments.enabled:
-            apps.append("django_cfg.apps.payments")
+            apps += [
+                "django_cfg.apps.payments",
+                "django_cfg.apps.payments.gateway",
+                "django_cfg.apps.payments.charges",
+                "django_cfg.apps.payments.subscriptions",
+            ]
 
         # django-simple-history audit log (opt-in)
         if self.config.simple_history and self.config.simple_history.enabled:
