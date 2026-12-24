@@ -38,3 +38,22 @@ def test_a_paid_plan_is_given_and_taken(payer, user):
 
 Worth a test in every project: the plan is given, `grace` keeps it, an empty list takes it away, and a second call with the
 same list changes nothing.
+
+## Before you take money
+
+On a stand that Stripe can reach, with a test key and `grant_environment="sandbox"`:
+
+1. `python manage.py payments_doctor` shows no `BAD`.
+2. Buy with the card `4242 4242 4242 4242`. The plan is there within seconds, and Stripe's dashboard shows 200 for every event.
+3. Send one of these events again from the dashboard: the answer is `duplicate`.
+4. Press "buy" once more: refused.
+5. Cancel in the portal: the plan stays until the period ends. Refund a one-time payment in the dashboard.
+6. Delete the account: within ten minutes the subscription is canceled in Stripe.
+7. In Stripe's settings, look at what happens when all retries of a card fail. It should cancel the subscription or mark
+   it unpaid, not leave it past due.
+
+In the source repository of django-cfg, a trial does most of this against Stripe's test mode without a stand:
+
+```bash
+STRIPE_TRIAL=1 STRIPE__SECRET_KEY=sk_test_... pytest tests/payments/test_stripe_trial.py
+```

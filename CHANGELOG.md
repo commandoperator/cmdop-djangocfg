@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.251] - 2026-12-24
+
+### Added
+- **Take in subscriptions you sold before.** `subscriptions.services.adopt(owner, "sub_...")` brings a subscription that your own code or Stripe's dashboard made into the payments application. Nothing changes at Stripe, a repeat does no harm, and one that belongs to somebody else is refused. The docs have a safe order for a project that already takes money.
+
+### Changed
+- **Payments were tried in Stripe's test mode**, and no defect was found: a purchase on Stripe's page, renewals, a failing card, refunds, a dispute, a deleted account, real events twice and out of order. Events sent by Stripe itself to a deployed address and live payments are still to be tried. The trial is `tests/payments/test_stripe_trial.py`.
+- A subscription of a deleted owner that already ended at the payer is only recorded, not ended once more.
+
 ## [2.4.250] - 2026-12-24
 
 ### Added

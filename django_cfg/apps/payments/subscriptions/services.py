@@ -166,6 +166,36 @@ def live_subscriptions(owner) -> list[Subscription]:
     return _live(account, get_handler()) if account else []
 
 
+def adopt(owner, external_id: str, *, payer: Payer | None = None) -> Subscription:
+    """Take in a subscription that was sold before this application, or by other code. Safe to call again.
+
+    Nothing is changed at the payer and nothing is copied from old tables: the payer is asked for the state. The owner is
+    given what it buys, like after any event.
+    """
+    payer = payer or get_payer()
+    state = _subscriptions(payer).subscription(external_id)
+    if state is None:
+        raise PayerError(f"{payer.name} does not know subscription {external_id} with this key")
+    account = accounts.account_for(owner)
+    holders = {
+        "its mark": accounts.by_mark(state.mark),
+        "its customer": accounts.by_customer(payer.name, state.environment, state.customer_id),
+        "our record": next((row.account for row in Subscription.objects.select_related("account").filter(
+            provider=payer.name, environment=state.environment, external_id=external_id)), None),
+    }
+    for why, holder in holders.items():
+        if holder is not None and holder != account:
+            raise ValueError(f"subscription {external_id} belongs to billing account {holder.pk} by {why}, not to {account.pk}")
+    if accounts.is_foreign(state.mark):
+        raise ValueError(f"subscription {external_id} carries the mark of another installation: {state.mark.installation}")
+    accounts.remember_customer(account, payer.name, state.environment, state.customer_id)
+    Subscription.objects.filter(provider=payer.name, environment=state.environment, external_id=external_id, account=None).update(account=account)
+    saved = refresh(payer, external_id)
+    if saved is None or saved.account_id != account.pk:
+        raise PayerError(f"subscription {external_id} was not taken in")
+    return saved
+
+
 def sync_owner(owner) -> None:
     """Give the owner what they pay for once more: after a workspace was added, or your plans changed."""
     account = BillingAccount.objects.filter(owner=owner).first()
@@ -316,7 +346,10 @@ def end_for_gone_owners() -> int:
     for row in rows.exclude(status__in=FINAL).select_related("account__owner").iterator():
         if accounts.is_gone(row.account, handler):
             try:
-                end_subscription(row, at_period_end=False)
+                # Ask first: it may have ended there already, and ending it once more is an error.
+                now = refresh(payer, row.external_id)
+                if now is not None and not now.is_final:
+                    now = end_subscription(row, at_period_end=False)
                 ended += 1
             except Exception:
                 logger.exception("payments: subscription %s of a deleted owner is NOT ended yet, it is still being paid", row.external_id)

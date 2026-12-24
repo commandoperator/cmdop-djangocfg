@@ -64,7 +64,8 @@ class Billing(PaymentsHandler):
 
 <Callout type="warning">
 `sync_subscriptions`, `payment_succeeded` and `payment_adjusted` run **inside the transaction that records the payment**.
-Write to your own tables; call no network. If one raises, nothing is recorded and the event is tried again. A letter
+Write to your own tables; call no network. The payer is
+never asked inside it, so a lock you take there is held only for a moment. If one raises, nothing is recorded and the event is tried again. A letter
 belongs in a [signal](/features/modules/django-payments/signals-tasks).
 </Callout>
 

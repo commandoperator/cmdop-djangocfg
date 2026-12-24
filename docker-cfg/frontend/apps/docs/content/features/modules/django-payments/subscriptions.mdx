@@ -67,6 +67,31 @@ services.end_subscription(subscription, at_period_end=False)
 These ask the payer, so call them outside a transaction. `ATOMIC_REQUESTS` is on by default in django-cfg: put
 `transaction.non_atomic_requests` on a view that uses them.
 
+## Taking in what you sold before
+
+If you sold subscriptions with your own code, or by hand in Stripe, take each one in once (from 2.4.251):
+
+```python
+from django_cfg.apps.payments.subscriptions.services import adopt
+
+for user, stripe_id in your_old_rows():
+    adopt(user, stripe_id)      # "sub_..."
+```
+
+Nothing changes at Stripe and nothing is copied from your tables: Stripe is asked for the state, and your handler gives the
+owner what it buys. Until then such a subscription is taken for another product's and left alone. Calling it again does
+no harm, and a subscription that belongs to somebody else is refused with `ValueError`.
+
+A safe order for a project that already takes money:
+
+1. Install the application with a handler that gives nothing yet and only logs what it would give; let `offer` raise
+   `UnknownOffer`, so nobody can buy through it.
+2. Add a second endpoint in Stripe for the new address, with its own signing secret. Leave the old one on.
+3. Take the old subscriptions in, and compare the log with what your old code says for some days.
+4. Switch the handler and the purchase together. Close payment pages that the old code left open: they carry no mark of
+   this application, so a payment on them would not be recognised. Check for a few days that no such one appeared.
+5. Turn the old endpoint off. Remove the old code later.
+
 ## Two at once
 
 If an owner ends up with two live subscriptions, both are stored, `sync_subscriptions` gets both, and the log has one

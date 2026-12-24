@@ -14,9 +14,11 @@ deleted accounts, and a daily comparison with the payer.
 [Coming from an earlier version](#coming-from-an-earlier-version).
 </Callout>
 
-<Callout type="warning">
-**Not yet tried with a real Stripe account.** It is tested with Stripe's own library, a made-up payer and simultaneous
-events on PostgreSQL. Go through a purchase, a cancellation and a refund in Stripe's test mode before you take money.
+<Callout type="info">
+**Tried in Stripe's test mode on 24 December 2026:** a purchase on Stripe's page, renewals, a card that fails and recovers,
+a change of product, cancelling, refunds, a dispute, a deleted account, and real events delivered twice and out of order.
+Not tried yet: events sent by Stripe itself to a deployed address, and live payments. Go through a purchase, a
+cancellation and a refund in test mode on your own stand [before you take money](/features/modules/django-payments/testing#before-you-take-money).
 </Callout>
 
 ## Quick start
