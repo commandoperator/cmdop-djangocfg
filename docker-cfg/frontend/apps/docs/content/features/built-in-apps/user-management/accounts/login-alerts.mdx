@@ -54,7 +54,7 @@ Alerts are suppressed in these cases (applied in order):
 | Rule | Description |
 |------|-------------|
 | **Switch off** | `account_emails.new_sign_in_email` is `False` (the default); the sign-in is still logged |
-| **Test accounts** | `user.is_test_account=True` — never alerted |
+| **Accounts with a fixed code** | A test account named in `TEST_ACCOUNTS__CODES` — never alerted |
 | **Registration grace** | First 24h after signup (OTP or OAuth) — a brand-new account never gets one |
 | **Recent same-device** | Same country + browser + OS seen in the past 24h — no repeat. When the country is unknown, the IP stands in for it |
 

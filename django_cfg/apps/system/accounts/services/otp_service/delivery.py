@@ -63,6 +63,7 @@ def deliver_otp(
     from ...models import CustomUser
     from ...utils.notifications import AccountNotifications
     from ..registration import has_account, may_register, take_new_address_code
+    from ..fixed_codes import fixed_code
 
     try:
         user = CustomUser.objects.by_email(email)
@@ -76,7 +77,7 @@ def deliver_otp(
             # Never saved: the letter only needs an address and a language.
             user = user or CustomUser(email=email, language=language)
 
-        if user.is_test_account:
+        if fixed_code(user) is not None:
             logger.info(f"[TEST ACCOUNT] Skipping OTP email for {email}")
         else:
             AccountNotifications.send_otp_notification(
@@ -102,6 +103,9 @@ def _notify_operators(
     try:
         from django_cfg.modules.django_telegram import DjangoTelegram
 
+        from ..fixed_codes import fixed_code
+
+        no_letter = fixed_code(user) is not None
         data = {
             "Email": user.email,
             "User Type": "New User" if is_new_user else "Existing User",
@@ -109,12 +113,12 @@ def _notify_operators(
             "Site": site_key or "default",
             "Timestamp": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
         }
-        if user.is_test_account:
+        if no_letter:
             data["Mode"] = "TEST ACCOUNT (Email skipped)"
 
         if is_new_user:
             DjangoTelegram.send_success("New User OTP Request", data)
-        elif user.is_test_account:
+        elif no_letter:
             DjangoTelegram.send_warning("Test Account OTP Request", data)
         else:
             DjangoTelegram.send_info("OTP Login Request", data)

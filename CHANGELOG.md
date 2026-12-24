@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.252] - 2026-12-24
+
+### Security
+- **An account marked `is_test_account` could be opened with any code.** Its sign-in code was never compared, so whoever knew the address of such an account could sign in as it. Affected: every earlier version with the mark, and only projects where a regular active account has it. Staff and superusers were never affected. **Until you update, untick "Is test account"** on every account (`CustomUser.objects.filter(is_test_account=True)`), and end their sessions with `manage.py logout_all --email <address>`. From this version on the code is always compared.
+
+### Added
+- **A fixed code for a store's reviewer**: `TEST_ACCOUNTS__CODES=review@example.com=482917,...`, one for each account, never for staff. Wrong codes count as for everybody. Nobody can add an authenticator or a sign-in provider to such an account. **A marked account without a code there now signs in like every other**, with a code from its mail.
+- `django_cfg.W073`: a fixed code of another length than the project's codes. `django_cfg.W074`: development mode on a public address, where regular accounts sign in without the code from their mail.
+
 ## [2.4.251] - 2026-12-24
 
 ### Added

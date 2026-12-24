@@ -8,6 +8,7 @@ from django.db import transaction
 
 from django_cfg.core.utils.background import run_detached
 
+from ..fixed_codes import fixed_code
 from .delivery import _run_inline
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,7 @@ def _send(email: str) -> None:
             "To help the person: manage.py otp_reset_throttle --email %s",
             email, f"user {user.pk}" if user else "no account", email,
         )
-        if user is None or not user.is_active or user.is_test_account:
+        if user is None or not user.is_active or fixed_code(user) is not None:
             return
         AccountNotifications.send_codes_paused(user)
     except Exception as exc:  # noqa: BLE001 - the pause holds without the letter

@@ -74,6 +74,10 @@ class DjangoCfgConfig(AppConfig):
             from django_cfg.startup import refreshed  # noqa: F401  (registers the checks)
         except Exception as exc:  # noqa: BLE001
             logger.warning("django_cfg refreshed-data checks not registered: %s", exc)
+        try:
+            from django_cfg.startup import sign_in  # noqa: F401  (registers the checks)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("django_cfg sign-in checks not registered: %s", exc)
         from django_cfg.startup.drf_patch import patch_drf_authentication
         from django_cfg.startup.storage_dirs import ensure_storage_dirs
         from django_cfg.startup.mime_types import register_media_types

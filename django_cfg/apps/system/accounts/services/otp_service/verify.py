@@ -21,6 +21,7 @@ from django_cfg.modules.django_telegram import DjangoTelegram
 from ...models import CustomUser, OTPSecret
 from ...signals import notify_failed_otp_attempt
 from ...utils.notification_policy import sign_in_flow
+from .. import fixed_codes
 from ..brute_force_service import CodeGuessLimit, OTPVerifyThrottle
 from ..registration import has_account, may_register
 from .paused import tell_owner_codes_are_paused
@@ -64,7 +65,7 @@ def _consent_context(otp_secret: OTPSecret) -> dict:
 def _latest_consent_context(cleaned_email: str) -> Optional[dict]:
     """Consent context from the newest OTP row for bypass verify paths.
 
-    The dev and test-account bypasses skip OTPSecret validation entirely, but
+    Development mode and a fixed code skip OTPSecret validation entirely, but
     a consent captured at request time must still reach the
     ``user_email_verified`` signal — otherwise dev behavior diverges from the
     real-OTP path.
@@ -153,9 +154,11 @@ def _verify_otp(
         _mark_user_verified(dev_user, consent=_latest_consent_context(cleaned_email))
         return dev_user
 
-    # 2. Test-account convenience is also restricted to regular users.
-    test_user = _try_test_account_bypass(cleaned_email, source_url, ip_address)
-    if test_user is not None:
+    # 2. An account with a fixed code of its own (a store's reviewer). Never staff.
+    test_user = CustomUser.objects.by_email(cleaned_email)
+    if fixed_codes.fixed_code(test_user) is not None:
+        if _verify_test_account(test_user, cleaned_email, cleaned_otp, source_url, ip_address) is None:
+            return None
         _persist_language(test_user, accept_language)
         _mark_user_verified(test_user, consent=_latest_consent_context(cleaned_email))
         return test_user
@@ -217,42 +220,33 @@ def _try_dev_bypass(cleaned_email: str, source_url: Optional[str]) -> Optional[C
         return None  # fall through to normal validation
 
 
-def _try_test_account_bypass(
-    cleaned_email: str, source_url: Optional[str], ip_address: Optional[str],
+def _verify_test_account(
+    user: CustomUser, cleaned_email: str, cleaned_otp: str, source_url: Optional[str], ip_address: Optional[str],
 ) -> Optional[CustomUser]:
-    try:
-        user = CustomUser.objects.by_email(cleaned_email)
-
-        if user and not user.is_active:
-            logger.warning(f"[DELETED ACCOUNT] OTP attempt for deleted account: {cleaned_email}")
-            notify_failed_otp_attempt(
-                cleaned_email, ip_address=ip_address,
-                reason="Account is deleted or deactivated",
-            )
-            return None
-
-        if not (_allows_convenience_otp(user) and user.is_test_account):
-            return None
-
-        logger.info(f"[TEST ACCOUNT] OTP bypass for {cleaned_email}")
-        _link_source(user, source_url)
-
-        try:
-            DjangoTelegram.send_warning("Test Account Login", {
-                "Email": cleaned_email,
-                "Username": user.username,
-                "Source URL": source_url or "Direct",
-                "Login Time": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
-                "User ID": user.id,
-                "Mode": "🧪 TEST ACCOUNT (OTP Bypassed)",
-            })
-        except Exception as telegram_error:
-            logger.error(f"Failed to send Telegram test account notification: {telegram_error}")
-        return user
-
-    except Exception as e:
-        logger.error(f"Error checking test account: {e}")
+    """An account with a fixed code: only that code counts, and wrong ones count like everybody's."""
+    # The try is taken before the comparison, so parallel guesses cannot pass the daily limit.
+    if not CodeGuessLimit.take(cleaned_email):
         return None
+    if not fixed_codes.is_right(user, cleaned_otp):
+        logger.warning("Wrong code for test account %s", user.pk)
+        OTPVerifyThrottle.record_failure(cleaned_email)
+        notify_failed_otp_attempt(cleaned_email, ip_address=ip_address, reason="Wrong code for a test account")
+        return None
+    OTPVerifyThrottle.record_success(cleaned_email)
+    CodeGuessLimit.give_back(cleaned_email)
+    logger.info("Test account %s signed in with its fixed code", user.pk)
+    _link_source(user, source_url)
+    try:
+        DjangoTelegram.send_warning("Test Account Login", {
+            "Email": cleaned_email,
+            "Username": user.username,
+            "Source URL": source_url or "Direct",
+            "Login Time": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "User ID": user.id,
+        })
+    except Exception as telegram_error:
+        logger.error(f"Failed to send Telegram test account notification: {telegram_error}")
+    return user
 
 
 def _verify_real_otp(

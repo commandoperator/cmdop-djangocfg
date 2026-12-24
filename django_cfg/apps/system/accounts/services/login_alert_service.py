@@ -27,6 +27,7 @@ from django_cfg.core.site import site_key
 from django_cfg.core.utils.background import run_detached
 
 from ..utils.notification_policy import new_sign_in_email_enabled
+from .fixed_codes import fixed_code
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -199,8 +200,8 @@ def _do_login_alert(user: CustomUser, ctx: LoginContext, site_key: Optional[str]
         if not new_sign_in_email_enabled():
             should_send = False
 
-        # 1. Test accounts — never email
-        elif getattr(user, "is_test_account", False):
+        # 1. A fixed code: nobody reads that mailbox. A test account without one is alerted like everybody
+        elif fixed_code(user) is not None:
             should_send = False
 
         # 2. Grace period after registration

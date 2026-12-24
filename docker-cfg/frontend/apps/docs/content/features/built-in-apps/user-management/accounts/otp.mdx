@@ -56,7 +56,31 @@ sequenceDiagram
 - **OTP reuse** — if a valid unexpired OTP exists, a re-request returns the same code. Reduces SMTP load, avoids confusing users with multiple codes in inbox.
 - **Active-only lookup** — `OTPService` always filters `deleted_at__isnull=True`. Soft-deleted accounts cannot authenticate.
 - **Development convenience** — an existing active, non-deleted regular account can verify without a delivered OTP in development mode. An unknown email never falls back to another account.
-- **Test account bypass** — existing active, non-deleted regular accounts with `is_test_account=True` can verify without a delivered code, for App Store review or CI. Neither convenience path applies to staff or superusers; privileged accounts require a valid OTP in every environment.
+- **Accounts with a fixed code** — see [below](#a-fixed-code-for-a-stores-reviewer). Neither this nor the development convenience applies to staff or superusers.
+
+---
+
+## A fixed code for a store's reviewer
+
+Apple's and Google's reviewers cannot read the mail of the account you give them. Set a code for that account (from 2.4.252):
+
+```bash
+TEST_ACCOUNTS__CODES=review-ios@example.com=482917,review-android@example.com=730554
+```
+
+An account signs in with it only if all three hold: its address stands here, **Is test account** is ticked in the admin, and it
+is neither staff nor superuser.
+
+- Every account has a code of its own, as long as the project's codes: 4 digits, or 6 with `OTP_CODE_LENGTH = 6`. Take random
+  digits: `0000` and `1234` are refused at the start. `django_cfg.W073` when the length is another one.
+- Wrong codes count as for everybody: 5 lock the account for 15 minutes, and 15 a day are the most.
+- No letter is sent for it, and no code but this one opens it. Each sign-in is reported to the operators' Telegram.
+- Several people share it, so nobody can add an authenticator or a sign-in provider to it. Addresses never change through the profile.
+- The same code holds wherever your own code calls `OTPService.verify_otp`, for example to confirm a deletion.
+- A ticked account without a code here signs in like every other, with a code from its mail.
+
+Remove the entry when the review is over. In development mode regular accounts sign in without the code from their mail; keep it
+off every host that others can reach (`django_cfg.W074`).
 
 ---
 

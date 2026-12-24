@@ -36,6 +36,7 @@ from .api.oauth import GitHubOAuthConfig, GoogleOAuthConfig, OAuthConfig
 from .api.twofactor import TwoFactorConfig
 from .api.account_emails import AccountEmailsConfig
 from .api.registration import RegistrationConfig
+from .api.fixed_codes import TestAccountsConfig
 from .base.config import BaseConfig, BaseSettings
 from .base.module import BaseCfgAutoModule
 
@@ -137,4 +138,5 @@ __all__ = [
     "TwoFactorConfig",
     "AccountEmailsConfig",
     "RegistrationConfig",
+    "TestAccountsConfig",
 ]

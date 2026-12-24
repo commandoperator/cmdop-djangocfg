@@ -77,8 +77,8 @@ class CustomUser(AbstractUser):
         help_text="Revocation generation for strict staff Admin session proofs.",
     )
 
-    # Test account for App Store review, API testing, etc.
-    # When enabled, OTP verification uses static code from settings.TEST_ACCOUNT_OTP
+    # Test account for App Store review, API testing, etc. It signs in with the fixed code that
+    # `DjangoConfig.test_accounts` (TEST_ACCOUNTS__CODES) sets for its address; without one, like any other account.
     is_test_account = models.BooleanField(
         default=False,
         help_text="Test account bypasses OTP with static code (for App Store review, etc.)"

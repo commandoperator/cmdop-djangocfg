@@ -23,3 +23,14 @@ class ManagedStaffFactors(BasePermission):
 
     def has_permission(self, request, view):
         return request.method in SAFE_METHODS or not operator_managed(request.user)
+
+
+class NotAFixedCodeAccount(BasePermission):
+    """An account with a fixed sign-in code is used by several people: an authenticator of one would keep the others out."""
+
+    message = "This account signs in with a fixed code and cannot have an authenticator."
+
+    def has_permission(self, request, view):
+        from django_cfg.apps.system.accounts.services.fixed_codes import fixed_code
+
+        return fixed_code(request.user) is None

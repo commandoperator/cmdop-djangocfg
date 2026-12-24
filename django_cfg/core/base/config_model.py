@@ -53,6 +53,7 @@ from ...models import (
     PaymentsConfig,
     RealtimeConfig,
     RegistrationConfig,
+    TestAccountsConfig,
     SimpleHistoryConfig,
     SpectacularConfig,
     StorageConfig,
@@ -500,6 +501,14 @@ class DjangoConfig(BaseModel):
         description=(
             "Who may create an account by signing in: mode 'open' (default) or 'closed' (existing and invited addresses "
             "only), and the daily limit of code emails to addresses without an account."
+        ),
+    )
+
+    test_accounts: TestAccountsConfig = Field(
+        default_factory=TestAccountsConfig,
+        description=(
+            "Fixed sign-in codes for accounts with is_test_account that cannot read their mail (a store's reviewer): "
+            "TEST_ACCOUNTS__CODES=email=code,... Never for staff."
         ),
     )
 

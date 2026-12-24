@@ -19,7 +19,10 @@ def must_set_up_second_factor(user) -> bool:
     from django_cfg.apps.system.totp.services import TOTPService
 
     from ..models.settings import TwoFactorSettings
+    from .fixed_codes import fixed_code
 
+    if fixed_code(user) is not None:  # several people share it; an authenticator of one would keep the others out
+        return False
     return TwoFactorSettings.get_settings().user_must_have_2fa_now(user) and not TOTPService.has_active_device(user)
 
 
@@ -49,6 +52,8 @@ def sign_in(user, request, sender: type) -> dict[str, Any]:
     """The answer body all sign-in endpoints share, without ``user``. Tokens are null when a step is still missing."""
     from django_cfg.apps.system.totp.services import TOTPService, TwoFactorSessionService
 
+    from .fixed_codes import fixed_code
+
     body: dict[str, Any] = {
         "requires_2fa": False, "session_id": None, "requires_2fa_setup": False, "setup_session_id": None,
         "refresh": None, "access": None, "should_prompt_2fa": False,
@@ -61,7 +66,7 @@ def sign_in(user, request, sender: type) -> dict[str, Any]:
         session = TwoFactorSessionService.create_setup_session(user, request)
         logger.info("Sign-in of user %s waits for the setup of a second factor", user.pk)
         return {**body, "requires_2fa_setup": True, "setup_session_id": str(session.id)}
-    return {**body, **issue_tokens(user, request, sender), "should_prompt_2fa": user.should_prompt_2fa}
+    return {**body, **issue_tokens(user, request, sender), "should_prompt_2fa": user.should_prompt_2fa and fixed_code(user) is None}
 
 
 __all__ = ["go_on", "issue_tokens", "must_set_up_second_factor", "sign_in"]

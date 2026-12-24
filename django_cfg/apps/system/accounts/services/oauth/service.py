@@ -35,6 +35,7 @@ from ...models import CustomUser
 from ...models.oauth import OAuthConnection, OAuthState
 from ...utils.notification_policy import sign_in_flow
 from ..registration import has_account, may_register
+from ..fixed_codes import fixed_code
 from .base import OAuthError, OAuthErrorCode, OAuthIdentity, OAuthProvider, TokenSet
 
 logger = logging.getLogger(__name__)
@@ -186,6 +187,8 @@ class OAuthService:
         """An explicit link for the signed-in ``user``: second factor first, then a user-bound state."""
         if not user.is_active:
             raise OAuthError(OAuthErrorCode.ACCOUNT_INACTIVE)
+        if fixed_code(user) is not None:  # several people share it: nobody connects a sign-in of their own
+            raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
         cls.confirm_second_factor(user, code)
         if OAuthConnection.objects.filter(user=user, provider=provider.id).exists():
             raise OAuthError(OAuthErrorCode.ALREADY_LINKED)
