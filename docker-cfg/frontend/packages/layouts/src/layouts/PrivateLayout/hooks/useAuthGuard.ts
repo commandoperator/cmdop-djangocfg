@@ -16,6 +16,7 @@ import {
   shouldRedirectToAuth,
   isForbidden,
   authTrace,
+  usePrivatePage,
 } from '@djangocfg/api/auth';
 import { useShellCopy } from '../../../shared/shell-copy';
 
@@ -77,6 +78,7 @@ export function useAuthGuard({
   const isAuthenticated = status === 'authenticated';
   const authLoading = status === 'resolving';
   const resolvedAuthPath = authPath ?? routes.auth;
+  usePrivatePage(requireAuth);
   const router = useRouter();
   const copy = useShellCopy();
   const [isRedirecting, setIsRedirecting] = useState(false);

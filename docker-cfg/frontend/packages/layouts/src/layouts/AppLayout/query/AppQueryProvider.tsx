@@ -13,6 +13,17 @@ export const QUERY_MAX_RETRIES = 2;
 /** How long a fetched query counts as fresh before a mount or a focus refetches it. */
 export const QUERY_STALE_TIME_MS = 30_000;
 
+/** How long after a session has ended a failed query may still have been sent with it. */
+const SESSION_ENDED_MS = 15_000;
+let sessionEndedAt = 0;
+
+/** The query was sent with a session that has just ended. It is asked once more, as a guest: a public answer needs none. */
+function lostItsSession(failureCount: number, error: unknown): boolean {
+  if (failureCount > 0 || Date.now() - sessionEndedAt > SESSION_ENDED_MS || auth.isAuthenticated()) return false;
+  // 401: the request that found out. AbortError: the others that were on their way with the same session.
+  return statusOf(error) === 401 || (error as { name?: unknown } | null)?.name === 'AbortError';
+}
+
 function statusOf(error: unknown): number | null {
   if (typeof error !== 'object' || error === null) return null;
   const { statusCode, status } = error as { statusCode?: unknown; status?: unknown };
@@ -23,9 +34,11 @@ function statusOf(error: unknown): number | null {
 
 /**
  * Structural, not `instanceof`: a 5xx or a failed connection is worth another try; a 4xx, a response that failed
- * validation or a configuration error will fail the same way again.
+ * validation or a configuration error will fail the same way again. The exception is a query that lost its session
+ * on the way: without the old token a public endpoint answers.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
+  if (lostItsSession(failureCount, error)) return true;
   if (failureCount >= QUERY_MAX_RETRIES) return false;
   const status = statusOf(error);
   if (status !== null) return status >= 500;
@@ -115,6 +128,7 @@ export function AppQueryProvider({ queryScope = 'app', ...props }: AppQueryProvi
 
 function AppLifetimeQueryProvider({ queryClient, queryDevtools, children }: AppQueryProviderProps) {
   const outer = useContext(QueryClientContext);
+  useEffect(() => auth.onSessionExpired(() => { sessionEndedAt = Date.now(); }), []);
   // Created once per mount even when unused: a QueryClient that is never provided holds nothing and starts nothing.
   const [own] = useState(createAppQueryClient);
   const devtools =

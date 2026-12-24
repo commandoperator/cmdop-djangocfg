@@ -4,7 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.784] - 2026-12-24
+
+### Upgrade notes
+- **A private page without `PrivateLayout` needs one line.** When a session ends, only a page that says it needs a sign-in leads to the sign-in page. `PrivateLayout` says it for you. In a private layout of your own: `import { usePrivatePage } from '@djangocfg/api/auth';` and, at the top of the component, `usePrivatePage();`. A layout that itself sends a guest away by `useAuth().status` works without it.
+
 ### Fixed
+- **An old session no longer throws a visitor off a public page.** Whoever had signed in some time ago and followed a link to a public page got the sign-in form instead of the page, as soon as a request answered with a final 401. The session now ends quietly there, the page stays, and what failed with the old token is asked once more as a guest. A page under `PrivateLayout` leads to the sign-in page as before.
 - **A diagram no longer asks Google Fonts for a font.** `@djangocfg/widget-media` 0.1.59 (`Diagram`, `renderDiagram`, the chat's diagrams): every drawing made the reader's browser call `fonts.googleapis.com`, from private pages too. Its text now has the font of the page around it. `@djangocfg/widget-chat` 0.1.100 brings it to the chat.
 
 ## [2.1.783] - 2026-12-24

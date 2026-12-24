@@ -57,6 +57,7 @@ import {
   type SsoConfig,
   type SsoState,
 } from '../utils/sso';
+import { isPrivatePage } from '../hooks/usePrivatePage';
 import { authTrace } from '../trace';
 import { isDev, isBrowser } from '../utils/env';
 import { authLogger } from '../utils/logger';
@@ -277,20 +278,22 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
     });
   }, [status, isAuthenticated, profileSettled, timedOut]);
 
-  // ── The ONE exit: terminal 401 → login ─────────────────────────────────────
+  // ── The ONE exit: terminal 401 → login, from a page that needs a sign-in ───
   // The store has already cleared the session before this fires (subscribers
-  // flipped to 'anonymous'), so the handler only routes. Registration returns
+  // flipped to 'anonymous'), so the handler only routes. A page that needs no sign-in stays: whoever follows a
+  // link to it with an old session in the browser came for the page, not for a form. Registration returns
   // its own unsubscribe — StrictMode double-mounts compose instead of racing.
   // One hard navigation per page is enforced in useCfgRouter, so no per-handler dedupe flag is needed.
   useEffect(() => {
     const unsubscribe = auth.onSessionExpired(() => {
-      authTrace('expired.handler', { path: pathname ?? '' });
-      authLogger.warn('Session expired (terminal 401) — redirecting to login');
+      const leave = isPrivatePage();
+      authTrace('expired.handler', { path: pathname ?? '', leave });
+      authLogger.warn(`Session expired (terminal 401): ${leave ? 'going to the sign-in page' : 'this page needs no sign-in and stays'}`);
       clearProfileCache();
       Analytics.event(AnalyticsEvent.AUTH_SESSION_EXPIRED, {
         category: AnalyticsCategory.AUTH,
       });
-      router.hardReplace(routesRef.current.defaultAuthCallback);
+      if (leave) router.hardReplace(routesRef.current.defaultAuthCallback);
     });
     return unsubscribe;
   }, [router, pathname]);

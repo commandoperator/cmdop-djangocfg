@@ -173,6 +173,26 @@ import { BaseApp } from '@djangocfg/layouts'
 
 ---
 
+## When a session ends
+
+A session ends when the server refuses both tokens. What the person sees depends on the page:
+
+- **A page that needs a sign-in** leads to the sign-in page. `PrivateLayout` says so for everything inside it.
+- **Every other page stays.** Its queries that failed with the old token are asked once more, as a guest.
+
+A private page of your own, without `PrivateLayout`, says it itself (from 2.1.784):
+
+```tsx
+import { usePrivatePage } from '@djangocfg/api/auth';
+
+export function AccountShell({ children }: { children: React.ReactNode }) {
+  usePrivatePage();
+  return <main>{children}</main>;
+}
+```
+
+It only decides what to do when a session ends. It does not check anybody on arrival: see [route protection](#route-protection).
+
 ## Auth Hooks
 
 ### `useAuth` — user state and OTP methods
@@ -198,15 +218,33 @@ const { user, isAuthenticated, isLoading, requestOTP, verifyOTP, logout } = useA
 
 **Server rendering.** The server never sees the browser's stored session, so it renders a guest. To match that HTML, `useAuth()` also renders a guest on the client's first render: `user` is `null` and `isAdminUser` is `false` until `isHydrated` turns `true`, even for a signed-in visitor whose profile is cached. The cached profile is applied right after mount, before paint, so there is no visible guest frame. Read `user` / `isAdminUser` directly in server-rendered components; no app-side mount gate is needed. Gate on `isHydrated` (or `status !== 'resolving'`) only when "guest" and "not known yet" must look different, e.g. to avoid flashing a "Sign in" button. Before `@djangocfg/api` 2.1.656 the profile was read from the cache during the first render, which caused React hydration error #418 wherever the profile changed the markup.
 
-### `useAuthGuard` — route protection
+### Route protection
+
+`PrivateLayout` from `@djangocfg/layouts` guards everything inside it: a guest goes to the sign-in page and comes back
+afterwards. A shell of your own reads `status` from `useAuth()`:
 
 ```tsx
-'use client'
-import { useAuthGuard } from '@djangocfg/api/auth'
+'use client';
 
-const { isAllowed } = useAuthGuard({ redirectTo: '/auth', requireAuth: true })
-if (!isAllowed) return null
+import { useEffect } from 'react';
+import { useAuth, useCfgRouter, usePrivatePage } from '@djangocfg/api/auth';
+
+export function AccountShell({ children }: { children: React.ReactNode }) {
+  const { status, routes, saveRedirectUrl } = useAuth();
+  const router = useCfgRouter();
+  usePrivatePage();
+
+  useEffect(() => {
+    if (status !== 'anonymous') return;
+    saveRedirectUrl(window.location.pathname + window.location.search);
+    router.push(routes.auth);
+  }, [status, routes.auth, saveRedirectUrl, router]);
+
+  return status === 'authenticated' ? <main>{children}</main> : null;
+}
 ```
+
+The page protects nothing by itself: the server checks every request.
 
 ### `useAuthForm` — multi-step form state
 
