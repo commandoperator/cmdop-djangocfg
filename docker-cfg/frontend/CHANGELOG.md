@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.781] - 2026-12-24
+
 ## [2.1.780] - 2026-12-23
 
 ### Added
