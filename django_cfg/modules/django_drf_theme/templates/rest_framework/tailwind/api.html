@@ -44,7 +44,7 @@
           <div class="mt-5 flex items-center gap-3 rounded-lg border border-border bg-muted pl-2.5 pr-1.5 py-1.5">
             <span class="{{ request.method|method_badge }}">{{ request.method|default:"GET" }}</span>
             <code class="flex-1 text-[13px] font-mono overflow-x-auto text-foreground">{{ request.get_full_path }}</code>
-            <button @click="copy('{{ request.build_absolute_uri }}', 'URL copied')"
+            <button @click="copy('{{ request.build_absolute_uri|escapejs }}', 'URL copied')"
                     class="shrink-0 h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                     title="Copy URL">
               <i data-lucide="copy" class="w-4 h-4"></i>

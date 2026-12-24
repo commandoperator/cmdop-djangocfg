@@ -11,7 +11,7 @@
 {# Apply theme before paint to avoid a flash of the wrong colour scheme. #}
 <script>
   (function () {
-    var t = "{{ theme|default:'auto' }}";
+    var t = "{{ theme|default:'auto'|escapejs }}";
     var dark = t === 'dark' ||
       (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', dark);

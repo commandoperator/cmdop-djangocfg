@@ -197,15 +197,16 @@ def send_security_telegram_alert(title: str, user_email: str, details: dict):
             **details
         }
 
+        from django_cfg.modules.django_telegram.formatters import context_html, escape_html
+
         # Security alerts get CRITICAL priority
         telegram = DjangoTelegram()
-        text = f"🚨 <b>Security Alert: {title}</b>\n\n"
-        text += f"User: {user_email}\n"
-        text += f"Alert Type: {title}\n"
+        text = f"🚨 <b>Security Alert: {escape_html(title)}</b>\n\n"
+        text += f"User: {escape_html(str(user_email))}\n"
+        text += f"Alert Type: {escape_html(title)}\n"
         text += f"Timestamp: {timezone.now().strftime('%Y-%m-%d %H:%M:%S UTC')}\n\n"
         if details:
-            import yaml
-            text += "<pre>" + yaml.dump(details, default_flow_style=False) + "</pre>"
+            text += context_html(details)
         telegram.send_message(text, parse_mode="HTML", priority=MessagePriority.CRITICAL)
         logger.info(f"Security Telegram alert sent: {title} for {user_email}")
 

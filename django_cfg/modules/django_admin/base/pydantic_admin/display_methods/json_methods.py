@@ -10,6 +10,7 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
+from django.utils.html import format_html
 from django.utils.safestring import SafeString, mark_safe
 
 if TYPE_CHECKING:
@@ -98,7 +99,7 @@ def _make_json_method(fname: str, field_obj: Any) -> Any:
             parsed = json.loads(json_value) if isinstance(json_value, str) else json_value
             return mark_safe(highlight_json(parsed))  # type: ignore[return-value]
         except (json.JSONDecodeError, TypeError, ValueError):
-            return mark_safe(f"<code>Invalid JSON: {str(json_value)[:100]}</code>")  # type: ignore[return-value]
+            return format_html("<code>Invalid JSON: {}</code>", str(json_value)[:100])  # type: ignore[return-value]
 
     json_display_method.short_description = (  # type: ignore[attr-defined]
         getattr(field_obj, "verbose_name", None) or fname.replace("_", " ").title()

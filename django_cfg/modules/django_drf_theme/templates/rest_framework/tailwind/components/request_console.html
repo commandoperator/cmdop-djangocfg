@@ -5,8 +5,8 @@ Replaces the old DRF page-reloading forms.
 {% endcomment %}
 {% load tailwind_tags %}
 <section x-data="requestConsole(
-    '{{ schema_url|default:'' }}',
-    '{{ request.path }}',
+    '{{ schema_url|default:''|escapejs }}',
+    '{{ request.path|escapejs }}',
     {{ allowed_methods_json|default:'[]' }}
   )" x-init="init()">
   <h2 class="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-4">Try it</h2>

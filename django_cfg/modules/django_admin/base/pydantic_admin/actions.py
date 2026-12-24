@@ -36,7 +36,7 @@ def register_actions(cls, config: 'AdminConfig'):
 
         decorated_handler = action(
             description=action_config.description,
-            permissions=action_config.permissions or None,
+            permissions=["model_change"] if action_config.permissions is None else action_config.permissions or None,
             url_path=url_path,
             icon=action_config.icon,
             variant=action_config.variant,

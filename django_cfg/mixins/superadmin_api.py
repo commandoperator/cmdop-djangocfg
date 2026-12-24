@@ -4,9 +4,9 @@ SuperAdmin API Mixin.
 Common configuration for superuser-only API endpoints.
 More restrictive than AdminAPIMixin - requires is_superuser flag.
 """
-from rest_framework.authentication import BasicAuthentication, SessionAuthentication
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import BasePermission
-from django_cfg.middleware.authentication import JWTAuthenticationWithLastLogin as JWTAuthentication
+from django_cfg.middleware.authentication import FirstFactorBasicAuthentication, JWTAuthenticationWithLastLogin as JWTAuthentication
 
 
 class IsSuperUser(BasePermission):
@@ -54,6 +54,6 @@ class SuperAdminAPIMixin:
     authentication_classes = [
         JWTAuthentication,      # JWT tokens (Bearer)
         SessionAuthentication,  # Django session (for admin)
-        BasicAuthentication,    # HTTP Basic (for testing)
+        FirstFactorBasicAuthentication,  # HTTP Basic (for testing); not for accounts with a second factor
     ]
     permission_classes = [IsSuperUser]

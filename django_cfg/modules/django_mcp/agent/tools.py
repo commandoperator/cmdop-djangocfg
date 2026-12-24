@@ -24,6 +24,7 @@ from django.db import models
 from django.db.models import Count, Sum, Avg, Min, Max, F
 
 from django_cfg.modules.django_mcp.tools.base import MCPTool
+from django_cfg.modules.django_mcp.policy.names import check_names, check_relations
 from django_cfg.modules.django_mcp.tools.results import ToolResult
 from django_cfg.modules.django_mcp.policy.query import policy_read
 from django_cfg.modules.django_mcp.policy.capabilities import unhandled_projection
@@ -116,6 +117,17 @@ class QueryModelTool(MCPTool):
             return f"Error: Model '{app_label}.{model_name}' not found"
 
         try:
+            check_names(
+                context.config, model,
+                [*(arguments.get("order_by") or ()), *(arguments.get("values") or ()),
+                 *(name for name in (arguments.get("aggregate") or {}).values() if name != "*")],
+                arguments.get("filters"),
+            )
+            check_relations(
+                context.config, model,
+                [*(arguments.get("select_related") or ()), *(arguments.get("prefetch_related") or ())],
+            )
+
             # Build queryset
             qs = model.objects.all()
 
@@ -255,6 +267,7 @@ class CountRecordsTool(MCPTool):
             qs = model.objects.all()
             filters = arguments.get("filters", {})
             if filters:
+                check_names(context.config, model, filters=filters)
                 qs = qs.filter(**filters)
 
             count = qs.count()

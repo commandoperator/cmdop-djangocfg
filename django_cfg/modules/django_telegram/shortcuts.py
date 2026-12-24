@@ -2,20 +2,16 @@
 Telegram Shortcut Functions.
 
 Convenience functions for common notification patterns.
-All functions use default config and fail silently.
+All functions use default config and fail silently. Bare tags (<b>, <i>, <code>, <pre>) in a message stay markup; anything
+else in it, in the links and in the context is text, so what a stranger typed cannot become a link or break the message.
 """
 
-from .formatters import EMOJI_MAP, format_to_yaml
+from .formatters import EMOJI_MAP, context_html, escape_html, links_html, plain_markup
 from .queue import MessagePriority
 from .types import TelegramParseMode
 
 TelegramLinks = dict[str, str]
 TelegramContext = dict[str, object]
-
-
-def _format_links(links: TelegramLinks) -> str:
-    """Format links dict as HTML hyperlinks joined by spaces."""
-    return "  ".join(f'<a href="{url}">{label}</a>' for label, url in links.items())
 
 
 def send_error(
@@ -37,11 +33,11 @@ def send_error(
         from .service import DjangoTelegram
 
         telegram = DjangoTelegram()
-        text = f"{EMOJI_MAP['error']} <b>Error</b>\n\n{error}"
+        text = f"{EMOJI_MAP['error']} <b>Error</b>\n\n{plain_markup(error)}"
         if links:
-            text += "\n\n" + _format_links(links)
+            text += "\n\n" + links_html(links)
         if context:
-            text += "\n\n<pre>" + format_to_yaml(context) + "</pre>"
+            text += "\n\n" + context_html(context)
         telegram.send_message(
             text,
             parse_mode=TelegramParseMode.HTML,
@@ -72,11 +68,11 @@ def send_success(
         from .service import DjangoTelegram
 
         telegram = DjangoTelegram()
-        text = f"{EMOJI_MAP['success']} <b>Success</b>\n\n{message}"
+        text = f"{EMOJI_MAP['success']} <b>Success</b>\n\n{plain_markup(message)}"
         if links:
-            text += "\n\n" + _format_links(links)
+            text += "\n\n" + links_html(links)
         if details:
-            text += "\n\n<pre>" + format_to_yaml(details) + "</pre>"
+            text += "\n\n" + context_html(details)
         telegram.send_message(
             text,
             parse_mode=TelegramParseMode.HTML,
@@ -107,11 +103,11 @@ def send_warning(
         from .service import DjangoTelegram
 
         telegram = DjangoTelegram()
-        text = f"{EMOJI_MAP['warning']} <b>Warning</b>\n\n{warning}"
+        text = f"{EMOJI_MAP['warning']} <b>Warning</b>\n\n{plain_markup(warning)}"
         if links:
-            text += "\n\n" + _format_links(links)
+            text += "\n\n" + links_html(links)
         if context:
-            text += "\n\n<pre>" + format_to_yaml(context) + "</pre>"
+            text += "\n\n" + context_html(context)
         telegram.send_message(
             text,
             parse_mode=TelegramParseMode.HTML,
@@ -142,11 +138,11 @@ def send_info(
         from .service import DjangoTelegram
 
         telegram = DjangoTelegram()
-        text = f"{EMOJI_MAP['info']} <b>Info</b>\n\n{message}"
+        text = f"{EMOJI_MAP['info']} <b>Info</b>\n\n{plain_markup(message)}"
         if links:
-            text += "\n\n" + _format_links(links)
+            text += "\n\n" + links_html(links)
         if data:
-            text += "\n\n<pre>" + format_to_yaml(data) + "</pre>"
+            text += "\n\n" + context_html(data)
         telegram.send_message(
             text,
             parse_mode=TelegramParseMode.HTML,
@@ -177,10 +173,10 @@ def send_stats(
         from .service import DjangoTelegram
 
         telegram = DjangoTelegram()
-        text = f"{EMOJI_MAP['stats']} <b>{title}</b>"
+        text = f"{EMOJI_MAP['stats']} <b>{escape_html(title)}</b>"
         if links:
-            text += "\n\n" + _format_links(links)
-        text += "\n\n<pre>" + format_to_yaml(stats) + "</pre>"
+            text += "\n\n" + links_html(links)
+        text += "\n\n" + context_html(stats)
         telegram.send_message(
             text,
             parse_mode=TelegramParseMode.HTML,
@@ -211,11 +207,11 @@ def send_alert(
         from .service import DjangoTelegram
 
         telegram = DjangoTelegram()
-        text = f"{EMOJI_MAP['alert']} <b>ALERT</b>\n\n{message}"
+        text = f"{EMOJI_MAP['alert']} <b>ALERT</b>\n\n{plain_markup(message)}"
         if links:
-            text += "\n\n" + _format_links(links)
+            text += "\n\n" + links_html(links)
         if context:
-            text += "\n\n<pre>" + format_to_yaml(context) + "</pre>"
+            text += "\n\n" + context_html(context)
         telegram.send_message(
             text,
             parse_mode=TelegramParseMode.HTML,

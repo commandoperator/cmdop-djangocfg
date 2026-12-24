@@ -83,6 +83,43 @@ def escape_html(text: str) -> str:
     return _html_module.escape(text, quote=False)
 
 
+_MARKUP = re.compile(r"&lt;(/?)(b|strong|i|em|u|s|code|pre|blockquote)&gt;")
+_ENTITY = re.compile(r"&amp;(lt|gt|amp|quot|#\d{1,6}|#x[0-9a-fA-F]{1,6});")
+
+
+def plain_markup(text: Any) -> str:
+    """A message as the caller wrote it: bare tags such as ``<b>`` stay markup, everything else is text.
+
+    A message often holds what somebody else typed. A link needs an attribute, so none can come in this way; tags that do
+    not close properly turn the whole message into text, since Telegram refuses it otherwise.
+    """
+    escaped = _ENTITY.sub(r"&\1;", _html_module.escape(str(text), quote=False))
+    open_tags: list[str] = []
+    for closing, tag in _MARKUP.findall(escaped):
+        if not closing:
+            open_tags.append(tag)
+        elif not open_tags or open_tags.pop() != tag:
+            return escaped
+    return escaped if open_tags else _MARKUP.sub(r"<\1\2>", escaped)
+
+
+def links_html(links: Dict[str, str]) -> str:
+    """``{label: url}`` as links in one line. A url that is no web address is shown as text."""
+    out = []
+    for label, url in links.items():
+        name, address = escape_html(str(label)), str(url)
+        if address.lower().startswith(("http://", "https://", "tg://", "mailto:")):
+            out.append(f'<a href="{_html_module.escape(address, quote=True)}">{name}</a>')
+        else:
+            out.append(f"{name}: {escape_html(address)}")
+    return "  ".join(out)
+
+
+def context_html(data: Dict[str, Any]) -> str:
+    """Facts as a block of YAML. Values are text, whoever wrote them."""
+    return "<pre>" + escape_html(format_to_yaml(data)) + "</pre>"
+
+
 def format_message_with_context(
     emoji_key: str,
     title: str,
@@ -194,6 +231,9 @@ __all__ = [
     "EMOJI_MAP",
     "escape_html",
     "format_to_yaml",
+    "plain_markup",
+    "links_html",
+    "context_html",
     "format_message_with_context",
     "markdown_to_telegram_html",
 ]

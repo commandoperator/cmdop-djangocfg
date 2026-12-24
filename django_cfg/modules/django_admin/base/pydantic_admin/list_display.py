@@ -7,8 +7,7 @@ Builds list_display, list_display_links and generates display methods.
 import logging
 from typing import TYPE_CHECKING, Any, List
 
-from django.utils.safestring import mark_safe
-
+from ...utils.clean import clean_html
 from ...widgets import WidgetRegistry
 
 if TYPE_CHECKING:
@@ -178,7 +177,7 @@ def generate_display_method(field_config, is_link: bool = False):
             if isinstance(rendered, (list, tuple)):
                 return render_header(rendered)
 
-            return mark_safe(rendered)
+            return clean_html(rendered)
 
         return value
 

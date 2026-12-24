@@ -4,7 +4,7 @@ fetched lazily on the client from schema_url (drf-spectacular) and turned into a
 searchable list — no server-side OpenAPI parsing.
 {% endcomment %}
 {% if schema_url %}
-<nav class="text-[13px]" x-data="endpointNav('{{ schema_url }}')" x-init="init()">
+<nav class="text-[13px]" x-data="endpointNav('{{ schema_url|escapejs }}')" x-init="init()">
   {# Search #}
   <input x-model="query" type="search" placeholder="Search…"
          class="w-full mb-4 px-2.5 py-1.5 text-[13px] rounded-md border border-border bg-card text-foreground focus:outline-none focus:border-primary">

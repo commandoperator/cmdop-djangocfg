@@ -20,7 +20,10 @@ class NotionOutboxAdmin(admin.ModelAdmin):
     def has_change_permission(self, request, obj=None):
         return False
 
-    @admin.action(description="Retry (reset attempts and send again)")
+    def has_retry_permission(self, request):
+        return request.user.has_perm("django_cfg_notion.change_notionoutbox")
+
+    @admin.action(description="Retry (reset attempts and send again)", permissions=["retry"])
     def retry(self, request, queryset):
         rows = list(queryset.exclude(status__in=[NotionOutbox.Status.SENT, NotionOutbox.Status.SENDING]))
         ids = [r.pk for r in rows]

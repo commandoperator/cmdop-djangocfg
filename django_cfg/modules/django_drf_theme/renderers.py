@@ -6,7 +6,11 @@ templates/rest_framework/tailwind/ as small components; styling/behaviour in
 static/django_drf_theme/.
 """
 
+from django.utils.safestring import mark_safe
 from rest_framework.renderers import BrowsableAPIRenderer
+
+#: JSON stays the same JSON, and nothing in it can end the <script> it stands in.
+_IN_SCRIPT = str.maketrans({'<': '\\u003c', '>': '\\u003e', '&': '\\u0026'})
 
 
 class TailwindBrowsableAPIRenderer(BrowsableAPIRenderer):
@@ -23,6 +27,8 @@ class TailwindBrowsableAPIRenderer(BrowsableAPIRenderer):
 
     def get_context(self, data, accepted_media_type, renderer_context):
         context = super().get_context(data, accepted_media_type, renderer_context)
+        content = context.get('content')
+        context['content_in_script'] = mark_safe(str(content).translate(_IN_SCRIPT)) if content else ''
         request = renderer_context.get('request')
         if request:
             context['theme'] = request.COOKIES.get('theme', 'auto')

@@ -207,6 +207,12 @@ def sync_owner(owner) -> None:
 # --- buying ---------------------------------------------------------------------------------------------------------
 
 
+def _trial_days(account, payer: Payer, offer: SubscriptionOffer) -> int | None:
+    """A trial is for the first subscription only: whoever let one end could otherwise start the next for nothing."""
+    had_one = Subscription.objects.filter(account=account, provider=payer.name, environment=payer.environment).exists()
+    return None if had_one else offer.trial_days
+
+
 def start_checkout(owner, offer: SubscriptionOffer, *, payer: Payer | None = None) -> str:
     """Open a payment page and answer its address. Raises `PurchaseRefused`, or `PayerError` when the payer fails."""
     config, handler = get_payments_config(), get_handler()
@@ -224,7 +230,7 @@ def start_checkout(owner, offer: SubscriptionOffer, *, payer: Payer | None = Non
             _refuse_second(account, payer)  # the page may have been paid a moment ago
         page = _subscriptions(payer).open_page(
             PageRequest(
-                product_id=offer.product_id, quantity=offer.quantity, trial_days=offer.trial_days,
+                product_id=offer.product_id, quantity=offer.quantity, trial_days=_trial_days(account, payer, offer),
                 success_url=config.success_url, cancel_url=config.cancel_url, mark=accounts.mark_for(account),
                 customer_id=accounts.customer_id(account, payer.name, payer.environment), email=handler.email(owner),
             ),

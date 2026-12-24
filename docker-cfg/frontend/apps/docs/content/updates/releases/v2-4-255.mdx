@@ -1,0 +1,31 @@
+---
+title: "Release v2.4.255"
+description: "Sign-in by email code: the limits on tries now count for the account. A staff member who may change users can no longer make themself a superuser."
+---
+
+# Release v2.4.255
+
+24 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.255/).
+
+**A security release: update now.** It is the outcome of a review of the whole framework. No migration.
+
+## Security
+- **Sign-in by email code:** the limits on tries now count for the account. Until you can update, set `OTP_CODE_LENGTH = 6`.
+- **A staff member who may change users can no longer make themself a superuser.** Only a superuser changes roles, and only a superuser edits, deletes or restores staff accounts.
+- **Bulk actions in the admin check a permission.** An `ActionConfig` without `permissions` was open to everybody who could see the list, also switching off a superuser's second factor. It now asks for the right to change the model. `permissions=[]` keeps it open on purpose.
+- **The browsable API pages** are hardened. Until you can update, set `drf_enable_browsable_api=False` in the API configuration.
+- **The operator's agent (`/cfg/mcp/agent/stream/`, `/history/`) is for superusers**, with the second factor where the admin requires it; before, any Django session was enough. The model is the project's, never the request's.
+- **MCP database tools check every field name.** Hidden and secret fields cannot be grouped, ordered or filtered by, relations lead only to exposed models, and `distribution` no longer puts its field into SQL as it came.
+- **What strangers write is text in Telegram.** No link or markup of theirs reaches an alert, and a message that Telegram cannot parse goes out as plain text instead of being lost. In `send_*` messages the bare tags `<b> <i> <u> <s> <code> <pre> <blockquote>` still work; for a link use `links=`.
+- **Second factor:** wrong authenticator codes count over all challenges (10, then 15 minutes; `TOTP_MAX_VERIFY_ATTEMPTS`); HTTP Basic refuses an account that has a second factor; `TwoFactorMiddleware` also sees users with a JWT.
+- **GitHub without a proved address:** the placeholder address holds the account's id, so a login taken over by somebody else opens no old account.
+- **HTML from a display method in the admin is cleaned** (`nh3`, new dependency): scripts, `on...` handlers and `javascript:` go, other markup stays. `format_html` is untouched.
+- Names that begin with `=` stay text in an exported spreadsheet.
+
+## Fixed
+- **Chat:** one message gets at most three model runs; cancelling and sending again counted in no quota.
+- **Limits for public addresses:** analytics takes 64 KB a request, 4 KB of `props` an event and 120 requests a minute for one address; geo takes 120 requests a minute, 20 for geocoding, and a radius up to 500 km.
+- A profile's own MCP `rate_limit` counts. **A public profile left at its default now gets 20 requests a minute**; before, the operator's 100 applied.
+- A free trial is given for the first subscription only.
+- `/healthz/ready` answers without a second of waiting and names the kind of an error, not its text.
+- `django_cfg.W074` also warns when test mode stands on a public address.

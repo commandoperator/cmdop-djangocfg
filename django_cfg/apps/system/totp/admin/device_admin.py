@@ -6,20 +6,22 @@ from django_cfg.icons import Icons
 from django_cfg.modules.django_admin import computed_field
 from django_cfg.modules.django_admin.base import PydanticAdmin
 
+from django_cfg.apps.system.accounts.admin.guards import may_touch, touchable
+
 from ..models import DeviceStatus, TOTPDevice
 from .config import totpdevice_config
 
 
 def disable_devices(modeladmin, request, queryset):
     """Disable multiple devices."""
-    count = queryset.update(status=DeviceStatus.DISABLED, is_primary=False)
+    count = touchable(request.user, queryset, "user__").update(status=DeviceStatus.DISABLED, is_primary=False)
     from django.contrib import messages
     messages.success(request, f"Disabled {count} device(s)")
 
 
 def enable_devices(modeladmin, request, queryset):
     """Enable multiple devices."""
-    count = queryset.filter(status=DeviceStatus.DISABLED).update(
+    count = touchable(request.user, queryset, "user__").filter(status=DeviceStatus.DISABLED).update(
         status=DeviceStatus.ACTIVE
     )
     from django.contrib import messages
@@ -39,6 +41,12 @@ class TOTPDeviceAdmin(PydanticAdmin):
     """
 
     config = totpdevice_config
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and (obj is None or may_touch(request.user, obj.user))
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and (obj is None or may_touch(request.user, obj.user))
 
     @computed_field("User", ordering="user__email")
     def user_email(self, obj):

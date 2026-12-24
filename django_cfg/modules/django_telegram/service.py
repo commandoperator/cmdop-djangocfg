@@ -336,14 +336,24 @@ class DjangoTelegram(BaseCfgModule):
                         caption=caption, parse_mode=mode, disable_notification=silent,
                     )
                     return
-                bot_instance.send_message(
-                    chat_id=target_chat_id,
-                    text=text,
-                    parse_mode=mode,
-                    disable_notification=silent,
-                    disable_web_page_preview=self._option("disable_web_page_preview"),
-                    reply_to_message_id=reply_to_message_id,
-                )
+                def _post(text, mode):
+                    bot_instance.send_message(
+                        chat_id=target_chat_id,
+                        text=text,
+                        parse_mode=mode,
+                        disable_notification=silent,
+                        disable_web_page_preview=self._option("disable_web_page_preview"),
+                        reply_to_message_id=reply_to_message_id,
+                    )
+
+                try:
+                    _post(text, mode)
+                except Exception as exc:
+                    # Markup that Telegram cannot read must not cost the message: an alert would be lost.
+                    if not mode or "can't parse" not in str(exc).lower():
+                        raise
+                    logger.warning("Telegram could not read the markup of a message; sent as plain text")
+                    _post(plain(text, mode), None)
                 logger.info(f"Telegram message sent successfully to chat {target_chat_id}")
 
             extra = {"on_result": on_result} if on_result is not None else {}

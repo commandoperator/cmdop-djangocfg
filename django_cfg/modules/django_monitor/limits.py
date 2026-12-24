@@ -109,6 +109,14 @@ def worth_logging(event: dict) -> bool:
     return event.get("level") not in QUIET_LEVELS
 
 
+def is_public_address(address: str) -> bool:
+    """False for a private or unreadable address: a proxy that hides the visitors, so not one sender."""
+    try:
+        return ipaddress.ip_address(address).is_global
+    except ValueError:
+        return False
+
+
 def within(scope: str, ident: str, amount: int, limit: int, window: int = 60) -> bool:
     """Add ``amount`` to a fixed-window counter; True while the total is within ``limit``.
 

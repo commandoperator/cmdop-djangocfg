@@ -113,6 +113,7 @@ class CurrencyRateAdmin(PydanticAdmin):
         description="Update All Rates",
         url_path="update-all-rates",
         variant="primary",
+        permissions=["change"],
     )
     def update_all_rates_action(self, request):
         """Update all currency rates from providers."""
@@ -152,7 +153,7 @@ class CurrencyRateAdmin(PydanticAdmin):
     # ========== BULK ACTIONS (require selection) ==========
     actions = ["refresh_selected_rates", "mark_as_stale"]
 
-    @admin.action(description="Refresh selected rates")
+    @admin.action(description="Refresh selected rates", permissions=["change"])
     def refresh_selected_rates(self, request, queryset):
         """Refresh rates from providers."""
         from django_cfg.apps.tools.currency.services import get_converter
@@ -173,7 +174,7 @@ class CurrencyRateAdmin(PydanticAdmin):
 
         self.message_user(request, f"Refreshed {refreshed} rates")
 
-    @admin.action(description="Mark as stale")
+    @admin.action(description="Mark as stale", permissions=["change"])
     def mark_as_stale(self, request, queryset):
         """Mark selected rates as stale."""
         count = queryset.update(is_stale=True)

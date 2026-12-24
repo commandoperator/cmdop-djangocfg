@@ -65,6 +65,15 @@ class MCPRateThrottle(SimpleRateThrottle):
             logger.warning("MCP throttle could not read its rate (%s); using %s", exc, FALLBACK_RATE)
             return FALLBACK_RATE
 
+    def allow_request(self, request, view):
+        """A profile's own ``rate_limit`` counts for the requests that profile answers."""
+        find = getattr(view, "_get_profile", None)
+        rate = getattr(find(), "rate_limit", None) if find is not None else None
+        if rate:
+            self.rate = str(rate)
+            self.num_requests, self.duration = self.parse_rate(self.rate)
+        return super().allow_request(request, view)
+
     def get_cache_key(self, request, view) -> str | None:
         """One bucket per credential, or per IP when anonymous.
 

@@ -7,15 +7,15 @@ Provides convenient decorators to simplify custom display method creation.
 from functools import wraps
 from typing import Any, Callable, Dict, Optional, Union
 
-from django.utils.safestring import SafeString, mark_safe
+from django.utils.safestring import SafeString
 
 
 def _ensure_safe_html(value):
     """
-    Ensure HTML strings are marked as safe.
+    HTML strings are shown as HTML, plain ones are escaped by Django.
 
     If value is already SafeString, return as-is.
-    If value is a string containing HTML tags, mark it as safe.
+    If value is a string containing HTML tags, take out what can run and mark it as safe.
     Otherwise return value unchanged.
     """
     if isinstance(value, SafeString):
@@ -23,8 +23,10 @@ def _ensure_safe_html(value):
         return value
 
     if isinstance(value, str) and ('<' in value or '&' in value):
-        # Looks like HTML, mark as safe
-        return mark_safe(value)
+        # Written by hand: shown as HTML, without anything that runs
+        from .clean import clean_html
+
+        return clean_html(value)
 
     # Not HTML or not a string
     return value

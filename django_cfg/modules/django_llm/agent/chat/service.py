@@ -98,6 +98,8 @@ async def under_purpose(source: AsyncIterator[Any], name: str) -> AsyncIterator[
 INTERRUPTED_NOTE = "[interrupted: this answer was cut off before it was finished]"
 
 #: The window of `ChatPolicy.send_rate`.
+#: Model runs one message may get, the first included.
+MAX_ATTEMPTS = 3
 SEND_RATE_WINDOW_S = 60
 
 #: `(actor, thread, now) -> None`; raises `RateLimited` / `QuotaExceeded` to refuse. `thread` is None only for a check made without one.
@@ -469,6 +471,15 @@ class ChatService:
         if cap is not None and self.sent_today(counted, now) >= cap:
             raise RateLimited(actor.label if actor is not None else str(getattr(user, "pk", "")))
 
+    def _check_attempts(self, thread, client_id) -> None:
+        """A resend of a finished answer is free: it is read from storage. A resend of a cut or failed one runs the model again and
+        counts in no quota, so one message gets `MAX_ATTEMPTS` runs; else cancel and resend would be a chat without a limit."""
+        messages = self.message_model.objects.in_thread(thread)
+        asked = messages.filter(role=rules.Role.USER, client_id=client_id).values_list("seq", flat=True).first()
+        answers = list(messages.filter(role=rules.Role.ASSISTANT, seq__gt=asked).order_by("seq").values_list("status", flat=True)[:MAX_ATTEMPTS + 1])
+        if len(answers) >= MAX_ATTEMPTS and answers[-1] not in (rules.Status.DONE, rules.Status.RUNNING):
+            raise RateLimited("attempts")
+
     def ensure_available(self, purpose: str = CHAT_PURPOSE) -> None:
         """Raise `ServiceUnavailable` while the policy's `available` says no, or while the LLM purpose of chat turns is
         paused (`DjangoConfig.llm.paused_purposes`: the host's `llm_purpose` scope, else `purpose`: "chat", or
@@ -570,6 +581,8 @@ class ChatService:
                 raise InvalidTurn("attachments", "model_cannot_read")  # `on_unreadable="refuse"`: before anything is stored
         if not resend:
             self.check_quota(owner, now, thread)  # the legacy message quota counts user messages; paid RETRY attempts reserve separately below
+        else:
+            self._check_attempts(thread, client_id)
         self._close_dead(self.message_model.objects.in_thread(thread))  # else the next question is refused as `busy`
         deps = chat_kind.make_deps(KindScope(user=scope_user, thread_id=thread.pk, kind=chat_kind.name, context=context, thread_context=thread.context, thread=thread, actor=actor, site=actor.site if actor is not None else "", client=client))
         store = DjangoTurnStore(thread)

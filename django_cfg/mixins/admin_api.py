@@ -3,9 +3,9 @@ Admin API Mixin.
 
 Common configuration for admin-only API endpoints.
 """
-from rest_framework.authentication import BasicAuthentication, SessionAuthentication
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAdminUser
-from django_cfg.middleware.authentication import JWTAuthenticationWithLastLogin as JWTAuthentication
+from django_cfg.middleware.authentication import FirstFactorBasicAuthentication, JWTAuthenticationWithLastLogin as JWTAuthentication
 
 
 class AdminAPIMixin:
@@ -32,6 +32,6 @@ class AdminAPIMixin:
     authentication_classes = [
         JWTAuthentication,      # JWT tokens (Bearer)
         SessionAuthentication,  # Django session (for admin)
-        BasicAuthentication,    # HTTP Basic (for testing)
+        FirstFactorBasicAuthentication,  # HTTP Basic (for testing); not for accounts with a second factor
     ]
     permission_classes = [IsAdminUser]

@@ -50,7 +50,13 @@ class ActionConfig(BaseModel):
         ),
     )
     handler: Union[str, Callable] = Field(..., description="Python path to action handler function or callable")
-    permissions: List[str] = Field(default_factory=list, description="Required permissions")
+    permissions: Optional[List[str]] = Field(
+        None,
+        description=(
+            "Required permissions: 'change', 'delete' (the admin's own has_<name>_permission) or 'app.codename'. Left out: the "
+            "user's change permission for the model, also where the admin itself is read-only. []: everybody who may see the list"
+        ),
+    )
 
     def get_handler_function(self):
         """Import and return the handler function."""

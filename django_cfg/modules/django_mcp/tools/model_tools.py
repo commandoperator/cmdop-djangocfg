@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Union
 from django.core.exceptions import ValidationError
 
 from django_cfg.modules.django_mcp.policy.query import policy_read
+from django_cfg.modules.django_mcp.policy.names import check_names
 from django_cfg.modules.django_mcp.tools.results import ToolResult
 from django_cfg.modules.django_mcp.tools.base import MCPTool
 from django_cfg.modules.django_mcp.tools.serialization import serialize_instance, serialize_queryset
@@ -71,6 +72,7 @@ class QueryModelTool(MCPTool):
         # Apply filters (validated through Django ORM - prevents injection)
         filters = arguments.get("filters", {})
         try:
+            check_names(context.config, model, arguments.get("order_by") or (), filters)
             qs = qs.filter(**filters)
         except Exception as e:
             return f"Error: Invalid filters: {e}"

@@ -36,6 +36,13 @@ def _hash_identifier(value: str) -> str:
     return hashlib.sha256(value.lower().encode()).hexdigest()[:16]
 
 
+def _hash_mailbox(email: str) -> str:
+    """One mailbox, one budget: Gmail delivers ``a.b+1@`` and ``ab@`` to the same person, and both open the same account."""
+    from ..models import CustomUser
+
+    return _hash_identifier(CustomUser.objects.canonical_email(email))
+
+
 class OTPRequestThrottle:
     """Controls OTP send rate per email and per IP."""
 
@@ -85,7 +92,7 @@ class OTPRequestThrottle:
             - reason is 'ok', 'cooldown', 'hourly_limit', or 'daily_limit'
             - retry_after is seconds until allowed again (0 if allowed)
         """
-        email_hash = _hash_identifier(email)
+        email_hash = _hash_mailbox(email)
 
         # 1. Check resend cooldown
         cooldown_key = f"{_PREFIX_COOLDOWN}:{email_hash}"
@@ -117,7 +124,7 @@ class OTPRequestThrottle:
     @classmethod
     def record_sent(cls, email: str) -> None:
         """Record an OTP request for this email (cooldown + hourly/daily counters)."""
-        email_hash = _hash_identifier(email)
+        email_hash = _hash_mailbox(email)
         cooldown_secs = cls._get_cooldown_seconds()
 
         # Set cooldown
@@ -204,7 +211,7 @@ class OTPVerifyThrottle:
         Returns:
             (locked, retry_after_seconds)
         """
-        email_hash = _hash_identifier(email)
+        email_hash = _hash_mailbox(email)
         lockout_key = f"{cls.prefix_lockout}:{email_hash}"
 
         if cache.get(lockout_key):
@@ -223,7 +230,7 @@ class OTPVerifyThrottle:
             - just_locked_out=True if this failure triggered lockout
             - attempts_remaining is how many more attempts before lockout
         """
-        email_hash = _hash_identifier(email)
+        email_hash = _hash_mailbox(email)
         fail_key = f"{cls.prefix_fail}:{email_hash}"
         lockout_key = f"{cls.prefix_lockout}:{email_hash}"
 
@@ -263,7 +270,7 @@ class OTPVerifyThrottle:
     @classmethod
     def record_success(cls, email: str) -> None:
         """Clear failure counters on successful verification."""
-        email_hash = _hash_identifier(email)
+        email_hash = _hash_mailbox(email)
         cache.delete(f"{cls.prefix_fail}:{email_hash}")
         cache.delete(f"{cls.prefix_lockout}:{email_hash}")
         logger.debug(
@@ -290,7 +297,7 @@ class CodeGuessLimit:
 
     @staticmethod
     def _key(email: str) -> str:
-        return f"{_PREFIX_VERIFY_DAY}:{_hash_identifier(email)}"
+        return f"{_PREFIX_VERIFY_DAY}:{_hash_mailbox(email)}"
 
     @classmethod
     def used_up(cls, email: str) -> Tuple[bool, int]:
@@ -339,4 +346,22 @@ class PasswordLoginThrottle(OTPVerifyThrottle):
     flow_label = "Password login"
 
 
-__all__ = ["CodeGuessLimit", "OTPRequestThrottle", "OTPVerifyThrottle", "PasswordLoginThrottle"]
+class SecondFactorThrottle(OTPVerifyThrottle):
+    """Wrong authenticator codes of one person, over all their challenges.
+
+    A challenge ends after a few wrong codes, but whoever has the first factor can start as many as they like, and the page
+    that switches the second factor off takes a code as well.
+    """
+
+    prefix_fail = "totp:verify_fail"
+    prefix_lockout = "totp:verify_lockout"
+    flow_label = "Second factor"
+
+    @classmethod
+    def _get_max_attempts(cls) -> int:
+        from django.conf import settings
+
+        return int(getattr(settings, "TOTP_MAX_VERIFY_ATTEMPTS", 10))
+
+
+__all__ = ["CodeGuessLimit", "OTPRequestThrottle", "OTPVerifyThrottle", "PasswordLoginThrottle", "SecondFactorThrottle"]

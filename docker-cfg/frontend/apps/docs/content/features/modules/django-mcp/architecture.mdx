@@ -150,12 +150,12 @@ The model is resolved in this priority order:
 |------|---------------|----------------|
 | `POST /cfg/mcp/` | `X-MCP-Access-Key` header | External MCP clients with static key |
 | `POST /cfg/mcp/agent/` | `X-MCP-Access-Key` header | Programmatic agents with static key |
-| `POST /cfg/mcp/agent/stream/` | Django session + CSRF token | Authenticated users |
+| `POST /cfg/mcp/agent/stream/` | Django session of an active superuser + CSRF token, and the second factor where the admin requires it | Operators only |
 | `GET /cfg/mcp/info/` | `X-MCP-Access-Key` header | The same holders as `POST /cfg/mcp/`; there is no public listing |
 | `POST <profile.path>` | That profile's keys (`access_key`, `extra_keys`, `key_validator`) | Callers of that profile — see [Profiles](/features/modules/django-mcp/configuration#profiles) |
 | `GET <profile.path>info/` | That profile's keys (`access_key`, `extra_keys`, `key_validator`) | Holders of that profile's keys only |
 
-The streaming endpoint (`agent/stream/`) checks `request.user.is_authenticated` and requires a valid CSRF token. There is no built-in admin UI; consuming applications must enforce their intended access policy.
+The streaming endpoint (`agent/stream/`) takes the session of an active superuser (`may_use_operator_agent`) and a valid CSRF token. There is no built-in admin UI.
 
 <Callout type="warning">
 Authorisation is mandatory. `/info/` returns tool names, descriptions and full input schemas — a capability map — so it needs the key like every other MCP route. `access="anonymous"` and `public_info` were removed; a config without a credential does not build.

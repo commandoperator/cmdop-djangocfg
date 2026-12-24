@@ -9,12 +9,16 @@ read it from the field.
 
 from __future__ import annotations
 
+import json
+
 from rest_framework import serializers
 
 # Must stay in sync with AnalyticsConfig.max_batch_size. The browser's keepalive
 # quota (64KB, shared between sendBeacon and fetch(keepalive)) is the real
 # ceiling; this is the server-side guard.
 MAX_BATCH_SIZE = 25
+#: Properties of one event, as JSON.
+MAX_PROPS_CHARS = 4096
 
 
 class AnalyticsEventSerializer(serializers.Serializer):
@@ -45,6 +49,11 @@ class AnalyticsEventSerializer(serializers.Serializer):
     click_id_param = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
     props = serializers.JSONField(required=False, default=dict)
+
+    def validate_props(self, value):
+        if len(json.dumps(value, default=str)) > MAX_PROPS_CHARS:
+            raise serializers.ValidationError(f"props over {MAX_PROPS_CHARS} characters")
+        return value
 
 
 class AnalyticsBatchSerializer(serializers.Serializer):

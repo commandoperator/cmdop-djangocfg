@@ -69,7 +69,7 @@ class HealthCheckView(View):
         except Exception as e:
             health_data["checks"]["databases"] = {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
             health_data["status"] = "unhealthy"
 
@@ -80,7 +80,7 @@ class HealthCheckView(View):
         except Exception as e:
             health_data["checks"]["cache"] = {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
             if health_data["status"] != "unhealthy":
                 health_data["status"] = "degraded"
@@ -92,7 +92,7 @@ class HealthCheckView(View):
         except Exception as e:
             health_data["checks"]["system"] = {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
 
         # Environment info
@@ -138,7 +138,7 @@ class HealthCheckView(View):
             except Exception as e:
                 db_results[db_name] = {
                     "status": "error",
-                    "error": str(e)[:100],  # Truncate long errors
+                    "error": type(e).__name__,  # the text may name hosts; it is in the log
                 }
 
         # Overall database status
@@ -188,14 +188,14 @@ class HealthCheckView(View):
         except Exception as e:
             return {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
 
     def _check_system_resources(self) -> Dict[str, Any]:
         """Check system resource usage."""
         try:
             # CPU usage
-            cpu_percent = psutil.cpu_percent(interval=1)
+            cpu_percent = psutil.cpu_percent(interval=None)
 
             # Memory usage
             memory = psutil.virtual_memory()
@@ -234,5 +234,5 @@ class HealthCheckView(View):
         except Exception as e:
             return {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }

@@ -18,6 +18,7 @@ import logging
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework import exceptions
+from rest_framework.authentication import BasicAuthentication
 from rest_framework.request import Request as DRFRequest
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
@@ -338,3 +339,27 @@ class JWTAuthenticationWithLastLogin(JWTAuthentication):
             'update_interval_seconds': cls.UPDATE_INTERVAL,
             'update_interval_minutes': cls.UPDATE_INTERVAL / 60,
         }
+
+
+def user_of_jwt(request):
+    """The user of a valid account JWT in a plain Django request, else None. For middleware, which runs before DRF."""
+    if not _bearer_is_jwt(request):
+        return None
+    try:
+        found = JWTAuthenticationWithLastLogin().authenticate(DRFRequest(request))
+    except exceptions.APIException:
+        return None  # DRF gives the answer
+    return found[0] if found else None
+
+
+class FirstFactorBasicAuthentication(BasicAuthentication):
+    """HTTP Basic for scripts and tests. A password alone does not open an account that has, or must have, a second factor."""
+
+    def authenticate_credentials(self, userid, password, request=None):
+        from django_cfg.apps.system.accounts.services.sign_in import must_set_up_second_factor
+        from django_cfg.apps.system.totp.services import TOTPService
+
+        user, auth = super().authenticate_credentials(userid, password, request)
+        if TOTPService.has_active_device(user) or must_set_up_second_factor(user):
+            raise exceptions.AuthenticationFailed("This account needs its second factor: sign in and use the token.")
+        return user, auth

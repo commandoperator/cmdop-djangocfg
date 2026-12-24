@@ -39,9 +39,10 @@ def check_sign_in(app_configs, **kwargs):
             hint=f"Give every account in TEST_ACCOUNTS__CODES a code of {length} digits, or set OTP_CODE_LENGTH.",
             id="django_cfg.W073",
         ))
-    if config.is_development and (_is_public(config.api_url) or _is_public(config.site_url)):
+    if not config.is_production and (_is_public(config.api_url) or _is_public(config.site_url)):
         problems.append(Warning(
-            "env_mode is 'development' on a public address: existing accounts sign in there without the code from their mail.",
+            f"env_mode is '{config.env_mode.value}' on a public address: such a mode is loose on purpose. In development existing "
+            "accounts sign in without the code from their mail.",
             hint="Set DJANGO_ENV=production (or env_mode) on every host that others can reach.",
             id="django_cfg.W074",
         ))

@@ -93,14 +93,29 @@ class MCPAgentChatView(generics.GenericAPIView):
         return Response(result)
 
 
+def may_use_operator_agent(request) -> bool:
+    """The agent has the operator's tools, so it takes what the admin takes: a superuser, and the second factor if it is required."""
+    from django_cfg.core.admin_access import get_admin_access
+
+    user = request.user
+    if not (user.is_authenticated and user.is_active and user.is_superuser):
+        return False
+    access = get_admin_access()
+    if not (access.enabled and access.require_staff_mfa):
+        return True
+    from django_cfg.apps.system.totp.services import TwoFactorSessionService
+
+    return bool(TwoFactorSessionService.is_admin_verified(request))
+
+
 @method_decorator(csrf_protect, name="dispatch")
 class MCPAgentHistoryView(View):
     """GET /cfg/mcp/agent/history/?session_id=... — returns chat history for the current user."""
 
     def get(self, request, *args, **kwargs):
         from django.http import JsonResponse
-        if not request.user.is_authenticated:
-            return JsonResponse({"error": "Authentication required"}, status=401)
+        if not may_use_operator_agent(request):
+            return JsonResponse({"error": "Operators only"}, status=403 if request.user.is_authenticated else 401)
         session_id = request.GET.get("session_id") or "agent-session"
         store = RedisMCPChatStore(user_id=request.user.pk, session_id=session_id)
         return JsonResponse({"messages": store.get_history()})
@@ -118,19 +133,19 @@ class MCPAgentStreamView(View):
     SSE streaming endpoint for MCP agent chat.
 
     POST /cfg/mcp/agent/stream/
-    Body: {"message": "...", "session_id": "...", "model": "..."}
+    Body: {"message": "...", "session_id": "..."}
 
-    Requires active Django session (user must be authenticated in admin).
+    Requires the Django session of an active superuser, with the second factor where the admin requires it.
     Returns the response through SSE events: text, error, done.
     """
 
     def post(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
+        if not may_use_operator_agent(request):
             return StreamingHttpResponse(
-                (_sse_line({"event": "error", "message": "Authentication required"}) +
+                (_sse_line({"event": "error", "message": "Operators only"}) +
                  _sse_line({"event": "done"})),
                 content_type="text/event-stream",
-                status=401,
+                status=403 if request.user.is_authenticated else 401,
             )
 
         try:
@@ -153,15 +168,13 @@ class MCPAgentStreamView(View):
             )
 
         session_id = body.get("session_id") or "agent-session"
-        model_override = body.get("model") or None
 
         from django_cfg.core.state import get_current_config
         config = get_current_config()
         mcp_config = config.mcp if config and config.mcp else None
 
-        model = model_override or (
-            getattr(mcp_config, "llm_model", None) if mcp_config else None
-        ) or "openai/gpt-4o-mini"
+        # The project's model: whoever pays chooses it, not the request.
+        model = (getattr(mcp_config, "llm_model", None) if mcp_config else None) or "openai/gpt-4o-mini"
 
         store = RedisMCPChatStore(user_id=request.user.pk, session_id=session_id)
         history = store.get_history()

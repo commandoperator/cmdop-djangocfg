@@ -11,6 +11,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from rest_framework import status
 from rest_framework.decorators import action
+from rest_framework.exceptions import Throttled
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
 from rest_framework.viewsets import ReadOnlyModelViewSet
@@ -30,6 +31,32 @@ from ..serializers import (
 )
 
 
+#: Every city in the radius is measured, so a stranger may not ask for the whole world.
+MAX_RADIUS_KM = 500.0
+MAX_NEARBY = 50
+#: A minute, for one address. The second is for calls that ask a service outside, one a second for the whole process.
+REQUESTS_PER_MIN = 120
+OUTSIDE_PER_MIN = 20
+OUTSIDE_ACTIONS = frozenset({"geocode", "reverse_geocode", "autocomplete"})
+
+
+class GeoLimits:
+    """The addresses are public, so one sender gets only so many answers."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        from django_cfg.core.edge import get_visitor_ip
+        from django_cfg.modules.django_monitor.limits import is_public_address, within
+
+        ip = get_visitor_ip(request)
+        if not is_public_address(ip):
+            return  # a proxy that hides the visitors: not one sender
+        if not within("geo", ip, 1, REQUESTS_PER_MIN) or (
+            self.action in OUTSIDE_ACTIONS and not within("geo-outside", ip, 1, OUTSIDE_PER_MIN)
+        ):
+            raise Throttled(wait=60)
+
+
 @extend_schema_view(
     list=extend_schema(
         summary="List countries",
@@ -45,7 +72,7 @@ from ..serializers import (
         description="Get full country details including states and cities count",
     ),
 )
-class CountryViewSet(ReadOnlyModelViewSet):
+class CountryViewSet(GeoLimits, ReadOnlyModelViewSet):
     """
     Read-only ViewSet for countries.
 
@@ -124,7 +151,7 @@ class CountryViewSet(ReadOnlyModelViewSet):
         description="Get full state details with cities count",
     ),
 )
-class StateViewSet(ReadOnlyModelViewSet):
+class StateViewSet(GeoLimits, ReadOnlyModelViewSet):
     """
     Read-only ViewSet for states/provinces.
 
@@ -206,7 +233,7 @@ class StateViewSet(ReadOnlyModelViewSet):
         description="Get full city details with country and state info",
     ),
 )
-class CityViewSet(ReadOnlyModelViewSet):
+class CityViewSet(GeoLimits, ReadOnlyModelViewSet):
     """
     Read-only ViewSet for cities.
 
@@ -292,8 +319,11 @@ class CityViewSet(ReadOnlyModelViewSet):
         """Find nearest cities by coordinates."""
         lat = request.GET.get('lat')
         lng = request.GET.get('lng')
-        limit = int(request.GET.get('limit', 5))
-        radius = float(request.GET.get('radius', 100))
+        try:
+            limit = max(1, min(int(request.GET.get('limit', 5)), MAX_NEARBY))
+            radius = max(0.0, min(float(request.GET.get('radius', 100)), MAX_RADIUS_KM))
+        except ValueError:
+            return Response({'results': [], 'error': 'Invalid limit or radius'}, status=status.HTTP_400_BAD_REQUEST)
 
         if not lat or not lng:
             return Response(

@@ -230,6 +230,7 @@ _MAX_LINES = 15
 def _send_batch(snapshot: Dict[str, _BatchEntry]) -> None:
     try:
         from django_cfg.modules.django_telegram import send_error
+        from django_cfg.modules.django_telegram.formatters import escape_html
 
         total = sum(e.count for e in snapshot.values())
         lines = [f"<b>{total} event(s)</b>"]
@@ -237,7 +238,7 @@ def _send_batch(snapshot: Dict[str, _BatchEntry]) -> None:
         entries = sorted(snapshot.values(), key=lambda e: (e.event_type == "FRONTEND_ERROR", -e.count))
         for entry in entries[:_MAX_LINES]:
             icon = _LEVEL_ICON.get(entry.event_type, "⚪")
-            project = f"  <i>{entry.api_url}</i>" if entry.api_url else ""
+            project = f"  <i>{escape_html(entry.api_url)}</i>" if entry.api_url else ""
             # The fingerprint is computed at capture time and was, until now,
             # used as a buffer key and then discarded — so an operator reading
             # a repeat alert had no stable key to join two occurrences by, and
@@ -255,9 +256,9 @@ def _send_batch(snapshot: Dict[str, _BatchEntry]) -> None:
             # stamp unconditionally), and there the honest output is no key —
             # printing the fallback would advertise `message[:64]` as a stable
             # identifier when it changes with every distinct message.
-            fp = f"  <code>{entry.fingerprint}</code>" if entry.fingerprint else ""
+            fp = f"  <code>{escape_html(entry.fingerprint)}</code>" if entry.fingerprint else ""
             lines.append(
-                f"{icon} [{entry.event_type}] ×{entry.count} — {entry.message[:120]}{fp}{project}"
+                f"{icon} [{entry.event_type}] ×{entry.count} — {escape_html(entry.message[:120])}{fp}{project}"
             )
 
         if len(entries) > _MAX_LINES:

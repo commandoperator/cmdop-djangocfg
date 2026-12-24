@@ -57,7 +57,7 @@ def _telegram(alert_chat_id: Optional[str]):
     shortcuts (project default chat) are used.
     """
     if alert_chat_id:
-        from django_cfg.modules.django_telegram.formatters import EMOJI_MAP, format_to_yaml
+        from django_cfg.modules.django_telegram.formatters import EMOJI_MAP, context_html, escape_html, links_html, plain_markup
         from django_cfg.modules.django_telegram.queue import MessagePriority
         from django_cfg.modules.django_telegram.service import DjangoTelegram
         from django_cfg.modules.django_telegram.types import TelegramParseMode
@@ -65,13 +65,11 @@ def _telegram(alert_chat_id: Optional[str]):
         telegram = DjangoTelegram(chat_id=alert_chat_id)
 
         def _send(emoji_key: str, title: str, message: str, context: dict, links: dict, priority: int):
-            text = f"{EMOJI_MAP[emoji_key]} <b>{title}</b>\n\n{message}"
+            text = f"{EMOJI_MAP[emoji_key]} <b>{escape_html(title)}</b>\n\n{plain_markup(message)}"
             if links:
-                text += "\n\n" + "  ".join(
-                    f'<a href="{url}">{label}</a>' for label, url in links.items()
-                )
+                text += "\n\n" + links_html(links)
             if context:
-                text += "\n\n<pre>" + format_to_yaml(context) + "</pre>"
+                text += "\n\n" + context_html(context)
             telegram.send_message(
                 text,
                 parse_mode=TelegramParseMode.HTML,

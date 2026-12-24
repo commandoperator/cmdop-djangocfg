@@ -360,7 +360,8 @@ class OAuthService:
         username = CustomUser.objects.clean_username(identity.username)
         user, created = CustomUser.objects.register_user(
             # Only reachable for a provider that allows a placeholder (GitHub with no verified email).
-            email=email or f"{username or identity.provider_user_id}@{provider.placeholder_domain}",
+            # The id, not the login alone: a login that was given up can be taken by somebody else.
+            email=email or f"{username or 'user'}-{identity.provider_user_id}@{provider.placeholder_domain}",
             source_url=source_url,
         )
         if require_new and not created:

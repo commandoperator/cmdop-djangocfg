@@ -26,6 +26,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.modules.django_monitor import limits
+
 from ..models import DropReason
 from ..services import claimed_domain, get_analytics_config, ingest_batch, resolve_site, useragent
 from ..services.drops import record_drop, site_state
@@ -36,6 +38,10 @@ from .serializers import (
 )
 
 logger = logging.getLogger("django_cfg.analytics")
+
+#: Requests a minute of one address and of all; a page sends a few.
+REQUESTS_PER_MIN = 120
+ALL_REQUESTS_PER_MIN = 6000
 
 
 class PlainTextJSONParser(JSONParser):
@@ -111,6 +117,16 @@ class CollectView(APIView):
         ),
     )
     def post(self, request):
+        # Before anything is parsed or stored. Private addresses are a proxy that hides the visitors: only the common limit.
+        ip, silent = _client_ip(request), Response({"accepted": 0}, status=status.HTTP_202_ACCEPTED)
+        declared = request.META.get("CONTENT_LENGTH") or ""
+        if declared.isdigit() and int(declared) > limits.MAX_BODY_BYTES:
+            return silent
+        if limits.is_public_address(ip) and not limits.within("analytics", ip, 1, REQUESTS_PER_MIN):
+            return silent
+        if not limits.within("analytics", "all", 1, ALL_REQUESTS_PER_MIN):
+            return silent
+
         user_agent = request.META.get("HTTP_USER_AGENT", "")
         origin = request.META.get("HTTP_ORIGIN", "") or request.META.get("HTTP_REFERER", "")
 

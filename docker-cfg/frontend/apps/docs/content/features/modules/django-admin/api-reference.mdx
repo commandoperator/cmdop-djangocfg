@@ -182,7 +182,7 @@ class ActionConfig(BaseModel):
     url_path: Optional[str] = None         # Custom URL path (changelist actions)
     confirmation: bool = False             # Ask before running
     method: Literal["post", "get"] = "post"  # Changelist actions: POST form or link
-    permissions: List[str] = []            # Required permissions
+    permissions: Optional[List[str]] = None  # None: the right to change the model; []: everybody who sees the list
 
     def get_handler_function(self) -> Callable:
         """Import and return the handler function."""

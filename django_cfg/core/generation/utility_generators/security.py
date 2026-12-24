@@ -78,6 +78,8 @@ class SecuritySettingsGenerator:
         return {
             'USE_TZ': True,
             'USE_I18N': True,
+            # A name such as `=HYPERLINK(...)` must stay text in the spreadsheet that opens the export.
+            'IMPORT_EXPORT_ESCAPE_FORMULAE_ON_EXPORT': True,
         }
 
 

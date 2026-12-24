@@ -7,6 +7,8 @@ This is the main orchestrator that coordinates all the decomposed modules.
 import logging
 from typing import Any
 
+from django.contrib.auth import get_permission_codename
+
 from ...config import AdminConfig
 from ...utils import HtmlBuilder
 from .actions import register_actions
@@ -90,6 +92,11 @@ class PydanticAdminMixin(ViewMixin):
             *(path(f"{segment}/", refuse_disabled_transfer) for segment in disabled),
             *(pattern for pattern in urls if getattr(pattern, "name", None) not in removed),
         ]
+
+    def has_model_change_permission(self, request, obj=None):
+        """What an ``ActionConfig`` without ``permissions`` asks: the right to change the model, also in a read-only admin."""
+        opts = self.opts
+        return request.user.has_perm(f"{opts.app_label}.{get_permission_codename('change', opts)}")
 
     def has_import_permission(self, request):
         # django-import-export returns True when no global permission code is

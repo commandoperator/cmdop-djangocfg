@@ -19,6 +19,7 @@ from django.db.models import Count, Sum, Avg, Min, Max, Q
 from django.db.models.functions import TruncMonth, TruncDay, TruncHour
 
 from django_cfg.modules.django_mcp.policy.capabilities import unhandled_projection
+from django_cfg.modules.django_mcp.policy.names import check_name, check_names
 from django_cfg.modules.django_mcp.tools.base import MCPTool
 from django_cfg.modules.django_mcp.agent.context import AgentQueryContext
 from django_cfg.modules.django_mcp.services.redactor import apply_redaction, RedactionMode
@@ -93,11 +94,13 @@ class AggregateModelTool(MCPTool):
             qs = model.objects.all()
             filters = arguments.get("filters", {})
             if filters:
+                check_names(context.config, model, filters=filters)
                 qs = qs.filter(**filters)
 
             agg_func = arguments.get("aggregate", "count").lower()
             field = arguments.get("field")
             group_by = arguments.get("group_by")
+            check_names(context.config, model, (field, group_by))
 
             # Simple aggregate (no GROUP BY)
             if not group_by:
@@ -232,6 +235,7 @@ class TimeSeriesTool(MCPTool):
             qs = model.objects.all()
 
             # Auto-limit range to prevent huge scans
+            check_names(context.config, model, (date_field, metric_field), arguments.get("filters"))
             max_months = arguments.get("max_range_months", 12)
             cutoff = timezone.now() - timedelta(days=max_months * 30)
             qs = qs.filter(**{f"{date_field}__gte": cutoff})
@@ -239,6 +243,7 @@ class TimeSeriesTool(MCPTool):
             # Apply user filters if provided (passed via arguments['filters'])
             filters = arguments.get("filters", {})
             if filters:
+                check_names(context.config, model, filters=filters)
                 qs = qs.filter(**filters)
 
             # Select truncation function
@@ -327,8 +332,10 @@ class TopValuesTool(MCPTool):
             qs = model.objects.all()
             filters = arguments.get("filters", {})
             if filters:
+                check_names(context.config, model, filters=filters)
                 qs = qs.filter(**filters)
 
+            check_name(context.config, model, field)
             limit = min(arguments.get("limit", 10), 50)
 
             results = list(
@@ -396,15 +403,21 @@ class DistributionTool(MCPTool):
             return f"Error: Model '{app_label}.{model_name}' not found"
 
         try:
-            from django.db import connection
+            from django.db import connections
 
-            table = model._meta.db_table
+            chosen = check_name(context.config, model, field)
+            if "__" in field or not getattr(chosen, "column", None) or chosen.is_relation:
+                return f"Error: '{field}' is no column of '{app_label}.{model_name}'"
+            connection = connections[model.objects.all().db]
+            column = connection.ops.quote_name(chosen.column)
+            table = connection.ops.quote_name(model._meta.db_table)
 
             # Build WHERE clause safely
             filters = arguments.get("filters", {})
             where_clause = ""
             params = []
             if filters:
+                check_names(context.config, model, filters=filters)
                 # Use Django ORM to build safe WHERE clause
                 qs = model.objects.filter(**filters)
                 # Extract SQL and params (simplified approach)
@@ -417,12 +430,12 @@ class DistributionTool(MCPTool):
             with connection.cursor() as cursor:
                 query = f"""
                     SELECT
-                        MIN({field}) as min,
-                        PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY {field}) as q1,
-                        PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY {field}) as median,
-                        PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY {field}) as q3,
-                        MAX({field}) as max,
-                        AVG({field}) as mean,
+                        MIN({column}) as min,
+                        PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY {column}) as q1,
+                        PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY {column}) as median,
+                        PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY {column}) as q3,
+                        MAX({column}) as max,
+                        AVG({column}) as mean,
                         COUNT(*) as count
                     FROM {table}
                 """

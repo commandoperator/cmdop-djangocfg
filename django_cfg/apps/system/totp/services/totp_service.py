@@ -187,6 +187,12 @@ class TOTPService:
         Returns:
             True if code is valid
         """
+        from django_cfg.apps.system.accounts.services.brute_force_service import SecondFactorThrottle
+
+        person = f"user:{device.user_id}"
+        if SecondFactorThrottle.is_locked(person)[0]:
+            return False
+
         # Reload the device under a row lock: independent account/admin
         # challenges must not consume the same time step concurrently.
         locked = TOTPDevice.objects.select_for_update().filter(pk=device.pk).first()
@@ -207,6 +213,7 @@ class TOTPService:
             matched is None or locked.last_verified_code == cleaned_code
             or (locked.last_verified_step is not None and matched <= locked.last_verified_step)
         ):
+            SecondFactorThrottle.record_failure(person)
             locked.record_failure()
             device.failed_attempts = locked.failed_attempts
             return False

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import hashlib
-import ipaddress
 import logging
 import time
 from typing import Any, Dict, Iterable
@@ -68,15 +67,11 @@ def _wanted(event: Dict[str, Any], store_warnings: bool) -> bool:
 
 def _may_add(event: Dict[str, Any]) -> bool:
     """Whether an error that has no row yet may get one today."""
-    from django_cfg.modules.django_monitor.limits import within
+    from django_cfg.modules.django_monitor.limits import is_public_address, within
 
     address = str(event.get("ip_address") or "")
-    try:
-        # A private address is a proxy that hides the visitors: one limit for all of them would drop honest errors.
-        per_client = ipaddress.ip_address(address).is_global
-    except ValueError:
-        per_client = False
-    if per_client and not within("newrow", address, 1, NEW_ROWS_PER_CLIENT_DAY, DAY_SECONDS):
+    # A private address is a proxy that hides the visitors: one limit for all of them would drop honest errors.
+    if is_public_address(address) and not within("newrow", address, 1, NEW_ROWS_PER_CLIENT_DAY, DAY_SECONDS):
         return False
     if within("newrow", "all", 1, NEW_ROWS_PER_DAY, DAY_SECONDS):
         return True

@@ -31,6 +31,7 @@ from django_cfg.modules.django_admin.base import PydanticAdmin
 # precisely the impression that kept four dead code paths looking intentional.
 from ..models import CustomUser
 from .filters import UserStatusFilter
+from .guards import ROLE_FIELDS, may_touch, touchable
 from .inlines import (
     UserActivityInline,
     UserAPIKeyInline,
@@ -45,7 +46,7 @@ def restore_accounts_handler(modeladmin, request, queryset):
     restored = 0
     errors = []
 
-    for user in queryset.filter(deleted_at__isnull=False):
+    for user in touchable(request.user, queryset).filter(deleted_at__isnull=False):
         try:
             user.restore()
             restored += 1
@@ -59,9 +60,9 @@ def restore_accounts_handler(modeladmin, request, queryset):
 
 
 def soft_delete_accounts_handler(modeladmin, request, queryset):
-    """Soft delete selected accounts (skips superusers)."""
+    """Soft delete selected accounts (skips superusers; staff only for a superuser)."""
     deleted = 0
-    for user in queryset.filter(deleted_at__isnull=True):
+    for user in touchable(request.user, queryset).filter(deleted_at__isnull=True):
         if user.is_superuser:
             continue
         user.soft_delete()
@@ -209,6 +210,7 @@ customuser_config = AdminConfig(
             action_type="bulk",
             variant="success",
             icon=Icons.RESTORE,
+            permissions=["change"],
             handler=restore_accounts_handler,
         ),
         ActionConfig(
@@ -218,6 +220,7 @@ customuser_config = AdminConfig(
             variant="danger",
             icon=Icons.DELETE,
             confirmation=True,
+            permissions=["delete"],
             handler=soft_delete_accounts_handler,
         ),
     ],
@@ -253,6 +256,16 @@ class CustomUserAdmin(BaseUserAdmin, PydanticAdmin):
             user.is_authenticated and user.is_active and user.is_staff
             and user.is_superuser and super().has_export_permission(request)
         )
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return fields if request.user.is_superuser else [*fields, *ROLE_FIELDS]
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and (obj is None or may_touch(request.user, obj))
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and (obj is None or may_touch(request.user, obj))
 
     # Stock auth forms
     form = UserChangeForm

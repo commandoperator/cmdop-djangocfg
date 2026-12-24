@@ -16,19 +16,18 @@ for their deployment. There is no default admin chat UI.
 
 The SSE endpoint for an application-specific chat client.
 
-**Auth:** Django session cookie + CSRF token. The view requires `is_authenticated`. An application must define its own authorized client UI.
+**Auth:** Django session cookie + CSRF token. The user must be an active superuser, with the second factor where `admin_access` requires it for staff: the agent has the operator's tools.
 
 **Request body:**
 
 ```json
 {
   "message": "How many users signed up this week?",
-  "session_id": "application-chat",
-  "model": "openai/gpt-4o-mini"
+  "session_id": "application-chat"
 }
 ```
 
-`session_id` and `model` are optional. `session_id` defaults to `"agent-session"`.
+`session_id` is optional and defaults to `"agent-session"`. The model is the project's `llm_model`; a request cannot choose it.
 
 **Response:** `Content-Type: text/event-stream`
 

@@ -71,7 +71,7 @@ class DRFHealthCheckView(APIView):
         except Exception as e:
             health_data["checks"]["databases"] = {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
             health_data["status"] = "unhealthy"
 
@@ -82,7 +82,7 @@ class DRFHealthCheckView(APIView):
         except Exception as e:
             health_data["checks"]["cache"] = {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
             if health_data["status"] != "unhealthy":
                 health_data["status"] = "degraded"
@@ -94,7 +94,7 @@ class DRFHealthCheckView(APIView):
         except Exception as e:
             health_data["checks"]["system"] = {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
 
         # Environment info
@@ -152,7 +152,7 @@ class DRFHealthCheckView(APIView):
             except Exception as e:
                 db_results[db_name] = {
                     "status": "error",
-                    "error": str(e)[:100],  # Truncate long errors
+                    "error": type(e).__name__,  # the text may name hosts; it is in the log
                 }
 
         # Overall database status
@@ -202,7 +202,7 @@ class DRFHealthCheckView(APIView):
         except Exception as e:
             return {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
 
     def _get_openapi_schema_links(self, request) -> Dict[str, str]:
@@ -233,7 +233,7 @@ class DRFHealthCheckView(APIView):
         """Check system resource usage."""
         try:
             # CPU usage
-            cpu_percent = psutil.cpu_percent(interval=1)
+            cpu_percent = psutil.cpu_percent(interval=None)
 
             # Memory usage
             memory = psutil.virtual_memory()
@@ -272,7 +272,7 @@ class DRFHealthCheckView(APIView):
         except Exception as e:
             return {
                 "status": "error",
-                "error": str(e)
+                "error": type(e).__name__
             }
 
 
