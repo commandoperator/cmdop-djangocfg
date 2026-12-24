@@ -16,6 +16,7 @@ export const ptBR: AssistantCopy = {
   statusSearching: 'Buscando…',
   statusAnswering: 'Escrevendo a resposta…',
   errAuth: 'Entre para perguntar ao assistente.',
+  errForbidden: 'Esta conta não tem acesso a este chat.',
   errSignIn: 'Entre para continuar. Sua conversa fica salva.',
   errBusy: 'Termine primeiro na outra aba.',
   errInvalid: 'Não é possível enviar esta mensagem.',

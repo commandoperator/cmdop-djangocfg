@@ -16,6 +16,7 @@ export const zh: AssistantCopy = {
   statusSearching: '正在搜索…',
   statusAnswering: '正在撰写回答…',
   errAuth: '请登录后向助手提问。',
+  errForbidden: '此账号无权使用此聊天。',
   errSignIn: '登录后即可继续，对话会保留。',
   errBusy: '请先在另一个标签页完成。',
   errInvalid: '无法发送这条消息。',

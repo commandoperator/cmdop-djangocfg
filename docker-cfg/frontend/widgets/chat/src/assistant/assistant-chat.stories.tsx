@@ -25,7 +25,7 @@ const SUGGESTIONS = ['What is our refund policy?', 'How do we onboard a new clie
 
 const copy: SessionCopy = {
   messages: {
-    rejected: (e) => ({ unauthorized: 'Sign in to ask the assistant.', busy: 'Finish in the other tab first.', invalid: e.field === 'text' && e.detail === 'too_long' ? 'That message is too long.' : 'That message can’t be sent.', rate_limited: `Too many messages. Try again in ${e.retryAfter ?? 30} s.`, unavailable: 'The assistant is resting. Try again later.', failed: 'Something went wrong.', not_found: 'That conversation is gone.', already_given: 'Already sent.', too_large: 'That file is too large.', unsupported_type: 'That file type is not supported.', sign_in_required: 'Sign in to keep chatting.' })[e.code],
+    rejected: (e) => ({ unauthorized: 'Sign in to ask the assistant.', forbidden: 'This account can’t use this chat.', busy: 'Finish in the other tab first.', invalid: e.field === 'text' && e.detail === 'too_long' ? 'That message is too long.' : 'That message can’t be sent.', rate_limited: `Too many messages. Try again in ${e.retryAfter ?? 30} s.`, unavailable: 'The assistant is resting. Try again later.', failed: 'Something went wrong.', not_found: 'That conversation is gone.', already_given: 'Already sent.', too_large: 'That file is too large.', unsupported_type: 'That file type is not supported.', sign_in_required: 'Sign in to keep chatting.' })[e.code],
     streamError: () => 'Something went wrong. Try again.',
     failed: 'Something went wrong. Try again.',
   },
@@ -97,6 +97,8 @@ export const ErrorAfterPartial: Story = { args: { script: [run, status('searchin
 export const RateLimited: Story = { args: { script: [{ throw: new ChatHttpError(429, 'rate_limited', 12) }] } };
 export const BusyInAnotherTab: Story = { args: { script: [{ throw: new ChatHttpError(409, 'busy') }] } };
 export const SignedOut: Story = { args: { script: [{ throw: new ChatHttpError(401, 'unauthorized') }] } };
+/** Signed in, and the project does not let this account write here. */
+export const NoAccess: Story = { args: { script: [{ throw: new ChatHttpError(403, 'forbidden') }] } };
 export const Unavailable: Story = { args: { script: [{ throw: new ChatHttpError(503, 'unavailable') }] } };
 /** The day's budget is spent: the site's contact page is offered above the field, and goes when the next answer comes. */
 export const UnavailableWithContact: Story = {

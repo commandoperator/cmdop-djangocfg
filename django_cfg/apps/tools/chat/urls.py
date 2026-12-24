@@ -29,6 +29,13 @@ def build_urlpatterns(config: ChatConfig):
             classes.append(cls)
         if not classes:
             raise ImproperlyConfigured("ChatConfig authentication classes cannot be empty.")
+    if config.admit is not None:
+        try:
+            admit = import_string(config.admit)
+        except (ImportError, ValueError) as exc:
+            raise ImproperlyConfigured("ChatConfig.admit cannot be imported.") from exc
+        if not callable(admit):
+            raise ImproperlyConfigured("ChatConfig.admit must be a function (actor, thread, now).")
 
     return urls(
         get_service(),

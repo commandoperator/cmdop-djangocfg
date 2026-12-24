@@ -16,6 +16,7 @@ export const sv: AssistantCopy = {
   statusSearching: 'Söker…',
   statusAnswering: 'Skriver svaret…',
   errAuth: 'Logga in för att fråga assistenten.',
+  errForbidden: 'Det här kontot har inte åtkomst till den här chatten.',
   errSignIn: 'Logga in för att fortsätta. Samtalet sparas.',
   errBusy: 'Avsluta först i den andra fliken.',
   errInvalid: 'Meddelandet kan inte skickas.',

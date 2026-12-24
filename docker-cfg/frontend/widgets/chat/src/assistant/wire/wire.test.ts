@@ -105,7 +105,7 @@ const drain = async (gen: AsyncGenerator<Frame>) => {
 };
 
 test('pre-stream refusals map to codes; 429 carries Retry-After', async () => {
-  for (const [status, code] of [[401, 'unauthorized'], [404, 'not_found'], [409, 'busy'], [422, 'invalid'], [503, 'unavailable']] as const) {
+  for (const [status, code] of [[401, 'unauthorized'], [403, 'forbidden'], [404, 'not_found'], [409, 'busy'], [422, 'invalid'], [503, 'unavailable']] as const) {
     const t = createTransport({ baseUrl: 'https://api.test', getToken: () => 't', fetch: respond(status, { body: { code } }) });
     await assert.rejects(drain(t.open(input())), (error) => error instanceof ChatHttpError && error.status === status && error.code === code);
   }

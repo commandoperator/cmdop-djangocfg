@@ -16,6 +16,7 @@ export const ja: AssistantCopy = {
   statusSearching: '検索中…',
   statusAnswering: '回答を作成中…',
   errAuth: 'アシスタントに聞くにはログインしてください。',
+  errForbidden: 'このアカウントではこのチャットを利用できません。',
   errSignIn: '続けるにはサインインしてください。会話はそのまま残ります。',
   errBusy: '先に別のタブでの回答をお待ちください。',
   errInvalid: 'このメッセージは送信できません。',

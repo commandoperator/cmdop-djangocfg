@@ -191,6 +191,7 @@ class ChatConfig(BaseModel):
     max_tokens: int = Field(default=2000, ge=1, description="Answer length bound")
 
     # Policy
+    admit: Optional[str] = Field(default=None, min_length=1, description="Dotted path of `(actor, thread, now) -> None`: who may write here (a plan, a role). Raise `Forbidden` or return False to refuse with 403; asked on every send, before any cap. None = everyone the audience lets in")
     messages_per_day: Optional[int] = Field(default=200, ge=1, description="User messages per user per UTC day; None = no cap (429 over it)")
     max_text_chars: int = Field(default=4000, ge=1, description="Longest user message (400 over it)")
     daily_token_budget: Optional[int] = Field(default=None, ge=1, description="Legacy site-wide token counter per UTC day; not a monetary reservation. None = no token cap")

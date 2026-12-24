@@ -16,6 +16,7 @@ export const tr: AssistantCopy = {
   statusSearching: 'Arıyorum…',
   statusAnswering: 'Yanıtı yazıyorum…',
   errAuth: 'Asistana sormak için giriş yapın.',
+  errForbidden: 'Bu hesabın bu sohbete erişimi yok.',
   errSignIn: 'Devam etmek için giriş yapın. Sohbetiniz korunur.',
   errBusy: 'Önce diğer sekmede bitirin.',
   errInvalid: 'Bu mesaj gönderilemiyor.',

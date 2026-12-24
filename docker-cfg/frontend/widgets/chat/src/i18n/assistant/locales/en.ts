@@ -16,6 +16,7 @@ export const en: AssistantCopy = {
   statusSearching: 'Searching…',
   statusAnswering: 'Writing the answer…',
   errAuth: 'Sign in to ask the assistant.',
+  errForbidden: 'This account can\'t use this chat.',
   errSignIn: 'Sign in to keep chatting. Your conversation stays.',
   errBusy: 'Finish in the other tab first.',
   errInvalid: 'That message can’t be sent.',

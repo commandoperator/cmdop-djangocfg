@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- **An account that may not write here is told so.** django-cfg 2.4.246 answers such a send with 403 `forbidden`; the chat says "This account can't use this chat." in 17 languages. It used to ask a signed-in person to sign in. `RejectCode` has the new word `forbidden`: a map of your own over every code needs it too.
+
 ## [0.1.97] - 2026-12-23
 
 - **An answer whose action failed says so.** A model sometimes writes "your request is sent" when it was not. django-cfg 2.4.244 adds a `not_done` payload to such an answer, and the chat draws "Not done: Viewing request" under it, or "Not certain whether it was done" after a timeout, live and after a reload, in 17 languages. Nothing to declare; `dataRenderers={{ not_done }}` draws it your way.

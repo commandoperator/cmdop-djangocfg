@@ -19,6 +19,14 @@ describe('the words for a refusal', () => {
     expect(en.errInvalid).not.toMatch(/long/i);
   });
 
+  it('does not send a signed-in person to sign in again when the account has no access, in any language', () => {
+    for (const copy of Object.values(ASSISTANT_DICTIONARIES)) {
+      const said = sessionCopyFor(copy).messages.rejected(new ChatHttpError(403, 'forbidden'));
+      expect(said).toBe(copy.errForbidden);
+      expect([copy.errAuth, copy.failed]).not.toContain(said);
+    }
+  });
+
   it('a failed answer says the answer failed, not a search', () => {
     expect(sessionCopyFor(en).messages.failed).toBe(en.failed);
     expect(en.failed).not.toMatch(/search/i);

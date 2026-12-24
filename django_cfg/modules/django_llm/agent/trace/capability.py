@@ -18,6 +18,7 @@ from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import ApprovalRequired, CallDeferred, ModelRetry, SkipToolExecution, ToolFailed, ToolRetryError, UsageLimitExceeded
 from pydantic_ai.messages import TextPart, ThinkingPart
 
+from django_cfg.modules.django_llm.agent.capabilities.approvals import APPROVAL_UNSUPPORTED
 from django_cfg.modules.django_llm.agent.capabilities.bad_arguments import BAD_TOOL_ARGS
 from django_cfg.modules.django_llm.agent.capabilities.tool_budget import TOOL_LIMIT
 from django_cfg.modules.django_llm.agent.capabilities.tool_guard import TOOL_TIMEOUT
@@ -129,6 +130,9 @@ class TraceCapability(AbstractCapability[Any]):
             timed_out = str(exc).startswith(TOOL_TIMEOUT)
             if str(exc).startswith(TOOL_LIMIT):  # not run: this answer had its calls
                 self._end(step, StepStatus.ERROR, error_of(TraceErrorCode.LIMIT))
+                raise
+            if str(exc).startswith(APPROVAL_UNSUPPORTED):
+                self._end(step, StepStatus.SKIPPED, error_of(TraceErrorCode.APPROVAL_UNSUPPORTED))
                 raise
             if str(exc).startswith(BAD_TOOL_ARGS):  # arguments refused on the last try: the tool never ran
                 self._end(step, StepStatus.ERROR, error_of(TraceErrorCode.BAD_TOOL_ARGS))

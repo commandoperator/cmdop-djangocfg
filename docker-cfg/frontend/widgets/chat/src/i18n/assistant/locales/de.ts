@@ -16,6 +16,7 @@ export const de: AssistantCopy = {
   statusSearching: 'Suche…',
   statusAnswering: 'Schreibe die Antwort…',
   errAuth: 'Melde dich an, um den Assistenten zu fragen.',
+  errForbidden: 'Dieses Konto hat keinen Zugriff auf diesen Chat.',
   errSignIn: 'Melde dich an, um weiterzuschreiben. Dein Gespräch bleibt erhalten.',
   errBusy: 'Beende zuerst die Antwort im anderen Tab.',
   errInvalid: 'Diese Nachricht kann nicht gesendet werden.',

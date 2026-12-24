@@ -16,6 +16,7 @@ export const ru: AssistantCopy = {
   statusSearching: 'Ищу…',
   statusAnswering: 'Пишу ответ…',
   errAuth: 'Войдите, чтобы спросить ассистента.',
+  errForbidden: 'У этого аккаунта нет доступа к этому чату.',
   errSignIn: 'Войдите, чтобы продолжить. Беседа сохранится.',
   errBusy: 'Сначала завершите ответ в другой вкладке.',
   errInvalid: 'Это сообщение нельзя отправить.',

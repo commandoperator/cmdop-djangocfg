@@ -16,6 +16,7 @@ export const nl: AssistantCopy = {
   statusSearching: 'Zoeken…',
   statusAnswering: 'Antwoord schrijven…',
   errAuth: 'Log in om de assistent te vragen.',
+  errForbidden: 'Dit account heeft geen toegang tot deze chat.',
   errSignIn: 'Log in om verder te gaan. Je gesprek blijft bewaard.',
   errBusy: 'Rond eerst af in het andere tabblad.',
   errInvalid: 'Dat bericht kan niet worden verzonden.',

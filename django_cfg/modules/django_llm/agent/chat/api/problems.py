@@ -5,7 +5,7 @@ service, a host gate):
 
     {"type": "about:blank", "title": "Too Many Requests", "status": 429, "code": "rate_limited", "detail": "...", "field"?: "..."}
 
-`code` is what a client reads (`unauthorized`, `sign_in_required`, `busy`, `invalid`, `rate_limited`, `unavailable`, `not_found`); `field`
+`code` is what a client reads (`unauthorized`, `forbidden`, `sign_in_required`, `busy`, `invalid`, `rate_limited`, `unavailable`, `not_found`); `field`
 names the offending input of an `invalid`. A 429 carries `Retry-After`. Anything that is not one of these (a bug) is left
 to DRF: a 500, never dressed up as a domain answer. Nothing here puts user text in a message.
 """
@@ -27,6 +27,7 @@ from rest_framework.response import Response
 from django_cfg.modules.django_llm.agent.chat.errors import (
     Busy,
     ChatError,
+    Forbidden,
     InvalidContext,
     InvalidKind,
     InvalidTurn,
@@ -41,7 +42,7 @@ PROBLEM_MEDIA_TYPE = "application/problem+json"
 PRIVATE = "private, no-store"
 
 #: The codes a client may read from a pre-stream refusal (`wire-contract.md`, "Errors before a stream").
-CODES = ("unauthorized", "busy", "invalid", "rate_limited", "unavailable", "not_found", "already_given", "too_large", "unsupported_type", "sign_in_required")
+CODES = ("unauthorized", "busy", "invalid", "rate_limited", "unavailable", "not_found", "already_given", "too_large", "unsupported_type", "sign_in_required", "forbidden")
 
 
 @dataclass(frozen=True)
@@ -100,8 +101,8 @@ def problem_for(exc: BaseException) -> Problem | None:
         return Problem(404, "not_found", "No such chat.")
     if isinstance(exc, (drf.NotAuthenticated, drf.AuthenticationFailed)):
         return Problem(401, "unauthorized", "Sign in to use the chat.")
-    if isinstance(exc, (drf.PermissionDenied, DjangoPermissionDenied)):
-        return Problem(403, "unauthorized", "This account may not use the chat.")
+    if isinstance(exc, (Forbidden, drf.PermissionDenied, DjangoPermissionDenied)):
+        return Problem(403, "forbidden", "This account may not use the chat.")
     if isinstance(exc, Busy):
         return Problem(409, "busy", "An answer is still being written.")
     if isinstance(exc, SignInRequired):

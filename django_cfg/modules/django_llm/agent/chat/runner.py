@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -32,7 +33,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
 )
 from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closing_tool_names, closing_tools_capability
 from django_cfg.modules.django_llm.agent.capabilities.failed_actions import NOT_DONE, FailedActions, changing_tools
-from django_cfg.modules.django_llm.agent.capabilities import bad_arguments_capability, lenient_json_args_capability, loop_capabilities, ToolBudget, tool_guard_capability, usage_tally_capability
+from django_cfg.modules.django_llm.agent.capabilities import approval_tools, bad_arguments_capability, callable_here, lenient_json_args_capability, loop_capabilities, refuse_approvals_capability, ToolBudget, tool_guard_capability, usage_tally_capability
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
 from django_cfg.modules.django_llm.agent.chat.turn import StoredMessage
@@ -48,6 +49,15 @@ log = logging.getLogger(__name__)
 
 def _tool_name(tool: Any) -> str:
     return getattr(tool, "name", None) or getattr(tool, "__name__", "")
+
+
+@lru_cache(maxsize=256)
+def _say_refused(kind_name: str, names: tuple[str, ...]) -> None:
+    """Once per process and kind: a mistake in the host's code, not an event of each answer."""
+    log.error(
+        "chat kind %r: %s needs a person's approval, and a chat cannot ask for one: the call is refused. Let the tool prepare the "
+        "action and send a card whose button does it, or take the tool out of the kind.", kind_name, ", ".join(names),
+    )
 
 
 def tool_timeouts(tools: Sequence[Any]) -> dict[str, float]:
@@ -143,6 +153,10 @@ async def kind_source(
         actions: FailedActions | None = None
         instructions = kind.build_instructions(deps)
         tools = list(kind.build_tools(deps))
+        refused = approval_tools(tools, _tool_name)
+        if refused:
+            _say_refused(kind.name, tuple(refused))
+            tools = [callable_here(tool) for tool in tools]
         kb = None
         if kind.knowledge is not None and kind.knowledge is not False:
             from django_cfg.modules.django_llm.agent.chat import knowledge as kb_mod
@@ -182,6 +196,7 @@ async def kind_source(
             caps.append(ProcessHistory(compactor(keep, limits.tool_result_chars)))
         # A paid run keeps the library's own limit: its bounds were reviewed with it.
         budget = [ToolBudget(soft=limits.tool_calls_soft, hard=limits.tool_calls_limit)] if paid_attempt is None else []
+        approvals = refuse_approvals_capability(refused)
         guard = tool_guard_capability(timeouts=tool_timeouts(tools), default_timeout_s=limits.tool_timeout_s)
         if trace is not None and trace.level > 0:
             declared = {**(kb.trace_tools() if kb is not None else {}), **(kind.trace_tools or {})}
@@ -189,9 +204,9 @@ async def kind_source(
                 declared.update(kb.trace_tools())  # private database reads never log query/path/content
 
             # bad_arguments first: on a validation error the trace (later in the list) records it before this one recovers.
-            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), *budget, guard]
+            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), *budget, approvals, guard]
         else:
-            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), *budget, guard]
+            caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), *budget, approvals, guard]
         if paid_attempt is None and (changing := changing_tools(tools, _tool_name, tool_categories(tools))):
             actions = FailedActions(changing)
             caps.append(actions)

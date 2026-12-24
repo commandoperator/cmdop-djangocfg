@@ -16,6 +16,7 @@ export const ko: AssistantCopy = {
   statusSearching: '검색 중…',
   statusAnswering: '답변 작성 중…',
   errAuth: '어시스턴트에게 물으려면 로그인하세요.',
+  errForbidden: '이 계정은 이 채팅을 사용할 수 없습니다.',
   errSignIn: '계속하려면 로그인하세요. 대화는 그대로 남습니다.',
   errBusy: '다른 탭에서 먼저 끝내 주세요.',
   errInvalid: '이 메시지는 보낼 수 없습니다.',

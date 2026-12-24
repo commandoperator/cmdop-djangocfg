@@ -16,6 +16,7 @@ export const fr: AssistantCopy = {
   statusSearching: 'Recherche…',
   statusAnswering: 'Rédaction de la réponse…',
   errAuth: 'Connectez-vous pour interroger l\'assistant.',
+  errForbidden: 'Ce compte n\'a pas accès à ce chat.',
   errSignIn: 'Connectez-vous pour continuer. Votre conversation est conservée.',
   errBusy: 'Terminez d\'abord dans l\'autre onglet.',
   errInvalid: 'Ce message ne peut pas être envoyé.',

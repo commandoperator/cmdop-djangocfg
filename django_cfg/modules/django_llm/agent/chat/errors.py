@@ -51,6 +51,13 @@ class SignInRequired(QuotaExceeded):
         super().__init__(detail, code="sign_in_required", status=401)
 
 
+class Forbidden(ChatError):
+    """This account may not write in this chat (`ChatPolicy.admit`): 403 `forbidden`. Signing in again or waiting does not help."""
+
+    def __init__(self, detail: str = ""):
+        super().__init__(detail or "forbidden")
+
+
 class ServiceUnavailable(ChatError):
     """The chat is switched off or out of budget (a kill switch, a spent token budget): nothing is read or stored. 503 `unavailable`."""
 

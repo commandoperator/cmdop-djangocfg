@@ -16,6 +16,7 @@ export const ar: AssistantCopy = {
   statusSearching: 'أبحث…',
   statusAnswering: 'أكتب الإجابة…',
   errAuth: 'سجّل الدخول لتسأل المساعد.',
+  errForbidden: 'لا يملك هذا الحساب صلاحية الوصول إلى هذه المحادثة.',
   errSignIn: 'سجّل الدخول لمتابعة المحادثة. ستبقى محادثتك محفوظة.',
   errBusy: 'أنهِ أولاً في التبويب الآخر.',
   errInvalid: 'لا يمكن إرسال هذه الرسالة.',

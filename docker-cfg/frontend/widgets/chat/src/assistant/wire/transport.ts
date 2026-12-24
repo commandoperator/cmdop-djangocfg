@@ -3,7 +3,7 @@ import { decodeFrame, IDLE_MS, type ChatContext, type Frame } from './frames';
 import { parseSSE, StreamLostError } from './parse-sse';
 
 /** Problem codes the API answers before a stream starts (CONTRACT.md "Auth and errors"). */
-export type RejectCode = 'unauthorized' | 'sign_in_required' | 'busy' | 'invalid' | 'rate_limited' | 'unavailable' | 'not_found' | 'already_given' | 'too_large' | 'unsupported_type' | 'failed';
+export type RejectCode = 'unauthorized' | 'forbidden' | 'sign_in_required' | 'busy' | 'invalid' | 'rate_limited' | 'unavailable' | 'not_found' | 'already_given' | 'too_large' | 'unsupported_type' | 'failed';
 
 /** The request was refused before any frame: nothing ran, so a retry with the same `client_id` is safe. */
 export class ChatHttpError extends Error {
@@ -111,7 +111,7 @@ export interface TransportConfig {
   fetch?: typeof fetch;
 }
 
-const CODES: readonly string[] = ['unauthorized', 'sign_in_required', 'busy', 'invalid', 'rate_limited', 'unavailable', 'not_found', 'already_given', 'too_large', 'unsupported_type'];
+const CODES: readonly string[] = ['unauthorized', 'forbidden', 'sign_in_required', 'busy', 'invalid', 'rate_limited', 'unavailable', 'not_found', 'already_given', 'too_large', 'unsupported_type'];
 /** A server may name a bad request its own way; these read as `invalid`. */
 const INVALID: readonly string[] = ['validation_error'];
 
@@ -127,6 +127,7 @@ function rejectCode(status: number, body: unknown): RejectCode {
   if (typeof code === 'string' && CODES.includes(code)) return code as RejectCode;
   if (typeof code === 'string' && INVALID.includes(code)) return 'invalid';
   if (status === 401) return 'unauthorized';
+  if (status === 403) return 'forbidden';
   if (status === 404) return 'not_found';
   if (status === 409) return 'busy';
   if (status === 400 || status === 422) return 'invalid';

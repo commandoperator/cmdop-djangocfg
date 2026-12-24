@@ -16,6 +16,7 @@ export const da: AssistantCopy = {
   statusSearching: 'Søger…',
   statusAnswering: 'Skriver svaret…',
   errAuth: 'Log ind for at spørge assistenten.',
+  errForbidden: 'Denne konto har ikke adgang til denne chat.',
   errSignIn: 'Log ind for at fortsætte. Din samtale bliver gemt.',
   errBusy: 'Afslut først i den anden fane.',
   errInvalid: 'Beskeden kan ikke sendes.',

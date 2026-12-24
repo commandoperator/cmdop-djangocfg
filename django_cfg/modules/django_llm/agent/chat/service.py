@@ -4,7 +4,7 @@
     opened = service.begin(user, thread, text, client_id, turn_context)      # may refuse; nothing streamed yet
     return StreamingHttpResponse(service.frames(opened), content_type="text/event-stream", headers=SSE_HEADERS)
 
-`begin` is sync (ORM) and raises `ServiceUnavailable`, `RateLimited`, `InvalidContext`, `InvalidTurn`, `Busy`, `NotFound`. `frames` is an async
+`begin` is sync (ORM) and raises `ServiceUnavailable`, `Forbidden`, `RateLimited`, `InvalidContext`, `InvalidTurn`, `Busy`, `NotFound`. `frames` is an async
 iterator of SSE strings: `run` first, the answer stored (flushed while streaming, closed once, shielded) before the
 `done`/`error` frame leaves. A resend of a `client_id` whose answer is still running (`TurnKind.LIVE`) is streamed from storage instead
 (`attach`), as is a second reader of any answer. `cancel` asks a running answer to stop, from any worker. A kind that sets `detach`
@@ -20,6 +20,7 @@ import math
 import sys
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta, timezone as dt_timezone
 from itertools import zip_longest
@@ -39,7 +40,7 @@ from django_cfg.modules.django_llm.agent.chat.actor import as_actor, hook_actor,
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, SpendDenied, SpendTicket
 from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, CancelSignal
 from django_cfg.modules.django_llm.agent.chat import turn as rules
-from django_cfg.modules.django_llm.agent.chat.errors import InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable, SignInRequired
+from django_cfg.modules.django_llm.agent.chat.errors import Forbidden, InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable, SignInRequired
 from django_cfg.modules.django_llm.agent.chat.history import fit_history
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind, KindScope
 from django_cfg.modules.django_llm.agent.chat.person import facts_of
@@ -101,6 +102,8 @@ SEND_RATE_WINDOW_S = 60
 
 #: `(actor, thread, now) -> None`; raises `RateLimited` / `QuotaExceeded` to refuse. `thread` is None only for a check made without one.
 QuotaCheck = Callable[[Any, Any, datetime], None]
+#: `(actor, thread, now) -> None`; raises `Forbidden` (or any chat error), or returns False, to refuse.
+Admit = Callable[[Any, Any, datetime], "bool | None"]
 #: `(service, actor, thread_id) -> thread | None`: the tenancy rule. None reads as "no such chat" (404), for a stranger and a missing one alike.
 ResolveThread = Callable[["ChatService", Any, uuid.UUID], Any]
 #: `(stored answer row, RunOutcome) -> None`, after the answer is stored; an exception is logged and swallowed.
@@ -129,6 +132,7 @@ class ChatPolicy:
     tail_poll_s: float = 0.5  # how often a stream that follows a running answer from storage (`attach`) looks at its row
     models: str | tuple[str, ...] | None = None  # overrides every kind's chain (ops switch; an env string "a/b, c/d" is parsed); None = each kind's own
     price_timeout_s: float = 3.0
+    admit: Admit | None = None  # who may write here (a plan, a role, a banned account): `(actor, thread, now)`, asked on every send, a retry too, before the caps and before a file is taken; raise `Forbidden(...)` or return False for 403 `forbidden`. How often is `check_quota`'s business
     check_quota: QuotaCheck | None = None  # replaces the built-in daily message cap (`messages_per_day` is then ignored)
     available: Callable[[], bool] | None = None  # THE kill switch: False = a spent budget or an ops switch; a send is refused with `ServiceUnavailable` (503) before anything is read or stored. A host has no second gate beside it
     send_rate: int | None = None  # THE burst cap: user messages per user per rolling minute over all threads; over it a send is refused 429 `rate_limited` with `Retry-After`; None = no cap. Checked after `available`, before the daily cap / `check_quota`; a host needs no DRF throttle beside it
@@ -522,7 +526,7 @@ class ChatService:
         self, owner, thread, text: str, client_id: uuid.UUID | None, turn_context: dict | None = None, *, now: datetime | None = None,
         attachments: list[uuid.UUID] | None = None,
     ) -> Opened:
-        """Store the message and begin the answer. Raises `ServiceUnavailable`, `RateLimited` (or the host's `QuotaExceeded`), `InvalidContext`, `InvalidTurn`, `Busy`, `NotFound`."""
+        """Store the message and begin the answer. Raises `ServiceUnavailable`, `Forbidden`, `RateLimited` (or the host's `QuotaExceeded`), `InvalidContext`, `InvalidTurn`, `Busy`, `NotFound`."""
         self.ensure_available(turn_purpose(thread))
         now = now or timezone.now()
         from django_cfg.modules.django_llm.agent.chat.page import take_page
@@ -552,6 +556,8 @@ class ChatService:
         if constraints is not None:
             constraints.validate(text, turn_context)  # before the quota and before anything is stored
         context = parse_context(chat_kind, chat_kind.merge_context(thread.context, turn_context or {}))
+        if policy.admit is not None and policy.admit(hook_actor(owner), thread, now) is False:
+            raise Forbidden()
         resend = client_id is not None and self.message_model.objects.in_thread(thread).filter(role=rules.Role.USER, client_id=client_id).exists()
         files: list = []
         if attachments and not resend:  # a resend is served from storage: its files are already bound
@@ -875,22 +881,31 @@ class ChatService:
         try:
             cfg = driver_config or DriverConfig(ping_s=self.policy.ping_s, max_run_s=chat_kind.limits.timeout_s)
             driver = RunDriver(cfg, lock=self.lock, hooks=RunHooks(on_flush=on_flush, on_finish=on_finish))
-            model = self.model_for(chat_kind) if attempt is None else build_model(
+            paid_model = None if attempt is None else build_model(
                 parse_chain(paid_policy.models) or chat_kind.models,
                 provider=paid_policy.provider, paid_attempt=attempt,
             )
-            prompt, history = turn.user.text, opened.history
-            if chat_kind.attachments is not None and self.attachment_store is not None and (opened.attachments or any(h.get("attachments") for h in history)):
-                from django_cfg.modules.django_llm.agent.chat.attachments.delivery import resolve
 
-                with default_purpose(turn_purpose(opened.thread)):  # attachment reads are chat spend; opened and closed within this await
-                    prompt, history = await resolve(opened, self.attachment_store, parse_chain(self.policy.models) or chat_kind.models)
-            source = kind_source(
-                chat_kind, opened.deps, history, prompt, model=model, out=out,
-                pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
-                trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, **({"paid_attempt": attempt} if attempt is not None else {}),
-            )
-            # The whole turn (host factory models, tools, retrieval) runs under "chat" ("chat.anonymous" for a visitor)
+            async def answer_events() -> AsyncIterator[Any]:
+                # Files are read inside the run: the reader has the `run` frame and pings meanwhile, Stop works, the time limit
+                # counts, and whatever fails here ends in one `error` frame instead of a connection that just breaks.
+                model = paid_model if paid_model is not None else self.model_for(chat_kind)
+                prompt, history = turn.user.text, opened.history
+                if chat_kind.attachments is not None and self.attachment_store is not None and (opened.attachments or any(h.get("attachments") for h in history)):
+                    from django_cfg.modules.django_llm.agent.chat.attachments.delivery import resolve
+
+                    prompt, history = await resolve(opened, self.attachment_store, parse_chain(self.policy.models) or chat_kind.models, recorder)
+                events = kind_source(
+                    chat_kind, opened.deps, history, prompt, model=model, out=out,
+                    pricer=self.pricer or self.fallback_pricer(), price_timeout_s=self.policy.price_timeout_s,
+                    trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, **({"paid_attempt": attempt} if attempt is not None else {}),
+                )
+                async with aclosing(events):
+                    async for event in events:
+                        yield event
+
+            source = answer_events()
+            # The whole turn (host factory models, attachment reads, tools, retrieval) runs under "chat" ("chat.anonymous" for a visitor)
             # unless the host set a purpose.
             source = under_purpose(source, turn_purpose(opened.thread))
             driven = await driver.open(

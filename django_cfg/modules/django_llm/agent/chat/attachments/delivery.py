@@ -1,6 +1,6 @@
 """What the model is shown of a user's files: the message text plus one content part per file, resolved once per turn.
 
-    prompt, history = await resolve(opened, models=chain)      # in `ChatService.frames`, before the model runs
+    prompt, history = await resolve(opened, store, chain)      # inside the running answer (`ChatService.frames`), before the model is asked
 
 * image: downscaled and stripped of metadata; the model chain gets the pixels when it can see (`AttachmentPolicy.vision`, else the model
   catalogue), otherwise a cheap vision model reads the text and describes it once (kept in `derived`) and the answer model gets that.
@@ -139,8 +139,8 @@ async def read_image(models: tuple[str, ...] | None, data: bytes, mime: str) -> 
 class Resolver:
     """Resolves the files of one turn. One instance per turn: it holds the storage reads and the derived-text writes."""
 
-    def __init__(self, store: AttachmentStore, policy: AttachmentPolicy, chain: tuple[str, ...]):
-        self.store, self.policy, self.chain = store, policy, chain
+    def __init__(self, store: AttachmentStore, policy: AttachmentPolicy, chain: tuple[str, ...], trace: Any = None):
+        self.store, self.policy, self.chain, self.trace = store, policy, chain, trace
         self.native = sees_images(policy, chain)
 
     async def _bytes(self, row: Any) -> bytes:
@@ -162,7 +162,21 @@ class Resolver:
             return await self._parts(row)
         except Exception:  # noqa: BLE001 - one bad file must not fail the turn
             log.warning("chat attachments: could not read a %s for the model", row.media_kind, exc_info=True)
-            return [f"{stub(row)} (this file could not be read)"]
+            self._record(row)
+            return [f"{stub(row)} (this file could not be read; tell the user so)"]
+
+    def _record(self, row: Any) -> None:
+        """A step of the answer's trace: the kind of the file, never its name."""
+        if self.trace is None:
+            return
+        from django_cfg.modules.django_llm.agent.trace.recorder import error_of
+        from django_cfg.modules.django_llm.agent.trace.step import StepKind, StepStatus, TraceErrorCode
+
+        self.trace.add(StepKind.SOURCE, StepStatus.ERROR, name=row.media_kind, label="Could not read a file", error=error_of(TraceErrorCode.ATTACHMENT_UNREADABLE, True))
+
+    async def all_parts(self, rows: Any) -> list[Any]:
+        """The parts of several files, read side by side: one slow reader does not add up with the next."""
+        return [part for parts in await asyncio.gather(*(self.parts(row) for row in rows)) for part in parts]
 
     async def _parts(self, row: Any) -> list[Any]:
         kind, derived = row.media_kind, (row.derived or {})
@@ -231,14 +245,14 @@ def can_read_everything(policy: AttachmentPolicy, chain: tuple[str, ...], rows: 
     return sees_images(policy, chain) or not any(r.media_kind in ("image", "document") for r in rows)
 
 
-async def resolve(opened: Any, store: AttachmentStore, chain: tuple[str, ...]) -> tuple[Any, list[dict]]:
+async def resolve(opened: Any, store: AttachmentStore, chain: tuple[str, ...], trace: Any = None) -> tuple[Any, list[dict]]:
     """`(prompt, history)` for the model: the prompt is the text, or a list of the text and its file parts; the history has its files folded in."""
     policy = opened.kind.attachments
     text = opened.turn.user.text
     history = opened.history
     if policy is None or (not opened.attachments and not any(h.get("attachments") for h in history)):
         return text, [{k: v for k, v in h.items() if k != "attachments"} for h in history]
-    resolver = Resolver(store, policy, chain)
+    resolver = Resolver(store, policy, chain, trace)
     users = [i for i, h in enumerate(history) if h.get("attachments")]
     fresh = set(users[-(policy.replay_of - 1) :]) if policy.replay_of > 1 else set()  # the current turn is one of the `replay_of`
     out: list[dict] = []
@@ -247,14 +261,14 @@ async def resolve(opened: Any, store: AttachmentStore, chain: tuple[str, ...]) -
         item = {k: v for k, v in item.items() if k != "attachments"}
         if files:
             if i in fresh:
-                parts = [part for row in files for part in await resolver.parts(row)]
+                parts = await resolver.all_parts(files)
             else:
                 parts = [resolver.older(row) for row in files]
             item["content"] = _join(item["content"], parts)
         out.append(item)
     prompt: Any = text
     if opened.attachments:
-        prompt = _join(text, [part for row in opened.attachments for part in await resolver.parts(row)])
+        prompt = _join(text, await resolver.all_parts(opened.attachments))
     return prompt, out
 
 

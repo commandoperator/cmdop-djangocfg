@@ -28,11 +28,13 @@ Each concern lives in its own module:
 - ``failed_actions`` — an action that failed is never left standing as done (``@changes_data``).
 - ``tool_budget`` — how many tool calls one answer may make; at the limit it answers.
 - ``tool_guard`` — a time limit per tool call, and a failed tool becomes a readable failure instead of ending the answer.
+- ``approvals`` — a tool that needs a person's approval is refused where nobody can be asked.
 - ``usage_tally`` — counts the tokens of every finished model request, so a run that ends early still books what it spent.
 """
 
 from __future__ import annotations
 
+from .approvals import approval_tools, callable_here, refuse_approvals_capability
 from .assembler import CapabilitySpec, build_capabilities
 from .bad_arguments import bad_arguments_capability
 from .failed_actions import changes_data
@@ -45,6 +47,9 @@ from .tool_guard import tool_guard_capability
 from .usage_tally import usage_tally_capability
 
 __all__ = [
+    "approval_tools",
+    "callable_here",
+    "refuse_approvals_capability",
     "bad_arguments_capability",
     "build_capabilities",
     "CapabilitySpec",

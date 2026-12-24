@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.246] - 2026-12-24
+
+### Fixed
+- **A chat tool that needs a person's approval no longer runs without one.** `ToolMeta(requires_approval=True)` had no effect in a chat kind: the tool ran. `Tool(requires_approval=True)` ended the answer in an error. Now the call is refused, the model is told, the answer goes on, and the log names the tool once. **If a chat of yours relies on such a tool, it stops running there**: let it prepare the action and send a card whose button does it.
+- **A failure while the files of a message are read no longer breaks the connection without a word.** Files are read inside the running answer: the person gets the first frame at once, Stop works, the answer's time limit counts, and a failure ends in one error frame. Several files are read side by side.
+- A file that could not be read is a step of the answer's trace (`attachment_unreadable`), and the model is asked to say so.
+
+### Added
+- **Who may write in a chat.** `ChatPolicy(admit=...)`, or `ChatConfig(admit="apps.billing.chat.admit")` for the ready chat: `(actor, thread, now)`, raise `Forbidden` or return `False` and the send is answered 403 `forbidden` before a model is asked, a file taken or a message counted. Asked on every send, a retry too. It stands beside `check_quota` (how often) and leaves the built-in daily cap in place.
+- `ServiceConformance` fails for a kind with a tool that needs a person's approval.
+
+### Changed
+- A permission class that refuses a signed-in account answers `code: "forbidden"` instead of `"unauthorized"` (still 403). `@djangocfg/widget-chat` 0.1.98 has words for it; an older one says that something went wrong.
+- `KindLimits.timeout_s` (90 s) now covers reading the files of a message too. A chat that takes large files or long recordings may want a longer one.
+
 ## [2.4.245] - 2026-12-23
 
 ### Fixed

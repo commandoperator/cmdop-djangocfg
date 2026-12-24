@@ -174,7 +174,7 @@ class MessagesView(ChatView):
     docs = {
         "POST": Doc(
             "messages_create", "Send a message, stream the answer",
-            {(200, STREAM_MEDIA_TYPE): FRAME, **problems(400, 401, 404, 409, 429, 503)},
+            {(200, STREAM_MEDIA_TYPE): FRAME, **problems(400, 401, 403, 404, 409, 429, 503)},
             request=s.SendSerializer, parameters=(RETRY_AFTER,),
         )
     }

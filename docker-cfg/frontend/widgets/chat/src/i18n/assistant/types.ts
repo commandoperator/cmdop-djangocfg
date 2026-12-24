@@ -25,6 +25,8 @@ export interface AssistantCopy {
   statusAnswering: string;
   /** One plain sentence per refusal or failure. */
   errAuth: string;
+  /** 403: the account is signed in and may not write in this chat (a plan, a role). Signing in again does not help. */
+  errForbidden: string;
   /** A visitor used up anonymous chat: sign in to keep the conversation going. */
   errSignIn: string;
   errBusy: string;

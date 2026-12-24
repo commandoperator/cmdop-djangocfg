@@ -16,6 +16,7 @@ export const no: AssistantCopy = {
   statusSearching: 'Søker…',
   statusAnswering: 'Skriver svaret…',
   errAuth: 'Logg inn for å spørre assistenten.',
+  errForbidden: 'Denne kontoen har ikke tilgang til denne chatten.',
   errSignIn: 'Logg inn for å fortsette. Samtalen blir lagret.',
   errBusy: 'Fullfør først i den andre fanen.',
   errInvalid: 'Meldingen kan ikke sendes.',

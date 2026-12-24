@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from django.utils.module_loading import import_string
+
 from django_cfg.apps.tools.chat.settings import chat_config
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy
 from django_cfg.modules.django_llm.agent.chat.limits import TokenBreaker
@@ -43,6 +45,7 @@ def policy() -> ChatPolicy:
     return ChatPolicy(
         messages_per_day=cfg.messages_per_day,
         send_rate=cfg.send_rate,
+        admit=import_string(cfg.admit) if cfg.admit else None,
         check_quota=quota if cfg.audience == "public" or cfg.user_daily_token_budget is not None else None,
         visitor_status=visitor_status if cfg.audience == "public" else None,
         max_text_chars=cfg.max_text_chars,

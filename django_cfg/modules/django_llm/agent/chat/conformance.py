@@ -262,6 +262,16 @@ class ServiceConformance:
             self.service.begin(self.owner, thread, self.text, client_id, self.contexts.get(name, {}), attachments=[])  # a resend of the running answer is served from storage
             assert len(calls) == 1, f"[{name}] on_turn ran again for a resend"
 
+    def test_no_tool_needs_an_approval_this_chat_cannot_ask_for(self):
+        from django_cfg.modules.django_llm.agent.capabilities.approvals import needs_approval
+
+        for name in self.kinds:
+            chat_kind = self._kind(name)
+            thread = self.service.get(self.owner, uuid.UUID(self._new_thread(name)))
+            opened = self.service.begin(self.owner, thread, self.text, uuid.uuid4(), self.contexts.get(name, {}))
+            marked = [getattr(t, "name", None) or getattr(t, "__name__", "?") for t in chat_kind.build_tools(opened.deps) if needs_approval(t)]
+            assert not marked, f"[{name}] {marked} need a person's approval, which a chat cannot ask for: every call is refused. Prepare the action in the tool and send a card whose button does it"
+
     # -- 3. attachments ----------------------------------------------------------------------------------
 
     def test_attachments_are_staged_bound_and_listed_or_refused_by_the_kind(self):
