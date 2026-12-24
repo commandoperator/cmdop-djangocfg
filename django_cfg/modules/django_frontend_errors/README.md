@@ -22,4 +22,7 @@ No setting is needed. Nothing else changes for the browser: the same client post
 | MCP | `frontend_errors_top`, `frontend_errors_recent` (read-only; no session id or user agent in any payload), registered when the store is enabled and `mcp` is on |
 | Failure | a store error is logged and dropped; ingest still answers 202 |
 
-Not kept: per-occurrence history and a distinct-session count. The table is bounded by the number of distinct errors, not by traffic.
+Not kept: per-occurrence history and a distinct-session count.
+
+The fingerprint is the visitor's to choose, so new rows are limited: 200 a day for one public address, 2000 a day for all (`store.py`).
+Repeats of a known error are always counted. With 30 days of retention the table stays below 60 000 rows.

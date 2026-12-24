@@ -6,6 +6,7 @@ import * as zod from "zod";
 
 export const cfgAccountsOtpRequestCreateBodyConsentDisclosureVersionMax = 64;
 
+export const cfgAccountsOtpRequestCreateBodyExistingOnlyDefault = false;
 export const CfgAccountsOtpRequestCreateBody = zod
   .object({
     identifier: zod.string().min(1).describe("Email address for OTP delivery"),
@@ -24,6 +25,12 @@ export const CfgAccountsOtpRequestCreateBody = zod
       .max(cfgAccountsOtpRequestCreateBodyConsentDisclosureVersionMax)
       .optional()
       .describe("Version of the consent disclosure text shown (e.g. product-updates-reg-v1)"),
+    existing_only: zod
+      .boolean()
+      .default(cfgAccountsOtpRequestCreateBodyExistingOnlyDefault)
+      .describe(
+        "Sign in only: an address without an account gets no email and no account. The answer does not tell"
+      ),
   })
   .describe("Serializer for OTP request.");
 

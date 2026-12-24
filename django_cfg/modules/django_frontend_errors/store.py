@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import hashlib
+import ipaddress
 import logging
 import time
 from typing import Any, Dict, Iterable
@@ -21,6 +22,12 @@ MAX_STACK_CHARS = 10_000
 MAX_URL_CHARS = 2_000
 MAX_EXTRA_CHARS = 4_000
 PURGE_EVERY_SECONDS = 3600
+#: New rows a UTC day. A repeat of a known error is always counted; only errors nobody has seen yet are limited, since a
+#: visitor chooses the fingerprint and could make up a new one for every event. With 30 days of retention the table stays
+#: below 60 000 rows whatever is sent.
+NEW_ROWS_PER_DAY = 2_000
+NEW_ROWS_PER_CLIENT_DAY = 200
+DAY_SECONDS = 86_400
 
 _last_purge = 0.0
 
@@ -59,6 +66,28 @@ def _wanted(event: Dict[str, Any], store_warnings: bool) -> bool:
     return level == "error" or (store_warnings and level == "warning")
 
 
+def _may_add(event: Dict[str, Any]) -> bool:
+    """Whether an error that has no row yet may get one today."""
+    from django_cfg.modules.django_monitor.limits import within
+
+    address = str(event.get("ip_address") or "")
+    try:
+        # A private address is a proxy that hides the visitors: one limit for all of them would drop honest errors.
+        per_client = ipaddress.ip_address(address).is_global
+    except ValueError:
+        per_client = False
+    if per_client and not within("newrow", address, 1, NEW_ROWS_PER_CLIENT_DAY, DAY_SECONDS):
+        return False
+    if within("newrow", "all", 1, NEW_ROWS_PER_DAY, DAY_SECONDS):
+        return True
+    if within("newrow", "told", 1, 1, DAY_SECONDS):
+        logger.warning(
+            "django_frontend_errors: %s new kinds of browser errors today; no more new rows until tomorrow (UTC). "
+            "Known errors are still counted", NEW_ROWS_PER_DAY,
+        )
+    return False
+
+
 def store_events(events: Iterable[Dict[str, Any]], *, store_warnings: bool = True, retention_days: int = 30) -> int:
     """Upsert one row per signature; returns the number of events recorded."""
     from .models import FrontendError
@@ -95,6 +124,8 @@ def store_events(events: Iterable[Dict[str, Any]], *, store_warnings: bool = Tru
                 refresh = {k: v for k, v in fields.items() if v not in ("", None, {})}
                 updated = FrontendError.objects.filter(**lookup).update(count=F("count") + 1, **refresh)
                 if not updated:
+                    if not _may_add(event):
+                        continue
                     try:
                         with transaction.atomic():
                             FrontendError.objects.create(first_seen=now, **lookup, **fields)

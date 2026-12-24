@@ -31,12 +31,14 @@ class OTPService:
         consent: Optional[ConsentCapture] = None,
         site_key: Optional[str] = None,
         ip_address: str = "",
+        existing_only: bool = False,
     ) -> OTPRequestResult:
         """Generate and send OTP to email. Returns OTPRequestResult.
 
         ``site_key`` is the site the letter speaks for (``site_key(request)``);
         None is the default site. ``ip_address`` is the visitor's own address (``core.edge.get_client_ip``): codes to
-        addresses without an account are limited per IP and day.
+        addresses without an account are limited per IP and day. ``existing_only``: sign in, never sign up; an address
+        without an account gets no letter and no account, and the result is the same.
         """
         return _request_otp(
             email,
@@ -45,6 +47,7 @@ class OTPService:
             consent=consent,
             site_key=site_key,
             ip_address=ip_address,
+            existing_only=existing_only,
         )
 
     @staticmethod

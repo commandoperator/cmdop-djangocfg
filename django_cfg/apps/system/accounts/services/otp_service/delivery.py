@@ -51,6 +51,7 @@ def deliver_otp(
     source_url: Optional[str] = None,
     site_key: Optional[str] = None,
     ip_address: str = "",
+    existing_only: bool = False,
 ) -> None:
     """Send the OTP email and the Telegram operator notice. Never raises.
 
@@ -69,6 +70,9 @@ def deliver_otp(
         user = CustomUser.objects.by_email(email)
         is_new_user = not has_account(user)
         if is_new_user:
+            if existing_only:
+                logger.info("OTP not sent: no account, and the request was for signing in only")
+                return
             if not may_register(email, site_key):
                 logger.info("OTP not sent: registration is closed and the address is not invited")
                 return
@@ -135,11 +139,12 @@ def dispatch_otp_delivery(
     source_url: Optional[str] = None,
     site_key: Optional[str] = None,
     ip_address: str = "",
+    existing_only: bool = False,
 ) -> None:
     """Schedule delivery to start once the surrounding transaction commits."""
 
     def _start() -> None:
-        args = (email, otp_code, language, source_url, site_key, ip_address)
+        args = (email, otp_code, language, source_url, site_key, ip_address, existing_only)
         if _run_inline():
             deliver_otp(*args)
             return

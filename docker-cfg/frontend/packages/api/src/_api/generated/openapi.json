@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.248",
+    "x-cfg-version": "2.4.252",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -3387,6 +3387,11 @@
             "type": "string",
             "description": "Version of the consent disclosure text shown (e.g. product-updates-reg-v1)",
             "maxLength": 64
+          },
+          "existing_only": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sign in only: an address without an account gets no email and no account. The answer does not tell"
           }
         },
         "required": [

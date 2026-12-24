@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.253] - 2026-12-24
+
+### Added
+- **A client that only signs in**: `existing_only: true` in `POST /cfg/accounts/otp/request/`. An address without an account gets no email and no account, and the answer does not tell. For a phone app without registration beside a website that has one. Without the field nothing changes. Google, GitHub and One Tap are not covered.
+
+### Fixed
+- **Made-up browser errors can no longer fill the table or the chat.** Anybody can post to `/cfg/monitor/ingest/`, as browsers must, and chooses the fingerprint; one address could add hundreds of thousands of rows a day. New rows are now limited to 200 a day for one address and 2000 for all; a repeat of a known error is always counted. In Telegram, at most five new browser errors a minute get a message of their own, the others come in the next batch; server errors go first and at once.
+
 ## [2.4.252] - 2026-12-24
 
 ### Security

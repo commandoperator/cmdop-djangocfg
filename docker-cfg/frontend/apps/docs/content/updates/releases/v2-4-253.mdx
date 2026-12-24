@@ -1,0 +1,14 @@
+---
+title: "Release v2.4.253"
+description: "A client that only signs in. Made-up browser errors can no longer fill the table or the chat."
+---
+
+# Release v2.4.253
+
+24 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.253/).
+
+## Added
+- **A client that only signs in**: `existing_only: true` in `POST /cfg/accounts/otp/request/`. An address without an account gets no email and no account, and the answer does not tell. For a phone app without registration beside a website that has one. Without the field nothing changes. Google, GitHub and One Tap are not covered.
+
+## Fixed
+- **Made-up browser errors can no longer fill the table or the chat.** Anybody can post to `/cfg/monitor/ingest/`, as browsers must, and chooses the fingerprint; one address could add hundreds of thousands of rows a day. New rows are now limited to 200 a day for one address and 2000 for all; a repeat of a known error is always counted. In Telegram, at most five new browser errors a minute get a message of their own, the others come in the next batch; server errors go first and at once.

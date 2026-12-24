@@ -115,6 +115,7 @@ class OTPViewSet(CacheOutageMixin, viewsets.GenericViewSet):
             result: OTPRequestResult = OTPService.request_otp(  # type: ignore[assignment]
                 identifier, source_url, accept_language=accept_language, consent=consent,
                 site_key=site.key, ip_address=get_client_ip(request),
+                existing_only=serializer.validated_data["existing_only"],  # type: ignore[index]
             )
         except Exception as e:
             if is_cache_outage(e):

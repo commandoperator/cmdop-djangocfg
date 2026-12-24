@@ -229,6 +229,21 @@ no connected provider, no staff role, and not added in the admin. Until django-c
 code request created such a row, also for somebody else's address. A row your own code created
 for a real person looks the same: set `is_email_verified` on it, or invite the address.
 
+### A client that only signs in
+
+A phone app may have no registration, while the website does. Let its request say so (from 2.4.253):
+
+```http
+POST /cfg/accounts/otp/request/
+{"identifier": "ann@acme.com", "existing_only": true}
+```
+
+An address without an account then gets no email, and no code makes an account of it. The answer is the same as for a member,
+after the same work in the database, so show the same text to everybody: "If this address has an account, a code is on its way."
+Without the field nothing changes. The latest request decides: whoever then asks on the website signs up as usual.
+
+The field covers sign-in by email code. Google, GitHub and One Tap still create an account for a new person.
+
 ### Daily limits for new addresses
 
 Code emails to addresses **without** an account are limited per UTC day:

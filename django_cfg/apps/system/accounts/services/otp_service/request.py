@@ -31,6 +31,7 @@ def request_otp(
     consent: Optional[ConsentCapture] = None,
     site_key: Optional[str] = None,
     ip_address: str = "",
+    existing_only: bool = False,
 ) -> OTPRequestResult:
     """Create the OTP and schedule its delivery. Returns OTPRequestResult."""
     cleaned_email = CustomUser.objects.clean_email(email)
@@ -58,8 +59,9 @@ def request_otp(
     # No user is created or changed here: the address is not proven yet, anybody can type it. The row below keeps what
     # verify needs. Everything that depends on whether an account exists happens after the answer, in delivery, so
     # neither the answer nor its timing tells.
+    unknown = CustomUser.objects.by_email(cleaned_email) is None
     pending = {
-        "new_account": CustomUser.objects.by_email(cleaned_email) is None,
+        "new_account": unknown and not existing_only,  # the latest request decides, also for a code it reuses
         "source_url": (source_url or "")[:2000],
         "site_key": (site_key or "")[:64],
         "language": (best_supported(accept_language) or "") if accept_language else "",
@@ -101,7 +103,7 @@ def request_otp(
         logger.info(f"Generated new OTP for {cleaned_email}")
 
     # Delivery runs after commit, off the request path.
-    dispatch_otp_delivery(cleaned_email, otp_code, pending["language"], source_url, site_key, ip_address)
+    dispatch_otp_delivery(cleaned_email, otp_code, pending["language"], source_url, site_key, ip_address, existing_only)
     OTPRequestThrottle.record_sent(cleaned_email)
 
     return OTPRequestResult(
