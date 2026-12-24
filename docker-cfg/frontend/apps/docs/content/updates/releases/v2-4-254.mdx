@@ -1,0 +1,14 @@
+---
+title: "Release v2.4.254"
+description: "Signing in only, with Google and GitHub too. A right guess of the code for an address without an account counts as a wrong try, like every other."
+---
+
+# Release v2.4.254
+
+24 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.254/).
+
+## Added
+- **Signing in only, with Google and GitHub too**: `existing_only: true` in the provider callback. A new person gets `403 registration_closed` and no account; a member signs in as before, also when the provider is connected for the first time. Without the field nothing changes.
+
+## Changed
+- A right guess of the code for an address without an account counts as a wrong try, like every other.

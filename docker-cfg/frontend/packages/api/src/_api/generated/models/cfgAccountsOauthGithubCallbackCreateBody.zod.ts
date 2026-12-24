@@ -8,6 +8,7 @@ export const cfgAccountsOauthGithubCallbackCreateBodyCodeMax = 2048;
 
 export const cfgAccountsOauthGithubCallbackCreateBodyStateMax = 64;
 
+export const cfgAccountsOauthGithubCallbackCreateBodyExistingOnlyDefault = false;
 export const CfgAccountsOauthGithubCallbackCreateBody = zod
   .object({
     code: zod
@@ -24,6 +25,12 @@ export const CfgAccountsOauthGithubCallbackCreateBody = zod
       .url()
       .optional()
       .describe("Ignored. The server reuses the redirect URI stored with the state."),
+    existing_only: zod
+      .boolean()
+      .default(cfgAccountsOauthGithubCallbackCreateBodyExistingOnlyDefault)
+      .describe(
+        "Sign in only: a person without an account gets 403 `registration_closed` and no account"
+      ),
   })
   .describe("Request to complete OAuth flow (callback handler).");
 

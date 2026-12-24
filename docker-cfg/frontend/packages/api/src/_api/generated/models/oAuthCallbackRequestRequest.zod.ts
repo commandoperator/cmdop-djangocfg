@@ -8,6 +8,7 @@ export const oAuthCallbackRequestRequestCodeMax = 2048;
 
 export const oAuthCallbackRequestRequestStateMax = 64;
 
+export const oAuthCallbackRequestRequestExistingOnlyDefault = false;
 export const OAuthCallbackRequestRequest = zod
   .object({
     code: zod
@@ -24,6 +25,12 @@ export const OAuthCallbackRequestRequest = zod
       .url()
       .optional()
       .describe("Ignored. The server reuses the redirect URI stored with the state."),
+    existing_only: zod
+      .boolean()
+      .default(oAuthCallbackRequestRequestExistingOnlyDefault)
+      .describe(
+        "Sign in only: a person without an account gets 403 `registration_closed` and no account"
+      ),
   })
   .describe("Request to complete OAuth flow (callback handler).");
 

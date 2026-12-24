@@ -73,6 +73,12 @@ class OAuthCallbackRequestSerializer(serializers.Serializer):
         help_text="Ignored. The server reuses the redirect URI stored with the state."
     )
 
+    existing_only = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Sign in only: a person without an account gets 403 `registration_closed` and no account"
+    )
+
 class OAuthLinkStartRequestSerializer(serializers.Serializer):
     """Start an explicit link of a sign-in method to the signed-in account."""
 

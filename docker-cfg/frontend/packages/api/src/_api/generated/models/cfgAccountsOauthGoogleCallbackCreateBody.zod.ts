@@ -8,6 +8,7 @@ export const cfgAccountsOauthGoogleCallbackCreateBodyCodeMax = 2048;
 
 export const cfgAccountsOauthGoogleCallbackCreateBodyStateMax = 64;
 
+export const cfgAccountsOauthGoogleCallbackCreateBodyExistingOnlyDefault = false;
 export const CfgAccountsOauthGoogleCallbackCreateBody = zod
   .object({
     code: zod
@@ -24,6 +25,12 @@ export const CfgAccountsOauthGoogleCallbackCreateBody = zod
       .url()
       .optional()
       .describe("Ignored. The server reuses the redirect URI stored with the state."),
+    existing_only: zod
+      .boolean()
+      .default(cfgAccountsOauthGoogleCallbackCreateBodyExistingOnlyDefault)
+      .describe(
+        "Sign in only: a person without an account gets 403 `registration_closed` and no account"
+      ),
   })
   .describe("Request to complete OAuth flow (callback handler).");
 

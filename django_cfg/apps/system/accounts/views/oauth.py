@@ -140,6 +140,7 @@ class OAuthCallbackView(APIView):
                 provider,
                 code=serializer.validated_data["code"],
                 state=serializer.validated_data["state"],
+                existing_only=serializer.validated_data["existing_only"],
             )
             body = finalize_login(request, result, sender=type(self))
         except OAuthError as exc:

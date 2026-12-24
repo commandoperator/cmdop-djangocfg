@@ -126,7 +126,7 @@ All under `/cfg/accounts/oauth/`, tag `cfg_accounts_oauth`.
 |--------|------|------------|------|---------|
 | GET | `providers/` | — | public | `{providers: [{id, name, icon}]}` of the configured providers, in display order (`github`, `google`) |
 | POST | `github/authorize/` · `google/authorize/` | 20/min/IP | public | body `{source_url?, redirect_uri?, select_account?}` → `{authorization_url, state}`; `select_account: true` makes GitHub ask which account to use (Google always asks) |
-| POST | `github/callback/` · `google/callback/` | 10/min/IP | public | body `{code, state}` → the `otp/verify/` token body |
+| POST | `github/callback/` · `google/callback/` | 10/min/IP | public | body `{code, state}`, and `existing_only: true` to sign in without signing up → the `otp/verify/` token body |
 | GET | `connections/` | — | required | the user's connections |
 | POST | `disconnect/` | — | required | `{provider}`; the user can still sign in by email code |
 | POST | `github/link/` · `google/link/` | 10/min/user | required | body `{code?, redirect_uri?}` → `{authorization_url, state}`; `code` is the authenticator's current code |
@@ -154,7 +154,7 @@ Every failure is `{ "error": "<code>", "error_description": "<text>" }`. The cod
 | `hosted_domain_not_allowed` | 403 | `hd` not in `allowed_hosted_domains` |
 | `account_inactive` | 403 | the matching user is disabled |
 | `link_not_allowed` | 403 | the mailbox belongs to staff or a superuser: sign in by email code and [connect the provider](#connecting-a-provider-to-a-signed-in-account) |
-| `registration_closed` | 403 | no account, and the address is not invited. The callback's answer also has `email`, the address the provider has just proved; without a proved address it has none |
+| `registration_closed` | 403 | no account, and the address is not invited or the request had `existing_only`. The callback's answer also has `email`, the address the provider has just proved; without a proved address it has none |
 | `second_factor_required` | 403 | `link/`: the authenticator code is missing or wrong, or a staff account has no authenticator |
 | `already_linked` | 409 | `link/`, `link/complete/`: the account already has this provider, or the identity belongs to another account |
 | `rate_limited` | 429 | too many requests from this IP |

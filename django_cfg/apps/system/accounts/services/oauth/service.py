@@ -145,8 +145,11 @@ class OAuthService:
     # --------------------------------------------------------------- complete
 
     @classmethod
-    def complete(cls, provider: OAuthProvider, *, code: str, state: str) -> LoginResult:
-        """Callback steps 4-10. Raises ``OAuthError``; the caller does the 2FA branch and token issue."""
+    def complete(cls, provider: OAuthProvider, *, code: str, state: str, existing_only: bool = False) -> LoginResult:
+        """Callback steps 4-10. Raises ``OAuthError``; the caller does the 2FA branch and token issue.
+
+        ``existing_only``: sign in, never sign up; a new person gets ``registration_closed``.
+        """
         if state.startswith("ot:"):
             raise OAuthError(OAuthErrorCode.INVALID_STATE)
         row = cls.consume_state(state, provider.id)
@@ -157,7 +160,7 @@ class OAuthService:
             code=code, redirect_uri=row.redirect_uri, code_verifier=row.code_verifier
         )
         identity = provider.fetch_identity(tokens, nonce=row.nonce)
-        return cls._finish_identity(provider, identity, tokens, source_url=row.source_url)
+        return cls._finish_identity(provider, identity, tokens, source_url=row.source_url, existing_only=existing_only)
 
     # ------------------------------------------------------------- explicit link
 
@@ -236,7 +239,8 @@ class OAuthService:
 
     @classmethod
     def _finish_identity(
-        cls, provider: OAuthProvider, identity: OAuthIdentity, tokens: TokenSet | None, *, source_url: str
+        cls, provider: OAuthProvider, identity: OAuthIdentity, tokens: TokenSet | None, *, source_url: str,
+        existing_only: bool = False,
     ) -> LoginResult:
 
         if identity.email:
@@ -247,7 +251,7 @@ class OAuthService:
         provider.check_policy(identity)
 
         with sign_in_flow():
-            result = cls.link_or_create(provider, identity, tokens, source_url=source_url)
+            result = cls.link_or_create(provider, identity, tokens, source_url=source_url, existing_only=existing_only)
         cls._notify(provider, result, identity)
         return result
 
@@ -255,13 +259,14 @@ class OAuthService:
 
     @classmethod
     def link_or_create(
-        cls, provider: OAuthProvider, identity: OAuthIdentity, tokens: TokenSet | None, *, source_url: str = ""
+        cls, provider: OAuthProvider, identity: OAuthIdentity, tokens: TokenSet | None, *, source_url: str = "",
+        existing_only: bool = False,
     ) -> LoginResult:
         """The linking rule, in one transaction. A lost race (unique violation) re-reads once."""
         for attempt in (1, 2):
             try:
                 with transaction.atomic():
-                    return cls._link_or_create(provider, identity, tokens, source_url)
+                    return cls._link_or_create(provider, identity, tokens, source_url, existing_only)
             except IntegrityError:
                 if attempt == 2:
                     raise
@@ -269,7 +274,7 @@ class OAuthService:
         raise AssertionError("unreachable")  # pragma: no cover
 
     @classmethod
-    def _link_or_create(cls, provider, identity, tokens, source_url) -> LoginResult:
+    def _link_or_create(cls, provider, identity, tokens, source_url, existing_only=False) -> LoginResult:
         users = CustomUser.objects
         email = users.clean_email(identity.email)
         verified = bool(email and identity.email_verified)
@@ -314,6 +319,10 @@ class OAuthService:
             if not (email.endswith("@gmail.com") or identity.raw.get("hd")):
                 raise OAuthError(OAuthErrorCode.EMAIL_NOT_VERIFIED)
         # Only an address the provider vouched for can match an invitation.
+        if existing_only and not has_account(user):
+            raise OAuthError(
+                OAuthErrorCode.REGISTRATION_CLOSED, "There is no account for this address", email=email if verified else "",
+            )
         if not has_account(user) and not may_register(email if verified else "", _site_key(source_url)):
             raise OAuthError(OAuthErrorCode.REGISTRATION_CLOSED, email=email if verified else "")
         if user is not None:

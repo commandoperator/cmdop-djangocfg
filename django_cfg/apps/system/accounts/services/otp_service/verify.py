@@ -297,8 +297,8 @@ def _verify_real_otp(
             logger.warning(
                 f"[DELETED ACCOUNT] OTP verified but there is no active account: {cleaned_email}"
             )
-            if refused:
-                OTPVerifyThrottle.record_failure(cleaned_email)  # closed registration: a hit looks like any wrong code
+            if user is None:
+                OTPVerifyThrottle.record_failure(cleaned_email)  # no account: a hit looks like any wrong code
             notify_failed_otp_attempt(
                 cleaned_email, ip_address=ip_address,
                 reason="No active account, or registration is closed",

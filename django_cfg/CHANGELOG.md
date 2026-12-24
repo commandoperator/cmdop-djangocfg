@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.254] - 2026-12-24
+
+### Added
+- **Signing in only, with Google and GitHub too**: `existing_only: true` in the provider callback. A new person gets `403 registration_closed` and no account; a member signs in as before, also when the provider is connected for the first time. Without the field nothing changes.
+
+### Changed
+- A right guess of the code for an address without an account counts as a wrong try, like every other.
+
 ## [2.4.253] - 2026-12-24
 
 ### Added

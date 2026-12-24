@@ -242,7 +242,9 @@ An address without an account then gets no email, and no code makes an account o
 after the same work in the database, so show the same text to everybody: "If this address has an account, a code is on its way."
 Without the field nothing changes. The latest request decides: whoever then asks on the website signs up as usual.
 
-The field covers sign-in by email code. Google, GitHub and One Tap still create an account for a new person.
+Google and GitHub take the same field in the callback, `POST /cfg/accounts/oauth/<provider>/callback/` (from 2.4.254). There a new
+person gets `403 registration_closed`: they have just proved the address, so the answer may say it. Google One Tap has its own
+setting, `one_tap_signup_enabled`.
 
 ### Daily limits for new addresses
 
