@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- `@djangocfg/widget-chat` 0.1.98: a signed-in account that may not write in a chat is told so (django-cfg 2.4.246, 403 `forbidden`).
+
 ## [2.1.781] - 2026-12-24
 
 ## [2.1.780] - 2026-12-23
