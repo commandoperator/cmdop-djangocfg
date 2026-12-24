@@ -92,3 +92,4 @@ export {
   type DeleteAccountResult,
 } from './useDeleteAccount';
 export { startGoogleOneTap, type GoogleOneTapOptions, type GoogleOneTapExchangeState } from './googleOneTap';
+export { useAfterSignIn } from './useAfterSignIn';

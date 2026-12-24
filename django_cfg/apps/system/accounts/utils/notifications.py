@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext, override
 from django.utils.translation import gettext_noop as _
 
+from django_cfg.apps.system.accounts.utils.notification_policy import staff_label
 from django_cfg.apps.system.mailer.services.copy_rendering import fill_placeholders
 from django_cfg.core.site import Site, site_for
 from django_cfg.modules.django_email import DjangoEmailService
@@ -266,13 +267,13 @@ class AccountNotifications:
             DjangoTelegram.send_warning(
                 "👤 User Profile Updated",
                 {
-                    "user": user.email,
+                    "user": staff_label(user),
                     "changes": change_text,
                     "timestamp": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
                     "user_id": user.id
                 }
             )
-            logger.info(f"Profile update telegram notification sent for {user.email}")
+            logger.info(f"Profile update telegram notification sent for {staff_label(user)}")
 
     @staticmethod
     def send_account_status_change(user, status_type, reason=None, send_email=True, send_telegram=True, site=None):
@@ -311,7 +312,7 @@ class AccountNotifications:
             title = f"{emoji} Account {status_type.title()}"
 
             data = {
-                "user": user.email,
+                "user": staff_label(user),
                 "status": status_type,
                 "timestamp": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
                 "user_id": user.id
@@ -325,7 +326,7 @@ class AccountNotifications:
             else:
                 DjangoTelegram.send_warning(title, data)
 
-            logger.info(f"Account status change telegram notification sent for {user.email}")
+            logger.info(f"Account status change telegram notification sent for {staff_label(user)}")
 
     @staticmethod
     def send_login_notification(user, ip_address=None, send_email=False, send_telegram=True, site=None):

@@ -18,4 +18,5 @@ export { ChatAnchor } from "./anchor";
 export { safeImageUrl, ZoomableImage, type ZoomableImageProps } from "./zoomable-image";
 export { ImageGrid } from "./image-grid";
 export { ChatLink, type ChatLinkProps } from "./chat-link";
+export { SitePagesProvider } from "./site-pages";
 export { LinkPreviewProvider, resetLinkPreviews, useLinkPreview } from "./link-preview";

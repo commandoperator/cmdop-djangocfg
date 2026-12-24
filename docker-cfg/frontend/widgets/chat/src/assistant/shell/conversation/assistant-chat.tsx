@@ -10,8 +10,8 @@ import type { ChatStore } from '../../../chat/store';
 import { Chat, ChatTranscript, AttachmentRenderer, DataRenderer, ReasoningRenderer, ToolRenderer } from '../../../chat/ui';
 import { ChatProvider } from '../../../chat/store';
 import { PartRegistryProvider, type PartRegistry, type PartRenderProps } from '../../../chat/primitives';
-import { type ChatAdapter, type ChatCapabilities, type ChatMessage } from '../../../chat/core';
-import { Response } from '../../../chat/content';
+import { pageShareOf, type ChatAdapter, type ChatCapabilities, type ChatMessage } from '../../../chat/core';
+import { Response, SitePagesProvider } from '../../../chat/content';
 
 import { useAssistantLocale, type SessionNotice } from '../../../i18n/assistant';
 import { bundledEarcons } from '../composer/dictation/earcons';
@@ -163,7 +163,9 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
   const frame = `assistant-chat flex h-full min-h-0 flex-col ${className ?? ''}`;
   const body = (
     <>
-      <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message}>{footer?.(message)}</MessageFooter>} />
+      <SitePagesProvider pages={pageShareOf(adapter)?.sitePages?.()}>
+        <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message}>{footer?.(message)}</MessageFooter>} />
+      </SitePagesProvider>
       {readOnly ?? (
         <>
           {guestInvite ? <GuestInvite {...(guestInvite === true ? {} : guestInvite)} /> : null}

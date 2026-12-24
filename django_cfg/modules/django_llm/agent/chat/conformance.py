@@ -272,6 +272,17 @@ class ServiceConformance:
             marked = [getattr(t, "name", None) or getattr(t, "__name__", "?") for t in chat_kind.build_tools(opened.deps) if needs_approval(t)]
             assert not marked, f"[{name}] {marked} need a person's approval, which a chat cannot ask for: every call is refused. Prepare the action in the tool and send a card whose button does it"
 
+    def test_the_instructions_describe_the_context_in_words(self):
+        from django_cfg.modules.django_llm.agent.chat.page import raw_context_in
+
+        for name in self.kinds:
+            chat_kind = self._kind(name)
+            thread = self.service.get(self.owner, uuid.UUID(self._new_thread(name)))
+            context = self.contexts.get(name, {})
+            opened = self.service.begin(self.owner, thread, self.text, uuid.uuid4(), context)
+            merged = chat_kind.context_schema.model_validate(chat_kind.merge_context(thread.context, context)).model_dump(mode="json")
+            assert "json" not in raw_context_in(chat_kind.build_instructions(opened.deps), merged), f"[{name}] build_instructions puts the context into the prompt as JSON; models then show that JSON to people. Say it in words"
+
     # -- 3. attachments ----------------------------------------------------------------------------------
 
     def test_attachments_are_staged_bound_and_listed_or_refused_by_the_kind(self):

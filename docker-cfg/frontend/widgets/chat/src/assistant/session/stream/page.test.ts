@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'vitest';
 
 import { askAssistant, clearAskedSubject, onAsk, pendingAsk, takePendingAsk, type SendRequest, type StreamChunk } from '../../../chat/core';
-import { internalPath, opensInNewTab, safeHref } from '../../../chat/core/links';
+import { internalPath, isSitePage, opensInNewTab, safeHref } from '../../../chat/core/links';
 import type { Frame } from '../../wire/frames';
 import { ChatHttpError, type ChatTransport, type SendInput } from '../../wire/transport';
 import { createStreamAdapter } from './adapter';
@@ -11,7 +11,7 @@ import { createPageShare, isPageMuted, isPageShared, isSecretPath, readPage, red
 const UUID = '1f0c6b2e-8d4a-4f5e-9a1b-2c3d4e5f6a7b';
 
 /** A minimal browser: the fields `readPage` reads, nothing else. */
-function browser(path: string, opts: { title?: string; h1?: string; lang?: string; subject?: [string, string] } = {}) {
+function browser(path: string, opts: { title?: string; h1?: string; lang?: string; subject?: [string, string]; context?: string } = {}) {
   const h1 = opts.h1 === undefined ? [] : [{ textContent: opts.h1, closest: () => null }];
   const subjectEl = opts.subject ? { getAttribute: (name: string) => (name === 'data-ai-subject' ? opts.subject![0] : opts.subject![1]) } : null;
   Object.assign(globalThis, {
@@ -20,7 +20,7 @@ function browser(path: string, opts: { title?: string; h1?: string; lang?: strin
       title: opts.title ?? '',
       documentElement: { lang: opts.lang ?? '' },
       querySelectorAll: () => h1,
-      querySelector: () => subjectEl,
+      querySelector: (selector: string) => (selector === '[data-ai-context]' ? (opts.context === undefined ? null : { getAttribute: () => opts.context }) : subjectEl),
     },
   });
 }
@@ -246,4 +246,41 @@ test('an odd kind is left out, nothing to ask is nothing, a plain question waits
   assert.equal(pendingAsk()?.text, 'Where is my order?');
   takePendingAsk();
   assert.equal(pendingAsk(), null);
+});
+
+
+test('a page declares facts: words, numbers and yes/no; ids, keys, structures and broken JSON stay out', () => {
+  browser('/villa', { title: 'Villa', context: JSON.stringify({ price: '12 900 EUR', beds: 3, sold: false, id: 7, listing_id: 'x', ref: UUID, nested: { a: 1 }, 'Bad Name': 'x' }) });
+  assert.deepEqual(readPage()?.facts, { price: '12 900 EUR', beds: 3, sold: false });
+  for (const context of ['{broken', '[1]', '"x"', '{}']) {
+    browser('/villa', { title: 'Villa', context });
+    assert.equal(readPage()?.facts, undefined);
+  }
+});
+
+test('the facts of the page do not go with a question about another card on it', () => {
+  browser('/villa', { title: 'Villa', subject: ['listing', 'Villa A'], context: '{"price":"1 EUR"}' });
+  askAssistant({ subject: { label: 'Villa B' } });
+  const other = withPage(undefined, true)?._page as { facts?: unknown };
+  askAssistant({ subject: { label: 'Villa A' } });
+  const same = withPage(undefined, true)?._page as { facts?: unknown };
+  clearAskedSubject();
+  assert.equal(other.facts, undefined);
+  assert.deepEqual(same.facts, { price: '1 EUR' });
+});
+
+test('the list of pages goes with every turn, also where the page itself does not', () => {
+  browser('/x', { title: 'X' });
+  const pages = ['/pricing', { path: '/catalog/*', title: 'Catalog' }, '//evil.test', 'https://evil.test'] as const;
+  const sent = [{ path: '/pricing' }, { path: '/catalog/*', title: 'Catalog' }];
+  assert.deepEqual(withPage(undefined, true, pages), { _page: { url: 'https://shop.test/x', title: 'X', pages: sent } });
+  assert.deepEqual(withPage({ a: 1 }, false, pages), { a: 1, _page: { pages: sent } });
+  assert.deepEqual(withPage({ _page: { title: 'mine' } }, true, pages), { _page: { title: 'mine', pages: sent } });
+});
+
+test('a path is a page of the site when the list has it, with or without the locale', () => {
+  const pages = ['/', '/pricing', '/catalog/*', '/help/**'];
+  for (const good of ['/', '/en', '/pricing', '/en/pricing?x=1#y', '/pt-BR/catalog/opel', '/help', '/ru/help/a/b/c']) assert.ok(isSitePage(good, pages), good);
+  for (const bad of ['/prices', '/en/catalog', '/catalog/opel/meriva', '/en/en/pricing', '/%E0%A4%A']) assert.ok(!isSitePage(bad, pages), bad);
+  assert.ok(isSitePage('/anything', undefined) && !isSitePage('/anything', []));
 });

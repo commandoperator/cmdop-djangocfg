@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.247] - 2026-12-24
+
+### Added
+- **The address of a deleted account can go for good**: `account_erase_after_days: int | None` (default `None`: as before, it stays). After that many days a daily job makes the address and the username random and clears the mail log, sign-in codes, activity, provider links, second factor and the admin's history of that account; the deletion can no longer be undone. A new account of the same person is not touched. `user_erased` lets a project clear its own tables in the same transaction. `manage.py erase_deleted_accounts --dry-run` shows who is due: look before you switch it on, accounts deleted long ago go on the first run. No migration.
+- **The chat links only to pages that exist, and knows the facts of the open page.** The widget (0.1.99) sends the site's list of pages (`useSession({ sitePages })`) and what the page declares in `data-ai-context`; the model is told both, as data. Facts give way to a tool or the knowledge base, and no price is agreed on them alone. No change on the server side of a project.
+- `raw_context_in(answer, context)` in `agent.chat.page`: finds raw JSON, an id or a reserved key of the context in an answer, for a project's own checks of a live model.
+- `ServiceConformance` fails for a kind whose `build_instructions` puts the context into the prompt as JSON: models then show that JSON to people. Say it in words.
+
 ## [2.4.246] - 2026-12-24
 
 ### Fixed

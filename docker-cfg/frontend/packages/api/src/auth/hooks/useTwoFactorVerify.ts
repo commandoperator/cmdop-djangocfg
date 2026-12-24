@@ -8,8 +8,7 @@ import type { TotpVerifyUser, VerifyResponse } from '../../_api/models';
 import { Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
 import { authLogger } from '../utils/logger';
 import { formatAuthError, logAuthFailure } from '../utils/errors';
-import { consumeSavedRedirect } from './useAuthRedirect';
-import { useCfgRouter } from './useCfgRouter';
+import { useAfterSignIn } from './useAfterSignIn';
 import { extractAttemptsRemaining, isValidTotpCode } from './twoFactor.shared';
 import { authTrace } from '../trace';
 
@@ -54,7 +53,7 @@ export const useTwoFactorVerify = (
   options: UseTwoFactorVerifyOptions = {},
 ): UseTwoFactorVerifyReturn => {
   const { onSuccess, onError, redirectUrl, skipRedirect = false } = options;
-  const router = useCfgRouter();
+  const goAfterSignIn = useAfterSignIn();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,13 +91,8 @@ export const useTwoFactorVerify = (
 
     onSuccess?.(response.user);
 
-    // Redirect (unless skipRedirect). Priority: saved back-url > option > default.
-    if (!skipRedirect) {
-      const finalRedirectUrl = consumeSavedRedirect() || redirectUrl || '/private';
-      authLogger.info('2FA successful, redirecting to:', finalRedirectUrl);
-      router.hardPush(finalRedirectUrl);
-    }
-  }, [onSuccess, redirectUrl, router, skipRedirect]);
+    if (!skipRedirect) goAfterSignIn(redirectUrl);
+  }, [onSuccess, redirectUrl, goAfterSignIn, skipRedirect]);
 
   const verifyTOTP = useCallback(async (sessionId: string, code: string): Promise<boolean> => {
     if (!sessionId) {

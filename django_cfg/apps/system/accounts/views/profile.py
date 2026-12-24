@@ -18,6 +18,7 @@ from ..serializers.profile import (
     CfgUserUpdateSerializer,
     UserSerializer,
 )
+from ..utils.notification_policy import erase_after_days, staff_label
 
 logger = logging.getLogger(__name__)
 
@@ -255,8 +256,7 @@ class AccountDeleteView(ClientAPIMixin, APIView):
         try:
             DjangoTelegram.send_warning("Account Deleted", {
                 "User ID": user_id,
-                "Email": original_email,
-                "Full Name": full_name,
+                **({"Email": original_email, "Full Name": full_name} if erase_after_days() is None else {"User": staff_label(user)}),
                 "Deleted At": timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC"),
                 "Action": "Self-deletion via API",
             })

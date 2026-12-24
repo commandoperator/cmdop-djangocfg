@@ -47,7 +47,7 @@ If the account has 2FA, a [challenge dialog](#two-factor-challenge) opens over t
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `redirectUrl` | `string` | `/private` | Where to go after success, unless a saved return URL exists |
+| `redirectUrl` | `string` | `routes.defaultCallback` | Where to go after success, unless there is a better answer ([order](#where-a-person-lands-after-signing-in)) |
 | `sourceUrl` | `string` | — | App URL for analytics / OTP emails |
 | `oauthProviders` | `('github' \| 'google')[]` | server list | Optional. Only narrows (and orders) the providers the server reports; it cannot show one the server has not enabled |
 | `enableGithubAuth` | `boolean` | — | Deprecated, no effect. Buttons come from `GET /cfg/accounts/oauth/providers/` |
@@ -147,6 +147,29 @@ export default function RootLayout({ children }) {
   )
 }
 ```
+
+---
+
+## Where a person lands after signing in
+
+One order for every method: a code, a password, a second factor, GitHub, Google.
+
+1. The page they were on their way to when they were asked to sign in.
+2. `routes.afterSignIn(user)`, when you set it.
+3. `redirectUrl` of the form.
+4. `routes.defaultCallback` (`/private` when unset).
+
+```tsx
+'use client'
+import { BaseApp } from '@djangocfg/layouts'
+
+<BaseApp auth={{ routes: {
+  defaultCallback: '/orders',
+  afterSignIn: (user) => (user.is_staff ? '/admin' : null),   // null: go on with the order
+} }}>
+```
+
+`afterSignIn` is a function, so the component that passes it is a client component. It chooses a page and protects nothing: your pages and API check rights themselves. If the profile does not load within four seconds, or the function throws, the person goes to the next answer in the order. For a form of your own, end the sign-in with `useAfterSignIn()` from `@djangocfg/api/auth`.
 
 ---
 

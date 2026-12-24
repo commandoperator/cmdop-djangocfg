@@ -5,6 +5,7 @@ import { NOT_DONE_KIND } from '../../../chat/core/conversation/not-done';
 import type { ChatContext, Frame, Phase, StreamErrorCode } from '../../wire/frames';
 import { StreamLostError } from '../../wire/parse-sse';
 import { ChatHttpError, ChatNetworkError, type ChatTransport, type SendInput } from '../../wire/transport';
+import type { SitePage } from '../../../chat/core/links';
 import { CLIENT_KEY, PAGE_KEY, refusesKey, withClient, withPage, type ClientContext, type PageOption } from './page';
 
 export interface AdapterDeps {
@@ -17,6 +18,8 @@ export interface AdapterDeps {
   getContext: () => ChatContext | undefined;
   /** Whether and how the page the user has open goes with each turn as `context._page` (default: sent). Read at send time. */
   pageOption?: () => PageOption | undefined;
+  /** The pages the model may link to, sent in `_page.pages`. */
+  sitePages?: () => readonly SitePage[] | undefined;
   /** The hidden client context (`context._client`): currency, destination, language. Absent: none is sent. Read at send time. */
   clientContext?: () => (() => ClientContext | undefined) | undefined;
   /** An older server refused a reserved context key (`_page`, `_client`); it is not sent again by this adapter. */
@@ -79,7 +82,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
   const refused = new Set<string>();
   const turnContext = () => {
     let context = deps.getContext();
-    if (!refused.has(PAGE_KEY)) context = withPage(context, deps.pageOption?.());
+    if (!refused.has(PAGE_KEY)) context = withPage(context, deps.pageOption?.(), deps.sitePages?.());
     if (!refused.has(CLIENT_KEY)) context = withClient(context, deps.clientContext?.());
     return context;
   };

@@ -94,7 +94,7 @@ def get_rq_schedules() -> list:
     """
     from django_cfg.models.django.django_rq import RQScheduleConfig
 
-    return [
+    schedules = [
         RQScheduleConfig(
             func="django_cfg.apps.system.accounts.services.cleanup_service.cleanup_expired_otps",
             cron="*/10 * * * *",  # Every 10 minutes
@@ -114,3 +114,13 @@ def get_rq_schedules() -> list:
             description="Flush expired JWT blacklist tokens",
         ),
     ]
+    from .erasure import erase_after_days
+
+    if erase_after_days() is not None:
+        schedules.append(RQScheduleConfig(
+            func="django_cfg.apps.system.accounts.services.erasure.erase_deleted_accounts",
+            cron="30 3 * * *",  # Daily at 03:30 UTC
+            queue="low",
+            description="Erase the address of accounts deleted longer ago than account_erase_after_days",
+        ))
+    return schedules

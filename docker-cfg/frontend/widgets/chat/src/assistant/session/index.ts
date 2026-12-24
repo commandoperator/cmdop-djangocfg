@@ -6,6 +6,7 @@ export { useSession, type Session, type SessionCopy, type SessionDeps, type Sess
 export { createStreamAdapter, type AdapterDeps } from './stream/adapter';
 export { sendFeedbackTurn } from './stream/feedback';
 export { isPageShared, usePageShared } from './stream/page';
+export type { SitePage } from '../../chat/core/links';
 export { reconcile, type Reconciled } from './stream/reconcile';
 export { fromStored, fromStoredThread } from './stream/from-stored';
 export { relativeTime, restoreSession, type SessionStorage, type ThreadApi } from './threads/sessions';

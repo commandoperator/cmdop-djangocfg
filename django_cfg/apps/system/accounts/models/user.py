@@ -319,13 +319,13 @@ class CustomUser(AbstractUser):
         """
         Soft delete the account.
 
-        Email is preserved intact — uniqueness is enforced only among active accounts
+        The address stays (until ``account_erase_after_days``, when set) — uniqueness is enforced only among active accounts
         via a partial unique constraint (unique_active_email). Multiple deleted accounts
         may share the same email address (historical archive).
 
         This will:
         1. Deactivate account (is_active = False)
-        2. Anonymize personal data (GDPR compliance)
+        2. Empty the profile
         3. Set deleted_at timestamp
         4. Delete avatar file
         5. Clear the name, email and avatar of connected sign-in providers
@@ -355,16 +355,26 @@ class CustomUser(AbstractUser):
             OAuthConnection.forget_person(self)
             self.activities.filter(object_type="chat_profile").update(description="")
 
+    @property
+    def is_erased(self) -> bool:
+        """The address of this deleted account is gone for good (``account_erase_after_days``)."""
+        from ..services.erasure import ERASED_DOMAIN
+
+        return self.is_deleted and self.email.endswith(ERASED_DOMAIN)
+
     def restore(self) -> None:
         """
-        Restore a soft-deleted account.
+        Restore a soft-deleted account: sign-in and its records, not the profile, which was emptied at once.
 
-        Raises ValueError if the email is already taken by another active account.
+        Raises ValueError if the address has been erased, or if the email is already taken by another active account.
         In that case, manually update self.email before calling restore(), or
         create a new account instead.
         """
         if not self.is_deleted:
             return
+        stored = CustomUser.objects.filter(pk=self.pk).only("email", "deleted_at").first()
+        if self.is_erased or (stored is not None and stored.is_erased):
+            raise ValueError("The address of this account has been erased; the deletion cannot be undone.")
 
         # Check if email is available among active accounts
         if CustomUser.objects.filter(

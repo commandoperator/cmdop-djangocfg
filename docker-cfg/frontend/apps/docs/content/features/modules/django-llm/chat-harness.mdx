@@ -58,6 +58,22 @@ nothing is reset.
 - Your own button or link: `askAssistant({ subject, prompt, send })`. A plain string is a question, sent at once.
 - It needs the session of the package (`useSession`): the subject travels in `context._page`, which django-cfg takes since 2.4.194.
 
+## What the assistant knows about the page
+
+The address, the title and the main heading of the open page go with every message; nothing to set up. Two things you can add:
+
+```tsx
+// facts of the page: a flat object of public words, numbers and yes/no
+<main data-ai-subject="listing" data-ai-subject-label={villa.title}
+      data-ai-context={JSON.stringify({ price: villa.priceText, bedrooms: villa.bedrooms, status: villa.status })}>
+
+// the pages it may link to, without the locale prefix
+const SITE_PAGES = ['/pricing', { path: '/catalog/*', title: 'Catalog' }, '/help/**'];
+useSession({ ..., sitePages: SITE_PAGES });
+```
+
+A link in an answer to a path outside the list is drawn as plain words, so nobody clicks into a 404. Facts come from the browser: the model is told to trust a tool or the knowledge base where they differ, and your tools must not rely on them. Ids go to tools through your own context, never into facts. Needs django-cfg 2.4.247 and `@djangocfg/widget-chat` 0.1.99.
+
 ## Who the model talks to (`about_user`)
 
 On by default. At the end of the instructions stands a short block: first name, language, month of joining, and whether the account

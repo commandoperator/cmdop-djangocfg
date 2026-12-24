@@ -1,3 +1,4 @@
+import type { SitePage } from "../links/site-pages";
 import type { ChatAdapter } from "./adapter";
 import { sharedSlot } from "./shared-state";
 
@@ -14,6 +15,8 @@ export interface PageShare {
   /** The user's × (`true`) or Share (`false`), for the path open now. Kept for the tab, so a return or a reload does not share it again. */
   setMuted(muted: boolean): void;
   subscribe(listener: () => void): () => void;
+  /** The pages the host lets the assistant link to (`useSession({ sitePages })`); `undefined`: no list, every path is drawn as a link. */
+  sitePages?(): readonly SitePage[] | undefined;
 }
 
 const shares = sharedSlot("page-shares", () => new WeakMap<ChatAdapter, PageShare>());

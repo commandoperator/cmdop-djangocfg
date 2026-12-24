@@ -49,11 +49,8 @@ def restore_accounts_handler(modeladmin, request, queryset):
         try:
             user.restore()
             restored += 1
-        except ValueError:
-            errors.append(
-                f"{user.email} — email is already taken by an active account. "
-                "Open the user record and change the email before restoring."
-            )
+        except ValueError as exc:
+            errors.append(f"User {user.pk}: {exc}")
 
     if restored:
         modeladmin.message_user(request, f"Successfully restored {restored} account(s).")

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.99] - 2026-12-24
+
+- **The assistant links only to pages that exist.** `useSession({ sitePages: ['/pricing', { path: '/catalog/*', title: 'Catalog' }, '/help/**'] })`: the model is told the list (django-cfg 2.4.247), and a link in an answer to any other path of the app is drawn as its words, so nobody clicks into a 404. Without the list nothing changes.
+- **A page tells the assistant its facts.** `<main data-ai-context={JSON.stringify({ price: '12 900 EUR', status: 'for sale' })}>` goes with the page: a flat object of words, numbers and yes/no, ids and keys left out. Public text only.
+
 ## [0.1.98] - 2026-12-24
 
 - **An account that may not write here is told so.** django-cfg 2.4.246 answers such a send with 403 `forbidden`; the chat says "This account can't use this chat." in 17 languages. It used to ask a signed-in person to sign in. `RejectCode` has the new word `forbidden`: a map of your own over every code needs it too.

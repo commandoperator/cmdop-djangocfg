@@ -1,4 +1,4 @@
-"""Which security emails this project has switched on.
+"""Which security emails this project has switched on, and how a staff notice names a person.
 
 The source is ``DjangoConfig.account_emails``; both switches default to off, and
 off is also the answer when no config is registered yet.
@@ -51,3 +51,19 @@ def sign_in_flow() -> Iterator[None]:
 
 def in_sign_in_flow() -> bool:
     return _in_sign_in.get()
+
+
+def erase_after_days() -> int | None:
+    """The project's setting; None is off."""
+    from django_cfg.core.config import get_current_config
+
+    config = get_current_config()
+    return getattr(config, "account_erase_after_days", None) if config else None
+
+
+def staff_label(user) -> str:
+    """How a staff notice names a person: by address, except a deleted account whose address is going to be erased.
+    A message in Telegram cannot be erased later."""
+    if user.deleted_at is not None and erase_after_days() is not None:
+        return f"user {user.pk}"
+    return user.email

@@ -56,11 +56,12 @@ interface HarnessProps {
   loadDelay?: number;
   contact?: { href: string };
   guestInvite?: boolean | GuestInviteOptions;
+  sitePages?: readonly string[];
   /** What the server still sends for an answer that was being written when the page opened (`transport.attach`). */
   rest?: ScriptStep[];
 }
 
-function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest, contact, guestInvite }: HarnessProps) {
+function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest, contact, guestInvite, sitePages }: HarnessProps) {
   const transport = useMemo<ChatTransport>(
     () => ({ ...scriptedTransport(script), ...(rest ? { attach: (input) => scriptedTransport(rest).open({ text: '', clientId: '', signal: input.signal }) } : {}) }),
     [script, rest],
@@ -73,7 +74,7 @@ function Harness({ script, thread = { id: null, messages: [] }, reconciled, load
       load: () => new Promise((resolve) => setTimeout(() => resolve(calls++ > 0 && reconciled ? reconciled : thread), loadDelay)),
     };
   }, [thread, reconciled, loadDelay]);
-  const session = useSession({ transport, api, getContext: () => undefined, copy });
+  const session = useSession({ transport, api, getContext: () => undefined, copy, sitePages });
   if (session.thread.kind !== 'ready') return <p className="p-4 text-sm text-muted-foreground">{session.thread.kind === 'error' ? 'Could not load the conversation.' : 'Loading…'}</p>;
   return (
     <div className="mx-auto flex h-[640px] max-w-md flex-col rounded-xl border">
@@ -221,3 +222,17 @@ export const LightThemeRefusalWindows: Story = { ...LightThemeRefusal, globals: 
 export const LightThemeRefusalMacos: Story = { ...LightThemeRefusal, globals: { theme: 'light', preset: 'macos' } };
 /** The same ink in the dark theme: mixed toward a light `--foreground`, it lightens instead. */
 export const DarkThemeRefusal: Story = { ...LightThemeRefusal, globals: { theme: 'dark' } };
+
+/** The host lists its pages: a link to one of them is a link, an invented path is only its words, another site is as before. */
+export const LinksOnlyToPagesOfTheSite: Story = {
+  args: { sitePages: ['/pricing', '/catalog/*'], script: [run, ...words('See [our prices](/en/pricing), [the Meriva](/en/catalog/opel-meriva) or [special offers](/en/offers), and [the maker](https://example.com/opel).'), done] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole('textbox'), 'Where do I look?{Enter}');
+    await expect(await canvas.findByRole('link', { name: 'the maker' }, { timeout: 6000 })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'our prices' })).toHaveAttribute('href', '/en/pricing');
+    await expect(canvas.getByRole('link', { name: 'the Meriva' })).toBeVisible();
+    await expect(canvas.getByText('special offers')).toBeVisible();
+    await expect(canvas.queryByRole('link', { name: 'special offers' })).toBeNull();
+  },
+};

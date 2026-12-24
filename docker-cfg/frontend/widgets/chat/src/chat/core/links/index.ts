@@ -43,6 +43,9 @@ export {
   type TextRange,
 } from "./linkify";
 
+// The pages of this site an answer may link to.
+export { isSitePage, MAX_SITE_PAGES, sitePageList, type SitePage } from "./site-pages";
+
 // A title and icon for a link, resolved by the host.
 export {
   linkHost,

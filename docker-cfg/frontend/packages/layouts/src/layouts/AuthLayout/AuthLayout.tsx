@@ -16,7 +16,7 @@
 import { AiAgentNotice } from '../../ai-agents/AiAgentNotice';
 import React, { memo, useMemo } from 'react';
 
-import { consumeSavedRedirect, useAuth, useCfgRouter } from '@djangocfg/api/auth';
+import { useAfterSignIn, useAuth } from '@djangocfg/api/auth';
 import { useAnalytics } from '@djangocfg/analytics';
 import { Alert, AlertDescription, AlertTitle, Preloader } from '@djangocfg/ui-core/components';
 import { useAppT } from '@djangocfg/i18n';
@@ -253,8 +253,7 @@ const AuthSuccess: React.FC<AuthSuccessInlineProps> = memo(function AuthSuccess(
   redirectUrl,
   redirectDelay = AUTH.REDIRECT_DELAY,
 }) {
-  const router = useCfgRouter();
-  const { routes } = useAuth();
+  const goAfterSignIn = useAfterSignIn();
   const t = useAppT();
   const [isVisible, setIsVisible] = React.useState(false);
 
@@ -266,27 +265,23 @@ const AuthSuccess: React.FC<AuthSuccessInlineProps> = memo(function AuthSuccess(
     [t],
   );
 
-  // The pause runs once, from the moment the screen shows. The router and the targets are read when it ends: a
+  // The pause runs once, from the moment the screen shows. The target is read when it ends: a
   // re-render (a context update after sign-in, a parent with new props) used to restart the timer, because the
   // router it depended on could be a new object each time, so a screen that kept re-rendering never left.
-  const navigation = React.useRef({ router, redirectUrl, fallback: routes.defaultCallback });
-  navigation.current = { router, redirectUrl, fallback: routes.defaultCallback };
+  const target = React.useRef(redirectUrl);
+  target.current = redirectUrl;
 
   React.useEffect(() => {
     const animTimer = setTimeout(() => setIsVisible(true), AUTH.ANIMATION_START_DELAY);
     const redirectTimer = setTimeout(() => {
-      const { router: current, redirectUrl: target, fallback } = navigation.current;
-      // Priority: saved back-url (where the guard bounced the user from,
-      // single-use) > the app's static redirectUrl prop > resolved default.
-      const finalUrl = consumeSavedRedirect() || target || fallback;
-      current.hardPush(finalUrl);
+      goAfterSignIn(target.current);
     }, redirectDelay);
 
     return () => {
       clearTimeout(animTimer);
       clearTimeout(redirectTimer);
     };
-  }, [redirectDelay]);
+  }, [redirectDelay, goAfterSignIn]);
 
   return <AuthSuccessScreen visible={isVisible} {...content} />;
 });

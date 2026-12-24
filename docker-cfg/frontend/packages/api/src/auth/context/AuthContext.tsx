@@ -82,6 +82,9 @@ const defaultRoutes = {
   defaultAuthCallback: '/auth',
 };
 
+/** `routes.afterSignIn` needs the profile; a person who has just signed in does not wait longer than this for it. */
+const AFTER_SIGN_IN_PROFILE_MS = 4000;
+
 /** Resolve AuthConfig.routes against the conventions — applied exactly once. */
 export const resolveAuthRoutes = (
   routes?: { auth?: string; defaultCallback?: string; defaultAuthCallback?: string },
@@ -327,6 +330,55 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sso, pathname, isAuthenticated]);
 
+  // ── Where a finished sign-in goes ─────────────────────────────────────────
+  // The ONE rule: the page the person was on their way to (single use) > `routes.afterSignIn` for this person >
+  // `redirectUrl` of the form > `routes.defaultCallback`.
+  const redirectManagerRef = useRef(redirectManager);
+  redirectManagerRef.current = redirectManager;
+
+  const chosenFor = useCallback(async (): Promise<string | null> => {
+    const choose = configRef.current?.routes?.afterSignIn;
+    if (!choose) return null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const loaded = accountsRef.current.profile;
+      const owner = auth.getSnapshot().principalId;
+      const user = loaded && owner !== null && String(loaded.id) === owner ? loaded : await Promise.race([
+        accountsRef.current.refreshProfile({ callerId: 'afterSignIn' }),
+        new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), AFTER_SIGN_IN_PROFILE_MS); }),
+      ]);
+      const to = user ? choose(user as UserProfile) : null;
+      // The sign-in page itself would send the person round in a circle.
+      return to && normalizePath(to.split(/[?#]/, 1)[0] ?? '') !== normalizePath(routesRef.current.auth) ? to : null;
+    } catch (error) {
+      authLogger.warn('routes.afterSignIn gave no page, using the default:', error);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }, []);
+
+  const destination = useCallback(async (redirectUrl?: string): Promise<string> => {
+    const manager = redirectManagerRef.current;
+    const saved = manager.hasRedirect() ? manager.getRedirect() : null;
+    if (saved) {
+      manager.clearRedirect();
+      return saved;
+    }
+    return (await chosenFor()) || redirectUrl || routesRef.current.defaultCallback;
+  }, [chosenFor]);
+
+  // hardPush = full page load so every context reinitializes cleanly.
+  const goAfterSignIn = useCallback(async (redirectUrl?: string): Promise<void> => {
+    const to = await destination(redirectUrl);
+    authLogger.info('Redirecting after auth to:', to);
+    router.hardPush(to);
+  }, [destination, router]);
+
+  const leavingRef = useRef(false);
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+
   // ── Redirect authenticated users away from the auth page ──────────────────
   // Stands down while a login flow on this page owns navigation (success
   // screen / 2FA continuation — see pendingManualNavRef). When it does fire
@@ -338,12 +390,17 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
     // `provider`: a provider round trip is landing here (an explicit link by this signed-in user):
     // OAuthCallback finishes it and navigates; leaving now would drop the code.
     if (pathname === routes.auth && !queryParams.get('flow') && !queryParams.get('sso_error') && !queryParams.get('provider')) {
-      const saved = redirectManager.hasRedirect() ? redirectManager.getRedirect() : null;
-      if (saved) redirectManager.clearRedirect();
-      authTrace('leave-auth', { to: saved || routes.defaultCallback, saved: Boolean(saved) });
-      router.push(saved || routes.defaultCallback);
+      if (leavingRef.current) return; // the choice for this person is on its way
+      leavingRef.current = true;
+      void destination().then((to) => {
+        leavingRef.current = false;
+        // Signed out, or gone by themselves, while the profile was loading: nothing to leave.
+        if (!auth.isAuthenticated() || pathnameRef.current !== routesRef.current.auth) return;
+        authTrace('leave-auth', { to });
+        router.push(to);
+      });
     }
-  }, [isAuthenticated, pathname, queryParams, routes, router, redirectManager]);
+  }, [isAuthenticated, pathname, queryParams, routes, router, destination]);
 
   // ── Profile actions (delegated to AccountsContext) ─────────────────────────
 
@@ -363,11 +420,11 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
       } catch (error) {
         authLogger.warn('checkAuthAndRedirect: profile load failed', error);
       }
-      router.push(routesRef.current.defaultCallback);
+      router.push((await chosenFor()) || routesRef.current.defaultCallback);
     } else {
       router.push(routesRef.current.defaultAuthCallback);
     }
-  }, [loadCurrentProfile, router]);
+  }, [loadCurrentProfile, router, chosenFor]);
 
   // ── OTP login flow ─────────────────────────────────────────────────────────
 
@@ -482,14 +539,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         }
 
         if (!skipRedirect) {
-          // Priority: saved back-url (per-visit intent from the guard) >
-          // explicit redirectUrl (static app default) > config default.
-          // hardPush = full page load so every context reinitializes cleanly.
-          const saved = redirectManager.hasRedirect() ? redirectManager.getRedirect() : null;
-          if (saved) redirectManager.clearRedirect();
-          const finalRedirectUrl = saved || redirectUrl || routesRef.current.defaultCallback;
-          authLogger.info('Redirecting after auth to:', finalRedirectUrl);
-          router.hardPush(finalRedirectUrl);
+          await goAfterSignIn(redirectUrl);
         }
 
         return {
@@ -518,7 +568,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         return { success: false, message: formatAuthError(error, 'Failed to verify OTP') };
       }
     },
-    [setStoredEmail, redirectManager, router],
+    [setStoredEmail, goAfterSignIn],
   );
 
   // ── Password login flow ────────────────────────────────────────────────────
@@ -572,14 +622,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         }
 
         if (!skipRedirect) {
-          // Priority: saved back-url (per-visit intent from the guard) >
-          // explicit redirectUrl (static app default) > config default.
-          // hardPush = full page load so every context reinitializes cleanly.
-          const saved = redirectManager.hasRedirect() ? redirectManager.getRedirect() : null;
-          if (saved) redirectManager.clearRedirect();
-          const finalRedirectUrl = saved || redirectUrl || routesRef.current.defaultCallback;
-          authLogger.info('Redirecting after auth to:', finalRedirectUrl);
-          router.hardPush(finalRedirectUrl);
+          await goAfterSignIn(redirectUrl);
         }
 
         return {
@@ -611,7 +654,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         return { success: false, message: formatAuthError(error, 'Failed to sign in') };
       }
     },
-    [setStoredEmail, redirectManager, router],
+    [setStoredEmail, goAfterSignIn],
   );
 
   // ── Session actions ────────────────────────────────────────────────────────
@@ -700,6 +743,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
       login,
       refreshToken,
       logout,
+      goAfterSignIn,
       saveRedirectUrl: redirectManager.setRedirect,
       getRedirectUrl: redirectManager.getFinalRedirectUrl,
       clearRedirectUrl: redirectManager.clearRedirect,
@@ -726,6 +770,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
       login,
       refreshToken,
       logout,
+      goAfterSignIn,
       redirectManager,
       updateProfile,
       uploadAvatar,

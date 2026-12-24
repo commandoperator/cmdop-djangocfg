@@ -26,7 +26,7 @@ import { CFG_KEYS, cfgStorage } from '../../runtime/keys';
 import { Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
 import { authLogger } from '../utils/logger';
 import { type OAuthFailureCode, type OAuthProviderId, readOAuthFailure } from '../utils/oauthErrors';
-import { consumeSavedRedirect } from './useAuthRedirect';
+import { useAfterSignIn } from './useAfterSignIn';
 import { useCfgRouter } from './useCfgRouter';
 import { authTrace } from '../trace';
 import { admitOAuthResponse } from './oauthAdmission';
@@ -143,6 +143,7 @@ export interface UseOAuthLoginReturn {
  */
 export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLoginReturn => {
   const router = useCfgRouter();
+  const goAfterSignIn = useAfterSignIn();
 
   const optionsRef = useRef(options);
   optionsRef.current = options;
@@ -271,15 +272,14 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
       setLoadingProvider(null);
       if (!optionsRef.current.skipRedirect) {
         // Full reload so every React context reinitialises with the new session.
-        // The saved back-url (where a guard bounced the visitor from) comes first.
-        routerRef.current.hardPush(consumeSavedRedirect() || optionsRef.current.redirectUrl || '/private');
+        goAfterSignIn(optionsRef.current.redirectUrl);
       }
     } catch (err) {
       authLogger.error(`${provider} OAuth callback error:`, err);
       const failure = readOAuthFailure(err, 'Authentication failed');
       fail(provider, failure.message, failure.code, failure.email);
     }
-  }, [fail]);
+  }, [fail, goAfterSignIn]);
 
   return {
     isLoading: loadingProvider !== null,

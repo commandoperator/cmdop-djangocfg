@@ -1,4 +1,5 @@
 'use client';
+import type { SitePage } from '../../../chat/core/links';
 import type { ClientContext, PageOption } from './page';
 import { PAGE_KEY, createPageShare } from './page';
 import { attachPageShare } from '../../../chat/core';
@@ -46,6 +47,12 @@ export interface SessionDeps {
    * function shapes or drops it (`null`) first. The server tells the model; no kind needs a schema for it.
    */
   sendPage?: PageOption;
+  /**
+   * The pages of this site the assistant may link to: `['/pricing', { path: '/catalog/*', title: 'Catalog' }, '/help/**']`, without the
+   * locale prefix. The model is told the list (django-cfg 2.4.247+), and a link to any other path of this app is drawn as plain text, so
+   * nobody clicks into a 404. Absent: every path is a link. Keep the list at module level.
+   */
+  sitePages?: readonly SitePage[];
   /**
    * The hidden client context sent as `context._client` with every turn: what the user did not type but every answer
    * depends on (currency, destination, language, project keys). Read at send time. The browser's `timezone` and
@@ -249,6 +256,7 @@ export function useSession(given: SessionDeps): Session {
         getLifetimeSignal,
         getContext: () => ref.current.getContext(),
         pageOption: () => ref.current.sendPage,
+        sitePages: () => ref.current.sitePages,
         clientContext: () => ref.current.clientContext,
         onRefused: (key) => {
           if (key !== PAGE_KEY) return;
@@ -280,6 +288,7 @@ export function useSession(given: SessionDeps): Session {
         created,
         createPageShare({
           option: () => ref.current.sendPage,
+          sitePages: () => ref.current.sitePages,
           context: () => ref.current.getContext(),
           refused: () => pageRefused.current.value,
           subscribe: (listener) => {

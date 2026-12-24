@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from django_cfg.modules.django_telegram import DjangoTelegram, MessagePriority
 
-from .utils.notification_policy import in_sign_in_flow, profile_change_email_enabled
+from .utils.notification_policy import in_sign_in_flow, profile_change_email_enabled, staff_label
 from .utils.notifications import AccountNotifications
 
 User = get_user_model()
@@ -48,6 +48,13 @@ user_sessions_revoked = Signal()
 user_soft_deleted = Signal()
 
 
+# Fired inside the transaction that erases a deleted account's address (``account_erase_after_days``). Clear what your own
+# tables still hold of the person here; raise on failure, and the whole account is tried again the next day.
+# Provides: user (already erased), email (the address it had). The person may have a new account with the same address:
+# only what is older than ``user.deleted_at`` belongs to this one.
+user_erased = Signal()
+
+
 # @receiver(post_save, sender=User)
 # def send_user_registration_email(sender, instance, created, **kwargs):
 #     """Send welcome email when new user is created - DISABLED for manual control."""
@@ -79,7 +86,7 @@ def send_user_status_change_emails(sender, instance, **kwargs):
                     instance, "deactivated", reason="Account deactivated by administrator",
                     send_email=should_send_email and not instance.deleted_at,
                 )
-                logger.info(f"Account deactivation {'email' if should_send_email else 'notification'} sent to {instance.email}")
+                logger.info(f"Account deactivation {'email' if should_send_email else 'notification'} sent to {staff_label(instance)}")
 
     except User.DoesNotExist:
         # New user, no old instance to compare
@@ -131,7 +138,7 @@ def send_user_profile_update_email(sender, instance, **kwargs):
             email_changes=["email address"],
             email_to=old_instance.email,
         )
-        logger.info(f"Profile update notification sent for {instance.email}")
+        logger.info(f"Profile update notification sent for {staff_label(instance)}")
 
     except User.DoesNotExist:
         pass

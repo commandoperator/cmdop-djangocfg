@@ -31,6 +31,12 @@ export interface AuthConfig {
     auth?: string;
     defaultCallback?: string;
     defaultAuthCallback?: string;
+    /**
+     * Where this person lands after signing in, when they were not on their way to a page: `(user) => user.is_staff ? '/admin' : '/orders'`.
+     * Before `redirectUrl` and `defaultCallback`, which stay the answer when it returns nothing, throws, or the profile does not load
+     * in a few seconds. It chooses a page and protects nothing: the pages check rights themselves.
+     */
+    afterSignIn?: (user: UserProfile) => string | null | undefined;
   };
   onLogout?: () => void;
   /**
@@ -106,6 +112,9 @@ export interface AuthContextType {
 
   refreshToken: () => Promise<{ success: boolean; message: string }>;
   logout: () => void;
+
+  /** Leaves a finished sign-in with a full page load (`useAfterSignIn` calls it). Optional: a context of your own in tests may leave it out. */
+  goAfterSignIn?: (redirectUrl?: string) => Promise<void>;
 
   // Redirect URL Methods - for saving URL before auth redirect
   saveRedirectUrl: (url: string) => void;

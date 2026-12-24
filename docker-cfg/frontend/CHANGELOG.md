@@ -4,7 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- **After a second factor, or a provider in a flow of your own, a person lands on the project's page.** Three places went to `/private` whatever `routes.defaultCallback` said, so a project with another landing page could show a 404 right after sign-in.
+
 ### Added
+- **The landing page can depend on the person**: `routes.afterSignIn: (user) => user.is_staff ? '/admin' : null`. It comes after the page they were on their way to and before `redirectUrl` and `defaultCallback`. `useAfterSignIn()` ends a sign-in form of your own the same way.
+- `@djangocfg/widget-chat` 0.1.99: links in an answer only to pages the site has (`sitePages`), and facts of the open page (`data-ai-context`), with django-cfg 2.4.247.
 - `@djangocfg/widget-chat` 0.1.98: a signed-in account that may not write in a chat is told so (django-cfg 2.4.246, 403 `forbidden`).
 
 ## [2.1.781] - 2026-12-24

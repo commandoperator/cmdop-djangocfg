@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { askedSubject, clearAskedSubject, subscribeAsked, type PageShare, type PageShareState } from '../../../chat/core';
+import { sitePageList, type SitePage } from '../../../chat/core/links';
 import type { ChatContext } from '../../wire/frames';
 import { ChatHttpError } from '../../wire/transport';
 
@@ -10,7 +11,8 @@ import { ChatHttpError } from '../../wire/transport';
  * The server (django-cfg `agent/chat/page.py`) takes it out before the kind's context schema runs, so no kind refuses it,
  * and never stores it on the thread. Only what the user can see goes: the address without query and hash (they carry
  * tokens and filters), path segments that look like ids or keys replaced by `:id`, the title, the main heading, the
- * language, and the subject a page declares with `data-ai-subject` / `data-ai-subject-label`. A path that carries a
+ * language, the subject a page declares with `data-ai-subject` / `data-ai-subject-label`, and the facts it declares with
+ * `data-ai-context`. A path that carries a
  * secret or a consent step (reset, confirm, magic link, OAuth) sends its title only.
  */
 export interface PageInfo {
@@ -19,7 +21,11 @@ export interface PageInfo {
   heading?: string;
   lang?: string;
   subject?: { kind?: string; label: string };
+  /** What the page states about it, as it declares it: `data-ai-context='{"price":"12 900 EUR","status":"for sale"}'`. */
+  facts?: Record<string, PageFact>;
 }
+
+export type PageFact = string | number | boolean;
 
 /** `true` (default): send the page. `false`: never. A function: shape or drop it (`null`) before it leaves the browser. */
 export type PageOption = boolean | ((page: PageInfo) => PageInfo | null);
@@ -73,6 +79,32 @@ function declaredSubject(doc: Document): PageInfo['subject'] {
   return SUBJECT_KIND.test(kind) ? { kind, label } : { label };
 }
 
+const MAX_FACTS = 12;
+/** Names of ids and keys: they go to tools through the host's own context, never into the model's text. */
+const KEY_NAME = /(?:^|_)(?:id|uuid|token|secret|password|key)$/;
+
+/** `<main data-ai-context='{"price":"12 900 EUR"}'>`: a flat object of words, numbers and yes/no. Anything else in it is left out. */
+function declaredFacts(doc: Document): PageInfo['facts'] {
+  const raw = doc.querySelector('[data-ai-context]')?.getAttribute('data-ai-context');
+  if (!raw) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return undefined;
+  const facts: Record<string, PageFact> = {};
+  for (const [name, value] of Object.entries(parsed)) {
+    if (Object.keys(facts).length >= MAX_FACTS) break;
+    if (!SUBJECT_KIND.test(name) || KEY_NAME.test(name)) continue;
+    if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) facts[name] = value;
+    const text = typeof value === 'string' ? clip(value, 200) : undefined;
+    if (text && !ID_SEGMENT.test(text)) facts[name] = text;
+  }
+  return Object.keys(facts).length > 0 ? facts : undefined;
+}
+
 /** The page as it is right now; `undefined` outside a browser. */
 export function readPage(): PageInfo | undefined {
   if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
@@ -87,17 +119,28 @@ export function readPage(): PageInfo | undefined {
   if (lang) page.lang = lang;
   const subject = declaredSubject(document);
   if (subject) page.subject = subject;
+  const facts = declaredFacts(document);
+  if (facts) page.facts = facts;
   return Object.keys(page).length > 0 ? page : undefined;
 }
 
 /** The host's context for this turn with the page added under `_page` (the host's own `_page`, if any, wins). */
-export function withPage(context: ChatContext | undefined, option: PageOption | undefined): ChatContext | undefined {
-  const page = pageToAdd(context, option);
+export function withPage(given: ChatContext | undefined, option: PageOption | undefined, sitePages?: readonly SitePage[]): ChatContext | undefined {
+  let page: (PageInfo & { pages?: unknown }) | undefined = pageToAdd(given, option);
+  let context = given;
+  // The list is the host's, not the person's: it goes where the page itself does not (muted, `sendPage: false`).
+  const pages = sitePageList(sitePages);
+  if (pages !== undefined) {
+    if (given && PAGE_KEY in given) context = { ...given, [PAGE_KEY]: { pages, ...(given[PAGE_KEY] as object) } };
+    else page = { ...page, pages };
+  }
   const asked = askedSubject();
   if (!asked) return page ? { ...(context ?? {}), [PAGE_KEY]: page } : context;
   // The person pressed "Ask about this": it goes with the turn even where the page itself does not.
   const { label, kind } = asked;
   const subject = kind && SUBJECT_KIND.test(kind) ? { kind, label } : { label };
+  // The page's facts are about the page's own subject, not about another card on it.
+  if (page?.facts && page.subject?.label !== label) page = { ...page, facts: undefined };
   return { ...(context ?? {}), ...asked.context, [PAGE_KEY]: { ...(context?.[PAGE_KEY] as PageInfo | undefined), ...page, subject } };
 }
 
@@ -213,10 +256,12 @@ export interface PageShareSource {
   /** An older server refused `_page` in this session. */
   refused: () => boolean;
   subscribe: (listener: () => void) => () => void;
+  sitePages?: () => readonly SitePage[] | undefined;
 }
 
 export function createPageShare(source: PageShareSource): PageShare {
   return {
+    sitePages: () => source.sitePages?.(),
     read(): PageShareState | null {
       if (typeof window === 'undefined' || source.refused()) return null;
       const asked = askedSubject();

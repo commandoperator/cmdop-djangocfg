@@ -503,6 +503,15 @@ class DjangoConfig(BaseModel):
         ),
     )
 
+    account_erase_after_days: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Days after a person deleted their account until its address is erased for good (daily job; until then the deletion "
+            "can be undone). None (default) keeps the address of deleted accounts."
+        ),
+    )
+
     account_emails: AccountEmailsConfig = Field(
         default_factory=AccountEmailsConfig,
         description=(

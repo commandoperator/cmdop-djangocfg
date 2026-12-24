@@ -358,6 +358,40 @@ user, created = CustomUser.objects.register_user(
 )
 ```
 
+### Erase the address after some days
+
+By default a deleted account keeps its address, so support can undo the deletion. For an app store, or your own promise to people, set a limit:
+
+```python
+class MyConfig(DjangoConfig):
+    account_erase_after_days: int | None = 30
+```
+
+| | Before the day | After it |
+|---|---|---|
+| Name, phone, company, position, avatar | emptied at once | |
+| Address, username | kept | replaced by random ones |
+| Mail log, sign-in codes, activity (IP, browser), Google/GitHub links, second factor, the admin's history of the account | kept | erased |
+| Undo in the admin | sign-in and records come back, the profile does not | refused |
+| Signing up again with the address | possible at once: a new, empty account | the same |
+
+If the person has signed up again meanwhile, the old account cannot be restored, and their new account is never touched by the erasure.
+
+The user row itself stays, because payments, conversations and your own tables point at it. Clear your own tables in a receiver; it runs inside the same transaction, and if it raises, the account is tried again the next day:
+
+```python
+from django.dispatch import receiver
+from django_cfg.apps.system.accounts.signals import user_erased
+
+@receiver(user_erased)
+def forget(sender, user, email, **kwargs):
+    Subscriber.objects.filter(email__iexact=email, created_at__lte=user.deleted_at).delete()
+```
+
+With the setting on, staff notices about a deletion name the user id, not the address: a Telegram message cannot be erased later. Not covered: your server's log files, and what a person typed into a form (Notion leads, contact requests of the chat).
+
+The job runs daily at 03:30 UTC with `DjangoRQConfig.enabled = True`. Without a scheduler call `python manage.py erase_deleted_accounts` from cron; `--dry-run` lists who is due. The first run after you switch it on also erases accounts deleted long ago, so look at the dry run first.
+
 ---
 
 ## Cleanup Jobs

@@ -4,9 +4,8 @@ import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 
 import {
   AUTH_CONSTANTS,
-  consumeSavedRedirect,
+  useAfterSignIn,
   endTwoFactorChallenge,
-  useCfgRouter,
   useTwoFactorChallenge,
   useTwoFactorVerify,
 } from '@djangocfg/api/auth';
@@ -78,13 +77,13 @@ function RequiredSetup({
   redirectUrl,
 }: TwoFactorChallengeDialogProps & { sessionId: string } & Pick<TwoFactorSetupProps, 'finishRef'>) {
   const t = useAppT();
-  const router = useCfgRouter();
+  const goAfterSignIn = useAfterSignIn();
 
   const handleComplete = useCallback(() => {
     endTwoFactorChallenge();
     if (onVerified) onVerified();
-    else router.hardPush(consumeSavedRedirect() || redirectUrl || '/private');
-  }, [onVerified, redirectUrl, router]);
+    else goAfterSignIn(redirectUrl);
+  }, [onVerified, redirectUrl, goAfterSignIn]);
 
   return (
     <>
