@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.782] - 2026-12-24
+
 ### Fixed
 - **After a second factor, or a provider in a flow of your own, a person lands on the project's page.** Three places went to `/private` whatever `routes.defaultCallback` said, so a project with another landing page could show a 404 right after sign-in.
 
