@@ -1,0 +1,15 @@
+---
+title: "Release v2.4.216"
+description: "manage.py check --deploy no longer fails with drf_spectacular.E001 on the MCP setup-code view when the project's DEFAULT_SCHEMA_CLASS is not a…"
+---
+
+# Release v2.4.216
+
+14 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.216/).
+
+## Fixed
+- `manage.py check --deploy` no longer fails with `drf_spectacular.E001` on the
+  MCP setup-code view when the project's `DEFAULT_SCHEMA_CLASS` is not a
+  drf-spectacular schema. The MCP framework views (setup code, endpoint, info,
+  consent approval, install script, skill) now set `schema = None`, so they stay
+  out of every OpenAPI document whatever the project's schema class.

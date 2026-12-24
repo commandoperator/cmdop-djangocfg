@@ -358,3 +358,25 @@ describe('boxes a reader would call the same look the same', () => {
     expect(fills[0]).toBe(fills[1]);
   });
 });
+
+describe('the drawing asks nobody outside the page', () => {
+  it.each([
+    ['flowchart', 'flowchart TD\na["Plain"] --> b["B"]'],
+    ['class, with monospace members', 'classDiagram\nclass Car {\n+String name\n+drive() void\n}'],
+    ['er', 'erDiagram\nCAR ||--o{ PHOTO : has\nCAR {\nstring vin\n}'],
+    ['sequence', 'sequenceDiagram\nA->>B: Hi'],
+    ['state', 'stateDiagram-v2\n[*] --> Open'],
+  ])('%s', (_name, source) => {
+    const result = renderDiagram(source);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.svg).not.toContain('@import');
+    expect([...new Set(result.svg.match(/https?:\/\/[^\s"')]+/g))]).toEqual(['http://www.w3.org/2000/svg']);
+    expect(result.svg).toContain('text { font-family: inherit; }');
+  });
+
+  it('leaves a label alone that talks about an import', () => {
+    const result = renderDiagram('flowchart TD\na["@import url(x)"] --> b');
+    expect(result.ok && result.svg.includes('@import url(x)')).toBe(true);
+  });
+});

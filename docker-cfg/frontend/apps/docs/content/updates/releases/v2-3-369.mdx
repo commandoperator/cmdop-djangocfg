@@ -19,7 +19,7 @@ def execute(self, **params):
     return ToolResult("Drawing 42", [image_block(png, "image/png")])
 ```
 
-The total base64 payload of the blocks is capped per profile by `MCPProfile.max_block_bytes` (default 1,000,000). Above it the call returns a tool error that names the limit, so the model can retry with a smaller image or a link. Reforms can drop its `handle_tools_call` wrapper. See [Tools](/features/modules/django-mcp/tools).
+The total base64 payload of the blocks is capped per profile by `MCPProfile.max_block_bytes` (default 1,000,000). Above it the call returns a tool error that names the limit, so the model can retry with a smaller image or a link. A `handle_tools_call` wrapper made for this can go. See [Tools](/features/modules/django-mcp/tools).
 
 ## MCP: Notion and Perplexity by OAuth
 

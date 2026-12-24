@@ -32,7 +32,7 @@ Want one place to sign in as well (a dedicated `auth.` host, one Google redirect
 
 ## Starting OAuth from any subdomain
 
-Declare one origin (`site_url="https://carapis.com"`) and the OAuth / MCP-consent gate accepts `my.carapis.com`, `studio.carapis.com` and the apex too, the same rule as hosts, CORS and CSRF. Declaring `my.carapis.com` accepts `carapis.com` as well. Scheme and port must match; `api.*`/`mcp.*` hosts, lookalikes (`carapis.com.evil.io`) and other sites are refused. `accept_subdomains=False` makes it exact.
+Declare one origin (`site_url="https://example.com"`) and the OAuth / MCP-consent gate accepts `my.example.com`, `studio.example.com` and the apex too, the same rule as hosts, CORS and CSRF. Declaring `my.example.com` accepts `example.com` as well. Scheme and port must match; `api.*`/`mcp.*` hosts, lookalikes (`example.com.evil.io`) and other sites are refused. `accept_subdomains=False` makes it exact.
 
 This opens django-cfg's gate only. Google and GitHub still accept exact redirect URIs: register `https://<origin>/auth?provider=<id>` for each origin people sign in from (`manage.py oauth_check` prints the ones accepted by the rule but not registered by default). A project that listed the apex in `security_domains` only for sign-in can drop it.
 
@@ -71,7 +71,7 @@ auth.setStorageMode('localStorage');   // opt out of cookies entirely (once, at 
 
 ## Limits and security
 
-- Different registrable domains are different sessions (`acme-caribbean.example` and `acme-bali.example` do not share). Cross-domain sign-in would need a redirect handshake and is not part of this.
+- Different registrable domains are different sessions (`acme-islands.example` and `acme-bali.example` do not share). Cross-domain sign-in would need a redirect handshake and is not part of this.
 - The cookie is readable by page scripts and by every subdomain, like `localStorage` is by the page. A subdomain you do not control (takeover, an untrusted tenant) can read it. Keep untrusted tenants off the domain.
 - Two tokens add about 1.5 KB to every request to the domain family, static hosts included.
 

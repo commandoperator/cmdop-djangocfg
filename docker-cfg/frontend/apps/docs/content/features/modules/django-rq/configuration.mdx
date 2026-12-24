@@ -1102,17 +1102,17 @@ When multiple Django projects share a single Redis instance, RQ cron and queues 
 Redis supports 16 databases (0-15). Each project uses a unique database number via the **required** `redis_db` field:
 
 ```python
-# Project A: carapis
+# Project A: shop
 django_rq: DjangoRQConfig = DjangoRQConfig(
     enabled=True,
-    redis_db=0,  # carapis uses DB 0
+    redis_db=0,  # shop uses DB 0
     queues=[...],
 )
 
-# Project B: unrealon
+# Project B: portal
 django_rq: DjangoRQConfig = DjangoRQConfig(
     enabled=True,
-    redis_db=1,  # unrealon uses DB 1
+    redis_db=1,  # portal uses DB 1
     queues=[...],
 )
 
@@ -1149,17 +1149,9 @@ Maintain a central registry of database assignments. Example:
 
 | Project | Redis DB | Purpose |
 |---------|----------|---------|
-| carapis | 0 | Vehicle catalog |
-| unrealon | 1 | Remote parser management |
-| sdkrouter | 2 | SDK routing |
-| cmdop | 3 | AI-powered machine management |
-| listingapis | 4 | Listing aggregation |
-| propapis | 5 | Property APIs |
-| reforms | 6 | Reforms platform |
-| stockapis | 7 | Stock APIs |
-| telegram | 8 | Telegram bots |
-| djangocfg | 9 | Django-CFG demo |
-| *available* | 10-15 | Future projects |
+| shop | 0 | Catalog and orders |
+| portal | 1 | Customer portal |
+| myproject | 10 | Example above |
 
 ### Validation
 

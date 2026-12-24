@@ -1,0 +1,11 @@
+---
+title: "Release v2.4.238"
+description: "A Telegram message that is too long arrives."
+---
+
+# Release v2.4.238
+
+23 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.238/).
+
+## Fixed
+- **A Telegram message that is too long arrives.** Telegram refuses a text over 4096 characters and a caption over 1024, and the whole message was lost, long error reports first. Now the middle is cut out, the start and the last lines stay, and the text goes out without markup. `send_message(..., long_as_file=True)` sends it whole as `message.txt`.

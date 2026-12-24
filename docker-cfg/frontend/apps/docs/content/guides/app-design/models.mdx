@@ -20,7 +20,7 @@ class Agent(models.Model):
     agent_id = models.CharField(max_length=100, unique=True)  # Human-readable lookup
 ```
 
-This pattern from the **agents** app (stockapis-trader) gives you non-guessable IDs for API exposure while keeping a human-readable `agent_id` for lookups (`lookup_field = "agent_id"` in the ViewSet).
+This pattern from the **agents** app gives you non-guessable IDs for API exposure while keeping a human-readable `agent_id` for lookups (`lookup_field = "agent_id"` in the ViewSet).
 
 ## TextChoices
 
@@ -88,7 +88,7 @@ class DownloadRequest(models.Model):
         return round((completed / total) * 100, 1)
 ```
 
-From **cryptodb_driver** (stockapis) — the parent model computes status from its children, avoiding stale data.
+From **cryptodb_driver** — the parent model computes status from its children, avoiding stale data.
 
 ## Model Methods
 
@@ -155,7 +155,7 @@ class Meta:
     ]
 ```
 
-From **market** (stockapis-trader) — MarketSnapshot has 1440 records per agent per day, so indexes on `(agent, timestamp)` are critical.
+From **market** — MarketSnapshot has 1440 records per agent per day, so indexes on `(agent, timestamp)` are critical.
 
 ## Relationship Patterns
 

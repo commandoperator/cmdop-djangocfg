@@ -1,0 +1,11 @@
+---
+title: "Release v2.4.236"
+description: "manage.py check tells a project whose config has no jwt which lifetimes apply (django_cfg.I067): SimpleJWT's own, 5 minutes for the access token and a new…"
+---
+
+# Release v2.4.236
+
+23 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.236/).
+
+## Added
+- `manage.py check` tells a project whose config has no `jwt` which lifetimes apply (`django_cfg.I067`): SimpleJWT's own, 5 minutes for the access token and a new sign-in after 1 day. With `jwt = JWTConfig()` it is a year. Information only: nothing changes, and it is gone once `jwt` is set, long or short.

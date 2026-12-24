@@ -25,7 +25,7 @@ router.register("summaries", TradingSummaryViewSet, basename="summaries")
 urlpatterns = router.urls
 ```
 
-From **agents** (stockapis-trader) — three ViewSets in one router.
+From **agents** — three ViewSets in one router.
 
 This generates:
 
@@ -66,7 +66,7 @@ router.register("transitions", FSMTransitionViewSet, basename="transitions")
 urlpatterns = router.urls
 ```
 
-From **trading** (stockapis-trader) — 4 resources under one app.
+From **trading** — 4 resources under one app.
 
 ## Path-Parameter Actions
 
@@ -88,7 +88,7 @@ def by_exchange_market(self, request, exchange, market_type):
     return Response(SymbolListSerializer(symbols, many=True).data)
 ```
 
-From **symbols** (stockapis) — generates `/symbols/binance/linear/symbols`.
+From **symbols** — generates `/symbols/binance/linear/symbols`.
 
 Another example from the same ViewSet:
 

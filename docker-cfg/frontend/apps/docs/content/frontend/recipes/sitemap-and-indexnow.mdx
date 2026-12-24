@@ -153,7 +153,7 @@ submits each host separately.
 
 ```python
 # apps/catalog/sitemap_sources.py — one source per brand
-for brand in ("caribbean", "bali"):
+for brand in ("islands", "bali"):
     register(SitemapSource(
         name=f"listings-{brand}",
         url_template="/listings/{slug}",
@@ -172,7 +172,7 @@ indexnow = IndexNowConfig(
     key=env.indexnow.key,                 # one key, served on every host
     trailing_slash=True,
     sites=[
-        IndexNowSite(host="caribbean.example.com", source_suffix="-caribbean"),
+        IndexNowSite(host="islands.example.com", source_suffix="-islands"),
         IndexNowSite(host="bali.example.com", source_suffix="-bali"),
     ],
 )
@@ -183,7 +183,7 @@ indexnow = IndexNowConfig(
 
 ```ts
 // app/sitemap.ts and app/sitemap_index.xml/route.ts — the SAME selector in both
-const sources = (name: string) => name.endsWith('-caribbean');
+const sources = (name: string) => name.endsWith('-islands');
 
 createDjangoSitemap({ host, apiUrl, sources });
 createSitemapIndex({ host, apiUrl, sources });

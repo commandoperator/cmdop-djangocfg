@@ -64,18 +64,18 @@ With `sites` declared, list only what is not a site. Every `site_url`, every `ex
 
 ```python
 class AcmeConfig(DjangoConfig):
-    api_url: str = "https://api.acme-caribbean.example"
+    api_url: str = "https://api.acme-islands.example"
     sites: list[SiteConfig] = [
-        SiteConfig(key="caribbean", name="Acme Caribbean",
-                   site_url="https://acme-caribbean.example",
-                   extra_origins=["https://portal.acme-caribbean.example"]),
+        SiteConfig(key="islands", name="Acme Islands",
+                   site_url="https://acme-islands.example",
+                   extra_origins=["https://portal.acme-islands.example"]),
         SiteConfig(key="bali", name="Acme Bali", site_url="https://acme-bali.example"),
-        SiteConfig(key="danmerriam", name="Dan Merriam", site_url="https://danmerriam.com"),
+        SiteConfig(key="blog", name="Acme Blog", site_url="https://acme-blog.example"),
     ]
-    security_domains: list[str] = ["mcp.acme-caribbean.example"]   # extras only
+    security_domains: list[str] = ["mcp.acme-islands.example"]   # extras only
 ```
 
-Production ALLOWED_HOSTS here: the four web hosts, `api.acme-caribbean.example` once, `mcp.acme-caribbean.example`, and the subdomain patterns below; CORS and CSRF get the matching `https://` origins. The same origins are what `Site.accepts(origin)` checks for OTP, OAuth redirect URIs and MCP consent.
+Production ALLOWED_HOSTS here: the four web hosts, `api.acme-islands.example` once, `mcp.acme-islands.example`, and the subdomain patterns below; CORS and CSRF get the matching `https://` origins. The same origins are what `Site.accepts(origin)` checks for OTP, OAuth redirect URIs and MCP consent.
 
 A closed Next.js site may optionally use a public same-origin API address with `SiteConfig(api_url=site_url, api_same_origin=True)`, but only as an explicit reviewed HTTPS proxy configuration. This option ships in **django-cfg 2.4.205** but requires a product-owned, tested proxy and isolated release candidate before activation. Production also requires `accept_subdomains=False`, with every allowed origin declared explicitly. It does not expose a private Django listener, authorize API operations or trust forwarded browser headers; see [Closed same-origin browser API proxy](/configuration/sites#closed-same-origin-browser-api-proxy-optional). Use a protected dedicated `api.<domain>` origin by default; retain reviewed same-origin BFF/SSR only where the product actually needs them.
 
@@ -89,11 +89,11 @@ For the registrable domain of every declared URL (`site_url`, `extra_origins`, A
 
 | Declared | `ALLOWED_HOSTS` | `CORS_ALLOWED_ORIGIN_REGEXES` | `CSRF_TRUSTED_ORIGINS` |
 |---|---|---|---|
-| `https://my.carapis.com` | `.carapis.com` | `^https://([a-z0-9-]+\.)*carapis\.com$` | `https://*.carapis.com` |
+| `https://my.example.com` | `.example.com` | `^https://([a-z0-9-]+\.)*example\.com$` | `https://*.example.com` |
 | `https://app.example.co.uk` | `.example.co.uk` | same shape for `example.co.uk` | `https://*.example.co.uk` |
 | `https://foo.vercel.app` | `.foo.vercel.app` | `foo.vercel.app` only | `https://*.foo.vercel.app` |
 
-- The CORS regex keeps the **scheme (and port) of the declared origin**: `http://my.carapis.com` is not accepted when the site is `https`.
+- The CORS regex keeps the **scheme (and port) of the declared origin**: `http://my.example.com` is not accepted when the site is `https`.
 - Nothing is opened for an IP, `localhost`, a single-label Docker name, or a shared host's public suffix (`vercel.app`, `github.io`, `pages.dev`, ...).
 - Only declared URLs open subdomains; an entry in `security_domains` stays exactly what it says.
 - Turn it off with `accept_subdomains = False` when a subdomain belongs to someone else.

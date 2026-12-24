@@ -1,0 +1,12 @@
+---
+title: "Release v2.4.235"
+description: "Redis is down: sign-in no longer answers 500."
+---
+
+# Release v2.4.235
+
+23 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.235/).
+
+## Changed
+- **Redis is down: sign-in no longer answers 500.** Google and GitHub sign people in as usual: only their rate limit needs the cache, and it steps aside. The email code and password steps answer 503 `sign_in_unavailable` with `Retry-After`: the limits on guessing live in the cache, and without them nobody may try, not even with the right code. Connecting a provider in Settings stays closed too. Open sessions were never touched.
+- One log line and one Telegram message per half hour about the outage, instead of an error for every person who tries.

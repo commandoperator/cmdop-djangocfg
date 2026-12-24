@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- **A diagram no longer asks Google Fonts for a font.** `@djangocfg/widget-media` 0.1.59 (`Diagram`, `renderDiagram`, the chat's diagrams): every drawing made the reader's browser call `fonts.googleapis.com`, from private pages too. Its text now has the font of the page around it. `@djangocfg/widget-chat` 0.1.100 brings it to the chat.
+
 ## [2.1.783] - 2026-12-24
 
 ### Added

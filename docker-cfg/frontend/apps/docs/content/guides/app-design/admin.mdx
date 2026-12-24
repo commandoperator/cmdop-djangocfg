@@ -42,7 +42,7 @@ class APIKeyAdmin(PydanticAdmin):
     config = config
 ```
 
-From **api_keys** (stockapis) — the entire admin configuration in one `AdminConfig` object.
+From **api_keys** — the entire admin configuration in one `AdminConfig` object.
 
 ## Display Fields
 
@@ -97,7 +97,7 @@ class SymbolAdmin(PydanticAdmin):
         return self.html.text(", ".join(flags) if flags else "None")
 ```
 
-From **symbols** (stockapis) — `@computed_field` methods use `self.html` helpers.
+From **symbols** — `@computed_field` methods use `self.html` helpers.
 
 ## Fieldsets
 
@@ -226,7 +226,7 @@ class AgentAdmin(PydanticAdmin):
     inlines = [CoreMemoryBlockInline]
 ```
 
-From **agents** (stockapis-trader) — memory blocks displayed inline within the agent detail view.
+From **agents** — memory blocks displayed inline within the agent detail view.
 
 ## File Organization
 

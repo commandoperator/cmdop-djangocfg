@@ -21,7 +21,7 @@ Serializers handle validation, field mapping, and output formatting. Each action
 | `AgentUpdateSerializer` | Input validation for update |
 | `AgentStatusSerializer` | Custom action input/output |
 
-Real file from **agents** (stockapis-trader) — `views/serializers/agent_serializers.py` has 4 serializer classes.
+Real file from **agents** — `views/serializers/agent_serializers.py` has 4 serializer classes.
 
 ## List vs Detail
 
@@ -95,7 +95,7 @@ class DownloadRequestDetailSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 ```
 
-From **cryptodb_driver** (stockapis) — the detail view includes both the parent symbol and all child segments.
+From **cryptodb_driver** — the detail view includes both the parent symbol and all child segments.
 
 ### Lightweight nested serializer
 
@@ -161,7 +161,7 @@ class SymbolsByExchangeMarketResponseSerializer(serializers.Serializer):
     symbols = SymbolListSerializer(many=True)
 ```
 
-From **symbols** (stockapis) — used in `@extend_schema(responses={200: ...})` to document the custom response shape.
+From **symbols** — used in `@extend_schema(responses={200: ...})` to document the custom response shape.
 
 ## One-Time Display Serializer
 
@@ -177,7 +177,7 @@ class APIKeyCreatedSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 ```
 
-From **api_keys** (stockapis) — the ViewSet returns this serializer only from `create()`, not from `retrieve()`.
+From **api_keys** — the ViewSet returns this serializer only from `create()`, not from `retrieve()`.
 
 ## Validation
 

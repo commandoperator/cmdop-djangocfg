@@ -489,9 +489,9 @@ ALLOWED_HOSTS, CORS and CSRF are derived from the sites, the API hosts and `secu
 
 ### Project name and slug
 
-`project_name` is a display name. Letters and digits of any script, spaces and `. , ' & ( ) - _` are accepted (`gptkino.com`, `Acme, Inc.`, `Café Münchën`); whitespace is collapsed. Rejected: `" \ < > : @`, control and invisible characters (bidi overrides, zero-width), and names with no letter or digit. The error names each offending character.
+`project_name` is a display name. Letters and digits of any script, spaces and `. , ' & ( ) - _` are accepted (`acme-films.com`, `Acme, Inc.`, `Café Münchën`); whitespace is collapsed. Rejected: `" \ < > : @`, control and invisible characters (bidi overrides, zero-width), and names with no letter or digit. The error names each offending character.
 
-`project_slug` is derived from it as an identifier — ASCII, lower-case, `_`-separated (`gptkino.com` → `gptkino_com`; a name with no ASCII letters falls back to `django_cfg`).
+`project_slug` is derived from it as an identifier — ASCII, lower-case, `_`-separated (`acme-films.com` → `acme_films_com`; a name with no ASCII letters falls back to `django_cfg`).
 
 | Where the name appears | Value used |
 |---|---|

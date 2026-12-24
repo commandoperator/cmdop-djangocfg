@@ -1,0 +1,30 @@
+---
+title: "Release v2.4.228"
+description: "Switch rqcron and the workers together. You may get alerts about scheduled jobs that have been failing unnoticed. Operators no longer see sign-in codes."
+---
+
+# Release v2.4.228
+
+22 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.228/).
+
+**Security release: upgrade every project that signs users in with an email code.** Until this version
+1. the Telegram notice of each sign-in held the user's address and the code: whoever read the chat could sign in as that user for 10 minutes;
+2. the admin list of codes showed every valid code to staff;
+3. the admin page of a user showed the whole API key to staff.
+
+## Upgrade notes
+- **Switch `rqcron` and the workers together.** A worker still on the old version marks a finished scheduled job as failed.
+- **You may get alerts about scheduled jobs that have been failing unnoticed**, from one period after the upgrade. They go to `admin_emails`, else Telegram. A task must let its error raise: one that catches it and returns counts as a success.
+- **Operators no longer see sign-in codes.** The Telegram notice and the admin say that a code was asked for, not the code. Clear old notices from the chat if outsiders can read its history.
+- **Email-code sign-in creates the user when the code is verified, not when it is requested.** If your code expects a user row right after `otp/request/`, or listens to `post_save(created=True)` on the user, it now runs later, after the address is proven. `date_joined` is that moment too. Codes requested before the upgrade keep working. Migration `django_cfg_accounts 0033` adds four columns with defaults to the code table.
+- **Code emails to addresses without an account are limited per UTC day: 20 per visitor IP and 500 per site.** Raise `registration.new_address_codes_per_ip_day` and `new_address_codes_per_day` before a launch that expects more sign-ups, or many from one office; `None` turns a limit off. If the cache is down, new addresses get no code and an ERROR is logged.
+- Users left by requests nobody confirmed stay as they are. To find them: `is_email_verified=False` and `last_login` empty.
+
+## Security
+- Accounts: the operator notice in Telegram held the sign-in code and the address of every sign-in, so whoever read the chat could sign in as that user while the code was valid. The admin list of codes showed them too and could search them, and the user page showed the whole API key to any staff viewer (now its last four characters). `otp_test --stats` no longer prints codes.
+- Accounts: anybody could create accounts for other people's addresses by requesting a code, and set the language and registration source of an existing account. A request now changes no user.
+- Accounts: a code signs in once, also when two requests verify it at the same moment. Codes come from the `secrets` module.
+
+## Added
+- `registration=RegistrationConfig(mode="closed", invited=[...], is_invited="...")`: only existing accounts and invited addresses can sign in, through email codes, Google, GitHub and One Tap alike. Anybody else gets the same answer after the same database work, and no email. The default stays `mode="open"`. A user row nobody ever proved (no verified email, sign-in, password, provider, role, or admin who made it) is not an account in closed mode: strangers could create such rows until now. Run `manage.py registration_check --list` before switching.
+- RQ: a recurring schedule with no success within its period plus a margin is reported once when it starts and once when it recovers: admin email, else Telegram, an ERROR log, the overview page and `rq_cron_status`. Only a success counts, so a killed worker, a time limit and an exception are caught alike. `rqcron` checks, not a worker. Per schedule: `success_margin`, `success_check=False`. Without an alert route: system check `django_cfg.W065`.

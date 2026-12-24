@@ -59,7 +59,7 @@ from django_cfg import DjangoConfig, IndexNowConfig
 
 class MyConfig(DjangoConfig):
     indexnow = IndexNowConfig(
-        key="865178f53dba1db23f3fc4fe95e9b64a",  # public by protocol
+        key="0123456789abcdef0123456789abcdef",  # public by protocol
         host="example.com",                      # optional: the public host, not the API's
         trailing_slash=True,                     # match your canonical URLs
     )
@@ -134,17 +134,17 @@ is submitted separately.
 from django_cfg import IndexNowConfig, IndexNowSite
 
 indexnow = IndexNowConfig(
-    key="865178f53dba1db23f3fc4fe95e9b64a",
+    key="0123456789abcdef0123456789abcdef",
     trailing_slash=True,
     sites=[
-        IndexNowSite(host="caribbean.example.com", source_suffix="-caribbean"),
+        IndexNowSite(host="islands.example.com", source_suffix="-islands"),
         IndexNowSite(host="bali.example.com", source_suffix="-bali"),
     ],
 )
 ```
 
-- A site takes its sources by `source_suffix` (`properties-caribbean`,
-  `stories-caribbean`, …), by an explicit `sources=[...]` list, or both. A
+- A site takes its sources by `source_suffix` (`properties-islands`,
+  `stories-islands`, …), by an explicit `sources=[...]` list, or both. A
   source no site takes is not sent anywhere.
 - One key serves every host by default. Give a site its own with
   `IndexNowSite(key=...)`. The Django route answers every configured key, and
@@ -161,9 +161,9 @@ indexnow = IndexNowConfig(
 
 ```python
 indexnow = IndexNowConfig(
-    key="865178f53dba1db23f3fc4fe95e9b64a",
+    key="0123456789abcdef0123456789abcdef",
     sites=[
-        IndexNowSite(site="caribbean", source_suffix="-caribbean"),
+        IndexNowSite(site="islands", source_suffix="-islands"),
         IndexNowSite(site="bali", source_suffix="-bali"),
     ],
 )

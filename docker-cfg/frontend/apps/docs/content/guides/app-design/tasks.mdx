@@ -52,7 +52,7 @@ def sync_market_task(exchange: str, market_type: str):
     }
 ```
 
-From **symbols** (stockapis) — three granularity levels: all, per-exchange, per-market.
+From **symbols** — three granularity levels: all, per-exchange, per-market.
 
 <Callout type="warning">
 **Always import Django models inside the task function**, not at module level. Task modules are imported during worker startup when Django may not be fully initialized.
@@ -115,7 +115,7 @@ tasks/
 └── exceptions.py            # Task-specific exceptions
 ```
 
-From **cryptodb_driver** (stockapis) — 5 task files, each focused on one operation.
+From **cryptodb_driver** — 5 task files, each focused on one operation.
 
 ### Orchestrator pattern
 

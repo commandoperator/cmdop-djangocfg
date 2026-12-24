@@ -122,7 +122,7 @@ class MarketSnapshotQuerySet(models.QuerySet):
         return self.filter(agent=agent, timestamp__gte=cutoff)
 ```
 
-From **market** (stockapis-trader) — snapshot data queried by agent and time range.
+From **market** — snapshot data queried by agent and time range.
 
 ### Full state dump
 
@@ -134,7 +134,7 @@ class NumericalLedgerQuerySet(models.QuerySet):
         return dict(entries)
 ```
 
-From **trading** (stockapis-trader) — ledger stores portfolio state as key-value pairs.
+From **trading** — ledger stores portfolio state as key-value pairs.
 
 ### Active/inactive scoping
 

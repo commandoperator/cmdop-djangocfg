@@ -1,0 +1,11 @@
+---
+title: "Release v2.4.245"
+description: "A failed @changes_data tool that returns its result through untrusted(...), or as a BaseTool result, now gets its \"Not done\" line."
+---
+
+# Release v2.4.245
+
+23 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.245/).
+
+## Fixed
+- A failed `@changes_data` tool that returns its result through `untrusted(...)`, or as a `BaseTool` result, now gets its "Not done" line. In 2.4.244 only a bare dict or JSON was read, so such a failure passed for a success, and the line never came. No change is needed in a project.

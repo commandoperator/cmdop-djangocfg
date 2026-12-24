@@ -1,0 +1,30 @@
+---
+title: "Release v2.4.233"
+description: "asgiref>=3.12.1 is required, 3.14.0 recommended. Geo: a reload no longer makes doubles. A short access token with a long session."
+---
+
+# Release v2.4.233
+
+23 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.233/).
+
+## Security
+- **`asgiref>=3.12.1` is required, 3.14.0 recommended.** With one before 3.12 a visitor who leaves at an unlucky moment can stop a whole ASGI process: it answers nobody until it is restarted. A bare Django died after 240 aborted requests. An old lock file keeps the old version, so on any django-cfg version run `uv lock --upgrade-package asgiref` now. 3.12 and 3.13 do not hang, but log "CurrentThreadExecutor already quit or is broken" for one or two of a hundred aborted requests; 3.14.0 does not: none in 162,000. It came out on 15 December 2026, so it is not the minimum: if it gives you trouble, `uv lock --upgrade-package "asgiref==3.13.0"` goes back.
+
+## Changed
+- **Geo: a reload no longer makes doubles.** `geo_populate --force` puts right the places that are in the table and adds nothing to a country that has rows. `--add-new` adds the really new ones, never a double of a city that is here. An id that names another place now is left alone, and `is_active` is never changed.
+
+## Added
+- **A short access token with a long session**, off by default: `JWTConfig(access_token_lifetime_minutes=60, refresh_rotation_days=30, refresh_reuse_grace_seconds=60)`. The refresh token is swapped once a month instead of at every renewal, and a lost answer is given again for a minute, so nobody is signed out by a tunnel. A copied access token is dead within the hour after a sign-out. It needs `@djangocfg/api` 2.1.768 (`auth.freshToken()` for requests of your own). The checklist before you switch is in the docs, JWT Configuration.
+- `ChatConfig.request_desk`: a dotted path to your own `RequestDesk`. The ready chat sends the requests from its cards there, also without `handoff`. Until now this needed your own mount of the chat routes.
+- **`modules/django_github`:** a typed client that reads GitHub: repository by name or id, files, readme, latest release, search, many repositories at once. "Not found", "rate limited" and "not answering" are different errors. `FakeGitHub` for tests; `owner_id` in `add()` and `rename()` plays a repository, or its name, going to another account.
+- **Public ids of users.** `public_id` (a random UUID) and `short_code` (five characters to read to support), in the profile API and the admin, where search finds both. For display only: never sign in, grant a right or accept a claim by them.
+- `geo_populate --check` shows per country what is moved, renamed, new, doubling a city here, or not in the data any more. It writes nothing.
+- A warning at `migrate` (`cfg_geo.W001`) when cities stand more than 1 km from the installed data. About one second for the full data set.
+
+## Upgrade notes
+- `django_cfg_accounts 0038` adds one empty table for swapped refresh tokens. Without the new settings nothing is written to it.
+- `python manage.py migrate`: `django_cfg_accounts 0036` adds the two columns, `0037` fills existing users in batches of 1,000. Users made by `bulk_create`, or by the previous version during the deploy, get theirs at the next `save()`. A project with its own user table of many rows runs `0037` outside its busy hours.
+- `public_id` and `short_code` are now visible in the profile API. A project that shows them to other people has to say so on its privacy page.
+- **Sign-out** (npm released together with this version). In the browser the request that revokes the refresh token could be cut, so the token lived on: with `jwt = JWTConfig()` 365 days, and rotation gives a new year at each use. Without a `jwt` field in your config SimpleJWT's own values apply: one day, no rotation. To end what is left of earlier sign-outs, run `manage.py logout_all` once (`--email` for one person, `--dry-run` to count); everybody signs in again.
+- Know what an ordinary sign-out ends: the refresh token of that browser. A copied access token works until it expires: a year with `JWTConfig()`, 5 minutes without a `jwt` field. `manage.py logout_all` ends both kinds at once, for one person or for all; there is no "sign out everywhere" button for the person yet. `JWTConfig.short_lived()` makes access tokens short.
+- Code that calls `GeoDataLoader().populate_database(force=True)` to add new cities to a filled country must pass `add_new=True`.

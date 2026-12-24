@@ -31,7 +31,7 @@ import { Callout } from 'nextra/components'
 
 - `SiteConfig.api_url` is optional. Unset, the site uses the deployment `api_url`, so three sites that share one API host write it once. `Site.api_url` is always resolved; `Site.inherited` names what came from the deployment (`api_url`, `from_email`).
 - ALLOWED_HOSTS, CORS and CSRF come from one derivation (`derive_access` in `django_cfg.core.site`): every site origin, every site's API host, the deployment `api_url` and the `security_domains` extras. Lists are de-duplicated in order and are stable between runs.
-- **Single-site projects are unchanged.** Without `sites`, `site_url`, `support_email`, `logo_url`, `default_locale` and `security_domains` work as before; a test pins the resolved ALLOWED_HOSTS, CORS and CSRF of a gptkino-like and a cmdop-like config.
+- **Single-site projects are unchanged.** Without `sites`, `site_url`, `support_email`, `logo_url`, `default_locale` and `security_domains` work as before; a test pins the resolved ALLOWED_HOSTS, CORS and CSRF of two typical configs.
 - With `sites` declared, `site_url`, `support_email`, `logo_url` and `default_locale` must not be set on `DjangoConfig` (a subclass that redefines the field counts). The config fails to load and names each field and the `SiteConfig` field it moves to. `project_name` and `api_url` stay.
 - `django_cfg.W020` now warns when `security_domains` repeats a host a site (or the deployment `api_url`) already declares. It is a warning only.
 
@@ -40,11 +40,11 @@ class AcmeConfig(DjangoConfig):
     project_name: str = "Acme"
     api_url: str = env.app.api_url                  # one API host for all three
     sites: list[SiteConfig] = [
-        SiteConfig(key="caribbean", name="Acme Caribbean", site_url="https://acme-caribbean.example"),
+        SiteConfig(key="islands", name="Acme Islands", site_url="https://acme-islands.example"),
         SiteConfig(key="bali", name="Acme Bali", site_url="https://acme-bali.example"),
-        SiteConfig(key="danmerriam", name="Dan Merriam", site_url="https://danmerriam.com"),
+        SiteConfig(key="blog", name="Acme Blog", site_url="https://acme-blog.example"),
     ]
-    security_domains: list[str] = ["mcp.acme-caribbean.example"]   # extras only
+    security_domains: list[str] = ["mcp.acme-islands.example"]   # extras only
 ```
 
 See [Sites](/configuration/sites#which-field-owns-what) and [Security settings](/configuration/security#where-the-hosts-come-from).
@@ -97,7 +97,7 @@ Most items need no action unless you used the API listed. Items marked **breakin
 
 | Change | Who is affected | What to do |
 |---|---|---|
-| **MCP issuer rule (breaking).** Without `oauth_issuer`, the request host must be a site `api_url` host (any host in development); otherwise the OAuth endpoints answer `400 invalid_request` | Projects serving MCP on a host that is not a site `api_url`, such as `mcp.example.com` | Set `oauth_issuer` (mls needs it for its `mcp.` host). See [Connect assistants](/features/modules/django-mcp/connect-assistants) |
+| **MCP issuer rule (breaking).** Without `oauth_issuer`, the request host must be a site `api_url` host (any host in development); otherwise the OAuth endpoints answer `400 invalid_request` | Projects serving MCP on a host that is not a site `api_url`, such as `mcp.example.com` | Set `oauth_issuer` (needed for an `mcp.` host). See [Connect assistants](/features/modules/django-mcp/connect-assistants) |
 | **MCP `server_name`** default `None` is now the project slug | MCP clients matching the old `django-cfg-mcp` name | Re-register the connector, or set `server_name` |
 | `TwoFactorConfig.issuer_name` and `TOTP__ISSUER_NAME` removed; the issuer is `project_name` | Projects setting either | Delete it. `TOTPService.get_provisioning_uri(device, issuer)` requires `issuer` |
 | `EmailConfig.default_from` is `None` unless set; `DEFAULT_FROM_EMAIL` is only set when configured | `smtp` or `gateway` in production without it | Set `default_from`; startup raises `ConfigurationError` otherwise |
@@ -114,7 +114,7 @@ Most items need no action unless you used the API listed. Items marked **breakin
 | Unfold titles default to `<project_name> Admin`; the framework dropdown and `get_default_dropdown_items` removed; `UnfoldConfig.to_django_settings(project_name)` | Projects relying on the default dropdown | Set titles and dropdown explicitly |
 | Login alert passes `user.language` | Projects with custom alert copy | None |
 | `best_supported(header, fallback=None)` | Direct callers | Pass the fallback if needed |
-| **Brand fields next to `sites` (breaking).** `site_url`, `support_email`, `logo_url` or `default_locale` set on `DjangoConfig` together with `sites` fails at startup (`ConfigurationError` naming the field and its `SiteConfig` field). "Set" means an init argument or a subclass that redefines the field, as in `site_url: str = env.app.site_url` | Projects that add `sites`; today only mls | Move the values onto the `SiteConfig` entries; see the mls migration below |
+| **Brand fields next to `sites` (breaking).** `site_url`, `support_email`, `logo_url` or `default_locale` set on `DjangoConfig` together with `sites` fails at startup (`ConfigurationError` naming the field and its `SiteConfig` field). "Set" means an init argument or a subclass that redefines the field, as in `site_url: str = env.app.site_url` | Projects that add `sites` | Move the values onto the `SiteConfig` entries; see "Moving to `sites`" below |
 | With `sites`, the scalar `site_url` (default `http://localhost:3000`) no longer reaches ALLOWED_HOSTS, CORS or CSRF | None; one stray origin less | |
 | A site's locale is `SiteConfig.locale`, else `en`; `default_locale` is single-site only | Multi-site projects with a locale other than `en` | Set `locale=` per site |
 | `SiteConfig.api_url` may be omitted (inherits the deployment `api_url`); `Site` gains `inherited` | None; additive | |
@@ -130,22 +130,21 @@ Most items need no action unless you used the API listed. Items marked **breakin
 | `GitHubOAuthConfig` old arguments ignored (`DeprecationWarning`); `GitHubOAuthService`, `GitHubOAuthError` and `get_redirect_uri()` removed | Projects passing them | Delete them |
 | `enableGithubAuth` on `AuthLayout` deprecated | Frontends passing it | Remove it |
 
-**mls migration** (`solution/projects/django/api/settings/config.py`). Keys equal `Portal.slug`. Keep `project_name` and `api_url`; do not keep `site_url`, `support_email`, `logo_url` or `default_locale` on the class. The `mcp.` host still needs `oauth_issuer`, and W020 lists any `security_domains` entry left over from the old flat list.
+**Moving to `sites`.** Keep `project_name` and `api_url`; do not keep `site_url`, `support_email`, `logo_url` or `default_locale` on the class. An `mcp.` host still needs `oauth_issuer`, and W020 lists any `security_domains` entry left over from the old flat list.
 
 ```diff
 -    site_url: str = env.app.site_url
      api_url: str = env.app.api_url
 +    sites: list[SiteConfig] = [
-+        SiteConfig(key="caribbean", name="Acme Caribbean", site_url="https://acme-caribbean.example",
-+                   extra_origins=[<portal>, <studio>]),
-+        SiteConfig(key="bali", name="Acme Bali", site_url="https://..."),
-+        SiteConfig(key="danmerriam", name="Dan Merriam", site_url="https://danmerriam.com"),
++        SiteConfig(key="main", name="Acme", site_url="https://acme.example",
++                   extra_origins=["https://studio.acme.example"]),
++        SiteConfig(key="shop", name="Acme Shop", site_url="https://acme-shop.example"),
 +    ]
 -    security_domains: list[str] = env.security_domains or []
-+    security_domains: list[str] = ["mcp.acme-caribbean.example"]   # extras only
++    security_domains: list[str] = ["mcp.acme.example"]   # extras only
 ```
 
-gptkino, cmdop, carapis and reforms set no `sites`; nothing changes for them.
+A project that sets no `sites` changes nothing.
 
 Steps: upgrade, run `python manage.py migrate`, regenerate the API clients, run `python manage.py check` (read W020 and W030 to W035), run `python manage.py oauth_check --probe` if Google or GitHub sign-in is on, and `python manage.py email_key_report` to list accounts that share a canonical email.
 

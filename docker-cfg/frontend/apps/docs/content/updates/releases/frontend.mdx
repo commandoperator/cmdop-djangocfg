@@ -1,0 +1,485 @@
+---
+title: "Frontend releases"
+description: "What changed in the @djangocfg npm packages, version by version: the core packages share one version, widgets have their own."
+---
+
+# Frontend releases
+
+The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
+
+## 2.1.783
+
+24 December 2026.
+
+**Added**
+
+- **A page can ask where its visitor is**: `useVisitorPlace()` in `@djangocfg/api/hooks` gives country, region, city, time zone and rounded coordinates, asked once and only in the browser. It needs django-cfg 2.4.249 with `VisitorGeoConfig(endpoint=True)`; without it `place` stays `null`. The generated `cfgVisitorRetrieve` and `useCfgVisitorRetrieve` are in the client too.
+
+## 2.1.782
+
+24 December 2026.
+
+**Fixed**
+
+- **After a second factor, or a provider in a flow of your own, a person lands on the project's page.** Three places went to `/private` whatever `routes.defaultCallback` said, so a project with another landing page could show a 404 right after sign-in.
+
+**Added**
+
+- **The landing page can depend on the person**: `routes.afterSignIn: (user) => user.is_staff ? '/admin' : null`. It comes after the page they were on their way to and before `redirectUrl` and `defaultCallback`. `useAfterSignIn()` ends a sign-in form of your own the same way.
+- `@djangocfg/widget-chat` 0.1.99: links in an answer only to pages the site has (`sitePages`), and facts of the open page (`data-ai-context`), with django-cfg 2.4.247.
+- `@djangocfg/widget-chat` 0.1.98: a signed-in account that may not write in a chat is told so (django-cfg 2.4.246, 403 `forbidden`).
+
+## 2.1.780
+
+23 December 2026.
+
+**Added**
+
+- `@djangocfg/widget-chat` 0.1.97: "Not done: ..." under an answer whose action failed (django-cfg 2.4.244).
+
+## 2.1.779
+
+23 December 2026.
+
+**Fixed**
+
+- `@djangocfg/widget-chat` 0.1.96: lists in an answer show their numbers and bullets.
+- `@djangocfg/layouts`: the question of "Other devices" speaks of an API key only where the site has them (`builtins.apiKeys`). In your own `SettingsCopy` the sentence is `otherDevices.confirmApiKey` now, apart from `confirmText`.
+
+## 2.1.778
+
+23 December 2026.
+
+**Added**
+
+- `@djangocfg/widget-chat` 0.1.95: `AssistantChat guestInvite`, one quiet line that invites a guest of a public chat to sign in after a few answers. Off by default.
+
+## 2.1.777
+
+23 December 2026.
+
+**Fixed**
+
+- `@djangocfg/widget-chat` 0.1.94: when the assistant cannot answer for now (the day's budget is spent), it says so instead of "Try again", and `AssistantChat contact={{ href }}` offers the site's contact page. Needs django-cfg 2.4.242.
+
+## 2.1.776
+
+23 December 2026.
+
+**Added**
+
+- `@djangocfg/widget-chat` 0.1.93: `AskAssistantButton` and `askAssistant({ subject, prompt })`, "Ask about this" on a card or a product page. The assistant opens on that thing. See the package changelog.
+
+## 2.1.775
+
+23 December 2026.
+
+**From this version on, page views and pages per visit in Google Analytics are lower because each view is counted once; visitors are unchanged.**
+
+**Added**
+
+- `@djangocfg/layouts`: `builtins.otherDevices` for "Other devices > Sign out": `false` hides it alone, `{ aiApps, note }` says what is true on your site. **If AI apps sign in to your backend (MCP), pass `{ aiApps: true }`.**
+
+**Fixed**
+
+- `@djangocfg/layouts`: the question before "Other devices > Sign out" no longer claims on every site that connected AI apps lose their access. Where they are connected to another service they stay connected.
+- `@djangocfg/analytics`: **a page is counted once in Google Analytics.** A move inside a site was counted twice, by us and by Google's enhanced measurement (on by default in every property); on some pages the first view was counted twice too. No setting in Google has to be changed. A page that also runs a Tag Manager container is left alone.
+- `@djangocfg/analytics`: page addresses go to Google without their query, except campaign and click ids (`utm_*`, `gclid` and its kind). Search words, emails and tokens in an address went along until now. Reports by query parameter are empty from now on.
+
+## 2.1.774
+
+23 December 2026.
+
+**Added**
+
+- `@djangocfg/layouts`: Settings > Account has **Other devices > Sign out**, in 17 languages: every other session ends, this device stays signed in. Hide it with `builtins.security: false`. It needs django-cfg 2.4.240; an older server gives "Could not sign out the other devices".
+- `@djangocfg/api`: `auth.signOutOthers()` for an interface of your own. It takes the place of a token renewal and holds the same lock, so another tab never presents the old pair.
+
+## 2.1.773
+
+23 December 2026.
+
+**Fixed**
+
+- `@djangocfg/ui-core`: `Dialog`, `AlertDialog` and `Sheet` opened from code, without their `*Trigger`, give the focus back to the element that opened them. It stayed on the page, so a keyboard or screen-reader user started again at the top. A host that moves the focus itself, or calls `preventDefault()` in `onCloseAutoFocus`, keeps the last word.
+
+## 2.1.772
+
+23 December 2026.
+
+- **Sign-in page:** when the server cannot take codes just now (django-cfg 2.4.235, `sign_in_unavailable`), it says so in the page's language, in 17 languages: "Sign-in by code is unavailable for the moment. Try again in a minute."
+- **api:** `requestOTP()` gives `errorCode` on a failure, and the form's `errorCode` is set after a refused request and a refused resend, not only after a wrong code.
+
+## 2.1.771
+
+23 December 2026.
+
+- **Sign-in page, closed registration:** somebody whom Google or GitHub brings with an address that has no access reads which address it was, and gets the button "Use another account": the provider then asks which one. In 17 languages. Until now the page said "Sign in with an email code first", and no code ever came. Needs django-cfg 2.4.234; with an older server the page stays as it was.
+- **api:** `useOAuthLogin().start(provider, { selectAccount: true })`, and `onError(message, code, email)`: `email` comes only with `registration_closed`. Show it to the person, do not log it.
+
+## 2.1.770
+
+23 December 2026.
+
+- **Sign-in page:** the consent line under the button ("By continuing you agree to the Terms and Privacy Policy") is in the page's language, in all 17. In English it is unchanged.
+
+## 2.1.769
+
+23 December 2026.
+
+- **Sign-in page:** with Google or GitHub buttons the line under the title says "Choose how to continue" instead of "Enter your email to continue", in 17 languages. Without buttons nothing changes.
+
+## 2.1.768
+
+23 December 2026.
+
+- **api: `auth.freshToken()`** and `useAuth().freshToken`: the access token for a request of your own, renewed first when it has run out. `null` when signed out; it rejects when the API cannot be reached, and the session stays. `getToken()` still gives the stored token as it is.
+- **analytics:** `djangocfg({ renewAuth })` renews the token before an ordinary flush. `BaseApp` does it for you.
+- **nextjs:** `serverAuthHeaders()` leaves out an access token that has run out. A public endpoint answers 401 to a dead token but serves a guest.
+- `@djangocfg/widget-mcp` 0.4.51 and `@djangocfg/widget-chat` 0.1.92 use it.
+
+## 2.1.767
+
+23 December 2026.
+
+- **api: sign-out revokes the refresh token on the server.** The page changes right after the click, and the browser could cut the request, so the token stayed valid until it expired. The request now outlives the page.
+- **api: a page with `requireAuth={false}` shows no "Checking your sign-in…" for a frame.** The server sends its content too.
+- **api:** the profile has `public_id` and `short_code`. Both may be missing or null: a server before django-cfg 2.4.233 does not send them.
+- **layouts: no English left in the shells.** The loading lines of a guarded page, the language picker, the theme buttons, "More", "Actions", "Home", the sidebar's names for a screen reader, the avatar messages, "attempts left" and the staff-only page speak the page's language (17 languages). Texts a host passes itself still win. A test scans the sources, so a new English word fails.
+- **layouts: the error message a visitor sees** (server error, no connection, no access) is translated too; the number for support stays. In English the title "Invalid data received" / "Invalid server response" is now "The server sent an unexpected answer".
+
+## 2.1.766
+
+22 December 2026.
+
+**Fixed**
+
+- Two-factor setup, the second-factor prompt, "turn off" and "connect a provider": after a refused code the field is empty and has the focus again. The old digits stayed and typing did nothing until a click.
+- `@djangocfg/widget-visual` 0.2.7: the zoom, download, share and close icons of the gallery lightbox sat left of centre on a phone, where buttons grow to 44px. The same in `@djangocfg/widget-media` 0.1.58 (`ImageViewer` arrows) and `@djangocfg/widget-forms` 0.1.42 (cron help). The dots under the gallery's carousel and compact card grew to large circles there; they are dots again, with a larger touch area.
+- `@djangocfg/widget-visual` 0.2.7: the next picture of the lightbox slides in from its side instead of jumping; not with reduced motion. Coming from before 2.1.745 (2026-12-16), remove your own dark overrides of the lightbox: it is always dark, and an override turns its icons dark on black.
+- Settings: the avatar button and the dialog's description for screen readers were English in every language.
+- A site with one language no longer shows a language switcher (sign-in page, navbar, footer, Preferences).
+
+## 2.1.765
+
+22 December 2026.
+
+**Added**
+
+- `<BaseApp pwaInstall>`: offers to install the site as an app. A bar at the bottom edge on a phone, a card on a computer; the browser's own dialog where there is one, the three steps on an iPhone. From the second visit, quiet after a "no", 17 languages, no API. Off by default. **Not tried on a real iPhone or Android phone yet: try it on one before a project switches it on.** Also `PwaInstallButton`, `usePwaInstall()`, `pausePwaInstall()`.
+- Toasts and the assistant's button (`@djangocfg/widget-chat` 0.1.89) move up while the bar is there.
+
+**Fixed**
+
+- `@djangocfg/ui-core`: on phones a radio, checkbox or switch with `absolute inset-0` (the whole card is the target) fell back into the flow and pushed its label away. Any position utility wins now. The invisible hit area ends at 44px and no longer reaches from a large control into its neighbour. A cover of your own for this can go.
+
+## 2.1.764
+
+22 December 2026.
+
+**Added**
+
+- Sign-in: when the server requires a second factor and the account has none, the challenge dialog sets one up (17 languages). `secondFactorSession(answer)` and `TwoFactorSetup setupSessionId` for own forms.
+- The code form shows as many cells as the server says (`otpLength`, 4 or 6). For django-cfg 2.4.231.
+
+## 2.1.763
+
+22 December 2026.
+
+**Fixed**
+
+- `@djangocfg/widget-chat` 0.1.88: with `tablet="sheet"` the full-screen assistant no longer reopens by itself after a reload; no `restoreFrom` needed.
+
+## 2.1.762
+
+22 December 2026.
+
+**Changed**
+
+- `@djangocfg/widget-chat` 0.1.87: the assistant panel stays open across a reload by default. `createAssistantUi()` remembers `open` for the tab and `width` for good; no `storage` to wire. The floating window (768 to 1280 px) comes back too, a phone's sheet does not. A host with `tablet="sheet"` passes `restoreFrom: 1280`; a host that keeps `docked` in its own `useState` changes once (see the package changelog).
+
+## 2.1.761
+
+22 December 2026.
+
+**Fixed**
+
+- `@djangocfg/api`: the runtime no longer sends `X-Client-Time` from the server. Next.js keys a cached fetch by its headers, so the new time on every call kept a generated call with `next: { revalidate }` from ever hitting the cache: each answer became a new cache file and Django got every request. Browsers send the header as before; on the server `request.client_time` is now `None` (it held the server's own clock). A header your own code changes per call still defeats the cache: see "Next.js cached server fetches" in the client runtime docs. Test `next-fetch-cache.server.test.ts` checks Next's real cache key.
+
+## 2.1.760
+
+21 December 2026.
+
+**Added**
+
+- `@djangocfg/widget-ogimage` 0.1.32 `createOgCards` takes `format: 'jpeg'` and `quality` (default 80); `contentType` follows the format. PNG stays the default, so existing hosts see no change. Choose JPEG where cards carry photographs: a photograph card drops from about 0.6-1.1 MB to 60-180 KB, under the 600 KB WhatsApp documents for a link preview. The encoder is `sharp` (now a dependency; Next.js already installs it); where it cannot load, the card goes out as PNG. Also exported: `toJpeg`. When switching a live site: (1) expire the old PNG answers, in a card cache on disk (clear it or key it by format), in your own cache headers and in a CDN; (2) after the deploy check one card's `content-type`: `image/png` means `sharp` did not load. A standalone Docker image needs the `sharp` binary for its own platform.
+
+## 2.1.759
+
+21 December 2026.
+
+**Fixed**
+
+- Storybook accessibility checks now fail the run (`a11y: error`) on the chart gallery (area, bar, line, pie, radar, radial, tooltip), the chart series, the visual gallery and thumbnails, and the ui-core `Chart` stories; they found two defects:
+  - `@djangocfg/widget-charts` 0.2.2 `MiniChart` (and `Trend`, which draws one): a decorative chart (`values={false}`) is hidden from assistive tech, yet Recharts made it a keyboard stop, so Tab landed on something a screen reader could not announce. Its keyboard layer is off when the chart is decorative.
+  - `@djangocfg/widget-visual` 0.2.6 `GalleryCompact` takes `label`, the carousel's accessible name. Each carousel is a region, and a list of cards showed several regions nobody could tell apart. Set it per card, e.g. `label="Photos of 12 Oak Street"`.
+
+## 2.1.758
+
+19 December 2026.
+
+**Changed**
+
+- `@djangocfg/widget-chat` 0.1.86: Stop also stops the answer on the server (`POST .../messages/<id>/cancel/`), so it is stored cancelled instead of running on unseen; leaving the chat or unmounting cancels nothing. A stream lost after the answer began is followed again from storage (`GET .../messages/<id>/stream/?after=&text_offset=` with `Last-Event-ID`, after 1, 2 and 4 s) into the same message; reconciling the stored thread stays the fallback. Needs the kit's stream and cancel routes on the server (django-cfg since before 2.4.223). Hosts on `createChatTransport` change nothing; a custom transport without the new optional `attach` / `cancel` behaves as before. Tests `resume-cancel.test.ts`, `wire/resume.test.ts`, mutation-checked.
+
+## 2.1.757
+
+17 December 2026.
+
+**Breaking for builds:** a production `next build` on `createBaseNextConfig` now fails without a usable API origin (missing, malformed or local). Fix per app: (a) `NEXT_PUBLIC_API_URL` at build time; (b) `createBaseNextConfig({ api: '<origin>' })`; (c) `api: false` for a site with no backend. Runtime behaviour is unchanged.
+
+**Changed**
+
+- **Breaking for builds.** `@djangocfg/nextjs` `createBaseNextConfig`: a production `next build` now fails when the app has no usable API origin: none configured, not an absolute http(s) URL or same-origin path, or a local host (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`). Such a bundle shipped with every API request refused ("API origin is not configured") or sent to the visitor's own machine, and the only signal was a build-log warning: one consumer's signed-in area failed that way for days on a green build. Fix per app: `NEXT_PUBLIC_API_URL` at build time; or the new `api` option with the origin the app configures in code (checked, and baked into `NEXT_PUBLIC_API_URL` when that is empty); or `api: false` for a site with no backend. `DJANGOCFG_API_ORIGIN_CHECK=warn` is for test builds against a local backend. `next dev`, `next lint` and tests only warn. `hasApiUrl()` now uses the same rule as `@djangocfg/api`'s resolver, so `NEXT_PUBLIC_API_PROXY_URL` counts (a parity test holds both). Docs: api-generation troubleshooting.
+- Consumer build fixture: builds with an API origin and checks it reached the client bundle.
+
+**Fixed**
+
+- `@djangocfg/ui-core` `Drawer` (and the mobile `Sidebar` built on it): closing from inside returns focus to the opener on a fast-frame browser too. The focus follower was bounded by 90 animation frames; a headless or high-refresh browser ran them out before the closing panel unmounted, and focus fell to `<body>`. It is now bounded by time (3 s). Story `CloseFocusFastFramesSafety` (frames every millisecond), red before the fix.
+
+## 2.1.756
+
+17 December 2026.
+
+**Fixed**
+
+- `@djangocfg/widget-chat-dev` 0.1.13 OpenAPI playground: a key chosen earlier in the tab survives a reload where the keys load asynchronously (the header sync cleared it against the still-empty list and wrote `null` over the stored choice); the site's sign-in token (`localStorage.auth_token`) is attached only to the page's origin, the configured API origins and the selected endpoint's own origin, never to another host typed into the URL field; a request replaced by a newer Send no longer overwrites the newer answer. Stories `StoredKeySafety`, `TokenScopeSafety`, `RequestRaceSafety`, mutation-checked.
+- `@djangocfg/widget-overlay` 0.1.21 `Tour`: a step selector that is not valid CSS no longer throws from `querySelector`; a step whose target is missing shows centred instead of leaving the tour open and invisible; steps that shrink under a later step move the tour to the new last one. Stories `MissingTargetSafety`, `ShrinkingStepsSafety`, mutation-checked.
+- `@djangocfg/widget-charts` 0.2.1 `Rating`: a step that cannot move the value (0, negative, NaN) is treated as 1 (with 0 the arrow keys never changed the rating), and the arrow keys step from the value the rating shows, so NaN or a value past `max` comes into range in one press (NaN stayed NaN, 99 went to 98.5). Story `BadValueSafety`, server test `rating-input.test.tsx`, mutation-checked.
+- `@djangocfg/widget-data` 0.1.40 `JsonTree`: data that is not plain JSON (an object that contains itself, a BigInt) renders with a `[Circular]` marker instead of throwing from `JSON.stringify` and recursing without end; new data opens at `defaultExpandedDepth` again (the collapse state was computed once, so a second answer opened fully expanded), compared by content so an equal inline literal keeps what the visitor opened. Stories `UnsafeDataSafety`, `DataChangeSafety`, mutation-checked.
+- `@djangocfg/nextjs`: `./package.json` is exported, so tools can read the installed version; the transpile-list test now covers every published package that ships TypeScript source, not only the widgets.
+- `@djangocfg/widget-video` 0.1.2 `VideoStories`: paging through clips keeps focus in the viewer (each clip change sent focus back to the opener, scrolling the page to it, then pulled it into the dialog again); the opener gets focus once, on close. Story `FocusSafety`, mutation-checked.
+- `@djangocfg/widget-visual` 0.2.5: `GalleryCompact` follows the carousel position on init and re-init, so after a list change the counter and dots no longer keep a stale position ("4 / 5" for a new list, "4 / 2" for a shorter one). `LottiePlayer` checks animation data passed as an object like a fetched file: an object that is not a Lottie document shows the error state and calls `onError` instead of throwing uncaught errors from lottie-web. Stories `CompactListChangeSafety`, `BadInputSafety`, mutation-checked.
+- `@djangocfg/widget-media` 0.1.57 `ImageViewer`: an embedded viewer pages with the arrow keys only while it has focus (the keys were page-wide, so one arrow turned every viewer on the page, and the one behind an open lightbox); the lightbox keeps page-wide arrows. A broken picture shows its message inside the frame with the gallery controls kept (the whole viewer was replaced, with no way past it and no close in the lightbox). Stories `KeyboardScopeSafety`, `BrokenImageSafety`, mutation-checked.
+- `@djangocfg/widget-editor` 0.1.134 `NotionEditor` and `MarkdownEditor`: opening the editor with a value no longer reports it through `onChange` (TipTap's load update marked a form changed on open); an update that leaves the markdown equal to `value` is not reported. `MarkdownEditor` still reports mention ids. Stories `ControlledSafety` for both (one change per edit, latest `onChange`, one instance across parent re-renders, external reset not reported back), mutation-checked. A URL detection test that expected the wrong host since 2026-11-30 is corrected.
+- `@djangocfg/widget-code` 0.1.32 `Editor`: a value set through the `value` prop is no longer reported back through `onChange` as the visitor's edit (a form saw a reset as a user change); unmount no longer throws (the editor is disposed before its model). `DiffEditor` unmount no longer throws "TextModel got disposed before DiffEditorWidget model got reset" (same order fix). Stories `ControlledSafety` (one change per keystroke, cursor kept on echo, one Monaco instance across parent re-renders) and `DiffUnmountSafety`, mutation-checked.
+- `@djangocfg/widget-data` 0.1.40 `Masonry`: a shorter list shrinks the grid (24 tiles filtered to 3 left it as tall as the 24); a negative or fractional `columnCount`, or a zero column width with no gap, no longer throws `RangeError`. Stories `ShrinkAndReRenderSafety`, `BadInputSafety`, `UnmountSafety` and a server test, mutation-checked.
+- `@djangocfg/widget-forms` 0.1.41 `FileUpload`: a controlled parent heard every pick twice through `onValueChange`; now once. `defaultValue` is the starting list only: a cleared list no longer refills when the parent re-renders with an inline array. A file picked in the same task as the uploader unmounts no longer starts uploading afterwards (pending frames are cancelled). `maxFiles` counts valid files only, so a wrong-type file no longer takes the slot of a good one. The first render (server too) shows the starting list. The hidden input has a real `<label>` and the list drops `aria-orientation` (both axe errors). Safety stories `ControlledSafety`, `DefaultValueSafety`, `RejectionSafety`, `UnmountSafety`, `KeyboardSafety` and a server render test, each fix mutation-checked.
+
+## 2.1.755
+
+17 December 2026.
+
+**Added**
+
+- Source gate `scripts/check-effect-defaults.mjs` (in `make check-source`, `pnpm lint` and the publish gates): fails on an effect keyed on a destructuring default that is new every render (`= []`, `= {}`, an arrow function) and that sets state, the render loop behind the 2026-12-16 `MultiSelectPro` freeze. Catches that component's pre-fix source; the current tree is clean.
+
+**Fixed**
+
+- `@djangocfg/ui-core` `useNotificationSounds` without `sounds`: one frozen empty map instead of a fresh `{}` default, so the hook no longer re-sends the map to its sound bus on every render. Test added.
+
+## 2.1.754
+
+17 December 2026.
+
+**Fixed**
+
+- `@djangocfg/layouts` sign-in code step: a rejected code says what to do next, translated ("That code didn't work. Check it, or send a new code.") instead of the server's "Authentication failed", right under the code cells instead of below the mailbox button. The cells are marked wrong and named by the message, the code is cleared and the focus goes back to the first cell; typing the next code removes the message. A locked address (too many wrong codes) shows the time left ("Try again in 14:32") and disables the cells, Verify and Resend. `@djangocfg/api` `verifyOTP` returns `errorCode` (`invalid_otp`, `otp_locked`; a plain 401 from an older server counts as `invalid_otp`) and `retryAfter`; the form state has `errorCode`. New `layouts.auth.otp.errors` strings in 17 locales. Stories `OtpRejectedSafety` and `OtpLockedSafety` (mutation-checked); the server side needs django-cfg with the `otp_locked` answer for the lockout text.
+- `@djangocfg/ui-core` `Editable` (the settings' inline name, company and position fields): Escape cancels only the edit. A dialog around it (the settings dialog) heard the same Escape first and closed; the field now takes Escape before any dialog or popover, and only a key from the field itself. The field gets the focus in the same moment it appears (a frame later, the first keys typed after the click were lost). It is named by its row label when one is given (`aria-labelledby`), with "Edit value" only as a fallback. A `DialogEditSafety` story covers all three (each mutation-checked).
+
+## 2.1.753
+
+17 December 2026.
+
+**Fixed**
+
+- `@djangocfg/nextjs`: `@djangocfg/widget-video` is in `DEFAULT_TRANSPILE_PACKAGES`. `@djangocfg/widget-visual` 0.2.2 depends on it, and it ships TypeScript source, so an app on `createBaseNextConfig` that took 2.1.751 failed `next build` ("Unknown module type" on its `src/index.ts`) while `tsc` passed. A test now fails when any published widget is missing from the list.
+- `@djangocfg/api` sign-in (`useAuthForm`): a code or a password is checked once at a time. The last digit auto-submits while Enter submits the form, so the code was checked twice; the second check of a used code reported "invalid" (`onError`) after the user was already signed in. A late answer to an email request the user abandoned (back, then another email) no longer rolls the screen back over the request that replaced it.
+- `@djangocfg/api` `useCfgRouter` returns one object across re-renders. `@djangocfg/layouts` sign-in success screen: its redirect timer runs once; it depended on the router, a new object every render, so each re-render after sign-in restarted the pause and a screen that kept re-rendering never left.
+- `@djangocfg/layouts` OAuth notice: an Escape another element already handled (a menu, a dialog, a field's autocomplete) no longer closes it.
+
+**Added**
+
+- Sign-in safety tests: `authFormSteps.test.tsx` (every step transition against a scripted server: refused and rate-limited requests, wrong and short codes, back, resend, 2FA, magic link, countdown cleanup), `cfgRouterIdentity.test.tsx`; a `RealFlowSafety` story that walks the real `AuthLayout` by keyboard with parent re-renders; a settings `RerenderSafety` story (check 2: an edited name, the search query and the picked section survive a parent re-render). `MockAuthProvider` takes a scripted `api` (`requestOTP`, `verifyOTP`, `login`). Each fix is mutation-checked.
+
+**Fixed**
+
+- `@djangocfg/widget-visual` 0.2.4 gallery lightbox: its page-wide key listener leaves the slide keys (arrows, Home, End) to a field, slider or menu anywhere on the page, to another dialog, to a key already handled and to modified keys; arrows typed in a field outside the open lightbox used to change the photo. Escape and Tab are unchanged. A `LightboxKeyboardSafety` story covers it (mutation-checked).
+
+## 2.1.752
+
+17 December 2026.
+
+**Added**
+
+- `@djangocfg/ui-core` data safety tests (`data/data-safety.test.tsx`; a `Safety` story for `Carousel` and `BadgeOverflow`, a `KeyboardSafety` story for the `@djangocfg/widget-visual` gallery). Each fix is mutation-checked.
+
+**Fixed**
+
+- `@djangocfg/ui-core` `BadgeOverflow`: the badges are measured and the overflow counter shows. The root never reached the measuring ref (lost in the port from Dice UI), so the component always showed its first three badges and never "+N". A `null` in `items` gives an empty badge instead of a crash; the measuring copy is hidden from screen readers.
+- `@djangocfg/ui-core` `Carousel`: arrow keys pressed in a field, a seek bar, a menu or another widget inside the carousel stay with that element. The carousel caught them first (capture phase), so an arrow both moved the caret and changed slide; it now listens after the focused element, ignores modified keys and keeps a caller's `onKeyDown`. The `reInit` listener is removed with `select`.
+- `@djangocfg/widget-visual` 0.2.3 gallery: one arrow press moves one slide. With focus inside the carousel both the carousel and the gallery's page-wide listener moved it; the page-wide listener now skips a handled key, modified keys and arrows typed in a field, player, menu or dialog anywhere on the page.
+
+## 2.1.751
+
+16 December 2026.
+
+**Added**
+
+- `@djangocfg/ui-core` forms safety tests (`forms/forms-safety.test.tsx`; a keyboard `Safety` story each for `Editable`, `SegmentedInput`, `TimePicker`, `PhoneInput` and the new `SettingRow` stories). Each fix is mutation-checked.
+- `@djangocfg/widget-visual` 0.2.2: a `./styles` entry (`@import "@djangocfg/widget-visual/styles";`) that scans the package for Tailwind and brings the video player's styles. The gallery lightbox plays video with `@djangocfg/widget-video`; an app that never imported that player's stylesheet got bare HTML (no play button or seek bar, the poster below the video). The one import replaces an `@source` for the gallery and the player import.
+
+**Fixed**
+
+- `@djangocfg/ui-core` `SettingRow`: an inline editable value can be edited. It passed a controlled value to `Editable` with no change handler, so the field was frozen and nothing typed was saved (the account settings' name, company and position rows). The row's label now names its switch and its edit fields. A clickable row (`onClick`) with a switch, an action or an editable value no longer puts a button inside a button: only the label part is the button, and the switch no longer fires the row.
+- `@djangocfg/ui-core` `SegmentedInput`: Backspace in the empty cell after the last character removes that character (it only moved the focus). `aria-label` / `aria-labelledby` name the group, each cell says which character it is ("2 / 6"), and an `id` goes to the first cell instead of being repeated on every cell.
+- `@djangocfg/ui-core` `PhoneInput`: takes `id`, `aria-label` and `aria-labelledby` (`FieldLabelProps`), so a `<label htmlFor>` names it.
+
+## 2.1.750
+
+16 December 2026.
+
+**Fixed**
+
+- `@djangocfg/ui-core` `KeyValue`: the remove button names its row ("Remove env", or "Remove" while the key is empty) instead of being an unnamed icon; the list no longer carries `aria-orientation`, which `role="list"` does not allow (axe).
+
+**Added**
+
+- Storybook workbench: a story that loads an image from another site fails; the stories use local placeholders (`public/workbench/img/`) instead of pravatar, Unsplash, picsum and GitHub avatars, so a third-party outage no longer turns the Storybook gate red. Opt-out per story: `externalImagesAllowed`.
+- `@djangocfg/ui-core` light safety tests for `Stepper`, `TagsInput` and `KeyValue`: server render, bad input and no nested buttons (`complex-safety.test.tsx`); one keyboard `Safety` story each.
+
+## 2.1.749
+
+16 December 2026.
+
+**Added**
+
+- Storybook workbench: a render-loop guard on every story. More than 300 commits a second for three seconds running unmounts the story and fails its test by name, instead of freezing the browser (the 2026-12-16 `MultiSelectPro` fault was reported only as "Failed to run"). Per story `parameters.renderLoop` (`{ limit }` or `false`); the console gate takes a per-story `parameters.consoleAllowed`.
+- `@djangocfg/ui-core` select safety tests: server render, bad input and no nested buttons for all eight pickers (`select-safety.test.tsx`); keyboard picking, chip removal and a parent re-rendering with new literals in the browser (`Select/Safety` stories). Each was checked against the fault it guards.
+
+**Fixed**
+
+- `@djangocfg/ui-core` pickers: type, then Enter, picks the match. With their own filtering (`shouldFilter={false}`) the highlight stayed on a row the search had removed, so Enter picked nothing (every multi-select, and async lists whose rows arrive after the typing). `useHighlight` takes the visible rows (`visibleValues`) and moves the highlight onto the first one.
+- `@djangocfg/ui-core` `MultiSelectPro` / `MultiSelectProAsync`: no "Select all" row while searching (Enter after typing took it instead of the match). "Select all" adds to the selection instead of replacing it: with a server-fed page it used to drop every earlier choice.
+- `@djangocfg/ui-core` pickers are nameable and named: `id`, `aria-label` and `aria-labelledby` (new `FieldLabelProps`) reach the field, so a `<label htmlFor>` works; their popover dialogs carry a name. Chip remove buttons say what they remove ("Remove Apple", new i18n key `ui.actions.removeItem` in all locales) instead of a bare "Remove".
+
+## 2.1.748
+
+16 December 2026.
+
+**Fixed**
+
+- `@djangocfg/ui-core` `CountrySelect`, `LanguageSelect`, `MultiSelect`, `MultiSelectPro` and `MultiSelectProAsync`: the closed field is now a focusable `div role="combobox"` (new internal `ComboboxField`) instead of a `<button>`, so the chips' remove buttons are no longer a button inside a button (invalid HTML, a screen-reader trap and a React error). It looks the same; Enter and Space toggle the list, ArrowDown opens it, disabled is `aria-disabled`. The imperative `focus()` handle still works. **Consumers:** a `ref` to the trigger of `MultiSelectPro`/`MultiSelectProAsync` now points to a `div`, not a `button`. Code that reads button-only properties from it (`.form`, `.type`, `.disabled`) must change; `focus()` and `click()` work as before.
+- `@djangocfg/ui-core` `MultiSelectPro` no longer freezes the page when `defaultValue` is omitted or passed as an inline array: the reset follows the contents, not the array identity (as `MultiSelectProAsync` already did).
+- `@djangocfg/ui-core` `RelativeTimeCard` renders an unparseable `date` as "Invalid date" in every format instead of throwing a `RangeError`.
+
+## 2.1.747
+
+16 December 2026.
+
+**Added**
+
+- `@djangocfg/layouts/testing` `accountApiMock()` / `getAccountApiMock()`: a fixed account's settings network (2FA status and setup, sign-in providers, connections, API key) at the `fetch` level, so Settings and 2FA stories no longer depend on a live backend.
+
+**Fixed**
+
+- `@djangocfg/ui-core` sidebar actions follow `SidebarProvider` `mobileBreakpoint`: `SidebarMenuAction showOnHover` is hover-only only on the desktop panel and always visible in the drawer (a tablet below `lg` has no hover), and the drawer's larger touch target for `SidebarMenuAction` / `SidebarGroupAction` reaches the same breakpoint. The default `md` is unchanged.
+
+## 2.1.746
+
+16 December 2026.
+
+**Added**
+
+- `@djangocfg/ui-core` `SidebarProvider` `mobileBreakpoint` (`'md' | 'lg' | 'xl'`, default `'md'`): below it the sidebar is a drawer. `lg` keeps tablets on the phone navigation and starts the side panel at 1024px. The provider, `useSidebar().isMobile`, `SidebarTrigger` and the desktop panel's CSS all follow it; the default is unchanged (the same query as `useIsMobile()`). Also `sidebarMobileQuery()` and type `SidebarMobileBreakpoint`. Story `Sidebar / Tablet Drawer` runs at a new 768×1024 `ipadMini` Storybook viewport.
+
+## 2.1.745
+
+16 December 2026.
+
+**Added**
+
+- `@djangocfg/ui-core` theme tokens `--chart-1-foreground` … `--chart-5-foreground` (Tailwind `fill-chart-N-foreground`, `text-chart-N-foreground`): the text colour for a label drawn on that chart colour. Set in the light and dark themes and in every preset that changes the chart colours, white or ink by APCA contrast; a test checks the pair and its contrast.
+
+**Changed**
+
+- `@djangocfg/widget-visual` gallery lightbox is always dark (the theme's dark tokens, scoped to it), whatever the page theme.
+
+**Fixed**
+
+- `@djangocfg/widget-visual` 0.2.1 gallery lightbox: a click on the zoomed photo returns to fit (every press was taken for a drag, so the click was dropped), a double-click toggles once, a trackpad pinch zooms around the pointer and back out to fit (it was not handled, and could zoom the page), a two-finger scroll pans while zoomed, a finger pinch below fit springs back, and swipe down closes on touch. Pan stays inside the photo, and the photo sits straight on the scrim (no grey panel around its letterbox).
+- `@djangocfg/ui-core/chart` axis ticks take the theme's `muted-foreground` again. Recharts 3.11 writes a tick's colour as an inline style (`#666`), and no longer nests the tick text where the container's selector looked, so ticks were the same grey in both themes; the rules now target the `*-tick-value` text with `!important`, for radar ticks too. The README notes that a label's colour goes in `fill`, not a class.
+- `@djangocfg/ui-core/chart` axis and radar labels may draw past the edge of the chart surface instead of being cut off (`overflow-visible` on the Recharts SVG), so long angle labels and end-of-bar values stay whole on a narrow chart.
+
+## 2.1.744
+
+16 December 2026.
+
+**Fixed**
+
+- `@djangocfg/ui-core/chart` `ChartTooltipContent` shows a zero value (it showed only the series name), and a series without payload no longer throws.
+- `@djangocfg/ui-core/chart` series colours are set as style properties on the chart instead of CSS text built from the config. The `theme: { light, dark }` rule is still a `<style>`, but its keys and colours are checked: a key outside `[A-Za-z0-9_-]`, or a colour containing `; { } < > \`, is skipped with a development warning. A series called `constructor` no longer reads `Object.prototype`.
+- `@djangocfg/ui-core/chart` keyboard focus on a chart shows the ring (it was hidden). The chart shrinks inside a flex or grid column (`min-w-0`, `minWidth={0}`).
+
+**Added**
+
+- `@djangocfg/widget-charts` 0.2.0 carries the two entries below; it needs `@djangocfg/ui-core` from this release (`ChartValues`, tooltip `valueFormatter`).
+- `@djangocfg/widget-charts/series` (new subpath): ready charts on the `ui-core/chart` foundation. `AreaChart`, `BarChart` (stacked, horizontal), `LineChart`, `PieChart`, `DonutChart` (text in the centre), `RadarChart`, `RadialChart`, `MiniChart` (line, area or bar without axes) and `Trend` (value, change and mini chart; the change is in text, not colour only). Each takes `label` (accessible name and table caption), `data`, the series as keys or `{ key, label, color }`, `height`, `valueFormat`/`xFormat`, `loading`, `empty`, and `values` (a hidden or disclosed value table, or `false` for a decorative chart). Colours default to `--chart-1..5`. Axis ticks thin out on a narrow chart. The subpath is outside the root barrel, because only it pulls Recharts (`3.11.3`, a dependency of the widget).
+- `@djangocfg/widget-charts` one colour vocabulary: `Sparkline`, `SmoothLine`, `MiniChart` and the series charts (`color` of a series, slice colours) take the series colours `chart-1` … `chart-5` besides the status colours, and the series charts take the status names too (`success` becomes `var(--success)`). Exported as `ChartColorToken`, `CHART_COLOR_TOKENS` and `chartColor()`. Existing props and defaults are unchanged; `Sparkline` keeps its SVG and `SmoothLine` its canvas stream.
+- `@djangocfg/ui-core/chart` `ChartTooltipContent` `valueFormatter`: formats only the value and keeps the row's indicator and label. `formatter` still replaces the whole row. `ChartLegendContent` falls back to the item name when the config has no label.
+- `@djangocfg/ui-core/chart` `ChartValues`: the chart's data as a table, the accessible alternative. Screen readers only by default, or `mode="details"` behind a disclosure.
+- `@djangocfg/ui-core/chart` `ChartContainer` `initialDimension` (default 320×200, as upstream shadcn): the size before measuring, so the first paint and the server render are not empty. `data-slot="chart"`.
+
+**Changed**
+
+- `@djangocfg/ui-core` Recharts pinned exactly to `3.11.3` (was `^3.10.1`). The chart tooltip uses popover tokens. `ChartContainer`, `ChartTooltipContent` and `ChartLegendContent` take `ref` as a prop (React 19) instead of `forwardRef`. The API and exports are otherwise unchanged. Stories use the `--chart-1..5` tokens.
+
+## 2.1.743
+
+15 December 2026.
+
+**Changed**
+
+- `@djangocfg/widget-video` 0.1.1: the first version published by CI (no code change), which validates its trusted publishing.
+
+## 2.1.742
+
+15 December 2026.
+
+**Added**
+
+- `@djangocfg/widget-video` 0.1.0 is on npm, published by the owner; later versions come from CI. Contents: see 2.1.739.
+- `@djangocfg/widget-visual` 0.2.0: the gallery plays video items in `@djangocfg/widget-video` (2.1.739), loads pictures lazily once and takes the app's own image element through `GalleryImageRenderer` (2.1.741). New dependency `@djangocfg/widget-video`.
+
+## 2.1.741
+
+15 December 2026.
+
+**Removed (breaking)**
+
+- `@djangocfg/ui-core` macOS window, deprecated in 2.1.740. The only product that used them owns its copies and confirmed in writing that it no longer imports them. Columns in the framework: `PanelLayoutProvider`. The macOS controls stay (`SourceList`, `WindowToolbar`, `Capsule`/`CapsuleButton`/`RoundButton`, `ToolbarSearch`, `MacForm`, `MacTable`, `PopupSelect`, `SegmentedControl`, `NoSelection`).
+  - Exports: `SplitView`, `Pane`, `PaneScroll`, `MessageList`, `MessageRow`, `ComposeFields`, `ComposeField`, `FormatBar`, `ComposeBody`; types `SplitViewProps`, `PaneProps`, `MessageRowProps`, `ComposeFieldsProps`.
+  - CSS classes: `.mac-split`, `.mac-pane`, `.mac-pane-scroll`, `.mac-messages`, `.mac-message` and its parts (`-dot-cell`, `-dot`, `-title`, `-meta`, `-subject`, `-preview`, `-accessory`, `-footer`), `.mac-compose`, `.mac-compose-field`, `.mac-compose-label`, `.mac-compose-value`, `.mac-compose-body`, `.mac-format-bar`; the `data-narrow` rule and the `--mac-split-height` variable.
+
+**Fixed**
+
+- `@djangocfg/ui-core` `ImageWithFallback` loads its image once, through the rendered `<img>`: `loading="lazy"`, `srcSet` and `sizes` now take effect (a detached preloader fetched the full `src` first, eagerly, and `onLoad` fired twice); the server sends the `<img>` itself instead of a placeholder. While loading it shows a muted pulse and the `placeholder`/`blurDataURL` as its background.
+- `@djangocfg/widget-visual` (ships with its next version, after widget-video's first publish): gallery pictures (carousel, compact, lightbox) are lazy `<img>` elements loaded once, not an eager preload of every original painted as a CSS background.
+
+**Added**
+
+- `@djangocfg/ui-core` `SourceItem` `onSelect` receives the click event, so a link item (`href`) can send a plain click to the app's router and leave a modifier click to the browser. Story `Sidebar Links`.
+- `@djangocfg/nextjs` `createBaseNextConfig`: in a static export, `images.unoptimized: false` is ignored with a warning (no optimizer server) unless `images.loaderFile` is set. README "Images": how a server app opts in to Next's optimizer with the native `images` key (default stays off).
+- `@djangocfg/widget-visual` (ships with its next version) `GalleryImageRenderer`: the app's own image element (e.g. `next/image`) for gallery pictures, without a Next.js dependency in the widget.
+
+## 2.1.740
+
+15 December 2026.
+
+**Fixed**
+
+- `@djangocfg/ui-core` macOS window on a phone: a pane's toolbar whose search wraps to a second line grows (`height: auto; min-height: --mac-toolbar-height`) instead of keeping 52px and covering the list's first rows. Story `Phone Toolbar Search`.
+
+**Deprecated**
+
+- `@djangocfg/ui-core` macOS window: the columns (`SplitView`, `Pane`, `PaneScroll`) and the Mail parts (`MessageList`, `MessageRow`, `ComposeFields`, `ComposeField`, `FormatBar`, `ComposeBody`) move to the product that uses them; they stay exported until it no longer imports them, then are removed. Columns in the framework: `PanelLayoutProvider`. The macOS controls stay: `SourceList`, `WindowToolbar`, `Capsule`/`RoundButton`, `ToolbarSearch`, `MacForm`, `MacTable`, `PopupSelect`, `SegmentedControl`, `NoSelection`.

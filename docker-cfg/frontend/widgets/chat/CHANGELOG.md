@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.100] - 2026-12-24
+
+- **A diagram in an answer no longer asks Google for a font** (`@djangocfg/widget-media` 0.1.59). Its text now has the font of the page.
+
 ## [0.1.99] - 2026-12-24
 
 - **The assistant links only to pages that exist.** `useSession({ sitePages: ['/pricing', { path: '/catalog/*', title: 'Catalog' }, '/help/**'] })`: the model is told the list (django-cfg 2.4.247), and a link in an answer to any other path of the app is drawn as its words, so nobody clicks into a 404. Without the list nothing changes.

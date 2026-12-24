@@ -1,0 +1,27 @@
+---
+title: "Release v2.4.230"
+description: "Every sign-in code cost two database connections for good, every other mail one. ASGI: a visitor who left early could cost a database connection for good."
+---
+
+# Release v2.4.230
+
+22 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.230/).
+
+**Two faults that give no error of their own: a site that stops answering, and mail that is never sent.**
+
+## Security
+- **Every sign-in code cost two database connections for good, every other mail one.** The threads that send them ended without giving their connections back. With a pool the process stops answering after a few of them, and anybody can ask for codes: a pool of 6 needed three. Measured on 2.4.107, 2.4.112, 2.4.113 and 2.4.229: 10 codes lost 20 connections. Now every thread django-cfg starts returns its connections: mail, sign-in code, login alert, chat request, chat title, log alerts, geo import, OCR, the model catalogue; the long-lived ones (Telegram queue, LLM spend, assistant tools) do so after each piece of work. **Upgrade soon if you use a pool; until then a restart gives the lost connections back.**
+
+## Fixed
+- **ASGI: a visitor who left early could cost a database connection for good.** Django cancels the request and closes its connections, but the view's thread goes on and may take a new one, which nobody gives back. With a pool the process stops answering when the last one is gone ("couldn't get a connection after 30.00 sec"). It needs a pool, an ASGI server and a synchronous middleware near the view. Measured with 40 connections: 30 lost after 900 aborted requests, now none; async views and streams too. The release is the first middleware, `ReleaseConnectionsMiddleware`: keep it first if you build `MIDDLEWARE` yourself.
+- **Mail from RQ jobs and management commands was lost.** `send_simple`, `send_html`, `send_template` and the rest hand the letter to a thread that died with the process; `EmailLog` kept the row as `queued` for ever. Inside a job the letter is sent before the job ends; a command or a server that stops waits for its letters. The sign-in code, the login alert and the chat request go the same way.
+- A project without Telegram logged two errors at every sign-in.
+
+## Added
+- `django_cfg.core.utils.background`: `own_connections(work)` for the target of a thread you start yourself, `run_detached(work, ...)` for work beside a request that must not be lost.
+- An ERROR in the log when requests wait and no database connection is free for 5 seconds, and a line when it is over.
+- `manage.py mail_stuck`: letters that were never sent, per month and type, without addresses. **Run it once after the upgrade to see what was lost.** Nothing is sent again. The overview page shows those of the last 7 days; `rqcron` tells admins once about new ones (a letter queued for more than 10 minutes).
+
+## Upgrade notes
+- A job that sends mail now takes as long as the mail server does. Give a job that sends many letters a sufficient `timeout`.
+- `cfg_chat 0010` (2.4.229) dropped the unique constraint on a chat's request. To go back to 2.4.228 change the image only; do not migrate back. The old code then answers a second request in one chat with the newest row and tells nobody, as it always did.

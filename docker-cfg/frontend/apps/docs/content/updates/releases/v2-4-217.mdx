@@ -1,0 +1,30 @@
+---
+title: "Release v2.4.217"
+description: "Explicit sign-in method linking: a signed-in user connects Google or GitHub from Settings > Account (\"Sign-in methods\")."
+---
+
+# Release v2.4.217
+
+14 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.217/).
+
+## Added
+- Explicit sign-in method linking: a signed-in user connects Google or GitHub
+  from Settings > Account ("Sign-in methods"). `POST oauth/<provider>/link/`
+  asks for the authenticator's current code when the account has one (staff
+  must have one) and `oauth/<provider>/link/complete/` finishes only for the
+  same user; an identity already on another account is never moved. This is
+  how an admin starts using Google and One Tap: sign-in still never links a
+  staff account by email. Migration `0032` (nullable column, rollback safe).
+
+## Changed
+- One Tap no longer shows a "use another sign-in method" notice when it cannot
+  finish: it opens the sign-in page and returns afterwards. The sign-in form's
+  `link_not_allowed` notice now says to sign in with the email code and connect
+  the provider in Settings.
+
+## Fixed
+- `manage.py check --deploy` no longer fails with `drf_spectacular.E001` on
+  django-cfg views (for example the API key view) when the project's settings
+  module extends `REST_FRAMEWORK` after generation. DRF now reads the published
+  `REST_FRAMEWORK` once Django is configured instead of keeping the early
+  generated copy.

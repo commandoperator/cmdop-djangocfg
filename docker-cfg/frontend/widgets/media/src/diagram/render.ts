@@ -36,10 +36,24 @@ export type DiagramResult =
  */
 export function renderDiagram(source: string): DiagramResult {
   try {
-    return { ok: true, svg: renderMermaidSVG(retintToTheme(normalize(source)), PALETTE) };
+    return { ok: true, svg: hostFont(renderMermaidSVG(retintToTheme(normalize(source)), PALETTE)) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/**
+ * The page's own font, and no request for another one.
+ *
+ * `beautiful-mermaid` opens its style block with `@import`s from Google Fonts, so every drawing made the reader's
+ * browser call Google, from private pages too. Only the first style block is touched: it is the renderer's own, and
+ * a label may say anything.
+ */
+function hostFont(svg: string): string {
+  return svg.replace(/<style>[\s\S]*?<\/style>/, (style) =>
+    style
+      .replace(/^[ \t]*@import url\([^\n]*\n/gm, '')
+      .replace(/^([ \t]*text \{ font-family:)[^;]*;/m, '$1 inherit;'));
 }
 
 /** A `style`/`classDef`/`linkStyle` line, which is where authored colour lives. */

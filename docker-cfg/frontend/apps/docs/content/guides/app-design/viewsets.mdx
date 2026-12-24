@@ -54,7 +54,7 @@ class MarketSnapshotViewSet(
     serializer_class = MarketSnapshotSerializer
 ```
 
-From **market** (stockapis-trader) — snapshots are append-only, never updated or deleted.
+From **market** — snapshots are append-only, never updated or deleted.
 
 ### Restricting HTTP methods
 
@@ -63,7 +63,7 @@ class APIKeyViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "delete"]  # No PUT/PATCH
 ```
 
-From **api_keys** (stockapis) — keys can be created and revoked but never edited.
+From **api_keys** — keys can be created and revoked but never edited.
 
 ## Serializer Switching
 
@@ -83,7 +83,7 @@ class AgentViewSet(viewsets.ModelViewSet):
         return AgentDetailSerializer
 ```
 
-From **agents** (stockapis-trader) — 4 different serializers for 4 different actions.
+From **agents** — 4 different serializers for 4 different actions.
 
 ## Query Optimization
 
@@ -139,7 +139,7 @@ def close(self, request, pk=None):
     return Response(TradeDecisionDetailSerializer(decision).data)
 ```
 
-From **trading** (stockapis-trader).
+From **trading**.
 
 ### List action with aggregation
 
@@ -178,7 +178,7 @@ def sync(self, request):
     return Response({"status": "queued", "job_id": job.id})
 ```
 
-From **symbols** (stockapis) — enqueues an RQ job and returns the job ID.
+From **symbols** — enqueues an RQ job and returns the job ID.
 
 ### Action with path parameters
 
@@ -203,7 +203,7 @@ def by_exchange_market(self, request, exchange, market_type):
     })
 ```
 
-From **symbols** (stockapis) — generates URL `/symbols/binance/linear/symbols`.
+From **symbols** — generates URL `/symbols/binance/linear/symbols`.
 
 ## Dynamic Permissions
 

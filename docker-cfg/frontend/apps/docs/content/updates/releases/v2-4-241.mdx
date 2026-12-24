@@ -1,0 +1,16 @@
+---
+title: "Release v2.4.241"
+description: "A chat answer whose server was killed is closed within about 15 seconds, not 150. A long conversation is given to the model up to 60 000 characters."
+---
+
+# Release v2.4.241
+
+23 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.241/).
+
+## Changed
+- **A chat answer whose server was killed is closed within about 15 seconds, not 150.** The person is told and can ask again at once; the next question is no longer refused as busy. The writing process leaves a sign of life on Django's cache; it needs a shared cache that outlives the workers, such as Redis, else the old limit applies. A tool that blocks the event loop or a cache that restarts does not end a living answer. No migration.
+- **A long conversation is given to the model up to 60 000 characters**, tool calls included, beside the 20 messages: the oldest are left out first. Set `ChatKind.history_chars` or `ChatConfig.history_chars`; `None` is the old behaviour.
+
+## Fixed
+- **A chat that saves what a person says about themselves (`learn_user`) no longer claims a change that did not happen.** The tool answered "Noted." whatever it did, and a model told a person that their phone was replaced while the old one stayed. It now says which fields are right and which were not saved, never a value.
+- A message with only a phone number could end in an empty answer and an error: the tool now asks for an answer after the call.

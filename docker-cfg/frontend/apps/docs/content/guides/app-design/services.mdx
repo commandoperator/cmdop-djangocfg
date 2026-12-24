@@ -70,7 +70,7 @@ class ConfidenceService:
         profile.save(update_fields=["avg_confidence", "sample_count"])
 ```
 
-From **market** (stockapis-trader) — records predictions and maintains calibration profiles.
+From **market** — records predictions and maintains calibration profiles.
 
 ## Class-Based Service with Result Dataclass
 
@@ -124,7 +124,7 @@ class SyncService:
         return results
 ```
 
-From **symbols** (stockapis) — returns a typed result object instead of a raw dict.
+From **symbols** — returns a typed result object instead of a raw dict.
 
 ## QuerySet Scoping Service
 
@@ -255,7 +255,7 @@ services/
 └── utils.py                     # Shared helpers
 ```
 
-From **cryptodb_driver** (stockapis) — 8 service files, each under 300 lines, each with a single responsibility.
+From **cryptodb_driver** — 8 service files, each under 300 lines, each with a single responsibility.
 
 ## Convenience Functions
 

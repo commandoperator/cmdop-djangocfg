@@ -1,0 +1,22 @@
+---
+title: "Release v2.4.226"
+description: "New base dependency: aiogram 3. About 125 MB more memory in a process that calls Telegram. DjangoTelegram().bot has a new type."
+---
+
+# Release v2.4.226
+
+22 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.226/).
+
+## Upgrade notes
+- **New base dependency: [aiogram](https://docs.aiogram.dev) 3** (MIT), with `aiofiles` and `magic-filter`. `pyTelegramBotAPI` (GPL-2.0) is no longer installed: a project that imports `telebot` itself adds it to its own dependencies. aiogram allows `aiohttp<3.15` and `pydantic<2.15`.
+- **About 125 MB more memory in a process that calls Telegram**, from its first call on. A process that never does pays nothing: aiogram is imported on the first call, never with `django_cfg`. Check workers with a tight memory limit.
+- **`DjangoTelegram().bot` has a new type**: a synchronous `TelegramClient` instead of `telebot.TeleBot`. Any other Bot API method is `bot.call(lambda b: b.get_chat(chat_id))`.
+- Send one test message after the upgrade: `python manage.py telegram_bot test`.
+
+## Changed
+- Telegram notifications run on aiogram. `DjangoTelegram`, the `send_*` shortcuts and their arguments are unchanged, and so are the dicts from `get_me()`, `get_updates()` and `get_chats()`. `import django_cfg` no longer loads `redis` and `PIL`, which `telebot` pulled in.
+- `egress.configure_telebot()` is replaced by `egress.telegram_proxy()`.
+
+## Fixed
+- `send_photo` / `send_document`: an open file is read at the call. It was read later by the queue thread, so a file closed after the call failed, and a retry after a 429 sent the rest of an already read file.
+- `telegram_queue.flush()` waits for the message being sent, not only for an empty queue, so a short script no longer exits in the middle of a send.
