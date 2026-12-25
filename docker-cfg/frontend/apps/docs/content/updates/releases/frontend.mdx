@@ -7,6 +7,23 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.785
+
+25 December 2026.
+
+**Upgrade notes**
+
+- **The browser now sends `sign_up` itself**, see below. If your project sends an event of that name, remove yours, or each new account counts twice.
+
+**Added**
+
+- **`sign_up`, once for each new account**, when its first sign-in is complete, also after a second factor had to be set up. It goes to your own analytics and to Google like every other event. A sign-in with a provider says it with any server, an email code from django-cfg 2.4.258 on.
+- **`googlePage` keeps an address from Google.** `BaseApp` `analytics.googlePage` (or `ga4({ page })`) says what Google is told instead of a page's path, or `null` for nothing about that page. For addresses that open something for whoever has them.
+
+**Fixed**
+
+- A sign-in through Google One Tap sends `auth_login_success` in the browser, as every other way in does.
+
 ## 2.1.784
 
 24 December 2026.
@@ -484,15 +501,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 - `@djangocfg/ui-core` `SourceItem` `onSelect` receives the click event, so a link item (`href`) can send a plain click to the app's router and leave a modifier click to the browser. Story `Sidebar Links`.
 - `@djangocfg/nextjs` `createBaseNextConfig`: in a static export, `images.unoptimized: false` is ignored with a warning (no optimizer server) unless `images.loaderFile` is set. README "Images": how a server app opts in to Next's optimizer with the native `images` key (default stays off).
 - `@djangocfg/widget-visual` (ships with its next version) `GalleryImageRenderer`: the app's own image element (e.g. `next/image`) for gallery pictures, without a Next.js dependency in the widget.
-
-## 2.1.740
-
-15 December 2026.
-
-**Fixed**
-
-- `@djangocfg/ui-core` macOS window on a phone: a pane's toolbar whose search wraps to a second line grows (`height: auto; min-height: --mac-toolbar-height`) instead of keeping 52px and covering the list's first rows. Story `Phone Toolbar Search`.
-
-**Deprecated**
-
-- `@djangocfg/ui-core` macOS window: the columns (`SplitView`, `Pane`, `PaneScroll`) and the Mail parts (`MessageList`, `MessageRow`, `ComposeFields`, `ComposeField`, `FormatBar`, `ComposeBody`) move to the product that uses them; they stay exported until it no longer imports them, then are removed. Columns in the framework: `PanelLayoutProvider`. The macOS controls stay: `SourceList`, `WindowToolbar`, `Capsule`/`RoundButton`, `ToolbarSearch`, `MacForm`, `MacTable`, `PopupSelect`, `SegmentedControl`, `NoSelection`.

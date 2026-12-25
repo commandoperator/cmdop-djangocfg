@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.785] - 2026-12-25
+
 ### Upgrade notes
 - **The browser now sends `sign_up` itself**, see below. If your project sends an event of that name, remove yours, or each new account counts twice.
 
