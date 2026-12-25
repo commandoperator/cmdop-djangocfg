@@ -317,6 +317,9 @@ class MyConfig(DjangoConfig):
 DJANGO_ENV=production SECRET_KEY=... python manage.py check --deploy
 ```
 
+`django_cfg.W075` in its output names the API views of your project that say nothing about permissions while your default lets everybody in. Set `permission_classes` on
+each, `[AllowAny]` where the view is meant to be public.
+
 ## Security Best Practices
 
 | Practice | Requirement |

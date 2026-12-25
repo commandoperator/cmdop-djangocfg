@@ -19,7 +19,7 @@ export const tr: SettingsCopy = {
   },
   account: {
     dangerZone: "Tehlikeli bölge",
-    deleteAccountDescription: "Hesabınızı ve ilişkili tüm verileri kalıcı olarak silin.",
+    deleteAccountDescription: "Hesabınızı kapatın ve profilinizi boşaltın. E-posta adresiniz gibi bazı kayıtlar saklanabilir.",
     changeAvatar: "Avatarı değiştir",
   },
   debug: {

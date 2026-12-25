@@ -19,7 +19,7 @@ export const pl: SettingsCopy = {
   },
   account: {
     dangerZone: "Strefa zagrożenia",
-    deleteAccountDescription: "Trwale usuń konto i wszystkie powiązane dane.",
+    deleteAccountDescription: "Zamknij konto i wyczyść profil. Niektóre dane, na przykład adres e-mail, mogą zostać zachowane.",
     changeAvatar: "Zmień awatar",
   },
   debug: {

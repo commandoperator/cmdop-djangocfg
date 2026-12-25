@@ -170,6 +170,10 @@ MCP sign-in), they lose their access too: pass `builtins={{ otherDevices: { aiAp
 If your users' apps are connected to another service, leave it out, and add a `note` (a sentence, with a link if you like) on where
 to end those: somebody who lost a laptop must not believe that they are cut off.
 
+**Say what "Delete account" leaves on your site.** By default the server closes the account, empties the profile and keeps the row with its email
+address, and the text says no more than that. If you set `account_erase_after_days`, or keep invoices, add it:
+`builtins={{ deleteAccount: { note: <>We erase the rest after 30 days: <a href="/privacy">what we keep</a>.</> } }}`.
+
 `generalRows` (on `SettingsDialog` / `SettingsForm` / `PrivateLayout settings`) takes
 your own `SettingRow`s for preferences only the host knows (e.g. a product-specific toggle); the layout adds none itself.
 

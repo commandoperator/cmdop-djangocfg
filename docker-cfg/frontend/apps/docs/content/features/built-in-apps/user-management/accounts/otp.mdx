@@ -42,9 +42,15 @@ sequenceDiagram
         S->>DB: spend the code and, for a new address, create the user (one transaction)
         S->>S: fire user_email_verified(user, consent)
         S->>S: record_success → clear lockout
-        V-->>C: 200 {access, refresh, user, requires_2fa}
+        V-->>C: 200 {access, refresh, user, requires_2fa, is_new_user}
     end
 ```
+
+### New or known
+
+`is_new_user` is true once, in the answer to the code that made the account, also when a second factor has to be set up first (django-cfg 2.4.258). The browser client makes
+the analytics event [`sign_up`](/features/tools/analytics/goals-and-funnels) of it. The letter to an address without an account ends with "If this was not you, do nothing: no
+account is made." A template of your own (`emails/otp_email`) gets `is_new_user` too.
 
 ### Key design decisions
 
@@ -76,6 +82,7 @@ is neither staff nor superuser.
 - Wrong codes count as for everybody: 5 lock the account for 15 minutes, and 15 a day are the most.
 - No letter is sent for it, and no code but this one opens it. Each sign-in is reported to the operators' Telegram.
 - Several people share it, so nobody can add an authenticator or a sign-in provider to it. Addresses never change through the profile.
+  Nor does it show or renew its API key (403): the key would go on working after you change the code.
 - The same code holds wherever your own code calls `OTPService.verify_otp`, for example to confirm a deletion.
 - A ticked account without a code here signs in like every other, with a code from its mail.
 

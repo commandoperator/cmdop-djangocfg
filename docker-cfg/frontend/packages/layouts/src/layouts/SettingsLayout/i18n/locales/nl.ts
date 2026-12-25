@@ -19,7 +19,7 @@ export const nl: SettingsCopy = {
   },
   account: {
     dangerZone: "Gevarenzone",
-    deleteAccountDescription: "Verwijder je account en alle bijbehorende gegevens definitief.",
+    deleteAccountDescription: "Sluit je account en maak je profiel leeg. Sommige gegevens, zoals je e-mailadres, kunnen bewaard blijven.",
     changeAvatar: "Avatar wijzigen",
   },
   debug: {

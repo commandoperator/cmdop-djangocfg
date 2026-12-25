@@ -455,7 +455,7 @@ export const ko: I18nTranslations = {
       notAuthenticated: "인증되지 않음",
       pleaseLogIn: "프로필을 보려면 로그인하세요.",
       deleteAccountTitle: "계정 삭제",
-      deleteAccountDesc: "이 작업은 되돌릴 수 없습니다. 계정이 영구적으로 삭제됩니다.",
+      deleteAccountDesc: "계정이 닫히고 프로필이 비워집니다. 직접 되돌릴 수 없습니다.",
       typeToConfirm: "확인하려면 {word}을(를) 입력하세요:",
       confirmationWord: "삭제",
     },

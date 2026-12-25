@@ -455,7 +455,7 @@ export const ar: I18nTranslations = {
       notAuthenticated: "غير مصادق",
       pleaseLogIn: "يرجى تسجيل الدخول لعرض ملفك الشخصي.",
       deleteAccountTitle: "حذف الحساب",
-      deleteAccountDesc: "لا يمكن التراجع عن هذا الإجراء. سيتم حذف حسابك نهائياً.",
+      deleteAccountDesc: "سيتم إغلاق حسابك وإفراغ ملفك الشخصي. لا يمكنك التراجع عن ذلك بنفسك.",
       typeToConfirm: "اكتب {word} للتأكيد:",
       confirmationWord: "DELETE",
     },

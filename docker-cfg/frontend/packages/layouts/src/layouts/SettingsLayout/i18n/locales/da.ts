@@ -19,7 +19,7 @@ export const da: SettingsCopy = {
   },
   account: {
     dangerZone: "Farezone",
-    deleteAccountDescription: "Slet din konto og alle tilknyttede data permanent.",
+    deleteAccountDescription: "Luk din konto og tøm din profil. Nogle oplysninger, f.eks. din e-mailadresse, kan blive gemt.",
     changeAvatar: "Skift avatar",
   },
   debug: {

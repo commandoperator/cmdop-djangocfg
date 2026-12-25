@@ -74,6 +74,11 @@ export interface OtherDevicesOptions {
   note?: React.ReactNode;
 }
 
+export interface DeleteAccountOptions {
+  /** A sentence of your own after the row's text, for example what you keep and for how long, with a link. */
+  note?: React.ReactNode;
+}
+
 export interface SettingsBuiltins {
   /** Appearance (theme) + language. Default: true. */
   general?: boolean;
@@ -86,6 +91,8 @@ export interface SettingsBuiltins {
    * true on this site, see `OtherDevicesOptions`.
    */
   otherDevices?: boolean | OtherDevicesOptions;
+  /** What your site adds to "Delete account". The row itself is switched by `enableDeleteAccount`. */
+  deleteAccount?: DeleteAccountOptions;
   /** API keys. Default: true. */
   apiKeys?: boolean;
   /**

@@ -455,7 +455,7 @@ export const tr: I18nTranslations = {
       notAuthenticated: "Kimlik doğrulanmadı",
       pleaseLogIn: "Profilinizi görüntülemek için lütfen giriş yapın.",
       deleteAccountTitle: "Hesabı sil",
-      deleteAccountDesc: "Bu işlem geri alınamaz. Hesabınız kalıcı olarak silinecektir.",
+      deleteAccountDesc: "Hesabınız kapatılacak ve profiliniz boşaltılacak. Bunu kendiniz geri alamazsınız.",
       typeToConfirm: "Onaylamak için {word} yazın:",
       confirmationWord: "DELETE",
     },

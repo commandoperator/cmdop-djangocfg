@@ -455,7 +455,7 @@ export const en: I18nTranslations = {
       notAuthenticated: "Not Authenticated",
       pleaseLogIn: "Please log in to view your profile.",
       deleteAccountTitle: "Delete Account",
-      deleteAccountDesc: "This action cannot be undone. Your account will be permanently deleted.",
+      deleteAccountDesc: "Your account will be closed and your profile emptied. You cannot undo this yourself.",
       typeToConfirm: "Type {word} to confirm:",
       confirmationWord: "DELETE",
     },

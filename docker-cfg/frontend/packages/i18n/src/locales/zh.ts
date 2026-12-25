@@ -455,7 +455,7 @@ export const zh: I18nTranslations = {
       notAuthenticated: "未认证",
       pleaseLogIn: "请登录以查看您的个人资料。",
       deleteAccountTitle: "删除账户",
-      deleteAccountDesc: "此操作无法撤销。您的账户将被永久删除。",
+      deleteAccountDesc: "您的账户将被关闭，个人资料将被清空。您无法自行撤销此操作。",
       typeToConfirm: "输入 {word} 以确认：",
       confirmationWord: "DELETE",
     },

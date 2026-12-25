@@ -455,7 +455,7 @@ export const fr: I18nTranslations = {
       notAuthenticated: "Non authentifié",
       pleaseLogIn: "Veuillez vous connecter pour voir votre profil.",
       deleteAccountTitle: "Supprimer le compte",
-      deleteAccountDesc: "Cette action est irréversible. Votre compte sera définitivement supprimé.",
+      deleteAccountDesc: "Votre compte sera fermé et votre profil vidé. Vous ne pourrez pas annuler cette action vous-même.",
       typeToConfirm: "Tapez {word} pour confirmer:",
       confirmationWord: "DELETE",
     },

@@ -455,7 +455,7 @@ export const no: I18nTranslations = {
       notAuthenticated: "Ikke autentisert",
       pleaseLogIn: "Vennligst logg inn for å se profilen din.",
       deleteAccountTitle: "Slett konto",
-      deleteAccountDesc: "Denne handlingen kan ikke angres. Kontoen din vil bli permanent slettet.",
+      deleteAccountDesc: "Kontoen din blir lukket og profilen tømt. Du kan ikke angre dette selv.",
       typeToConfirm: "Skriv {word} for å bekrefte:",
       confirmationWord: "DELETE",
     },

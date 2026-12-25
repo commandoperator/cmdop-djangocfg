@@ -8,6 +8,7 @@ import { useAppT } from '@djangocfg/i18n';
 import { Button, SettingRow } from '@djangocfg/ui-core/components';
 
 import { useSettingsCopy } from '../i18n';
+import type { DeleteAccountOptions } from '../types';
 
 /**
  * Compact "Delete account" row — a flat row with a small destructive button on
@@ -15,7 +16,7 @@ import { useSettingsCopy } from '../i18n';
  * itself is what's hidden by default; the typed-confirmation prompt is the
  * final safety gate.
  */
-export const DeleteAccountRow: React.FC = () => {
+export const DeleteAccountRow: React.FC<DeleteAccountOptions> = ({ note }) => {
   const { deleteAccount, isLoading } = useDeleteAccount();
   const t = useAppT();
   const copy = useSettingsCopy();
@@ -40,7 +41,7 @@ export const DeleteAccountRow: React.FC = () => {
   return (
     <SettingRow
       label={t('layouts.profilePage.deleteAccount')}
-      description={copy.account.deleteAccountDescription}
+      description={note ? <>{copy.account.deleteAccountDescription} {note}</> : copy.account.deleteAccountDescription}
       action={
         <Button
           variant="destructive"

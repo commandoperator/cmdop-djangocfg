@@ -19,7 +19,7 @@ export const de: SettingsCopy = {
   },
   account: {
     dangerZone: "Gefahrenbereich",
-    deleteAccountDescription: "Konto und alle zugehörigen Daten dauerhaft löschen.",
+    deleteAccountDescription: "Konto schließen und Profil leeren. Einige Daten, etwa Ihre E-Mail-Adresse, können gespeichert bleiben.",
     changeAvatar: "Avatar ändern",
   },
   debug: {

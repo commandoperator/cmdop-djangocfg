@@ -19,7 +19,7 @@ export const ja: SettingsCopy = {
   },
   account: {
     dangerZone: "危険な操作",
-    deleteAccountDescription: "アカウントと関連するすべてのデータを完全に削除します。",
+    deleteAccountDescription: "アカウントを閉鎖し、プロフィールを空にします。メールアドレスなど一部の記録は保持される場合があります。",
     changeAvatar: "アバターを変更",
   },
   debug: {

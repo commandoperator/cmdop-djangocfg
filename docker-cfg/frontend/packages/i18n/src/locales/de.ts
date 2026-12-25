@@ -455,7 +455,7 @@ export const de: I18nTranslations = {
       notAuthenticated: "Nicht authentifiziert",
       pleaseLogIn: "Bitte melden Sie sich an, um Ihr Profil anzuzeigen.",
       deleteAccountTitle: "Konto löschen",
-      deleteAccountDesc: "Diese Aktion kann nicht rückgängig gemacht werden. Ihr Konto wird dauerhaft gelöscht.",
+      deleteAccountDesc: "Ihr Konto wird geschlossen und Ihr Profil geleert. Sie können das nicht selbst rückgängig machen.",
       typeToConfirm: "Geben Sie {word} zur Bestätigung ein:",
       confirmationWord: "DELETE",
     },

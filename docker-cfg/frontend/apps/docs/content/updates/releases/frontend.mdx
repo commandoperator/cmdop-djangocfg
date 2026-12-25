@@ -7,6 +7,18 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.787
+
+25 December 2026.
+
+**Added**
+
+- **Settings: `builtins.deleteAccount.note`**, a sentence of your own beside "Delete account", with a link if you like: what you keep and for how long.
+
+**Fixed**
+
+- **"Delete account" no longer promises more than the server does.** The words said that the account and all its data go for good. By default the account is closed, the profile emptied and the row kept with its email address, so they say that now, in all 17 languages. If you set `account_erase_after_days`, say the number of days in the new note.
+
 ## 2.1.786
 
 25 December 2026.
@@ -466,34 +478,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 - `@djangocfg/widget-visual` 0.2.1 gallery lightbox: a click on the zoomed photo returns to fit (every press was taken for a drag, so the click was dropped), a double-click toggles once, a trackpad pinch zooms around the pointer and back out to fit (it was not handled, and could zoom the page), a two-finger scroll pans while zoomed, a finger pinch below fit springs back, and swipe down closes on touch. Pan stays inside the photo, and the photo sits straight on the scrim (no grey panel around its letterbox).
 - `@djangocfg/ui-core/chart` axis ticks take the theme's `muted-foreground` again. Recharts 3.11 writes a tick's colour as an inline style (`#666`), and no longer nests the tick text where the container's selector looked, so ticks were the same grey in both themes; the rules now target the `*-tick-value` text with `!important`, for radar ticks too. The README notes that a label's colour goes in `fill`, not a class.
 - `@djangocfg/ui-core/chart` axis and radar labels may draw past the edge of the chart surface instead of being cut off (`overflow-visible` on the Recharts SVG), so long angle labels and end-of-bar values stay whole on a narrow chart.
-
-## 2.1.744
-
-16 December 2026.
-
-**Fixed**
-
-- `@djangocfg/ui-core/chart` `ChartTooltipContent` shows a zero value (it showed only the series name), and a series without payload no longer throws.
-- `@djangocfg/ui-core/chart` series colours are set as style properties on the chart instead of CSS text built from the config. The `theme: { light, dark }` rule is still a `<style>`, but its keys and colours are checked: a key outside `[A-Za-z0-9_-]`, or a colour containing `; { } < > \`, is skipped with a development warning. A series called `constructor` no longer reads `Object.prototype`.
-- `@djangocfg/ui-core/chart` keyboard focus on a chart shows the ring (it was hidden). The chart shrinks inside a flex or grid column (`min-w-0`, `minWidth={0}`).
-
-**Added**
-
-- `@djangocfg/widget-charts` 0.2.0 carries the two entries below; it needs `@djangocfg/ui-core` from this release (`ChartValues`, tooltip `valueFormatter`).
-- `@djangocfg/widget-charts/series` (new subpath): ready charts on the `ui-core/chart` foundation. `AreaChart`, `BarChart` (stacked, horizontal), `LineChart`, `PieChart`, `DonutChart` (text in the centre), `RadarChart`, `RadialChart`, `MiniChart` (line, area or bar without axes) and `Trend` (value, change and mini chart; the change is in text, not colour only). Each takes `label` (accessible name and table caption), `data`, the series as keys or `{ key, label, color }`, `height`, `valueFormat`/`xFormat`, `loading`, `empty`, and `values` (a hidden or disclosed value table, or `false` for a decorative chart). Colours default to `--chart-1..5`. Axis ticks thin out on a narrow chart. The subpath is outside the root barrel, because only it pulls Recharts (`3.11.3`, a dependency of the widget).
-- `@djangocfg/widget-charts` one colour vocabulary: `Sparkline`, `SmoothLine`, `MiniChart` and the series charts (`color` of a series, slice colours) take the series colours `chart-1` … `chart-5` besides the status colours, and the series charts take the status names too (`success` becomes `var(--success)`). Exported as `ChartColorToken`, `CHART_COLOR_TOKENS` and `chartColor()`. Existing props and defaults are unchanged; `Sparkline` keeps its SVG and `SmoothLine` its canvas stream.
-- `@djangocfg/ui-core/chart` `ChartTooltipContent` `valueFormatter`: formats only the value and keeps the row's indicator and label. `formatter` still replaces the whole row. `ChartLegendContent` falls back to the item name when the config has no label.
-- `@djangocfg/ui-core/chart` `ChartValues`: the chart's data as a table, the accessible alternative. Screen readers only by default, or `mode="details"` behind a disclosure.
-- `@djangocfg/ui-core/chart` `ChartContainer` `initialDimension` (default 320×200, as upstream shadcn): the size before measuring, so the first paint and the server render are not empty. `data-slot="chart"`.
-
-**Changed**
-
-- `@djangocfg/ui-core` Recharts pinned exactly to `3.11.3` (was `^3.10.1`). The chart tooltip uses popover tokens. `ChartContainer`, `ChartTooltipContent` and `ChartLegendContent` take `ref` as a prop (React 19) instead of `forwardRef`. The API and exports are otherwise unchanged. Stories use the `--chart-1..5` tokens.
-
-## 2.1.743
-
-15 December 2026.
-
-**Changed**
-
-- `@djangocfg/widget-video` 0.1.1: the first version published by CI (no code change), which validates its trusted publishing.

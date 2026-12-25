@@ -19,7 +19,7 @@ export const zh: SettingsCopy = {
   },
   account: {
     dangerZone: "危险区域",
-    deleteAccountDescription: "永久删除您的账户及所有相关数据。",
+    deleteAccountDescription: "关闭您的账户并清空个人资料。部分记录（例如您的邮箱地址）可能会被保留。",
     changeAvatar: "更换头像",
   },
   debug: {

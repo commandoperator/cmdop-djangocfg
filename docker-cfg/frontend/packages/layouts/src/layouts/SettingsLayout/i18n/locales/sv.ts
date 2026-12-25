@@ -19,7 +19,7 @@ export const sv: SettingsCopy = {
   },
   account: {
     dangerZone: "Farozon",
-    deleteAccountDescription: "Radera ditt konto och all tillhörande data permanent.",
+    deleteAccountDescription: "Stäng ditt konto och töm din profil. Vissa uppgifter, som din e-postadress, kan sparas.",
     changeAvatar: "Byt avatar",
   },
   debug: {

@@ -455,7 +455,7 @@ export const ptBR: I18nTranslations = {
       notAuthenticated: "Não autenticado",
       pleaseLogIn: "Por favor, faça login para ver seu perfil.",
       deleteAccountTitle: "Excluir conta",
-      deleteAccountDesc: "Esta ação não pode ser desfeita. Sua conta será excluída permanentemente.",
+      deleteAccountDesc: "Sua conta será encerrada e seu perfil esvaziado. Você não poderá desfazer isso por conta própria.",
       typeToConfirm: "Digite {word} para confirmar:",
       confirmationWord: "DELETE",
     },

@@ -19,7 +19,7 @@ export const ko: SettingsCopy = {
   },
   account: {
     dangerZone: "위험 구역",
-    deleteAccountDescription: "계정과 관련된 모든 데이터를 영구적으로 삭제합니다.",
+    deleteAccountDescription: "계정을 닫고 프로필을 비웁니다. 이메일 주소 등 일부 기록은 보관될 수 있습니다.",
     changeAvatar: "아바타 변경",
   },
   debug: {

@@ -455,7 +455,7 @@ export const ja: I18nTranslations = {
       notAuthenticated: "認証されていません",
       pleaseLogIn: "プロフィールを表示するにはログインしてください。",
       deleteAccountTitle: "アカウントを削除",
-      deleteAccountDesc: "この操作は元に戻せません。アカウントは完全に削除されます。",
+      deleteAccountDesc: "アカウントは閉鎖され、プロフィールは空になります。ご自身で元に戻すことはできません。",
       typeToConfirm: "確認のため {word} と入力してください:",
       confirmationWord: "DELETE",
     },

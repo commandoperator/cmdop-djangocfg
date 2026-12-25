@@ -19,7 +19,7 @@ export const en: SettingsCopy = {
   },
   account: {
     dangerZone: "Danger zone",
-    deleteAccountDescription: "Permanently remove your account and all associated data.",
+    deleteAccountDescription: "Close your account and empty your profile. Some records, such as your email address, may be kept.",
     changeAvatar: "Change avatar",
   },
   debug: {

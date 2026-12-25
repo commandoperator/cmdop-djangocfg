@@ -19,7 +19,7 @@ export const ar: SettingsCopy = {
   },
   account: {
     dangerZone: "منطقة الخطر",
-    deleteAccountDescription: "احذف حسابك وجميع البيانات المرتبطة به نهائيًا.",
+    deleteAccountDescription: "أغلق حسابك وأفرغ ملفك الشخصي. قد يُحتفظ ببعض البيانات، مثل بريدك الإلكتروني.",
     changeAvatar: "تغيير الصورة الرمزية",
   },
   debug: {

@@ -455,7 +455,7 @@ export const sv: I18nTranslations = {
       notAuthenticated: "Ej autentiserad",
       pleaseLogIn: "Vänligen logga in för att visa din profil.",
       deleteAccountTitle: "Radera konto",
-      deleteAccountDesc: "Denna åtgärd kan inte ångras. Ditt konto kommer att raderas permanent.",
+      deleteAccountDesc: "Ditt konto stängs och din profil töms. Du kan inte ångra detta själv.",
       typeToConfirm: "Skriv {word} för att bekräfta:",
       confirmationWord: "DELETE",
     },

@@ -455,7 +455,7 @@ export const ru: I18nTranslations = {
       notAuthenticated: "Не авторизован",
       pleaseLogIn: "Пожалуйста, войдите для просмотра профиля.",
       deleteAccountTitle: "Удаление аккаунта",
-      deleteAccountDesc: "Это действие необратимо. Ваш аккаунт будет удалён навсегда.",
+      deleteAccountDesc: "Аккаунт будет закрыт, а профиль очищен. Самостоятельно отменить это нельзя.",
       typeToConfirm: "Введите {word} для подтверждения:",
       confirmationWord: "УДАЛИТЬ",
     },

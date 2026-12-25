@@ -70,6 +70,7 @@ export type {
   SettingsSectionContext,
   SettingsGroup,
   OtherDevicesOptions,
+  DeleteAccountOptions,
   SettingsBuiltins,
   SettingsContent,
   SettingsFormProps,

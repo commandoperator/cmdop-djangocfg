@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.787] - 2026-12-25
+
+### Added
+- **Settings: `builtins.deleteAccount.note`**, a sentence of your own beside "Delete account", with a link if you like: what you keep and for how long.
+
+### Fixed
+- **"Delete account" no longer promises more than the server does.** The words said that the account and all its data go for good. By default the account is closed, the profile emptied and the row kept with its email address, so they say that now, in all 17 languages. If you set `account_erase_after_days`, say the number of days in the new note.
+
 ## [2.1.786] - 2026-12-25
 
 ### Upgrade notes

@@ -91,6 +91,11 @@ keeps the lead until `retention_days`.
 To rotate the sealing key, rotate `SECRET_KEY` through
 `SECRET_KEY_FALLBACKS`, or set `encryption_key` explicitly.
 
+## Counted in your analytics
+
+With `@djangocfg/analytics` on the page a new contact is the event `generate_lead`, a request sent from the card below `assistant_request_sent`, never with a word of what was
+written. Together with `assistant_opened` and `assistant_started` they make a [funnel](/features/tools/analytics/goals-and-funnels#the-assistants-own-events).
+
 ## The assistant writes it, the person sends it
 
 A signed-in person has an account with an email, so they need no form. With `from_account=True` the assistant writes the request

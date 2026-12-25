@@ -22,6 +22,8 @@ interface AccountSectionProps {
   enableSecurity?: boolean;
   /** "Sign out everywhere else". Default: as `enableSecurity`. */
   otherDevices?: SettingsBuiltins['otherDevices'];
+  /** What the site adds to "Delete account". */
+  deleteAccount?: SettingsBuiltins['deleteAccount'];
   /** The site has API keys: the question of "Other devices" says that they go on. */
   apiKeys?: boolean;
 }
@@ -38,6 +40,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
   enableDeleteAccount = true,
   enableSecurity = true,
   otherDevices = enableSecurity,
+  deleteAccount,
   apiKeys = true,
 }) => {
   const copy = useSettingsCopy();
@@ -119,7 +122,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
         // The whole Danger zone is collapsible (closed by default) so
         // destructive actions stay tucked away until deliberately revealed.
         <SettingsBlock title={copy.account.dangerZone} collapsible defaultOpen={false}>
-          <DeleteAccountRow />
+          <DeleteAccountRow {...deleteAccount} />
         </SettingsBlock>
       )}
     </div>

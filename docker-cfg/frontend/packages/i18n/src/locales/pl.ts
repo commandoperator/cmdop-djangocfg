@@ -455,7 +455,7 @@ export const pl: I18nTranslations = {
       notAuthenticated: "Nie uwierzytelniono",
       pleaseLogIn: "Proszę się zalogować, aby wyświetlić profil.",
       deleteAccountTitle: "Usuń konto",
-      deleteAccountDesc: "Tej akcji nie można cofnąć. Twoje konto zostanie trwale usunięte.",
+      deleteAccountDesc: "Twoje konto zostanie zamknięte, a profil wyczyszczony. Nie cofniesz tego samodzielnie.",
       typeToConfirm: "Wpisz {word}, aby potwierdzić:",
       confirmationWord: "DELETE",
     },

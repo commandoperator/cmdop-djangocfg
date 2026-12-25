@@ -455,7 +455,7 @@ export const nl: I18nTranslations = {
       notAuthenticated: "Niet geauthenticeerd",
       pleaseLogIn: "Log in om je profiel te bekijken.",
       deleteAccountTitle: "Account verwijderen",
-      deleteAccountDesc: "Deze actie kan niet ongedaan worden gemaakt. Je account wordt permanent verwijderd.",
+      deleteAccountDesc: "Je account wordt gesloten en je profiel leeggemaakt. Je kunt dit niet zelf ongedaan maken.",
       typeToConfirm: "Typ {word} om te bevestigen:",
       confirmationWord: "DELETE",
     },

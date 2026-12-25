@@ -19,7 +19,7 @@ export const ru: SettingsCopy = {
   },
   account: {
     dangerZone: "Опасная зона",
-    deleteAccountDescription: "Безвозвратно удалить аккаунт и все связанные данные.",
+    deleteAccountDescription: "Закрыть аккаунт и очистить профиль. Некоторые данные, например адрес почты, могут сохраниться.",
     changeAvatar: "Сменить аватар",
   },
   debug: {

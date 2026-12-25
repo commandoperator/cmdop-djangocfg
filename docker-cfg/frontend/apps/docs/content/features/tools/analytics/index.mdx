@@ -99,7 +99,8 @@ reports.summary(site, period)         # visitors, pageviews, sessions, bounce_ra
 reports.timeseries(site, period)      # per site-local day, gaps included as zeros
 reports.top_pages(site, period)       # grouped by templated route
 reports.top_referrers(site, period)
-reports.breakdown(site, period, "channel")   # or browser / os / device / country / language
+reports.breakdown(site, period, "channel")   # or browser / os / device / country / language;
+                                      # each row has sessions, visitors, human_sessions
 reports.online_now(site)              # distinct visitors in the last 5 minutes
 reports.user_journey(site, user_id)   # every hit by one authenticated user
 reports.summary(property_, period)    # all trusted hosts; users are de-duplicated
@@ -109,6 +110,13 @@ At property scope, pageviews, visitors, and sessions remain host-scoped totals;
 only authenticated users are safely de-duplicated with `DISTINCT user_id`.
 
 `reports.user_journey()` is the one no hosted analytics product can offer you.
+
+### Where visitors come from, and which are robots
+
+The Countries table of the dashboard shows the visits of each country and, beside them, how many were used: somebody moved a pointer, pressed a key, touched or scrolled. A
+country with hundreds of visits and next to none used is a robot that opens pages in a real browser. The country comes from Cloudflare or a GeoIP database, see
+[Visitor Geo](/features/modules/django-visitor-geo); it is stored since django-cfg 2.4.259, earlier visits have none. To keep such robots out of Google too, see
+[Keep robots out of Google](/features/tools/analytics/frontend#keep-robots-out-of-google).
 
 ## Goals and funnels
 

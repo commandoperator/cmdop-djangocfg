@@ -280,6 +280,7 @@ interface SettingsFrameArgs {
   searchable?: boolean | 'auto';
   withAppSections?: boolean;
   otherDevices?: SettingsBuiltins['otherDevices'];
+  deleteAccount?: SettingsBuiltins['deleteAccount'];
 }
 
 function presetToUser(preset: SettingsFrameArgs['preset']): MockAuthProviderProps['user'] {
@@ -319,7 +320,7 @@ function WithLocales({ children }: { children: React.ReactNode }) {
 function frameProps(args: SettingsFrameArgs) {
   return {
     generalRows: GENERAL_ROWS,
-    builtins: { security: args.security, apiKeys: args.apiKeys, otherDevices: args.otherDevices },
+    builtins: { security: args.security, apiKeys: args.apiKeys, otherDevices: args.otherDevices, deleteAccount: args.deleteAccount },
     searchable: args.searchable,
     sections: args.withAppSections ? APP_SECTIONS : [],
     groups: args.withAppSections ? GROUPS : undefined,
@@ -656,6 +657,29 @@ export const SignOutOtherDevicesFails: Story = {
     await userEvent.click(within(await page.findByRole('alertdialog')).getByRole('button', { name: 'Sign out' }));
     await page.findByText('Could not sign out the other devices. Try again.');
     await expect(auth.getRefreshToken()).toBe('mock-refresh');
+  },
+};
+
+/** The words promise no more than the server does by default; the site adds what it keeps, with a link. */
+export const DeleteAccountOnThisSite: Story = {
+  tags: ['contract'],
+  args: {
+    withAppSections: false,
+    security: false,
+    deleteAccount: { note: <>We erase the rest after 30 days: <a className="underline" href="#privacy">what we keep</a>.</> },
+  },
+  beforeEach: withSession(),
+  render: (args) => <SettingsInlineFrame {...args} />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /Danger zone/ }));
+    await expect(await canvas.findByRole('link', { name: 'what we keep' })).toBeVisible();
+    await expect(canvasElement).toHaveTextContent(/Some records, such as your email address, may be kept\. We erase the rest/);
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Account' }));
+    await expect(await page.findByRole('dialog')).toHaveTextContent(/closed and your profile emptied\. You cannot undo this yourself\./);
+    await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
   },
 };
 

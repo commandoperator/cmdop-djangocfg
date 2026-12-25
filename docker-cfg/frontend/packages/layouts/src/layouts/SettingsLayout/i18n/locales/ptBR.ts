@@ -19,7 +19,7 @@ export const ptBR: SettingsCopy = {
   },
   account: {
     dangerZone: "Zona de perigo",
-    deleteAccountDescription: "Exclua permanentemente sua conta e todos os dados associados.",
+    deleteAccountDescription: "Encerre sua conta e esvazie seu perfil. Alguns dados, como seu e-mail, podem ser mantidos.",
     changeAvatar: "Alterar avatar",
   },
   debug: {

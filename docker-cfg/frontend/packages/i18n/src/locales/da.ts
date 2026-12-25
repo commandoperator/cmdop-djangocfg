@@ -455,7 +455,7 @@ export const da: I18nTranslations = {
       notAuthenticated: "Ikke godkendt",
       pleaseLogIn: "Log venligst ind for at se din profil.",
       deleteAccountTitle: "Slet konto",
-      deleteAccountDesc: "Denne handling kan ikke fortrydes. Din konto vil blive permanent slettet.",
+      deleteAccountDesc: "Din konto bliver lukket, og din profil bliver tømt. Du kan ikke selv fortryde det.",
       typeToConfirm: "Skriv {word} for at bekræfte:",
       confirmationWord: "DELETE",
     },
