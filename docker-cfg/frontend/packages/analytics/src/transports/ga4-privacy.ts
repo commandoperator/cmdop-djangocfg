@@ -3,7 +3,7 @@
  * and a closed projection; the first-party transport is independent.
  */
 import type { AnalyticsEventPayload, AnalyticsTransport } from '../core/types'
-import { keepPageChangesOurs } from './ga4-page'
+import { keepHiddenPathsHere, keepPageChangesOurs } from './ga4-page'
 
 type Scalar = string | number | boolean
 
@@ -126,7 +126,7 @@ export function consentGa4(trackingId: string, policy: Ga4PrivacyOptions): Analy
     page_title: path,
   })
 
-  function ensureTag(w: Browser): Tag | undefined {
+  function ensureTag(w: Browser, path: string): Tag | undefined {
     const existing = tags.get(w)
     if (existing) {
       // A different integration may not take over a loaded document.
@@ -149,10 +149,16 @@ export function consentGa4(trackingId: string, policy: Ga4PrivacyOptions): Analy
       failed: false, changed: refresh, owner, lastPathname: null }
     tags.set(w, owned)
     w.dataLayer = layer
-    keepPageChangesOurs(w) // the tag's own page views carry the real address
+    // Google makes events by itself (page changes, scroll, clicks, forms), with the real address: this mode sends only what the
+    // policy names. The second line is for the day Google's script finds another way.
+    keepPageChangesOurs(w, { only: true })
+    keepHiddenPathsHere(w, (pathname) => projectPage(policy, pathname))
     w.gtag = command
     w['ga-disable-' + trackingId] = true
     command('consent', 'default', denied)
+    // Before all else: the script of some properties sets itself up without waiting for `config`, and would send the first page
+    // by itself, with the real address.
+    command('set', { send_page_view: false, ...pageFields(path) })
     const script = document.createElement('script')
     script.async = true
     script.referrerPolicy = 'no-referrer'
@@ -167,7 +173,7 @@ export function consentGa4(trackingId: string, policy: Ga4PrivacyOptions): Analy
     const path = allowed()
     if (path === null) { disable(); return null }
     const w = browser()!
-    const owned = ensureTag(w)
+    const owned = ensureTag(w, path)
     if (!owned) { disable(); return null }
     tag = owned
     if (!tag || tag.failed || !tag.loaded || w.gtag !== tag.command) {
@@ -196,6 +202,7 @@ export function consentGa4(trackingId: string, policy: Ga4PrivacyOptions): Analy
       // One initial manual view, even if grant happened after route tracking.
       if (tag.lastPathname !== w.location.pathname) {
         tag.lastPathname = w.location.pathname
+        tag.command('set', pageFields(path))
         tag.command('event', 'page_view', { ...pageFields(path), send_to: trackingId })
       }
     }

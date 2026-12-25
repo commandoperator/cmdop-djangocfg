@@ -70,7 +70,8 @@ reads `q`, `s`, `search`, `query` and `keyword` from the address by itself and s
 off in the property if those words are private.
 
 Has a path itself a secret in it? `ga4({ trackingId, page: (path) => ... })`, in `BaseApp` `analytics.googlePage`, says what Google is told instead; `null` is nothing.
-The page's title still goes to Google.
+On such a page the told path is the title too, and Google's own events (scroll, clicks, forms) are held back.
+`GA4_ID=G-... node test/ga4-real-tag-hidden.mjs` tries that with Google's real script and sends nothing.
 
 After a change here, or when page views look doubled: `GA4_ID=G-... node test/ga4-real-tag.mjs` tries Google's real tag in a
 browser and sends nothing.

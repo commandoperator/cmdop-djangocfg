@@ -17,7 +17,7 @@
  */
 
 import type { AnalyticsEventPayload, AnalyticsTransport } from '../core/types'
-import { keepPageChangesOurs, toldAddress, toldReferrer, type Ga4Page } from './ga4-page'
+import { keepHiddenPathsHere, keepPageChangesOurs, publicUrl, toldAddress, toldReferrer, type Ga4Page } from './ga4-page'
 import { consentGa4, type Ga4PrivacyOptions } from './ga4-privacy'
 export type { Ga4PrivacyOptions } from './ga4-privacy'
 export type { Ga4Page } from './ga4-page'
@@ -65,9 +65,18 @@ export function ga4(options: Ga4TransportOptions): AnalyticsTransport {
   const addressOf = (event: AnalyticsEventPayload) =>
     toldAddress(`${window.location.origin}${event.pathname}${(event.props?.search as string) || ''}`, page)
 
+  /** The title of the last hidden page: it stays in the document for a moment after the visitor has moved on. */
+  let hiddenTitle: string | undefined
+
   function enter(address: string, referrer: string) {
     current = address
-    ReactGA.set({ page_location: address, page_referrer: referrer })
+    const hides = address !== publicUrl(window.location.href)
+    // A title often names what the address does. Google's tag reads it by itself, so it is told another one.
+    const title = page && (hides || document.title === hiddenTitle) ? new URL(address).pathname : undefined
+    if (hides) hiddenTitle = document.title
+    // `send_page_view` here too: the script of some properties sets itself up before our `config` is read, and then only a
+    // `set` that stands in front of everything keeps it from sending the first page by itself.
+    ReactGA.set({ send_page_view: false, page_location: address, page_referrer: referrer, page_title: title })
   }
 
   function count(address: string) {
@@ -76,7 +85,8 @@ export function ga4(options: Ga4TransportOptions): AnalyticsTransport {
 
   function start(address: string) {
     started = true
-    keepPageChangesOurs(window)
+    keepPageChangesOurs(window, { page })
+    if (page) keepHiddenPathsHere(window, page)
     enter(address, current || toldReferrer(document.referrer, window.location.origin, page))
     // Every page view is sent here, the first one too: the tag's own would carry the whole address.
     ReactGA.initialize(trackingId, { gtagOptions: { send_page_view: false } })

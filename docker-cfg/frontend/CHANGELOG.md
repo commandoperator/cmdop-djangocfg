@@ -4,7 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.786] - 2026-12-25
+
 ### Upgrade notes
+- **A path that opens something by itself must be named in `googlePage`** (or `googlePrivacy.routes`): a check, an invitation or a review that anybody with the link can open. Look for route folders such as `[token]`, `[code]`, `[key]`, for ids that are checked without a sign-in, and for pages marked `noindex`. The framework has no such page of its own.
+- **Do you do that already? Take this version.** Until now Google's script could send those addresses itself. In some properties it sends the first page view on its own, against what we tell it: with `googlePrivacy` that view and the scroll event carried the real address. `googlePage` of 2.1.785 let the page's title through. Beside a Tag Manager container both let the address through.
 - **Remove your own event for the assistant's contact form**, or each contact counts twice: `@djangocfg/widget-chat` 0.1.101 sends `generate_lead` by itself when a contact was left. Search your code for `generate_lead` near `submitLead`, `requestHumanRenderer` and `onRequestSent`. A request sent from a confirmation card is told under another name, `assistant_request_sent`: if you count those as leads, your own `generate_lead` there may stay.
 - **Goals and funnels on `layouts.auth.step_viewed` need the new name `auth_step_viewed`.** Google does not allow a dot in a name. Look under Analytics goals and Analytics funnel steps in Django Admin; the old name gets no new events.
 
@@ -12,7 +16,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 - **`googleSendAfter: 'interaction'` keeps robots out of Google.** Google hears of a visit only once a person has used the page or had it in sight for ten seconds (`googleVisibleSeconds`). What happened before is sent then, in order. Off by default, since it changes your numbers at Google.
 - `@djangocfg/widget-chat` 0.1.101: `assistant_opened`, `assistant_started`, `generate_lead` and `assistant_request_sent`, never with a word of what was written.
 
+### Security
+- **A hidden address stays hidden from what Google's script does by itself.** On a page whose address `googlePage` changes, Google gets the told path as address and title, and none of its own events (scroll, clicks, forms). With `googlePrivacy` it gets none of those on any page. Both also beside a Tag Manager container; what the container itself sends is set in the container. A last check refuses any measurement that still names the address. Tried in a browser with Google's real script, on three properties.
+
 ### Fixed
+- **The first page of a visit is counted once in Google.** In some properties Google's script counted it a second time by itself. Page views there fall from this version on; visitors stay the same.
 - Events and the signed-in user that come while Google's tag is still loading are sent when it is there. They were lost.
 - `auth_oauth_start` is sent once; a provider sign-in that needed a second factor sent it twice.
 

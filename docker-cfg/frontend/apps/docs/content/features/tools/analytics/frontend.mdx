@@ -48,7 +48,7 @@ See [Closing the API](/deployment/closing-the-api).
 
 The package sends every page view itself and keeps Google's own count of page changes ("Page changes based on browser
 history events", on by default in every GA4 property) from adding a second one; nothing has to be changed in Google. A page
-that also runs a Tag Manager container is left alone: clear that setting in the property there. Your own events do not reach such a
+that also runs a Tag Manager container is left alone: clear that setting in the property there, or Google counts each move twice and with the whole address, query included. Your own events do not reach such a
 container by themselves: see [If your site has a Tag Manager container](/features/tools/analytics/goals-and-funnels#if-your-site-has-a-tag-manager-container). An address goes to Google
 without its query, except `utm_*`, `gclid` and its kind. "Site search" of enhanced measurement still reads search words
 from the address by itself: turn it off in the property if those are private.
@@ -67,8 +67,8 @@ path, or `null` for nothing:
 
 The rule holds for page views, for the address that events carry and for the page before, also when the visitor lands on such a page first. With `null` neither the
 page view nor your own events on that page are sent. If the rule throws, nothing is told. Campaign parameters and a referrer from another site stay. Your own
-analytics keep the real path. Two things the rule does not touch: the page's title, which Google's tag reads by itself, and what you put into the properties of an
-event. Standalone apps pass it as `ga4({ trackingId, page })`. In the consent-gated mode below, `routes` do this.
+analytics keep the real path. On such a page Google gets the told path as the page's title too, and none of the events that Google makes by itself (scroll, clicks,
+forms, videos): they would carry the page's own data. What you put into the properties of an event is not looked at. Standalone apps pass it as `ga4({ trackingId, page })`. In the consent-gated mode below, `routes` do this.
 
 ### Keep robots out of Google
 
@@ -110,6 +110,8 @@ The app provides its own consent store: a boolean getter that returns true
 only after affirmative consent and a subscription returning an unsubscribe
 function. Supply a stable policy when mounting the provider. Standalone
 apps pass it as `ga4({ trackingId, privacy })`.
+
+Only events that the policy names are sent: from npm 2.1.786 on, none that Google makes by itself.
 
 This mode loads one Google tag only on the exact HTTPS origin and a matched
 public path after consent, honoring DNT/GPC. It emits fixed path templates,
