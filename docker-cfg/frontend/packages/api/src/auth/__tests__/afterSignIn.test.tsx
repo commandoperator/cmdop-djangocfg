@@ -8,7 +8,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const nav = vi.hoisted(() => ({ path: '/somewhere', push: vi.fn(), hardPush: vi.fn() }));
-const api = vi.hoisted(() => ({ profile: vi.fn() }));
+const api = vi.hoisted(() => ({ profile: vi.fn(), password: vi.fn(), code: vi.fn(), secondFactor: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.path,
@@ -18,13 +18,15 @@ vi.mock('../hooks/useCfgRouter', () => {
   const router = { push: nav.push, replace: vi.fn(), back: vi.fn(), hardPush: nav.hardPush, hardReplace: vi.fn() };
   return { useCfgRouter: () => router };
 });
-vi.mock('../../_api/endpoints', async (original) => ({ ...(await original<object>()), cfgAccountsProfileRetrieve: api.profile }));
+vi.mock('../../_api/endpoints', async (original) => ({ ...(await original<object>()), cfgAccountsProfileRetrieve: api.profile,
+  cfgAccountsTokenCreate: api.password, cfgAccountsOtpVerifyCreate: api.code, cfgTotpVerifyCreate: api.secondFactor }));
 
 import { auth } from '../../runtime/auth';
 import { configureApi } from '../../runtime/api-origin';
-import { AuthProvider } from '../context/AuthContext';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 import type { AuthConfig, UserProfile } from '../context/types';
 import { useAfterSignIn } from '../hooks/useAfterSignIn';
+import { useTwoFactorVerify } from '../hooks/useTwoFactorVerify';
 
 const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
 const token = (id: string) => `${encode({ alg: 'HS256' })}.${encode({ user_id: id, exp: Math.floor(Date.now() / 1000) + 3600 })}.s`;
@@ -99,6 +101,49 @@ it('a signed-in person who opens the sign-in page goes to their page', async () 
   signedIn({ afterSignIn: byRole });
   await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/orders'));
   expect(nav.push).toHaveBeenCalledTimes(1);
+});
+
+// On the sign-in page itself two things want to leave: the form that has just signed the person in, and the rule that nobody
+// signed in stays there. Only one may, or the first takes the saved page and the second goes to the default.
+const forms = {
+  'a password': (form: ReturnType<typeof useForms>, url?: string) => form.auth.login('a@example.test', 'x', { redirectUrl: url }),
+  'a code': (form: ReturnType<typeof useForms>, url?: string) => form.auth.verifyOTP('a@example.test', '1234', undefined, url),
+  'a second factor': async (form: ReturnType<typeof useForms>) => {
+    api.password.mockResolvedValue({ requires_2fa: true, session_id: 's-1', access: null, refresh: null, user: null });
+    await form.auth.login('a@example.test', 'x');
+    await form.second.verifyTOTP('s-1', '123456');
+  },
+};
+const useForms = () => ({ auth: useAuth(), second: useTwoFactorVerify() });
+
+function onSignInPage() {
+  nav.path = '/auth';
+  const pair = { access: token('7'), refresh: token('7') };
+  api.password.mockResolvedValue({ requires_2fa: false, ...pair, user: profileOf({}) });
+  api.code.mockResolvedValue({ requires_2fa: false, ...pair, user: profileOf({}) });
+  api.secondFactor.mockResolvedValue({ access_token: pair.access, refresh_token: pair.refresh, user: profileOf({}) });
+  const wrapper = ({ children }: { children: React.ReactNode }) => <AuthProvider config={{ routes: { defaultCallback: '/dashboard' } }}>{children}</AuthProvider>;
+  return renderHook(useForms, { wrapper }).result;
+}
+const settle = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 50); }));
+
+it.each(Object.entries(forms))('%s on the sign-in page leaves once, for the saved page', async (_name, signIn) => {
+  window.sessionStorage.setItem('cfg.auth.redirect_url', JSON.stringify('/orders/5?tab=files'));
+  const form = onSignInPage();
+  await act(async () => { await signIn(form.current); });
+  await settle();
+  expect(nav.hardPush.mock.calls).toEqual([['/orders/5?tab=files']]);
+  expect(nav.push).not.toHaveBeenCalled();
+});
+
+it('after a wrong password the page still lets a session from elsewhere leave', async () => {
+  const form = onSignInPage();
+  api.password.mockRejectedValue(new Error('401'));
+  await act(async () => { await form.current.auth.login('a@example.test', 'x'); });
+  expect(nav.push).not.toHaveBeenCalled();
+  act(() => auth.setSession({ access: token('7'), refresh: token('7') }, { newSession: true }));
+  await settle();
+  expect(nav.push.mock.calls).toEqual([['/dashboard']]);
 });
 
 it('without a provider the form still leaves', () => {

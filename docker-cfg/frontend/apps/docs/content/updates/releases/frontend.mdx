@@ -7,6 +7,14 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.788
+
+25 December 2026.
+
+**Fixed**
+
+- **A form of your own that calls `login()` or `verifyOTP()` brings the person back to the page they were on their way to.** On the sign-in page two redirects ran at once; the first took the saved address, and the second went to the default page. After a second factor both ran as well. The sign-in page of `@djangocfg/layouts` was not affected. If your form reads the saved address and passes it as `redirectUrl` to get around this, you can take that out.
+
 ## 2.1.787
 
 25 December 2026.

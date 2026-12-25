@@ -158,7 +158,9 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
   // skipRedirect — the AuthLayout success screen owns the final hardPush,
   // including through a 2FA continuation). While set, the "redirect
   // authenticated users away from /auth" effect must stand down, otherwise it
-  // races the success screen and eats the saved back-url.
+  // races the success screen and eats the saved back-url. The same while
+  // verifyOTP/login themselves finish, and once goAfterSignIn has begun: one
+  // sign-in leaves the page once.
   const pendingManualNavRef = useRef(false);
 
   // ── Bootstrap: settle the profile for the current session ─────────────────
@@ -373,6 +375,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
 
   // hardPush = full page load so every context reinitializes cleanly.
   const goAfterSignIn = useCallback(async (redirectUrl?: string): Promise<void> => {
+    pendingManualNavRef.current = true;
     const to = await destination(redirectUrl);
     authLogger.info('Redirecting after auth to:', to);
     router.hardPush(to);
@@ -504,7 +507,8 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
       try {
         // The caller opting out of redirect commits to handling ALL navigation
         // for this login — including the 2FA continuation and success screen.
-        pendingManualNavRef.current = Boolean(skipRedirect);
+        // Without the opt-out this function leaves the page itself, below.
+        pendingManualNavRef.current = true;
         authTrace('otp.verify', { skipRedirect: Boolean(skipRedirect) });
 
         const result = await accountsRef.current.verifyOTP({
@@ -515,6 +519,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
 
         const secondFactor = secondFactorSession(result);
         if (secondFactor) {
+          pendingManualNavRef.current = Boolean(skipRedirect);
           authLogger.info('A second factor is needed, session:', secondFactor);
           return {
             success: true,
@@ -526,6 +531,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         }
 
         if (!result.access || !result.refresh) {
+          pendingManualNavRef.current = Boolean(skipRedirect);
           authLogger.error('Verify OTP returned invalid response:', result);
           return { success: false, message: 'Invalid OTP verification response' };
         }
@@ -549,6 +555,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
           should_prompt_2fa: result.should_prompt_2fa,
         };
       } catch (error) {
+        pendingManualNavRef.current = Boolean(skipRedirect);
         logAuthFailure(authLogger, 'Verify OTP failed:', error);
         Analytics.event(AnalyticsEvent.AUTH_OTP_VERIFY_FAIL, {
           category: AnalyticsCategory.AUTH,
@@ -587,7 +594,8 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
       try {
         // The caller opting out of redirect commits to handling ALL navigation
         // for this login — including the 2FA continuation and success screen.
-        pendingManualNavRef.current = Boolean(skipRedirect);
+        // Without the opt-out this function leaves the page itself, below.
+        pendingManualNavRef.current = true;
         authTrace('password.login', { skipRedirect: Boolean(skipRedirect) });
 
         const result = await accountsRef.current.loginWithPassword({
@@ -597,6 +605,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
 
         const secondFactor = secondFactorSession(result);
         if (secondFactor) {
+          pendingManualNavRef.current = Boolean(skipRedirect);
           authLogger.info('A second factor is needed, session:', secondFactor);
           return {
             success: true,
@@ -608,6 +617,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         }
 
         if (!result.access || !result.refresh) {
+          pendingManualNavRef.current = Boolean(skipRedirect);
           authLogger.error('Password login returned invalid response:', result);
           return { success: false, message: 'Invalid login response' };
         }
@@ -629,6 +639,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
           should_prompt_2fa: result.should_prompt_2fa,
         };
       } catch (error) {
+        pendingManualNavRef.current = Boolean(skipRedirect);
         logAuthFailure(authLogger, 'Password login failed:', error);
         Analytics.event(AnalyticsEvent.AUTH_PASSWORD_LOGIN_FAIL, {
           category: AnalyticsCategory.AUTH,

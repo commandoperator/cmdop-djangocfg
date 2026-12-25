@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.788] - 2026-12-25
+
+### Fixed
+- **A form of your own that calls `login()` or `verifyOTP()` brings the person back to the page they were on their way to.** On the sign-in page two redirects ran at once; the first took the saved address, and the second went to the default page. After a second factor both ran as well. The sign-in page of `@djangocfg/layouts` was not affected. If your form reads the saved address and passes it as `redirectUrl` to get around this, you can take that out.
+
 ## [2.1.787] - 2026-12-25
 
 ### Added
