@@ -7,6 +7,7 @@ export default {
     }
   },
   frontend: { title: 'Frontend packages', theme: { typesetting: 'article' } },
+  'v2-4-258': { title: 'v2.4.258', theme: { typesetting: 'article' } },
   'v2-4-257': { title: 'v2.4.257', theme: { typesetting: 'article' } },
   'v2-4-256': { title: 'v2.4.256', theme: { typesetting: 'article' } },
   'v2-4-255': { title: 'v2.4.255', theme: { typesetting: 'article' } },

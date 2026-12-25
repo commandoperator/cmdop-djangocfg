@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 class StripeConfig(BaseSettings):
     """Stripe's keys. Every field comes from `STRIPE__<FIELD>` when it is not given."""
 
-    model_config = SettingsConfigDict(env_prefix="STRIPE__", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="STRIPE__", extra="ignore", hide_input_in_errors=True)
 
     secret_key: SecretStr = Field(default=SecretStr(""), description="sk_live_... / sk_test_... (or a restricted rk_... key); server only")
     publishable_key: str = Field(default="", description="pk_live_... / pk_test_...; safe in the browser")
@@ -32,6 +32,20 @@ class StripeConfig(BaseSettings):
     @property
     def webhook_secrets(self) -> list[str]:
         return [part.strip() for part in self.webhook_secret.get_secret_value().split(",") if part.strip()]
+
+    def malformed(self) -> list[str]:
+        """What cannot be a value of Stripe's, such as one pasted twice. Tells the place and the length, never the value."""
+        found, seen = [], set()
+        key = self.secret_key.get_secret_value()
+        if key and (len(re.findall(r"(?:sk|rk)_(?:live|test)_", key)) != 1 or not re.fullmatch(r"(?:sk|rk)_\w+", key, re.ASCII)):
+            found.append(f"secret_key is not exactly one key ({len(key)} characters)")
+        for number, part in enumerate(self.webhook_secrets, start=1):
+            if not re.fullmatch(r"whsec_[A-Za-z0-9+/=]+", part):
+                found.append(f"webhook_secret, part {number} is not exactly one secret ({len(part)} characters)")
+            elif part in seen:
+                found.append(f"webhook_secret, part {number} repeats an earlier one")
+            seen.add(part)
+        return found
 
 
 class PaymentsConfig(BaseModel):

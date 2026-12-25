@@ -112,19 +112,13 @@ only authenticated users are safely de-duplicated with `DISTINCT user_id`.
 
 ## Goals and funnels
 
-Create an **Analytics goal** in Django Admin by giving it a name, an event name,
-and either one host or one property. Create an **Analytics funnel** in the same
-place, then add ordered steps with the event names emitted by your application.
-
-The dashboard counts goals by distinct visitor and funnels only when a visitor
-reaches steps in order during the selected period. Visitor identities remain
-host-scoped at property level; Django does not pretend an anonymous visitor on
-two subdomains is the same person. For frontend events and the typed catalog,
-see the `@djangocfg/analytics` package README.
+A goal counts the visitors who sent one event. A funnel counts those who sent several events in order. Both are set up in Django Admin by event
+name. [Goals and funnels](/features/tools/analytics/goals-and-funnels) goes from the first event to the finished funnel.
 
 ## Read next
 
 - [Configuration](/features/tools/analytics/configuration) — every setting and what it costs
 - [Frontend](/features/tools/analytics/frontend) — `@djangocfg/analytics` for Next.js and React
+- [Goals and funnels](/features/tools/analytics/goals-and-funnels) — from the first event to the funnel in the admin
 - [Server events](/features/tools/analytics/server-events) — record trusted backend facts exactly once from Python
 - [Privacy](/features/tools/analytics/privacy) — what is collected, what is not, and GDPR

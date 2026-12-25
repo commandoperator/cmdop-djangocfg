@@ -12,6 +12,6 @@ description: payments_doctor, payments_listen and payments_refund.
 | `payments_listen` | Forwards Stripe's events to your machine, through the Stripe CLI |
 | `payments_refund <payment id> [--amount N] [--yes]` | Gives money back. Asks first |
 
-System checks: `django_cfg.E070` the handler cannot be used, `django_cfg.E071` the project name gives no mark for the payer,
+System checks: `django_cfg.E073` a Stripe key or webhook secret that cannot be one, such as a secret pasted twice; `django_cfg.E070` the handler cannot be used, `django_cfg.E071` the project name gives no mark for the payer,
 `django_cfg.W071` there is no handler, `django_cfg.W072` the
 Stripe key and `grant_environment` are of different modes, so nothing paid here counts.

@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsProvider } from './AnalyticsProvider';
 
 const f = vi.hoisted(() => ({
+  google: vi.fn((_options: unknown) => ({ name: 'ga4' })),
   create: vi.fn((_options: unknown) => ({ name: 'djangocfg' })),
   token: vi.fn(() => 'synthetic-token'),
   needsRefresh: vi.fn(() => false),
@@ -14,7 +15,7 @@ const f = vi.hoisted(() => ({
 }));
 vi.mock('@djangocfg/analytics', () => ({
   djangocfg: f.create,
-  ga4: vi.fn(),
+  ga4: f.google,
   AnalyticsProvider: ({ children }: { children: React.ReactNode }) => children,
   PageviewTracker: () => null,
   useAnalyticsClient: () => null,
@@ -45,6 +46,21 @@ describe('layouts first-party analytics transport selection', () => {
       expect(options.renewAuth()).toBeInstanceOf(Promise);
       expect(options.getRequestCredentials()).toBe('same-origin');
       expect(f.credentials).toHaveBeenCalledWith('include');
+    } finally {
+      act(() => root.unmount());
+    }
+  });
+
+  it('a page rule written inline does not start analytics again, and the newest one counts', () => {
+    f.google.mockClear();
+    const root = createRoot(document.createElement('div'));
+    const show = (to: string) => act(() => root.render(<AnalyticsProvider trackingId="G-TEST" googlePage={() => to}>test</AnalyticsProvider>));
+    try {
+      show('/one');
+      show('/two');
+      expect(f.google).toHaveBeenCalledTimes(1);
+      const { page } = f.google.mock.calls[0]?.[0] as { page: (path: string) => string | null };
+      expect(page('/secret')).toBe('/two');
     } finally {
       act(() => root.unmount());
     }

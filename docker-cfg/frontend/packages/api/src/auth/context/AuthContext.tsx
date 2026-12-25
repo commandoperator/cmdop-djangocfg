@@ -39,7 +39,7 @@ import { secondFactorSession } from '../hooks/useTwoFactorChallenge';
 import { clearProfileCache } from '../hooks/useProfileCache';
 import { purgeLegacyTokenStorage } from '../hooks/legacyStorage';
 import { useAuthRedirectManager } from '../hooks/useAuthRedirect';
-import { Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
+import { announceSignIn, Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
 import { formatAuthError, logAuthFailure } from '../utils/errors';
 import { resolveAuthStatus } from '../utils/authState';
 import { normalizePath } from '../utils/path';
@@ -533,10 +533,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
           setStoredEmail(identifier);
         }
 
-        Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, {
-          category: AnalyticsCategory.AUTH,
-          label: 'email',
-        });
+        announceSignIn('email', result.is_new_user);
         if (result.user?.id) {
           Analytics.setUser(String(result.user.id));
         }
@@ -616,10 +613,7 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
         }
         setStoredEmail(email);
 
-        Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, {
-          category: AnalyticsCategory.AUTH,
-          label: 'password',
-        });
+        announceSignIn('password');
         if (result.user?.id) {
           Analytics.setUser(String(result.user.id));
         }

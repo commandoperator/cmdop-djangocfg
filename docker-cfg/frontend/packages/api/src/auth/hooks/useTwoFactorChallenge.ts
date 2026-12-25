@@ -18,18 +18,26 @@ interface SignInAnswer {
   session_id?: string | null;
   requires_2fa_setup?: boolean;
   setup_session_id?: string | null;
+  /** The account was made in this sign-in. */
+  is_new_user?: boolean;
 }
 
 // A sign-in form passes on only the session id, so the kind of session is remembered here.
 const setupSessions = new Set<string>();
+// The step that ends the sign-in does not know any more that the account is new.
+const newAccounts = new Set<string>();
+
+/** Was the account made in the sign-in that this step ends? True once. */
+export const takeNewAccount = (sessionId: string | undefined): boolean =>
+  sessionId !== undefined && newAccounts.delete(sessionId);
 
 /** The session id of the step a sign-in still needs, or null when it is finished. */
 export const secondFactorSession = (answer: SignInAnswer): string | null => {
-  if (answer.requires_2fa_setup && answer.setup_session_id) {
-    setupSessions.add(answer.setup_session_id);
-    return answer.setup_session_id;
-  }
-  return answer.requires_2fa && answer.session_id ? answer.session_id : null;
+  const setup = answer.requires_2fa_setup ? answer.setup_session_id : null;
+  if (setup) setupSessions.add(setup);
+  const session = setup || (answer.requires_2fa && answer.session_id) || null;
+  if (session && answer.is_new_user) newAccounts.add(session);
+  return session;
 };
 
 // Module-scoped on purpose: one sign-in is in flight per page, and the sign-in

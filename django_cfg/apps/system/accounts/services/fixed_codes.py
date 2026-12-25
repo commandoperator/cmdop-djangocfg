@@ -1,7 +1,7 @@
 """Accounts that sign in with a fixed code from the configuration (`DjangoConfig.test_accounts`).
 
 Several people know such a code, so whoever is signed in must not be able to keep the others out: no authenticator of their
-own, no sign-in provider, no new address.
+own, no sign-in provider, no new address. Nor may they take away an API key, which would outlive the code.
 """
 
 from __future__ import annotations

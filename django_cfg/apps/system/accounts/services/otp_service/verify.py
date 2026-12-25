@@ -87,7 +87,7 @@ def _create_account(otp_secret: OTPSecret, cleaned_email: str) -> Optional[Custo
         return None
     try:
         with transaction.atomic():
-            user, _ = CustomUser.objects.register_user(cleaned_email, source_url=otp_secret.source_url or None)
+            user, user.just_registered = CustomUser.objects.register_user(cleaned_email, source_url=otp_secret.source_url or None)
     except IntegrityError:  # another sign-in (Google, a second code) created it a moment ago
         return CustomUser.objects.by_email(cleaned_email)
     logger.info("Created user %s after its address was proven", user.pk)

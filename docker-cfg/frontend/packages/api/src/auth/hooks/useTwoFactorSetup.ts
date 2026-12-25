@@ -10,10 +10,11 @@ import {
 } from '../../_api/endpoints';
 import { auth } from '../../runtime/auth';
 import { authTrace } from '../trace';
-import { Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
+import { announceSignIn } from '../utils/analytics';
 import { authLogger } from '../utils/logger';
 import { formatAuthError, logAuthFailure } from '../utils/errors';
 import { isValidTotpCode } from './twoFactor.shared';
+import { takeNewAccount } from './useTwoFactorChallenge';
 
 export interface TwoFactorSetupData {
   /** Device ID to use for confirmation */
@@ -140,9 +141,9 @@ export const useTwoFactorSetup = (
     signIn.current = null;
     authTrace('2fa.setup.session');
     auth.setSession(tokens, { newSession: true });
-    Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, { category: AnalyticsCategory.AUTH, label: '2fa-setup' });
+    announceSignIn('2fa-setup', takeNewAccount(setupSessionId));
     return true;
-  }, []);
+  }, [setupSessionId]);
 
   const confirmSetup = useCallback(async (code: string): Promise<string[] | null> => {
     if (!setupData) {

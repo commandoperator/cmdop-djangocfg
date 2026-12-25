@@ -79,6 +79,9 @@ class CustomUser(AbstractUser):
 
     # Test account for App Store review, API testing, etc. It signs in with the fixed code that
     # `DjangoConfig.test_accounts` (TEST_ACCOUNTS__CODES) sets for its address; without one, like any other account.
+    #: True on the instance whose account was made in this very sign-in. Not stored.
+    just_registered = False
+
     is_test_account = models.BooleanField(
         default=False,
         help_text="Test account bypasses OTP with static code (for App Store review, etc.)"

@@ -1,0 +1,172 @@
+---
+title: Goals and funnels
+description: From the first event to a finished funnel in Django Admin, with one worked example, and how to count the same conversions in Google Analytics.
+---
+
+import { Callout } from 'nextra/components'
+
+# Goals and funnels
+
+A **goal** counts the visitors who sent one event. A **funnel** counts those who sent several events in order. This page sets up both for one
+example: a site where people choose a plan, sign in and start a trial.
+
+## 1. Write the list
+
+Decide the names before you write code. Keep the list in your project, next to the code that sends the events:
+
+| Event | Sent from | Conversion |
+|---|---|---|
+| `plan_selected` | browser | no |
+| `auth_login_success` | Django-CFG, at every sign-in | no |
+| `trial_started` | browser, after your API has said yes | yes |
+| `subscription_paid` | server | yes |
+
+Which side should send an event?
+
+- **A click or a choice on the page:** the browser.
+- **Something your server created or was told**, for a user you know: the server. Ad blockers and bots do not change that number.
+- **A form sent by somebody without an account:** the browser, after your API has said yes. A server event needs a user.
+- **A step of a funnel, or a conversion for Google:** the browser, also when the server knows it better. Only browser events can do both.
+
+If you want the same fact from both sides, give it two names, such as `trial_started` and `trial_created`. Under one name each person would count twice: once
+as a browser, once as a user.
+
+Use lower-case letters, digits and underscores, begin with a letter and stay within 40 characters. Django-CFG would take other names too, but
+Google Analytics does not allow a dot and does not collect longer names, and one name for both saves a table of translations.
+
+## 2. Send the events
+
+`auth_login_success` needs no code. Nor does `sign_up`, which the browser sends once, when the first sign-in of a new account is complete; if your project sends an event
+of that name itself, remove yours, or each new account counts twice. The two events of our example:
+
+```tsx
+import { useAnalytics } from '@djangocfg/analytics'
+
+export function StartTrial({ plan }: { plan: 'pro' | 'team' }) {
+  const { event } = useAnalytics()
+
+  async function start() {
+    await startTrial(plan) // your API call; it throws when the server refuses
+    event('trial_started', { plan })
+  }
+
+  return <button onClick={start}>Start trial</button>
+}
+```
+
+Send `plan_selected` the same way where the plan is chosen. Put what varies into the properties, never into the name: `trial_started` with
+`{ plan: 'pro' }`, not `trial_started_pro`.
+
+## 3. Set up the goal
+
+In Django Admin open **Analytics goals** and add one:
+
+| Field | Value |
+|---|---|
+| Site or property | exactly one of the two |
+| Name | Trial started |
+| Event name | `trial_started` |
+
+A **site** is one host, a **property** all hosts of one product. The dashboard shows a goal only in the view it belongs to: one set on the property
+does not appear while you look at a single host.
+
+## 4. Set up the funnel
+
+Add an entry under **Analytics funnels** with the name "From plan to trial" and the same site or property. Then add its steps under **Analytics funnel
+steps**:
+
+| Position | Name | Event name |
+|---|---|---|
+| 1 | Plan chosen | `plan_selected` |
+| 2 | Signed in | `auth_login_success` |
+| 3 | Trial started | `trial_started` |
+
+## 5. Read it
+
+Open the Analytics tab of the admin. If a hundred visitors chose a plan, forty of them then signed in and thirty of those started a trial, the funnel
+shows:
+
+| Step | Visitors | Of the first step |
+|---|---|---|
+| Plan chosen | 100 | 100% |
+| Signed in | 40 | 40% |
+| Trial started | 30 | 30% |
+
+- **Order counts.** Whoever signed in before choosing a plan is not in step 2.
+- **The period counts.** All steps must fall into the days you look at.
+- **Visitors are counted, not events.** Three trials of one visitor are one.
+- **A visitor belongs to one host.** Somebody who chooses a plan on `example.com` and signs in on `my.example.com` is two visitors, also in the view
+  of the property. Keep the steps of a funnel on one host.
+- **It works backwards.** Goals and funnels are read from the stored events. One that you add today also counts the events from before.
+
+The same numbers in Python:
+
+```python
+from django_cfg.apps.tools.analytics.models import AnalyticsSite
+from django_cfg.apps.tools.analytics.services import Period, funnels, goals
+
+site = AnalyticsSite.objects.get(domain="example.com")
+
+goals(site, Period.last_days(7))
+funnels(site, Period.last_days(7))
+```
+
+## What the server confirms
+
+A payment is confirmed by a webhook, not by the browser. Record it with [`record_server_event()`](/features/tools/analytics/server-events) and give it a goal
+of its own with the event name `subscription_paid`.
+
+<Callout type="warning">
+Do not add such an event as a step of the funnel above. It belongs to a user, not to a browser, so it counts as another visitor and the step would
+stay at zero. `auth_login_success` is the exception: it is recorded from the sign-in request itself and has the visitor of that browser.
+</Callout>
+
+## The same conversions in Google Analytics
+
+With a measurement id set, `@djangocfg/analytics` sends the browser events to Google as well, under the same names. In the
+[privacy mode](/features/tools/analytics/frontend#consent-gated-ga4) name them in `events`, or they are not sent. Events recorded on the server stay in your database.
+
+### If your site has a Tag Manager container
+
+Leave the measurement id out, or events and page views count twice. The package does not know your container, so an event that you send only with
+`event()` never gets there. Send to both in one place of your project:
+
+```tsx
+'use client'
+
+import { useAnalytics } from '@djangocfg/analytics'
+
+type Props = Record<string, string | number | boolean>
+
+export function useTrack() {
+  const { event } = useAnalytics()
+
+  return (name: string, props: Props = {}) => {
+    event(name, props)
+    const page = window as Window & { dataLayer?: unknown[] }
+    page.dataLayer = page.dataLayer ?? []
+    page.dataLayer.push({ event: name, ...props })
+  }
+}
+```
+
+In the container, add a **Custom Event** trigger that matches the names of your list, and a **Google Analytics: GA4 Event** tag on it with `{{Event}}` as the event
+name. A property reaches Google only if the tag passes it on as a parameter. Publish the container: a saved draft sends nothing. A new event in your list needs a
+look at the trigger too.
+
+### Mark the conversions
+
+An event that arrives is not a conversion yet. Tell Google which of them are conversions: **Admin → Data display → Events**, and mark `trial_started` as a **key event**. You can do that before the first
+one arrives.
+
+<Callout type="warning">
+Google counts a key event from the day you mark it, never backwards. Mark it before the release, or on its day.
+</Callout>
+
+## Check it before you call it done
+
+1. Do the whole journey yourself once.
+2. In Django Admin, the events stand under **Analytics events** and the goal and the funnel have moved.
+3. In Google, the event shows in Realtime within minutes, also as a key event. Standard reports can take a day.
+
+If the event arrives and the key event stays at zero, the mark is missing, not the visitor.

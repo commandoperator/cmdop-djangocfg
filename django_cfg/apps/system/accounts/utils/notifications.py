@@ -391,6 +391,7 @@ class AccountNotifications:
                 extra_context={
                     "otp_code": otp_code,
                     "expires_minutes": OTPSecret.EXPIRY_MINUTES,
+                    "is_new_user": is_new_user,
                 },
             )
             logger.info(f"OTP email sent to {user.email}")

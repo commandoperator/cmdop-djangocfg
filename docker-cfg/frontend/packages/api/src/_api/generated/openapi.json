@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.254",
+    "x-cfg-version": "2.4.257",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -100,6 +100,16 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "An account with a fixed sign-in code."
+                }
+              }
+            },
+            "description": ""
           }
         },
         "x-async-capable": false
@@ -140,6 +150,16 @@
               "application/json": {
                 "schema": {
                   "description": "Authentication credentials were not provided."
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "An account with a fixed sign-in code."
                 }
               }
             },
@@ -3527,6 +3547,11 @@
           "should_prompt_2fa": {
             "type": "boolean",
             "description": "Whether user should be prompted to enable 2FA"
+          },
+          "is_new_user": {
+            "type": "boolean",
+            "default": false,
+            "description": "The account was made in this sign-in; also true while a second factor is still to be set up"
           }
         }
       },

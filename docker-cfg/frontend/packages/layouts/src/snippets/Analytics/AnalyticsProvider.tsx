@@ -17,7 +17,7 @@
  * that gate — your dev traffic goes to your own database.
  */
 
-import { ReactNode, useEffect, useMemo } from 'react';
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
 
 import {
   AnalyticsProvider as BaseAnalyticsProvider,
@@ -26,6 +26,7 @@ import {
   ga4,
   useAnalyticsClient,
   type AnalyticsTransport,
+  type Ga4Page,
   type Ga4PrivacyOptions,
 } from '@djangocfg/analytics';
 import { auth as authStore } from '@djangocfg/api';
@@ -39,6 +40,7 @@ interface AnalyticsProviderProps {
   /** GA4 measurement ID. Omit to run first-party only. */
   trackingId?: string;
   googlePrivacy?: Ga4PrivacyOptions;
+  googlePage?: Ga4Page;
   ingestPath?: string;
   /**
    * Templated route (`/[locale]/blog/[slug]`). Next does not expose it to client
@@ -53,6 +55,7 @@ export function AnalyticsProvider({
   children,
   trackingId,
   googlePrivacy,
+  googlePage,
   ingestPath,
   route,
 }: AnalyticsProviderProps) {
@@ -74,6 +77,11 @@ export function AnalyticsProvider({
   // locale split with zero work from the app.
   const strippedPath = usePathnameWithoutLocale(locale);
 
+  // Read through a ref: a function written inline is new at every render, and new transports would start analytics again.
+  const pageRule = useRef(googlePage);
+  pageRule.current = googlePage;
+  const hasPageRule = googlePage !== undefined;
+
   const transports = useMemo<AnalyticsTransport[]>(() => {
     const list: AnalyticsTransport[] = [
       djangocfg({
@@ -83,9 +91,13 @@ export function AnalyticsProvider({
         getRequestCredentials: () => authStore.getRequestCredentials('include'),
       }),
     ];
-    if (trackingId) list.push(ga4({ trackingId, privacy: googlePrivacy }));
+    if (trackingId) list.push(ga4({
+      trackingId,
+      privacy: googlePrivacy,
+      page: hasPageRule ? (path) => (pageRule.current ? pageRule.current(path) : path) : undefined,
+    }));
     return list;
-  }, [trackingId, googlePrivacy, ingestPath]);
+  }, [trackingId, googlePrivacy, hasPageRule, ingestPath]);
 
   return (
     <BaseAnalyticsProvider

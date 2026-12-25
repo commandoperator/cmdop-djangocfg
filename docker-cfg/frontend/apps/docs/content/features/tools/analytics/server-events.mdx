@@ -79,7 +79,8 @@ conversion counts without pretending a page was viewed.
 
 Server-side identity uses `server_visitor_id(site_id=..., user_id=...)` — a
 stable opaque UUID for trusted facts, kept separate from the IP/UA-derived
-browser `visitor_id`.
+browser `visitor_id`. So a server event cannot be a step of a funnel that begins in the browser: the two are different visitors there. Give it
+a [goal of its own](/features/tools/analytics/goals-and-funnels#what-the-server-confirms).
 
 ## When to use it
 

@@ -55,7 +55,10 @@ class PaymentsHandler:
     """
 
     def owner(self, request) -> Any:
-        """Who pays, for a signed-in request. Check here that this person may buy for that owner. None: nobody, 403."""
+        """Who pays, for a signed-in request. Check here that this person may buy for that owner. None: nobody, 403.
+
+        An account that several people share (a store's reviewer) is refused here too, if it must not buy or see invoices.
+        """
         from .gateway.accounts import owner_is_user
 
         if not owner_is_user():

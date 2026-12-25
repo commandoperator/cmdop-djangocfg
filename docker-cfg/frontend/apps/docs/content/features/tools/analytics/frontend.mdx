@@ -48,9 +48,27 @@ See [Closing the API](/deployment/closing-the-api).
 
 The package sends every page view itself and keeps Google's own count of page changes ("Page changes based on browser
 history events", on by default in every GA4 property) from adding a second one; nothing has to be changed in Google. A page
-that also runs a Tag Manager container is left alone: clear that setting in the property there. An address goes to Google
+that also runs a Tag Manager container is left alone: clear that setting in the property there. Your own events do not reach such a
+container by themselves: see [If your site has a Tag Manager container](/features/tools/analytics/goals-and-funnels#if-your-site-has-a-tag-manager-container). An address goes to Google
 without its query, except `utm_*`, `gclid` and its kind. "Site search" of enhanced measurement still reads search words
 from the address by itself: turn it off in the property if those are private.
+
+### Keep an address from Google
+
+An address with a secret in its path, such as `/share/8f3a` that opens for whoever has it, should not go to Google. Say what Google is told instead of the
+path, or `null` for nothing:
+
+```tsx
+<BaseApp analytics={{
+  googleTrackingId: 'G-XXXXXXXXXX',
+  googlePage: (path) => (path.startsWith('/share/') ? '/share/detail' : path),
+}}>
+```
+
+The rule holds for page views, for the address that events carry and for the page before, also when the visitor lands on such a page first. With `null` neither the
+page view nor your own events on that page are sent. If the rule throws, nothing is told. Campaign parameters and a referrer from another site stay. Your own
+analytics keep the real path. Two things the rule does not touch: the page's title, which Google's tag reads by itself, and what you put into the properties of an
+event. Standalone apps pass it as `ga4({ trackingId, page })`. In the consent-gated mode below, `routes` do this.
 
 ### Consent-gated GA4
 

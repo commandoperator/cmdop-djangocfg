@@ -17,6 +17,30 @@ export function publicUrl(address: string): string {
   }
 }
 
+/** What Google is told instead of a page's path; null: nothing about this page. */
+export type Ga4Page = (pathname: string) => string | null
+
+/** The address Google may know for a page, or '' for none. A rule that fails says nothing, rather than the real path. */
+export function toldAddress(address: string, page?: Ga4Page): string {
+  const known = publicUrl(address)
+  if (!page || !known) return known
+  try {
+    const url = new URL(known)
+    const path = page(url.pathname)
+    if (typeof path !== 'string' || !path.startsWith('/')) return ''
+    const told = new URL(path, url.origin)
+    return told.origin === url.origin ? `${told.origin}${told.pathname}${url.search}` : ''
+  } catch {
+    return ''
+  }
+}
+
+/** The page a visitor came from: another site as it is, a page of this one as Google may know it. */
+export function toldReferrer(referrer: string, origin: string, page?: Ga4Page): string {
+  const known = publicUrl(referrer)
+  return known && new URL(known).origin === origin ? toldAddress(known, page) : known
+}
+
 type Queue = unknown[] & { push: (...items: unknown[]) => number }
 type TagWindow = { dataLayer?: Queue; google_tag_manager?: Record<string, unknown> }
 

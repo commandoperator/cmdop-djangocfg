@@ -4,6 +4,16 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Upgrade notes
+- **The browser now sends `sign_up` itself**, see below. If your project sends an event of that name, remove yours, or each new account counts twice.
+
+### Added
+- **`sign_up`, once for each new account**, when its first sign-in is complete, also after a second factor had to be set up. It goes to your own analytics and to Google like every other event. A sign-in with a provider says it with any server, an email code from django-cfg 2.4.258 on.
+- **`googlePage` keeps an address from Google.** `BaseApp` `analytics.googlePage` (or `ga4({ page })`) says what Google is told instead of a page's path, or `null` for nothing about that page. For addresses that open something for whoever has them.
+
+### Fixed
+- A sign-in through Google One Tap sends `auth_login_success` in the browser, as every other way in does.
+
 ## [2.1.784] - 2026-12-24
 
 ### Upgrade notes

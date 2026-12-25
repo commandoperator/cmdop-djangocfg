@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from drf_spectacular.utils import OpenApiExample, extend_schema
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.authentication import SessionAuthentication
 from django_cfg.middleware.authentication import JWTAuthenticationWithLastLogin as JWTAuthentication
@@ -16,6 +17,7 @@ from django_cfg.mixins import ClientAPIMixin
 
 from ..authentication import APIKeyAuthentication
 from ..models.api_key import UserAPIKey
+from ..services.fixed_codes import fixed_code
 
 
 class APIKeySerializer(serializers.Serializer):
@@ -58,6 +60,12 @@ class APIKeyTestResultSerializer(serializers.Serializer):
     user_id = serializers.CharField(
         allow_null=True, help_text="User ID if valid, null otherwise"
     )
+
+
+def _refuse_shared(user) -> None:
+    """Several people know the fixed code of such an account; a key taken with it would go on working after the code is changed."""
+    if fixed_code(user) is not None:
+        raise PermissionDenied("This account signs in with a fixed code and cannot show or renew its API key.", code="fixed_code_account")
 
 
 class APIKeyViewSet(ClientAPIMixin, viewsets.GenericViewSet):
@@ -118,11 +126,13 @@ class APIKeyViewSet(ClientAPIMixin, viewsets.GenericViewSet):
         responses={
             200: APIKeyRevealSerializer,
             401: {"description": "Authentication credentials were not provided."},
+            403: {"description": "An account with a fixed sign-in code."},
         },
     )
     @action(detail=False, methods=["post"], url_path="reveal")
     def reveal(self, request):
         """Return the current full (unrotated) API key for the signed-in user."""
+        _refuse_shared(request.user)
         api_key = self._get_or_create_key(request.user)
         serializer = APIKeyRevealSerializer(
             {
@@ -141,6 +151,7 @@ class APIKeyViewSet(ClientAPIMixin, viewsets.GenericViewSet):
         responses={
             200: APIKeyRegenerateSerializer,
             401: {"description": "Authentication credentials were not provided."},
+            403: {"description": "An account with a fixed sign-in code."},
         },
         examples=[
             OpenApiExample(
@@ -157,6 +168,7 @@ class APIKeyViewSet(ClientAPIMixin, viewsets.GenericViewSet):
     @action(detail=False, methods=["post"], url_path="regenerate")
     def regenerate(self, request):
         """Regenerate API key and return the new full key."""
+        _refuse_shared(request.user)
         api_key = self._get_or_create_key(request.user)
         api_key.regenerate()
 

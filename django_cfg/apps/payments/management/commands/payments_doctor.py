@@ -35,7 +35,7 @@ class Command(BaseCommand):
         except Exception as exc:  # noqa: BLE001
             say(False, "payer", exc)
         for problem in run_checks():
-            if problem.id in ("django_cfg.E070", "django_cfg.E071", "django_cfg.W071", "django_cfg.W072"):
+            if problem.id in ("django_cfg.E070", "django_cfg.E071", "django_cfg.E073", "django_cfg.W071", "django_cfg.W072"):
                 say(False, problem.id, problem.msg)
         say(bool(config.success_url and config.cancel_url), "return addresses", config.success_url or "success_url and cancel_url are needed to sell subscriptions")
         if config.default_provider == "stripe":

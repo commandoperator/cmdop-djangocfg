@@ -263,7 +263,7 @@ class OTPViewSet(CacheOutageMixin, viewsets.GenericViewSet):
         if user:
             body = sign_in(user, request, type(self))
             person = UserSerializer(user, context={"request": request}).data if body["access"] else None
-            return Response({**body, "user": person}, status=status.HTTP_200_OK)
+            return Response({**body, "user": person, "is_new_user": user.just_registered}, status=status.HTTP_200_OK)
         else:
             # Log the failure reason internally — response is always uniform (anti-enumeration)
             try:

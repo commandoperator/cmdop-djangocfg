@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.258] - 2026-12-25
+
+### Added
+- **The answer to a right sign-in code says whether the account is new** (`is_new_user`), as the provider sign-in already did. The browser client makes the event `sign_up` of it.
+- `django_cfg.E073`, also in `payments_doctor`: a Stripe key or webhook secret that cannot be one, such as a secret pasted twice. It was counted as fine, and every event would have been refused. The message tells the place and the length, never the value.
+
+### Fixed
+- **The letter with a sign-in code to an address without an account** says that no account is made if nobody types the code, and no longer greets with "Hi ,". The template gets `is_new_user`; a template of your own can use it.
+- An account with a fixed sign-in code (`test_accounts`) cannot show or renew its API key (403): the key would go on working after the code is changed.
+
 ## [2.4.257] - 2026-12-25
 
 ### Added

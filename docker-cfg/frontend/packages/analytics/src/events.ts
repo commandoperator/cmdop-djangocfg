@@ -26,6 +26,7 @@ export const AnalyticsEvent = {
   AUTH_OTP_VERIFY_SUCCESS: 'auth_otp_verify_success',
   AUTH_OTP_VERIFY_FAIL: 'auth_otp_verify_fail',
   AUTH_LOGIN_SUCCESS: 'auth_login_success',
+  SIGN_UP: 'sign_up',
   AUTH_LOGOUT: 'auth_logout',
   AUTH_SESSION_EXPIRED: 'auth_session_expired',
   AUTH_TOKEN_REFRESH: 'auth_token_refresh',
@@ -82,7 +83,7 @@ export type AnalyticsEventProperties = Record<
  * ```ts
  * declare module '@djangocfg/analytics' {
  *   interface AnalyticsEventMap {
- *     'billing.checkout_started': { plan: 'pro' | 'team' }
+ *     checkout_started: { plan: 'pro' | 'team' }
  *   }
  * }
  * ```
@@ -90,6 +91,8 @@ export type AnalyticsEventProperties = Record<
 export interface AnalyticsEventMap {
   auth_otp_request: { method?: 'email' | 'phone' };
   auth_login_success: { provider?: 'email' | 'github'; is_new_user?: boolean };
+  /** An account was made and its first sign-in is complete. Google's own name for it. */
+  sign_up: { method?: string };
   auth_otp_verify_fail: { reason?: string };
   auth_session_expired: Record<string, never>;
   auth_token_refresh: Record<string, never>;

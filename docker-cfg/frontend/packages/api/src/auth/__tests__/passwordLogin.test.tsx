@@ -301,3 +301,46 @@ describe('AuthContext.verifyOTP failures', () => {
     expect(tokens).toEqual({ access: null, refresh: null });
   });
 });
+
+describe('what analytics hears of a sign-in', () => {
+  const heard: Array<[string, unknown]> = [];
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    tokens.access = null;
+    tokens.refresh = null;
+    heard.length = 0;
+    const { setAnalyticsSink } = await import('../utils/analytics');
+    setAnalyticsSink({ event: (name, params) => heard.push([name, params?.method ?? params?.label]), setUser: () => {} });
+  });
+
+  async function verify(envelope: Record<string, unknown>) {
+    accountsValue.verifyOTP.mockResolvedValue(envelope);
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.verifyOTP('jane@example.com', '4829', undefined, undefined, true);
+    });
+  }
+
+  const SIGNED_IN = { requires_2fa: false, access: 'a', refresh: 'r', user: USER };
+
+  it('a new account is a sign-up beside the sign-in, an old one is not', async () => {
+    await verify({ ...SIGNED_IN, is_new_user: true });
+    expect(heard).toEqual([['auth_login_success', 'email'], ['sign_up', 'email']]);
+    heard.length = 0;
+    await verify({ ...SIGNED_IN, is_new_user: false });
+    await verify(SIGNED_IN); // a server that does not say it yet
+    expect(heard).toEqual([['auth_login_success', 'email'], ['auth_login_success', 'email']]);
+  });
+
+  it('a new account that must set up a second factor first is a sign-up when that is done, once', async () => {
+    await verify({ requires_2fa: false, requires_2fa_setup: true, setup_session_id: 'setup-1', access: null, refresh: null, is_new_user: true });
+    expect(heard).toEqual([]);
+    const { takeNewAccount } = await import('../hooks/useTwoFactorChallenge');
+    const { announceSignIn } = await import('../utils/analytics');
+    announceSignIn('2fa-setup', takeNewAccount('setup-1'));
+    announceSignIn('2fa-setup', takeNewAccount('setup-1'));
+    expect(heard).toEqual([['auth_login_success', '2fa-setup'], ['sign_up', '2fa-setup'], ['auth_login_success', '2fa-setup']]);
+    expect(takeNewAccount(undefined)).toBe(false);
+  });
+});

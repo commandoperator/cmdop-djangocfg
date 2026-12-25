@@ -23,7 +23,7 @@ import type {
 } from '../../_api/models';
 import { auth } from '../../runtime/auth';
 import { CFG_KEYS, cfgStorage } from '../../runtime/keys';
-import { Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
+import { announceSignIn, Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
 import { authLogger } from '../utils/logger';
 import { type OAuthFailureCode, type OAuthProviderId, readOAuthFailure } from '../utils/oauthErrors';
 import { useAfterSignIn } from './useAfterSignIn';
@@ -258,10 +258,7 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
         return;
       }
 
-      Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, {
-        category: AnalyticsCategory.AUTH,
-        label: provider,
-      });
+      announceSignIn(provider, response.is_new_user);
       if (response.user?.id) {
         Analytics.setUser(String(response.user.id));
       }

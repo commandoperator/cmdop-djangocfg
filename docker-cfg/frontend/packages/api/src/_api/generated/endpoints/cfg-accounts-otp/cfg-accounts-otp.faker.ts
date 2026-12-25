@@ -113,5 +113,6 @@ export const getCfgAccountsOtpVerifyCreateResponseMock = (
   requires_2fa_setup: faker.datatype.boolean(),
   setup_session_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
   should_prompt_2fa: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  is_new_user: faker.datatype.boolean(),
   ...overrideResponse,
 });

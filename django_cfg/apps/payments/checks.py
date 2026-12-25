@@ -2,6 +2,7 @@
 
 django_cfg.E070  PaymentsConfig.handler cannot be imported, or is no PaymentsHandler: people would pay and get nothing.
 django_cfg.E071  The project's name gives no mark for objects at the payer: our own payments would not be recognised.
+django_cfg.E073  A Stripe key or webhook secret that cannot be one, such as a secret pasted twice: every event would be refused.
 django_cfg.W071  No handler: payments are recorded, and nobody gets anything for them.
 django_cfg.W072  Live Stripe key with grant_environment="sandbox", or a test key with "live": nothing paid here counts.
 """
@@ -46,6 +47,13 @@ def check_payments(app_configs, **kwargs):
         problems.append(Error(
             str(exc), hint='A short name in Latin letters: PaymentsConfig(installation="my-shop"). Never change it later.', id="django_cfg.E071",
         ))
+    if config.default_provider == "stripe":
+        for problem in config.stripe.malformed():
+            problems.append(Error(
+                f"Stripe: {problem}.",
+                hint="Copy it once more from Stripe's dashboard; several webhook secrets are separated by commas.",
+                id="django_cfg.E073",
+            ))
     key = config.stripe.secret_key.get_secret_value()
     if config.default_provider == "stripe" and key:
         found = "live" if key.startswith(("sk_live_", "rk_live_")) else "sandbox"

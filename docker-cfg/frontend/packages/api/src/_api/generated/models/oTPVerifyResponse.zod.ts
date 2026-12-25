@@ -23,6 +23,7 @@ export const oTPVerifyResponseUserOneTimezoneMax = 64;
 
 export const oTPVerifyResponseUserOneUnansweredMessagesCountDefault = 0;
 export const oTPVerifyResponseRequires2faSetupDefault = false;
+export const oTPVerifyResponseIsNewUserDefault = false;
 export const OTPVerifyResponse = zod
   .object({
     requires_2fa: zod
@@ -91,6 +92,12 @@ export const OTPVerifyResponse = zod
       .boolean()
       .optional()
       .describe("Whether user should be prompted to enable 2FA"),
+    is_new_user: zod
+      .boolean()
+      .default(oTPVerifyResponseIsNewUserDefault)
+      .describe(
+        "The account was made in this sign-in; also true while a second factor is still to be set up"
+      ),
   })
   .describe(
     "OTP verification response.\n\nWhen 2FA is required:\n- requires_2fa: True\n- session_id: UUID of 2FA verification session\n- refresh/access/user: null\n\nWhen 2FA is not required:\n- requires_2fa: False\n- session_id: null\n- refresh/access/user: populated"

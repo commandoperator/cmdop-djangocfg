@@ -18,6 +18,7 @@ import { isDev } from "./env";
 export enum AnalyticsEvent {
   AUTH_OTP_REQUEST = 'auth_otp_request',
   AUTH_LOGIN_SUCCESS = 'auth_login_success',
+  SIGN_UP = 'sign_up',
   AUTH_OTP_VERIFY_FAIL = 'auth_otp_verify_fail',
   AUTH_PASSWORD_LOGIN_FAIL = 'auth_password_login_fail',
   AUTH_SESSION_EXPIRED = 'auth_session_expired',
@@ -105,3 +106,9 @@ export const Analytics = {
     }
   },
 };
+
+/** A sign-in is complete. `isNew`: the account was made in this very sign-in, which is a sign-up too, once. */
+export function announceSignIn(method: string, isNew = false): void {
+  Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, { category: AnalyticsCategory.AUTH, label: method });
+  if (isNew) Analytics.event(AnalyticsEvent.SIGN_UP, { category: AnalyticsCategory.AUTH, method });
+}

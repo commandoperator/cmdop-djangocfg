@@ -141,6 +141,9 @@ class OTPVerifyResponseSerializer(serializers.Serializer):
         required=False,
         help_text="Whether user should be prompted to enable 2FA"
     )
+    is_new_user = serializers.BooleanField(
+        default=False, help_text="The account was made in this sign-in; also true while a second factor is still to be set up",
+    )
 
 
 class WebmailLinkSerializer(serializers.Serializer):

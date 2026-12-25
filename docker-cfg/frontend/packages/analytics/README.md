@@ -13,14 +13,14 @@ import { useAnalytics } from '@djangocfg/analytics'
 
 const { event } = useAnalytics()
 event('layouts.auth.step_viewed', { step: 'otp' })
-event('billing.checkout_started', { plan: 'pro' })
+event('checkout_started', { plan: 'pro' })
 ```
 
 For browser integration code outside React, use the optional facade installed
 by the provider. It is the same client — not a second transport:
 
 ```ts
-window.analytics?.event('billing.checkout_started', { plan: 'pro' })
+window.analytics?.event('checkout_started', { plan: 'pro' })
 ```
 
 Unknown product event names are accepted. Extend `AnalyticsEventMap` to make
@@ -29,14 +29,15 @@ your product's names and properties type-safe everywhere:
 ```ts
 declare module '@djangocfg/analytics' {
   interface AnalyticsEventMap {
-    'billing.checkout_started': { plan: 'pro' | 'team' }
+    'checkout_started': { plan: 'pro' | 'team' }
   }
 }
 ```
 
 Use stable event names as your analytics contract. Django goals and funnels are
 configured against those names; do not encode dynamic identifiers in names —
-put bounded, non-sensitive dimensions in `props` instead.
+put bounded, non-sensitive dimensions in `props` instead. If the events also go to Google, use lower-case letters, digits and
+underscores, 40 characters at most: a dot is not allowed there.
 
 ## Identity and funnels
 
@@ -67,6 +68,9 @@ An address goes to Google without its query and fragment, except `utm_*`, `gclid
 for the page before. Two things stay yours: what stands in the path itself, and "Site search" of enhanced measurement, which
 reads `q`, `s`, `search`, `query` and `keyword` from the address by itself and sends the words (`view_search_results`). Turn it
 off in the property if those words are private.
+
+Has a path itself a secret in it? `ga4({ trackingId, page: (path) => ... })`, in `BaseApp` `analytics.googlePage`, says what Google is told instead; `null` is nothing.
+The page's title still goes to Google.
 
 After a change here, or when page views look doubled: `GA4_ID=G-... node test/ga4-real-tag.mjs` tries Google's real tag in a
 browser and sends nothing.

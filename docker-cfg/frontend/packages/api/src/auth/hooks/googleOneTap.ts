@@ -8,6 +8,7 @@ import {
 import { resolveApiUrl } from "../../runtime/api-origin";
 import { auth } from "../../runtime/auth";
 import { APIError } from "../../runtime/errors";
+import { announceSignIn } from "../utils/analytics";
 import { admitOAuthResponse } from "./oauthAdmission";
 
 interface Identity {
@@ -121,7 +122,10 @@ export function startGoogleOneTap(options: GoogleOneTapOptions): () => void {
       const secondFactor = admitOAuthResponse(result);
       stop();
       if (secondFactor) options.onSecondFactor(secondFactor);
-      else options.onSignedIn();
+      else {
+        announceSignIn("google", result.is_new_user);
+        options.onSignedIn();
+      }
     }
     function exchangeFailed(error?: unknown) {
       if (!active()) return stop();

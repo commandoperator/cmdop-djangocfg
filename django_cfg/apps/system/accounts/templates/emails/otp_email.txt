@@ -1,6 +1,6 @@
 {{ site_name }} — Your login code
 
-Hi {{ user.get_full_name|default:user.username }},
+Hi{% firstof user.get_full_name user.username as name %}{% if name %} {{ name }}{% endif %},
 
 Use this code to sign in:
 
@@ -8,7 +8,7 @@ Use this code to sign in:
 
 It expires in {{ expires_minutes }} minutes.
 
-If you didn't try to sign in, you can safely ignore this email.{% if support_email %}
+{% if is_new_user %}If this was not you, do nothing: no account is made.{% else %}If you didn't try to sign in, you can safely ignore this email.{% endif %}{% if support_email %}
 Questions? Write to {{ support_email }}.{% endif %}
 
 ---

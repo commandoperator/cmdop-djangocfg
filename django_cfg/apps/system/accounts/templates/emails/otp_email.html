@@ -115,7 +115,7 @@
 
         <h1 class="email-title">Your login code</h1>
         <p class="email-text">
-          Hi {{ user.get_full_name|default:user.username }}, use this code to sign in.
+          Hi{% firstof user.get_full_name user.username as name %}{% if name %} {{ name }}{% endif %}, use this code to sign in.
         </p>
 
         <div class="code-block">
@@ -124,7 +124,7 @@
         </div>
 
         <p class="note">
-          If you didn't try to sign in, you can safely ignore this email.
+          {% if is_new_user %}If this was not you, do nothing: no account is made.{% else %}If you didn't try to sign in, you can safely ignore this email.{% endif %}
         </p>
 
         <hr class="divider" />
