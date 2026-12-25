@@ -16,6 +16,17 @@ _ATTRIBUTES = {
 }
 
 
+#: No `position`, `inset`, `z-index`, `background-image`: a name in a column must not lay a link over the whole page.
+_STYLES = {
+    "color", "background", "background-color", "opacity", "display", "white-space", "vertical-align", "overflow", "text-overflow",
+    "font", "font-size", "font-weight", "font-style", "font-family", "line-height", "letter-spacing", "text-align", "text-decoration",
+    "text-transform", "padding", "padding-left", "padding-right", "padding-top", "padding-bottom", "margin-left", "margin-right",
+    "margin-top", "margin-bottom", "margin", "border", "border-left", "border-right", "border-top", "border-bottom", "border-color",
+    "border-radius", "border-collapse", "width", "height", "max-width", "max-height", "min-width", "min-height", "gap", "flex",
+    "flex-wrap", "flex-direction", "align-items", "justify-content", "grid-template-columns", "object-fit", "list-style",
+}
+
+
 def clean_html(value) -> SafeString:
     """``value`` as HTML without anything that runs. A ``SafeString`` is returned as it is."""
     if isinstance(value, SafeString):
@@ -27,6 +38,7 @@ def clean_html(value) -> SafeString:
     attributes["a"] = attributes.get("a", set()) | {"target", "href"}
     return mark_safe(nh3.clean(
         str(value), tags=nh3.ALLOWED_TAGS | _EXTRA_TAGS, attributes=attributes, link_rel=None,
+        filter_style_properties=_STYLES,
         generic_attribute_prefixes={"data-", "aria-"},
     ))
 

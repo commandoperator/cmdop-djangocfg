@@ -20,9 +20,21 @@ def end_all_sessions(user):
     cutoff = timezone.now()
     # `update`, not `save`: a save sends the signal at once, and the sockets of the device that stays would come back too early.
     type(user).objects.filter(pk=user.pk).update(tokens_valid_after=cutoff)
+    _drop_pending_challenges(user)
     if user.is_staff:
         _end_admin_sessions(user)
     return cutoff
+
+
+def _drop_pending_challenges(user) -> None:
+    """Somebody who gave the first factor before may be at the page that asks for the second."""
+    from django.apps import apps
+
+    if not apps.is_installed("django_cfg.apps.system.totp"):
+        return
+    from django_cfg.apps.system.totp.models import SessionStatus, TwoFactorSession
+
+    TwoFactorSession.objects.filter(user=user, status=SessionStatus.PENDING).update(status=SessionStatus.EXPIRED)
 
 
 def _end_admin_sessions(user) -> None:

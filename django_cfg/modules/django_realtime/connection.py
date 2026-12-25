@@ -413,6 +413,11 @@ class Connection:
             except asyncio.TimeoutError:
                 logger.warning("realtime: credential re-check timed out cid=%s; retrying later", self.cid)
                 continue
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - the database went away for a moment: ask again, or nobody ever would
+                logger.exception("realtime: credential re-check raised cid=%s; retrying later", self.cid)
+                continue
             if not fresh.is_authenticated or str(fresh.user_id) != str(self.identity.user_id):
                 self.close(Close.REVOKED)
                 return

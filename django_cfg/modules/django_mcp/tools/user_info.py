@@ -11,6 +11,7 @@ they receive user identifiers and need to look up user data.
 import json
 from typing import Any, Dict, Optional
 
+from django_cfg.modules.django_mcp.policy.names import SECRET_NAMES
 from django_cfg.modules.django_mcp.tools.base import MCPTool
 from django_cfg.modules.django_mcp.services.redactor import apply_redaction, RedactionMode
 
@@ -93,7 +94,7 @@ class GetUserInfoTool(MCPTool):
 
         for field in User._meta.fields:
             # Always block sensitive fields
-            if field.name in HARD_BLOCKED_FIELDS:
+            if field.name in HARD_BLOCKED_FIELDS | SECRET_NAMES:
                 continue
 
             # Respect MCP config hidden_fields
@@ -128,11 +129,12 @@ class GetUserInfoTool(MCPTool):
         """Get hidden fields from MCP config for the User model."""
         try:
             config = context.config
-            # Check if 'accounts' or 'system' app is exposed
-            for app_label in ('accounts', 'system', 'auth'):
-                model_config = config.get_model_config(app_label, 'user')
-                if model_config:
-                    return set(model_config.hidden_fields)
+            from django.contrib.auth import get_user_model
+
+            opts = get_user_model()._meta
+            model_config = config.get_model_config(opts.app_label, opts.model_name)
+            if model_config:
+                return set(model_config.hidden_fields)
         except Exception:
             pass
         return set()

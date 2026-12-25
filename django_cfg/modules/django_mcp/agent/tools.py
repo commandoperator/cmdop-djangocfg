@@ -284,6 +284,23 @@ class CountRecordsTool(MCPTool):
             return f"Error: Count failed — {str(e)}"
 
 
+def _readable_tables(config) -> tuple[set[str], set[str]]:
+    """Tables a raw query may read, and those it may not: a table with a hidden or secret column is closed as a whole, because a query
+    can reach a column in more ways than one can list (`SELECT *`, the row itself, JSON of the row)."""
+    from django_cfg.modules.django_mcp.policy.names import SECRET_NAMES
+
+    readable, closed = set(), set()
+    for model in apps.get_models(include_auto_created=True):
+        opts = model._meta
+        grant = config.get_model_config(opts.app_label, model.__name__) if config.is_model_exposed(opts.app_label, model.__name__) else None
+        hidden = SECRET_NAMES | set(getattr(grant, "hidden_fields", None) or ())
+        if grant is None or grant.read_policy is not None or any({f.name, f.attname, f.column} & hidden for f in opts.concrete_fields):
+            closed.add(opts.db_table.lower())
+        else:
+            readable.add(opts.db_table.lower())
+    return readable - closed, closed
+
+
 class RawSQLTool(MCPTool):
     """
     Execute read-only raw SQL queries with AST validation and cost estimation.
@@ -291,7 +308,7 @@ class RawSQLTool(MCPTool):
     Safety pipeline:
     1. pglast AST validation — only SELECT allowed
     2. EXPLAIN cost estimation — reject expensive queries
-    3. Read-only transaction — SET TRANSACTION READ ONLY
+    3. Read-only transaction, always rolled back
     4. Max rows enforced
     5. Parameterized queries only
     """
@@ -319,13 +336,13 @@ class RawSQLTool(MCPTool):
 
     def execute(self, context: Any, arguments: Dict[str, Any]) -> str:
         """Execute the raw_sql tool with full safety pipeline."""
-        from django.db import connection
-        from django_cfg.modules.django_mcp.sql.validator import SQLValidator, HAS_PGLAST
+        from django.db import connection, transaction
+        from django_cfg.modules.django_mcp.sql.validator import BLOCKED_TABLES, HAS_PGLAST, SQLValidator
         from django_cfg.modules.django_mcp.sql.cost_estimator import QueryCostEstimator, CostExceededError
 
         start = time.time()
         sql = arguments.get("sql", "").strip()
-        params = arguments.get("params", [])
+        params = list(arguments.get("params") or []) or None  # None: the driver leaves percent signs alone
 
         if not sql.upper().startswith("SELECT"):
             query_context.record_query(self.name, error="Non-SELECT SQL blocked")
@@ -344,39 +361,40 @@ class RawSQLTool(MCPTool):
             )
 
         try:
-            validator = SQLValidator()
+            tables, closed = _readable_tables(context.config)
+            if not tables:
+                raise ValueError("no model is exposed whose columns may all be read")
+            validator = SQLValidator(allowed_tables=tables, blocked_tables=BLOCKED_TABLES | closed)
+            if params:
+                validator.check_parameters(sql)
             validator.validate_or_raise(sql)
         except Exception as e:
             query_context.record_query(self.name, error=f"AST validation failed: {e}")
             return f"Error: SQL validation failed — {e}"
 
-        # ── Step 2: Cost Estimation ─────────────────────────────────────
+        # ── Step 2 and 3: cost, then the query, both read-only ──────────
         estimator = QueryCostEstimator(max_cost=50_000, max_rows=10_000)
         try:
-            cost_info = estimator.estimate(sql, tuple(params) if params else None)
-        except CostExceededError as e:
-            query_context.record_query(self.name, error=f"Cost exceeded: {e.hint}")
-            return f"Error: Query too expensive — {e.hint} (Cost: {e.cost:.0f}, Limit: {e.threshold:.0f})"
+            # In a transaction of its own (a savepoint inside a request's), always rolled back: that also takes the settings back.
+            with transaction.atomic():
+                try:
+                    with connection.cursor() as cursor:
+                        cursor.execute("SET LOCAL transaction_read_only = on")
+                        cursor.execute("SET LOCAL statement_timeout = 5000")
+                        cursor.execute("SET LOCAL lock_timeout = 2000")
 
-        # ── Step 3: Execute (with read-only enforcement) ────────────────
-        try:
-            with connection.cursor() as cursor:
-                # Enforce read-only and resource limits
-                cursor.execute("SET LOCAL default_transaction_read_only = on")
-                cursor.execute("SET LOCAL statement_timeout = 5000")
-                cursor.execute("SET LOCAL lock_timeout = 2000")
+                        # Set tenant context for RLS
+                        if hasattr(context, 'tenant_id') and context.tenant_id:
+                            cursor.execute("SELECT set_config('mcp.current_tenant', %s, true)", [str(context.tenant_id)])
 
-                # Set tenant context for RLS
-                if hasattr(context, 'tenant_id') and context.tenant_id:
-                    cursor.execute("SET LOCAL mcp.current_tenant = %s", [str(context.tenant_id)])
-
-                # Execute query
-                cursor.execute(sql, params)
-                columns = [col[0] for col in cursor.description]
-                limit = min(arguments.get("limit", 50), 100)
-                rows = cursor.fetchmany(limit)
-
-                results = [dict(zip(columns, row)) for row in rows]
+                        cost_info = estimator.estimate(sql, tuple(params) if params else None)
+                        cursor.execute(sql, params)
+                        columns = [col[0] for col in cursor.description]
+                        limit = max(1, min(int(arguments.get("limit") or 50), 100))
+                        rows = cursor.fetchmany(limit)
+                        results = [dict(zip(columns, row)) for row in rows]
+                finally:
+                    transaction.set_rollback(True)
 
             elapsed_ms = (time.time() - start) * 1000
             query_context.record_query(
@@ -396,6 +414,9 @@ class RawSQLTool(MCPTool):
                 "scan_type": cost_info["scan_type"],
             }, indent=2, default=str)
 
+        except CostExceededError as e:
+            query_context.record_query(self.name, error=f"Cost exceeded: {e.hint}")
+            return f"Error: Query too expensive — {e.hint} (Cost: {e.cost:.0f}, Limit: {e.threshold:.0f})"
         except Exception as e:
             elapsed_ms = (time.time() - start) * 1000
             query_context.record_query(self.name, error=str(e), ms=elapsed_ms)

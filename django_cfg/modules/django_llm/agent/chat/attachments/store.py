@@ -245,6 +245,10 @@ def _chunks(upload: Any):
         yield chunk
 
 
+#: A picture is unpacked to four bytes a pixel, whatever the file weighs: 40 megapixels are 160 MB.
+MAX_IMAGE_PIXELS = 40_000_000
+
+
 def _verify_image(spool: Any) -> None:
     try:
         from PIL import Image
@@ -253,7 +257,11 @@ def _verify_image(spool: Any) -> None:
     spool.seek(0)
     try:
         with Image.open(spool) as im:
+            if im.width * im.height > MAX_IMAGE_PIXELS:  # the header tells it; nothing is decoded yet
+                raise InvalidTurn("file", "too_large", status=413)
             im.verify()
+    except InvalidTurn:
+        raise
     except Exception as err:  # noqa: BLE001 - any decoder failure is a refusal
         raise InvalidTurn("file", "unsupported_type", status=415) from err
 

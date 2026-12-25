@@ -56,8 +56,10 @@ def serialize_field_value(value: Any) -> Any:
 
 
 def serialize_instance(obj: models.Model, hidden_fields: Iterable[str]) -> Dict[str, Any]:
-    """Serialize a model instance's concrete fields, skipping ``hidden_fields``."""
-    hidden = set(hidden_fields or ())
+    """Serialize a model instance's concrete fields, skipping ``hidden_fields`` and whatever is secret by its name."""
+    from django_cfg.modules.django_mcp.policy.names import SECRET_NAMES
+
+    hidden = SECRET_NAMES | set(hidden_fields or ())
     obj_data: Dict[str, Any] = {}
     for field in obj._meta.fields:
         if field.name in hidden:

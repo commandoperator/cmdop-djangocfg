@@ -64,7 +64,7 @@ class QueryCostEstimator:
 
         try:
             with connection.cursor() as cursor:
-                cursor.execute(explain_sql, params or ())
+                cursor.execute(explain_sql, params or None)
                 result = cursor.fetchone()[0]
         except Exception as e:
             # EXPLAIN failed — query is invalid

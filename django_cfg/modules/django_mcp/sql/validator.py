@@ -12,6 +12,7 @@ rather than by `NodeTag` members. `NodeTag` exists, but its members are named
 import — which is how this module previously failed to import at all.
 """
 
+import re
 from typing import List, Optional, Set, Tuple
 
 try:
@@ -121,6 +122,27 @@ DANGEROUS_FUNCTIONS = {
     "pg_cancel_backend",
     "query_to_xml",
 }
+
+
+#: What a query may call: arithmetic, text, dates, aggregates, windows, JSON. Everything else is refused by default, since a function
+#: can run another query (`query_to_xml_and_xmlschema`), read a table by its name (`table_to_xml`) or a file.
+ALLOWED_FUNCTIONS = frozenset("""
+    count sum avg min max array_agg string_agg json_agg jsonb_agg json_object_agg jsonb_object_agg bool_and bool_or every
+    stddev stddev_pop stddev_samp variance var_pop var_samp corr percentile_cont percentile_disc mode grouping
+    row_number rank dense_rank percent_rank cume_dist ntile lag lead first_value last_value nth_value
+    abs ceil ceiling floor round trunc mod power sqrt exp ln log sign div width_bucket
+    lower upper initcap length char_length character_length octet_length substring substr trim btrim ltrim rtrim lpad rpad left right
+    replace translate reverse repeat position strpos split_part concat concat_ws format md5 regexp_replace regexp_match regexp_matches
+    regexp_split_to_array regexp_split_to_table starts_with overlay ascii chr to_hex like_escape similar_to_escape
+    now date_trunc date_part extract age make_date make_time make_timestamp make_interval to_char to_date to_timestamp to_number timezone
+    justify_days justify_hours justify_interval date_bin clock_timestamp statement_timestamp transaction_timestamp isfinite overlaps
+    generate_series unnest array_length array_upper array_lower array_position array_to_string string_to_array cardinality array_cat
+    array_append array_remove array_replace
+    json_array_length jsonb_array_length json_array_elements jsonb_array_elements json_array_elements_text jsonb_array_elements_text
+    json_each jsonb_each json_each_text jsonb_each_text json_object_keys jsonb_object_keys json_extract_path jsonb_extract_path
+    json_extract_path_text jsonb_extract_path_text json_typeof jsonb_typeof jsonb_path_query jsonb_path_exists jsonb_build_object
+    json_build_object jsonb_build_array json_build_array
+""".split())
 
 
 class SQLValidationError(Exception):
@@ -240,6 +262,28 @@ class SQLValidator:
         # The table part of each qualified entry, so an allowlist written as
         # {"public.orders"} still admits the ordinary `FROM orders`.
         self.allowed_bare_names = {t.rsplit(".", 1)[-1] for t in self.allowed_tables}
+
+    @staticmethod
+    def check_parameters(sql: str) -> None:
+        """Every marker of a query with parameters must be a parameter for the server too, else `SQLValidationError`.
+
+        The driver fills in a marker wherever it stands, also in a string or a comment, where the parser sees only text: the value
+        could end that string and begin a statement nobody checked. So the markers in the text and in the parsed query are counted.
+        """
+        markers = re.findall(r"%(?:s|\(\w+\)s|.|$)", sql.replace("%%", ""), re.DOTALL)
+        if any(not re.fullmatch(r"%(?:s|\(\w+\)s)", marker) for marker in markers):
+            raise SQLValidationError("Only %s and %(name)s are parameters; write a percent sign as %%")
+        found = 0
+
+        class _Params(Visitor):
+            def visit(self, ancestors, node):
+                nonlocal found
+                found += type(node).__name__ == "ParamRef"
+
+        for statement in parse_sql(_normalise_placeholders(sql)):
+            _Params()(statement)
+        if found != len(markers):
+            raise SQLValidationError("A parameter inside a string or a comment is not allowed")
 
     def validate(self, sql: str) -> Tuple[bool, str]:
         """
@@ -407,3 +451,5 @@ class _SecurityVisitor(Visitor):
         blocked = candidates & DANGEROUS_FUNCTIONS
         if blocked:
             self.errors.append(f"Dangerous function blocked: {sorted(blocked)[0]}()")
+        elif parts[-1] not in ALLOWED_FUNCTIONS or parts[:-1] not in ([], ["pg_catalog"]):
+            self.errors.append(f"Function not allowed: {'.'.join(parts)}()")

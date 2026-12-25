@@ -70,6 +70,16 @@ class GroupAdmin(PydanticAdmin):
     """
     config = group_config
 
+    # A group is a set of rights, and its members get what is put into it: so it belongs to superusers, like the roles of a user.
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and request.user.is_superuser
+
     # Django-specific field
     filter_horizontal = ['permissions']
 

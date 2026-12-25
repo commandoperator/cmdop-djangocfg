@@ -211,6 +211,10 @@ class ImageEditClient(BaseCfgModule):
         started = time.time()
         resolved_model = request.resolved_model()
         body = self._post(payload, transport_mode=transport_mode)
+        usage = body.get("usage") or {}
+        cost = float(usage.get("cost") or 0.0)
+        if admission is not None:
+            admission.settle(cost, "provider")  # before the answer is judged: a refusal without a picture is paid as well
 
         if transport_mode == "image-api":
             image_bytes, image_mime = extract_image_api_bytes(body)
@@ -226,11 +230,6 @@ class ImageEditClient(BaseCfgModule):
             )
 
         image_bytes, meta_report = image_meta.apply(image_bytes, getattr(request, "metadata", None))
-
-        usage = body.get("usage") or {}
-        cost = float(usage.get("cost") or 0.0)
-        if admission is not None:
-            admission.settle(cost, "provider")
 
         return ImageEditResponse(
             image_bytes=image_bytes,

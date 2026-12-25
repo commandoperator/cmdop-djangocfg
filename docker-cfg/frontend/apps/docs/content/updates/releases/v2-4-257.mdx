@@ -1,0 +1,25 @@
+---
+title: "Release v2.4.257"
+description: "django_cfg.W075 in check --deploy: names the API views of the project that say nothing about permissions while the default lets everybody in."
+---
+
+# Release v2.4.257
+
+25 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.257/).
+
+## Added
+- `django_cfg.W075` in `check --deploy`: names the API views of the project that say nothing about permissions while the default lets everybody in. Set `permission_classes` on each, `[AllowAny]` where it is meant to be public.
+
+## Security
+- An uploaded HTML, XML or SVG file that Django serves from `MEDIA_URL` shows, but none of its scripts run.
+- Signing out everywhere also ends a second-factor challenge that waits for its code.
+- **Rows of sign-in codes are read-only in the admin, and groups belong to superusers.** Staff with a change permission for either could give themselves the rights of others.
+- **MCP:** columns that are secret by their name (`password`, `token`, `secret`, ...) are never told, also where the project did not hide them; relations are followed only by the names a model shows; `get_user_info` obeys `hidden_fields`.
+- **The opt-in `raw_sql` tool** reads only tables of exposed models without a hidden or secret column, calls only known functions, takes a parameter only where the server sees one, and runs in a read-only transaction that is always rolled back.
+- Hand-written HTML in an admin column cannot lay itself over the page.
+- `send_admin_notification` sends what others wrote as text.
+
+## Fixed
+- **Chat:** pictures over 40 megapixels are refused at upload, and pictures and PDFs are read in a thread: one of them could take gigabytes and hold up everybody.
+- Realtime: a socket goes on checking its rights after the database was away for a moment.
+- An image edit that the model refused is booked, since it is paid.

@@ -17,6 +17,9 @@ SECRET_NAMES = frozenset({
 })
 
 
+RELATION_LOOKUPS = frozenset({"exact", "in", "isnull", "gt", "gte", "lt", "lte"})
+
+
 class NameRefused(ValueError):
     """The text is for the caller: it names what they wrote, never a value."""
 
@@ -36,8 +39,6 @@ def check_name(config, model, name: str, *, lookups: bool = False):
         except FieldDoesNotExist:
             field = next((f for f in current._meta.concrete_fields if f.attname == part), None)
         if field is None:
-            if index and lookups:
-                return first  # the rest is a lookup such as __gte or __date__year
             raise NameRefused(f"Unknown field '{name}'")
         if {part, field.name, getattr(field, "attname", field.name)} & _hidden(config, current):
             raise NameRefused(f"Field '{name}' is hidden")
@@ -52,7 +53,8 @@ def check_name(config, model, name: str, *, lookups: bool = False):
         following = parts[index + 1]
         known = {f.name for f in related._meta.get_fields()} | {f.attname for f in related._meta.concrete_fields} | {"pk"}
         if following not in known:
-            if lookups:
+            # Django also follows names that no list shows, such as `CustomUser_groups+`, so nothing unknown counts as a lookup.
+            if lookups and index + 2 == len(parts) and following in RELATION_LOOKUPS:
                 return first
             raise NameRefused(f"Unknown field '{name}'")
         if following not in ("pk", related._meta.pk.name) and not config.is_model_exposed(related._meta.app_label, related.__name__):

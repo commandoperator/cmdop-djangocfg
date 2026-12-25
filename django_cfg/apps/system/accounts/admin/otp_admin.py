@@ -90,6 +90,13 @@ class OTPSecretAdmin(PydanticAdmin):
     """
     config = otpsecret_config
 
+    # A row says whom its code signs in. Whoever could point one at another address would sign in as that person.
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
     # Custom display methods using decorators
     @computed_field("Status")
     def status(self, obj):

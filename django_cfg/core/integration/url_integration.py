@@ -13,6 +13,18 @@ from django.urls import URLPattern, include, path
 from django.views.static import serve
 
 
+#: Files that a browser runs as a page of the site they come from.
+_ACTIVE_TYPES = frozenset({"text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml"})
+
+
+def serve_media(request, path, document_root=None):
+    """Django's ``serve`` for uploads. A page or a drawing that somebody uploaded shows, but none of its scripts run."""
+    response = serve(request, path, document_root=document_root)
+    if response.get("Content-Type", "").split(";")[0].strip().lower() in _ACTIVE_TYPES:
+        response["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'"
+    return response
+
+
 def _get_openapi_group_urls() -> List[URLPattern]:
     """
     Automatically generate URL patterns from OpenAPI groups.
@@ -227,7 +239,7 @@ def add_django_cfg_urls(urlpatterns: List[URLPattern]) -> List[URLPattern]:
 
         if media_prefix:
             new_patterns += [
-                re_path(rf'^{media_prefix}/(?P<path>.*)$', serve, {'document_root': media_root}),
+                re_path(rf'^{media_prefix}/(?P<path>.*)$', serve_media, {'document_root': media_root}),
             ]
 
     # Show startup info based on config

@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import threading
 from typing import Any
 
 from asgiref.sync import sync_to_async
@@ -24,11 +25,13 @@ from pydantic_ai.messages import BinaryContent
 
 from django_cfg.modules.django_llm.agent.chat import kind as kinds
 from django_cfg.modules.django_llm.agent.chat.attachments.policy import DEFAULT_AUDIO_MODELS, AttachmentPolicy
-from django_cfg.modules.django_llm.agent.chat.attachments.store import AttachmentStore
+from django_cfg.modules.django_llm.agent.chat.attachments.store import MAX_IMAGE_PIXELS, AttachmentStore
 
 log = logging.getLogger(__name__)
 
 READ_TIMEOUT_S = 45.0
+_IMAGE_SLOTS = threading.BoundedSemaphore(2)
+MAX_PDF_PAGES = 300
 OCR_INSTRUCTION = (
     "You read an image for an assistant that cannot see it. First write every piece of text visible in it, exactly as written, in its own "
     "language. Then, after a line with three dashes, describe in two or three sentences what the image shows. Answer with that and nothing else. "
@@ -100,6 +103,8 @@ def prepare_image(data: bytes, mime: str, max_px: int) -> tuple[bytes, str]:
         return data, mime
     try:
         with Image.open(io.BytesIO(data)) as im:
+            if im.width * im.height > MAX_IMAGE_PIXELS:  # stored before uploads had this limit
+                return data, mime
             im = ImageOps.exif_transpose(im)
             im.thumbnail((max_px, max_px))
             out = io.BytesIO()
@@ -113,6 +118,16 @@ def prepare_image(data: bytes, mime: str, max_px: int) -> tuple[bytes, str]:
     except Exception:  # noqa: BLE001 - the bytes passed the upload check; if re-encoding fails send them as they are
         log.warning("chat attachments: could not re-encode an image", exc_info=True)
         return data, mime
+
+
+async def _prepare_image(data: bytes, mime: str, max_px: int) -> tuple[bytes, str]:
+    """In a thread, a few at a time: unpacking a picture takes a second and much memory, and the loop serves everybody."""
+
+    def work() -> tuple[bytes, str]:
+        with _IMAGE_SLOTS:
+            return prepare_image(data, mime, max_px)
+
+    return await asyncio.to_thread(work)
 
 
 async def read_with(models: tuple[str, ...], content: list, instruction: str, *, timeout_s: float = READ_TIMEOUT_S) -> str:
@@ -185,7 +200,7 @@ class Resolver:
             return [_fenced(row, "(text file)", data.decode("utf-8", errors="replace")[: self.policy.text_chars])]
         if kind == "image":
             if self.native and self.policy.vision is not False:
-                data, mime = prepare_image(await self._bytes(row), row.mime, self.policy.image_max_px)
+                data, mime = await _prepare_image(await self._bytes(row), row.mime, self.policy.image_max_px)
                 return [stub(row), BinaryContent(data=data, media_type=mime)]
             return [await self._described(row, derived)]
         if kind == "document":
@@ -204,7 +219,7 @@ class Resolver:
         if self.policy.on_unreadable == "note":
             return f"{stub(row)} (an image this assistant cannot see)"
         if "ocr" not in derived:
-            data, mime = prepare_image(await self._bytes(row), row.mime, self.policy.image_max_px)
+            data, mime = await _prepare_image(await self._bytes(row), row.mime, self.policy.image_max_px)
             text = await read_image(self.policy.ocr_models, data, mime)
             await self._remember(row, ocr=text[: self.policy.text_chars])
             derived = row.derived
@@ -217,11 +232,16 @@ class Resolver:
             def extract() -> str:
                 from pypdf import PdfReader
 
-                reader = PdfReader(io.BytesIO(data))
-                return "\n".join((page.extract_text() or "") for page in reader.pages)[: self.policy.text_chars]
+                parts, size = [], 0
+                for number, page in enumerate(PdfReader(io.BytesIO(data)).pages):
+                    if number >= MAX_PDF_PAGES or size >= self.policy.text_chars:
+                        break  # nothing further would be shown
+                    parts.append(page.extract_text() or "")
+                    size += len(parts[-1]) + 1
+                return "\n".join(parts)[: self.policy.text_chars]
 
             try:
-                text = await sync_to_async(extract)()
+                text = await asyncio.to_thread(extract)
             except ImportError:
                 return f"{stub(row)} (a PDF this assistant cannot read)"
             if not text.strip():

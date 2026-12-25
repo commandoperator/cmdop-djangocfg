@@ -195,8 +195,9 @@ def send_admin_notification(
 
                 DjangoTelegram().send_now(f"<b>{escape(subject)}</b>\n\n{escape(message)}", parse_mode=TelegramParseMode.HTML)
             else:
-                telegram_text = f"*{subject}*\n\n{message}"
-                send_telegram_message(telegram_text, parse_mode="Markdown")
+                from html import escape
+
+                send_telegram_message(f"<b>{escape(subject)}</b>\n\n{escape(message)}", parse_mode="HTML")
             results["telegram"] = True
         except Exception as e:
             if not fail_silently:
