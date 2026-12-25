@@ -26,6 +26,11 @@ logger = logging.getLogger(__name__)
 #: Domain of an erased address. `.invalid` never resolves (RFC 2606), so no letter can go there.
 ERASED_DOMAIN = "@deleted.invalid"
 
+#: More accounts than this, overdue by more than `OVERDUE_DAYS`, are not erased by the daily job: it has not run for long, or the
+#: setting is new or shorter. That cannot be undone, so a person starts it (``manage.py erase_deleted_accounts``).
+CATCH_UP_LIMIT = 20
+OVERDUE_DAYS = 7
+
 
 def due_accounts(days: int, now: datetime | None = None):
     from ..models import CustomUser
@@ -83,11 +88,22 @@ def _forget_admin_history(user) -> None:
     LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(type(user)), object_id=str(user.pk)).update(object_repr=f"user {user.pk}")
 
 
-def erase_deleted_accounts() -> dict:
-    """The daily job. One account that fails does not hold up the others; it is tried again the next day."""
+def erase_deleted_accounts(*, by_hand: bool = False) -> dict:
+    """The daily job. One account that fails does not hold up the others; it is tried again the next day.
+
+    It never catches up in silence: see ``CATCH_UP_LIMIT``. ``by_hand`` is the command, where somebody has decided."""
     days = erase_after_days()
     if days is None:
         return {"erased": 0, "failed": 0}
+    if not by_hand:
+        overdue = due_accounts(days + OVERDUE_DAYS).count()
+        if overdue > CATCH_UP_LIMIT:
+            logger.error(
+                "account erasure: nothing erased, %d accounts are overdue by more than %d days. Look with "
+                "`manage.py erase_deleted_accounts --dry-run`, then run it once without --dry-run; the daily job goes on after that.",
+                overdue, OVERDUE_DAYS,
+            )
+            return {"erased": 0, "failed": 0, "held": overdue}
     erased = failed = 0
     for pk in list(due_accounts(days).values_list("pk", flat=True)):
         try:

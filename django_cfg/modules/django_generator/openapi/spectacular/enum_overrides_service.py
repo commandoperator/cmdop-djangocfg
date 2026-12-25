@@ -199,8 +199,9 @@ def build_textchoices_index() -> dict[frozenset, list[str]]:
 
 
 # Never imported by the scan: frozen history, tests, and modules whose import
-# has side effects (admin.site.register, signal wiring, URL routing).
-_SKIP_PARTS = frozenset({"migrations", "tests", "admin", "signals", "urls"})
+# has side effects (admin.site.register, signal wiring, URL routing). Test runners
+# and scripts too: `rest_framework_nested.runtests` sets DJANGO_SETTINGS_MODULE.
+_SKIP_PARTS = frozenset({"migrations", "tests", "admin", "signals", "urls", "runtests", "conftest", "__main__"})
 
 
 def _is_app_package(path: str) -> bool:

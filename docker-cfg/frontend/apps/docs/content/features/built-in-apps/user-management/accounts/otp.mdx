@@ -438,20 +438,23 @@ def forget(sender, user, email, **kwargs):
 
 With the setting on, staff notices about a deletion name the user id, not the address: a Telegram message cannot be erased later. Not covered: your server's log files, and what a person typed into a form (Notion leads, contact requests of the chat).
 
-The job runs daily at 03:30 UTC with `DjangoRQConfig.enabled = True`. Without a scheduler call `python manage.py erase_deleted_accounts` from cron; `--dry-run` lists who is due. The first run after you switch it on also erases accounts deleted long ago, so look at the dry run first.
+The job runs daily at 03:30 UTC with `DjangoRQConfig.enabled = True`. Without a scheduler call `python manage.py erase_deleted_accounts` from cron; `--dry-run` lists who is due. 
+
+The daily job does not catch up by itself: if more than 20 accounts are overdue by more than a week, because you have just switched it on, shortened the time, or the scheduler was down for long, it erases none and writes an error to the log. Look at the dry run, then start the command once by hand; after that the job goes on. (From django-cfg 2.4.261; before, the first run erased them all.)
 
 ---
 
 ## Cleanup Jobs
 
-Two RQ cron jobs keep the database lean. Auto-registered when `DjangoRQConfig.enabled = True`:
+Three RQ cron jobs keep the database lean. Auto-registered when `DjangoRQConfig.enabled = True`, on the `default` queue (up to django-cfg 2.4.260 on `low`, so they never ran in a project without that queue):
 
 | Job | Cron | Purpose |
 |-----|------|---------|
 | `cleanup_expired_otps` | `*/10 * * * *` | Delete expired/used `OTPSecret` rows |
+| `cleanup_expired_oauth_states` | `*/10 * * * *` | Delete sign-in states of providers that were never finished |
 | `cleanup_jwt_blacklist` | `0 3 * * *` | Flush expired JWT blacklist entries |
 
-Both are idempotent and safe to run manually:
+All are idempotent and safe to run manually:
 
 ```python
 from django_cfg.apps.system.accounts.services.cleanup_service import (

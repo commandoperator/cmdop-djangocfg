@@ -11,6 +11,8 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
+FLUSH_BATCH = 2000
+
 
 def cleanup_expired_otps() -> dict:
     """
@@ -62,16 +64,21 @@ def cleanup_jwt_blacklist() -> dict:
     """
     Flush expired tokens from the simplejwt blacklist.
 
-    Calls Django management command 'flushexpiredtokens'.
+    Does what simplejwt's command 'flushexpiredtokens' does, in batches: each one
+    stays deleted when a long first run meets the job's timeout.
     Runs daily. Prevents token_blacklist table from growing unboundedly.
 
     Returns:
         dict with 'status'.
     """
     try:
-        from django.core.management import call_command
-        call_command("flushexpiredtokens", verbosity=0)
+        from django.apps import apps
+
         from ..models import RefreshTokenSwap
+
+        expired = apps.get_model("token_blacklist", "OutstandingToken").objects.filter(expires_at__lte=timezone.now())
+        while batch := list(expired.order_by("pk").values_list("pk", flat=True)[:FLUSH_BATCH]):
+            expired.filter(pk__in=batch).delete()
 
         RefreshTokenSwap.objects.filter(expires_at__lt=timezone.now()).delete()
         logger.info("JWT blacklist flush completed")
@@ -89,6 +96,9 @@ def get_rq_schedules() -> list:
     accounts app owns its own schedule definitions rather than having
     them hardcoded in the framework core.
 
+    All on ``default``, the one queue every project has: a schedule on a queue
+    that is not declared is skipped, and ``low`` often carries long bulk work.
+
     Returns:
         list of RQScheduleConfig instances.
     """
@@ -98,19 +108,19 @@ def get_rq_schedules() -> list:
         RQScheduleConfig(
             func="django_cfg.apps.system.accounts.services.cleanup_service.cleanup_expired_otps",
             cron="*/10 * * * *",  # Every 10 minutes
-            queue="low",
+            queue="default",
             description="Delete expired/used OTP secrets",
         ),
         RQScheduleConfig(
             func="django_cfg.apps.system.accounts.services.cleanup_service.cleanup_expired_oauth_states",
             cron="*/10 * * * *",  # Every 10 minutes
-            queue="low",
+            queue="default",
             description="Delete expired OAuth sign-in states",
         ),
         RQScheduleConfig(
             func="django_cfg.apps.system.accounts.services.cleanup_service.cleanup_jwt_blacklist",
             cron="0 3 * * *",  # Daily at 03:00 UTC
-            queue="low",
+            queue="default",
             description="Flush expired JWT blacklist tokens",
         ),
     ]
@@ -120,7 +130,7 @@ def get_rq_schedules() -> list:
         schedules.append(RQScheduleConfig(
             func="django_cfg.apps.system.accounts.services.erasure.erase_deleted_accounts",
             cron="30 3 * * *",  # Daily at 03:30 UTC
-            queue="low",
+            queue="default",
             description="Erase the address of accounts deleted longer ago than account_erase_after_days",
         ))
     return schedules

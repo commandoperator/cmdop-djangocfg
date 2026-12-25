@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.261] - 2026-12-26
+
+### Upgrade notes
+- **The clean-ups of the accounts app run now in projects without a `low` queue.** If yours declares none, expired sign-in codes, sign-in states and refresh tokens have piled up; the first runs remove them. With `account_erase_after_days` set there, deleted accounts were not erased either; see the next line.
+- **The nightly erasure of deleted accounts does not catch up by itself.** If more than 20 are overdue by more than a week (the job never ran, or the setting is new or shorter), it erases none and writes an error to the log. Look with `python manage.py erase_deleted_accounts --dry-run`, then run it once without `--dry-run`. It cannot be undone.
+
+### Fixed
+- **The four accounts clean-ups are on the `default` queue.** They were on `low`: without such a queue they never ran, and where `low` carries long work they waited behind it. A project that moved them by a subclass of its own can take that out.
+- Generating the API schema no longer imports test runners of installed libraries. One of them, in `drf-nested-routers`, pointed `DJANGO_SETTINGS_MODULE` of the running process at its own settings.
+- Expired refresh tokens are removed in batches, so a long first run keeps what it has done when it meets the job's time limit.
+
 ## [2.4.260] - 2026-12-25
 
 ### Security
