@@ -253,7 +253,7 @@ a generated hook (its second argument) is a second cache that this bridge never 
 ## Analytics and auth funnels
 
 `BaseApp` mounts the first-party `AnalyticsProvider` once and bridges events
-from `@djangocfg/api/auth`. `AuthLayout` adds a small `layouts.auth.step_viewed`
+from `@djangocfg/api/auth`. `AuthLayout` adds a small `auth_step_viewed`
 breadcrumb at each visible step; the server-confirmed `auth_login_success`
 event remains the conversion source of truth.
 

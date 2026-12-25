@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readRequestHuman } from '../../../chat/blocks';
-import { submitLead } from './lead';
+import { sendRequest, submitLead } from './lead';
 import { createVisitorStore } from './visitor';
 
 const FORM = { email: 'ann@example.com', consent: true as const, consent_version: '2026-12' };
@@ -41,5 +41,39 @@ describe('submitLead', () => {
   it('a refusal rejects with its code', async () => {
     const call = vi.fn<typeof globalThis.fetch>(async () => new Response('{"code":"rate_limited"}', { status: 429 }));
     await expect(submitLead({ baseUrl: '', mount: '/cfg/chat', threadId: 't1', form: FORM, fetch: call })).rejects.toMatchObject({ code: 'rate_limited' });
+  });
+});
+
+describe('what the site hears', () => {
+  const heard: unknown[][] = [];
+  const answer = (status: number, body: object) => vi.fn<typeof globalThis.fetch>(async () => new Response(JSON.stringify(body), { status }));
+  const api = { baseUrl: '', mount: '/cfg/chat', threadId: 't1' };
+
+  beforeEach(() => {
+    heard.length = 0;
+    vi.stubGlobal('window', { analytics: { event: (...args: unknown[]) => heard.push(args) } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a new contact is a lead; the one stored before and a refusal are not; no contact travels', async () => {
+    await submitLead({ ...api, form: FORM, fetch: answer(201, { id: 'h1', state: 'requested' }) });
+    await submitLead({ ...api, form: FORM, fetch: answer(200, { id: 'h1', state: 'requested' }) });
+    await submitLead({ ...api, form: FORM, fetch: answer(429, { code: 'rate_limited' }) }).catch(() => undefined);
+    expect(heard).toEqual([['generate_lead', { source: 'assistant' }]]);
+  });
+
+  it('a request counts once however often it is pressed, and not when it was refused', async () => {
+    const send = (requestId: string, state: string) => sendRequest({ ...api, requestId, body: {}, fetch: answer(200, { state }) });
+    await send('r1', 'refused');
+    await send('r2', 'sent');
+    await send('r2', 'sent');
+    expect(heard).toEqual([['assistant_request_sent', { source: 'assistant' }]]);
+  });
+
+  it('analytics that fails or is absent does not touch the form', async () => {
+    vi.stubGlobal('window', { analytics: { event: () => { throw new Error('x'); } } });
+    await expect(submitLead({ ...api, form: FORM, fetch: answer(201, { id: 'h1', state: 'requested' }) })).resolves.toMatchObject({ id: 'h1' });
+    vi.stubGlobal('window', {});
+    await expect(submitLead({ ...api, form: FORM, fetch: answer(201, { id: 'h2', state: 'requested' }) })).resolves.toMatchObject({ id: 'h2' });
   });
 });

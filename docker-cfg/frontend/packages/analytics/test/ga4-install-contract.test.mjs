@@ -25,6 +25,9 @@ test('runtime GA4 is still lazy and requires an explicit tracking ID', () => {
   assert.doesNotMatch(legacyTransport, /^import .* from ['"]react-ga4['"]/m)
   const initStart = legacyTransport.indexOf('async init()')
   const guard = legacyTransport.indexOf('if (!trackingId) return', initStart)
-  const lazyImport = legacyTransport.indexOf("await import('react-ga4')", initStart)
-  assert.ok(initStart > 0 && guard > initStart && lazyImport > guard)
+  const opened = legacyTransport.indexOf('await openTag()', initStart)
+  assert.ok(initStart > 0 && guard > initStart && opened > guard)
+  // The one place that loads it runs only after `init` has passed the guard and noted the landing.
+  assert.equal(legacyTransport.split("import('react-ga4')").length, 2)
+  assert.match(legacyTransport, /async function openTag\(\) \{\n    if \(opening \|\| !landing\) return/)
 })

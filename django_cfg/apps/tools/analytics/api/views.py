@@ -27,6 +27,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from django_cfg.modules.django_monitor import limits
+from django_cfg.modules.django_visitor_geo.geo import get_geo
 
 from ..models import DropReason
 from ..services import claimed_domain, get_analytics_config, ingest_batch, resolve_site, useragent
@@ -189,6 +190,7 @@ class CollectView(APIView):
                 fast_commit=config.fast_commit,
                 session_timeout_minutes=config.session_timeout_minutes,
                 salt_rotation_days=config.salt_rotation_days,
+                country=get_geo(request).country,
             )
         except Exception:
             # Analytics must never take down the page it is measuring.

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.259] - 2026-12-25
+
+### Added
+- **Analytics: the Countries table shows how many visits were used**, that is had a pointer, a key, a touch or scrolling. A country of robots has hundreds of visits and next to none of those.
+
+### Fixed
+- **Analytics stores the country of a visit.** The column, the report and the table were there, and nothing filled them. It comes from Cloudflare or a GeoIP database, as `request.geo` does; earlier visits stay without one.
+
 ## [2.4.258] - 2026-12-25
 
 ### Added

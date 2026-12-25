@@ -24,9 +24,9 @@ test('another site as the referrer stays, a page of this one goes through the ru
 })
 
 /** The transport with Google's own loader script never fetched: what it would be told stands in the data layer. */
-async function visit(first, page, referrer = '') {
+async function visit(first, page, referrer = '', sendAfter, visibleSeconds) {
   const scripts = []
-  const document = { referrer, title: '', createElement: () => ({}), head: { appendChild: (s) => scripts.push(s) }, body: { appendChild: (s) => scripts.push(s) } }
+  const document = { visibilityState: 'visible', referrer, title: '', createElement: () => ({}), head: { appendChild: (s) => scripts.push(s) }, body: { appendChild: (s) => scripts.push(s) } }
   const window = { document, dataLayer: undefined }
   const go = (path) => {
     const url = new URL(path, ORIGIN)
@@ -36,11 +36,11 @@ async function visit(first, page, referrer = '') {
   const before = { window: globalThis.window, document: globalThis.document }
   Object.assign(globalThis, { window, document })
   const start = go(first)
-  const transport = ga4({ trackingId: 'G-TEST', page })
+  const transport = ga4({ trackingId: 'G-TEST', page, sendAfter, visibleSeconds })
   await transport.init()
   transport.pageview(start)
   return {
-    transport, scripts, go: (path) => transport.pageview(go(path)),
+    document, transport, scripts, go: (path) => transport.pageview(go(path)),
     told: () => JSON.stringify([...(window.dataLayer ?? [])].map((item) => Array.from(item))),
     views: () => [...(window.dataLayer ?? [])].map((item) => Array.from(item)).filter((item) => item[0] === 'event' && item[1] === 'page_view').map((item) => item[2].page_path),
     done: () => Object.assign(globalThis, before),
@@ -70,4 +70,68 @@ test('without a rule nothing changes: each page once, by its path', async () => 
     v.go('/orders/b')
     assert.deepEqual(v.views(), ['/orders/a', '/orders/b'])
   } finally { v.done() }
+})
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 250)) // long enough for the first import of the module
+
+test('with sendAfter nothing reaches Google, not even its tag, until the page is used; then all of it, in order', async () => {
+  const v = await visit('/a?utm_source=mail', undefined, 'https://search.test/', 'interaction')
+  try {
+    v.transport.identify('7')
+    v.transport.event({ event_name: 'opened', pathname: '/a', props: {} })
+    v.go('/b')
+    await settle()
+    assert.equal(v.told(), '[]') // the tag would have put itself in here; react-ga4 adds its script once per process
+    v.transport.interacted()
+    v.transport.interacted()
+    await settle()
+    assert.deepEqual(v.views(), ['/a', '/b'])
+    const told = v.told()
+    assert.ok(told.indexOf('"page_path":"/a"') < told.indexOf('"opened"') && told.indexOf('"opened"') < told.indexOf('"page_path":"/b"'))
+    assert.match(told, /"page_location":"https:\/\/example\.test\/a\?utm_source=mail","page_referrer":"https:\/\/search\.test\/"/)
+    v.transport.event({ event_name: 'later', pathname: '/b', props: {} })
+    assert.match(v.told(), /later/)
+  } finally { v.done() }
+})
+
+test('a sign-in is a person even where the page saw no input', async () => {
+  const v = await visit('/login', undefined, '', 'interaction')
+  try {
+    v.transport.event({ event_name: 'sign_up', pathname: '/login', props: {} })
+    await settle()
+    assert.deepEqual(v.views(), ['/login'])
+    assert.match(v.told(), /sign_up/)
+  } finally { v.done() }
+})
+
+test('what comes while the tag loads is not lost, and a second start counts nothing twice', async () => {
+  const v = await visit('/a', undefined, '')
+  try {
+    await v.transport.init()
+    assert.deepEqual(v.views(), ['/a'])
+  } finally { v.done() }
+  const early = ga4({ trackingId: 'G-TEST' })
+  const w = await visit('/x', undefined, '')
+  try {
+    const loading = early.init()
+    early.event({ event_name: 'early', pathname: '/x', props: {} })
+    await loading
+    assert.match(w.told(), /early/)
+  } finally { w.done() }
+})
+
+test('reading counts as a person after so many seconds in sight, and only those', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const w = await visit('/a', undefined, '', 'interaction', 3)
+  try {
+    w.document.visibilityState = 'hidden'
+    t.mock.timers.tick(10_000)
+    w.document.visibilityState = 'visible'
+    t.mock.timers.tick(2_000)
+    await settle()
+    assert.equal(w.told(), '[]')
+    t.mock.timers.tick(1_000)
+    await settle()
+    assert.deepEqual(w.views(), ['/a'])
+  } finally { w.done() }
 })

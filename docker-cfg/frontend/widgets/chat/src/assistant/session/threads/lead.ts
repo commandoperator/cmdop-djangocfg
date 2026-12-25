@@ -1,3 +1,4 @@
+import { tellAnalytics } from '../../../chat/utils/site-analytics';
 import { ChatHttpError } from '../../wire/transport';
 import type { VisitorStore } from './visitor';
 
@@ -31,8 +32,13 @@ export interface LeadConfig {
  * stored request (`201` new, `200` the one already stored for this thread); rejects with a `ChatHttpError` whose `code` the card shows.
  */
 export async function submitLead(config: LeadConfig): Promise<{ id: string; state: string }> {
-  return post(config, 'handoff', config.form);
+  const { status, body } = await post<{ id: string; state: string }>(config, 'handoff', config.form);
+  if (status === 201) tellAnalytics('generate_lead'); // 200 is the one stored before
+  return body;
 }
+
+// A second press answers the first result: one request is told once.
+const sent = new Set<string>();
 
 /** The press of Send on a `request_confirm` card (`RequestSend` of the blocks). */
 export interface RequestConfig extends Omit<LeadConfig, 'form'> {
@@ -45,10 +51,17 @@ export interface RequestConfig extends Omit<LeadConfig, 'form'> {
  * press answers the first result. Rejects with a `ChatHttpError`; then nothing was sent and the same card can be tried again.
  */
 export async function sendRequest(config: RequestConfig): Promise<{ state: 'sent' | 'refused'; reference?: string; reason?: string }> {
-  return post(config, `requests/${encodeURIComponent(config.requestId)}`, config.body);
+  const { body } = await post<{ state: 'sent' | 'refused'; reference?: string; reason?: string }>(
+    config, `requests/${encodeURIComponent(config.requestId)}`, config.body,
+  );
+  if (body.state === 'sent' && !sent.has(config.requestId)) {
+    sent.add(config.requestId);
+    tellAnalytics('assistant_request_sent');
+  }
+  return body;
 }
 
-async function post<T>(config: Omit<LeadConfig, 'form'>, path: string, body: object): Promise<T> {
+async function post<T>(config: Omit<LeadConfig, 'form'>, path: string, body: object): Promise<{ status: number; body: T }> {
   const { baseUrl, mount, threadId, trailingSlash = true } = config;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const bearer = await config.getToken?.();
@@ -67,5 +80,5 @@ async function post<T>(config: Omit<LeadConfig, 'form'>, path: string, body: obj
     const code = typeof problem?.code === 'string' ? problem.code : response.status === 429 ? 'rate_limited' : 'failed';
     throw new ChatHttpError(response.status, code as ChatHttpError['code']);
   }
-  return (await response.json()) as T;
+  return { status: response.status, body: (await response.json()) as T };
 }

@@ -1,0 +1,14 @@
+---
+title: "Release v2.4.259"
+description: "Analytics: the Countries table shows how many visits were used. Analytics stores the country of a visit."
+---
+
+# Release v2.4.259
+
+25 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.259/).
+
+## Added
+- **Analytics: the Countries table shows how many visits were used**, that is had a pointer, a key, a touch or scrolling. A country of robots has hundreds of visits and next to none of those.
+
+## Fixed
+- **Analytics stores the country of a visit.** The column, the report and the table were there, and nothing filled them. It comes from Cloudflare or a GeoIP database, as `request.geo` does; earlier visits stay without one.

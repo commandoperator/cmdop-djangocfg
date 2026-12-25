@@ -249,10 +249,6 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
 
       const secondFactor = admitOAuthResponse(response);
       if (secondFactor) {
-        Analytics.event(AnalyticsEvent.AUTH_OAUTH_START, {
-          category: AnalyticsCategory.AUTH,
-          label: `${provider}-2fa-required`,
-        });
         optionsRef.current.onRequires2FA?.(secondFactor, response.should_prompt_2fa || false);
         setLoadingProvider(null);
         return;

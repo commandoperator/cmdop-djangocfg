@@ -60,6 +60,9 @@ export interface AnalyticsTransport {
   /** Record a custom event. */
   event(event: AnalyticsEventPayload): void
 
+  /** A person's device was used on this page: a pointer, a key, a touch, a wheel. Called once. */
+  interacted?(): void
+
   /** Attach an authenticated identity. Pass `null` on logout. */
   identify?(userId: string | null): void
 

@@ -12,7 +12,7 @@ then use the typed React API:
 import { useAnalytics } from '@djangocfg/analytics'
 
 const { event } = useAnalytics()
-event('layouts.auth.step_viewed', { step: 'otp' })
+event('auth_step_viewed', { step: 'otp' })
 event('checkout_started', { plan: 'pro' })
 ```
 

@@ -13,7 +13,7 @@
         <div class="an-row" data-label="{{ row.label|lower|escape }}" data-index="{{ forloop.counter0 }}" x-show="$el.dataset.label.includes(query.toLowerCase()) && (query || open || Number($el.dataset.index) < 8)" x-transition.opacity x-cloak>
           <div class="an-row__bar" style="width: {{ row.share }}%"></div>
           <span class="an-row__label" title="{{ row.label|default:'—' }}">{{ row.label|default:"—" }}</span>
-          <span class="an-row__count">{{ row.count }}</span>
+          <span class="an-row__count">{{ row.count }}{% if row.human is not None %} <span class="an-muted" title="Visits where somebody used the page: a pointer, a key, a touch or scrolling">{{ row.human }} used</span>{% endif %}</span>
         </div>
       {% endfor %}
     </div>

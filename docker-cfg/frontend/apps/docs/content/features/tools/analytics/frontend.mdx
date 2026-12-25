@@ -70,6 +70,22 @@ page view nor your own events on that page are sent. If the rule throws, nothing
 analytics keep the real path. Two things the rule does not touch: the page's title, which Google's tag reads by itself, and what you put into the properties of an
 event. Standalone apps pass it as `ga4({ trackingId, page })`. In the consent-gated mode below, `routes` do this.
 
+### Keep robots out of Google
+
+Some robots open pages in a real browser, so neither Google's list of robots nor ours knows them. They have one thing in common: they touch nothing and leave.
+With this setting Google hears of a visit only once a person has shown on the page:
+
+```tsx
+<BaseApp analytics={{ googleTrackingId: 'G-XXXXXXXXXX', googleSendAfter: 'interaction' }}>
+```
+
+A pointer, a key, a touch, a wheel, a completed sign-in, or ten seconds with the page in sight count as a person; `googleVisibleSeconds` sets the seconds, `0` turns
+them off. Until then Google's tag is not even loaded. What happened before is kept and sent in order at that moment, with the first page's address and referrer.
+
+It is off by default, because it changes your numbers at Google from that day on: fewer users, and a person who leaves at once without a touch is not counted. Your own
+analytics record every visit as before, so you can compare. A robot that moves the pointer still passes. The setting does not work with the consent-gated mode or with a
+Tag Manager container. Standalone apps pass `ga4({ trackingId, sendAfter: 'interaction' })`.
+
 ### Consent-gated GA4
 
 ```tsx

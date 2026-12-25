@@ -178,11 +178,7 @@ def tab_context(request: HttpRequest) -> dict:
             "value",
             "sessions",
         ),
-        "countries": _rank(
-            reports.breakdown(source, period, "country", limit=REPORT_ROW_LIMIT),
-            "value",
-            "sessions",
-        ),
+        "countries": _countries(reports.breakdown(source, period, "country", limit=REPORT_ROW_LIMIT)),
         "online_now": reports.online_now(source),
         "goals": _rank(goal_reports(source, period), "name", "visitors"),
         "funnels": funnel_reports(source, period),
@@ -223,6 +219,15 @@ def _rank(rows: list[dict], label_key: str, count_key: str) -> list[dict]:
         }
         for row in rows
     ]
+
+
+def _countries(rows: list[dict]) -> list[dict]:
+    """Countries by visits, each with the visits where somebody touched the page: a country of robots has next to none."""
+    from django_cfg.modules.django_visitor_geo.countries import country_name
+
+    named = [{**row, "value": country_name(row["value"]) or row["value"]} for row in rows]
+    ranked = _rank(named, "value", "sessions")
+    return [{**shown, "human": row["human_sessions"]} for shown, row in zip(ranked, rows, strict=True)]
 
 
 def _empty_timeseries(period: Period) -> list[dict]:

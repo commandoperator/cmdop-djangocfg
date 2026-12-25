@@ -6,6 +6,7 @@ import { attachPageShare } from '../../../chat/core';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { tellAnalytics } from '../../../chat/utils/site-analytics';
 import { BLOCK_KINDS, OBJECT_KINDS, type ChatAdapter, type ChatMessage } from '../../../chat/core';
 
 import { useAssistantCopy, type SessionNotice } from '../../../i18n/assistant';
@@ -125,6 +126,7 @@ export function useSession(given: SessionDeps): Session {
     activity.current.busy = active;
     if (active) {
       setNotice((shown) => (shown === 'unavailable' ? null : shown)); // asked again: perhaps it can now
+      if (activity.current.empty) tellAnalytics('assistant_started');
       activity.current.empty = false;
       activity.current.turn += 1;
     }

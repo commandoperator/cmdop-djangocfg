@@ -248,7 +248,10 @@ def breakdown(
         _sessions(source, period)
         .exclude(**{dimension: ""})
         .values(dimension)
-        .annotate(sessions=Count("id"), visitors=Count("visitor_id", distinct=True))
+        .annotate(
+            sessions=Count("id"), visitors=Count("visitor_id", distinct=True),
+            human_sessions=Count("id", filter=Q(interacted=True)),
+        )
         .order_by("-sessions")[:limit]
     )
     return [{"value": r[dimension], **{k: v for k, v in r.items() if k != dimension}} for r in rows]

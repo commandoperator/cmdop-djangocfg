@@ -4,6 +4,18 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Upgrade notes
+- **Remove your own event for the assistant's contact form**, or each contact counts twice: `@djangocfg/widget-chat` 0.1.101 sends `generate_lead` by itself when a contact was left. Search your code for `generate_lead` near `submitLead`, `requestHumanRenderer` and `onRequestSent`. A request sent from a confirmation card is told under another name, `assistant_request_sent`: if you count those as leads, your own `generate_lead` there may stay.
+- **Goals and funnels on `layouts.auth.step_viewed` need the new name `auth_step_viewed`.** Google does not allow a dot in a name. Look under Analytics goals and Analytics funnel steps in Django Admin; the old name gets no new events.
+
+### Added
+- **`googleSendAfter: 'interaction'` keeps robots out of Google.** Google hears of a visit only once a person has used the page or had it in sight for ten seconds (`googleVisibleSeconds`). What happened before is sent then, in order. Off by default, since it changes your numbers at Google.
+- `@djangocfg/widget-chat` 0.1.101: `assistant_opened`, `assistant_started`, `generate_lead` and `assistant_request_sent`, never with a word of what was written.
+
+### Fixed
+- Events and the signed-in user that come while Google's tag is still loading are sent when it is there. They were lost.
+- `auth_oauth_start` is sent once; a provider sign-in that needed a second factor sent it twice.
+
 ## [2.1.785] - 2026-12-25
 
 ### Upgrade notes

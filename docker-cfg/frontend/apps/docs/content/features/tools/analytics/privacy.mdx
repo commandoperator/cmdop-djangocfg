@@ -43,7 +43,7 @@ The raw User-Agent is also never stored — it is reduced to `(browser, os, devi
 | Channel | `organic_search` | Resolved at write time |
 | UTM parameters | `utm_source=newsletter` | Campaign attribution |
 | Browser / OS / device | `Chrome`, `macOS`, `desktop` | Parsed from the UA, which is then dropped |
-| Country | `DE` | Optional; requires a GeoIP database |
+| Country | `DE` | From Cloudflare or a GeoIP database, see [Visitor Geo](/features/modules/django-visitor-geo); empty without either. `visitor_geo.level = "off"` stops it |
 | **Visitor id** | a UUID | A daily-rotating pseudonym |
 | **User id** | FK to your user table | On a server-confirmed successful login, and on authenticated ingest when available |
 | **Custom event props** | `{ "plan": "pro" }` | Bounded product dimensions attached by your frontend |

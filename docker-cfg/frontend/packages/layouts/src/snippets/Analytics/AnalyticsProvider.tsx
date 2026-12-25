@@ -41,6 +41,8 @@ interface AnalyticsProviderProps {
   trackingId?: string;
   googlePrivacy?: Ga4PrivacyOptions;
   googlePage?: Ga4Page;
+  googleSendAfter?: 'interaction';
+  googleVisibleSeconds?: number;
   ingestPath?: string;
   /**
    * Templated route (`/[locale]/blog/[slug]`). Next does not expose it to client
@@ -56,6 +58,8 @@ export function AnalyticsProvider({
   trackingId,
   googlePrivacy,
   googlePage,
+  googleSendAfter,
+  googleVisibleSeconds,
   ingestPath,
   route,
 }: AnalyticsProviderProps) {
@@ -94,10 +98,12 @@ export function AnalyticsProvider({
     if (trackingId) list.push(ga4({
       trackingId,
       privacy: googlePrivacy,
+      sendAfter: googleSendAfter,
+      visibleSeconds: googleVisibleSeconds,
       page: hasPageRule ? (path) => (pageRule.current ? pageRule.current(path) : path) : undefined,
     }));
     return list;
-  }, [trackingId, googlePrivacy, hasPageRule, ingestPath]);
+  }, [trackingId, googlePrivacy, googleSendAfter, googleVisibleSeconds, hasPageRule, ingestPath]);
 
   return (
     <BaseAnalyticsProvider

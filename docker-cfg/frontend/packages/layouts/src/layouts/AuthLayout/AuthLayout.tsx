@@ -186,7 +186,7 @@ const AuthFunnelTracker: React.FC = memo(function AuthFunnelTracker() {
   React.useEffect(() => {
     if (!isEnabled || lastStep.current === step) return;
     lastStep.current = step;
-    event('layouts.auth.step_viewed', { step });
+    event('auth_step_viewed', { step });
   }, [event, isEnabled, step]);
 
   return null;

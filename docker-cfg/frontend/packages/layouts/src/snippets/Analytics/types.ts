@@ -15,6 +15,11 @@ export interface AnalyticsConfig {
   /** What Google is told instead of a page's path; null: nothing about that page. For addresses that open something for
    * whoever has them. Your own analytics keep the real path. Not used with `googlePrivacy`, which has `routes`. */
   googlePage?: Ga4Page;
+  /** 'interaction': Google hears of a visit only once a person has used the page or read it for `googleVisibleSeconds`. Keeps
+   * out robots that open pages and leave at once. Your own analytics record every visit as before. Not used with `googlePrivacy`. */
+  googleSendAfter?: 'interaction';
+  /** With `googleSendAfter`: so many seconds with the page in sight count as well. 10 by default, 0 for never. */
+  googleVisibleSeconds?: number;
   /** Opt in to consent-gated, explicitly projected Google measurement. */
   googlePrivacy?: Ga4PrivacyOptions;
 }

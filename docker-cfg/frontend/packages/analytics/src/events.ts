@@ -18,7 +18,9 @@ export const AnalyticsCategory = {
 } as const;
 
 /**
- * Predefined Event Names
+ * Predefined event names. The framework itself sends the `AUTH_*` ones, except `AUTH_OTP_VERIFY_SUCCESS` and
+ * `AUTH_OAUTH_SUCCESS` (a finished sign-in is `AUTH_LOGIN_SUCCESS`), and `SIGN_UP`. All others are names for your own project:
+ * nothing arrives under them until you send it.
  */
 export const AnalyticsEvent = {
   // Auth Events
@@ -112,7 +114,12 @@ export interface AnalyticsEventMap {
   mobile_menu_open: Record<string, never>;
   user_profile_view: Record<string, never>;
   user_profile_update: Record<string, never>;
-  'layouts.auth.step_viewed': { step: 'identifier' | 'otp' | '2fa' | '2fa-setup' | 'success' };
+  /** The assistant (`@djangocfg/widget-chat`): opened by a person, first message of a conversation, contact left, request sent. */
+  assistant_opened: { source: 'assistant' };
+  assistant_started: { source: 'assistant' };
+  generate_lead: { source?: string; value?: number; currency?: string };
+  assistant_request_sent: { source: 'assistant' };
+  auth_step_viewed: { step: 'identifier' | 'otp' | '2fa' | '2fa-setup' | 'success' };
 }
 
 /** A catalog event is fully typed; arbitrary product events remain supported. */

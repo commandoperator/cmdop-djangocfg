@@ -53,6 +53,24 @@ afterEach(() => {
 });
 
 describe('createAssistantUi remembers without a word from the host', () => {
+  it('the site hears that a person opened it, not that it came back by itself', () => {
+    const heard: string[] = [];
+    const page = window as Window & { analytics?: unknown };
+    page.analytics = { event: (name: string) => heard.push(name) };
+    try {
+      const ui = load();
+      ui.open();
+      ui.open();
+      load();
+      expect(heard).toEqual(['assistant_opened']);
+      ui.close();
+      ui.open();
+      expect(heard).toHaveLength(2);
+    } finally {
+      delete page.analytics;
+    }
+  });
+
   it('stays open and keeps its width through a reload; a close is remembered too', () => {
     const first = load();
     expect(state(first).open).toBe(false);

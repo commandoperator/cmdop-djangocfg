@@ -163,6 +163,21 @@ one arrives.
 Google counts a key event from the day you mark it, never backwards. Mark it before the release, or on its day.
 </Callout>
 
+## The assistant's own events
+
+The chat assistant (`@djangocfg/widget-chat`) sends four events by itself, never a word of what was written:
+
+| Event | When |
+|---|---|
+| `assistant_opened` | a person opened the panel; not when it came back by itself after a reload |
+| `assistant_started` | the first message of a conversation |
+| `generate_lead` | the contact form of the assistant was accepted, once for each request |
+| `assistant_request_sent` | a request was sent from a confirmation card. Whether that is a conversion, you know |
+
+All carry `source: 'assistant'`. The first three, in this order, are a funnel: it shows whether people find the assistant, whether they ask, and whether they leave a contact.
+If your project sends an event of its own for the assistant's form, remove it, or each contact counts twice. `generate_lead` is also Google's name for a lead, so your other forms can use
+it with another `source`.
+
 ## Check it before you call it done
 
 1. Do the whole journey yourself once.

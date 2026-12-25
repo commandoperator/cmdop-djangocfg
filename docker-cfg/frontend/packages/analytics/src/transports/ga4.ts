@@ -32,10 +32,23 @@ export interface Ga4TransportOptions {
    * that page. For addresses that open something for whoever has them. Not used with `privacy`, which has `routes`.
    */
   page?: Ga4Page
+  /**
+   * Tell Google nothing, and do not load its tag, before a person shows on the page: a pointer, a key, a touch, a wheel, a
+   * completed sign-in, or `visibleSeconds` of reading. What happened until then is sent in order at that moment. Keeps out robots that open pages in a real
+   * browser and leave at once; a person who does the same is not counted either. Not used with `privacy`.
+   */
+  sendAfter?: 'interaction'
+  /** With `sendAfter`: so many seconds with the page in sight count as a person too. 10 by default, 0 for never. */
+  visibleSeconds?: number
 }
 
+/** A sign-in is a person even where the page saw no input, as in Google's own One Tap window. */
+const SIGNED_IN = new Set(['auth_login_success', 'sign_up'])
+/** What may wait for the tag. A page that sends more than this unused is no person's. */
+const HELD = 100
+
 export function ga4(options: Ga4TransportOptions): AnalyticsTransport {
-  const { trackingId, privacy, page } = options
+  const { trackingId, privacy, page, sendAfter, visibleSeconds = 10 } = options
   if (privacy) return consentGa4(trackingId, privacy)
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -70,45 +83,93 @@ export function ga4(options: Ga4TransportOptions): AnalyticsTransport {
     count(address)
   }
 
+  // Until the tag is there everything waits here, in order: also what comes while it loads.
+  let held: (() => void)[] = []
+  let landing: { view: string; address: string } | null = null
+  let opening = false
+  let open = false
+  let watch: ReturnType<typeof setInterval> | undefined
+
+  function countVisibleSeconds() {
+    if (!(visibleSeconds > 0)) return
+    let seen = 0
+    watch = setInterval(() => {
+      if (document.visibilityState === 'visible' && ++seen >= visibleSeconds) void openTag()
+    }, 1000)
+  }
+
+  function whenOpen(send: () => void) {
+    if (open) send()
+    else if (held.length < HELD) held.push(send)
+  }
+
+  async function openTag() {
+    if (opening || !landing) return
+    opening = true
+    clearInterval(watch)
+    const mod = await import('react-ga4')
+    ReactGA = mod.default ?? mod
+    untold = !landing.address
+    if (!untold) {
+      start(landing.address)
+      countedAtStart = landing.view
+    }
+    open = true
+    const waiting = held
+    held = []
+    for (const send of waiting) send()
+  }
+
+  function pageview(event: AnalyticsEventPayload) {
+    const view = `${event.pathname}${(event.props?.search as string) || ''}`
+    const same = view === countedAtStart
+    countedAtStart = null
+    if (same) return
+    const address = addressOf(event)
+    untold = !address
+    if (untold) return
+    if (!started) return start(address)
+    enter(address, current)
+    count(address)
+  }
+
   return {
     name: 'ga4',
 
     async init() {
       if (!trackingId) return
-      if (typeof window === 'undefined') return
-      const mod = await import('react-ga4')
-      ReactGA = mod.default ?? mod
-      const address = toldAddress(window.location.href, page)
-      untold = !address
-      if (untold) return
-      start(address)
-      countedAtStart = `${window.location.pathname}${window.location.search}`
+      if (typeof window === 'undefined' || landing) return
+      landing = {
+        view: `${window.location.pathname}${window.location.search}`,
+        address: toldAddress(window.location.href, page),
+      }
+      if (sendAfter === 'interaction') countVisibleSeconds()
+      else await openTag()
+    },
+
+    dispose() {
+      clearInterval(watch)
+    },
+
+    interacted() {
+      void openTag()
     },
 
     pageview(event) {
-      if (!ReactGA) return // the page `init` counts when it is done
-      const view = `${event.pathname}${(event.props?.search as string) || ''}`
-      const same = view === countedAtStart
-      countedAtStart = null
-      if (same) return
-      const address = addressOf(event)
-      untold = !address
-      if (untold) return
-      if (!started) return start(address)
-      enter(address, current)
-      count(address)
+      whenOpen(() => pageview(event))
     },
 
     event(event) {
-      if (!started || untold) return
-      ReactGA.event(event.event_name, event.props ?? {})
+      whenOpen(() => {
+        if (started && !untold) ReactGA.event(event.event_name, event.props ?? {})
+      })
+      if (SIGNED_IN.has(event.event_name)) void openTag()
     },
 
     identify(userId) {
-      if (!ReactGA) return
       // Clearing must send an explicit null, not an omission — GA4 keeps the
       // previous user_id otherwise, and it would bleed into the next session.
-      ReactGA.set({ user_id: userId })
+      whenOpen(() => ReactGA.set({ user_id: userId }))
     },
   }
 }

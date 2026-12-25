@@ -179,7 +179,13 @@ export class AnalyticsClient {
       this.lastTick = now
     }
 
-    const onInput = () => {
+    // Not `scroll`: a script or the browser itself scrolls too, and that event looks the same.
+    let used = false
+    const onInput = (e: Event) => {
+      if (!used && e.isTrusted && e.type !== 'scroll') {
+        used = true
+        this.fanOut((t) => t.interacted?.())
+      }
       tick()
       this.lastInteractionAt = Date.now()
       this.interacted = true

@@ -31,6 +31,8 @@ def record_successful_login(*, user: Any, request: Any) -> int:
 
     from django_cfg.core.edge import get_visitor_ip
 
+    from django_cfg.modules.django_visitor_geo.geo import get_geo
+
     ip = get_visitor_ip(request)
 
     return ingest_batch(
@@ -49,6 +51,7 @@ def record_successful_login(*, user: Any, request: Any) -> int:
         session_timeout_minutes=config.session_timeout_minutes,
         salt_rotation_days=config.salt_rotation_days,
         is_measurement=False,
+        country=get_geo(request).country,
         now=timezone.now(),
     )
 

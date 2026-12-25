@@ -250,3 +250,25 @@ test('a superseded session read cannot replace the selected conversation with ol
   assert.equal(ready(read()).session, 'selected');
   assert.deepEqual(ready(read()).history.map(item => item.id), ['selected-only']);
 });
+
+test('the site hears of a conversation once, at its first message, and not when an old one goes on', async () => {
+  const heard: string[] = [];
+  const page = window as Window & { analytics?: unknown };
+  page.analytics = { event: (name: string) => heard.push(name) };
+  try {
+    const server = fakeApi(async id => ({ id, messages: id === 'old' ? [message('before')] : [] }));
+    const read = await mount({ transport, api: server.api, getContext: () => undefined });
+    assert.deepEqual(heard, []);
+    await send(read);
+    await send(read);
+    assert.deepEqual(heard, ['assistant_started']);
+    await act(async () => { await read().startNew(); });
+    await send(read);
+    assert.deepEqual(heard, ['assistant_started', 'assistant_started']);
+    const old = await mount({ transport, api: server.api, storage: memory('old'), getContext: () => undefined });
+    await send(old);
+    assert.equal(heard.length, 2);
+  } finally {
+    delete page.analytics;
+  }
+});

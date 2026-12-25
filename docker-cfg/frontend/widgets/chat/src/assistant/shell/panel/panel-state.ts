@@ -3,6 +3,8 @@ import { create } from 'zustand';
 
 import { cfgStorage } from '@djangocfg/api/storage';
 
+import { tellAnalytics } from '../../../chat/utils/site-analytics';
+
 /** A host's own place for the open flag and the width; reads and writes must never throw. */
 export interface UiStorage {
   read: (field: 'open' | 'width') => string | null;
@@ -65,10 +67,11 @@ export function createAssistantUi({ storage: given, name = 'assistant', minWidth
   const storage = given === false ? undefined : (given ?? browserStorage(name));
   const fits = (from: number) => typeof window === 'undefined' || window.innerWidth >= from;
   const clamp = (width: number) => Math.min(maxWidth, Math.max(minWidth, Math.round(width)));
-  const useUi = create<UiState>((set) => ({
+  const useUi = create<UiState>((set, get) => ({
     open: false,
     width: defaultWidth,
     setOpen: (open) => {
+      if (open && !get().open) tellAnalytics('assistant_opened'); // `restore` does not come through here: nobody asked for it
       storage?.write('open', open ? '1' : '0');
       set({ open });
     },

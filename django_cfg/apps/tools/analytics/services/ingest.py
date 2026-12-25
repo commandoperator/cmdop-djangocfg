@@ -66,6 +66,7 @@ def ingest_batch(
     salt_rotation_days: int = 1,
     is_measurement: bool = True,
     now: datetime | None = None,
+    country: str = "",
 ) -> int:
     """Persist a batch of client events. Returns the number of rows written.
 
@@ -114,6 +115,7 @@ def ingest_batch(
         browser=browser,
         os=os_name,
         device=device,
+        country=country[:2],
         language=(first.get("locale", "") or "")[:35],
         channel=channel,
         referrer_domain=ref_domain,
