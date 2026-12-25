@@ -43,6 +43,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.core.edge import get_client_ip
+
 logger = logging.getLogger(__name__)
 
 SALT = "django_cfg.mcp.oauth"
@@ -176,7 +178,7 @@ def _cimd_enabled(profile) -> bool:
     return bool(getattr(getattr(profile, "oauth", None), "client_metadata_documents", False))
 
 
-def resolve_client(client_id: Optional[str], profile) -> Optional[dict]:
+def resolve_client(client_id: Optional[str], profile, visitor: str = "") -> Optional[dict]:
     """A registered (signed) client, or, when the profile accepts them, a metadata-document client."""
     client = client_from_id(client_id)
     if client is not None:
@@ -184,7 +186,7 @@ def resolve_client(client_id: Optional[str], profile) -> Optional[dict]:
     if _cimd_enabled(profile):
         from . import cimd
 
-        return cimd.client_from_document(client_id, allowed_redirect)
+        return cimd.client_from_document(client_id, allowed_redirect, visitor=visitor)
     return None
 
 
@@ -599,7 +601,7 @@ class AuthorizeView(_ProfileView):
         strict_resource = canonical_resource(profile)
         if strict_resource and q.get("resource") != strict_resource:
             return _error("invalid_target", "OAuth resource does not match the canonical protected resource.")
-        client = resolve_client(q.get("client_id"), profile)
+        client = resolve_client(q.get("client_id"), profile, get_client_ip(request))
         uris = (client or {}).get("uris") or []
         # A metadata-document client must name its redirect_uri (it may list several, on any loopback port).
         redirect_uri = q.get("redirect_uri") or ("" if (client or {}).get("cimd") else (uris[0] if uris else ""))

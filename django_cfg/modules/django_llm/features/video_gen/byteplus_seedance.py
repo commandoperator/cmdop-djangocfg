@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from ..._integration import BaseCfgModule
 from ...governance import admit
+from ._download import read_at_most
 from .errors import (
     VideoGenerationFailedError,
     VideoGenerationHTTPError,
@@ -370,15 +371,15 @@ class BytePlusSeedanceClient(BaseCfgModule):
         else:
             headers = {"Accept": "video/*,image/*,application/octet-stream"}
         async with self._client() as client:
-            response = await client.get(url, headers=headers)
+            response, content = await read_at_most(client, url, headers, self.max_download_bytes)
         self._raise_for_status(response, operation="download")
-        if len(response.content) > self.max_download_bytes:
+        if content is None:
             raise VideoGenerationHTTPError(
                 operation="download size limit",
                 status_code=response.status_code,
                 provider="BytePlus",
             )
-        return response.content
+        return content
 
 
 __all__ = [

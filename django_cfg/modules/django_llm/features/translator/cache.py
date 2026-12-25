@@ -6,12 +6,16 @@ import hashlib
 import json
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 from cachetools import TTLCache
 
 logger = logging.getLogger(__name__)
+
+#: `en`, `pt-BR`, `zh_Hans`, also `english`: letters, digits and dashes, nothing that a path understands.
+_LANGUAGE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,34}")
 
 class TranslationCacheManager:
     """Manages translation caching with TTL and file persistence (per language pair)"""
@@ -41,6 +45,10 @@ class TranslationCacheManager:
 
     def _get_cache_file(self, source_lang: str, target_lang: str) -> Path:
         """Get cache file path for language pair (like in unreal_llm)"""
+        for code in (source_lang, target_lang):
+            # A language may come from a request; as a path it would name a file elsewhere.
+            if not isinstance(code, str) or not _LANGUAGE.fullmatch(code):
+                raise ValueError(f"not a language code: {str(code)[:40]!r}")
         return self.cache_dir / f"{source_lang}→{target_lang}.json"
 
     def _get_text_hash(self, text: str) -> str:

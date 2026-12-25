@@ -207,10 +207,17 @@ class ImageGenClient(BaseCfgModule):
         """A URL result has bytes the engine never saw; fetch them (https only, 32 MiB cap) so they can be stripped."""
         try:
             safe = validate_https_reference(url)
-            with httpx.Client(timeout=self.timeout, follow_redirects=True, **egress.httpx_kwargs(safe)) as fetcher:
-                r = fetcher.get(safe, headers={"Accept": "image/*"})
-            r.raise_for_status()
-            return r.content if len(r.content) <= 32 * 1024 * 1024 else None
+            data = b""
+            with (
+                httpx.Client(timeout=self.timeout, follow_redirects=True, **egress.httpx_kwargs(safe)) as fetcher,
+                fetcher.stream("GET", safe, headers={"Accept": "image/*"}) as r,
+            ):
+                r.raise_for_status()
+                for chunk in r.iter_bytes():
+                    data += chunk
+                    if len(data) > 32 * 1024 * 1024:
+                        return None
+            return data
         except Exception:  # noqa: BLE001 - leave the provider URL in place
             return None
 

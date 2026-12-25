@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.260] - 2026-12-25
+
+### Security
+- Outgoing requests of MCP sign-in have a total time limit, a size limit that counts before unpacking, and a rate limit per visitor (with `client_metadata_documents` on).
+- The translator accepts only language codes as languages.
+
+### Fixed
+- Downloads of generated videos, and of images whose metadata is stripped, stop at their size limit.
+
 ## [2.4.259] - 2026-12-25
 
 ### Added

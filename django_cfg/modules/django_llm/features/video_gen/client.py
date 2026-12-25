@@ -16,6 +16,7 @@ from ..._integration import BaseCfgModule, get_api_keys
 from ...governance import admit
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
+from ._download import read_at_most
 from .errors import (
     VideoGenerationFailedError,
     VideoGenerationHTTPError,
@@ -445,14 +446,14 @@ class OpenRouterVideoGenClient(BaseCfgModule):
             # the caller's OpenRouter bearer token.
             headers = {"Accept": "video/*,application/octet-stream"}
         async with self._client() as client:
-            response = await client.get(url, headers=headers)
+            response, content = await read_at_most(client, url, headers, self.max_download_bytes)
         self._raise_for_status(response, operation="download")
-        if len(response.content) > self.max_download_bytes:
+        if content is None:
             raise VideoGenerationHTTPError(
                 operation="download size limit",
                 status_code=response.status_code,
             )
-        return response.content
+        return content
 
 
 __all__ = ["OpenRouterVideoGenClient"]
