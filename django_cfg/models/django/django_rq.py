@@ -508,6 +508,11 @@ class DjangoRQConfig(BaseModel):
             # Config not available yet or import error - skip demo task
             pass
 
+        # Jobs of the installed extensions the config lists. Not in a try: they run, or the project says why not
+        from django_cfg.core.state import get_current_config as current_config
+        for extension in getattr(current_config(), "extensions", None) or []:
+            all_schedules.extend(extension.schedules())
+
         # Auto-discover schedules from extensions
         try:
             from django_cfg.core.state import get_current_config

@@ -48,6 +48,18 @@ def _project_name() -> str:
         return ""
 
 
+def _hidden_apps() -> set[str]:
+    from django_cfg.core.state import get_current_config
+    from django_cfg.models.django.extension import hidden_admin_apps
+
+    return hidden_admin_apps(get_current_config())
+
+
+def _belongs_to(model: type, entries: set[str]) -> bool:
+    config = model._meta.app_config
+    return config is not None and bool({config.name, f"{type(config).__module__}.{type(config).__qualname__}"} & entries)
+
+
 def _call(value: Any, request) -> Any:
     """A setting value may be a plain value or a callable taking the request."""
     return value(request) if callable(value) else value
@@ -62,6 +74,15 @@ class CfgAdminSite(admin.AdminSite):
     # ``/admin/<app_label>/`` page too. With the name left alone, app pages are
     # the stock model list of the app (``app_index_template`` stays ``None``).
     index_template = "admin/cfg_overview.html"
+
+    def register(self, model_or_iterable, admin_class=None, **options):
+        """The models of an extension with ``admin=False`` stay out, also when its package registers them itself."""
+        from django.db.models.base import ModelBase
+
+        models = [model_or_iterable] if isinstance(model_or_iterable, ModelBase) else list(model_or_iterable)
+        if hidden := _hidden_apps():
+            models = [m for m in models if not _belongs_to(m, hidden)]
+        super().register(models, admin_class, **options)
 
     # ---- branding ---------------------------------------------------------
     # Properties, so the values follow settings (tests override them) while an

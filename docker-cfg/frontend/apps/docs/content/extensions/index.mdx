@@ -10,6 +10,11 @@ description: "Modular, reusable apps for Django-CFG - Build once, use everywhere
 Extensions are self-contained, auto-discovered Django apps that simplify your configuration and enable code reuse across projects.
 </Callout>
 
+<Callout type="info">
+Sharing an extension between projects? Since 2.4.262 it can be a normal package that the config names: [Installed Extensions](/extensions/installed-extensions).
+This page is about the `extensions/` folder of one project. A broken extension in it stops `check` (`django_cfg.E082`).
+</Callout>
+
 ## What are Extensions?
 
 Extensions are **modular Django applications** that configure and register themselves automatically. Instead of managing everything in your main `DjangoConfig`, extensions live in their own directories and integrate seamlessly with your project.
@@ -253,7 +258,7 @@ class AnalyticsSettings(BaseExtensionSettings):
     author: str = "My Team"
 
     # Django integration
-    django_app_label: str = "analytics"  # Becomes "cfg_analytics"
+    django_app_label: str = "analytics"  # Becomes "ext_analytics"
     url_prefix: str = "analytics"        # URLs at /cfg/analytics/
 
     # Features
@@ -289,7 +294,7 @@ from .__cfg__ import settings
 class AnalyticsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "extensions.apps.analytics"
-    label = settings.full_app_label  # "cfg_analytics"
+    label = settings.full_app_label  # "ext_analytics"
     verbose_name = "Analytics"
 ```
 
@@ -309,7 +314,7 @@ class PageView(models.Model):
 ### Step 4: Run Migrations
 
 ```bash
-python manage.py makemigrations cfg_analytics
+python manage.py makemigrations ext_analytics
 python manage.py migrate
 ```
 
@@ -371,9 +376,8 @@ Extensions can include:
 - Per-extension middleware isolation
 
 ### 📦 Dependencies
-- Declare required extensions
-- Specify pip package requirements
-- Automatic dependency checking
+- Declare required extensions (`requires`) and a version of django-cfg (`min_djangocfg_version`): `check` stops when they are not met
+- Python packages belong to your project's own dependencies
 
 ---
 
@@ -417,7 +421,6 @@ class CRMSettings(BaseExtensionSettings):
     requires = ["leads", "support"]
 
     # Requires pip packages
-    pip_requires = ["salesforce-api>=2.0"]
 
 settings = CRMSettings()
 ```
@@ -459,7 +462,7 @@ Browse available extensions in the [the django-cfg repo](https://github.com/comm
 
 ### Q: What's the difference between extensions and project apps?
 
-**Extensions** are reusable, self-contained features that could be shared across projects. They use the `cfg_` namespace and auto-register themselves.
+**Extensions** are reusable, self-contained features that could be shared across projects. Their app labels start with `ext_`, and they register themselves.
 
 **Project apps** are your custom business logic specific to one project. They're listed in `project_apps` and use your own naming.
 

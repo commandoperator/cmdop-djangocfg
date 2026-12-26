@@ -245,11 +245,11 @@ True
 
 ### Step 7: Run Migrations
 
-Extensions use the `cfg_` prefix for app labels:
+Extensions use the `ext_` prefix for app labels:
 
 ```bash
 # Run migrations for extension
-python manage.py migrate cfg_payments
+python manage.py migrate ext_payments
 
 # Or migrate all
 python manage.py migrate
@@ -392,7 +392,7 @@ Use this checklist for each extension you migrate:
 - [ ] Remove extension field from `DjangoConfig`
 - [ ] Remove from `project_apps` list (if present)
 - [ ] Test extension discovery: `python manage.py shell`
-- [ ] Run migrations: `python manage.py migrate cfg_{name}`
+- [ ] Run migrations: `python manage.py migrate ext_{name}`
 - [ ] Test URLs: `curl http://localhost:8000/cfg/{name}/api/`
 - [ ] Verify admin navigation appears
 - [ ] Test extension functionality
@@ -471,8 +471,8 @@ Use this checklist for each extension you migrate:
 
 1. **Use new app label:**
    ```bash
-   # Extensions use cfg_ prefix
-   python manage.py migrate cfg_payments
+   # Extensions use ext_ prefix
+   python manage.py migrate ext_payments
    ```
 
 2. **Check for model conflicts:**
@@ -484,7 +484,7 @@ Use this checklist for each extension you migrate:
 3. **Fake initial if needed:**
    ```bash
    # If tables already exist
-   python manage.py migrate cfg_payments --fake-initial
+   python manage.py migrate ext_payments --fake-initial
    ```
 
 ---

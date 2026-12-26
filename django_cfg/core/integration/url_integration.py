@@ -65,6 +65,10 @@ def _get_openapi_group_urls() -> List[URLPattern]:
             discover_app_url_modules,
         )
 
+        # An installed extension publishes the routes it lists, not every urls*.py of its apps
+        from django_cfg.extensions.runtime import extension_app_names
+        added_apps |= extension_app_names()
+
         # Get all groups from config
         for group_config in service.config.groups:
             group_name = group_config.name
@@ -192,6 +196,10 @@ def add_django_cfg_urls(urlpatterns: List[URLPattern]) -> List[URLPattern]:
     openapi_urls = _get_openapi_group_urls()
     if openapi_urls:
         new_patterns += openapi_urls
+
+    # Routes of the installed extensions the config lists. Not in a try: a route that does not load stops the start.
+    from django_cfg.extensions.runtime import extension_urlpatterns
+    new_patterns += extension_urlpatterns()
 
     # Automatically add extension URLs (from extensions/ folder)
     try:

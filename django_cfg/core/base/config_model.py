@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 from django_cfg.modules.django_mcp.__cfg__ import DjangoMCPModuleConfig  # noqa: F401
 from django_cfg.modules.django_notion.__cfg__ import NotionConfig  # noqa: F401
 
+from ...models.django.extension import Extension, verify_extensions
 from ...models import (
     AccountEmailsConfig,
     AdminAccessConfig,
@@ -433,6 +434,11 @@ class DjangoConfig(BaseModel):
     custom_middleware: List[str] = Field(
         default_factory=list,
         description="Custom middleware classes",
+    )
+
+    extensions: List[Extension] = Field(
+        default_factory=list,
+        description="Installed packages that bring apps, routes and jobs. Only what is listed is on; what is broken stops the start",
     )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗
@@ -924,6 +930,26 @@ class DjangoConfig(BaseModel):
         if getattr(self, name) is None:
             return False
         return name in self.model_fields_set or redefined
+
+    @model_validator(mode="after")
+    def validate_extensions(self) -> "DjangoConfig":
+        """A listed extension works, or the project does not start. Its client groups join the project's."""
+        if not self.extensions:
+            return self
+        verify_extensions(self)
+        groups = getattr(getattr(self, "openapi_client", None), "groups", None)
+        if groups is not None:
+            for ext in self.extensions:
+                for group in ext.client_groups():
+                    taken = next((g for g in groups if g.name == group.name), None)
+                    if taken is None:
+                        groups.append(group)
+                    elif taken != group:
+                        raise ConfigurationError(
+                            f"extension {ext.name!r}: the client group {group.name!r} exists already",
+                            suggestions=["Rename the project's own group: this name belongs to the extension"],
+                        )
+        return self
 
     @model_validator(mode="after")
     def validate_sites(self) -> "DjangoConfig":

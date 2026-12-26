@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.261"
+__version__ = "2.4.262"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -101,6 +101,7 @@ from .models.django.django_rq import DjangoRQConfig, RQQueueConfig, RQScheduleCo
 # [GROUP 4] Django models
 # ---------------------------------------------------------------------------
 from .models.django.environment import EnvironmentConfig
+from .models.django.extension import Extension, ExtensionRoute, ExtensionSecret
 from .models.django.geo import GeoConfig
 from .models.django.indexnow import IndexNowConfig, IndexNowSite
 from .models.django.openapi import OpenAPIClientConfig
@@ -282,6 +283,7 @@ __all__ = [
     "ApiKeys", "EgressConfig", "LLMGovernanceConfig", "TwoFactorConfig", "AccountEmailsConfig", "RegistrationConfig", "TestAccountsConfig",
     # Django models
     "EnvironmentConfig", "AxesConfig",
+    "Extension", "ExtensionRoute", "ExtensionSecret",
     "DjangoRQConfig", "RQQueueConfig", "RQScheduleConfig",
     "RQHealthConfig", "QueueHealthThresholds",
     "DjangoLoggingConfig",

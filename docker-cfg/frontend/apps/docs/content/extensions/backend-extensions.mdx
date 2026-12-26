@@ -196,7 +196,6 @@ class PaymentsSettings(BaseExtensionSettings):
 | `constance_fields` | `list[ConstanceField]` | Dynamic settings via django-constance |
 | `schedules` | `list[ExtensionScheduleConfig]` | RQ scheduled tasks |
 | `extra_installed_apps` | `list[str]` | Extra apps added to `INSTALLED_APPS` |
-| `openapi_groups` | `list[OpenAPIGroupConfig]` | OpenAPI groups merged into `openapi_client.groups` |
 | `dashboard_tabs` | `list[DashboardTab]` | Admin dashboard tabs merged into `DashboardConfig.tabs` |
 | `url_prefix` | `Optional[str]` | URL path segment override |
 | `url_namespace` | `Optional[str]` | Django URL namespace |
@@ -407,9 +406,9 @@ You can override the path segment using `url_prefix` in extension settings, or c
 
 1. **Check app label:**
    ```bash
-   # Extensions use cfg_ prefix
-   python manage.py migrate cfg_payments
-   python manage.py migrate cfg_leads
+   # Extensions use ext_ prefix
+   python manage.py migrate ext_payments
+   python manage.py migrate ext_leads
    ```
 
 2. **Make migrations first:**

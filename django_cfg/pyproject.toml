@@ -10,7 +10,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.261"
+version = "2.4.262"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -87,6 +87,7 @@ dependencies = [
     # (the extras repeat it for projects that pick Django through an extra).
     "django>=6.1.4,<6.2",  # Required Django line; December 2, 2026 security fixes.
     "sqlparse>=0.6.1,<0.7",  # Django SQL parser security floor.
+    "packaging>=24.0",  # Version ranges of extensions (requires_djangocfg)
     "asgiref>=3.12.1,<4.0",  # Before 3.12 a visitor who leaves early can hang the whole ASGI process (#535). 3.14.0 is better (#621), but new: no floor yet.
 
     # Database

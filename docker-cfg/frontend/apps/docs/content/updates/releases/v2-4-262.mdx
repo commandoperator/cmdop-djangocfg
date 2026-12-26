@@ -1,0 +1,16 @@
+---
+title: "Release v2.4.262"
+description: "A broken extension in the project's extensions/ folder now stops check. DjangoConfig.extensions: a part of a product installed as a Python package."
+---
+
+# Release v2.4.262
+
+26 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.262/).
+
+## Upgrade notes
+- **A broken extension in the project's `extensions/` folder now stops `check`** (`django_cfg.E082`), and with it the commands that run checks. Run `python manage.py check` before you deploy: it names the extension and the reason, for example the import error. Until now it was skipped with a log line, and the project ran without it. Counted as broken: an error in `__cfg__.py`, a URL module that does not import, a missing `requires`, a django-cfg older than `min_djangocfg_version`.
+
+## Added
+- **`DjangoConfig.extensions`: a part of a product installed as a Python package.** The package writes one `Extension` class with its apps, routes, middleware, jobs, client groups, secrets and typed settings; the project names it in its config. Only what is listed is on, and what is broken stops the start with its name and the reason. It keeps its own app labels, publishes only the routes it lists, under a path the project picks, and stays out of the admin until asked for. New, and not declared stable yet.
+- `django_cfg.testing.embed.embed_extension()` proves in an empty project of its own process that an extension checks, migrates and publishes its routes.
+- `django_cfg.E080`: the user model lacks what an extension uses. `django_cfg.E081` in `check --deploy`: an extension's secret is missing; a web process does not start without it.

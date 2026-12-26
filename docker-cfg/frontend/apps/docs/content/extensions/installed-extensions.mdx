@@ -1,0 +1,130 @@
+---
+title: "Installed Extensions"
+description: "Ship a part of a product as a Python package and add it to another django-cfg project by one line in its config"
+---
+
+# Installed Extensions
+
+An extension can be a normal Python package: several Django apps with their tables, routes, jobs and settings. A project installs it and
+names it in its `DjangoConfig`. Nothing is found by itself, and nothing is skipped: what the config lists works, or the project does not
+start and says why.
+
+<Callout type="warning">
+New in 2.4.262 and not declared stable yet: names may still change before the first real extension runs on it. The
+[extensions folder](/extensions/backend-extensions) of a project works as before.
+</Callout>
+
+## Use one
+
+```bash
+uv add acme-desk
+```
+
+```python
+# api/config.py
+from acme_desk.extension import DeskExtension
+from django_cfg import DjangoConfig, Extension
+
+class MyConfig(DjangoConfig):
+    extensions: list[Extension] = [DeskExtension(sales=False, mount="desk")]
+```
+
+```bash
+python manage.py migrate
+```
+
+Every extension has two settings beside its own:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `mount` | the extension's name | the path of its routes in your project |
+| `admin` | `False` | show its models in your admin |
+
+A setting it does not know is refused.
+
+## Write one
+
+```python
+# acme_desk/extension.py
+from typing import Literal
+
+from django_cfg import Extension, ExtensionRoute, ExtensionSecret, OpenAPIGroupConfig, RQScheduleConfig
+
+class DeskExtension(Extension):
+    name = "desk"
+    distribution = "acme-desk"
+    requires_djangocfg = ">=2.4.262,<3"
+    user_attributes = ("pk", "email", "get_full_name")
+
+    sales: bool = True
+    role: Literal["web", "sender"] = "web"
+
+    def apps(self):
+        return ["acme_desk.contacts", *(["acme_desk.sales"] if self.sales else [])]
+
+    def routes(self):
+        if self.role != "web":
+            return []
+        return [ExtensionRoute("public/", "acme_desk.urls_public", group="desk")]
+
+    def client_groups(self):
+        return [OpenAPIGroupConfig(name="desk", apps=["acme_desk.contacts"], title="Desk")]
+
+    def schedules(self):
+        return [RQScheduleConfig(func="acme_desk.tasks.tidy", interval=3600, queue="default")]
+
+    def secrets(self):
+        return [ExtensionSecret("DESK_WEB_KEY" if self.role == "web" else "DESK_MAIL_KEY")]
+```
+
+- **Class attributes are facts of the package**, fields are settings of the project.
+- **Optional parts and roles are an `if`** in the methods. A part that needs another one refuses the wrong combination in a pydantic
+  validator.
+- **`apps()` must not depend on the role.** Relations and migrations need the same apps in every process.
+- **Only listed routes are published.** A `urls.py` that no route names stays private.
+- **App labels are yours.** There is no prefix, so tables that exist keep their names. Point relations at `settings.AUTH_USER_MODEL`.
+- **No models at the top of this module.** It is imported with the config, before Django is set up.
+
+`DeskExtension.current()` returns the extension as the project configured it, for your views and tasks.
+
+## Secrets
+
+A secret is named, never given in the config. Its value is in the variable `DESK_WEB_KEY`, or in the file that `DESK_WEB_KEY_FILE` names.
+
+| Where | A secret is missing |
+|---|---|
+| a web process | does not start |
+| `check --deploy` | error `django_cfg.E081` |
+| `check`, `migrate`, `makemigrations`, client generation | nothing: a build needs no secrets |
+| your own long-running command | call `DeskExtension.current().require_secrets()` first |
+
+Read a value with `DeskExtension.current().secret("DESK_WEB_KEY")`.
+
+## What stops the start
+
+A wrong version of django-cfg, an extension that is required and not listed, an app, middleware or route module that is not there, two
+extensions with one name or mount, a client group name that is taken, a job for a queue the project has not got. `check` adds a route module
+that does not import and a user model without what the extension uses (`django_cfg.E080`).
+
+## Update, switch off, remove
+
+- **Update** as any package: `uv lock --upgrade-package acme-desk`, then read its notes, run `check` and `migrate --plan`. From git, name a
+  tag; the lock file keeps the exact commit. A running site does not update itself.
+- **Switch off** by taking it out of the list. Its tables and migration records stay, and the data is there when you list it again.
+- **Remove for good**: make a backup, run `migrate <label> zero` for each of its apps while it is still listed, then take it out and uninstall it.
+
+An account can be [deleted and erased](/features/built-in-apps/user-management/accounts/otp) while an extension's rows point at it with `PROTECT`: the user row stays,
+only its personal data goes. Clear your own copies in a receiver of the `user_erased` signal.
+
+## Prove that it embeds
+
+```python
+from django_cfg.testing.embed import embed_extension
+
+def test_embeds(tmp_path):
+    host = embed_extension("acme_desk.extension:DeskExtension", {"sales": False}, workdir=tmp_path)
+    assert host.routes == ["desk/public/tickets/"]
+```
+
+It makes an empty project in a process of its own and runs `check`, `makemigrations --check` for your apps and all migrations. Give
+`database_url=` an empty PostgreSQL database if you need one. Write one such test for each combination of settings you allow.

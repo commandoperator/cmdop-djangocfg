@@ -18,3 +18,4 @@ class AccountsConfig(AppConfig):
         # Import signal handlers
         import django_cfg.apps.system.accounts.signals  # noqa
         from . import checks  # noqa: F401  (registers the OAuth setup checks)
+        from django_cfg.extensions import runtime  # noqa: F401  (registers the checks of the extensions)

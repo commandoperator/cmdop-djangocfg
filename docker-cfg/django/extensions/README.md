@@ -1,66 +1,9 @@
-# Extensions Directory
+# Extensions folder
 
-This folder contains **Django-CFG extensions** - ready-to-use Django apps from [hub.djangocfg.com](https://hub.djangocfg.com/).
+Extensions of this project: a Django app in `apps/<name>/` or a plain module in `modules/<name>/`, switched on by its `__cfg__.py`.
+A broken one stops `python manage.py check` (`django_cfg.E082`).
 
-## What's Here
+An extension that several projects share is better a Python package named in `DjangoConfig.extensions`:
+https://djangocfg.cmdop.ai/extensions/installed-extensions/
 
-Pre-installed extensions (there are **tons more** at [hub.djangocfg.com](https://hub.djangocfg.com/)):
-
-- **agents** - AI workflow automation
-- **backup** - Database backups
-- **currency** - Multi-currency support
-- **knowbase** - Knowledge base
-- **leads** - CRM system
-- **maintenance** - Maintenance mode
-- **newsletter** - Email campaigns
-- **payments** - Payment processing
-- **support** - Support tickets
-
-## How to Use
-
-Extensions are **auto-enabled** if they have `__cfg__.py` file with `settings` variable.
-
-### 1. Configure extension
-
-```python
-# extensions/apps/leads/__cfg__.py
-from django_cfg.extensions.configs.apps.leads import BaseLeadsSettings
-
-class LeadsSettings(BaseLeadsSettings):
-    # Override defaults here
-    telegram_enabled: bool = True
-
-settings = LeadsSettings()  # ← This enables the extension
-```
-
-To **disable** - comment out or remove `settings = ...`
-
-### 2. Run migrations
-
-```bash
-python manage.py migrate_all
-```
-
-### 3. Customize freely
-
-All code in `extensions/apps/` can be modified for your needs - models, views, admin, etc.
-
-## Install More
-
-There are **tons of extensions** available at [hub.djangocfg.com](https://hub.djangocfg.com/)!
-
-```bash
-django-cfg install <extension-name>
-```
-
-## Create Your Own
-
-Extensions are just **regular Django apps** - nothing special! You can create and publish your own:
-
-👉 **[hub.djangocfg.com/create](https://hub.djangocfg.com/create/)**
-
-Your custom extension works exactly like any Django app. The only difference - it can be shared and installed by others.
-
----
-
-**Extensions = Ready apps you can install and customize** 🚀
+`.archive/` holds old examples; they are not loaded.

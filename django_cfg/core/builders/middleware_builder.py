@@ -160,6 +160,12 @@ class MiddlewareBuilder:
         # Extensions define middleware via middleware_classes or get_middleware_classes()
         middleware.extend(self._get_extension_middleware())
 
+        # Installed extensions the config lists: first a start without a needed secret is refused
+        if self.config.extensions:
+            middleware.append("django_cfg.extensions.runtime.ExtensionSecretsMiddleware")
+            for extension in self.config.extensions:
+                middleware.extend(extension.middleware())
+
         # Tailwind CSS middleware (browser reload in development)
         # Note: Must be after middleware that encodes responses (like GZipMiddleware)
         if self.config.debug:
