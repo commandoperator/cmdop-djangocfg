@@ -260,12 +260,22 @@ Code emails to addresses **without** an account are limited per UTC day:
 | Setting | Default | Counts |
 |---|---|---|
 | `new_address_codes_per_ip_day` | 20 | One visitor IP (an IPv6 /64 is one), per site. Counted first, so one sender cannot use up the site's day |
-| `new_address_codes_per_day` | 500 | The whole site |
+| `new_address_codes_per_day` | 500 | The whole site, shared fairly between networks |
 
 `None` turns a limit off. Above a limit the answer stays the same and nothing is sent; the
 site's limit also logs one error and tells operators. Existing accounts always get their codes.
 Only public addresses count per IP: behind a proxy that is not in your `edge` settings every
 visitor looks like the proxy, and only the site's limit applies.
+
+Since 2.4.265 the log warns before the limit is reached. To look, and to open the day
+again after the limit is reached:
+
+```bash
+python manage.py new_address_codes
+python manage.py new_address_codes --reset --site shop
+```
+
+`--reset` starts the site's count again. IPs and networks that used up their own share stay limited until midnight UTC.
 
 The counters live in the cache. When it is down, a new address gets no code and an `ERROR`
 says so.

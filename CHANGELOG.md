@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.265] - 2026-12-26
+
+### Added
+- `python manage.py new_address_codes` shows how many sign-in codes went today to addresses without an account; `--reset` opens the day again after its limit is reached.
+
+### Security
+- Fairer sharing of the daily limit on sign-in codes for new addresses. The log warns before it is reached.
+- The limits on sign-in letters go by mailbox at every provider. Testers who sign up with many `+` addresses share one limit now, as they already did at Gmail.
+
+### Fixed
+- `otp_reset_throttle --email` works for every spelling of a Gmail address.
+
 ## [2.4.264] - 2026-12-26
 
 ### Added

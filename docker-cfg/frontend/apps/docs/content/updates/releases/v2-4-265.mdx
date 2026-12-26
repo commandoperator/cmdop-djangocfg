@@ -1,0 +1,18 @@
+---
+title: "Release v2.4.265"
+description: "python manage.py new_address_codes shows how many sign-in codes went today to addresses without an account; --reset opens the day again after its limit is…"
+---
+
+# Release v2.4.265
+
+26 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.265/).
+
+## Added
+- `python manage.py new_address_codes` shows how many sign-in codes went today to addresses without an account; `--reset` opens the day again after its limit is reached.
+
+## Security
+- Fairer sharing of the daily limit on sign-in codes for new addresses. The log warns before it is reached.
+- The limits on sign-in letters go by mailbox at every provider. Testers who sign up with many `+` addresses share one limit now, as they already did at Gmail.
+
+## Fixed
+- `otp_reset_throttle --email` works for every spelling of a Gmail address.

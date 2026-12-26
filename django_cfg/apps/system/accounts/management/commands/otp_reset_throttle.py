@@ -20,7 +20,8 @@ from django_cfg.apps.system.accounts.services.brute_force_service import (
     _PREFIX_VERIFY_DAY,
     _PREFIX_VERIFY_FAIL,
     _PREFIX_VERIFY_LOCKOUT,
-    _hash_identifier,
+    _hash_mailbox,
+    _hash_recipient,
 )
 
 _ALL_PREFIXES = [
@@ -48,11 +49,11 @@ class Command(BaseCommand):
             self._reset_email(options["email"])
 
     def _reset_email(self, email: str):
-        email_hash = _hash_identifier(CustomUser.objects.clean_email(email) or email)
+        address = CustomUser.objects.clean_email(email) or email
         deleted = []
         for prefix in _ALL_PREFIXES:
-            key = f"{prefix}:{email_hash}"
-            if cache.delete(key):
+            # letters are counted by who gets them, wrong codes by account
+            if any([cache.delete(f"{prefix}:{digest}") for digest in {_hash_mailbox(address), _hash_recipient(address)}]):
                 deleted.append(prefix.split(":")[-1])
 
         if deleted:

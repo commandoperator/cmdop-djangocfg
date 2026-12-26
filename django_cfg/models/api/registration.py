@@ -38,7 +38,7 @@ class RegistrationConfig(BaseModel):
     )
     new_address_codes_per_day: Optional[int] = Field(
         default=500, ge=1,
-        description="Code emails per site and UTC day to addresses without an account; None = no limit. Above it the answer stays the same and nothing is sent",
+        description="Code emails per site and UTC day to addresses without an account; None = no limit. Shared fairly between networks. Above it the answer stays the same and nothing is sent",
     )
 
     @field_validator("invited")

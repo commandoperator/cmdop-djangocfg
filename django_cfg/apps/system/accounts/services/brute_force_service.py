@@ -43,6 +43,17 @@ def _hash_mailbox(email: str) -> str:
     return _hash_identifier(CustomUser.objects.canonical_email(email))
 
 
+def _hash_recipient(email: str) -> str:
+    """Who gets the letter, for counting letters only: most providers deliver ``name+tag@`` to ``name@``.
+
+    Accounts and wrong attempts go by ``_hash_mailbox``: ``name+tag@`` stays an account of its own, and must not lock another one.
+    """
+    from ..models import CustomUser
+
+    local, at, domain = CustomUser.objects.canonical_email(email).rpartition("@")
+    return _hash_identifier(f"{local.partition('+')[0] or local}{at}{domain}")
+
+
 class OTPRequestThrottle:
     """Controls OTP send rate per email and per IP."""
 
@@ -92,7 +103,7 @@ class OTPRequestThrottle:
             - reason is 'ok', 'cooldown', 'hourly_limit', or 'daily_limit'
             - retry_after is seconds until allowed again (0 if allowed)
         """
-        email_hash = _hash_mailbox(email)
+        email_hash = _hash_recipient(email)
 
         # 1. Check resend cooldown
         cooldown_key = f"{_PREFIX_COOLDOWN}:{email_hash}"
@@ -124,7 +135,7 @@ class OTPRequestThrottle:
     @classmethod
     def record_sent(cls, email: str) -> None:
         """Record an OTP request for this email (cooldown + hourly/daily counters)."""
-        email_hash = _hash_mailbox(email)
+        email_hash = _hash_recipient(email)
         cooldown_secs = cls._get_cooldown_seconds()
 
         # Set cooldown

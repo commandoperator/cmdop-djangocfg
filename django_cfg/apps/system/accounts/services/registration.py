@@ -94,8 +94,21 @@ def _count(key: str) -> int | None:
         return None
 
 
-def _ip_bucket(ip_address: str) -> str:
-    """One sender: an IPv4 address or an IPv6 /64. "" for anything not public: behind a proxy that hides the visitor
+def _used(key: str) -> int | None:
+    """How many today, without counting. None when the cache does not answer."""
+    try:
+        return int(cache.get(key) or 0)
+    except Exception as exc:  # noqa: BLE001 - whatever the backend raises
+        logger.warning("Sign-in code counter unavailable (%s)", type(exc).__name__)
+        return None
+
+
+#: The second half of a site's day is for networks that asked for few codes today: up to this many each.
+RESERVE_CODES_PER_NETWORK = 3
+
+
+def _network(ip_address: str, v4: int, v6: int) -> str:
+    """The network an address belongs to. "" for anything not public: behind a proxy that hides the visitor
     every address is the proxy's, and one bucket for everybody would close sign-up."""
     try:
         ip = ipaddress.ip_address(ip_address)
@@ -103,20 +116,29 @@ def _ip_bucket(ip_address: str) -> str:
         return ""
     if not ip.is_global:
         return ""
-    return str(ipaddress.ip_network(f"{ip}/64", strict=False)) if ip.version == 6 else str(ip)
+    return str(ipaddress.ip_network(f"{ip}/{v6 if ip.version == 6 else v4}", strict=False))
+
+
+def _site_key_of_the_day(site: str) -> str:
+    return f"otp:new_address:{site}:{timezone.now():%Y%m%d}"
+
+
+def _sender_key(kind: str, site: str, network: str) -> str:
+    return f"otp:{kind}:{site}:{hashlib.sha256(network.encode()).hexdigest()[:16]}:{timezone.now():%Y%m%d}"
 
 
 def take_new_address_code(site_key: str | None = None, ip_address: str = "") -> bool:
     """Count one code email to an address without an account. False when it must not be sent.
 
-    The sender's own limit comes first, so one IP cannot use up the site's day. Without a working cache the answer is
-    False, with an ERROR: an uncounted flood is worse than a sign-up that has to be tried again.
+    The sender's own limit comes first, so one IP cannot use up the site's day. Nor can a few networks: when half of the day is gone,
+    the rest is for networks (IPv4 /24, IPv6 /48) that asked for no more than ``RESERVE_CODES_PER_NETWORK`` today, and what is refused
+    to the others is not counted. Without a working cache the answer is False, with an ERROR: an uncounted flood is worse than a
+    sign-up that has to be tried again.
     """
-    config, day, site = registration_config(), f"{timezone.now():%Y%m%d}", site_key or "default"
-    bucket = _ip_bucket(ip_address)
-    if config.new_address_codes_per_ip_day is not None and bucket:
-        digest = hashlib.sha256(bucket.encode()).hexdigest()[:16]
-        count = _count(f"otp:new_address_ip:{site}:{digest}:{day}")
+    config, site = registration_config(), site_key or "default"
+    sender = _network(ip_address, 32, 64)
+    if config.new_address_codes_per_ip_day is not None and sender:
+        count = _count(_sender_key("new_address_ip", site, sender))
         if count is None:
             return _uncounted()
         if count > config.new_address_codes_per_ip_day:
@@ -126,13 +148,25 @@ def take_new_address_code(site_key: str | None = None, ip_address: str = "") -> 
     limit = config.new_address_codes_per_day
     if limit is None:
         return True
-    count = _count(f"otp:new_address:{site}:{day}")
+    if sender:
+        asked, used = _count(_sender_key("new_address_net", site, _network(ip_address, 24, 48))), _used(_site_key_of_the_day(site))
+        if asked is None or used is None:
+            return _uncounted()
+        if asked > RESERVE_CODES_PER_NETWORK and limit - limit // 2 <= used < limit:
+            return False
+    count = _count(_site_key_of_the_day(site))
     if count is None:
         return _uncounted()
+    if count == limit - limit // 2 and limit > 1:
+        logger.warning(
+            "Half of today's sign-in codes for new addresses are used on site %s (%d of %d). The rest is for networks with at most %d codes "
+            "today. See `manage.py new_address_codes`.", site, count, limit, RESERVE_CODES_PER_NETWORK,
+        )
     if count == limit + 1:
         logger.error(
             "Sign-in codes to new addresses stopped until tomorrow (UTC) on site %s: %d sent today. A flood, or raise "
-            "registration.new_address_codes_per_day. Existing accounts still get their codes.", site, limit,
+            "registration.new_address_codes_per_day. Existing accounts still get their codes. "
+            "`manage.py new_address_codes --reset` opens the day again.", site, limit,
         )
         from ..signals import send_security_telegram_alert
 
@@ -140,9 +174,23 @@ def take_new_address_code(site_key: str | None = None, ip_address: str = "") -> 
     return count <= limit
 
 
+def new_address_codes_today(site: str) -> int | None:
+    """How many of the site's codes for new addresses are used today; None when the cache does not answer."""
+    used, limit = _used(_site_key_of_the_day(site)), registration_config().new_address_codes_per_day
+    return used if used is None or limit is None else min(used, limit)
+
+
+def reopen_new_address_codes(site: str) -> None:
+    """Give the site its whole day again. What single IPs and networks have used stays counted, so a flood is not let in with the rest."""
+    cache.delete(_site_key_of_the_day(site))
+
+
 def _uncounted() -> bool:
     logger.error("Sign-in code to a new address not sent: the cache is down, so the daily limits cannot be counted")
     return False
 
 
-__all__ = ["has_account", "may_register", "registration_config", "take_new_address_code", "unproven_users"]
+__all__ = [
+    "has_account", "may_register", "new_address_codes_today", "registration_config", "reopen_new_address_codes", "take_new_address_code",
+    "unproven_users",
+]
