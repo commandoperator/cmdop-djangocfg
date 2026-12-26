@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.789] - 2026-12-26
+
 ### Fixed
 - **The "Delete account" dialog says which word it wants.** The word stood only as a pale hint in the field, and with any other word the dialog closed while the account stayed. Now a line above the field asks for it, and the red button works only when the word is right.
 
