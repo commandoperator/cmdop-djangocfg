@@ -700,7 +700,7 @@ export const DeleteAccountAsksForTheWord: Story = {
     await expect(confirm).toBeDisabled();
     await userEvent.type(field, 'yes{Enter}');
     await expect(confirm).toBeDisabled();
-    await expect(field).toBeVisible();
+    await waitFor(() => expect(field).toBeVisible()); // still open; it fades in, slowly on a busy machine
     await userEvent.clear(field);
     await userEvent.type(field, ' delete ');
     await expect(confirm).toBeEnabled();

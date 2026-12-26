@@ -107,6 +107,24 @@ A wrong version of django-cfg, an extension that is required and not listed, an 
 extensions with one name or mount, a client group name that is taken, a job for a queue the project has not got. `check` adds a route module
 that does not import and a user model without what the extension uses (`django_cfg.E080`).
 
+## Look at the state
+
+```bash
+python manage.py extensions
+```
+
+```
+desk  1.2.0 (git v1.2.0, 3f9c1b7a02de)
+  apps        desk_contacts, desk_sales
+  routes      desk/public/
+  admin       off
+  migrations  1 to run: desk_sales.0004_deal_stage
+  secrets     all there
+```
+
+Since 2.4.264. It reads only, and works when a check of the project fails; `--json` is for scripts. Version and commit need `distribution` in the
+extension class.
+
 ## Update, switch off, remove
 
 - **Update** as any package: `uv lock --upgrade-package acme-desk`, then read its notes, run `check` and `migrate --plan`. From git, name a

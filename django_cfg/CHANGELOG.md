@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.264] - 2026-12-26
+
+### Added
+- `python manage.py extensions` shows the installed extensions a project lists: version, the git commit for one taken from git, routes, migrations that would run, missing secrets. It changes nothing; `--json` for scripts.
+
 ## [2.4.263] - 2026-12-26
 
 ### Added
