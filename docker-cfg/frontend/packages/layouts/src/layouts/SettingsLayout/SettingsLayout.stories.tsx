@@ -683,6 +683,32 @@ export const DeleteAccountOnThisSite: Story = {
   },
 };
 
+/** The dialog says which word it wants, and a wrong word cannot close it as if the account were gone. */
+export const DeleteAccountAsksForTheWord: Story = {
+  tags: ['contract'],
+  args: { withAppSections: false, security: false },
+  beforeEach: withSession(),
+  render: (args) => <SettingsInlineFrame {...args} />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /Danger zone/ }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Account' }));
+    const dialog = within(await page.findByRole('dialog'));
+    const field = dialog.getByLabelText('Type DELETE to confirm:');
+    const confirm = dialog.getByRole('button', { name: 'Delete Account' });
+    await expect(confirm).toBeDisabled();
+    await userEvent.type(field, 'yes{Enter}');
+    await expect(confirm).toBeDisabled();
+    await expect(field).toBeVisible();
+    await userEvent.clear(field);
+    await userEvent.type(field, ' delete ');
+    await expect(confirm).toBeEnabled();
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+  },
+};
+
 /** What the button reaches differs between sites: the host says it, and may add a sentence with a link of its own. */
 export const SignOutOtherDevicesOnThisSite: Story = {
   tags: ['contract'],

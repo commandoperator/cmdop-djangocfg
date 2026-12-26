@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.263] - 2026-12-26
+
+### Added
+- `Extension.current_or_none()`: None when the project does not list the extension, for a package that also runs as a project of its own.
+
+### Changed
+- `EmbedError` starts with the reason; the host's output follows.
+
 ## [2.4.262] - 2026-12-26
 
 ### Upgrade notes

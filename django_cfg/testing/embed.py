@@ -85,7 +85,7 @@ print("%s" + json.dumps({"routes": routes, "labels": labels}))
 
 
 class EmbedError(AssertionError):
-    """The extension does not work in an empty host; the message is the host's output."""
+    """The extension does not work in an empty host; the message is the reason, then the host's output."""
 
 
 @dataclass(frozen=True)
@@ -141,7 +141,8 @@ def embed_extension(
     output = run.stdout + run.stderr
     line = next((x for x in run.stdout.splitlines() if x.startswith(_MARK)), None)
     if run.returncode or line is None:
-        raise EmbedError(f"{extension} does not work in an empty host (exit {run.returncode}):\n{output[-6000:]}")
+        reason = next((x.strip() for x in reversed(run.stderr.splitlines()) if x.strip()), "no output")
+        raise EmbedError(f"{reason}\n\n{extension} does not work in an empty host (exit {run.returncode}):\n{output[-6000:]}")
     return EmbeddedHost(output=output, **json.loads(line.removeprefix(_MARK)))
 
 

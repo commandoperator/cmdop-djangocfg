@@ -65,7 +65,7 @@ const ALIASES = {
   menu: 'MenuBuilder',
 };
 // folders that are internals, not a component a consumer reaches for
-const SKIP = new Set(['TouchSafeInput', 'primitives', 'Gallery', 'portal', 'presence', 'item', 'chart', 'label', 'field', 'form', 'button-group']);
+const SKIP = new Set(['use-focus-return', 'combobox-field', 'TouchSafeInput', 'primitives', 'Gallery', 'portal', 'presence', 'item', 'chart', 'label', 'field', 'form', 'button-group']);
 
 const names = [];
 for (const group of readdirSync(components)) {

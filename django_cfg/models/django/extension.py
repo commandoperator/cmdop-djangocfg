@@ -132,13 +132,20 @@ class Extension(BaseModel):
 
     @classmethod
     def current(cls) -> Self:
-        """This extension as the host configured it."""
+        """This extension as the host configured it; ConfigurationError when it is not listed."""
+        if (extension := cls.current_or_none()) is None:
+            raise ConfigurationError(f"extension {cls.name!r} is not in DjangoConfig.extensions")
+        return extension
+
+    @classmethod
+    def current_or_none(cls) -> Self | None:
+        """The same, and None when it is not listed: for a package that also runs as a project of its own."""
         from django_cfg.core.state import get_current_config
 
         for extension in getattr(get_current_config(), "extensions", None) or []:
             if isinstance(extension, cls):
                 return extension
-        raise ConfigurationError(f"extension {cls.name!r} is not in DjangoConfig.extensions")
+        return None
 
     def secret(self, name: str) -> str:
         """The value of a declared secret; ConfigurationError when it is missing."""

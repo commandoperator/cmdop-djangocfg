@@ -27,13 +27,15 @@ export const DeleteAccountRow: React.FC<DeleteAccountOptions> = ({ note }) => {
     const value = await window.dialog.prompt({
       title: t('layouts.profilePage.deleteAccountTitle'),
       message: t('layouts.profilePage.deleteAccountDesc'),
+      label: t('layouts.profilePage.typeToConfirm', { word: confirmationWord }),
       placeholder: confirmationWord,
+      requiredValue: confirmationWord,
       confirmText: t('layouts.profilePage.deleteAccount'),
       cancelText: t('layouts.profilePage.cancel'),
       variant: 'destructive',
     });
 
-    if (value?.toUpperCase() !== confirmationWord.toUpperCase()) return;
+    if (value === null) return;
 
     await deleteAccount();
   };

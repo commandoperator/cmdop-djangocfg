@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useId, useRef, useMemo, useCallback } from 'react';
 import { useT } from '@djangocfg/i18n';
 import {
   Dialog,
@@ -12,9 +12,12 @@ import {
 } from '../../../components/overlay/dialog';
 import { Button } from '../../../components/forms/button';
 import { Input } from '../../../components/forms/input';
+import { Label } from '../../../components/forms/label';
 import { useHotkey } from '../../../hooks/hotkey/useHotkey';
 import { I18N_KEYS } from '../constants';
 import type { DialogOptions } from '../types';
+
+const plain = (text: string) => text.trim().toUpperCase();
 
 interface PromptDialogUIProps {
   open: boolean;
@@ -32,6 +35,8 @@ export function PromptDialogUI({
   const t = useT();
   const [value, setValue] = useState(options.defaultValue || '');
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const accepted = options.requiredValue === undefined || plain(value) === plain(options.requiredValue);
 
   // Prepare data before render
   const dialogData = useMemo(() => ({
@@ -55,8 +60,8 @@ export function PromptDialogUI({
 
   const handleSubmit = useCallback((e?: React.FormEvent) => {
     e?.preventDefault();
-    onConfirm(value);
-  }, [onConfirm, value]);
+    if (accepted) onConfirm(value);
+  }, [accepted, onConfirm, value]);
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -79,8 +84,10 @@ export function PromptDialogUI({
             <DialogTitle>{dialogData.title}</DialogTitle>
             <DialogDescription>{dialogData.message}</DialogDescription>
           </DialogHeader>
-          <div className="py-4">
+          <div className="space-y-2 py-4">
+            {options.label && <Label htmlFor={inputId}>{options.label}</Label>}
             <Input
+              id={inputId}
               ref={inputRef}
               type={dialogData.inputType}
               value={value}
@@ -92,7 +99,7 @@ export function PromptDialogUI({
             <Button type="button" variant="outline" onClick={onCancel}>
               {dialogData.cancelText}
             </Button>
-            <Button type="submit">
+            <Button type="submit" variant={options.variant === 'destructive' ? 'destructive' : 'default'} disabled={!accepted}>
               {dialogData.confirmText}
             </Button>
           </DialogFooter>

@@ -86,6 +86,7 @@ class DeskExtension(Extension):
 - **No models at the top of this module.** It is imported with the config, before Django is set up.
 
 `DeskExtension.current()` returns the extension as the project configured it, for your views and tasks.
+`DeskExtension.current_or_none()` (since 2.4.263) is None when the project does not list it, for a package that also runs as a project of its own.
 
 ## Secrets
 

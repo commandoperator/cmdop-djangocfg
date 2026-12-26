@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- **The "Delete account" dialog says which word it wants.** The word stood only as a pale hint in the field, and with any other word the dialog closed while the account stayed. Now a line above the field asks for it, and the red button works only when the word is right.
+
+### Added
+- `window.dialog.prompt()` takes `label`, a visible line above the field, and `requiredValue`, the answer without which the confirm button stays off. With `variant: 'destructive'` that button is red, as in `confirm()`.
+
 ## [2.1.788] - 2026-12-25
 
 ### Fixed

@@ -19,6 +19,13 @@ export interface DialogOptions {
   defaultValue?: string;
   /** Input placeholder (for prompt) */
   placeholder?: string;
+  /** Visible line above the input (for prompt) */
+  label?: string;
+  /**
+   * The answer that must be typed (for prompt), as "DELETE": the confirm button is off until it is there.
+   * Capitals and spaces around it do not matter. Say the word in `label`.
+   */
+  requiredValue?: string;
   /** Input type (for prompt): text, email, number, etc. */
   inputType?: string;
   /** Custom icon component */
