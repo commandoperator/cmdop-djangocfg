@@ -13,6 +13,9 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+#: How long a cache call waits for a free Redis connection before it fails.
+POOL_WAIT_S = 1
+
 
 class CacheConfig(BaseModel):
     """
@@ -48,7 +51,7 @@ class CacheConfig(BaseModel):
     # Connection settings
     max_connections: int = Field(
         default=50,
-        description="Maximum Redis connections in pool",
+        description="Maximum Redis connections in pool, for each process. When all are in use, the next call waits up to a second for one",
         ge=1,
         le=1000,
     )
@@ -69,7 +72,7 @@ class CacheConfig(BaseModel):
     # Redis-specific settings
     connection_pool_kwargs: Dict[str, Any] = Field(
         default_factory=dict,
-        description="Additional Redis connection pool parameters",
+        description="Additional Redis connection pool parameters; `timeout` is how many seconds a call waits for a free connection (1)",
     )
 
     # Compression settings
@@ -176,7 +179,8 @@ class CacheConfig(BaseModel):
             invalid_keys = set(self.connection_pool_kwargs.keys()) - {
                 'retry_on_timeout', 'health_check_interval', 'socket_timeout',
                 'socket_connect_timeout', 'socket_keepalive', 'socket_keepalive_options',
-                'encoding', 'encoding_errors', 'decode_responses'
+                'encoding', 'encoding_errors', 'decode_responses',
+                'timeout',  # seconds a call waits for a free connection (POOL_WAIT_S)
             }
             if invalid_keys:
                 raise ValueError(
@@ -265,8 +269,11 @@ class CacheConfig(BaseModel):
 
                 config['LOCATION'] = self.redis_url
                 config['OPTIONS'] = {
+                    # redis-py's plain pool raises MaxConnectionsError at once when all are out; a cache call takes a millisecond, so waiting is enough.
+                    'CONNECTION_POOL_CLASS': 'redis.connection.BlockingConnectionPool',
                     'CONNECTION_POOL_KWARGS': {
                         'max_connections': self.max_connections,
+                        'timeout': POOL_WAIT_S,
                         **self.connection_pool_kwargs,
                     }
                 }

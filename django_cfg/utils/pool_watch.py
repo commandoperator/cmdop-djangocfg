@@ -36,7 +36,7 @@ def _pools() -> dict:
 
 class PoolWatch:
     def __init__(self) -> None:
-        self.empty_since: dict[str, float] = {}
+        self.empty_since: dict[str, tuple[float, int, int]] = {}  # when, and the pool's counts of attempts and errors then
         self.reported: set[str] = set()
 
     def look(self, pools: dict, now: float) -> None:
@@ -44,13 +44,23 @@ class PoolWatch:
             stats = pool.get_stats()
             waiting, free = stats.get("requests_waiting", 0), stats.get("pool_available", 0)
             if waiting and not free:
-                since = self.empty_since.setdefault(alias, now)
+                size, most = stats.get("pool_size", 0), stats.get("pool_max", 0)
+                tried, failed = stats.get("connections_num", 0), stats.get("connections_errors", 0)
+                since, tried_then, failed_then = self.empty_since.setdefault(alias, (now, tried, failed))
                 if now - since >= EMPTY_S and alias not in self.reported:
                     self.reported.add(alias)
+                    if size < most or failed > failed_then:
+                        # The size counts the one that is being opened, so "all given out" would send the reader to the wrong place.
+                        logger.error(
+                            "New database connections do not open: none free for %.0f s in process %s, pool %r stands at %s of max %s, %s requests wait. "
+                            "%s attempts in that time, %s failed. Look at the database or its pooler first: its limit of connections, its load, the network.",
+                            now - since, os.getpid(), alias, size, most, waiting, tried - tried_then, failed - failed_then,
+                        )
+                        continue
                     logger.error(
                         "No free database connection for %.0f s in process %s: pool %r has all %s of max %s given out, %s requests wait. "
                         "Slow queries, a pool that is too small, or connections that were never given back.",
-                        now - since, os.getpid(), alias, stats.get("pool_size"), stats.get("pool_max"), waiting,
+                        now - since, os.getpid(), alias, size, most, waiting,
                     )
             else:
                 self.empty_since.pop(alias, None)

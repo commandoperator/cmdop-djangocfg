@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.275] - 2026-12-28
+
+### Fixed
+- **The alarm of an empty connection pool names the right place.** A pool below its maximum was said to have "all 6 of max 20 given out" while the database took no new connections. It says now "New database connections do not open", with the attempts and failures since the trouble began, and points to the database or its pooler. A pool that is really full keeps the text it had.
+- **A burst of threads does not fail on the Redis cache any more.** `CacheConfig` gave redis-py's plain pool, which raises `MaxConnectionsError: Too many connections` at once when all 50 (`max_connections`) are in use. The next call waits for a free one now, a second at most. A longer wait of your own: `CacheConfig(connection_pool_kwargs={"timeout": 5})`; a project that writes its own `CACHES` or pool class keeps what it wrote.
+
 ## [2.4.274] - 2026-12-28
 
 ### Added
