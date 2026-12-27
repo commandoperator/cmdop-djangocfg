@@ -19,7 +19,7 @@ import httpx
 
 from django_cfg.core import egress
 
-from .__cfg__ import LeadReceiver
+from .__cfg__ import LeadReceiver, receivers_of
 from .types import SHARED, Lead, _cut
 
 logger = logging.getLogger("django_cfg.modules.django_leads")
@@ -61,15 +61,20 @@ def sign(secret: bytes, key_id: str, at: str, method: str, path: str, body: byte
     return hmac.new(secret, f"v1\n{key_id}\n{at}\n{method}\n{path}\n".encode() + body, sha256).hexdigest()
 
 
-def _receiver(given: Optional[LeadReceiver]) -> LeadReceiver:
-    if given is not None:
-        return given
+def receivers() -> dict[str, LeadReceiver]:
     from django_cfg.core.state.registry import get_current_config
 
-    found = getattr(get_current_config(), "lead_receiver", None)
-    if found is None:
-        raise RuntimeError("DjangoConfig.lead_receiver is not set")
-    return found
+    return receivers_of(get_current_config())
+
+
+def named(name: str = "") -> LeadReceiver:
+    """The receiver of this name, or the one without a name. A wrong name is a fault of the code and never falls back to another receiver."""
+    known = receivers()
+    if name in known:
+        return known[name]
+    names = ", ".join(sorted(filter(None, known))) or "none"
+    raise LookupError(f"No lead receiver {name!r} in DjangoConfig.lead_receivers (there: {names})" if name else
+                      f"DjangoConfig.lead_receiver is not set; name one of lead_receivers (there: {names})")
 
 
 def _result(status: int, reason: str) -> Result:
@@ -106,7 +111,7 @@ def _post(path: str, body: bytes, receiver: LeadReceiver, transport: Optional[ht
 
 def call(path: str, body: bytes, *, receiver: Optional[LeadReceiver] = None, transport: Optional[httpx.BaseTransport] = None) -> Result:
     """One signed call. Never raises for what the receiver or the network does."""
-    result = _post(path, body, _receiver(receiver), transport)
+    result = _post(path, body, receiver or named(), transport)
     level = logging.INFO if result.outcome is Outcome.SENT else logging.WARNING
     # The key names a row of ours; nothing that the person wrote is logged.
     logger.log(level, "%s %s: %s (%s %s)", path, json.loads(body).get("key"), result.outcome.value, result.status or "no answer", result.reason)
@@ -125,7 +130,7 @@ def ask_erasure(key: str, **options) -> Result:
 
 def ready(*, receiver: Optional[LeadReceiver] = None, transport: Optional[httpx.BaseTransport] = None) -> bool:
     """Whether a lead would be stored now. Not signed, so it does not prove the key."""
-    receiver = _receiver(receiver)
+    receiver = receiver or named()
     options = {"transport": transport} if transport is not None else egress.httpx_kwargs(receiver.url)
     try:
         with httpx.Client(timeout=receiver.timeout, follow_redirects=False, **options) as client:

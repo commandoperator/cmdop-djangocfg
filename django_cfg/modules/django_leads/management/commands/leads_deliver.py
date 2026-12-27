@@ -19,15 +19,21 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if options["status"]:
-            now = delivery.standing()
-            self.stdout.write(json.dumps({"fine": now.fine, **asdict(now)}) if options["json"] else str(now))
-            if not now.fine:
+            all_of_them = delivery.standings()
+            fine = all(one.fine for one in all_of_them)
+            if options["json"]:
+                told = {one.receiver: {"fine": one.fine, **{name: value for name, value in asdict(one).items() if name not in ("receiver", "gone")}} for one in all_of_them}
+                self.stdout.write(json.dumps(told[""] if list(told) == [""] else {"fine": fine, "receivers": told}))  # one receiver: as before there were names
+            else:
+                self.stdout.write("\n".join(map(str, all_of_them)))
+            if not fine:
                 raise CommandError("Leads wait too long or were refused.")
             return
         if options["check"]:
-            if not client.ready():
-                raise CommandError("The receiver is not ready or does not answer.")
-            self.stdout.write("The receiver is ready. The key is proved by the first lead.")
+            silent = [name for name, receiver in client.receivers().items() if not client.ready(receiver=receiver)]
+            if silent:
+                raise CommandError(f"Not ready or no answer: {', '.join(name or 'the receiver' for name in silent)}.")
+            self.stdout.write("Every receiver is ready. The key is proved by the first lead.")
             return
         found = delivery.sweep(options["limit"], send=delivery.deliver)
         self.stdout.write(", ".join(f"{name}: {value}" for name, value in found.items()))

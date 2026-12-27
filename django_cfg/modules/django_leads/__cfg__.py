@@ -1,4 +1,4 @@
-"""``DjangoConfig.lead_receiver``: where the leads of this project go."""
+"""``DjangoConfig.lead_receiver`` and ``lead_receivers``: where the leads of this project go."""
 
 from __future__ import annotations
 
@@ -72,3 +72,9 @@ class LeadReceiver(BaseModel):
         if not re.fullmatch(r"[0-9a-f]{64}", value.get_secret_value()):
             raise ValueError("secret is 64 hexadecimal characters")  # never the value itself
         return value
+
+
+def receivers_of(config) -> dict[str, LeadReceiver]:
+    """Every receiver by its name. ``lead_receiver`` is the one without a name."""
+    one = getattr(config, "lead_receiver", None)
+    return ({"": one} if one is not None else {}) | dict(getattr(config, "lead_receivers", None) or {})

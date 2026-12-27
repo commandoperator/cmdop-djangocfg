@@ -183,7 +183,7 @@ class InstalledAppsBuilder:
         # Leads on their way to a CRM elsewhere (table + delivery)
         if self.config.form_checks:
             apps.append("django_cfg.modules.django_form_check")
-        if self.config.lead_receiver:
+        if self.config.lead_receiver or self.config.lead_receivers:
             apps.append("django_cfg.modules.django_leads")
 
         # WebSocket topics: topic autodiscovery (`realtime.py`) and the `realtime` command

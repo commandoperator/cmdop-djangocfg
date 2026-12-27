@@ -17,6 +17,7 @@ class LeadDelivery(models.Model):
 
     kind = models.CharField(max_length=8, choices=Kind, default=Kind.LEAD)
     key = models.CharField(max_length=200)
+    receiver = models.CharField(max_length=32, blank=True, default="", db_default="", help_text="Its name in lead_receivers. Empty: lead_receiver")
     body = models.BinaryField(default=bytes, help_text="The bytes as they are sent, each time the same. Emptied when the lead is settled")
     state = models.CharField(max_length=8, choices=State, default=State.WAITING)
     attempts = models.PositiveIntegerField(default=0)
@@ -31,8 +32,8 @@ class LeadDelivery(models.Model):
         ordering = ("-created_at",)
         verbose_name = "Lead delivery"
         verbose_name_plural = "Lead deliveries"
-        constraints = [models.UniqueConstraint(fields=["kind", "key"], name="cfg_leads_one_per_key")]
+        constraints = [models.UniqueConstraint(fields=["kind", "key", "receiver"], name="cfg_leads_one_per_receiver")]
         indexes = [models.Index(fields=["next_at"], condition=models.Q(state="waiting"), name="cfg_leads_waiting")]
 
     def __str__(self) -> str:
-        return f"{self.kind} {self.key} [{self.state}]"
+        return f"{self.kind} {self.key}{f' to {self.receiver}' if self.receiver else ''} [{self.state}]"

@@ -168,6 +168,14 @@ class DemoFeaturesConfig(BaseSettings):
     )
 
 
+class MCPEnvConfig(BaseSettings):
+    """MCP server for AI agents."""
+
+    access_key: str = Field(default="", description="Key of the operator surface: openssl rand -hex 32. Empty = nobody can open it")
+
+    model_config = SettingsConfigDict(env_prefix="MCP__", env_nested_delimiter="__")
+
+
 class IndexNowEnvConfig(BaseSettings):
     """IndexNow (Bing, Yandex, …). Empty key = off. The key is public by protocol."""
 
@@ -291,6 +299,7 @@ class EnvironmentConfig(BaseSettings):
     github_oauth: GitHubOAuthEnvConfig = Field(default_factory=GitHubOAuthEnvConfig)
     webpush: WebPushEnvConfig = Field(default_factory=WebPushEnvConfig)
     demo: DemoFeaturesConfig = Field(default_factory=DemoFeaturesConfig)
+    mcp: MCPEnvConfig = Field(default_factory=MCPEnvConfig)
 
     # Cache Configuration
     # IMPORTANT: Redis URL for django-cfg CacheConfig

@@ -16,4 +16,5 @@ Rules that a change must keep:
 - An outage gives no lead up. Only 409, 413 and 422 park one.
 - No word of the person in a log, an error, the admin, or a settled row.
 - v1 gets no named field. New things go into `details`; the agreed names are in `types.SHARED`.
+- A lead goes to the receiver it was handed to and to no other. A wrong name raises; a receiver that left the configuration keeps its rows waiting.
 - No redirect is followed, and plain http goes only to a private network.

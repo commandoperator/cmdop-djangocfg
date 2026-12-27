@@ -2,7 +2,7 @@
 
 from django.dispatch import Signal
 
-#: The receiver has the lead. Arguments: key, using.
+#: The receiver has the lead. Arguments: key, receiver, using.
 lead_delivered = Signal()
-#: The receiver will never take this lead as it is: a person looks. Arguments: key, status, reason, using.
+#: The receiver will never take this lead as it is: a person looks. Arguments: key, receiver, status, reason, using.
 lead_parked = Signal()

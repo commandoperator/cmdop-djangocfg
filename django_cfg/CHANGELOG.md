@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.271] - 2026-12-27
+
+### Security
+- **If you copied the MCP settings of our example project, change the key now.** The example had an access key written in its code, `dev-key-test`, and anybody can read it on GitHub: a public server with that key opens its operator tools to everybody. The example now takes the key from `MCP__ACCESS_KEY`; without one a random key is made that nobody knows. A new key: `openssl rand -hex 32`.
+- `check` refuses a production server with that key (`django_cfg.E080`) and warns about an MCP key of fewer than 16 characters (`django_cfg.W080`).
+
+### Added
+- `django_leads`: several receivers by name, `lead_receivers = {"north": LeadReceiver(...)}` with `hand_over(lead, to="north")` and `erase(key, to="north")`, for a project whose sites belong to different ones. A wrong name raises; one receiver that is down does not keep the leads of another. `lead_receiver` works as before. One additive migration where leads are on. The signals `lead_delivered` and `lead_parked` also pass `receiver`.
+- `django_sitemap`: the README says how to start on a new domain: a few hundred good pages first, none without content, and one predicate for the sitemap and `noindex`.
+
+### Changed
+- `leads_deliver` leaves a receiver after three calls in a row without success; the rest is due again in the next run.
+
 ## [2.4.270] - 2026-12-27
 
 ### Security

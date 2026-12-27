@@ -11,9 +11,9 @@ This module contains ONLY the data model definition:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Annotated, Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, StringConstraints, field_validator, model_validator
 
 from ..ssr_origin import SSRBridgeConfig
 
@@ -708,6 +708,11 @@ class DjangoConfig(BaseModel):
     lead_receiver: Optional["LeadReceiver"] = Field(
         default=None,
         description="Hand leads to a CRM that runs elsewhere, signed and never lost on the way (django_leads)",
+    )
+
+    lead_receivers: Dict[Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")], "LeadReceiver"] = Field(
+        default_factory=dict,
+        description="More receivers by name, for a project whose sites belong to different ones: hand_over(lead, to=\"name\")",
     )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗

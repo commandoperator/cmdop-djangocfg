@@ -16,6 +16,8 @@ Off (the default) the sample serves only the operator surface, as before.
 
 from __future__ import annotations
 
+import secrets
+
 from django_cfg import (
     DjangoMCPModuleConfig,
     MCPCommandMCPConfig,
@@ -24,6 +26,11 @@ from django_cfg import (
 )
 
 from api.environment import env
+
+
+def _operator_key() -> str:
+    """The key from the environment. Without one a random key that nobody knows: a key written here would be public."""
+    return env.mcp.access_key or secrets.token_urlsafe(32)
 
 
 def build_mcp_config():
@@ -35,7 +42,7 @@ def build_mcp_config():
 
     return DjangoMCPModuleConfig(
         enabled=True,
-        access_key="dev-key-test",  # Development key only
+        access_key=_operator_key(),
         introspection=MCPIntrospectionConfig(enabled=True, expose_urls=True),
         exposed_apps={},
         commands=MCPCommandMCPConfig(
@@ -55,7 +62,7 @@ def _with_public_profile():
     from django_cfg.modules.django_mcp.config_builder import MCPConfigBuilder
 
     mcp = MCPConfigBuilder()
-    mcp.set_access_key("dev-key-test")  # operator surface: development key only
+    mcp.set_access_key(_operator_key())  # the operator surface
     mcp.enable_introspection(expose_urls=True)
     # Each person's own account: the setup code, or OAuth with the consent page on the site.
     mcp.enable_public_profile(oauth=True, oauth_issuer=env.app.api_url)

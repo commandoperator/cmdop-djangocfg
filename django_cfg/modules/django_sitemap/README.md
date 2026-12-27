@@ -207,6 +207,18 @@ Rationale: with a 2M-row table, sending Google every active row is
 counter-productive. Drop sold listings, stale rows, and photo-less items
 to focus crawl budget on URLs that actually deserve to rank.
 
+## A new domain: start small
+
+Search engines crawl little of a domain that nobody links to yet. One new site offered about 39,000 pages without content of their own: 13 were indexed, 38,322 stood in Search Console as
+"Discovered – currently not indexed", and not one of those had been fetched.
+
+- **Begin with the best few hundred pages** and widen the filter when they are indexed.
+- **Leave out a page that has nothing to show**: no text, no picture, no offer.
+- **One predicate for the sitemap and for `noindex`.** A page that is in the sitemap and says `noindex`, or the other way round, contradicts itself. Put the rule on the model's manager, use it
+  in `queryset_factory`, and let the page's API answer `indexable` by the same rule.
+
+Set the limit as a threshold in that predicate, not as a slice: a sliced queryset does not work with the pages of the feed, and the `noindex` would not know of it.
+
 ## Caching
 
 Three TTL layers — set by SitemapConfig, enforced by Redis and HTTP

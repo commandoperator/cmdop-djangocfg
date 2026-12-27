@@ -593,8 +593,10 @@ class DjangoRQConfig(BaseModel):
             schedules.extend(config.form_checks[0].get_rq_schedules())  # one job looks at all of them
 
         # Leads that wait for the CRM. Not hidden when it fails: a lead would wait for ever.
-        if getattr(config, 'lead_receiver', None):
-            schedules.extend(config.lead_receiver.get_rq_schedules())
+        from django_cfg.modules.django_leads.__cfg__ import receivers_of
+
+        for receiver in list(receivers_of(config).values())[:1]:  # one job looks at all of them
+            schedules.extend(receiver.get_rq_schedules())
 
         # Notion lead outbox sweeper, when django_notion is enabled
         if getattr(config, 'notion', None):
