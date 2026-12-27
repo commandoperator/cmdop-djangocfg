@@ -126,6 +126,8 @@ async def kind_source(
     from django_cfg.modules.django_llm.agent.runtime.history import convert_history
     from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult, stream_agent_run
 
+    from django_cfg.modules.django_llm.agent.chat.page import screen_block, screen_line, with_screen
+
     out = out if out is not None else StreamRunResult()
     limits = kind.limits
     try:
@@ -187,6 +189,9 @@ async def kind_source(
             tail = "\n\n".join(b for b in (person_block(person), client_block(client), page_block(page)) if b)
             if tail:
                 instructions = f"{instructions}\n\n{tail}"  # last: the stable prefix above stays cacheable
+        if line := screen_line(page, _turn_note(kind, deps)):
+            instructions = f"{instructions}\n\n{screen_block()}"
+            prompt = with_screen(prompt, line)
         if limits.tool_calls_soft is not None and paid_attempt is not None:
             caps.append(PrepareTools(soft_cap(limits.tool_calls_soft)))
         keep = limits.keep_tool_results
@@ -278,6 +283,16 @@ async def kind_source(
                     for closing in _closing(kind, deps, "".join(said)):
                         yield closing
             yield event
+
+
+def _turn_note(kind: ChatKind, deps: Any) -> str | None:
+    if kind.turn_note is None:
+        return None
+    try:
+        return kind.turn_note(deps)
+    except Exception:  # noqa: BLE001 - the page's own title is there instead
+        log.exception("chat:%s: turn_note failed", kind.name)
+        return None
 
 
 def _closing(kind: ChatKind, deps: Any, text: str) -> list[UIPayloadEvent]:

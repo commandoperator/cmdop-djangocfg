@@ -4,7 +4,7 @@ django_monitor.capture.notify — Telegram notifications for monitor events.
 Batched alerting: events are accumulated in an in-memory buffer and flushed
 as a single Telegram message. A new fingerprint (first occurrence) is flushed
 immediately; its repeats come as one line with their number, at most every ten
-minutes. The text is freed of addresses, numbers and secrets first
+minutes. With Redis that holds for the whole project, without it for each process. The text is freed of addresses, numbers and secrets first
 (``redact_alert``): the chat has other readers than the log.
 
 All functions fail silently — never break the capture flow.
@@ -14,12 +14,13 @@ Telegram alerts are on when TelegramConfig is set on DjangoConfig; letters (``ma
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import threading
 from dataclasses import dataclass, field
 from time import time
-from typing import Dict
+from typing import Any, Callable, Dict, Optional
 
 from django_cfg.core.utils.background import own_connections
 
@@ -70,6 +71,66 @@ class _BatchEntry:
     told: bool = False
 
 
+class _ProjectMemory:
+    """What the whole project has told the chat, in the cache that its processes share.
+
+    Without it every web and worker process sends its own first message for the same error, and its own count of repeats. Without Redis, or while
+    it is down, nothing changes: then each process knows only itself, as before.
+    """
+
+    KEEP_COUNT_SEC = 24 * 3600
+    REST_SEC = 60  # after a failure of the cache: an outage makes many errors, and none of them may wait for the cache again
+
+    def __init__(self) -> None:
+        self._rest_until = 0.0
+
+    def _do(self, work: Callable[[Any], Any]) -> Any:
+        """None when nobody shares a memory with us."""
+        if time() < self._rest_until:
+            return None
+        try:
+            from django.conf import settings
+            from django.core.cache import cache
+
+            if "redis" not in str(settings.CACHES.get("default", {}).get("BACKEND", "")).lower():
+                return None
+            return work(cache)
+        except Exception:  # noqa: BLE001 - an alert is worth more than its count
+            self._rest_until = time() + self.REST_SEC
+            return None
+
+    @staticmethod
+    def _key(what: str, key: str) -> str:
+        return f"cfgmon:{what}:{hashlib.sha256(key.encode()).hexdigest()[:24]}"  # a key may be a piece of a message
+
+    def may_speak(self, key: str, seconds: int) -> Optional[bool]:
+        """True for the one process that tells the chat of this error now; the others may again after ``seconds``."""
+        def work(cache):
+            name = self._key("told", key)
+            if cache.add(name, 1, seconds):
+                return True
+            # A client that swallows its errors says False while Redis is down: silent only when somebody has really spoken.
+            return False if cache.get(name) else None
+        return self._do(work)
+
+    def one_more(self, key: str) -> bool:
+        def work(cache):
+            name = self._key("more", key)
+            cache.add(name, 0, self.KEEP_COUNT_SEC)
+            return cache.incr(name)  # nothing from a client that swallows its errors: then this process counts
+        return bool(self._do(work))
+
+    def take(self, key: str) -> int:
+        """How many repeats nobody has told of yet; they are told now."""
+        def work(cache):
+            name = self._key("more", key)
+            count = int(cache.get(name) or 0)
+            if count:
+                cache.decr(name, count)  # not delete: another process may have added one meanwhile
+            return count
+        return self._do(work) or 0
+
+
 class _AlertBatch:
     """Thread-safe in-memory buffer; flushes on timer or on new fingerprint.
 
@@ -90,6 +151,7 @@ class _AlertBatch:
         self._recent:  Dict[str, float]         = {}
         self._timer:   threading.Timer | None   = None
         self._browser_sent: list[float]         = []
+        self._project = _ProjectMemory()
 
     # ── public ────────────────────────────────────────────────────────────────
 
@@ -109,10 +171,17 @@ class _AlertBatch:
         printing a truncated message dressed up as one.
         """
         now = time()
+        # Asked outside the lock: the cache is on the network.
+        is_new = now - self._recent.get(fingerprint, 0.0) > self.NEW_FINGERPRINT_TTL_SEC
+        if is_new and self._project.may_speak(fingerprint, self.NEW_FINGERPRINT_TTL_SEC) is False:
+            is_new = False  # another process has told the chat
+        shared = not is_new and self._project.one_more(fingerprint)
+        untold = self._project.take(fingerprint) if is_new else 0
         with self._lock:
-            is_new = now - self._recent.get(fingerprint, 0.0) > self.NEW_FINGERPRINT_TTL_SEC
             if fingerprint in self._buffer:
-                self._buffer[fingerprint].count += 1
+                entry = self._buffer[fingerprint]
+                entry.count += 0 if shared else 1 + untold
+                entry.told = entry.told and not is_new
             else:
                 self._buffer[fingerprint] = _BatchEntry(
                     event_type=event_type,
@@ -121,6 +190,7 @@ class _AlertBatch:
                     fingerprint=real_fingerprint,
                     first_seen=now,
                     told=not is_new,
+                    count=0 if shared else 1 + untold,
                 )
             if is_new:
                 self._recent[fingerprint] = now
@@ -170,7 +240,20 @@ class _AlertBatch:
             snapshot = dict(self._buffer)
             self._buffer.clear()
 
-        _send_batch(snapshot)
+        # A repeat that is counted for the project: whoever may speak tells the number of all processes. Nobody's turn yet: it waits on.
+        for key, entry in list(snapshot.items()):
+            if entry.count or not entry.told:
+                continue
+            turn = self._project.may_speak(key, self.NEW_FINGERPRINT_TTL_SEC)
+            entry.count = self._project.take(key) if turn else 0
+            if not entry.count:
+                del snapshot[key]
+                if turn is False:
+                    with self._lock:
+                        self._buffer.setdefault(key, entry)
+                        self._ensure_timer()
+        if snapshot:
+            _send_batch(snapshot)
 
 
 _batch = _AlertBatch()

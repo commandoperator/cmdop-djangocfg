@@ -205,6 +205,25 @@ class UserViewSet(viewsets.ModelViewSet):
     pagination_class = DefaultPagination  # or omit — this is the default
 ```
 
+#### How many rows a visitor may ask for
+
+From 2.4.273. `?page_size=` goes up to 1000 for a caller who is signed in or comes with a key, and up to **100 for everybody else**, so that a public list is not copied in a few requests. Who asks for more gets no error but
+100 rows; the answer's `page_size` says what was really used, and whoever follows `next_page` misses nothing.
+
+```python
+openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(
+    drf_anonymous_max_page_size=100,   # the default; 0: no difference
+    drf_anonymous_max_rows=10_000,     # 0 by default: how deep a visitor may page
+)
+```
+
+- Signed in means that an authenticator recognised the caller: a user, a key without a user, a server's own key.
+- It only lowers. A smaller `max_page_size` of your class wins, and the `page_size` that your class sets itself stays, also above 100 (`LargePagination`).
+- `anonymous_max_page_size` and `anonymous_max_rows` on a pagination class are for one list. For a rule of your own override `get_max_page_size(request)`.
+- A page that begins after `drf_anonymous_max_rows` is a 400 with `"code": "page_too_deep"`. The size of a page only slows a copy down, the depth is what ends it. Give it to a list that people narrow by a search, not to
+  one that a crawler has to read whole; the [sitemap](/features/modules/django-sitemap) does not use this pagination.
+- Does your server render pages without a key and ask for more than 100 rows at once? It gets 100. Send the key, or raise the number for that list.
+
 ### LargePagination
 
 Returns **500 items per page**. Useful for admin dashboards or bulk data views:

@@ -27,6 +27,7 @@ import io
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from contextlib import asynccontextmanager
 from typing import Any, ClassVar
 
 import pytest
@@ -282,6 +283,36 @@ class ServiceConformance:
             opened = self.service.begin(self.owner, thread, self.text, uuid.uuid4(), context)
             merged = chat_kind.context_schema.model_validate(chat_kind.merge_context(thread.context, context)).model_dump(mode="json")
             assert "json" not in raw_context_in(chat_kind.build_instructions(opened.deps), merged), f"[{name}] build_instructions puts the context into the prompt as JSON; models then show that JSON to people. Say it in words"
+
+    def test_the_model_reads_the_page_that_is_open_beside_the_message(self, monkeypatch):
+        """The person talked on page A and asks on page B: B stands beside the question, and nowhere in what is stored."""
+        from pydantic_ai.models.wrapper import WrapperModel
+
+        from django_cfg.modules.django_llm.agent.chat.page import SCREEN
+
+        asked: list[str] = []
+
+        class Listens(WrapperModel):
+            @asynccontextmanager
+            async def request_stream(self, messages, *args, **kwargs):
+                prompts = [part.content for message in messages for part in message.parts if part.part_kind == "user-prompt"]
+                asked.append(prompts[-1] if isinstance(prompts[-1], str) else str(prompts[-1][0]))
+                async with self.wrapped.request_stream(messages, *args, **kwargs) as stream:
+                    yield stream
+
+        monkeypatch.setattr(self.service, "model_factory", lambda chat_kind: Listens(self._model_for(chat_kind)))
+        for name in self.kinds:
+            thread_id = self._new_thread(name)
+            for title in ("Conformance page A", "Conformance page B"):
+                asked.clear()
+                response = self._send(thread_id, name, context={**self.contexts.get(name, {}), "_page": {"title": title}})
+                assert response.status_code == 200, f"[{name}] send answered {response.status_code}: {response.content[:300]!r}"
+                self._body(response)
+                assert asked and asked[0].startswith(SCREEN), f"[{name}] the open page does not stand in front of the message the model is asked: {asked[:1]!r}"
+                if self._kind(name).turn_note is None:
+                    assert title in asked[0], f"[{name}] the model is told another page: {asked[0][:200]!r}"
+            stored = [message["text"] for message in self.client.get(f"{BASE}threads/{thread_id}/").json()["messages"] if message["role"] == "user"]
+            assert stored == [self.text, self.text], f"[{name}] the transcript does not hold what the person wrote: {stored!r}"
 
     # -- 3. attachments ----------------------------------------------------------------------------------
 

@@ -1,0 +1,15 @@
+---
+title: "Release v2.4.274"
+description: "ChatKind.turn_note: (deps) -> str | None: what is open on the person's screen now, in one line, with the id that a tool needs."
+---
+
+# Release v2.4.274
+
+28 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.274/).
+
+## Added
+- `ChatKind.turn_note: (deps) -> str | None`: what is open on the person's screen now, in one line, with the id that a tool needs. It stands in front of the current message, in the model's request only.
+
+## Fixed
+- **The assistant answers about the page that is open, also after the person has moved.** A conversation about one page outweighed the instructions, which named the new one: "let's discuss this film" was answered with the film before. The subject or title of the open page stands in front of the message now. The stored text, the title, the transcript and the wire do not have it. The conformance kit checks it.
+- **One error is one Telegram message for the project, not one for each process.** With Redis the web and worker processes share what the chat was told and count repeats together; eight of them sent eight messages at once, and each its own repeats every ten minutes. Without Redis, or while it is down, each process counts for itself as before.

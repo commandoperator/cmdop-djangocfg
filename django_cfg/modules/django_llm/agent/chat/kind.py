@@ -153,6 +153,7 @@ class ChatKind:
     attachments: "AttachmentPolicy | None" = None  # opt-in files on a message (default off: the routes answer 404 and history carries none); see chat.attachments
     detach: bool = False  # opt-in: the answer keeps running when the reader disconnects (a closed tab, a lost network) and is stored `done`; off, a disconnect cancels it (what was said is kept, `cancelled`). Needs an ASGI host and `timeout_s` bounds it; turn it on for tool-using kinds that mutate data
     knowledge: Any = None  # opt-in knowledge base (default off): True, a subfolder name, a Path, a KnowledgeBase, `Knowledge(...)`, or a callable of the deps; see chat.knowledge
+    turn_note: Callable[[Any], "str | None"] | None = None  # (deps) -> what is open on the person's screen now, in one line, with the id a tool needs; stands in front of the current message, for the model only. None: the page's own subject or title
 
     @property
     def learns_user(self) -> bool:

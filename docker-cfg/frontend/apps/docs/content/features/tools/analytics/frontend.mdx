@@ -194,6 +194,27 @@ Two rules, both load-bearing:
 - Send an **opaque id, never an email**.
 - Send `null` on logout. A stale `user_id` attached to the next anonymous session is a real privacy leak, not a cosmetic bug.
 
+## What the browser remembers of a visit
+
+From `@djangocfg/analytics` 2.1.796. How the person came, which pages they saw and how long they were active, kept in this browser and sent nowhere by itself. Three places ask for it:
+
+| Reader | What it takes |
+|---|---|
+| A form | `readVisit()`; the server checks it with [`visit_of`](/features/modules/django-leads#what-the-site-knows-about-the-visitor) |
+| An error report | the last pages and presses before the error, in `extra.before` of [django_frontend_errors](/features/modules/django-frontend-errors) |
+| The assistant | the titles of the pages opened before, so that it understands "the first one I looked at" |
+
+`BaseApp` switches it on. Elsewhere add the transport:
+
+```tsx
+<AnalyticsProvider transports={[djangocfg(), visitMemory({ private: [/^\/shared\//] })]}>
+```
+
+- One visit is all tabs of the site, until 30 minutes without a sign of life. Visits and the first way in are remembered for 90 days, in one key of `localStorage`.
+- Addresses that open something (reset, invitation, unsubscribe, sign-in callback) are left out; `private` adds your own.
+- The presses are names of controls ("button Send"), in memory only. A field says that it was used, never what was typed. `data-private` on an element, or above it, leaves the name out.
+- `clearVisit()` forgets everything. `analytics={{ visit: false }}` on `BaseApp` switches it off.
+
 ## Delivery
 
 Events are batched and flushed on `visibilitychange → hidden` and `pagehide`.
