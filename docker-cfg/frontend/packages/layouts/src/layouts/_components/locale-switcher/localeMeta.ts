@@ -107,3 +107,12 @@ export function getLocaleMeta(
     rtl: RTL_LANGS.has(base),
   };
 }
+
+/**
+ * The accessible name of a trigger: what it does, the text it shows, and the language in full when it shows a code. Whoever speaks to the page says
+ * what they see (WCAG 2.5.3). No brackets around the shown text: axe 4.14 leaves out what stands in them and then calls the name a mismatch.
+ */
+export function triggerName(action: string | undefined, native: string, shown?: string): string {
+  const language = shown && shown !== native ? `${shown}, ${native}` : native;
+  return action ? `${action}: ${language}` : language;
+}

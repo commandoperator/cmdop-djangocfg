@@ -54,7 +54,6 @@ export function StepRow({ step, phrase, privacy }: StepRowProps) {
   const expandable = hasDetail(detail) || thought !== undefined;
   const open = expandable && (override ?? (pinned || (live && thought !== undefined)));
   const duration = step.meta.durationMs === undefined || step.meta.durationMs <= 0 ? undefined : formatDurationMs(step.meta.durationMs);
-  const title = `${phrase.before}${phrase.object ?? ""}${phrase.after}`.trim();
   // A thought's summary is already its phrase; a failure's is shown as the reason below.
   const inline = !pinned && step.kind !== "reasoning" ? step.meta.summary : undefined;
   const reason = pinned ? (step.meta.summary ?? run.status[step.status]) : undefined;
@@ -74,8 +73,10 @@ export function StepRow({ step, phrase, privacy }: StepRowProps) {
   return (
     <li className="chat-run-step" data-status={step.status} data-kind={step.kind} data-open={open || undefined}>
       {expandable ? (
-        <button type="button" className="chat-run-step-head" data-run-toggle aria-expanded={open} aria-controls={id} aria-label={`${title}. ${open ? run.stepHide : run.stepShow}`} onClick={() => setOverride(!open)}>
+        <button type="button" className="chat-run-step-head" data-run-toggle aria-expanded={open} aria-controls={id} onClick={() => setOverride(!open)}>
           {head}
+          {/* The name is the line it shows, with what a press does behind it. */}
+          <span className="sr-only">. {open ? run.stepHide : run.stepShow}</span>
         </button>
       ) : (
         <div className="chat-run-step-head">{head}</div>

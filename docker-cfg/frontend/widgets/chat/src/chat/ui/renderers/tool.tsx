@@ -129,7 +129,6 @@ export function ToolRenderer({ part }: PartRenderProps) {
               type="button"
               className="chat-tool-header"
               aria-expanded={open}
-              aria-label={open ? copy.collapse : copy.expand}
               onClick={() => setOverride(!open)}
             >
               <span className="flex min-w-0 items-center gap-2">
@@ -137,6 +136,7 @@ export function ToolRenderer({ part }: PartRenderProps) {
                 <strong className="truncate font-medium">{p.toolName}</strong>
                 <span className={labelClass}>{stateLabel}</span>
               </span>
+              <span className="sr-only">. {open ? copy.collapse : copy.expand}</span>
               <ChevronDown className="chat-tool-chevron size-4 text-muted-foreground" aria-hidden />
             </button>
           );

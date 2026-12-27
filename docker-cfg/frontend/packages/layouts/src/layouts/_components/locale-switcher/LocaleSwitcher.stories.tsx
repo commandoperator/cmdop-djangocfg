@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import axe from 'axe-core';
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
@@ -159,7 +160,7 @@ export const LightFlagsInTheList: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: /: English \(EN\)$/ }));
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /: EN, English$/ }));
     const menu = await within(document.body).findByRole('menu');
     const item = within(menu).getByRole('menuitem', { name: /Indonesia/ });
     const flag = item.querySelector('span')!;
@@ -168,5 +169,30 @@ export const LightFlagsInTheList: Story = {
     await waitFor(() => expect(getComputedStyle(menu).opacity).toBe('1'));
     // No see-through ground, whatever lies behind: a colour with an alpha part ends in `/ 0.6)` or is an `rgba()`.
     await expect(getComputedStyle(menu).backgroundColor).not.toMatch(/\/|rgba/);
+  },
+};
+
+const TRIGGERS = (['dropdown', 'dialog'] as const).flatMap((variant) =>
+  ['en', 'ko', 'pt-BR'].flatMap((locale) =>
+    [{}, { showCode: true }, { showTriggerLabel: false }, { size: 'icon' as const }, { labels: { en: 'EN' } }, { buttonVariant: 'ghost' as const, size: 'sm' as const, showFlag: false, showCode: true }].map((props) => ({ variant, locale, props })),
+  ),
+);
+
+/** Whatever the trigger shows stands in its name too (WCAG 2.5.3). axe has this rule on by default since 4.14. */
+export const EachTriggerIsNamedAsItReads: Story = {
+  render: () => (
+    <div className="grid grid-cols-5 gap-2">
+      {TRIGGERS.map(({ variant, locale, props }, i) => (
+        <LayoutI18nProvider key={i} value={{ locale, locales: ['en', 'ko', 'pt-BR'], onLocaleChange: picked }}>
+          <LocaleSwitcher variant={variant} {...props} />
+        </LayoutI18nProvider>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const rule = 'label-content-name-mismatch';
+    const { violations, passes } = await axe.run(canvasElement, { runOnly: [rule], rules: { [rule]: { enabled: true } } });
+    await expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
+    await expect(passes.flatMap((p) => p.nodes).length).toBeGreaterThan(10); // the rule did look at something
   },
 };

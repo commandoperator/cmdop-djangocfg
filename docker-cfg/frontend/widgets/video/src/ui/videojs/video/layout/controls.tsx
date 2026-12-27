@@ -88,6 +88,8 @@ export function DefaultVideoControls({ renderThumbnail }: DefaultVideoControlsPr
                 )}
                 type="remaining"
                 toggle
+                // The library names it "Show duration, 5 seconds remaining" while it shows -0:05: the shown time goes first.
+                render={(props, state) => <time {...props} aria-label={`${state.text}. ${props['aria-label'] ?? ''}`} />}
               />
             </Controls.Group>
 

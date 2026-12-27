@@ -88,11 +88,13 @@ describe("what the collapsed call renders", () => {
   });
 
   it("names the disclosure for a screen reader in both states", () => {
-    // The chevron is decorative, so the accessible name is the only thing a
-    // reader has to go on.
-    // MUTANT: drop `aria-label` → this dies.
-    expect(render(toolPart("input-available"))).toContain("aria-label");
-    expect(render(toolPart("output-available"))).toContain("aria-label");
+    // The chevron is decorative, so what a press does stands behind the tool's name, in its text: a label over it would hide
+    // the name and the state that the button shows (axe label-content-name-mismatch).
+    // MUTANT: drop the `sr-only` span → this dies.
+    const said = (html: string) => /<button[^>]*chat-tool-header[^>]*>.*?<\/button>/s.exec(html)![0];
+    expect(said(render(toolPart("input-available")))).toMatch(/sr-only">.*Collapse tool call/);
+    expect(said(render(toolPart("output-available")))).toMatch(/sr-only">.*Expand tool call/);
+    expect(said(render(toolPart("output-available")))).not.toContain("aria-label");
   });
 
   it("marks the open state as data for the stylesheet", () => {

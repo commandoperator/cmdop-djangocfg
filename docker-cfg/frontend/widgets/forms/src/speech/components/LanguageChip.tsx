@@ -52,7 +52,7 @@ export function LanguageChip({
       renderTrigger={() => (
         <button
           type="button"
-          aria-label={`Recognition language: ${title}`}
+          aria-label={`Recognition language: ${shortLabel}, ${title}`}
           title={title}
           className={cn(
             'inline-flex h-5 items-center gap-1 rounded-full px-1.5',

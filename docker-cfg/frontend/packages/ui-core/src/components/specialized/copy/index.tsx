@@ -66,7 +66,8 @@ const CopyButton = React.forwardRef<HTMLButtonElement, CopyButtonProps>(
         variant={variant}
         onClick={handleCopy}
         className={cn('shrink-0', className)}
-        aria-label={copied ? copiedText : copyLabel}
+        // With a text of its own the button is named by it: whoever speaks to the page says what they see.
+        aria-label={hasLabel ? undefined : copied ? copiedText : copyLabel}
         {...props}
       >
         {copied ? (

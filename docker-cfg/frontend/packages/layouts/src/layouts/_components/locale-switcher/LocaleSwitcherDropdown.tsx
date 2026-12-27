@@ -15,7 +15,7 @@ import { cn } from '@djangocfg/ui-core/lib';
 
 import { ICON_FLAG_CLASS, LIST_FLAG_CLASS } from './iconFlag';
 import { LocaleChoice } from './LocaleChoice';
-import { getLocaleMeta } from './localeMeta';
+import { getLocaleMeta, triggerName } from './localeMeta';
 import type { LocaleSwitcherSharedProps } from './types';
 
 export interface LocaleSwitcherDropdownProps extends LocaleSwitcherSharedProps {
@@ -54,8 +54,7 @@ export function LocaleSwitcherDropdown({
   const currentMeta = getLocaleMeta(locale, labels);
   const currentLabel = showCode ? locale.toUpperCase() : currentMeta.native;
   const isIconOnly = size === 'icon';
-  // The visible text stays part of the name: whoever speaks to the page says what they see.
-  const name = `${ariaLabel ? `${ariaLabel}: ` : ''}${currentMeta.native}${showCode ? ` (${currentLabel})` : ''}`;
+  const name = triggerName(ariaLabel, currentMeta.native, currentLabel);
 
   return (
     <DropdownMenu>

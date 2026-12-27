@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/layouts",
-  "version": "2.1.792",
+  "version": "2.1.793",
   "description": "Simple, straightforward layout components for Next.js - import and use with props",
   "keywords": [
     "layouts",
@@ -145,7 +145,7 @@
     "@types/node": "^25.9.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "axe-core": "^4.12.1",
+    "axe-core": "^4.14.1",
     "eslint": "^10.14.0",
     "next-intl": "^4.14.9",
     "sonner": "2.0.8",

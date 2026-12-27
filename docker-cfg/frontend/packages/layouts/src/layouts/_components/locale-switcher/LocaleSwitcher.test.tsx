@@ -45,14 +45,16 @@ describe('LocaleSwitcher', () => {
 
   it.each([
     [{}, 'Change language: English'],
-    [{ showCode: true }, 'Change language: English (EN)'],
-    [{ showCode: true, showTriggerLabel: false, size: 'icon' as const }, 'Change language: English (EN)'],
-  ])('the dropdown says what it is and which language is on: %o', (props, name) => {
-    const html = renderToString(
-      <LayoutI18nProvider value={{ locale: 'en', locales: ['en', 'de'], onLocaleChange: () => {} }}>
-        <LocaleSwitcher variant="dropdown" {...props} />
-      </LayoutI18nProvider>,
-    );
-    expect(html).toContain(`aria-label="${name}"`);
+    [{ showCode: true }, 'Change language: EN, English'],
+    [{ showCode: true, showTriggerLabel: false, size: 'icon' as const }, 'Change language: EN, English'],
+  ])('the trigger says what it is, which language is on and what it shows: %o', (props, name) => {
+    for (const variant of ['dropdown', 'dialog'] as const) {
+      const html = renderToString(
+        <LayoutI18nProvider value={{ locale: 'en', locales: ['en', 'de'], onLocaleChange: () => {} }}>
+          <LocaleSwitcher variant={variant} {...props} />
+        </LayoutI18nProvider>,
+      );
+      expect(html).toContain(`aria-label="${name}"`);
+    }
   });
 });

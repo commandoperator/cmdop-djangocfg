@@ -5,7 +5,7 @@ import { cn } from '@djangocfg/ui-core/lib'
 import { useImageLoadState } from '../../hooks/useImageLoadState'
 import type { GalleryMediaItem } from '../../types'
 import { normalizeImageUrl } from '../../utils'
-import { VideoBadge } from '../shared/VideoBadge'
+import { formatDuration, VideoBadge } from '../shared/VideoBadge'
 import { ImageSpinner } from '../shared'
 import { useGalleryImageRenderer } from '../media/imageRenderer'
 
@@ -377,6 +377,9 @@ const GridItem = memo(function GridItem({
   const isVideo = image.type === 'video'
   const animationDelay = staggerDelay > 0 ? `${index * staggerDelay}ms` : '0ms'
 
+  // What lies over the picture stands in the name too: the length of a video, and how many more there are.
+  const shown = [isVideo && image.duration ? formatDuration(image.duration) : '', showBadge && badgeCount > 0 ? `+${badgeCount}` : ''].filter(Boolean)
+
   return (
     <button
       type="button"
@@ -388,7 +391,7 @@ const GridItem = memo(function GridItem({
       )}
       style={style}
       onClick={handleClick}
-      aria-label={`View ${isVideo ? 'video' : 'image'} ${index + 1}`}
+      aria-label={[`View ${isVideo ? 'video' : 'image'} ${index + 1}`, ...shown].join(', ')}
     >
       {/* Loading spinner - shows until image loads */}
       {!isLead && !isLoaded && !hasError && (

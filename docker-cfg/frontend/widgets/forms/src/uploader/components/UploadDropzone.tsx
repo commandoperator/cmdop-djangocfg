@@ -198,8 +198,7 @@ export function UploadDropzone({
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
-      // Custom children are the visible name; a fixed label over them would hide it (axe label-content-name-mismatch).
-      aria-label={children ? undefined : labels.dragDrop}
+      // Named by what it shows, the size limit included: a fixed label would hide it (axe label-content-name-mismatch).
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onDragEnter={handleDragEnter}

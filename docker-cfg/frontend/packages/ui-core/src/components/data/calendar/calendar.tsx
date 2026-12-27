@@ -1,9 +1,10 @@
 "use client"
 
+import { format } from 'date-fns';
 import { enUS, ko, ru, type Locale } from 'date-fns/locale';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
-import { DayButton, DayPicker, getDefaultClassNames, type Matcher } from 'react-day-picker';
+import { DayButton, DayPicker, getDefaultClassNames, type labelDayButton, type Matcher } from 'react-day-picker';
 
 import { useLocaleOptional } from '@djangocfg/i18n';
 import { cn } from '../../../lib/utils';
@@ -14,6 +15,10 @@ import { Button, buttonVariants } from '../../forms/button';
  *  calendar still works standalone (falls back to English). */
 const DATE_FNS_LOCALES: Record<string, Locale> = { en: enUS, ru, ko };
 
+/** "Sunday, December 27, 2026": the library writes "27th", and then the "27" on the button is no word of its name (WCAG 2.5.3, axe 4.14). */
+const englishDayLabel: typeof labelDayButton = (date, modifiers) =>
+  `${modifiers.today ? 'Today, ' : ''}${format(date, 'EEEE, MMMM d, yyyy')}${modifiers.selected ? ', selected' : ''}`;
+
 function Calendar({
   className,
   classNames,
@@ -21,6 +26,7 @@ function Calendar({
   captionLayout = "label",
   buttonVariant = "ghost",
   formatters,
+  labels,
   components,
   locale,
   fromDate,
@@ -74,6 +80,7 @@ function Calendar({
       startMonth={fromDate}
       endMonth={toDate}
       autoFocus={initialFocus}
+      labels={{ ...(!resolvedLocale || resolvedLocale.code === 'en-US' ? { labelDayButton: englishDayLabel } : {}), ...labels }}
       formatters={{
         formatMonthDropdown: (date) =>
           date.toLocaleString("default", { month: "short" }),

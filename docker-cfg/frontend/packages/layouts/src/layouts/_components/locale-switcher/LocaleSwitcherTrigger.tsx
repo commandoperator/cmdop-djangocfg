@@ -7,7 +7,7 @@ import { Button, LanguageFlag } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
 import { ICON_FLAG_CLASS } from './iconFlag';
-import { getLocaleMeta } from './localeMeta';
+import { getLocaleMeta, triggerName } from './localeMeta';
 
 export interface LocaleSwitcherTriggerProps {
   locale: string;
@@ -21,6 +21,7 @@ export interface LocaleSwitcherTriggerProps {
   variant?: 'ghost' | 'outline' | 'default';
   size?: 'sm' | 'default' | 'lg' | 'icon';
   className?: string;
+  /** What the button does, such as `Change language`; the present language is added to it. */
   ariaLabel?: string;
   onClick?: () => void;
 }
@@ -50,6 +51,7 @@ export const LocaleSwitcherTrigger = React.forwardRef<
   const meta = getLocaleMeta(locale, labels);
   const labelText = showCode ? locale.toUpperCase() : meta.native;
   const isIconOnly = size === 'icon';
+  const name = triggerName(ariaLabel, meta.native, labelText);
 
   // Icon-only trigger: a fixed-size flag centred in the button.
   if (isIconOnly) {
@@ -60,7 +62,7 @@ export const LocaleSwitcherTrigger = React.forwardRef<
         variant={variant}
         size={size}
         onClick={onClick}
-        aria-label={ariaLabel ?? labelText}
+        aria-label={name}
         className={cn(
           'overflow-hidden rounded-full p-0',
           className,
@@ -86,7 +88,7 @@ export const LocaleSwitcherTrigger = React.forwardRef<
       variant={variant}
       size={size}
       onClick={onClick}
-      aria-label={ariaLabel}
+      aria-label={name}
       className={cn('inline-flex items-center gap-2', className)}
     >
       {showFlag ? (

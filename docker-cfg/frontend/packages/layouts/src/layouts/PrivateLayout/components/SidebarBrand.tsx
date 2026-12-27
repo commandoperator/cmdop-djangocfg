@@ -45,8 +45,10 @@ function SidebarBrandRaw({ bordered = false }: { bordered?: boolean }) {
         customBrand
       )
     ) : (
-      <Link href={homeHref} className={BRAND_LINK} aria-label={brandTitle || copy.home} onClick={closeDrawer}>
+      <Link href={homeHref} className={BRAND_LINK} aria-label={brandTitle ? undefined : copy.home} onClick={closeDrawer}>
+        {/* The name is the text it shows; the letter tile is a picture. */}
         <span
+          aria-hidden
           className={cn(
             'flex shrink-0 items-center justify-center rounded-lg bg-sidebar-primary',
             isMobile ? 'size-7' : 'size-6',

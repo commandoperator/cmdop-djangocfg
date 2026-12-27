@@ -195,7 +195,7 @@ export function EnvTable({
           <button
             type="button"
             onClick={copyAllAsEnv}
-            aria-label="Copy all as .env"
+            aria-label={copiedAll ? 'Copied!' : 'Copy .env'}
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {copiedAll ? (

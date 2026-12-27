@@ -87,11 +87,11 @@ export const AvatarSection = () => {
         onClick={handlePick}
         disabled={isUploading}
         className="group relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        aria-label={copy.account.changeAvatar}
       >
-        <Avatar className="h-16 w-16 overflow-hidden rounded-full ring-1 ring-foreground/10 transition-transform group-hover:scale-105 md:h-20 md:w-20">
+        <span className="sr-only">{copy.account.changeAvatar}</span>
+        <Avatar aria-hidden className="h-16 w-16 overflow-hidden rounded-full ring-1 ring-foreground/10 transition-transform group-hover:scale-105 md:h-20 md:w-20">
           {displayUrl ? (
-            <img src={displayUrl} alt={words.avatar} className="h-full w-full object-cover" />
+            <img src={displayUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-xl font-semibold text-primary-foreground">
               {initials}

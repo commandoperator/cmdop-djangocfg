@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`django_leads`: how many leads wait, without reading the log.** `manage.py leads_deliver --status` (`--json` for a monitor, exit code 1 when one waits too long or was refused) and the same line above *Lead deliveries* in the admin: the number, the age of the oldest, the receiver's last answer. The alarm in the log says the number too.
+
 ## [2.4.268] - 2026-12-27
 
 ### Added

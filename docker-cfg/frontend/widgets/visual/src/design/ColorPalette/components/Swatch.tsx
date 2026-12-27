@@ -49,7 +49,8 @@ export function Swatch({ color, copyFormat, showName, showValue }: SwatchProps) 
       onClick={handleCopy}
       data-slot="color-swatch"
       data-copied={copied || undefined}
-      aria-label={`Copy ${color.name}: ${formattedValue}`}
+      // With both lines on show they are the name: axe leaves out what stands in brackets, and a value is `rgb(…)`.
+      aria-label={showName && showValue ? undefined : `Copy ${color.name}: ${formattedValue}`}
       title={color.description ?? `${color.name} — ${formattedValue}`}
       className={cn(
         'group relative flex flex-col overflow-hidden rounded-lg border border-border/60 bg-card text-left shadow-xs outline-none transition-colors',
@@ -85,6 +86,7 @@ export function Swatch({ color, copyFormat, showName, showValue }: SwatchProps) 
 
       {(showName || showValue) && (
         <div className="flex flex-col gap-0.5 bg-card px-3 py-2">
+          {showName && showValue && <span className="sr-only">Copy </span>}
           {showName && (
             <span className="truncate text-xs font-medium text-foreground">
               {color.name}

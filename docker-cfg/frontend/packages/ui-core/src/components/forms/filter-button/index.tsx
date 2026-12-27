@@ -69,14 +69,15 @@ export const FilterButton = React.forwardRef<HTMLButtonElement, FilterButtonProp
     // read as the question plus its answer ("Body type: SUV") rather than the
     // answer alone, which says nothing about what was chosen. The count joins
     // it because the badge itself is decorative — a bare "3" announced after a
-    // label is a number without a noun.
+    // label is a number without a noun. No brackets: axe 4.14 leaves out what
+    // stands in them and then misses the visible count in the name.
     const base =
       answered && typeof children === 'string' && typeof value === 'string'
         ? `${children}: ${value}`
         : typeof children === 'string'
           ? children
           : undefined
-    const name = ariaLabel ?? (base && showCount ? `${base} (${count})` : base)
+    const name = ariaLabel ?? (base && showCount ? `${base}, ${count}` : base)
 
     return (
       <button
@@ -124,6 +125,8 @@ export const FilterButton = React.forwardRef<HTMLButtonElement, FilterButtonProp
       >
         {Icon && <Icon aria-hidden className="opacity-70" />}
         {label != null && <span className="filter-pill-label">{label}</span>}
+        {/* A space between label and count: read as one word they are "Filters3", which the name does not hold. Flex layout draws none. */}
+        {showCount && ' '}
         {showCount && (
           <span
             aria-hidden

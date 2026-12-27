@@ -4,6 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.793] - 2026-12-27
+
+### Fixed
+- **The triggers of `LocaleSwitcher` pass axe 4.14.** 2.1.792 named the dropdown's trigger "Change language: English (EN)"; axe 4.14 leaves out what stands in brackets, found the visible `EN` missing and failed every page with the switcher (`label-content-name-mismatch`, on by default since that version). The name is "Change language: EN, English" now. The trigger that opens the dialog or the phone sheet had only "Change language" and is named the same way. A test that finds the button by its exact name needs the new one.
+- More controls whose name did not hold what they show, found by running that rule over the stories of the core: `FilterButton` with a count ("Filters, 3", was "Filters (3)"), `CopyButton` with a text of its own (named by it), the days of `Calendar` in English ("Sunday, December 27, 2026", was "27th"), the avatar button in the settings, the brand link of the private sidebar, the devtools button with errors. The same goes for tests: look for the new names.
+- The same in the widgets: `@djangocfg/widget-chat` 0.1.103 (a step of a run and a tool call are named by their line, "Show details" or "Expand tool call" behind it), `@djangocfg/widget-forms` 0.1.43 (the drop zone by its text and size limit, the language chip "Recognition language: US, English"), `@djangocfg/widget-video` 0.1.3 (the time button starts with the time it shows), `@djangocfg/widget-visual` 0.2.8 (colour swatches; a gallery tile with its video length and "+3"), `@djangocfg/widget-chat-dev` 0.1.14 ("Copy .env").
+
 ## [2.1.792] - 2026-12-27
 
 ### Added

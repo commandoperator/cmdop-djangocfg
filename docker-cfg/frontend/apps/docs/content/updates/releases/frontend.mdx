@@ -7,6 +7,16 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.793
+
+27 December 2026.
+
+**Fixed**
+
+- **The triggers of `LocaleSwitcher` pass axe 4.14.** 2.1.792 named the dropdown's trigger "Change language: English (EN)"; axe 4.14 leaves out what stands in brackets, found the visible `EN` missing and failed every page with the switcher (`label-content-name-mismatch`, on by default since that version). The name is "Change language: EN, English" now. The trigger that opens the dialog or the phone sheet had only "Change language" and is named the same way. A test that finds the button by its exact name needs the new one.
+- More controls whose name did not hold what they show, found by running that rule over the stories of the core: `FilterButton` with a count ("Filters, 3", was "Filters (3)"), `CopyButton` with a text of its own (named by it), the days of `Calendar` in English ("Sunday, December 27, 2026", was "27th"), the avatar button in the settings, the brand link of the private sidebar, the devtools button with errors. The same goes for tests: look for the new names.
+- The same in the widgets: `@djangocfg/widget-chat` 0.1.103 (a step of a run and a tool call are named by their line, "Show details" or "Expand tool call" behind it), `@djangocfg/widget-forms` 0.1.43 (the drop zone by its text and size limit, the language chip "Recognition language: US, English"), `@djangocfg/widget-video` 0.1.3 (the time button starts with the time it shows), `@djangocfg/widget-visual` 0.2.8 (colour swatches; a gallery tile with its video length and "+3"), `@djangocfg/widget-chat-dev` 0.1.14 ("Copy .env").
+
 ## 2.1.792
 
 27 December 2026.
@@ -498,23 +508,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 - `@djangocfg/ui-core` `CountrySelect`, `LanguageSelect`, `MultiSelect`, `MultiSelectPro` and `MultiSelectProAsync`: the closed field is now a focusable `div role="combobox"` (new internal `ComboboxField`) instead of a `<button>`, so the chips' remove buttons are no longer a button inside a button (invalid HTML, a screen-reader trap and a React error). It looks the same; Enter and Space toggle the list, ArrowDown opens it, disabled is `aria-disabled`. The imperative `focus()` handle still works. **Consumers:** a `ref` to the trigger of `MultiSelectPro`/`MultiSelectProAsync` now points to a `div`, not a `button`. Code that reads button-only properties from it (`.form`, `.type`, `.disabled`) must change; `focus()` and `click()` work as before.
 - `@djangocfg/ui-core` `MultiSelectPro` no longer freezes the page when `defaultValue` is omitted or passed as an inline array: the reset follows the contents, not the array identity (as `MultiSelectProAsync` already did).
 - `@djangocfg/ui-core` `RelativeTimeCard` renders an unparseable `date` as "Invalid date" in every format instead of throwing a `RangeError`.
-
-## 2.1.747
-
-16 December 2026.
-
-**Added**
-
-- `@djangocfg/layouts/testing` `accountApiMock()` / `getAccountApiMock()`: a fixed account's settings network (2FA status and setup, sign-in providers, connections, API key) at the `fetch` level, so Settings and 2FA stories no longer depend on a live backend.
-
-**Fixed**
-
-- `@djangocfg/ui-core` sidebar actions follow `SidebarProvider` `mobileBreakpoint`: `SidebarMenuAction showOnHover` is hover-only only on the desktop panel and always visible in the drawer (a tablet below `lg` has no hover), and the drawer's larger touch target for `SidebarMenuAction` / `SidebarGroupAction` reaches the same breakpoint. The default `md` is unchanged.
-
-## 2.1.746
-
-16 December 2026.
-
-**Added**
-
-- `@djangocfg/ui-core` `SidebarProvider` `mobileBreakpoint` (`'md' | 'lg' | 'xl'`, default `'md'`): below it the sidebar is a drawer. `lg` keeps tablets on the phone navigation and starts the side panel at 1024px. The provider, `useSidebar().isMobile`, `SidebarTrigger` and the desktop panel's CSS all follow it; the default is unchanged (the same query as `useIsMobile()`). Also `sidebarMobileQuery()` and type `SidebarMobileBreakpoint`. Story `Sidebar / Tablet Drawer` runs at a new 768×1024 `ipadMini` Storybook viewport.
