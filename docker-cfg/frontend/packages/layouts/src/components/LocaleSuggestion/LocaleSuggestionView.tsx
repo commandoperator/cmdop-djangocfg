@@ -3,6 +3,7 @@
 import { Banner, BannerActions, BannerClose, BannerContent, BannerTitle, Button } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
+import { BOTTOM_HINT_CLASS } from '../../shared/bottomHint';
 import { getLocaleMeta } from '../../layouts/_components/locale-switcher/localeMeta';
 import { fill, useLocaleSuggestionCopy } from './i18n';
 
@@ -37,7 +38,8 @@ export function LocaleSuggestionView({ browserLanguage, target, onSwitch, onDism
         if (!open) onDismiss();
       }}
       className={cn(
-        'fixed inset-x-4 bottom-4 z-50 w-auto flex-col items-stretch gap-3 rounded-lg border shadow-lg',
+        BOTTOM_HINT_CLASS,
+        'fixed inset-x-4 z-50 w-auto flex-col items-stretch gap-3 rounded-lg border shadow-lg',
         'md:inset-x-auto md:end-4 md:w-96',
         className,
       )}

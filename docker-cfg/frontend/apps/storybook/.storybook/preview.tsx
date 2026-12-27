@@ -10,6 +10,7 @@ import { storyLifecycle } from './preview/lifecycle';
 import { disableMediaCaptureUnderTest } from './preview/headless-media';
 import { beginConsoleCapture, endConsoleCapture } from './preview/console-gate';
 import { checkStoryImages } from './preview/image-gate';
+import { checkControlNames } from './preview/name-gate';
 import { beginRenderLoopWatch, endRenderLoopWatch, withRenderLoopGuard } from './preview/render-loop-guard';
 
 disableMediaCaptureUnderTest();
@@ -44,6 +45,7 @@ const preview: Preview = {
     endRenderLoopWatch(context);
     endConsoleCapture(context);
     await checkStoryImages(context);
+    await checkControlNames(context);
   },
   parameters: {
     // Stories use the local placeholders in public/workbench/img/; a remote image fails the story (image-gate.ts).

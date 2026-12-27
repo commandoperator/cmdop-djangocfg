@@ -94,6 +94,9 @@ class MiddlewareBuilder:
         if self.config.visitor_geo.level != "off":
             middleware.append(VISITOR_GEO_MIDDLEWARE)
 
+        if self.config.form_checks:  # outside CORS and CSRF: their own answers must not carry the mark's "known"
+            middleware.append('django_cfg.modules.django_form_check.middleware.FormCheckMiddleware')
+
         # Default middleware (includes CorsMiddleware)
         middleware.extend(DEFAULT_MIDDLEWARE)
 

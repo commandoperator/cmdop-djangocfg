@@ -58,7 +58,7 @@ All capture paths are fire-and-forget — they never raise, never break the call
 
 **Thread-local reentrancy guards.** `log_handler.py` and `slow_query.py` both guard against recursion (a transport logging at ERROR during alert delivery, or a query issued while capturing a query).
 
-**Telegram batching (`notify.py`).** Events accumulate in an in-memory, thread-safe `_AlertBatch`, looked at every 60 seconds by a daemon `threading.Timer`. A fingerprint not alerted in the last 600s flushes immediately; its repeats come as one line with `×N`, at most every ten minutes per process, or together with the next new error. The alert text is freed of mail addresses, phone and card numbers, codes and tokens (`redact_alert`); the log line keeps what was written. Alerts are on exactly when `TelegramConfig` is set on `DjangoConfig` — no separate switch.
+**Telegram batching (`notify.py`).** Events accumulate in an in-memory, thread-safe `_AlertBatch`, looked at every 60 seconds by a daemon `threading.Timer`. A fingerprint not alerted in the last 600s flushes immediately; its repeats come as one line with `×N`, at most every ten minutes per process, or together with the next new error. The alert text is freed of mail addresses, phone and card numbers, codes and tokens (`redact_alert`); the log line keeps what was written. Telegram alerts are on exactly when `TelegramConfig` is set on `DjangoConfig`; letters have their own switch.
 
 **Test-runner auto-disable.** `connect_capture()` returns early when `_is_running_tests()` detects pytest / `manage.py test` / `IS_TEST=true`, so test failures never ship to the log pipeline or Telegram.
 
@@ -76,7 +76,12 @@ from django_cfg.modules.django_monitor.capture import connect_capture
 connect_capture()
 ```
 
-Telegram alerts turn on by themselves as soon as `TelegramConfig` is set on your `DjangoConfig`. No Telegram — no alerts, nothing to configure either way.
+Telegram alerts turn on by themselves as soon as `TelegramConfig` is set on your `DjangoConfig`.
+
+**Letters** (`capture/mail.py`): `alerts_by_email=True` sends the alerts to `admin_emails`, beside Telegram or alone. A new kind of server error goes out at once, the same kind again after an hour, and
+at most six letters an hour for the whole project: web, worker and scheduler count together in the Redis cache, or each for itself when the cache is away. What was held back stands in the next letter as a
+number. No browser events and no slow queries. No stack, address or query string. A mail server that is down causes no alert and holds up nothing; the error counts as unheard and is tried again.
+`manage.py monitor_test_letter` sends one trial letter, `manage.py monitor_status` says which ways are on.
 
 ## Manual Capture
 

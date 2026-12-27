@@ -181,6 +181,8 @@ class InstalledAppsBuilder:
             apps.append("django_cfg.modules.django_notion")
 
         # Leads on their way to a CRM elsewhere (table + delivery)
+        if self.config.form_checks:
+            apps.append("django_cfg.modules.django_form_check")
         if self.config.lead_receiver:
             apps.append("django_cfg.modules.django_leads")
 

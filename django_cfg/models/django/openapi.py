@@ -133,10 +133,14 @@ class OpenAPIClientConfig(OpenAPIConfig):
             from django.apps import apps
 
             # Collect all cfg apps (both django_cfg.apps.* and django_cfg.modules.*)
+            # An extension names its own client groups (`client_groups()`), also one that lives inside django_cfg:
+            # its apps are no part of the framework's client.
+            from django_cfg.extensions.runtime import extension_app_names
+
+            own = extension_app_names()
             cfg_apps = [
                 app.name for app in apps.get_app_configs()
-                if app.name.startswith("django_cfg.apps.")
-                or app.name.startswith("django_cfg.modules.")
+                if app.name.startswith(("django_cfg.apps.", "django_cfg.modules.")) and app.name not in own
             ]
 
             # Create combined "cfg" group with ALL django_cfg apps

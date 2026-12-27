@@ -11,7 +11,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.268"
+version = "2.4.269"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -636,6 +636,7 @@ ignore_imports = [
     "django_cfg.core.base.config_model -> django_cfg.modules.django_dashboard.models",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_logging.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_mcp.__cfg__",
+    "django_cfg.core.base.config_model -> django_cfg.modules.django_form_check.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_leads.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_notion.__cfg__",
     "django_cfg.core.integration.url_integration -> django_cfg.modules.django_generator.openapi.groups.discovery",
@@ -722,6 +723,7 @@ modules = [
     "django_cfg.modules.django_admin",
     "django_cfg.modules.django_rq",
     "django_cfg.modules.django_notion",
+    "django_cfg.modules.django_form_check",
     "django_cfg.modules.django_leads",
     "django_cfg.modules.django_monitor",
     "django_cfg.modules.django_sitemap",
@@ -738,6 +740,7 @@ ignore_imports = [
     "django_cfg.apps.system.accounts.models.user -> django_cfg.modules.django_cleanup",
     # core -> modules
     "django_cfg.core.base.config_model -> django_cfg.modules.django_mcp.__cfg__",
+    "django_cfg.core.base.config_model -> django_cfg.modules.django_form_check.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_leads.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_notion.__cfg__",
     # models -> modules
@@ -863,6 +866,7 @@ ignore_imports = [
     "django_cfg.core.base.config_model -> django_cfg.modules.django_dashboard.models",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_logging.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_mcp.__cfg__",
+    "django_cfg.core.base.config_model -> django_cfg.modules.django_form_check.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_leads.__cfg__",
     "django_cfg.core.base.config_model -> django_cfg.modules.django_notion.__cfg__",
     "django_cfg.core.integration.url_integration -> django_cfg.modules.django_generator.openapi.groups.discovery",

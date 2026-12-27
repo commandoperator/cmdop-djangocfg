@@ -26,14 +26,17 @@ def connect_logging_handler() -> None:
         logger.warning("django_monitor: failed to attach logging handler — %s", exc)
 
 
+_COUNTED = ("django_cfg.apps.", "django_cfg.modules.django_leads", "django_cfg.modules.django_form_check")
+
+
 def _is_own_machinery(name: str) -> bool:
     """Loggers of the monitor and of what it sends with: an error of theirs must not start the next one.
 
-    The apps of django-cfg (payments, accounts) are no part of it: their errors count like the project's.
+    The apps of django-cfg (payments, accounts) and the modules that carry a project's leads are no part of it: their errors count like the project's.
     """
     if name.partition(".")[0] not in ("django_monitor", "django_cfg"):  # not a prefix: `django_cfg_desk` is another package
         return False
-    return not name.startswith("django_cfg.apps.")
+    return not name.startswith(_COUNTED)
 
 
 class _MonitorLoggingHandler(logging.Handler):

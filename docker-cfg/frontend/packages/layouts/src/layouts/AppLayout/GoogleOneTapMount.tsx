@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 
+import { BOTTOM_HINT_CLASS } from "../../shared/bottomHint";
+
 import {
   beginTwoFactorChallenge,
   dismissOwnedTwoFactorChallenge,
@@ -101,7 +103,7 @@ export function GoogleOneTapMount({ config }: { config: GoogleOneTapConfig }) {
   if (!eligible || exchange !== "pending") return null;
 
   return (
-    <div className="fixed inset-x-4 bottom-4 z-50 mx-auto w-fit max-w-sm rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-lg">
+    <div className={`fixed inset-x-4 ${BOTTOM_HINT_CLASS} z-50 mx-auto w-fit max-w-sm rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-lg`}>
       <Preloader
         variant="inline"
         size="sm"

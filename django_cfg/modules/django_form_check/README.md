@@ -1,0 +1,81 @@
+# django_form_check
+
+Does a site's form still bring its lead to a person? Once a day, and at each release, one signed lead follows the whole way, and each step has to prove itself.
+
+A stored row says little: leads were stored for weeks while no mail left, a worker stood still, or a note was refused and counted as sent.
+
+## Set it up
+
+```python
+# config.py
+from django_cfg import DjangoConfig, FormCheck
+
+class MyConfig(DjangoConfig):
+    form_checks: list[FormCheck] = [FormCheck(
+        name="contact",
+        url="https://api.example.com/api/contact/",     # the public address, through the CDN
+        origin="https://example.com",                   # the page's origin, when it is another host
+        lead="apps.leads.form_check.lead",
+        clean="apps.leads.form_check.clean",
+        ways=["row", "mail"],
+        not_proven={"telegram": "no proof written yet"},
+    )]
+```
+
+```python
+# apps/leads/form_check.py
+def lead(run):                       # the JSON that the form sends
+    return {"name": "Form check", "email": "team+check@example.com", "message": f"Form check {run.pk}"}
+
+def clean(ids):                      # runs older than a day
+    Lead.objects.filter(form_check__in=ids).delete()
+```
+
+```python
+# the form's view
+from django_cfg.modules import django_form_check as form_check
+
+def post(self, request):
+    check = form_check.mark(request)                        # FIRST, before request.data; None for a visitor
+    lead = Lead.objects.create(..., form_check=check and check.id)
+    form_check.prove(check, "row")                          # with None it does nothing
+    notify_team.delay(lead.pk)
+```
+
+```python
+# the worker that really sends the mail
+form_check.prove(lead.form_check, "mail", "250 2.0.0 ok")   # what the mail server answered, not "queued"
+form_check.fail(lead.form_check, "mail", "550 rejected")    # after the last try
+```
+
+Then `migrate`, and `manage.py form_check --run`.
+
+## What the project must do
+
+- **Leave marked rows out** of lists, counts, statistics, conversions and the CRM. The module cannot know your queries.
+- **Put the mark on every row** that the request makes, not only on the lead.
+- **Send through the same path and worker** as a real lead, or the check proves another way than the real one. Mail: to the team's own address in its plus form. Telegram: into the real chat
+  without a sound, and delete the message again; the proof is its `message_id`.
+- **Never a real person's address** in `lead()`.
+- **A limit** for visitors should not count checks: `form_check.signed(request)` in the throttle.
+
+## What happens
+
+1. With `origin` on another host: the browser's preflight.
+2. A probe without a lead: does the endpoint read the mark? If not, no lead is sent, because it would be stored as a real one.
+3. The lead. The mark is one header, `X-Form-Check`: HMAC-SHA256 over the run, the time, the path and the exact body, with a key made from `SECRET_KEY`; five minutes, once. A wrong one is
+   a 400 and never a lead.
+4. The ways, each until its proof or `wait_minutes`.
+
+| Result | Means | Exit code |
+|---|---|---|
+| green | every way is proven | 0 |
+| red | a step or a way failed, one was silent for too long, or the check itself has not run for longer than planned | 1 |
+| not proven | a way of `not_proven`, or the code said `cannot()` | 2 |
+
+Red is one ERROR in the log, so one alert of `django_monitor`, not one for each run. Green is silent. `manage.py form_check --json` has the same shape in every project.
+
+## What it does not see
+
+The page, its script, its CSP and a captcha: the check comes from the server and not from a browser. A form behind a captcha needs its view to ask `mark()` before the captcha.
+If the whole scheduler is dead, no alarm can come from inside: whoever reads `manage.py form_check` sees it.

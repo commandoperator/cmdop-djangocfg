@@ -124,6 +124,11 @@ class Extension(BaseModel):
         """``OpenAPIGroupConfig`` entries for the host's generated clients."""
         return []
 
+    def enum_names(self) -> dict[str, Any]:
+        """Names for the package's closed lists in the host's API schema, as in ``SpectacularConfig.enum_name_overrides``: ``{"DeskStateEnum":
+        "acme_desk.models.DeskState"}``. Without them one unclear name stops the host's client generator. A name the host sets itself wins."""
+        return {}
+
     def secrets(self) -> list[ExtensionSecret]:
         """The secrets this process needs. With roles: only those of this role."""
         return []
@@ -180,6 +185,7 @@ def verify_extensions(config: DjangoConfig) -> None:
     """Everything that can be known before Django starts. Raises ConfigurationError; never logs and goes on."""
     seen: set[str] = set()
     mounts: dict[str, str] = {}
+    enums: dict[str, str] = {}
     names = {e.name for e in config.extensions}
     for ext in config.extensions:
         if type(ext) is Extension or not _NAME.fullmatch(ext.name):
@@ -198,6 +204,11 @@ def verify_extensions(config: DjangoConfig) -> None:
             if not _importable(path):
                 raise _broken(ext, f"its middleware {path!r} cannot be found")
         _call(ext, "secrets", ExtensionSecret)
+
+        for enum in _call(ext, "enum_names", str):
+            if enum in enums:
+                raise _broken(ext, f"its enum name {enum!r} is taken by {enums[enum]!r}")
+            enums[enum] = ext.name
 
         groups = {getattr(g, "name", None) for g in _call(ext, "client_groups")}
         paths: set[str] = set()

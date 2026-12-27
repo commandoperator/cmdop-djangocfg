@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
 from typing import Callable, Optional
 
 from django.core.cache import cache
 from django.db import router, transaction
-from django.db.models import F, Min, Q
+from django.db.models import Count, F, Min, Q
 from django.utils import timezone
 
 from . import client
@@ -123,6 +124,46 @@ def _settle(row: LeadDelivery, result: client.Result) -> str:
     return changes.get("state", State.WAITING)
 
 
+@dataclass(frozen=True)
+class Standing:
+    """How many leads stand where, for a person. Holds no key and no word of anybody."""
+
+    waiting: int
+    late: int  # of the waiting ones: longer than `LeadReceiver.alarm_after_minutes`
+    parked: int
+    oldest_minutes: int  # of the waiting ones
+    answer: str  # what the receiver last said to a waiting one
+
+    @property
+    def fine(self) -> bool:
+        return not self.late and not self.parked
+
+    def __str__(self) -> str:
+        parts = []
+        if self.waiting:
+            hours, minutes = divmod(self.oldest_minutes, 60)
+            age = f"{hours} h {minutes} min" if hours else f"{minutes} min"
+            parts.append(f"Leads waiting for the receiver: {self.waiting}, the oldest for {age}{f' (last answer: {self.answer})' if self.answer else ''}.")
+        if self.parked:
+            parts.append(f"Leads refused by the receiver, a person has to look: {self.parked}.")
+        return " ".join(parts) or "No lead is waiting."
+
+
+def standing() -> Standing:
+    """One look at the table; the receiver is not asked."""
+    from .client import _receiver
+
+    now, rows = timezone.now(), _rows()
+    late_before = now - timedelta(minutes=_receiver(None).alarm_after_minutes)
+    waiting = Q(state=State.WAITING)
+    found = rows.filter(state__in=[State.WAITING, State.PARKED]).aggregate(
+        waiting=Count("pk", filter=waiting), late=Count("pk", filter=waiting & Q(created_at__lt=late_before)),
+        parked=Count("pk", filter=Q(state=State.PARKED)), oldest=Min("created_at", filter=waiting))
+    oldest = found.pop("oldest")
+    answer = rows.filter(waiting).exclude(answer="").order_by("-next_at").values_list("answer", flat=True).first() if oldest else None
+    return Standing(**found, oldest_minutes=max(0, int((now - oldest).total_seconds() // 60)) if oldest else 0, answer=answer or "")
+
+
 def sweep(limit: int = 200, send: Optional[Callable[[int], object]] = None) -> dict:
     """Queue what is due (or send it here with ``send``), alarm about what waits too long, remove old settled rows."""
     from .client import _receiver
@@ -131,13 +172,11 @@ def sweep(limit: int = 200, send: Optional[Callable[[int], object]] = None) -> d
     due = rows.filter(state=State.WAITING, next_at__lte=now).filter(Q(locked_at=None) | Q(locked_at__lt=now - LEASE))
     ids = list(due.order_by("next_at").values_list("pk", flat=True)[:limit])
     handed = sum(bool((send or queue)(pk)) for pk in ids)
-    late = rows.filter(state=State.WAITING, created_at__lt=now - timedelta(minutes=receiver.alarm_after_minutes))
-    oldest = late.aggregate(oldest=Min("created_at"))["oldest"]
-    if oldest is not None and _first_this_half_hour():
-        logger.error("Leads wait for the receiver, the oldest for longer than %s minutes. They are kept and sent when it answers.",
-                     receiver.alarm_after_minutes)
+    now_standing = standing()
+    if now_standing.late and _first_this_half_hour():
+        logger.error("%s They are kept and sent when the receiver answers.", now_standing)
     removed, _ = rows.filter(state__in=[State.SENT, State.DROPPED], settled_at__lt=now - timedelta(days=receiver.keep_days)).delete()
-    return {"due": len(ids), "handed": handed, "late": late.count() if oldest else 0, "removed": removed}
+    return {"due": len(ids), "handed": handed, "late": now_standing.late, "removed": removed}
 
 
 def _first_this_half_hour() -> bool:

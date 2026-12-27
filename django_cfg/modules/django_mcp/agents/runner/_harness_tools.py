@@ -15,10 +15,12 @@ the event loop the streaming path drives.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from asgiref.sync import sync_to_async
-from pydantic_ai import RunContext, Tool
+
+if TYPE_CHECKING:  # the `ai` extra; this module is loaded with the URLs of every project
+    from pydantic_ai import RunContext, Tool
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +48,8 @@ def _wrap_one(name: str, mcp_tool: Any) -> Tool:
         except Exception as exc:  # noqa: BLE001 - surfaced to the model, not swallowed
             logger.exception("[django_mcp] tool %s failed", name)
             return f"Error executing {name}: {exc}"
+
+    from pydantic_ai import Tool
 
     schema = getattr(mcp_tool, "input_schema", None) or {
         "type": "object", "properties": {}

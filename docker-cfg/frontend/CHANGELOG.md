@@ -4,6 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- `--cfg-hint-bottom`: how far above the bottom edge the "This page is available in …" card stands, for a site with a bar of its own down there: `.has-bottom-bar { --cfg-hint-bottom: 5.5rem; }`. The note of a running Google One Tap sign-in takes it too. Without it 1rem as before.
+
+### Fixed
+- The days of the cron editor (`@djangocfg/widget-forms` 0.1.44) are named as they read: "Mon, Monday". They showed "Mon" and were called "Monday" (axe `label-content-name-mismatch`).
+- That card stays above the phone's home indicator and above the install bar of `PwaInstall`; it lay on them.
+
 ## [2.1.793] - 2026-12-27
 
 ### Fixed

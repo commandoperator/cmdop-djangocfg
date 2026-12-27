@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 
 import { LocaleSuggestionView } from './LocaleSuggestionView';
 
@@ -30,3 +31,24 @@ export const ArabicRtl: Story = { args: { browserLanguage: 'ar', target: 'ar' } 
 
 /** A language with no bundled copy falls back to English, still naming the target natively. */
 export const UnbundledLanguage: Story = { args: { browserLanguage: 'cs', target: 'cs' } };
+
+/** A site with a bar of its own at the bottom says how far up the card goes: `--cfg-hint-bottom`. */
+export const AboveTheSitesBar: Story = {
+  parameters: { viewport: { defaultViewport: 'iphone14' } },
+  decorators: [
+    (Story) => (
+      <div style={{ '--cfg-hint-bottom': '5.5rem' } as React.CSSProperties}>
+        <Story />
+        <div data-bar className="fixed inset-x-0 bottom-0 flex h-[4.5rem] items-center justify-between border-t bg-card px-4 text-sm">
+          <span>1,250 / month</span>
+          <button type="button" className="rounded-md bg-primary px-3 py-2 text-primary-foreground">Request</button>
+        </div>
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('[data-locale-suggestion]')!.getBoundingClientRect();
+    const bar = canvasElement.querySelector('[data-bar]')!.getBoundingClientRect();
+    await expect(Math.round(bar.top - card.bottom)).toBe(16);
+  },
+};

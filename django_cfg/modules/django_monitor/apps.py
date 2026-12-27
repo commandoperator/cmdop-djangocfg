@@ -26,6 +26,7 @@ class DjangoMonitorConfig(AppConfig):
         except Exception as exc:
             logger.warning("django_monitor: failed to connect capture hooks — %s", exc)
         self._look_after_log_dir()
+        from . import checks  # noqa: F401 - registers them
 
     @staticmethod
     def _look_after_log_dir() -> None:

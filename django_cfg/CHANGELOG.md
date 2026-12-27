@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.269] - 2026-12-27
+
+### Added
+- **Alerts by letter for a project without Telegram.** `alerts_by_email=True` sends the monitor's alerts to `admin_emails`: a new kind of server error at once, the same kind once an hour, at most six letters an hour for the whole project, and what was held back as a number in the next one. No stack, address or query string; no browser events. A dead mail server causes no further alert and holds up no request. `manage.py monitor_test_letter` sends a trial letter, `monitor_status` says which ways are on. Off by default.
+- **`django_form_check`: does a site's form still bring its lead to a person?** `form_checks: list[FormCheck]` in the config sends one signed lead a day through the public address and follows it to the end: the endpoint, the row, the mail, the CRM, whatever the project names. Each way has to prove itself from the worker that did the work; silence is red after `wait_minutes`, and so is a check that does not run any more. The mark is an HMAC over run, time, path and body, counts once, and a wrong one is a 400 and never a lead; an endpoint that does not know the mark gets no lead at all. `manage.py form_check [--run] [--json]` answers with exit code 0, 1, or 2 for "not proven". Off by default; one table when it is on.
+- **`django_leads`: how many leads wait, without reading the log.** `manage.py leads_deliver --status` (`--json` for a monitor, exit code 1 when one waits too long or was refused) and the same line above *Lead deliveries* in the admin: the number, the age of the oldest, the receiver's last answer. The alarm in the log says the number too.
+- `Extension.enum_names()`: an extension names its closed lists for the API schema, so the project that lists it needs no `enum_name_overrides` of its own to generate clients. The project's names win.
+
+### Changed
+- An extension whose apps lie inside `django_cfg` keeps its own API client: its apps are left out of the combined `cfg` group and make no `cfg_<app>` groups. An app that an extension lists by its `AppConfig` path is recognised by its name too, so a group that names it does not mount its routes twice.
+
+### Fixed
+- An alarm of `django_leads` (a lead that waits too long or was refused) reaches `django_monitor` and so its Telegram alerts. The monitor took it for one of its own errors and left it in the log.
+- **A project starts without the `[ai]` extra again.** `pip install django-cfg` alone ended in `ModuleNotFoundError: pydantic_ai` as soon as the URLs were loaded, since 2.2.102: the MCP agent's tools were imported with them. A test now starts a small project without the packages of any extra.
+
 ## [2.4.268] - 2026-12-27
 
 ### Added

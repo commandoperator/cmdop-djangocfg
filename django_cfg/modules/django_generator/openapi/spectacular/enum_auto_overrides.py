@@ -74,7 +74,10 @@ def auto_populate_enum_overrides(result, generator, **kwargs):
 
     choices_index = build_textchoices_index()
 
-    existing = dict(spectacular_settings.ENUM_NAME_OVERRIDES)
+    from django_cfg.extensions.runtime import extension_enum_names
+
+    pinned = dict(spectacular_settings.ENUM_NAME_OVERRIDES)
+    existing = {**extension_enum_names(), **pinned}
     existing_paths = {path for path in existing.values() if isinstance(path, str)}
     existing_hashes = {
         digest for digest in (_choice_hash(choices) for choices in existing.values()) if digest is not None
@@ -114,10 +117,10 @@ def auto_populate_enum_overrides(result, generator, **kwargs):
             if digest is not None:
                 existing_hashes.add(digest)
 
-    if not auto_overrides:
+    if not auto_overrides and existing == pinned:
         return result
 
-    # User overrides take priority over auto-discovered ones.
+    # The project's names win over an extension's, and both over auto-discovered ones.
     merged = {**auto_overrides, **existing}
 
     # Patch settings in-place so load_enum_name_overrides() picks them up.

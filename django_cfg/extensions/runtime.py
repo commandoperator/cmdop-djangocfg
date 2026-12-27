@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
+from django.apps import apps
 from django.core import checks, mail
 from django.core.exceptions import ImproperlyConfigured, MiddlewareNotUsed
 from django.urls import include, path
@@ -42,8 +43,17 @@ def is_extension_group(name: str) -> bool:
     return any(group.name == name for ext in listed_extensions() for group in ext.client_groups())
 
 
+def extension_enum_names() -> dict[str, Any]:
+    return {name: choices for ext in listed_extensions() for name, choices in ext.enum_names().items()}
+
+
 def extension_app_names() -> set[str]:
-    return {app for ext in listed_extensions() for app in ext.apps()}
+    """The apps of the listed extensions, as listed and by ``AppConfig.name``: an extension may list ``desk.apps.DeskConfig`` for ``desk``."""
+    listed = {app for ext in listed_extensions() for app in ext.apps()}
+    if not listed:
+        return listed
+    configs = apps.get_app_configs()
+    return listed | {config.name for config in configs if f"{type(config).__module__}.{type(config).__qualname__}" in listed}
 
 
 class ExtensionSecretsMiddleware:

@@ -9,8 +9,7 @@ minutes. The text is freed of addresses, numbers and secrets first
 
 All functions fail silently — never break the capture flow.
 
-Alerts are enabled automatically when TelegramConfig is set on DjangoConfig —
-no separate switch.
+Telegram alerts are on when TelegramConfig is set on DjangoConfig; letters (``mail.py``) when ``alerts_by_email`` is.
 """
 
 from __future__ import annotations
@@ -23,6 +22,8 @@ from time import time
 from typing import Dict
 
 from django_cfg.core.utils.background import own_connections
+
+from . import mail
 
 logger = logging.getLogger(__name__)
 
@@ -227,7 +228,11 @@ def notify_server_event(
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _is_alerts_enabled() -> bool:
-    """Alerts are on exactly when Telegram is configured."""
+    """Alerts are on when Telegram is configured, or letters are switched on."""
+    return _by_telegram() or bool(mail.recipients())
+
+
+def _by_telegram() -> bool:
     try:
         from django_cfg.core.state.registry import get_current_config
         cfg = get_current_config()
@@ -263,6 +268,13 @@ _MAX_LINES = 15
 
 
 def _send_batch(snapshot: Dict[str, _BatchEntry]) -> None:
+    if mail.recipients():
+        try:
+            mail.deliver(snapshot)
+        except Exception as exc:
+            logger.debug("django_monitor: the letter was suppressed — %s", exc)
+        if not _by_telegram():
+            return
     try:
         from django_cfg.modules.django_telegram import send_error
         from django_cfg.modules.django_telegram.formatters import escape_html

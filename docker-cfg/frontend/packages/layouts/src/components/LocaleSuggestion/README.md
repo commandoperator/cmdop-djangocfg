@@ -16,6 +16,18 @@ site lacks says nothing (no nearest guess). One-language sites, crawlers and aut
 (no layout shift), appears 1.5 s after the page settles and the tab is visible, and never takes focus. Esc inside it,
 or the close button, dismisses.
 
+## A site with a bar at the bottom
+
+The card stands 1rem above the bottom edge and would cover a fixed bar with a price or a button. Say how far up it goes, where that bar is:
+
+```css
+@media (max-width: 767px) {
+  .has-bottom-bar { --cfg-hint-bottom: 5.5rem; }   /* the bar's height and the gap; on <html> or <body> */
+}
+```
+
+The note of a running Google One Tap sign-in takes the same distance. Above the install bar of `PwaInstall` the card goes by itself.
+
 ## What it remembers
 
 One key, `cfg.ui.locale_hint` (`CFG_KEYS.uiLocaleHint`, via `cfgStorage`): the last site locale shown and the dismissed

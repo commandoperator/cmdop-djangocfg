@@ -14,6 +14,13 @@ class LeadDeliveryAdmin(admin.ModelAdmin):
     exclude = ("body",)
     actions = ["send_again"]
 
+    def changelist_view(self, request, extra_context=None):
+        if request.method == "GET" and self.has_view_permission(request):
+            now = delivery.standing()
+            if now.waiting or now.parked:
+                self.message_user(request, str(now), messages.INFO if now.fine else messages.WARNING)
+        return super().changelist_view(request, extra_context)
+
     def has_add_permission(self, request):
         return False
 

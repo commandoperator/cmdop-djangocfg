@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
 # MCP module is always available within django_cfg
 from django_cfg.modules.django_mcp.__cfg__ import DjangoMCPModuleConfig  # noqa: F401
+from django_cfg.modules.django_form_check.__cfg__ import FormCheck  # noqa: F401
 from django_cfg.modules.django_leads.__cfg__ import LeadReceiver  # noqa: F401
 from django_cfg.modules.django_notion.__cfg__ import NotionConfig  # noqa: F401
 
@@ -460,6 +461,10 @@ class DjangoConfig(BaseModel):
         default_factory=list,
         description="Admin email addresses for notifications (email + telegram)",
     )
+    alerts_by_email: bool = Field(
+        default=False,
+        description="Send the monitor's alerts to admin_emails: new kinds of server errors, a few letters an hour at most. Beside Telegram or alone",
+    )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗
     # ║                        AUTHENTICATION & OAUTH                             ║
@@ -693,6 +698,11 @@ class DjangoConfig(BaseModel):
     notion: Optional["NotionConfig"] = Field(
         default=None,
         description="Mirror leads into a Notion database (django_notion)",
+    )
+
+    form_checks: List["FormCheck"] = Field(
+        default_factory=list,
+        description="Forms of the site whose way to a person is checked with one signed lead a day (django_form_check)",
     )
 
     lead_receiver: Optional["LeadReceiver"] = Field(

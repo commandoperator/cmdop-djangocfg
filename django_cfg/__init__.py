@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.268"
+__version__ = "2.4.269"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -147,6 +147,7 @@ from .modules.django_email import (
 # ---------------------------------------------------------------------------
 from .modules.django_generator.openapi.pipeline.config import OpenAPIConfig, OpenAPIGroupConfig
 from .modules.django_logging.__cfg__ import DjangoLoggingConfig
+from .modules.django_form_check.__cfg__ import FormCheck
 from .modules.django_leads.__cfg__ import LeadReceiver
 from .modules.django_notion import NotionConfig, NotionLead, NotionTarget
 from .core.base.config_model import FrontendErrorsConfig
@@ -290,7 +291,7 @@ __all__ = [
     "DjangoLoggingConfig",
     "CurrencyConfig", "PaymentsConfig", "StripeConfig", "AdminAccessConfig", "OperatorAccessConfig", "AIAgentPolicy", "EdgeConfig", "VisitorGeoConfig", "GeoOverride", "RealtimeConfig", "GeoConfig", "IndexNowConfig", "IndexNowSite", "Site", "SiteConfig", "site_for", "site_key", "sites", "AnalyticsConfig", "AttachmentsConfig", "ChatConfig", "ChatHandoffConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate", "ChatVisitorSpendConfig", "KnowledgeConfig", "KnowledgeBindingConfig", "KnowledgeEmbeddingConfig", "SimpleHistoryConfig",
     "ConstanceConfig", "ConstanceField", "StorageConfig", "FileCleanupConfig", "CDNPurgeConfig", "S3StorageConfig", "OpenAPIClientConfig",
-    "EmailConfig", "TelegramConfig", "NotionConfig", "NotionTarget", "NotionLead", "LeadReceiver", "FrontendErrorsConfig",
+    "EmailConfig", "TelegramConfig", "NotionConfig", "NotionTarget", "NotionLead", "LeadReceiver", "FormCheck", "FrontendErrorsConfig",
     # middleware (lazy — DRF reads settings at import time)
     "DefaultPagination", "LargePagination", "SmallPagination", "NoPagination",
     # utils & testing

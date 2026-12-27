@@ -94,7 +94,7 @@ export function DayChips({
             disabled={disabled}
             onClick={() => toggleWeekDay(day.value)}
             aria-pressed={day.isSelected}
-            aria-label={day.full}
+            aria-label={`${day.label}, ${day.full}`}
             className={day.className}
           >
             <span aria-hidden="true">{day.label}</span>

@@ -15,11 +15,19 @@ class Command(SafeCommand):
     def handle(self, *args, **options):
         from pathlib import Path
 
-        from django_cfg.modules.django_monitor.capture.notify import _is_alerts_enabled
+        from django_cfg.modules.django_monitor.capture import mail
+        from django_cfg.modules.django_monitor.capture.notify import _by_telegram
+
 
         self.stdout.write(self.style.SUCCESS("Status: ENABLED (zero-config)"))
-        alerts = "on (TelegramConfig set)" if _is_alerts_enabled() else "off (no TelegramConfig)"
+        alerts = "on (TelegramConfig set)" if _by_telegram() else "off (no TelegramConfig)"
         self.stdout.write(f"  Telegram alerts : {alerts}")
+        to = mail.recipients()
+        if to:
+            counted = "for the whole project" if mail.shared() else "FOR EACH PROCESS: no Redis that answers"
+            self.stdout.write(f"  Alerts by mail  : on, {len(to)} address(es), at most {mail.LETTERS_PER_HOUR} letters an hour, counted {counted}")
+        else:
+            self.stdout.write("  Alerts by mail  : off (alerts_by_email is not set, or admin_emails is empty)")
 
         from django_cfg.core.utils.runtime_paths import resolve_monitor_log_dir
 
