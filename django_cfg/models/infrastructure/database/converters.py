@@ -108,7 +108,7 @@ def to_django_config(config: "DatabaseConfig") -> Dict[str, Any]:  # type: ignor
         raise DatabaseError(
             f"Failed to convert database configuration: {e}",
             database_alias=getattr(config, "_alias", "unknown"),
-            context={"config": config.model_dump()}
+            context={"config": repr(config)}
         ) from e
 
 

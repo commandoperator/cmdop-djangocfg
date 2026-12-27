@@ -67,7 +67,7 @@ from ...models import (
 from ...models.api.apple_maps import AppleMapsConfig
 from ...modules.django_dashboard.models import DashboardConfig
 from ...modules.django_logging.__cfg__ import DjangoLoggingConfig
-from ..exceptions import ConfigurationError
+from ..exceptions import ConfigurationError, mask_urls
 from ..site import SiteConfig, _netloc, check_email, check_locale, check_logo_url, normalize_origin
 from ..types.enums import EnvironmentMode, StartupInfoMode
 from ..utils.display_name import normalize_display_name, slugify_name
@@ -394,6 +394,7 @@ class DjangoConfig(BaseModel):
 
     redis_url: Optional[str] = Field(
         default=None,
+        repr=False,  # may hold a password
         description="Redis URL (redis://host:port/db). Auto-creates cache backend",
     )
 
@@ -773,6 +774,13 @@ class DjangoConfig(BaseModel):
     # ╔══════════════════════════════════════════════════════════════════════════╗
     # ║                            VALIDATORS                                     ║
     # ╚══════════════════════════════════════════════════════════════════════════╝
+
+    def __repr_args__(self):
+        """By name and not by ``Field(repr=False)``: a project declares these again in its own class, and that drops the mark."""
+        for key, value in super().__repr_args__():
+            if key == "secret_key":
+                value = "***"
+            yield key, mask_urls(value) if isinstance(value, str) else value
 
     @field_validator("project_name")
     @classmethod

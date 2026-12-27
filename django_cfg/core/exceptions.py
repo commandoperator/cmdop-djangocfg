@@ -10,6 +10,14 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel
 
 
+_URL_PASSWORD = re.compile(r"(://[^:/@\s]*:)[^\s'\"]+(?=@)")
+
+
+def mask_urls(text: str) -> str:
+    """The password inside an address becomes ``***``; the rest stays, it says where the thing is."""
+    return _URL_PASSWORD.sub(r"\1***", text)
+
+
 class DjangoCfgException(Exception):
     """
     Base exception for django-cfg with enhanced error reporting.
@@ -54,7 +62,7 @@ class DjangoCfgException(Exception):
         if self.context:
             parts.append(f"\nContext: {self.context}")
 
-        return "\n".join(parts)
+        return mask_urls("\n".join(parts))
 
 
 _SECRET_FIELD = re.compile(

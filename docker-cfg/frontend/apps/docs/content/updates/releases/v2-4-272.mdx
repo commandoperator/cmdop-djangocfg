@@ -1,0 +1,18 @@
+---
+title: "Release v2.4.272"
+description: "link_not_allowed carries the email that the provider has just verified, as registration_closed does, so that a sign-in page can fill it in for the code."
+---
+
+# Release v2.4.272
+
+27 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.272/).
+
+## Added
+- `link_not_allowed` carries the `email` that the provider has just verified, as `registration_closed` does, so that a sign-in page can fill it in for the code.
+- The example project has a contact form whose way to a person is checked, `apps/contact` and the demo's `/contact` page: stored, mailed by a worker, proven by the mail server's answer. `DEMO__FORM_CHECK=true` turns the check on.
+- `manage.py oauth_check --one-tap` asks each site from outside whether Google One Tap reaches Django there, and says what to mend. It signs nobody in.
+
+## Fixed
+- **A password of the configuration does not show in logs and errors.** A printed config showed `SECRET_KEY`, the client secret of Google and GitHub, and the password inside a database or Redis address; a typo beside a password printed the password; a failed database setting printed it in the error. The addresses are still shown, with `***` in place of the password. No type changed.
+- The README of `django_form_check` advised to let a check skip the form's rate limit. A check that skips it stays green while the limit's cache is down and every visitor gets an error. **Run the limit for a check too and ignore only its refusal:** `return super().allow_request(request, view) or form_check.signed(request)`.
+- `oauth_check` said "JavaScript origins: not needed" also with One Tap on. Without them the prompt never comes and nothing says why; it lists them now.

@@ -33,6 +33,7 @@ class ApiKeys(BaseModel):
         extra="forbid",
         str_strip_whitespace=True,
         validate_default=True,
+        hide_input_in_errors=True,  # pydantic would print the key beside a typo
     )
 
     # === LLM Provider Keys ===

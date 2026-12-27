@@ -78,6 +78,7 @@ class RQQueueConfig(BaseModel):
     model_config = ConfigDict(
         validate_assignment=True,
         extra="forbid",
+        hide_input_in_errors=True,  # pydantic would print the secret beside a typo
     )
 
     # Queue name
@@ -92,6 +93,7 @@ class RQQueueConfig(BaseModel):
     # Redis URL (alternative to host/port/db)
     url: Optional[str] = Field(
         default=None,
+        repr=False,  # may hold a password
         description="Redis URL (redis://localhost:6379/0). If provided, overrides host/port/db.",
     )
 
@@ -122,6 +124,7 @@ class RQQueueConfig(BaseModel):
 
     password: Optional[str] = Field(
         default=None,
+        repr=False,
         description="Redis password",
     )
 
@@ -334,6 +337,7 @@ class DjangoRQConfig(BaseModel):
     # API access
     api_token: Optional[str] = Field(
         default=None,
+        repr=False,
         description="API token for statistics endpoint authentication",
     )
 

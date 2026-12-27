@@ -330,12 +330,12 @@ class OAuthService:
             raise OAuthError(OAuthErrorCode.REGISTRATION_CLOSED, email=email if verified else "")
         if email and not provider.owns_email(identity) and (user is not None or not provider.opens_accounts_for_foreign_email):
             # "Sign in with a code by email, then connect it in the settings": the code asks whoever has the mailbox today.
-            raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
+            raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED, email=email if verified else "")
         if user is not None:
             if not user.is_active:
                 raise OAuthError(OAuthErrorCode.ACCOUNT_INACTIVE)
             if user.is_staff or user.is_superuser:
-                raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
+                raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED, email=email if verified else "")
             if not user.is_email_verified:
                 # A password set before the email was ever proven must not survive the proof.
                 user.set_unusable_password()

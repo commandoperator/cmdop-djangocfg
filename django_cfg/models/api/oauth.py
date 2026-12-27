@@ -33,13 +33,14 @@ class OAuthProviderConfig(BaseModel):
         validate_assignment=True,
         extra="forbid",
         str_strip_whitespace=True,
+        hide_input_in_errors=True,  # pydantic would print the secret beside a typo
     )
 
     # Provider id (``github``); set by subclasses, used for env auto-detect.
     provider_id: ClassVar[str] = ""
 
     client_id: str = Field(default="", description="OAuth client id")
-    client_secret: str = Field(default="", description="OAuth client secret")
+    client_secret: str = Field(default="", repr=False, description="OAuth client secret")
 
     def is_configured(self) -> bool:
         """True when both credentials are set: this is what turns the provider on."""

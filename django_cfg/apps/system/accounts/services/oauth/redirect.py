@@ -35,6 +35,16 @@ def registered_redirect_uris(provider_id: str) -> List[Tuple[str, str]]:
     ]
 
 
+def javascript_origins() -> List[Tuple[str, str]]:
+    """``(site key, origin)`` for every page that may show Google One Tap: Google takes https, and http only for localhost."""
+    return [
+        (site.key, origin)
+        for site in sites()
+        for origin in sorted(site.origins)
+        if origin.startswith("https://") or urlsplit(origin).hostname == "localhost"
+    ]
+
+
 def subdomain_accepted(provider_id: str) -> List[Tuple[str, str, str]]:
     """``(site key, accepted origins, URI pattern)`` per registrable domain a site accepts by the
     subdomain rule (``accept_subdomains``) beyond its declared origins. The provider still needs

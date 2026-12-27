@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.272] - 2026-12-27
+
 ### Added
 - `link_not_allowed` carries the `email` that the provider has just verified, as `registration_closed` does, so that a sign-in page can fill it in for the code.
 - The example project has a contact form whose way to a person is checked, `apps/contact` and the demo's `/contact` page: stored, mailed by a worker, proven by the mail server's answer. `DEMO__FORM_CHECK=true` turns the check on.

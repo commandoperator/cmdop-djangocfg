@@ -28,6 +28,7 @@ class EnvironmentConfig(BaseConfig):
 
     secret_key: str = Field(
         min_length=50,
+        repr=False,
         description="Django secret key (minimum 50 characters for security)",
     )
 

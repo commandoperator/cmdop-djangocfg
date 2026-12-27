@@ -8,6 +8,8 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
+from django_cfg.core.exceptions import mask_urls
+
 from . import converters, routing, validators
 
 
@@ -23,6 +25,7 @@ class DatabaseConfig(BaseModel):
         str_strip_whitespace=True,
         validate_assignment=True,
         extra="forbid",  # Prevent typos in field names
+        hide_input_in_errors=True,  # pydantic would print the secret beside a typo
     )
 
     # Core connection parameters
@@ -262,6 +265,11 @@ class DatabaseConfig(BaseModel):
         return routing.test_connection(self)
 
     # Factory methods
+    def __repr_args__(self):
+        """``name`` may be a whole connection string."""
+        for key, value in super().__repr_args__():
+            yield key, mask_urls(value) if key == "name" else value
+
     @classmethod
     def from_url(
         cls,

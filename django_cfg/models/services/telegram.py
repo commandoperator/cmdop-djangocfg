@@ -20,6 +20,7 @@ class TelegramConfig(BaseModel):
         str_strip_whitespace=True,
         validate_assignment=True,
         extra="forbid",
+        hide_input_in_errors=True,  # pydantic would print the secret beside a typo
     )
 
     # Bot configuration

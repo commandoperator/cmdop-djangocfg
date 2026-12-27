@@ -33,6 +33,7 @@ class CacheConfig(BaseModel):
     # Redis configuration
     redis_url: Optional[str] = Field(
         default=None,
+        repr=False,  # may hold a password
         description="Redis connection URL (redis://host:port/db)",
     )
 
@@ -310,7 +311,7 @@ class CacheConfig(BaseModel):
                 context={
                     'environment': environment,
                     'debug': debug,
-                    'config': self.model_dump(exclude={'backend_override'})
+                    'config': self.model_dump(exclude={'backend_override', 'redis_url'})
                 }
             ) from e
 

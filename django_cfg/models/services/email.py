@@ -7,7 +7,7 @@ Django email settings with Pydantic 2.
 import django
 from typing import Any, Dict, Optional
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from ...core.utils.display_name import normalize_display_name
 from ..base import BaseConfig
@@ -25,6 +25,8 @@ class EmailConfig(BaseConfig):
     Supports SMTP, console, file, and other email backends
     with environment-aware defaults.
     """
+
+    model_config = ConfigDict(hide_input_in_errors=True)  # pydantic would print the password beside a typo
 
     # Email backend
     backend: str = Field(

@@ -64,7 +64,8 @@ Then `migrate`, and `manage.py form_check --run`.
 - **Put the mark on every row** that the request makes, not only on the lead.
 - **Send through the same path and worker** as a real lead, or the check proves another way than the real one.
 - **Never a real person's address** in `lead()`.
-- **A limit** for visitors should not count checks: `form_check.signed(request)` in the throttle.
+- **A limit** for visitors must run for a check too, only its refusal does not count: `return super().allow_request(request, view) or form_check.signed(request)`. A check that skips the
+  limit is green while the limit's cache is down and every visitor gets an error.
 
 ## What happens
 
@@ -103,4 +104,16 @@ leaves. Put the hosts of your analytics into `block`, or the check counts as a v
 ## What it does not see
 
 A captcha in front of the endpoint: its view needs to ask `mark()` before it. There is no key that switches a captcha off, on purpose.
+
+A form that only a signed-in account can send: let the check in by a permission, not by an authentication class. `signed()` uses nothing up; `mark()` works once, so call it only in the view.
+
+```python
+class SignedInOrCheck(IsAuthenticated):
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) or form_check.signed(request)
+```
+
+The check has no account: its lead is stored without a user, and a database constraint should allow that only when `form_check` is set. This proves the way of the lead and not the sign-in. The browser half
+opens the page as a stranger, so leave `page` out for such a form.
+
 If the whole scheduler is dead, no alarm can come from inside: whoever reads `manage.py form_check` sees it.

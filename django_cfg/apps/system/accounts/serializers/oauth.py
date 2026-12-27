@@ -236,5 +236,5 @@ class OAuthErrorSerializer(serializers.Serializer):
 
     email = serializers.EmailField(
         required=False,
-        help_text="Only with `registration_closed` on a callback: the address the person has just proved at the provider"
+        help_text="Only with `registration_closed` and `link_not_allowed` on a callback: the address the person has just proved at the provider"
     )
