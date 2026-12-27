@@ -589,6 +589,10 @@ class DjangoRQConfig(BaseModel):
             except Exception:
                 pass
 
+        # Leads that wait for the CRM. Not hidden when it fails: a lead would wait for ever.
+        if getattr(config, 'lead_receiver', None):
+            schedules.extend(config.lead_receiver.get_rq_schedules())
+
         # Notion lead outbox sweeper, when django_notion is enabled
         if getattr(config, 'notion', None):
             try:

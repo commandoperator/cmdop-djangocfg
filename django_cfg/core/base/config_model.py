@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
 # MCP module is always available within django_cfg
 from django_cfg.modules.django_mcp.__cfg__ import DjangoMCPModuleConfig  # noqa: F401
+from django_cfg.modules.django_leads.__cfg__ import LeadReceiver  # noqa: F401
 from django_cfg.modules.django_notion.__cfg__ import NotionConfig  # noqa: F401
 
 from ...models.django.extension import Extension, verify_extensions
@@ -692,6 +693,11 @@ class DjangoConfig(BaseModel):
     notion: Optional["NotionConfig"] = Field(
         default=None,
         description="Mirror leads into a Notion database (django_notion)",
+    )
+
+    lead_receiver: Optional["LeadReceiver"] = Field(
+        default=None,
+        description="Hand leads to a CRM that runs elsewhere, signed and never lost on the way (django_leads)",
     )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗

@@ -180,6 +180,10 @@ class InstalledAppsBuilder:
         if self.config.notion and self.config.notion.enabled:
             apps.append("django_cfg.modules.django_notion")
 
+        # Leads on their way to a CRM elsewhere (table + delivery)
+        if self.config.lead_receiver:
+            apps.append("django_cfg.modules.django_leads")
+
         # WebSocket topics: topic autodiscovery (`realtime.py`) and the `realtime` command
         if self.config.realtime and self.config.realtime.enabled:
             apps.append("django_cfg.modules.django_realtime")

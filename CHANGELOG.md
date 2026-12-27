@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.268] - 2026-12-27
+
 ### Added
 - `django_leads`: hand the leads of a site to a CRM that runs elsewhere. `lead_receiver: LeadReceiver = LeadReceiver(url=..., key_id=..., secret=...)` in the config and `hand_over(Lead(...))` beside the saved row. It signs, repeats while the CRM is down, sends one lead once, and logs an error for a refused or late one. The signing client works alone too. Off by default; one new table when it is on.
 
