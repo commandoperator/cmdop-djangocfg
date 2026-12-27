@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.790] - 2026-12-27
+
 ### Added
 - **Languages as real links.** `i18n.hrefFor(locale)` of `BaseApp` (or `hrefFor` of `LocaleSwitcher`) makes each language an `<a href hreflang lang>` to the same page, in the HTML of the server too. A plain click still calls `onLocaleChange`; with `LocaleLink` your own link component, such as the one of next-intl, takes it.
 - `LocaleSwitcher` takes `triggerTone="inherit"`: the trigger has the colour of its surroundings and no ground, for a header on a picture. The opened list keeps its own colours.
