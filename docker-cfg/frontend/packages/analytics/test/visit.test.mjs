@@ -156,7 +156,7 @@ test('clear forgets; switched off nothing is said; on the server nothing happens
 test('the trail names controls and never what was typed', async () => {
   const { readTrail, trailPage, trailPress, clearTrail } = await import('../src/visit/trail.ts')
   const element = (tag, attributes = {}, text = '', hidden = false) => ({
-    tagName: tag.toUpperCase(), textContent: text, getAttribute: (name) => attributes[name] ?? null,
+    tagName: tag.toUpperCase(), textContent: text, getAttribute: (name) => attributes[name] ?? null, hasAttribute: (name) => name in attributes,
     closest(selector) { return selector === '[data-private]' ? (hidden ? this : null) : selector.split(', ').some((one) => one.split('[')[0] === tag) ? this : null },
   })
   trailPage('/contact')
@@ -170,4 +170,30 @@ test('the trail names controls and never what was typed', async () => {
   assert.equal(readTrail().length, 20)
   clearTrail()
   assert.deepEqual(readTrail(), [])
+})
+
+test('a name in the trail carries no address, number, person of a list or text of a link', async () => {
+  const { readTrail, trailPress, clearTrail } = await import('../src/visit/trail.ts')
+  globalThis.window = { location: { href: 'https://example.com/en/clients', origin: 'https://example.com' } }
+  const element = (tag, attributes, text = '') => ({
+    tagName: tag.toUpperCase(), textContent: text,
+    getAttribute: (name) => attributes[name] ?? null,
+    hasAttribute: (name) => name in attributes,
+    closest(selector) { return selector === '[data-private]' ? null : selector.startsWith('input') ? (tag === 'input' ? this : null) : this },
+  })
+  clearTrail()
+  trailPress(element('a', { href: '/en/clients/12?token=abc#x' }, 'Avery Quinn'))
+  trailPress(element('a', { href: 'https://other.example.org/x' }, 'Elsewhere'))
+  trailPress(element('a', { href: 'mailto:avery@example.invalid' }, 'avery@example.invalid'))
+  trailPress(element('a', { href: 'http://[' }, 'Avery'))
+  trailPress(element('a', { href: 'billing', role: 'menuitem' }, 'Billing'))
+  trailPress(element('div', { role: 'option' }, 'Avery Quinn'))
+  trailPress(element('button', { 'aria-label': 'Write to avery@example.invalid' }))
+  trailPress(element('button', {}, 'Call +1 (555) 010-99-88 now'))
+  trailPress(element('button', {}, 'Page 12 of 40'))
+  assert.deepEqual(readTrail().map(({ what }) => what), [
+    'a /en/clients/12', 'a other.example.org', 'a mailto:', 'a', 'menuitem /en/billing', 'option',
+    'button "Write to [email]"', 'button "Call [number] now"', 'button "Page 12 of 40"',
+  ])
+  clearTrail()
 })

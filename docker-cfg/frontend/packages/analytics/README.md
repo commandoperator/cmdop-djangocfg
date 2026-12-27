@@ -57,7 +57,7 @@ clearVisit() // forgets everything
 The server checks it with `visit_of(request, said)` of django-cfg's `django_leads`. One visit is all tabs until 30 idle minutes; visits and the first way in last 90 days, in one key of `localStorage`.
 Addresses that open something (reset, invitation, unsubscribe, sign-in callback) are left out, `private` adds yours. The same words stand in `django_leads/visit.py`: change both.
 
-`readTrail()` gives the last pages and presses of this document for an error report: names of controls, in memory only, never what was typed. `data-private` on an element, or above it, leaves the name out.
+`readTrail()` gives the last pages and presses of this document for an error report: names of controls, in memory only, never what was typed. A link is told by its path, an option of a list by its role alone; mail addresses and long numbers are masked. A person's or a file's name on a button cannot be recognised: `data-private` on the element, or above it, leaves the name out.
 
 ## Identity and funnels
 

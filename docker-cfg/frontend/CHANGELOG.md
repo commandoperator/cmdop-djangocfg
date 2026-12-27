@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.797] - 2026-12-27
+
+### Fixed
+- **The presses in an error report carry less of other people's data.** A link is told by its path and no longer by its text, an option of a list by its role alone, and mail addresses and long numbers in a control's name are masked. The account button of the layouts, whose name is the person's, is marked `data-private`. A name or a file on your own button cannot be recognised: put `data-private` on it or above it.
+
 ## [2.1.796] - 2026-12-27
 
 ### Added

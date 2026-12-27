@@ -1,8 +1,10 @@
 /**
  * The last pages and presses of this document, for an error report: a fault that needs three steps cannot be repeated from one address.
  *
- * In memory only. Names of controls, never values: a field says that it was used, not what was typed. `data-private` on an element
- * or above it leaves the name out.
+ * In memory only. Names of controls, never values: a field says that it was used, not what was typed. A name may still be somebody's
+ * data (a row with a person, a button with an address), so a link is told by its path, an option of a list by its role alone, and mail
+ * addresses and long numbers are masked. A person's name on a button cannot be recognised: `data-private` on it, or above it, leaves the
+ * name out.
  */
 
 export interface TrailStep {
@@ -24,10 +26,26 @@ function add(did: TrailStep['did'], what: string): void {
 
 export const trailPage = (path: string): void => add('page', path.slice(0, 200))
 
+const mask = (text: string): string => text.replace(/[^\s@<>"]+@[^\s@<>"]+/g, '[email]').replace(/\+?\d(?:[\s().-]*\d){5,}/g, '[number]')
+
+/** Where a link goes says more than its text, and a row's text is often a person or a file. */
+function placeOf(link: Element): string {
+  try {
+    const here = window.location
+    const url = new URL(link.getAttribute('href') ?? '', here.href)
+    if (!/^https?:$/.test(url.protocol)) return url.protocol
+    return url.origin === here.origin ? url.pathname.slice(0, 200) : url.hostname
+  } catch {
+    return ''
+  }
+}
+
 function nameOf(element: Element): string {
   const role = element.getAttribute('role') ?? element.tagName.toLowerCase()
   if (element.closest('[data-private]')) return role
-  const name = (element.getAttribute('aria-label') ?? element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
+  if (role === 'option') return role
+  if (element.hasAttribute('href')) return `${role} ${placeOf(element)}`.trim()
+  const name = mask((element.getAttribute('aria-label') ?? element.textContent ?? '').replace(/\s+/g, ' ').trim()).slice(0, 60)
   return name ? `${role} "${name}"` : role
 }
 
@@ -41,7 +59,7 @@ export function trailPress(target: EventTarget | null): void {
   const field = element.closest(FIELD)
   if (field) {
     const type = field.getAttribute('type') ?? field.tagName.toLowerCase()
-    const name = field.closest('[data-private]') ? '' : (field.getAttribute('name') ?? field.getAttribute('aria-label') ?? '').slice(0, 60)
+    const name = field.closest('[data-private]') ? '' : mask(field.getAttribute('name') ?? field.getAttribute('aria-label') ?? '').slice(0, 60)
     return add('use', name ? `${type} "${name}"` : type)
   }
   const control = element.closest(CONTROL)

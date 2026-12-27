@@ -35,6 +35,8 @@ export const AccountAvatarTrigger = React.forwardRef<HTMLButtonElement, AccountA
         variant="ghost"
         size="icon"
         data-sidebar="topbar-account"
+        // Its name is the person's: an error report says only that a button was pressed.
+        data-private=""
         // The avatar is hidden from assistive tech, so the label is the whole name and starts with who it is
         // ("Jane Cooper, User menu"); a bare "User menu" on a button showing a face or initials fails
         // label-content-name-mismatch.
@@ -72,6 +74,7 @@ export const AccountFooterTrigger = React.forwardRef<HTMLButtonElement, AccountF
         ref={ref}
         type="button"
         variant="ghost"
+        data-private=""
         className={cn(
           'group h-8 min-w-0 max-w-full justify-start gap-2 rounded-lg px-2 text-left font-normal select-none',
           !hasSecondary && 'w-full',

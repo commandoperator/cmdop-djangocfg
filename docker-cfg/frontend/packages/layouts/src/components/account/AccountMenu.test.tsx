@@ -88,6 +88,14 @@ describe('AccountMenu', () => {
     expect(host!.innerHTML).toBe('');
   });
 
+  it('a button named by the person is private, so an error report leaves the name out', async () => {
+    currentUser = { email: 'a@b.c', display_username: 'Mark', avatar: null };
+    for (const trigger of [<AccountAvatarTrigger key="avatar" />, <AccountFooterTrigger key="footer" />]) {
+      await mount(<AccountMenu groups={GROUPS}>{trigger}</AccountMenu>);
+      expect(host!.querySelector('[aria-haspopup="menu"]')?.closest('[data-private]')).not.toBeNull();
+    }
+  });
+
   it('the avatar and footer triggers open the same items', async () => {
     currentUser = { email: 'a@b.c', display_username: 'Mark', avatar: null };
     await mount(<AccountMenu groups={GROUPS} plan="Pro"><AccountAvatarTrigger /></AccountMenu>);
