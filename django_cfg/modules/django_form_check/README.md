@@ -43,10 +43,18 @@ def post(self, request):
 ```
 
 ```python
-# the worker that really sends the mail
-form_check.prove(lead.form_check, "mail", "250 2.0.0 ok")   # what the mail server answered, not "queued"
-form_check.fail(lead.form_check, "mail", "550 rejected")    # after the last try
+# the worker that really tells the team
+from django_cfg.modules.django_email import DjangoEmailService, mail_result
+
+with mail_result(form_check.answer(lead.form_check, "mail")):          # the mail server's answer is the proof
+    DjangoEmailService().send_template(..., recipient_list=form_check.recipients(lead.form_check, TEAM))
+
+telegram.send_message(text, trial=bool(lead.form_check),               # silent, and deleted again
+                      on_result=form_check.answer(lead.form_check, "telegram"))
 ```
+
+`recipients()` gives a check the plus form of the same addresses: `team+form-check@example.com`. With a visitor's lead (`None`) all of this does nothing special, so the project needs no `if`.
+For a way of your own: `form_check.prove(lead.form_check, "crm", "stored")`, or `form_check.fail(...)` after the last try.
 
 Then `migrate`, and `manage.py form_check --run`.
 
@@ -54,8 +62,7 @@ Then `migrate`, and `manage.py form_check --run`.
 
 - **Leave marked rows out** of lists, counts, statistics, conversions and the CRM. The module cannot know your queries.
 - **Put the mark on every row** that the request makes, not only on the lead.
-- **Send through the same path and worker** as a real lead, or the check proves another way than the real one. Mail: to the team's own address in its plus form. Telegram: into the real chat
-  without a sound, and delete the message again; the proof is its `message_id`.
+- **Send through the same path and worker** as a real lead, or the check proves another way than the real one.
 - **Never a real person's address** in `lead()`.
 - **A limit** for visitors should not count checks: `form_check.signed(request)` in the throttle.
 
@@ -75,7 +82,25 @@ Then `migrate`, and `manage.py form_check --run`.
 
 Red is one ERROR in the log, so one alert of `django_monitor`, not one for each run. Green is silent. `manage.py form_check --json` has the same shape in every project.
 
+## The page itself: a browser
+
+The check above comes from the server: it sees neither the page, nor its script, nor its CSP. The second half is a real browser that opens the page, fills the form in and presses the button. Name
+the `page` in `FormCheck`, and run the tool of the shared practice where `playwright` is installed, once a day and after a release:
+
+```bash
+node form-check-browser.mjs contact --steps form.json --server "docker exec -i site-django python manage.py"
+```
+
+```json
+{ "steps": [ {"fill": "Name", "value": "Form check"}, {"fill": "Email", "value": "team+form-check@example.com"}, {"check": "I agree"}, {"click": "Send"} ],
+  "says": "Thank you", "block": ["googletagmanager.com"] }
+```
+
+The page sends its form as always. The tool holds the request, has the server sign its exact body (`manage.py form_check_browser`; the key never leaves the server) and lets it go. Unsigned it never
+leaves. Put the hosts of your analytics into `block`, or the check counts as a visitor. With `page` set, `manage.py form_check` shows this half in a line of its own, and no result for longer than
+`every_hours` is red.
+
 ## What it does not see
 
-The page, its script, its CSP and a captcha: the check comes from the server and not from a browser. A form behind a captcha needs its view to ask `mark()` before the captcha.
+A captcha in front of the endpoint: its view needs to ask `mark()` before it. There is no key that switches a captcha off, on purpose.
 If the whole scheduler is dead, no alarm can come from inside: whoever reads `manage.py form_check` sees it.

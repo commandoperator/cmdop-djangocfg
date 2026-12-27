@@ -154,6 +154,8 @@ class OAuthProvider(ABC):
     # GitHub may answer with no verified email; it then signs in under a placeholder address.
     allows_placeholder_email: ClassVar[bool] = False
     placeholder_domain: ClassVar[str] = ""
+    # A new account may be opened with an address that the provider verified but does not run.
+    opens_accounts_for_foreign_email: ClassVar[bool] = False
     disabled_code: ClassVar[OAuthErrorCode] = OAuthErrorCode.OAUTH_DISABLED
     console_url: ClassVar[str] = ""
 
@@ -179,6 +181,14 @@ class OAuthProvider(ABC):
     @abstractmethod
     def fetch_identity(self, tokens: TokenSet, *, nonce: str = "") -> OAuthIdentity:
         """Resolve the person. Raises ``OAuthError``."""
+
+    def owns_email(self, identity: OAuthIdentity) -> bool:
+        """Whether the provider runs this mailbox, so that its word about the owner is true today.
+
+        A verified address was the person's once. Only whoever runs the mailbox knows whose it is now, and only then may the address alone
+        join a sign-in to an account.
+        """
+        return False
 
     def check_policy(self, identity: OAuthIdentity) -> None:
         """Provider-specific admission rule (Google: hosted domain). Raises ``OAuthError``."""

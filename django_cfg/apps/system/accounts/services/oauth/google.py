@@ -119,6 +119,10 @@ class GoogleProvider(OAuthProvider):
             params["hd"] = config.allowed_hosted_domains[0]  # UX hint only; `hd` is enforced on the token
         return params
 
+    def owns_email(self, identity):
+        # developers.google.com/identity/gsi/web/guides/verify-google-id-token: gmail.com, or a Workspace domain (`hd`).
+        return identity.email.lower().endswith("@gmail.com") or bool(identity.raw.get("hd"))
+
     def _post_token(self, data: Dict[str, str]) -> Dict[str, Any]:
         try:
             with transport.client() as client:

@@ -13,7 +13,12 @@ class FormCheckRun(models.Model):
         PARTLY = "not_proven", "Not proven: a way could not be checked"
         RED = "red", "Red"
 
+    class Half(models.TextChoices):
+        SERVER = "server", "From the server: endpoint and everything behind it"
+        BROWSER = "browser", "In a browser: page, script, CSP, form"
+
     class Step(models.TextChoices):
+        PAGE = "page", "The page sends its form"
         PREFLIGHT = "preflight", "The browser may send"
         ENDPOINT = "endpoint", "The endpoint knows the mark"
         LEAD = "lead", "The lead is taken"
@@ -21,6 +26,7 @@ class FormCheckRun(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     form = models.CharField(max_length=40)
+    half = models.CharField(max_length=10, choices=Half, default=Half.SERVER, db_default=Half.SERVER)
     state = models.CharField(max_length=10, choices=State, default=State.OPEN)
     step = models.CharField(max_length=10, choices=Step, default=Step.PREFLIGHT, help_text="The step it reached")
     reason = models.CharField(max_length=300, blank=True, default="")
@@ -34,7 +40,7 @@ class FormCheckRun(models.Model):
         ordering = ("-started_at",)
         verbose_name = "Form check"
         verbose_name_plural = "Form checks"
-        indexes = [models.Index(fields=["form", "-started_at"], name="cfg_form_check_latest")]
+        indexes = [models.Index(fields=["form", "half", "-started_at"], name="cfg_form_check_latest")]
 
     def __str__(self) -> str:
         return f"{self.form} {self.started_at:%Y-%m-%d %H:%M} [{self.state}]"

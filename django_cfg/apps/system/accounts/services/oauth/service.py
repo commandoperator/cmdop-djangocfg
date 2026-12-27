@@ -5,12 +5,15 @@ After a verified provider email is in hand:
 
 1. ``OAuthConnection(provider, sub)`` exists: that user signs in, whatever the
    provider's email is now.
-2. Else the user whose mailbox is the email (``email_key``, not soft-deleted):
-   active, not staff: link, whatever ``is_email_verified`` says. An account that
+2. Else, when the provider runs the mailbox itself (Google: gmail.com or a
+   Workspace domain; GitHub: never), the user whose mailbox is the email
+   (``email_key``, not soft-deleted): active, not staff: link, whatever ``is_email_verified`` says. An account that
    was never verified also loses its password (a password set before the email
    was proven must not survive the proof).
 3. Staff and superusers are never linked by email: ``link_not_allowed``.
-4. Nobody: create a verified user.
+4. Nobody: create a verified user. Google only for a mailbox that it runs.
+5. Any other address: ``link_not_allowed``. The person signs in with a code by
+   email and connects the provider in the settings.
 
 A credential-only Google login requires a linked subject. It cannot link by email.
 """
@@ -316,7 +319,7 @@ class OAuthService:
                     or OAuthConnection.objects.filter(user=user, provider=provider.id).exists()
                 ):
                     raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
-            if not (email.endswith("@gmail.com") or identity.raw.get("hd")):
+            if not provider.owns_email(identity):
                 raise OAuthError(OAuthErrorCode.EMAIL_NOT_VERIFIED)
         # Only an address the provider vouched for can match an invitation.
         if existing_only and not has_account(user):
@@ -325,6 +328,9 @@ class OAuthService:
             )
         if not has_account(user) and not may_register(email if verified else "", _site_key(source_url)):
             raise OAuthError(OAuthErrorCode.REGISTRATION_CLOSED, email=email if verified else "")
+        if email and not provider.owns_email(identity) and (user is not None or not provider.opens_accounts_for_foreign_email):
+            # "Sign in with a code by email, then connect it in the settings": the code asks whoever has the mailbox today.
+            raise OAuthError(OAuthErrorCode.LINK_NOT_ALLOWED)
         if user is not None:
             if not user.is_active:
                 raise OAuthError(OAuthErrorCode.ACCOUNT_INACTIVE)

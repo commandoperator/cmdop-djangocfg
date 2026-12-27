@@ -160,6 +160,9 @@ class TelegramClient:
 
         return self.call(send)
 
+    def delete_message(self, chat_id: int | str, message_id: int) -> Any:
+        return self.call(lambda bot: bot.delete_message(chat_id, message_id, request_timeout=SEND_TIMEOUT_S))
+
     def send_photo(
         self, chat_id: int | str, photo: str | bytes | BinaryIO | Upload, caption: str | None = None, parse_mode: str | None = None,
         disable_notification: bool | None = None,

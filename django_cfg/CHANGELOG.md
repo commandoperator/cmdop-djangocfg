@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.270] - 2026-12-27
+
+### Security
+- **Sign-in with Google and GitHub: an existing account is joined only when the provider vouches for the address.** Otherwise the person signs in with a code by email once and connects the provider in the settings; the packages say so already (`link_not_allowed`). Connections that exist go on as before. No migration.
+- `manage.py oauth_joined_check [--ids]` counts the connections of providers that were made to an account that was there before. It only reads.
+
+### Added
+- `django_form_check`: mail and Telegram prove themselves. `with mail_result(form_check.answer(check, "mail"))` around any sending method of `DjangoEmailService` reports what the mail server said, from the thread that sent; `mail_result` works for any callback. `DjangoTelegram.send_message(..., trial=True)` sends silently and deletes the message once Telegram took it. `form_check.recipients()` turns the team's addresses into their plus form for a check.
+- `django_form_check`: the half in a browser. `FormCheck(page=...)` and `manage.py form_check_browser` let a real browser (`form-check-browser.mjs` of the shared practice) fill the form in on the page: script, CSP and button are checked too. The server signs the exact body; the key never leaves it. One additive migration where form checks are on.
+
 ## [2.4.269] - 2026-12-27
 
 ### Added

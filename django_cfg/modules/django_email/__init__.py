@@ -5,6 +5,7 @@ This email service automatically configures itself based on the DjangoConfig ins
 without requiring manual parameter passing.
 """
 
+from ...apps.system.mailer.services.delivery_log import mail_result
 from .service import DjangoEmailService
 from .utils import (
     get_admin_emails,
@@ -15,6 +16,7 @@ from .utils import (
 
 __all__ = [
     "DjangoEmailService",
+    "mail_result",
     "send_email",
     "get_admin_emails",
     "send_admin_email",

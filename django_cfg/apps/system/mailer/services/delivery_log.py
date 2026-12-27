@@ -1,9 +1,10 @@
 """Persist mail attempts for the email transport without requiring Mailer at import time."""
 
 import logging
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from datetime import datetime
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, Callable, Iterator, List, Optional
 
 if TYPE_CHECKING:
     from ..models import EmailLog
@@ -15,6 +16,36 @@ class _IntentIds(list[int]):
     """Primary keys and their original Mailer writer, retained by the sending thread."""
 
     using: str | None = None
+    on_result: Optional[Callable[[Optional[Exception]], None]] = None
+
+
+_on_result: ContextVar[Optional[Callable[[Optional[Exception]], None]]] = ContextVar("django_cfg_mail_on_result", default=None)
+
+
+@contextmanager
+def mail_result(on_result: Optional[Callable[[Optional[Exception]], None]]) -> Iterator[None]:
+    """Tell ``on_result`` what became of the letters handed over inside: None once the mail server took one, else the reason.
+
+        with mail_result(callback):
+            email.send_template(...)
+
+    The sending methods answer True at once and send in a thread; this is called from there, once for each letter.
+    """
+    token = _on_result.set(on_result)
+    try:
+        yield
+    finally:
+        _on_result.reset(token)
+
+
+def _tell(row_ids: List[int], status: str, error: str) -> None:
+    on_result = getattr(row_ids, "on_result", None)
+    if on_result is None:
+        return
+    try:
+        on_result(None if status == "sent" else RuntimeError(error or "not sent"))
+    except Exception:
+        logger.exception("mail_result: the callback failed")
 
 
 def dedup_key_for(key: str, recipient: str, locale: str = "") -> str:
@@ -58,6 +89,13 @@ def open_send(
     locale: str,
 ) -> List[int]:
     """Record queued intents before the transport runs. Return IDs for the outcome update."""
+    rows = _open_rows(key, recipients, subject, locale)
+    row_ids = rows if isinstance(rows, _IntentIds) else _IntentIds(rows)
+    row_ids.on_result = _on_result.get()  # here, in the caller's thread: the sending runs in another
+    return row_ids
+
+
+def _open_rows(key: str, recipients: List[str], subject: str, locale: str) -> List[int]:
     try:
         from django.db import router, transaction
 
@@ -84,6 +122,7 @@ def open_send(
 
 def close_send(row_ids: List[int], status: str, error: str) -> None:
     """Resolve only previously opened intents, stamping the transport's acceptance time."""
+    _tell(row_ids, status, error)
     if not row_ids:
         return
     try:

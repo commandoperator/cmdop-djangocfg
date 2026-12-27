@@ -18,6 +18,7 @@ class FormCheck(BaseModel):
     url: str = Field(description="The public address that the form posts to, as a visitor's browser sees it.")
     lead: str = Field(description="Dotted path of a function that gets the run and returns the JSON body as the form would send it.")
     origin: Optional[str] = Field(default=None, description="The site's origin, for example https://example.com. When it is another host than `url`, the browser's preflight is checked first.")
+    page: Optional[str] = Field(default=None, description="The page with the form. Set it when a browser fills the form in from outside (form_check_browser); its result is then expected as often.")
     ways: list[str] = Field(default_factory=list, description="What must happen to a lead, for example row, crm, mail, telegram. The project's code proves each.")
     not_proven: dict[str, str] = Field(default_factory=dict, description="A way that cannot be proven yet, and why. The result is then never green.")
     clean: Optional[str] = Field(default=None, description="Dotted path of a function that gets the ids of runs older than a day and removes their rows.")
@@ -32,7 +33,7 @@ class FormCheck(BaseModel):
             raise ValueError("a name is up to 40 small letters, digits, '-' and '_'")
         return value
 
-    @field_validator("url", "origin")
+    @field_validator("url", "origin", "page")
     @classmethod
     def _address(cls, value: Optional[str]) -> Optional[str]:
         parts = urlsplit(value or "https://unset")

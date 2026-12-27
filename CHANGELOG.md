@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.270] - 2026-12-27
+
 ### Security
 - **Sign-in with Google and GitHub: an existing account is joined only when the provider vouches for the address.** Otherwise the person signs in with a code by email once and connects the provider in the settings; the packages say so already (`link_not_allowed`). Connections that exist go on as before. No migration.
 - `manage.py oauth_joined_check [--ids]` counts the connections of providers that were made to an account that was there before. It only reads.

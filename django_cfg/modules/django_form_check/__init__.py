@@ -14,9 +14,9 @@ from .__cfg__ import FormCheck
 
 if TYPE_CHECKING:
     from .marks import BadMark, Mark, mark, signed
-    from .runs import cannot, fail, prove
+    from .runs import answer, cannot, fail, prove, recipients
 
-__all__ = ["BadMark", "FormCheck", "Mark", "cannot", "fail", "mark", "prove", "signed"]
+__all__ = ["BadMark", "FormCheck", "Mark", "answer", "cannot", "fail", "mark", "prove", "recipients", "signed"]
 
 
 def __getattr__(name):  # `import django_cfg` reads this package for the config; the rest needs the app registry
@@ -26,6 +26,6 @@ def __getattr__(name):  # `import django_cfg` reads this package for the config;
         return getattr(import_module(f"{__name__}.marks"), name)
     if name == "mark":
         return import_module(f"{__name__}.marks").mark
-    if name in ("prove", "fail", "cannot"):
+    if name in ("answer", "cannot", "fail", "prove", "recipients"):
         return getattr(import_module(f"{__name__}.runs"), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

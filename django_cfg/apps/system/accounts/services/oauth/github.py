@@ -32,6 +32,7 @@ class GitHubProvider(OAuthProvider):
     scope = "user:email read:user"
     state_ttl_seconds = 300
     allows_placeholder_email = True
+    opens_accounts_for_foreign_email = True
     placeholder_domain = "github.local"
     disabled_code = OAuthErrorCode.GITHUB_OAUTH_DISABLED
     console_url = "https://github.com/settings/developers"

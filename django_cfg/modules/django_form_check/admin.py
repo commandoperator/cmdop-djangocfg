@@ -21,6 +21,6 @@ class ProofInline(_ReadOnly, admin.TabularInline):
 
 @admin.register(FormCheckRun)
 class FormCheckRunAdmin(_ReadOnly, admin.ModelAdmin):
-    list_display = ("form", "state", "step", "reason", "started_at", "ended_at")
-    list_filter = ("form", "state")
+    list_display = ("form", "half", "state", "step", "reason", "started_at", "ended_at")
+    list_filter = ("form", "half", "state")
     inlines = [ProofInline]

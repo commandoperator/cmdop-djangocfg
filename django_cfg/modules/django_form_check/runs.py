@@ -7,7 +7,7 @@ import logging
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Optional, Union
+from typing import Any, Callable, Iterable, Optional, Union
 from urllib.parse import urlsplit
 
 import httpx
@@ -24,7 +24,7 @@ from .models import FormCheckProof, FormCheckRun
 
 logger = logging.getLogger("django_cfg.modules.django_form_check")
 
-State, Step, Said = FormCheckRun.State, FormCheckRun.Step, FormCheckProof.State
+State, Step, Half, Said = FormCheckRun.State, FormCheckRun.Step, FormCheckRun.Half, FormCheckProof.State
 KEEP = timedelta(days=90)
 CLEAN_AFTER = timedelta(days=1)
 GRACE = timedelta(hours=2)  # a run may start late before the check itself counts as dead
@@ -57,6 +57,29 @@ def cannot(run: Union[Mark, uuid.UUID, str, None], way: str, reason: str) -> Non
     _say(run, way, Said.CANNOT, reason)
 
 
+def answer(run: Union[Mark, uuid.UUID, str, None], way: str) -> Optional[Callable[[Optional[BaseException]], None]]:
+    """What a sender calls with its result: None is a proof, an exception a failure. None for a visitor's lead.
+
+        with mail_result(form_check.answer(lead.form_check, "mail")):
+            email.send_template(...)
+        telegram.send_message(..., trial=bool(lead.form_check), on_result=form_check.answer(lead.form_check, "telegram"))
+    """
+    if run is None:
+        return None
+
+    def say(error: Optional[BaseException]) -> None:
+        prove(run, way, "accepted") if error is None else fail(run, way, f"{type(error).__name__}: {error}")
+
+    return say
+
+
+def recipients(run: Union[Mark, uuid.UUID, str, None], addresses: Iterable[str]) -> list[str]:
+    """The addresses of a real lead; for a check their plus form, ``team+form-check@example.com``: the same mailbox by the same way, easy to filter."""
+    if run is None:
+        return list(addresses)
+    return [f"{name.partition('+')[0]}+form-check@{host}" for name, _, host in (address.rpartition("@") for address in addresses)]
+
+
 def _say(run, way: str, state: str, detail: str) -> None:
     if run is None:  # a visitor's lead: the caller needs no `if`
         return
@@ -69,15 +92,25 @@ def _say(run, way: str, state: str, detail: str) -> None:
 
 # The run.
 
-def start(form: FormCheck, transport: Optional[httpx.BaseTransport] = None) -> FormCheckRun:
-    """Send one marked lead. Returns at once after the answer; the ways may still be under way."""
+def _open(form: FormCheck, half: str) -> FormCheckRun:
     with transaction.atomic(using=router.db_for_write(FormCheckRun)):
-        run = FormCheckRun.objects.create(form=form.name)
+        run = FormCheckRun.objects.create(form=form.name, half=half)
         FormCheckProof.objects.bulk_create(
             [FormCheckProof(run=run, way=way) for way in form.ways]
             + [FormCheckProof(run=run, way=way, state=Said.CANNOT, detail=why[:300], said_at=run.started_at) for way, why in form.not_proven.items()])
+    return run
+
+
+def start(form: FormCheck, transport: Optional[httpx.BaseTransport] = None) -> FormCheckRun:
+    """Send one marked lead. Returns at once after the answer; the ways may still be under way."""
+    run = _open(form, Half.SERVER)
+    _go(form, run, _send, transport)
+    return run
+
+
+def _go(form: FormCheck, run: FormCheckRun, work: Callable[..., str], transport: Optional[httpx.BaseTransport]) -> None:
     try:
-        problem = _send(form, run, transport)
+        problem = work(form, run, transport)
     except httpx.HTTPError as exc:
         problem = f"no answer: {type(exc).__name__}"
     except Exception as exc:  # noqa: BLE001 - the project's `lead` function; a check that breaks is red, not silent
@@ -85,34 +118,76 @@ def start(form: FormCheck, transport: Optional[httpx.BaseTransport] = None) -> F
         problem = f"the check broke: {type(exc).__name__}"
     if problem:
         _end(run.pk, State.RED, problem)
-    else:
-        FormCheckRun.objects.filter(pk=run.pk).update(step=Step.WAYS)
+    elif run.half == Half.SERVER:
+        _reach(run, Step.WAYS)
         _settle(run.pk)
     run.refresh_from_db()
-    return run
 
 
 def _reach(run: FormCheckRun, step: str) -> None:
     FormCheckRun.objects.filter(pk=run.pk).update(step=step)
 
 
-def _send(form: FormCheck, run: FormCheckRun, transport: Optional[httpx.BaseTransport]) -> str:
-    """Why the lead was not taken; empty when it was."""
+# The half in a browser. It runs elsewhere (form-check-browser.mjs) and asks here for a run, a signature and the result.
+
+def begin(form: FormCheck, transport: Optional[httpx.BaseTransport] = None) -> FormCheckRun:
+    """A run for a browser, once the endpoint has shown that it reads the mark. Red already when it does not."""
+    run = _open(form, Half.BROWSER)
+    _go(form, run, _knows, transport)
+    if run.state == State.OPEN:
+        _reach(run, Step.PAGE)
+        run.refresh_from_db()
+    return run
+
+
+def sign(run: FormCheckRun, body: bytes) -> dict[str, str]:
+    """The header for the exact body that the page wants to send."""
+    form = _form(run.form)
+    if form is None or run.half != Half.BROWSER or run.state != State.OPEN or run.received_at is not None:
+        raise ValueError("form check: this run takes no lead")
+    return header(LEAD, run.pk, form.url, body)
+
+
+def finish(run: FormCheckRun, problem: str = "") -> FormCheckRun:
+    """The browser is done. ``problem`` is what it saw go wrong."""
+    run.refresh_from_db()
+    if not problem and run.received_at is None:
+        problem = "the endpoint never got the page's lead"
+    if problem:
+        _end(run.pk, State.RED, problem)
+    elif run.state == State.OPEN:
+        _reach(run, Step.WAYS)
+    return settle(run)
+
+
+def _client(form: FormCheck, transport: Optional[httpx.BaseTransport]) -> httpx.Client:
     options: dict[str, Any] = {"transport": transport} if transport is not None else egress.httpx_kwargs(form.url)
     common = {"User-Agent": "django-cfg form check", **({"Origin": form.origin} if form.origin else {})}
-    with httpx.Client(timeout=form.timeout, follow_redirects=False, headers=common, **options) as client:
+    return httpx.Client(timeout=form.timeout, follow_redirects=False, headers=common, **options)
+
+
+def _knows(form: FormCheck, run: FormCheckRun, transport: Optional[httpx.BaseTransport]) -> str:
+    """Why no lead may be sent: an endpoint that does not know the mark would store a real one."""
+    _reach(run, Step.ENDPOINT)
+    body = b"{}"
+    with _client(form, transport) as client:
+        answer = client.post(form.url, content=body, headers={"Content-Type": "application/json", **header(PROBE, run.pk, form.url, body)})
+    if answer.headers.get(HEADER) != KNOWN:
+        return f"{answer.status_code}: the endpoint did not read the mark. Its view does not call mark(), or something before it answered"
+    return ""
+
+
+def _send(form: FormCheck, run: FormCheckRun, transport: Optional[httpx.BaseTransport]) -> str:
+    """Why the lead was not taken; empty when it was."""
+    with _client(form, transport) as client:
         if form.origin and urlsplit(form.origin).netloc != urlsplit(form.url).netloc:
             asked = client.options(form.url, headers={"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
             allowed = asked.headers.get("access-control-allow-origin", "")
             if asked.status_code >= 300 or allowed not in ("*", form.origin.rstrip("/")):
                 return f"{asked.status_code}: a browser on {form.origin} may not send this form (CORS)"
 
-        _reach(run, Step.ENDPOINT)
-        body = b"{}"
-        answer = client.post(form.url, content=body, headers={"Content-Type": "application/json", **header(PROBE, run.pk, form.url, body)})
-        if answer.headers.get(HEADER) != KNOWN:
-            # No lead is sent: an endpoint that does not know the mark would store a real one.
-            return f"{answer.status_code}: the endpoint did not read the mark. Its view does not call mark(), or something before it answered"
+        if problem := _knows(form, run, transport):
+            return problem
 
         _reach(run, Step.LEAD)
         body = json.dumps(import_string(form.lead)(run), ensure_ascii=False).encode()
@@ -151,14 +226,18 @@ def _end(run_id, state: str, reason: str) -> None:
     if not FormCheckRun.objects.filter(pk=run_id, state=State.OPEN).update(state=state, reason=reason[:300], ended_at=timezone.now()):
         return
     run = FormCheckRun.objects.get(pk=run_id)
-    before = FormCheckRun.objects.filter(form=run.form, started_at__lt=run.started_at).exclude(state=State.OPEN).first()
+    before = FormCheckRun.objects.filter(form=run.form, half=run.half, started_at__lt=run.started_at).exclude(state=State.OPEN).first()
     was_red = before is not None and before.state == State.RED
     if state == State.RED:
         # One alarm for one breakage, not one for each run.
         logger.log(logging.WARNING if was_red else logging.ERROR, "Form %s does not bring its lead to a person. Step: %s. %s",
-                   run.form, run.get_step_display(), run.reason)
+                   _title(run.form, run.half), run.get_step_display(), run.reason)
     elif was_red:
-        logger.warning("Form %s works again (%s)", run.form, state)
+        logger.warning("Form %s works again (%s)", _title(run.form, run.half), state)
+
+
+def _title(form: str, half: str) -> str:
+    return f"{form} (page)" if half == Half.BROWSER else form
 
 
 # What the schedule and the reader use.
@@ -174,6 +253,7 @@ class Standing:
     last_run_at: Optional[str] = None
     last_green_at: Optional[str] = None
     ways: dict[str, str] = field(default_factory=dict)
+    half: str = "server"  # or browser: the page, its script and its CSP
 
     @property
     def exit_code(self) -> int:
@@ -185,22 +265,28 @@ class Standing:
     def __str__(self) -> str:
         said = {"green": "GREEN", "not_proven": "NOT PROVEN", "red": "RED", "open": "UNDER WAY", "never": "NEVER RUN"}[self.state]
         parts = [said, f"step: {self.step}" if self.state == "red" and self.step else "", self.reason, f"last green: {self.last_green_at or 'never'}"]
-        return f"{self.form}: " + " | ".join(part for part in parts if part)
+        return f"{_title(self.form, self.half)}: " + " | ".join(part for part in parts if part)
 
 
 def _iso(moment: Optional[datetime]) -> Optional[str]:
     return moment.isoformat(timespec="seconds") if moment else None
 
 
-def standing(form: FormCheck) -> Standing:
+def standings(form: FormCheck) -> list[Standing]:
+    """The two halves apart: the server knows nothing of the page."""
+    return [standing(form), *([standing(form, Half.BROWSER)] if form.page else [])]
+
+
+def standing(form: FormCheck, half: str = Half.SERVER) -> Standing:
     """Where this form stands now. No finished run for longer than planned is red: a check that died is the worst case."""
-    runs = FormCheckRun.objects.filter(form=form.name)
+    half = str(half)
+    runs = FormCheckRun.objects.filter(form=form.name, half=half)
     last = runs.first()
     if last is None:
-        return Standing(form.name, "never", reason="the check has not run yet")
+        return Standing(form.name, "never", reason="the check has not run yet", half=half)
     green = runs.filter(state=State.GREEN).first()
     ended = runs.exclude(state=State.OPEN).first()
-    facts = {"last_run_at": _iso(last.started_at), "last_green_at": _iso(green.ended_at) if green else None}
+    facts = {"half": half, "last_run_at": _iso(last.started_at), "last_green_at": _iso(green.ended_at) if green else None}
     if timezone.now() - (ended or last).started_at > timedelta(hours=form.every_hours) + GRACE:
         return Standing(form.name, "red", reason=f"no result since {_iso((ended or last).started_at)}: the check itself does not run", **facts)
     if ended is None:
@@ -228,7 +314,7 @@ def tick(transport: Optional[httpx.BaseTransport] = None) -> dict[str, int]:
     for run in FormCheckRun.objects.filter(state=State.OPEN):
         done["ended"] += settle(run).state != State.OPEN
     for form in forms():
-        last = FormCheckRun.objects.filter(form=form.name).first()
+        last = FormCheckRun.objects.filter(form=form.name, half=Half.SERVER).first()
         if (last is None or now - last.started_at >= timedelta(hours=form.every_hours)) and _mine(form.name):
             start(form, transport)
             done["started"] += 1

@@ -269,6 +269,7 @@ class DjangoTelegram(BaseCfgModule):
         dedupe: bool = True,
         on_result: Optional[Callable[[Optional[Exception]], None]] = None,
         long_as_file: bool = False,
+        trial: bool = False,
     ) -> bool:
         """Send a text message to Telegram via global queue (non-blocking, rate-limited).
 
@@ -281,7 +282,12 @@ class DjangoTelegram(BaseCfgModule):
 
         A text over Telegram's 4096 characters is cut in the middle and goes out plain. ``long_as_file=True`` sends it
         whole instead, as ``message.txt`` with the cut text as the caption.
+
+        ``trial=True`` proves this bot and this chat without disturbing anybody: silent, never a repeat of another message, and deleted
+        again as soon as Telegram accepted it.
         """
+        if trial:
+            disable_notification, dedupe, long_as_file = True, False, False
         try:
             effective_token = bot_token or self._custom_bot_token
 
@@ -337,7 +343,7 @@ class DjangoTelegram(BaseCfgModule):
                     )
                     return
                 def _post(text, mode):
-                    bot_instance.send_message(
+                    posted = bot_instance.send_message(
                         chat_id=target_chat_id,
                         text=text,
                         parse_mode=mode,
@@ -345,6 +351,11 @@ class DjangoTelegram(BaseCfgModule):
                         disable_web_page_preview=self._option("disable_web_page_preview"),
                         reply_to_message_id=reply_to_message_id,
                     )
+                    if trial:
+                        try:
+                            bot_instance.delete_message(target_chat_id, posted.message_id)
+                        except Exception as exc:  # it arrived, and that was the question
+                            logger.warning("a trial message stays in the chat: %s", type(exc).__name__)
 
                 try:
                     _post(text, mode)
