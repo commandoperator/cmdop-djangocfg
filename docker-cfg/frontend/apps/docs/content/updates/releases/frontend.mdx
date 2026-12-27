@@ -7,6 +7,15 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.791
+
+27 December 2026.
+
+**Fixed**
+
+- **A signed-in person who opens the sign-in page at `/auth/` or `/ru/auth` goes on to their own page.** Only the exact `/auth` was recognised; with a slash at the end or a language in front they saw the empty form.
+- **The field for a one-time code has a name for a screen reader**, in the language of the page: on the sign-in page, in the two-factor dialog (the backup code too) and its setup, and in Settings. axe reported it as "Form elements must have labels". If you use `OTPInput` in a form of your own, give it `aria-label` or `aria-labelledby`; the cells have no name by themselves.
+
 ## 2.1.790
 
 27 December 2026.
@@ -20,7 +29,7 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 
 - **The flag of the language is there when the page appears.** `Flag` and `LanguageFlag` stood empty in the server's HTML and drew the flag a moment later. Nothing to change in your code. A box that still waits has no outline.
 - **The assistant's conversation no longer comes with every page.** `@djangocfg/widget-chat` 0.1.102 tells the bundler that its modules may be left out when unused. Load `AssistantChat` lazily at the first opening, and the page carries the button and the frame only: one site measured 317 KB gzip less on each page. A page that imports the button alone gets a tenth of what it got.
-- **Every page with sign-in is about 64 KB gzip lighter.** `@djangocfg/api/auth` brought the whole of zod with the messages of all its languages; now only what it uses. In your own code write `import * as z from 'zod'` instead of `import { z } from 'zod'` for the same effect.
+- **Less of zod in the pages, where the bundler left it in.** `@djangocfg/api/auth` asked for the whole of zod with the messages of all its languages; now it asks only for what it uses. Built with esbuild, a page with sign-in is about 64 KB gzip lighter. Turbopack had left those messages out already: a site measured the same weight before and after. In your own code prefer `import * as z from 'zod'` to `import { z } from 'zod'`.
 - **A plain text no longer brings the table of emoji names** (45 KB gzip): `MarkdownMessage` of `@djangocfg/widget-code` 0.1.33 loads it when a text has a name such as `:rocket:`, which shows as written until then. A link chip no longer brings the file icons. With `@djangocfg/widget-editor` 0.1.135 and `@djangocfg/widget-data` 0.1.41.
 
 ## 2.1.789
@@ -496,21 +505,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Added**
 
 - `@djangocfg/ui-core` `SidebarProvider` `mobileBreakpoint` (`'md' | 'lg' | 'xl'`, default `'md'`): below it the sidebar is a drawer. `lg` keeps tablets on the phone navigation and starts the side panel at 1024px. The provider, `useSidebar().isMobile`, `SidebarTrigger` and the desktop panel's CSS all follow it; the default is unchanged (the same query as `useIsMobile()`). Also `sidebarMobileQuery()` and type `SidebarMobileBreakpoint`. Story `Sidebar / Tablet Drawer` runs at a new 768×1024 `ipadMini` Storybook viewport.
-
-## 2.1.745
-
-16 December 2026.
-
-**Added**
-
-- `@djangocfg/ui-core` theme tokens `--chart-1-foreground` … `--chart-5-foreground` (Tailwind `fill-chart-N-foreground`, `text-chart-N-foreground`): the text colour for a label drawn on that chart colour. Set in the light and dark themes and in every preset that changes the chart colours, white or ink by APCA contrast; a test checks the pair and its contrast.
-
-**Changed**
-
-- `@djangocfg/widget-visual` gallery lightbox is always dark (the theme's dark tokens, scoped to it), whatever the page theme.
-
-**Fixed**
-
-- `@djangocfg/widget-visual` 0.2.1 gallery lightbox: a click on the zoomed photo returns to fit (every press was taken for a drag, so the click was dropped), a double-click toggles once, a trackpad pinch zooms around the pointer and back out to fit (it was not handled, and could zoom the page), a two-finger scroll pans while zoomed, a finger pinch below fit springs back, and swipe down closes on touch. Pan stays inside the photo, and the photo sits straight on the scrim (no grey panel around its letterbox).
-- `@djangocfg/ui-core/chart` axis ticks take the theme's `muted-foreground` again. Recharts 3.11 writes a tick's colour as an inline style (`#666`), and no longer nests the tick text where the container's selector looked, so ticks were the same grey in both themes; the rules now target the `*-tick-value` text with `!important`, for radar ticks too. The README notes that a label's colour goes in `fill`, not a class.
-- `@djangocfg/ui-core/chart` axis and radar labels may draw past the edge of the chart surface instead of being cut off (`overflow-visible` on the Recharts SVG), so long angle labels and end-of-bar values stay whole on a narrow chart.

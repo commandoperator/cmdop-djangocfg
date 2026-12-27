@@ -172,6 +172,7 @@ function Challenge({
       <form onSubmit={handleSubmit} className="space-y-4">
         {useBackupCode ? (
           <Input
+            aria-label={content.subtitle.backup}
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder={content.placeholder}
@@ -183,6 +184,7 @@ function Challenge({
         ) : (
           <div ref={codeRef} className="flex justify-center">
             <OTPInput
+              aria-label={content.subtitle.totp}
               length={AUTH_CONSTANTS.TOTP_LENGTH}
               validationMode="numeric"
               slotClassName="max-sm:h-9 max-sm:w-9"

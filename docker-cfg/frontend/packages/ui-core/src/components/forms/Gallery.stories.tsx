@@ -120,7 +120,7 @@ function Segmented() {
 
 function Otp() {
   const [value, setValue] = useState('');
-  return <OTPInput length={6} value={value} onChange={setValue} />;
+  return <OTPInput length={6} value={value} onChange={setValue} aria-label="Code" />;
 }
 
 function Date_() {
@@ -417,7 +417,7 @@ export const DisabledStates: Story = {
           <SegmentedInput length={4} disabled />
         </GalleryItem>
         <GalleryItem name="OTPInput">
-          <OTPInput length={4} disabled />
+          <OTPInput length={4} disabled aria-label="Code" />
         </GalleryItem>
         <GalleryItem name="DateField">
           <DateField defaultValue="2026-09-08" disabled aria-label="Date" />

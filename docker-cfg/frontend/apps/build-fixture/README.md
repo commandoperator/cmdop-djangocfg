@@ -6,6 +6,8 @@ app outside this monorepo installs them. It is not a workspace member (`pnpm-wor
 - `next.config.mjs`: `createBaseNextConfig` with nothing added.
 - `app/gallery.tsx`: the main entry of every published package; `app/page.tsx` adds the server-side ones.
 - `app/auth/page.tsx`: `AuthLayout` inside `BaseApp` (`app/providers.tsx`).
+- `app/visitor/`: an ordinary public page, a text and an assistant that nobody has opened. Its first scripts are weighed: over the limit, or with a
+  part that must come on demand among them, the run is red at `first load` and names the file.
 - `app/globals.css`: every published `./styles` entry.
 - `app/opengraph-image.tsx`: a JPEG card; its bytes prove that widget-ogimage's native `sharp` loads in a built app.
 

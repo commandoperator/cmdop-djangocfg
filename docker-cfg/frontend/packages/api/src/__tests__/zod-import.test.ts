@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 
 const SRC = join(__dirname, '..');
 
-/** `import { z }` brought 64 KB gzip to every page with sign-in (2026-12-27): `z` is one object that no bundler takes apart. */
+/** `import { z }` brings the whole of zod, 64 KB gzip more with esbuild (2026-12-27): `z` is one object, and not every bundler takes it apart. */
 it('zod is imported as a namespace', () => {
   const wrong = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
     .filter((name) => /\.tsx?$/.test(name) && !name.includes('__tests__'))

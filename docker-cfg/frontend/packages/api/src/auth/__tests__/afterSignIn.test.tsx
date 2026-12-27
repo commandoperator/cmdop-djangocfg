@@ -96,8 +96,8 @@ it('a profile that does not load, or hangs, keeps nobody on the sign-in page', a
   expect(await landed(signedIn({ defaultCallback: '/dashboard', afterSignIn: byRole }))).toBe('/dashboard');
 }, 12_000);
 
-it('a signed-in person who opens the sign-in page goes to their page', async () => {
-  nav.path = '/auth';
+it.each(['/auth', '/auth/', '/ru/auth', '/ru/auth/'])('a signed-in person who opens the sign-in page at %s goes to their page', async (path) => {
+  nav.path = path;
   signedIn({ afterSignIn: byRole });
   await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/orders'));
   expect(nav.push).toHaveBeenCalledTimes(1);

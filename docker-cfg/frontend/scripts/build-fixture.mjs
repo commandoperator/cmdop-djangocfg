@@ -17,6 +17,8 @@
  *    build itself must fail (createBaseNextConfig refuses to ship a bundle whose API requests are all refused).
  * 5. the prerendered app/opengraph-image must be a JPEG: widget-ogimage's native dependency (sharp) loads in a built app.
  * 6. the prerendered page holds the flag of its language and a link to the other one (`LocaleSwitcher`).
+ * 7. an ordinary visitor's page (`app/visitor`: a text, and an assistant nobody has opened) loads no more than FIRST_LOAD_KB of
+ *    script, and nothing of what it does not use (APART).
  *
  * Why tarballs: in the workspace every @djangocfg package is a symlink to source outside node_modules, which Next
  * compiles anyway. A package missing from DEFAULT_TRANSPILE_PACKAGES therefore builds in the monorepo and fails
@@ -29,6 +31,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 import config from '../publish.config.mjs';
@@ -176,12 +179,51 @@ async function main() {
   }
   if (!/<a [^>]*href="\/de"[^>]*hrefLang="de"/i.test(page)) return fail('languages', 'the prerendered page has no link to its other language.');
 
+  result.step = 'first load';
+  const weight = firstLoad(app, 'visitor');
+  result.firstLoadKb = weight.kb;
+  if (weight.problems.length) return fail('first load', weight.problems.join('\n'));
+  if (weight.kb > FIRST_LOAD_KB) {
+    return fail('first load', `app/visitor loads ${weight.kb} KB gzip of script first, the limit is ${FIRST_LOAD_KB}. The largest files:\n${weight.largest}\n`
+      + 'Find what came in (often a barrel import or a package without "sideEffects"). Raise the limit only for something every page needs, and say so beside it.');
+  }
+
   Object.assign(result, { green: true, step: 'done' });
   return finish(0);
 }
 
 /** The origin the fixture is built with; never contacted. */
 const FIXTURE_API_URL = 'https://api.build-fixture.invalid';
+
+/**
+ * What an ordinary page may load before anybody clicks, KB gzip, polyfills for old browsers left out. Reached on 2026-12-27: 582. Of that the
+ * markdown parser is 122, React and Next about 110. Before that day the closed assistant alone brought 317 more on a real site.
+ */
+const FIRST_LOAD_KB = 610;
+
+/** Text found only in a part that must come on demand. It has to be in the build and not among the first files. */
+const APART = {
+  'the table of emoji names (widget-code)': 'white_check_mark',
+  "the assistant's conversation (widget-chat)": 'tool-input',
+  'the image viewer (widget-media)': 'yarl__',
+};
+
+/** The scripts a prerendered page names in its HTML: their size, and what is among them that should not be. */
+export function firstLoad(app, page) {
+  const html = readFileSync(join(app, '.next', 'server', 'app', `${page}.html`), 'utf8');
+  const tags = [...html.matchAll(/<script\b[^>]*\ssrc="\/_next\/(static\/[^"?]+\.js)[^>]*>/g)].filter((m) => !/\snomodule\b/i.test(m[0]));
+  const files = [...new Set(tags.map((m) => m[1]))].map((name) => {
+    const code = readFileSync(join(app, '.next', name));
+    return { name, kb: gzipSync(code).length / 1024, text: code.toString('utf8') };
+  }).sort((a, b) => b.kb - a.kb);
+  const problems = files.length ? [] : [`${page}.html names no script: the check reads the build wrongly`];
+  for (const [what, mark] of Object.entries(APART)) {
+    const at = files.find((f) => f.text.includes(mark));
+    if (at) problems.push(`${what} loads with every page (${at.name}, ${Math.round(at.kb)} KB gzip)`);
+    else if (!containsText(join(app, '.next', 'static'), mark)) problems.push(`${what}: "${mark}" is nowhere in the build, so this check proves nothing; choose another mark`);
+  }
+  return { kb: Math.round(files.reduce((n, f) => n + f.kb, 0)), problems, largest: files.slice(0, 6).map((f) => `  ${Math.round(f.kb)} KB ${f.name}`).join('\n') };
+}
 
 const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
 

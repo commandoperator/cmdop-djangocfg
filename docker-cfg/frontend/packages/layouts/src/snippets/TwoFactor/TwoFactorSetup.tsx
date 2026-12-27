@@ -205,6 +205,7 @@ function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: Tw
 
       <div ref={codeRef} className="flex justify-center">
         <OTPInput
+          aria-label={content.qr.confirmPrompt}
           length={AUTH_CONSTANTS.TOTP_LENGTH}
           validationMode="numeric"
           slotClassName="max-sm:h-9 max-sm:w-9"

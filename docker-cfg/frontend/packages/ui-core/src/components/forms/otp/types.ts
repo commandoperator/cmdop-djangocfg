@@ -118,6 +118,15 @@ export interface SmartOTPProps {
    * Success state
    */
   success?: boolean
+
+  /**
+   * Accessible name of the field, in the reader's language. The cells are drawn over one bare `<input>`, so without
+   * this, `aria-labelledby` or a `<label>` around it, a screen reader announces a nameless field.
+   */
+  'aria-label'?: string
+
+  /** Id of a visible text that names the field, instead of `aria-label`. */
+  'aria-labelledby'?: string
 }
 
 /**

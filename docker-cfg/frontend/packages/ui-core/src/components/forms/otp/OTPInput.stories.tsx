@@ -48,7 +48,7 @@ function PlaygroundHost(args: OTPInputProps) {
   const [value, setValue] = useState('');
   return (
     <div className="space-y-3">
-      <OTPInput {...args} value={value} onChange={setValue} />
+      <OTPInput aria-label="Code" {...args} value={value} onChange={setValue} />
       <p className="text-sm text-muted-foreground">
         Value: <code className="font-mono">{value || '—'}</code>
       </p>
@@ -87,6 +87,7 @@ function ValidatorHost() {
   return (
     <div className="space-y-3">
       <OTPInput
+        aria-label="Code"
         length={6}
         validationMode="custom"
         customValidator={isEvenDigit}

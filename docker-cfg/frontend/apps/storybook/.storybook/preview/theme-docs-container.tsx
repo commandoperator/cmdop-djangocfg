@@ -5,6 +5,8 @@ import {
 } from '@storybook/addon-docs/blocks';
 import { themes } from 'storybook/theming';
 
+import { firstTheme } from './theme-class-provider';
+
 /** Keep the standalone Docs document synchronized with the canvas theme. */
 export function ThemedDocsContainer({
   context,
@@ -22,13 +24,13 @@ export function ThemedDocsContainer({
       if (docsContext.primaryStory && docsContext.getStoryContext) {
         return (
           docsContext.getStoryContext(docsContext.primaryStory).globals?.theme ??
-          'dark'
+          firstTheme
         );
       }
 
-      return 'dark';
+      return firstTheme;
     } catch {
-      return 'dark';
+      return firstTheme;
     }
   };
 

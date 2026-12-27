@@ -69,7 +69,7 @@ Speaker 2: ...
 
 One voice, or an answer without speaker ids, stays plain text. **Numbers are per piece**: the same person can be `Speaker 1` in one piece and `Speaker 2` in the next, so a consumer that reads a long recording must decide who is who from what is said. The chat models behind it return unlabelled text; they take over when the STT model refuses or is down. STT takes no earlier text as context, so short consecutive pieces of a live capture should be asked of the chat entries only.
 
-The chat part of the default chain (`qwen/qwen3.8-omni-flash`, `openai/gpt-audio-mini`, `google/gemini-3.5-flash-lite`, `google/gemini-3.1-flash-lite`) comes from trying each model on a real 10-minute Russian piece that `google/gemini-2.5-flash` refused: the 2.5 family blocks it, the four above pass (about $0.0015 to $0.0096 for the piece), Voxtral answered 429 and the free NVIDIA model was unusable. Choose your own order the same way: on a real blocked recording, not from price lists.
+The chat part of the default chain (`qwen/qwen3.8-omni-flash`, `google/gemini-3.5-flash-lite`, `google/gemini-3.1-flash-lite`) comes from trying each model on a real 10-minute Russian piece that `google/gemini-2.5-flash` refused: the 2.5 family blocks it, these three pass (about $0.0015 to $0.0096 for the piece), Voxtral answered 429 and the free NVIDIA model was unusable. Choose your own order the same way: on a real blocked recording, not from price lists.
 
 ## Troubleshooting
 

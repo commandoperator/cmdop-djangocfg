@@ -6,6 +6,13 @@ export const canvasThemes = {
 };
 
 /**
+ * The theme a story opens in when nobody chose one: that of the system. The story suite always opens in dark, as it did
+ * before, so that a result does not depend on the machine.
+ */
+export const firstTheme: keyof typeof canvasThemes =
+  '__vitest_browser__' in globalThis || globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+/**
  * The addon owns selection, locked story globals and the toolbar. Its
  * class-name decorator applies a Storybook effect after the play lifecycle.
  * The JSX-provider strategy instead applies the class in the React layout commit.

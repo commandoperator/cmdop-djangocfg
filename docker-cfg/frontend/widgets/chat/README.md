@@ -22,6 +22,21 @@ Every capability is optional and absent means absent, never stubbed. `<Chat>` ha
 
 The chat owns the store it creates: unmounting stops its active turn and drops queued prompts. A store supplied to `ChatProvider` remains caller-owned. The assistant session also cancels its reads and fences late callbacks; keep its subtree mounted for close/reopen and use a separate account/session lifetime key for sign-out or account replacement. See [session lifetime](@docs/assistant-session.md#lifetime-and-account-identity).
 
+## Load the conversation when it is opened
+
+Import the button and the frame as usual, and the conversation lazily: a page that nobody chats on then does not load it (since 0.1.102).
+
+```tsx
+import { AssistantFab, AssistantFrame } from '@djangocfg/widget-chat/assistant';
+
+const Conversation = lazy(() => import('./conversation')); // the module of yours that renders AssistantChat
+
+const [opened, setOpened] = useState(false); // becomes true at the first opening and stays true
+{opened && <Suspense fallback={null}><Conversation /></Suspense>}
+```
+
+Keep it mounted after the first opening. A question from `askAssistant` before that is kept and sent once when the conversation is there.
+
 ## Fit the assistant panel to a host
 
 Pass the panel look to the `AssistantFrame` that already owns the open state, labels and width. The same props reach the desktop column, floating window and phone sheet.

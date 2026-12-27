@@ -5,7 +5,7 @@ import { presetGlobalType, withPreset } from './preview/preset-switcher';
 import { deviceGlobalType, displayModeGlobalType, safeAreaGlobalType, withDisplayMode } from './preview/display-mode-switcher';
 import { withStoryHarness } from './preview/story-harness';
 import { ThemedDocsContainer } from './preview/theme-docs-container';
-import { CanvasThemeClass, canvasThemes } from './preview/theme-class-provider';
+import { CanvasThemeClass, canvasThemes, firstTheme } from './preview/theme-class-provider';
 import { storyLifecycle } from './preview/lifecycle';
 import { disableMediaCaptureUnderTest } from './preview/headless-media';
 import { beginConsoleCapture, endConsoleCapture } from './preview/console-gate';
@@ -96,7 +96,7 @@ const preview: Preview = {
     withThemeFromJSXProvider({
       Provider: CanvasThemeClass,
       themes: canvasThemes,
-      defaultTheme: 'dark',
+      defaultTheme: firstTheme,
     }),
     withStoryHarness,
   ],

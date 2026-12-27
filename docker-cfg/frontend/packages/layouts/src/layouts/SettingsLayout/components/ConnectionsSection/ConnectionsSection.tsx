@@ -104,6 +104,7 @@ export const ConnectionsSection: React.FC = () => {
                 <p className="text-[13px] text-muted-foreground">{fill(copy.codeHint, { provider: name })}</p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <OTPInput
+                    aria-label={fill(copy.codeHint, { provider: name })}
                     length={6}
                     validationMode="numeric"
                     pasteBehavior="clean"

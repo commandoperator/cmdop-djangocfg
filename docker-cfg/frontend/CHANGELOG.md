@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.791] - 2026-12-27
+
+### Fixed
+- **A signed-in person who opens the sign-in page at `/auth/` or `/ru/auth` goes on to their own page.** Only the exact `/auth` was recognised; with a slash at the end or a language in front they saw the empty form.
+- **The field for a one-time code has a name for a screen reader**, in the language of the page: on the sign-in page, in the two-factor dialog (the backup code too) and its setup, and in Settings. axe reported it as "Form elements must have labels". If you use `OTPInput` in a form of your own, give it `aria-label` or `aria-labelledby`; the cells have no name by themselves.
+
 ## [2.1.790] - 2026-12-27
 
 ### Added
@@ -13,7 +19,7 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 ### Fixed
 - **The flag of the language is there when the page appears.** `Flag` and `LanguageFlag` stood empty in the server's HTML and drew the flag a moment later. Nothing to change in your code. A box that still waits has no outline.
 - **The assistant's conversation no longer comes with every page.** `@djangocfg/widget-chat` 0.1.102 tells the bundler that its modules may be left out when unused. Load `AssistantChat` lazily at the first opening, and the page carries the button and the frame only: one site measured 317 KB gzip less on each page. A page that imports the button alone gets a tenth of what it got.
-- **Every page with sign-in is about 64 KB gzip lighter.** `@djangocfg/api/auth` brought the whole of zod with the messages of all its languages; now only what it uses. In your own code write `import * as z from 'zod'` instead of `import { z } from 'zod'` for the same effect.
+- **Less of zod in the pages, where the bundler left it in.** `@djangocfg/api/auth` asked for the whole of zod with the messages of all its languages; now it asks only for what it uses. Built with esbuild, a page with sign-in is about 64 KB gzip lighter. Turbopack had left those messages out already: a site measured the same weight before and after. In your own code prefer `import * as z from 'zod'` to `import { z } from 'zod'`.
 - **A plain text no longer brings the table of emoji names** (45 KB gzip): `MarkdownMessage` of `@djangocfg/widget-code` 0.1.33 loads it when a text has a name such as `:rocket:`, which shows as written until then. A link chip no longer brings the file icons. With `@djangocfg/widget-editor` 0.1.135 and `@djangocfg/widget-data` 0.1.41.
 
 ## [2.1.789] - 2026-12-26
