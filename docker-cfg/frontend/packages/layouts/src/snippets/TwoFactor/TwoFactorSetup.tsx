@@ -179,7 +179,7 @@ function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: Tw
 
       <div className="flex justify-center">
         {/* White plate: authenticator apps need dark-on-light contrast in both themes. */}
-        <div className="rounded-lg bg-white p-3.5 shadow-sm">
+        <div data-scannable-code className="rounded-lg bg-white p-3.5 shadow-sm">
           <QRCodeSVG value={setupData.provisioningUri} size={QR_SIZE} level="M" marginSize={0} />
         </div>
       </div>

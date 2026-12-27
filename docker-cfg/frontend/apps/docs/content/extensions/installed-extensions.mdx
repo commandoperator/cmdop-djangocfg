@@ -70,6 +70,9 @@ class DeskExtension(Extension):
     def client_groups(self):
         return [OpenAPIGroupConfig(name="desk", apps=["acme_desk.contacts"], title="Desk")]
 
+    def enum_names(self):
+        return {"DeskStateEnum": "acme_desk.contacts.models.DeskState"}
+
     def schedules(self):
         return [RQScheduleConfig(func="acme_desk.tasks.tidy", interval=3600, queue="default")]
 
@@ -81,6 +84,8 @@ class DeskExtension(Extension):
 - **Optional parts and roles are an `if`** in the methods. A part that needs another one refuses the wrong combination in a pydantic
   validator.
 - **`apps()` must not depend on the role.** Relations and migrations need the same apps in every process.
+- **Name your closed lists** in `enum_names()` (since 2.4.269) when the API schema shows them. One unclear name stops the client generator of the whole
+  project. The project's own `enum_name_overrides` win.
 - **Only listed routes are published.** A `urls.py` that no route names stays private.
 - **App labels are yours.** There is no prefix, so tables that exist keep their names. Point relations at `settings.AUTH_USER_MODEL`.
 - **No models at the top of this module.** It is imported with the config, before Django is set up.

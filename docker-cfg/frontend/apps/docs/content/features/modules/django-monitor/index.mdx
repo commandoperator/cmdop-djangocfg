@@ -113,6 +113,25 @@ class MyConfig(DjangoConfig):
 
 That's the whole setup — errors now flow to `monitor.log` and to Telegram.
 
+### Alerts by mail
+
+Since 2.4.269, beside Telegram or without it:
+
+```python
+class MyConfig(DjangoConfig):
+    admin_emails: list[str] = ["ops@example.com"]
+    alerts_by_email: bool = True
+```
+
+- A new kind of server error is a letter at once. The same kind comes again after an hour at the earliest.
+- At most six letters an hour for the whole project. Web, worker and scheduler count together in Redis; without Redis each counts for itself. What was held back
+  stands in the next letter as a number.
+- Browser events and slow queries send no letters.
+- A letter holds no stack trace, no mail address and no query string. The log has everything.
+- A mail server that is down causes no further alert and holds up no request.
+
+`manage.py monitor_test_letter` sends a trial letter and says whether the mail server took it. `manage.py monitor_status` says which ways are on.
+
 ### Manual capture (optional)
 
 ```python

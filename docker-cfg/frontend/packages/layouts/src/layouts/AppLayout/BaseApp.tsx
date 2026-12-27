@@ -18,6 +18,7 @@
  * - AnalyticsProvider (Google Analytics, optional)
  * - LocaleSuggestion (offers the visitor's language when `i18n` has several locales)
  * - PwaInstall (offers to install the site as an app; off until `pwaInstall` is set)
+ * - keepTranslatedPageAlive (the page survives the browser's translation, on by default)
  * - ErrorTrackingProvider (error handling)
  * - ErrorBoundary (React error boundary, enabled by default)
  *
@@ -73,6 +74,7 @@ import { resolveDevtoolsBaseUrl } from './devtoolsBaseUrl';
 import { GoogleOneTapMount } from './GoogleOneTapMount';
 import { RealtimeMount } from './realtime/RealtimeMount';
 import { AppQueryProvider } from './query/AppQueryProvider';
+import { keepTranslatedPageAlive } from './translatedPage';
 import { resolveRealtimeApiUrl } from './realtime/realtimeApiUrl';
 
 import React from 'react';
@@ -140,12 +142,15 @@ export function BaseApp({
   i18n,
   pwaMeta = true,
   pwaInstall = false,
+  translatedPage = true,
   aiAgents,
   progressBar = true,
   realtime = {},
   googleOneTap,
   debug,
 }: BaseAppProps) {
+  if (translatedPage) keepTranslatedPageAlive();
+
   // auth=false disables AuthProvider entirely (public apps with no login)
   const authEnabled = auth !== false;
   const authConfig = auth === false ? undefined : auth;

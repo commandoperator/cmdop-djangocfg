@@ -16,6 +16,7 @@ export default {
   'django-realtime': 'Realtime (WebSocket)',
 
   'django-leads': 'Leads to a CRM',
+  'django-form-check': 'Form Check',
   'django-notion': 'Notion Leads',
   'django-github': 'GitHub',
 

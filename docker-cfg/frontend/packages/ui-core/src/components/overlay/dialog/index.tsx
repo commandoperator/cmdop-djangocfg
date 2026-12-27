@@ -22,6 +22,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, style, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
+    data-slot="dialog-overlay"
     className={cn(
       // A modal must cover the app shell (public drawer z-1000, its navbar
       // z-1001) — a dialog opened FROM those is meaningless underneath them.

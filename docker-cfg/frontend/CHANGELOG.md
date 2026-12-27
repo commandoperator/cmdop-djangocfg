@@ -4,10 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.794] - 2026-12-27
+
 ### Added
 - `--cfg-hint-bottom`: how far above the bottom edge the "This page is available in …" card stands, for a site with a bar of its own down there: `.has-bottom-bar { --cfg-hint-bottom: 5.5rem; }`. The note of a running Google One Tap sign-in takes it too. Without it 1rem as before.
 
 ### Fixed
+- **A page that the browser translates stays alive.** With the translation of Chrome, Edge or Firefox on, a press on a button could leave an empty page: the translator takes text nodes out that React still holds. `BaseApp` puts them back first, with the library [`translation-resilience`](https://github.com/alexspeller/translation-resilience) (MIT, about 5 KB, pinned). It is idle until a translator appears: while nobody translates, a wrong node of your own throws as before; on a translated page it is forgiven. `translatedPage={false}` turns it off, for an app that installs the library itself. An app without `BaseApp` calls `installTranslationResilience()` before its first render.
+- **The two-factor QR code can be scanned with a browser extension**, such as the "Authenticator" extension for Chrome, in the sign-in dialog and in Settings. Such a tool lays a layer over the page to draw a box on; under our dialog that layer got no mouse, so it stayed on the screen with its hint picture and nothing could be scanned. The dialog in Settings stays open while the box is drawn, and still closes by a click on its backdrop. The rule comes with `@djangocfg/layouts/styles`, which your app imports already. Tried with a copy of that extension's layer built from its source; the extension itself was not run.
 - The days of the cron editor (`@djangocfg/widget-forms` 0.1.44) are named as they read: "Mon, Monday". They showed "Mon" and were called "Monday" (axe `label-content-name-mismatch`).
 - That card stays above the phone's home indicator and above the install bar of `PwaInstall`; it lay on them.
 

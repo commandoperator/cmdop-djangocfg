@@ -16,5 +16,8 @@
 /* Dashboard layout styles */
 @import "./dashboard.css";
 
+/* The two-factor code can be scanned by a browser extension */
+@import "./two-factor.css";
+
 /* Public layout styles can be added here */
 /* @import "./public.css"; */

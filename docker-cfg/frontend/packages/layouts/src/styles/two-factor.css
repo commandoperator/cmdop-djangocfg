@@ -1,0 +1,8 @@
+/*
+ * A modal turns off pointer events on <body>, and what a browser extension adds there inherits it: a QR scanner's layer
+ * is seen but gets no mouse, so no box can be drawn around the code. While the code is on show they stay on; the
+ * dialog's own backdrop still keeps the page under it out of reach. `!important` is against the modal's inline style.
+ */
+body:has([data-scannable-code]) {
+  pointer-events: auto !important;
+}

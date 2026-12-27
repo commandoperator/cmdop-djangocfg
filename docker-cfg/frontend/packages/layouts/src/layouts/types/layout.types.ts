@@ -132,6 +132,12 @@ export interface BaseLayoutProps {
   pwaMeta?: boolean;
 
   /**
+   * Keeps the page alive when the browser translates it: without this a press on a button can leave an empty page. On by
+   * default, and idle until a translator appears. Pass `false` when the app installs `translation-resilience` itself.
+   */
+  translatedPage?: boolean;
+
+  /**
    * Offers to install the site as an app: a bar at the bottom edge on a phone, a card on a computer. `true` for the
    * defaults. Off by default. Needs a manifest and icons, no API. See `components/PwaInstall/README.md`.
    */

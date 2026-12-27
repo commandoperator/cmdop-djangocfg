@@ -90,6 +90,7 @@ interface BaseAppProps {
   realtime?: RealtimeConfig | false; // lazy WebSocket; issues go to devtools; false removes it
   i18n?: I18nLayoutConfig;     // locale + routing for the link bridge
   pwaMeta?: boolean;           // installed-app meta tags, on by default
+  translatedPage?: boolean;    // survives the browser's translation, on by default
   progressBar?: boolean | RouteProgressOptions;
   debug?: boolean;             // the viewport diagnostic dot
 }

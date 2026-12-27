@@ -103,8 +103,10 @@ result = client.send(row.crm_body)       # the same bytes each time
 ## Commands and admin
 
 - `manage.py leads_deliver` sends what is due without a queue, for a host with a plain cron.
+- `manage.py leads_deliver --status` says how many leads wait, since when, what the receiver last answered, and how many it refused. It exits with 1 when one
+  waits longer than `alarm_after_minutes` or was refused; `--json` is for a monitor. It sends nothing and does not ask the receiver. From 2.4.269.
 - `manage.py leads_deliver --check` asks the receiver whether it would store a lead, and sends nothing. It does not prove the key.
-- Admin, *Lead deliveries*: the state of each lead, without its words.
+- Admin, *Lead deliveries*: the same count above the list, and the state of each lead without its words.
 
 ## The wire format, version 1
 
