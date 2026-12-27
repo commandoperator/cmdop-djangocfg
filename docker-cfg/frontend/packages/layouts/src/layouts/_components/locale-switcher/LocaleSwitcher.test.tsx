@@ -42,4 +42,17 @@ describe('LocaleSwitcher', () => {
     expect(html).toContain('<a href="/pt_BR/pricing" hrefLang="pt-BR" lang="pt-BR">');
     expect(html).not.toContain('href="/en/pricing"');
   });
+
+  it.each([
+    [{}, 'Change language: English'],
+    [{ showCode: true }, 'Change language: English (EN)'],
+    [{ showCode: true, showTriggerLabel: false, size: 'icon' as const }, 'Change language: English (EN)'],
+  ])('the dropdown says what it is and which language is on: %o', (props, name) => {
+    const html = renderToString(
+      <LayoutI18nProvider value={{ locale: 'en', locales: ['en', 'de'], onLocaleChange: () => {} }}>
+        <LocaleSwitcher variant="dropdown" {...props} />
+      </LayoutI18nProvider>,
+    );
+    expect(html).toContain(`aria-label="${name}"`);
+  });
 });

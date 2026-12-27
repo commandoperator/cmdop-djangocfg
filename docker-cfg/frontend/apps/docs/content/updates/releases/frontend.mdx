@@ -7,6 +7,19 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.792
+
+27 December 2026.
+
+**Added**
+
+- `LocaleSwitcher` takes `showCodeInList`: `showCode` with `showCodeInList={false}` writes `EN` in the trigger and only the names in the list. Without it both follow `showCode`, as before.
+
+**Fixed**
+
+- The trigger of `LocaleSwitcher variant="dropdown"` says to a screen reader what it is and which language is on: "Change language: English (EN)". It said only "EN". A test that finds the button by its exact name needs the new one.
+- The list of languages has a solid ground, so names stay readable over a picture, and a hairline around each flag: the white part of Indonesia, Poland or Korea was lost on white.
+
 ## 2.1.791
 
 27 December 2026.

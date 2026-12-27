@@ -28,6 +28,8 @@ export interface LocaleSwitcherProps {
 
   // Trigger styling — applies to both variants.
   showCode?: boolean;
+  /** `dropdown` only: the code before each name in the list, `EN - English`. @default showCode */
+  showCodeInList?: boolean;
   buttonVariant?: 'ghost' | 'outline' | 'default';
   size?: 'sm' | 'default' | 'lg' | 'icon';
   /** Show the leading Globe icon when no flag is rendered. @default true */
@@ -80,6 +82,7 @@ function Switcher({
   labels,
   className: ownClassName,
   showCode = false,
+  showCodeInList,
   buttonVariant = 'ghost',
   size = 'sm',
   showIcon = true,
@@ -142,6 +145,8 @@ function Switcher({
           labels={labels}
           className={className}
           showCode={showCode}
+          showCodeInList={showCodeInList}
+          ariaLabel={i18n.dialogLabels?.triggerLabel ?? copy.languageChange}
           variant={buttonVariant}
           size={size}
           showIcon={showIcon}

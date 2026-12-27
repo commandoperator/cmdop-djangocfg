@@ -130,7 +130,7 @@ send_telegram_message("Deploy finished", chat_id="123456789")
 - `django_logging` - the generated `LOGGING` dict, smart collapsing handler, log pruning
 - `django_rq` - Django-RQ integration
 - `django_admin`, `admin_site` - `PydanticAdmin` and the admin site (stock Django admin, navigation, theme)
-- `django_llm`, `django_mcp`, `django_notion`, `django_currency`, `django_health`, `django_import_export`, `django_generator`, `django_monitor`, `django_sitemap`, `django_cleanup`, `django_migrator`, `django_tailwind`, `django_drf_theme`, `django_dashboard`
+- `django_llm`, `django_mcp`, `django_leads`, `django_notion`, `django_currency`, `django_health`, `django_import_export`, `django_generator`, `django_monitor`, `django_sitemap`, `django_cleanup`, `django_migrator`, `django_tailwind`, `django_drf_theme`, `django_dashboard`
 
 ### 6. Management commands (`django_cfg/management/commands/`)
 
@@ -268,7 +268,7 @@ make lint-imports     # report-only, never part of `make test`
 | Contract | Rule |
 | --- | --- |
 | `django_cfg layers` | `cli`/`management` > `apps` > `modules` > `middleware`/`mixins`/`templatetags` > `core` > `models` > `utils`: a layer imports only downward |
-| `feature modules are independent` | `django_llm`, `django_generator`, `django_mcp`, `django_admin`, `django_rq`, `django_notion`, `django_monitor`, `django_sitemap`, `django_cleanup` do not import each other |
+| `feature modules are independent` | `django_llm`, `django_generator`, `django_mcp`, `django_admin`, `django_rq`, `django_notion`, `django_leads`, `django_monitor`, `django_sitemap`, `django_cleanup` do not import each other |
 | `product apps are independent` | `apps.tools.geo`, `apps.tools.currency`, `apps.tools.analytics` do not import each other |
 | `core and models do not import features` | `core` and `models` never import `apps` or `modules` |
 | `core and models stay light` | `core` and `models` do not import `openai`, `pydantic_ai`, `tiktoken`, `PIL`, `cv2`, `aiogram`, `boto3`, `stripe`, `jinja2` |

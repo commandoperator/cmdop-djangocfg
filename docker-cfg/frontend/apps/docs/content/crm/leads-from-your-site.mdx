@@ -1,0 +1,169 @@
+---
+title: Leads from your site
+description: Connect a site to the CRM. The intake process, its keys, its database role and network, and the sender on the site's side.
+---
+
+import { Callout } from 'nextra/components';
+
+# Leads from your site
+
+A visitor fills in a form on your site, and the lead appears in the CRM. Two programs take part:
+
+- **the site's backend** saves the lead and sends it, signed, with [django_leads](/features/modules/django-leads);
+- **the intake process of the CRM** checks the signature and stores the lead in one project.
+
+The browser never talks to the CRM.
+
+## The CRM's end
+
+The intake is a process of its own with three paths: `/intake/v1/lead`, `/intake/v1/erase` and `/intake/v1/health`. In a host project they are under
+the mount: `/apix/crm/intake/v1/lead`. The web process does not serve them.
+
+The steps below are for the CRM [inside your project](/crm/install). You need its organization, its project and a lead source.
+
+### 1. Make the key file
+
+One line for each key: the name of the key, a space, the secret.
+
+```text
+site-1 <64 hexadecimal characters>
+```
+
+- The name has up to 32 small letters, digits and hyphens, and starts with a letter or a digit.
+- The secret is 64 characters of `0-9a-f`. `openssl rand -hex 32` makes one.
+- The file holds one line, or two while you change a secret.
+
+A file in another form is found late: the process starts, `health` may answer `true`, and each lead gets a 500. The leads wait on the site
+until the file is right. Send one lead to try it.
+
+To change a secret, add a second line with a new name, move the site to it, then remove the old line. A file named by
+`CRM_INTAKE_KEYS_FILE` is read at each request. After a change of the variable `CRM_INTAKE_KEYS` itself, restart the process.
+
+### 2. Make a database role
+
+The role of this process may call three functions and read no table. If the process is broken into, it can hand over leads and nothing else. After
+`migrate`, as the owner of the schema (the names are examples):
+
+```sql
+CREATE ROLE crm_intake LOGIN NOINHERIT;   -- set its password with \password in psql
+GRANT CONNECT ON DATABASE example TO crm_intake;
+GRANT USAGE ON SCHEMA public TO crm_intake;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM crm_intake;
+REVOKE ALL ON FUNCTION crm_intake_store, crm_intake_ready, crm_intake_erase FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION crm_intake_store, crm_intake_ready, crm_intake_erase TO crm_intake;
+```
+
+`CREATE ROLE` needs a user that may create roles.
+
+### 3. Bind the role to one project
+
+The functions look up which project the connected role may write to. Without this row nothing is stored. Run it with your normal settings, for
+example in `python manage.py shell`:
+
+```python
+from cmdop_crm.crm.apps.sales.models import IntakeBinding
+
+IntakeBinding.objects.create(role="crm_intake", project_id="<project id>")
+```
+
+One role belongs to one project. A second project gets a role and a process of its own.
+
+### 4. Run the process
+
+Its settings are those of your project, with three differences: the role, the database user and the URLs.
+
+```python
+# in the DjangoConfig of the intake process
+extensions: list[Extension] = [CrmExtension(
+    role="intake",
+    intake_tenant="<organization id>",
+    intake_project="<project id>",
+)]
+root_urlconf: str = "api.intake_urls"
+security_domains: list[str] = ["crm-intake"]   # the name the site calls it by
+```
+
+```python
+# api/intake_urls.py
+from django_cfg import extension_urlpatterns
+
+urlpatterns = extension_urlpatterns()
+```
+
+- Keep `sales`, `calls` and `assistant` as in the web process.
+- `extension_urlpatterns` comes with django-cfg 2.4.266. It publishes the three paths and nothing of the rest of your project.
+- Name the key file: `CRM_INTAKE_KEYS_FILE=/run/secrets/lead_intake_keys`.
+- Connect to the database as the role from step 2. It may not read the table of migrations, so `runserver` stops with an error. Start the process
+  with the server you use in production. `manage.py extensions` shows its migrations as unknown.
+
+<Callout type="warning">
+Keep this process on a private network that only the site's backend can reach. Give it no public route and no published port.
+</Callout>
+
+### 5. Ask whether it is ready
+
+```bash
+curl http://crm-intake:8000/apix/crm/intake/v1/health
+```
+
+`{"ok": true}` means that a lead would be stored now. `false` means that the role is not bound to this project, that the organization or the
+project is switched off, or that the project has no lead source that is switched on.
+
+### In a deployment of its own
+
+The [kit](/crm/own-deployment) does steps 2 and 3 for you. Set `sales` and `intake_db_user` under `deploy` in `crm-instance.json`, and add the files
+`intake_db_password` and `lead_intake_keys` to the secrets. The first provision makes the projects. Name the one that takes the leads in
+`CRM_INTAKE_PROJECT_ID` and provision again. With `CRM_INTAKE_NETWORK`, the name of the private Docker network between the two, the printed plan
+includes the intake. It then also asks for `CRM_WEB_TENANT_ID`, the id of the organization. There the paths have no `/apix/crm` before them, and
+the key file is read once at the start: a malformed one stops the process, and a changed one needs a restart.
+
+## The site's end
+
+The sender comes with django-cfg from 2.4.268. Give it the address and the same key:
+
+```python
+# config.py of the site
+from django_cfg import DjangoConfig, LeadReceiver
+
+class MyConfig(DjangoConfig):
+    lead_receiver: LeadReceiver = LeadReceiver.from_key_file("/run/secrets/lead_key", url="http://crm-intake:8000/apix/crm")
+```
+
+The file has the format of the CRM's key file; the site reads its first line only. The path is part of the signature, so `url` ends with the mount
+that the intake sees. For a deployment of its own leave `/apix/crm` out. Plain `http` is accepted only for a private name or address.
+
+Hand over the lead in the transaction that saves your own row:
+
+```python
+from django.db import transaction
+from django_cfg.modules.django_leads import Lead, hand_over
+
+with transaction.atomic():
+    row = Enquiry.objects.create(...)   # your own model
+    hand_over(Lead(
+        key=f"enquiry:{row.pk}", received_at=row.created_at, source="website",
+        name=row.name, email=row.email, message=row.message,
+    ))
+```
+
+`source` is the `key` of a lead source in the CRM. A lead with an unknown source is stored too, but it is held for a person to look at.
+
+Then `migrate` on the site and ask the receiver:
+
+```bash
+python manage.py leads_deliver --check
+```
+
+This does not prove the key. The first lead does.
+
+Queues, retries, the meaning of each answer and the admin are in [django_leads](/features/modules/django-leads).
+
+## When a person asks to be erased
+
+`erase("enquiry:17")` on the site sends a request. The CRM deletes nothing by itself: it keeps the request, and the key takes no lead any more. A person
+carries it out in the CRM's project:
+
+```bash
+python manage.py erase_requested --tenant <organization id> --project <project id>           # shows what would go
+python manage.py erase_requested --tenant <organization id> --project <project id> --apply   # there is no undo
+```

@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.792] - 2026-12-27
+
+### Added
+- `LocaleSwitcher` takes `showCodeInList`: `showCode` with `showCodeInList={false}` writes `EN` in the trigger and only the names in the list. Without it both follow `showCode`, as before.
+
+### Fixed
+- The trigger of `LocaleSwitcher variant="dropdown"` says to a screen reader what it is and which language is on: "Change language: English (EN)". It said only "EN". A test that finds the button by its exact name needs the new one.
+- The list of languages has a solid ground, so names stay readable over a picture, and a hairline around each flag: the white part of Indonesia, Poland or Korea was lost on white.
+
 ## [2.1.791] - 2026-12-27
 
 ### Fixed

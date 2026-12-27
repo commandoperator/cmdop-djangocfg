@@ -1,0 +1,238 @@
+---
+title: Install the CRM in a project
+description: Add the CRM to an existing django-cfg project as an extension. Requirements, options, first organization, secrets, processes and checks.
+---
+
+import { Callout } from 'nextra/components';
+
+# Install the CRM in a project
+
+The CRM is an [installed extension](/extensions/installed-extensions): a Python package that you name in your `DjangoConfig`. It adds its
+tables and its API to your project. This page follows release `v0.55.1`.
+
+<Callout type="warning">
+The extension is the Django part only. The pages (Next.js) are not in the package: you get the API under `/apix/crm/` and build your own pages on it.
+For the CRM with its own pages, see [Own deployment](/crm/own-deployment).
+</Callout>
+
+<Callout type="error">
+This way is early. The CRM's authors run it as a system of its own. An extension is no security boundary: the code of your project, its
+superusers and its database user can read everything that the CRM holds. With real client data, run the
+[CRM on its own](/crm/own-deployment).
+</Callout>
+
+## What you need
+
+| | |
+|---|---|
+| Database | PostgreSQL, as the `default` database. The migrations create PostgreSQL functions, so SQLite and MySQL do not work. The CRM's own tests need PostgreSQL 17 |
+| django-cfg | `>=2.4.263,<3`. Another version stops the start |
+| Python | 3.12 or 3.13 |
+| User model | the one of django-cfg, or yours with the same fields. `check` names what is missing (`django_cfg.E080`) |
+
+Some commands on this page came later than 2.4.263. The newest django-cfg has them all.
+
+## 1. Add the package
+
+The package `cmdop-crm` is not on PyPI. Install it from a release tag of the public repository. The Python package is in a subfolder:
+
+```bash
+uv add "cmdop-crm @ git+https://github.com/commandoperator/cmdop-crm@v0.55.1#subdirectory=projects/solution/django"
+```
+
+Name a tag, not a branch. The interfaces of the CRM still change between releases.
+
+## 2. Name it in the config
+
+```python
+# api/config.py
+from cmdop_crm.extension import CrmExtension
+from django_cfg import DjangoConfig, Extension
+
+class MyConfig(DjangoConfig):
+    extensions: list[Extension] = [CrmExtension(lead_marks=True)]
+```
+
+`CrmExtension()` without options gives people, companies, notes, the inbox and read-only sales.
+
+### Options
+
+| Option | Default | Meaning | Needs |
+|---|---|---|---|
+| `mount` | `"apix/crm"` | path of the routes in your project. Up to 0.54.0 it was `"crm"` | |
+| `admin` | `False` | show the CRM's models in your Django admin. In 0.55.1 the CRM registers none, so it changes nothing | |
+| `sales` | `True` | leads, deals and the board | |
+| `lead_marks` | `False` | a person may mark a lead | `sales` |
+| `lead_convert` | `False` | a person may turn a lead into a contact and a deal, or join it to an open deal, and undo it | `lead_marks` |
+| `deal_moves` | `False` | a person may move a deal, undo the move and set its next day | `lead_convert` |
+| `calls` | `False` | video calls | a LiveKit server, the three addresses below and two secret files |
+| `livekit_url` | `""` | address of the media server for browsers, `wss://` | `calls` |
+| `livekit_api_url` | `""` | address of the media server for Django, `http://` or `https://` | `calls` |
+| `meet_url` | `""` | address of the page where guests join, `https://` | `calls` |
+| `secrets_dir` | `"/run/secrets"` | folder with the secret files of calls | |
+| `assistant` | `False` | the API of the assistant | `sales`, the secret `CRM_ASSISTANT_WORKER_KEY` and a worker |
+| `role` | `"web"` | what this process does: `"web"`, `"mail"`, `"send"` or `"intake"` | see [Processes](#processes) |
+| `intake_tenant` | `None` | id of the organization that takes leads | `role="intake"` |
+| `intake_project` | `None` | id of the project that takes leads | `role="intake"` |
+
+An option without what it needs is refused at the start. Calls are the exception: the project starts, and the section stays closed until
+all addresses and both files are there. An unknown option is refused too.
+
+The assistant and calls need more than this package:
+
+- **Assistant**: a separate worker answers the questions. The repository has one in `projects/assistant`, made for an own deployment. Its gate asks
+  under `/apix/crm`, so it finds an embedded CRM only at the default `mount`. It has not been tried in another project.
+- **Calls**: the package has no guest page. The one in the repository is a Next.js app, `projects/solution/frontend/apps/meet`.
+
+## 3. Migrate
+
+```bash
+python manage.py migrate
+```
+
+Tables are created only for the parts that are on. Run `migrate` again after you switch on `sales`, `calls` or `assistant`.
+
+## 4. Make the first organization and project
+
+There is no form and no command for this. You call a function, for example in `python manage.py shell`. The person needs an account first.
+
+```python
+from django.contrib.auth import get_user_model
+from cmdop_crm.access.models import Project
+from cmdop_crm.access.services import provision_organization
+
+owner = get_user_model().objects.get(email="owner@example.com")
+tenant_id, created = provision_organization(
+    name="Example Team", owner_user_id=owner.pk, projects=["Website"],
+)
+project = Project.objects.get(tenant_id=tenant_id, display_name="Website")
+print(tenant_id, project.pk)   # commands and the intake process ask for these ids
+```
+
+The owner gets full rights in the projects that this call names. A second call with the same names changes nothing. Staff and superuser flags
+give nobody access to the CRM; see [Access and privacy](/crm/access-and-privacy).
+
+With `sales` on, name at least one source of leads:
+
+```python
+from cmdop_crm.crm.apps.sales.services import configure_lead_sources
+
+configure_lead_sources(
+    tenant_id=tenant_id, project_id=project.pk, brands=[],
+    sources=[{"key": "website", "name": "Website", "sender": "arrived"}],
+)
+```
+
+The board is empty until the project has a pipeline with stages. Stages come from a file (JSON or TOML):
+
+```bash
+python manage.py configure --tenant <tenant id> --project <project id> --provision            # once: the account that makes the changes
+python manage.py configure --tenant <tenant id> --project <project id> --dump > sales.json    # what is there now
+python manage.py configure --tenant <tenant id> --project <project id> --file sales.json      # shows the plan, changes nothing
+python manage.py configure --tenant <tenant id> --project <project id> --file sales.json --apply
+```
+
+The first dump has an empty `pipelines`. Fill it in before the last two commands, for example:
+
+```json
+"pipelines": [
+  {"key": "sales", "name": "Sales", "stages": [
+    {"key": "new", "name": "New"},
+    {"key": "won", "name": "Won", "outcome": "won"},
+    {"key": "lost", "name": "Lost", "outcome": "lost"}
+  ]}
+]
+```
+
+A stage without `outcome` is `open`.
+
+<Callout type="warning">
+The file also holds the lead sources. Start from a dump: a source that the file leaves out is switched off.
+</Callout>
+
+## 5. Secrets
+
+A secret is never an option. Put its value in the variable, or name a file in the variable with `_FILE` at the end, for example
+`CRM_NYLAS_API_KEY_FILE=/run/secrets/nylas_api_key`.
+
+| Secret | Process | Required |
+|---|---|---|
+| `CRM_NYLAS_API_KEY` | `mail` | yes |
+| `CRM_NYLAS_API_KEY` | `web` | no. Without it the text of a letter is not shown; the rest works |
+| `CRM_ASSISTANT_WORKER_KEY` | `web`, with `assistant=True` | yes, at least 32 characters. The start does not notice a shorter one, but the worker is then refused |
+| `CRM_INTAKE_KEYS` | `intake` | yes, see [Leads from your site](/crm/leads-from-your-site) |
+
+Calls read two files from `secrets_dir`: `calls_livekit_key` (at least 8 characters) and `calls_livekit_secret` (at least 32). A third one,
+`calls_turnstile_secret` (at least 16), is needed only for general links that let in people without a personal link.
+
+A web process that lacks a required secret does not start. `migrate` and a plain `check` need no secrets.
+
+## Processes
+
+One installation can run in several processes. They share the code and the database and differ in `role`:
+
+| `role` | Runs | Serves |
+|---|---|---|
+| `web` | your normal web process | the API under `/apix/crm/` |
+| `mail` | `python manage.py mail_poll` | nothing. It reads the connected mailboxes |
+| `intake` | a web process on a private network | three paths for new leads |
+
+Take the role from the environment, and keep `sales`, `calls` and `assistant` the same in every process. Tables and relations depend on them.
+
+```python
+import os
+
+extensions: list[Extension] = [CrmExtension(lead_marks=True, role=os.environ.get("CRM_ROLE", "web"))]
+```
+
+`CRM_ROLE` is a name for this example; the package does not read it.
+
+### The mail process
+
+The inbox reads mailboxes that are connected through Nylas. Bind a mailbox to a project first:
+
+```python
+from cmdop_crm.communications.production_mail import bind_organization_mailbox
+
+bind_organization_mailbox(
+    member_user_id=owner.pk, project_id=project.pk,
+    grant_id="<Nylas grant id>", mailbox_email="sales@example.com", region="eu",   # or "us"
+)
+```
+
+Then run the poller with `role="mail"`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CRM_MAILPOLL_ENABLED` | off | `1` turns polling on. Anything else keeps the process idle |
+| `CRM_MAILPOLL_CUTOVER` | required | an ISO date with a time zone, such as `2026-01-01T00:00:00+00:00`. Older mail is left out |
+| `CRM_MAILPOLL_INTERVAL` | `300` | seconds between two passes, 60 to 3600 |
+| `CRM_MAILPOLL_PAGES` | `4` | pages of the inbox to read for each mailbox, 1 to 10 |
+
+`python manage.py mail_poll --once` makes one pass and fails when it is incomplete. Use it to try the key and the binding, with
+`CRM_MAILPOLL_ENABLED=1`: without it the command does nothing and reports no error.
+
+### The intake process
+
+It has a page of its own: [Leads from your site](/crm/leads-from-your-site).
+
+## Check the installation
+
+```bash
+python manage.py extensions
+python manage.py check
+python manage.py check --deploy
+```
+
+`extensions` (from 2.4.264) shows the version, the apps, the routes, the migrations that still have to run and the missing secrets.
+`check --deploy` also reports missing secrets as `django_cfg.E081`. Run them with the settings of each process.
+
+Then ask the API as the owner. `GET /apix/crm/workspace/` lists the person's organizations and projects. It uses the normal django-cfg access token. A
+person without an organization gets 403.
+
+## Not offered to a host project yet
+
+- **Sending mail.** There is a role `"send"`, but it needs protected files that only the CRM's own deployment makes. It has not been tried in
+  another project.
+- **Files in letters.** The link to open an attachment answers 503. The setting for it is not an option of the extension.
+- **The pages.** Only the API is embedded.

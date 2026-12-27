@@ -1,0 +1,144 @@
+---
+title: CRM concepts
+description: The parts of the CRM and how they relate - organizations, people, mail, leads, pipelines, deals, follow-ups, calls and the assistant.
+---
+
+# Concepts
+
+This page names the parts a person works with. The names are those of the code and the pages.
+
+## The parts and their switches
+
+The switches are fields of `CrmExtension`, used when the CRM is [inside your project](/crm/install). A
+[deployment of your own](/crm/own-deployment) has fields with the same names under `deploy` in `crm-instance.json`.
+
+| Part | Switch | Default in `CrmExtension` | Needs |
+|---|---|---|---|
+| Organizations, projects, people, companies, inbox | none, always there | on | a mailbox for the inbox |
+| Leads, pipelines, deals (read) | `sales` | on | |
+| Mark a lead | `lead_marks` | off | `sales` |
+| Turn a lead into a deal | `lead_convert` | off | `lead_marks` |
+| Move a deal, set its next day | `deal_moves` | off | `lead_convert` |
+| Assistant | `assistant` | off | `sales` |
+| Video calls | `calls` | off | a media server and a guest page |
+
+In a deployment of your own, `sales` is off until you turn it on. A switch without the switch it needs stops the
+start with an error. Calls without a media server stay closed.
+
+These are the switches of Django. The Next.js application has its own, such as `CRM_WEB_LEAD_MARKS`, and both sides must
+be on. A person also needs the [right](/crm/access-and-privacy) to use the part.
+
+## Organizations and projects
+
+An **organization** (`Tenant` in the code) owns every record. Nothing crosses from one organization to another.
+
+A **project** is a part of an organization, for example one site or one team. Leads, deals and pipelines belong to one
+project. A person can work in several projects, with different rights in each.
+
+## People and companies
+
+**People** has two views: Contacts and Companies.
+
+- A **contact** belongs to the organization and is shown in the projects it was added to.
+- A contact has **channels**: email addresses and phone numbers. A channel is retired, not edited.
+- A contact can be linked to companies.
+- A **note** is a person's own text beside a contact, a company, a lead or a deal.
+- **Do not contact** is a mark on the person, not on one address. It stops replies and call invitations.
+
+The CRM shows possible duplicates. It never merges two people by itself. A merge deletes nothing, and it can be undone
+while nothing it moved has changed since.
+
+## Mail
+
+The inbox shows conversations of a mailbox connected through Nylas. A process of its own reads the mailbox at an interval.
+**Desk** has three queues:
+
+| Queue | Holds |
+|---|---|
+| Needs reply | Conversations that wait for you |
+| Waiting on them | Conversations where the last message is yours |
+| All mail | Everything the CRM lists |
+
+You can mark a conversation done, put it off until a day, or mute a sender. This changes the CRM only, never the mailbox.
+
+A reply is written, reviewed and confirmed by a person before it is queued for sending. Sending is off unless the
+deployment configures it, and it is not offered inside another project yet.
+
+## Leads
+
+A **lead** is one incoming request, usually from a web form. The pages also call it an **inquiry**. It keeps what the
+person sent: name, address, message, the form's other answers, and how they want to be answered. A lead never edits a
+contact.
+
+| Status | Button | Meaning |
+|---|---|---|
+| `new` | Back to New | Nobody has dealt with it |
+| `contacted` | Answered | Somebody says they answered |
+| `qualified` | none | Shown and filterable; the pages have no button for it |
+| `not_now` | Not a fit | Not for this business, or not now |
+| `spam` | Spam | Hidden from the list unless you ask for it |
+| `converted` | none | Set only when the lead becomes part of a deal |
+
+Answered is the person's own statement. The CRM does not check that a mail was sent.
+
+Each lead names a **lead source**, such as `website`. When a lead arrives, the CRM also decides its **admission**:
+
+- `ready`: the source is known, and the address belongs to one known person or to nobody.
+- `held`: something is unclear. The reason is `unknown_source`, `no_contact_details`, `possible_duplicate` or
+  `several_matches`.
+
+## Pipelines and deals
+
+A **pipeline** is an ordered list of **stages**. Both are your configuration, not code. A stage is `open`, `won` or
+`lost`. There is no default pipeline: define one with the `configure` command. It works under an account of
+its own, which `--provision` creates once.
+
+```sh
+python manage.py configure --tenant T --project P --provision
+python manage.py configure --tenant T --project P --dump > sales.json
+python manage.py configure --tenant T --project P --file sales.json          # shows the plan
+python manage.py configure --tenant T --project P --file sales.json --apply
+```
+
+A **deal** is one piece of business at one stage of one pipeline. Its participants are contacts with a role, such as
+`client` or `lawyer`. Each move needs one line of **evidence**: what was said or written. The move and its evidence stay
+in the history. An undo is a new move in the other direction.
+
+Moving a deal into or out of a won or lost stage needs a confirmation and a separate right.
+
+## Follow-ups
+
+A deal has a **next follow-up** day. A person sets it, or rules of the stage do:
+
+- Gaps in days after each contact, for example 2, 5 and 10, and then a repeating gap.
+- Dates counted from the day the deal closed, for example a yearly check.
+- The longest silence allowed, by how likely the deal is.
+
+The nearest day wins. A mail from the person starts the gaps again and can move the deal to the stage you named for it.
+
+## Calls
+
+A **room** is one video call with a link. Staff open it, and the guest joins on a separate page without an account.
+
+A **personal link** is for one contact and works for 7 days by default. The CRM refuses to make one when the person is
+marked "do not contact", or when that is still unclear.
+
+## Assistant
+
+The **assistant** is a chat beside the pages. It reads the record you have open and answers questions about it. It can
+prepare a reply, a follow-up date, a stage move or a note. Each is a **proposal**: nothing changes until you apply it.
+See [what it can and cannot do](/crm/access-and-privacy#the-assistant).
+
+## The life of a lead
+
+1. A visitor sends the form on `www.example.com`. Your site saves it first.
+2. Your site's backend [sends the lead](/crm/leads-from-your-site) to the CRM with a key of its own, such as
+   `site-lead:17`. The same key with the same content is stored once.
+3. The CRM stores it with the status `new`, looks for a known person with that address, and decides `ready` or `held`.
+4. A person opens it under **Leads**, answers in their own mail program or messenger, and marks it Answered.
+5. If it is real business, they choose the contact, or a new one, and a pipeline. They confirm with **Add to CRM**.
+6. The CRM creates the deal at the first open stage, with the contact as its client. The lead becomes `converted`. If the
+   person already has an open deal, the lead can join it instead.
+7. The deal moves through the stages, with evidence for each move, until it is won or lost.
+
+Step 5 can be taken back while nobody has worked on the deal. The new contact then stays in People.

@@ -13,13 +13,17 @@ import {
 } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
-import { ICON_FLAG_CLASS } from './iconFlag';
+import { ICON_FLAG_CLASS, LIST_FLAG_CLASS } from './iconFlag';
 import { LocaleChoice } from './LocaleChoice';
 import { getLocaleMeta } from './localeMeta';
 import type { LocaleSwitcherSharedProps } from './types';
 
 export interface LocaleSwitcherDropdownProps extends LocaleSwitcherSharedProps {
   showCode?: boolean;
+  /** The code before each name in the list, `EN - English`. @default showCode */
+  showCodeInList?: boolean;
+  /** Accessible name of the trigger; the present language is added to it. */
+  ariaLabel?: string;
   variant?: 'ghost' | 'outline' | 'default';
   size?: 'sm' | 'default' | 'lg' | 'icon';
   showIcon?: boolean;
@@ -38,6 +42,8 @@ export function LocaleSwitcherDropdown({
   hrefFor,
   labels,
   showCode = false,
+  showCodeInList = showCode,
+  ariaLabel,
   variant = 'ghost',
   size = 'sm',
   showIcon = true,
@@ -48,6 +54,8 @@ export function LocaleSwitcherDropdown({
   const currentMeta = getLocaleMeta(locale, labels);
   const currentLabel = showCode ? locale.toUpperCase() : currentMeta.native;
   const isIconOnly = size === 'icon';
+  // The visible text stays part of the name: whoever speaks to the page says what they see.
+  const name = `${ariaLabel ? `${ariaLabel}: ` : ''}${currentMeta.native}${showCode ? ` (${currentLabel})` : ''}`;
 
   return (
     <DropdownMenu>
@@ -56,7 +64,7 @@ export function LocaleSwitcherDropdown({
           <Button
             variant={variant}
             size={size}
-            aria-label={currentLabel}
+            aria-label={name}
             className={cn('overflow-hidden rounded-full p-0', className)}
           >
             {showFlag ? (
@@ -66,7 +74,7 @@ export function LocaleSwitcherDropdown({
             )}
           </Button>
         ) : (
-          <Button variant={variant} size={size} className={className}>
+          <Button variant={variant} size={size} aria-label={name} className={className}>
             {showFlag ? (
               <LanguageFlag
                 code={locale}
@@ -80,10 +88,8 @@ export function LocaleSwitcherDropdown({
           </Button>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="border-white/10 bg-popover/60 backdrop-blur-2xl backdrop-saturate-150"
-      >
+      {/* A solid ground: the list may open over a picture. */}
+      <DropdownMenuContent align="end">
         {locales.map((code) => {
           const meta = getLocaleMeta(code, labels);
           const active = code === locale;
@@ -102,8 +108,8 @@ export function LocaleSwitcherDropdown({
                 hrefFor={hrefFor}
                 onSelect={onChange}
               >
-                {showFlag && <LanguageFlag code={code} rounded className="h-3 w-4 shrink-0" />}
-                <span>{showCode ? `${code.toUpperCase()} - ${meta.native}` : meta.native}</span>
+                {showFlag && <LanguageFlag code={code} rounded className={cn('h-3 w-4 shrink-0', LIST_FLAG_CLASS)} />}
+                <span>{showCodeInList ? `${code.toUpperCase()} - ${meta.native}` : meta.native}</span>
               </LocaleChoice>
             </DropdownMenuItem>
           );

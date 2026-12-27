@@ -1,0 +1,155 @@
+---
+title: CRM access and privacy
+description: Rights in the CRM, what each process may do, how organizations are kept apart, what is stored of mail, and how one person is erased.
+---
+
+import { Callout } from 'nextra/components'
+
+# Access and privacy
+
+This page says what the code does in 0.55.1. It is not legal advice, and it makes no claim about any law.
+
+## Rights
+
+There are no fixed roles such as "manager". A person is a **member** of an organization and has a set of rights in each
+project (`ProjectAccess`). Every right is off until somebody grants it.
+
+| Right | Allows |
+|---|---|
+| `directory_read` | See people and companies |
+| `directory_create` | Add a person or a company |
+| `directory_identity_change` | Change a name; merge two people |
+| `directory_relation_change` | Link a person to a company |
+| `channel_change` | Add or retire an email or a phone; mark a person "do not contact" |
+| `restriction_release` | Lift "do not contact" after a review. No route is served for it yet |
+| `sales_read` | See leads and deals |
+| `sales_change` | Mark leads, create deals, move them between open stages |
+| `sales_final` | Win or lose a deal; use stages reserved for the owner |
+| `sales_private` | See commission, fees and private notes of a deal |
+| `assistant_use` | Ask the assistant |
+| `calls_use` | Start and host calls |
+
+One more, `knowledge_read`, is for the optional Knowledge app of django-cfg. Mail has rights of its own for each mailbox
+and project: `read`, `prepare`, `review`, `send` and `receipt_read`. The right to see people does not open the mail.
+
+Some rights need others. PostgreSQL refuses `sales_change` without `sales_read`, for example.
+
+A write checks the right again inside its database transaction. A Django staff or superuser flag gives no right in the CRM.
+
+Rights are granted by an operator on the server, in code or at provisioning. The owner named there gets every right in
+the table. No page of the CRM grants a right.
+
+### API keys
+
+An operator can issue a key for a person's own tool with `manage.py api_keys`. A key belongs to one person and one project
+and never gives more than that person has. The CRM keeps a SHA-256 of the key, not the key. It logs which tool each call
+used and how it ended, not the data. The key works only at the assistant's own address for tools, so the assistant has to be on,
+and it only reads.
+
+## Organizations are kept apart
+
+- Every person, lead, deal and mailbox belongs to exactly one organization.
+- Each request names the organization and the project. Django checks that the person is an enabled member with a right
+  there. A refusal does not say whether the record exists.
+- PostgreSQL refuses a lead or a deal that mixes projects.
+- One mailbox can belong to one organization only.
+
+This separation is made by the application and by database constraints. The organizations share one database.
+
+## What each process may do
+
+A [deployment of your own](/crm/own-deployment) runs separate processes, each with a database role of its own.
+
+| Process | Its database role may |
+|---|---|
+| Web | Read all tables; write only the listed tables and columns. It cannot grant rights, because it cannot write those tables |
+| Mail poller | Read a short list of tables; write the inbox list; update deals when a person replies |
+| Mail sender | A role of its own. The process stays idle until sending is configured |
+| Lead intake | Call three database functions: store a lead, note an erase request, report ready. It reads and writes no table directly |
+| Assistant worker | Nothing. It has no database access |
+
+In 0.55.1 the kit makes the roles and prints the plan for the web process, the lead intake and the assistant. It has settings and a list of rights
+for the mail processes, but it does not make their roles or start them.
+
+The browser talks only to the Next.js application. That application forwards a closed list of requests to Django.
+
+<Callout type="info">
+Inside your own project the CRM uses the database connection of your project. The separate roles in this table are made
+by the kit for a deployment of your own.
+</Callout>
+
+## What is stored of mail
+
+| Stored in the CRM database | Not stored |
+|---|---|
+| Sender's name and address, subject, date, number of messages | The text of messages people send you |
+| The first words of the newest message, up to 200 characters | Attached files |
+| Your reply drafts, with recipient, subject and text | |
+| Which replies were queued, and what the provider reported | |
+
+The text of a message is read from the provider when somebody opens the conversation. An attached file is streamed when it
+is opened, up to 25 MB, if the deployment has turned files on.
+
+Mail passes through Nylas, the provider that connects the mailbox.
+
+## Calls
+
+A guest's name, address and phone, if given, are stored with their seat. The `calls_sweep` command removes guests who were
+never linked to a contact, after 90 days by default. You have to schedule it.
+
+The supplied settings name no place for recordings, so no audio is kept. A room is marked as recorded by default, and the
+code has no consent step. Remember this if you add recording yourself.
+
+## The assistant
+
+The assistant can:
+
+- read the open record and what belongs to the same person: contact, leads, deals and mail conversations. From an open
+  deal it reaches the people who take part, not their other records;
+- list what you owe today, when no record is open;
+- prepare a reply, a follow-up date, a stage move or a note.
+
+It cannot send, apply or change a record. You apply a proposal yourself, and the CRM checks your rights again.
+
+When it wants another record, it stops and asks you. **Allow once** opens that one record for the answer in progress. It
+never reads what you may not read. It drafts no reply to a person marked "do not contact".
+
+Limits: 50 questions a day for one person in one project, 40 tool calls and 10 minutes for one answer.
+
+<Callout type="warning">
+What the assistant reads goes to the Anthropic API. That can include the text of a mail or a lead. Leave the assistant off
+if this is not acceptable for your clients.
+</Callout>
+
+A conversation is private to the person who had it, and is removed 30 days after its last question. The clean-up runs
+when the worker asks for work, so it stops if you stop the worker.
+
+## Erase one person
+
+An operator runs a command on the server. Without `--apply` it only shows what would go.
+
+```sh
+python manage.py erase_person --tenant T --project P --contact ID
+python manage.py erase_person --tenant T --project P --contact ID --apply
+```
+
+`--key` names the person by the key of one lead, and `--email-file` by an address in a private file. **There is no undo.**
+The command works in one organization.
+
+| Emptied or removed | Left for you |
+|---|---|
+| Name, addresses, phones | Deals that may still name them |
+| The lead's message, answers and prepared reply | Notes on those deals |
+| Notes on the person and their leads | Mail in the mailbox, and drafts copied there |
+| Their name and address in calls | Sender, subject and first words in the inbox list |
+| Assistant conversations about them | Older backups, and the system the person came from |
+
+Empty rows stay. They record that a lead arrived and when, so a repeated import does not bring the person back.
+
+The command does not touch the reply drafts and sent replies that the CRM keeps for mail conversations, and it does not
+report them. Check them yourself.
+
+After you restore a backup, run the command again with the same id.
+
+Your site can ask for an erasure through the [lead intake](/crm/leads-from-your-site). The request deletes nothing by itself.
+An operator carries it out with `erase_requested`, which also shows its plan first.

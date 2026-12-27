@@ -1,0 +1,109 @@
+---
+title: CRM
+description: What CMDOP CRM is, what works today, how to try the demo, and the three ways to use it with a django-cfg project.
+---
+
+import { Callout } from 'nextra/components'
+
+# CRM
+
+CMDOP CRM is a small CRM for a team that sells by mail and web forms. It keeps people, companies, inquiries and deals
+in one place, on your own server. Django and PostgreSQL are behind it, Next.js is in front.
+
+It is built on django-cfg, but it is **not part of the django-cfg package**. Installing `django-cfg` does not bring it.
+It is a separate package, `cmdop-crm`, in [its own repository](https://github.com/commandoperator/cmdop-crm) under the
+MIT licence. A django-cfg project adds it as an [extension](/extensions).
+
+<Callout type="warning">
+**Status: early.** Its authors use it, and its interfaces still change between releases. Pin one release and read the
+changes before you update. These pages describe 0.55.1.
+</Callout>
+
+## Three ways to use it
+
+| You want | Way | Read |
+|---|---|---|
+| The CRM inside a django-cfg project you already have | Install the package and list `CrmExtension` in your config | [Install in your project](/crm/install) |
+| A CRM as a system of its own | A small repository of your business with the CRM as a pinned submodule | [A deployment of your own](/crm/own-deployment) |
+| Your site to hand its leads to a CRM that runs elsewhere | Your backend sends one signed request for each lead | [Leads from your site](/crm/leads-from-your-site) |
+
+The third way does not need the CRM package in your site.
+
+## What works today
+
+Most parts have a switch, and most switches are off at first. [Concepts](/crm/concepts) explains each part.
+
+| Part | State in 0.55.1 |
+|---|---|
+| People and companies | Works. Includes notes, duplicates and merging |
+| Leads | Works: read, mark, turn into a deal. Each write has its own switch |
+| Pipelines and deals | Works: board, moves, history, next follow-up. You define the stages first |
+| Mail | Reads a mailbox connected through [Nylas](https://www.nylas.com). There is no other mail provider |
+| Replies by mail | Off unless a deployment configures sending. Not offered inside another project yet |
+| Video calls | Off by default. Needs a LiveKit media server and the guest page |
+| Assistant | Off by default. Needs a worker of its own and an Anthropic API key |
+
+What to know before you plan with it:
+
+- There is no page to create an organization, invite a member or change a person's rights. These are steps of an
+  operator on the server.
+- There is no page to edit pipelines and stages. Settings shows them; the `configure` command changes them.
+- A lead becomes a deal when a person confirms it. No process does it alone.
+- The code has commands to pause a deal, edit its fields and release a held lead. This release serves no route for them.
+- Calls are not recorded in the supplied settings.
+
+## Try the demo
+
+You need Docker with Compose, about 4 GB of free disk, and port 443 free on your machine.
+
+```sh
+git clone https://github.com/commandoperator/cmdop-crm
+cd cmdop-crm
+docker compose up --build
+```
+
+The first build takes several minutes. When the log says `ready`, open `https://crm.localhost`. The browser warns once,
+because the certificate is made on your machine.
+
+Sign in as `owner@example.com`. No mail is sent: the code is in the log.
+
+```sh
+docker compose logs django | grep -i code
+```
+
+In the demo you can read inquiries, see how each person wants to be answered, and mark an inquiry. You can also open
+people and companies. The records are invented.
+
+Some parts are empty or missing there:
+
+- The Pipeline page is empty, because the demo has no stages.
+- The inbox has no mail, because no mailbox is connected.
+- Turning a lead into a deal, calls and the assistant are off.
+
+Remove everything, the database included:
+
+```sh
+docker compose down --volumes
+```
+
+<Callout type="error">
+Do not put the demo on the internet. It prints sign-in codes to the log. For a real system use
+[a deployment of your own](/crm/own-deployment).
+</Callout>
+
+## What is in the repository
+
+| Folder | Holds |
+|---|---|
+| `projects/solution/django` | The Django side: records, rights, commands. The package `cmdop_crm` is here |
+| `projects/solution/frontend` | The pages, a Next.js application |
+| `projects/instance` | The kit for a deployment of your own |
+| `projects/assistant` | The worker of the optional assistant. Building its image downloads Claude Code from npm, which has its own licence |
+
+The Python package holds the Django side only. The pages are a separate application.
+
+## Next
+
+- [Concepts](/crm/concepts): the parts and the life of a lead
+- [Access and privacy](/crm/access-and-privacy): rights, processes, erasing a person
+- [Security reports](https://github.com/commandoperator/cmdop-crm/blob/HEAD/SECURITY.md): only the latest release gets fixes

@@ -147,3 +147,26 @@ export const OnAPicture: Story = {
     await expect(getComputedStyle(item).color).not.toBe(getComputedStyle(trigger).color);
   },
 };
+
+/** Flags with a white part keep their edge in the list, the list is solid, and the code stands in the trigger alone. */
+export const LightFlagsInTheList: Story = {
+  args: { variant: 'dropdown', showCode: true, showCodeInList: false },
+  decorators: [
+    (Story) => (
+      <LayoutI18nProvider value={{ locale: 'en', locales: ['en', 'id', 'ru', 'ko', 'pl'], onLocaleChange: picked }}>
+        <div className="bg-[linear-gradient(135deg,#365314,#a16207)] p-10"><Story /></div>
+      </LayoutI18nProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /: English \(EN\)$/ }));
+    const menu = await within(document.body).findByRole('menu');
+    const item = within(menu).getByRole('menuitem', { name: /Indonesia/ });
+    const flag = item.querySelector('span')!;
+    await waitFor(() => expect(flag.querySelector('svg')).toBeTruthy());
+    await expect(getComputedStyle(flag).outlineStyle).toBe('solid');
+    await waitFor(() => expect(getComputedStyle(menu).opacity).toBe('1'));
+    // No see-through ground, whatever lies behind: a colour with an alpha part ends in `/ 0.6)` or is an `rgba()`.
+    await expect(getComputedStyle(menu).backgroundColor).not.toMatch(/\/|rgba/);
+  },
+};

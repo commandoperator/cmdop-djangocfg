@@ -124,6 +124,7 @@ You do not manually copy their app paths into <code>project_apps</code>.
 | <code>simple_history</code> | <code>simple_history</code> | Model change history |
 | <code>django_rq</code> | <code>django_cfg.modules.django_rq</code> + <code>django_rq</code> | Background jobs and scheduled tasks |
 | <code>mcp</code> | <code>django_cfg.modules.django_mcp</code> | Permissioned application tools for MCP clients |
+| <code>lead_receiver</code> | <code>django_cfg.modules.django_leads</code> | Signed delivery of leads to a CRM elsewhere |
 | <code>notion</code> | <code>django_cfg.modules.django_notion</code> | Notion lead/data delivery |
 
 Each feature remains independently configurable. Optional integrations may

@@ -1,0 +1,73 @@
+---
+title: Run the CRM on its own
+description: Try the whole CRM with Docker Compose on invented data, then lay out a deployment of your own with the kit in projects/instance.
+---
+
+import { Callout } from 'nextra/components';
+
+# Run the CRM on its own
+
+The [public repository](https://github.com/commandoperator/cmdop-crm) holds the whole product: Django, the pages and a kit for a deployment. Use
+it when you want the CRM with its pages, or when its data must stay apart from your other projects.
+
+## Try the demo
+
+You need Docker with Compose, about 4 GB of free disk and port 443 free on your machine.
+
+```bash
+git clone --branch v0.55.1 https://github.com/commandoperator/cmdop-crm
+cd cmdop-crm
+docker compose up --build
+```
+
+The first build takes several minutes. When the log says `ready`, open `https://crm.localhost`. The browser warns once, because the certificate is
+made on your machine. Sign in as `owner@example.com`. No mail is sent; the code is in the log:
+
+```bash
+docker compose logs django | grep -i code
+```
+
+The people and inquiries are invented. The mail inbox stays empty, because the demo has no mailbox. The pipeline page is empty until you
+configure stages. Remove everything, the data too:
+
+```bash
+docker compose down --volumes
+```
+
+<Callout type="error">
+Do not put the demo on the internet. It prints sign-in codes to its log, and anybody who reads the log can sign in.
+</Callout>
+
+## A real deployment
+
+A deployment is a small repository of your own with the CRM inside it as a Git submodule named `core`. Your names, pages and Django app live beside
+it. An update of the CRM is then a new pin of the submodule, not a merge.
+
+The kit is in `projects/instance`. Its
+[README](https://github.com/commandoperator/cmdop-crm/blob/v0.55.1/projects/instance/README.md) lists the commands, the main variables and the secret
+files. The order is:
+
+1. **Lay it out.** Add the submodule, then run `crm_core.py init`. It writes the settings, the Compose file, the `Makefile` and
+   `crm-instance.json`. Put your real host in `crm-instance.json` and in `frontend/packages/deployment-profiles`.
+2. **Build.** `prepare_images.py` writes two build contexts, `django` and `web`, from committed files only.
+3. **Prepare the secrets.** One file for each, in a folder outside the repository.
+4. **Provision the database.** A one-off step creates the database roles and applies the migrations. The web role gets only the rights it needs.
+   Run this step before the first start and before each release.
+5. **Start.** `make crm-core-compose` prints the plan for a private start, `make crm-core-public-plan` the one behind a reverse proxy. Both only
+   print; you start the containers.
+
+<Callout type="warning">
+Take a release that has a tag `core-vX.Y.Z`: `make crm-core-check`, `crm-core-status` and `crm-core-update` look for it. The public repository has
+these tags from `core-v0.55.1` on.
+</Callout>
+
+What is different from the demo:
+
+- Sign-in is closed. Only existing accounts and invited addresses get a code.
+- A second factor with an authenticator app is required.
+- The parts of sales are switches under `deploy` in `crm-instance.json`. They have the names of the
+  [extension's options](/crm/install#options): `sales`, `lead_marks`, `lead_convert`, `deal_moves`.
+- The inbox stays empty until you run the mail poller yourself. The kit has settings for it, but does not start it.
+- `backup.sh` dumps the database, restores the dump in a disposable PostgreSQL and keeps it only when both are equal.
+
+To take leads from a site, see [Leads from your site](/crm/leads-from-your-site).

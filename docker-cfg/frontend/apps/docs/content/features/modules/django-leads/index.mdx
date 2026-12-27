@@ -1,0 +1,123 @@
+---
+title: django_leads — leads to a CRM elsewhere
+description: Hand the leads of a site to a CRM that runs in another project. Signed, once, and not lost when the CRM is down.
+---
+
+# django_leads
+
+Your site saves a lead, and a CRM that runs somewhere else has to get it. This module signs the lead, sends it, repeats it while the CRM does not
+answer, and tells somebody when it is refused. The CRM side is a receiver with the wire format below; the module does not contain a CRM.
+
+## Switch it on
+
+```python
+# config.py
+from django_cfg import DjangoConfig, LeadReceiver
+
+class MyConfig(DjangoConfig):
+    lead_receiver: LeadReceiver = LeadReceiver(url="https://crm.example.com", key_id="site-1", secret=env.lead_secret)
+```
+
+Or with the file `<key id> <secret>` that the operator of the CRM gives you:
+
+```python
+lead_receiver: LeadReceiver = LeadReceiver.from_key_file("/run/secrets/lead_key", url="https://crm.example.com")
+```
+
+- `url` is where the receiver is mounted. When the CRM is part of another project, the path belongs to it: `https://example.com/apix/crm`. The path is
+  signed, so give the one that the receiver sees, not one that a proxy rewrites.
+- Plain `http` is accepted only for a container name or a private address.
+- A wrong or half-made setting stops the start, and the error does not print the secret.
+
+Then `migrate`. The deliveries run on [django_rq](/features/modules/django-rq); without it `check` warns with `django_cfg.W077`.
+
+## Hand over a lead
+
+```python
+from django.db import transaction
+from django_cfg.modules.django_leads import Lead, hand_over
+
+with transaction.atomic():
+    row = Enquiry.objects.create(...)
+    hand_over(Lead(
+        key=f"enquiry:{row.pk}",      # your row; one key is one lead for ever
+        received_at=row.created_at,
+        source="website",             # a lead source that the CRM knows
+        name=row.name, email=row.email, message=row.message,
+        page=row.page_url, campaign=row.utm_campaign, consent_version="3", language="de",
+        details={"budget": "500000"},  # texts of your own
+    ))
+```
+
+Both rows are saved together, and the lead is sent after the commit. A rolled back form sends nothing. The page is kept without its query, which may hold
+personal data.
+
+A text that a visitor made too long is cut to what the receiver takes (a message to 10,000 characters), so a form never fails for it; your own row keeps the
+whole. A wrong `key`, `received_at`, `contact_channel` or name of a detail is a fault of the code and raises `ValidationError`.
+
+| What happens | What becomes of the lead |
+|---|---|
+| The CRM is down or slow | It waits: 1, 5, 15, 30, 60 minutes, then every hour, without an end. An error is logged after 30 minutes (`alarm_after_minutes`) |
+| Wrong key, clock or address (401, 404, a page that is not the receiver) | All leads wait. An error is logged at the first one |
+| The CRM refuses this lead (409, 413, 422) | It is parked, and an error is logged. A person looks at it and presses **Send again** in the admin |
+| The same lead twice | One lead in the CRM: the same bytes are repeated, and the first words under a key stay |
+
+The logged errors reach Telegram through the [monitor](/features/modules/django-monitor) when its alerts are on. They hold your key, never a word of the person.
+When the CRM has the lead, its words are emptied from the table; the bare row stays for `keep_days` (90).
+
+## Show it on your own row
+
+```python
+from django.dispatch import receiver
+from django_cfg.modules.django_leads.signals import lead_delivered, lead_parked
+
+@receiver(lead_delivered)
+def mark(key, **_):
+    Enquiry.objects.filter(pk=key.removeprefix("enquiry:")).update(crm_state="sent")
+```
+
+`lead_parked` also carries `status` and `reason`. Both are sent after the commit.
+
+## Erase a person
+
+`erase("enquiry:17")` empties the words here at once and asks the CRM to erase the person. Nothing calls it by itself. The key takes no lead any more.
+
+## Keep the waiting yourself
+
+`hand_over` is safe only when your row and the table are in one database. With leads in another one, keep the body on your own row and use the client:
+
+```python
+from django_cfg.modules.django_leads import client
+
+row.crm_body = client.prepare(lead)      # once, in the transaction of the row
+result = client.send(row.crm_body)       # the same bytes each time
+```
+
+| `result.outcome` | Do |
+|---|---|
+| `SENT` | empty the body |
+| `LATER` | send the same body again after a pause |
+| `REFUSED` | stop this lead, tell somebody |
+| `BLOCKED` | stop the whole run, tell somebody; all leads wait |
+
+## Commands and admin
+
+- `manage.py leads_deliver` sends what is due without a queue, for a host with a plain cron.
+- `manage.py leads_deliver --check` asks the receiver whether it would store a lead, and sends nothing. It does not prove the key.
+- Admin, *Lead deliveries*: the state of each lead, without its words.
+
+## The wire format, version 1
+
+`POST {url}/intake/v1/lead` with a JSON body, `POST {url}/intake/v1/erase` with `{"key": ...}`, `GET {url}/intake/v1/health`. Headers: `X-CRM-Key`, `X-CRM-Time` (unix
+seconds) and `X-CRM-Signature`: HMAC-SHA256, in hexadecimal, over `v1`, the key id, the time, the method and the path, each followed by a line feed, and then the raw body.
+
+| Answer | Meaning |
+|---|---|
+| 201, 200 | stored, or known already |
+| 202, 200 on erase | asked, or asked before |
+| 409 | the key exists with other content |
+| 413, 422 | too long, or not valid |
+| 401 | the signature or the clock is wrong |
+| 5xx, 429 | try again later |
+
+Version 1 gets no new named field. What is new travels in `details`, where `page`, `campaign`, `consentVersion` and `language` mean the same for every sender.

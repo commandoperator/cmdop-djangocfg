@@ -15,6 +15,7 @@ export default {
   'django-telegram': 'Telegram Bot',
   'django-realtime': 'Realtime (WebSocket)',
 
+  'django-leads': 'Leads to a CRM',
   'django-notion': 'Notion Leads',
   'django-github': 'GitHub',
 

@@ -12,6 +12,7 @@ import {
 } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
+import { LIST_FLAG_CLASS } from './iconFlag';
 import { LocaleChoice } from './LocaleChoice';
 import { getLocaleMeta } from './localeMeta';
 import type { LocaleSwitcherSharedProps } from './types';
@@ -60,7 +61,7 @@ export function LocaleSwitcherSheet({ locale, locales, onChange, hrefFor, labels
                   active ? 'border-primary bg-primary/5' : 'border-border hover:bg-accent',
                 )}
               >
-                <LanguageFlag code={code} rounded className="h-4 w-5 shrink-0" />
+                <LanguageFlag code={code} rounded className={cn('h-4 w-5 shrink-0', LIST_FLAG_CLASS)} />
                 <span className="min-w-0 flex-1 truncate">{meta.native}</span>
                 <Check className={cn('size-4 shrink-0 text-primary', !active && 'invisible')} aria-hidden />
               </LocaleChoice>

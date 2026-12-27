@@ -33,6 +33,7 @@ export default {
   '---features': { type: 'separator', title: 'Features' },
   features: 'Features',
   extensions: 'Extensions',
+  crm: 'CRM',
 
   '---frontend': { type: 'separator', title: 'Frontend (Next.js)' },
   frontend: 'Frontend',
