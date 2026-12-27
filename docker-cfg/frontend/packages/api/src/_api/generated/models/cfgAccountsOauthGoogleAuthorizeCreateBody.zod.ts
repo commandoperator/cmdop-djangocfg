@@ -4,16 +4,29 @@
  */
 import * as zod from "zod";
 
+export const cfgAccountsOauthGoogleAuthorizeCreateBodyRedirectUriTwoMax = 0;
+
+export const cfgAccountsOauthGoogleAuthorizeCreateBodySourceUrlTwoMax = 0;
+
 export const cfgAccountsOauthGoogleAuthorizeCreateBodySelectAccountDefault = false;
 export const CfgAccountsOauthGoogleAuthorizeCreateBody = zod
   .object({
     redirect_uri: zod
-      .url()
+      .union([
+        zod.url(),
+        zod.string().max(cfgAccountsOauthGoogleAuthorizeCreateBodyRedirectUriTwoMax),
+      ])
       .optional()
       .describe(
         "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin."
       ),
-    source_url: zod.url().optional().describe("Optional source URL for registration tracking"),
+    source_url: zod
+      .union([
+        zod.url(),
+        zod.string().max(cfgAccountsOauthGoogleAuthorizeCreateBodySourceUrlTwoMax),
+      ])
+      .optional()
+      .describe("Optional source URL for registration tracking"),
     select_account: zod
       .boolean()
       .default(cfgAccountsOauthGoogleAuthorizeCreateBodySelectAccountDefault)

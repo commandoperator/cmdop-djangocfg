@@ -9,6 +9,7 @@ export const en = {
     signIn: 'Sign in',
     signOut: 'Sign out',
     realtime: 'Realtime',
+    contact: 'Contact',
   },
   home: {
     title: 'djangocfg demo',
@@ -65,6 +66,17 @@ export const en = {
     origin: 'from socket',
     originNone: 'from the server or CLI',
     debug: 'Debug panel',
+  },
+  contact: {
+    title: 'Contact us',
+    subtitle: 'The request is stored and mailed to the team. django-cfg checks once a day that this form still reaches a person.',
+    name: 'Name',
+    email: 'Email',
+    message: 'Message',
+    send: 'Send',
+    sending: 'Sending…',
+    sent: 'Thank you. We got your message.',
+    failed: 'The message was not sent. Try again in a minute.',
   },
   legal: {
     privacy: 'Privacy Policy',

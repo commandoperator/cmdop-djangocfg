@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Send } from 'lucide-react';
@@ -231,6 +231,20 @@ export const RecordingStates: StoryObj = {
 const slotLog = { finishes: 0, aborts: 0, afterUnmount: 0, unmounted: false };
 
 /**
+ * Leaves in the same commit as the slot, so "unmounted" is the moment when React removes it. Not the click: on a slow machine React
+ * hands over the last word that was already on the screen between the click and the removal, and that word is not late.
+ */
+function MarksRemoval() {
+  useLayoutEffect(
+    () => () => {
+      slotLog.unmounted = true;
+    },
+    [],
+  );
+  return null;
+}
+
+/**
  * Removing the slot while it dictates: the engine is stopped (the microphone is released) and the parent hears no
  * `onFinish` or `onChange` from a slot that is gone.
  */
@@ -258,14 +272,11 @@ export const UnmountWhileListeningSafety: StoryObj = {
           <output aria-label="Draft">{value}</output>
           <button
             type="button"
-            onClick={() => {
-              // Set in the click itself: a dictated word that lands before the click is not "after unmount".
-              slotLog.unmounted = true;
-              setShown(false);
-            }}
+            onClick={() => setShown(false)}
           >
             Remove slot
           </button>
+          {shown && <MarksRemoval />}
           {shown && (
             <VoiceComposerSlot
               value={value}
@@ -296,6 +307,7 @@ export const UnmountWhileListeningSafety: StoryObj = {
     await userEvent.click(canvas.getByRole('button', { name: 'Remove slot' }));
     const draft = canvas.getByRole('status', { name: 'Draft' }).textContent;
     await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(slotLog.unmounted).toBe(true);
     await expect(slotLog.aborts).toBeGreaterThanOrEqual(1);
     await expect(slotLog.afterUnmount).toBe(0);
     await expect(canvas.getByRole('status', { name: 'Draft' }).textContent).toBe(draft);

@@ -16,6 +16,7 @@ from django.utils import timezone
 from core import preview_admin as preview
 from core.models import PreviewAdminRequest
 from core.preview_admin_config import configured
+from django_cfg.apps.system.accounts.services import fixed_codes
 from django_cfg.apps.system.accounts.services.otp_service import verify
 
 BACKENDS = [*settings.AUTHENTICATION_BACKENDS, preview.BACKEND]
@@ -222,14 +223,16 @@ class PrivilegedOTPBoundaryTests(TestCase):
             {"is_staff": True}, {"is_superuser": True}, {"is_staff": True, "is_superuser": True},
             {"is_active": False}, {"deleted_at": timezone.now()},
         ]
+        everybody_has_a_code = SimpleNamespace(test_accounts=SimpleNamespace(code_for=lambda email: "1234"))
         with patch.object(verify, "get_current_config", return_value=SimpleNamespace(is_development=True)):
             for i, flags in enumerate(cases):
                 email = "boundary%d@example.invalid" % i
                 with self.subTest(flags=flags):
-                    self.User.objects.create_user(username="boundary%d" % i, email=email, password=None,
-                                                  is_test_account=True, **flags)
+                    user = self.User.objects.create_user(username="boundary%d" % i, email=email, password=None,
+                                                         is_test_account=True, **flags)
                     self.assertIsNone(verify._try_dev_bypass(email, None))
-                    self.assertIsNone(verify._try_test_account_bypass(email, None, None))
+                    with patch.object(fixed_codes, "get_current_config", return_value=everybody_has_a_code):
+                        self.assertIsNone(fixed_codes.fixed_code(user))
 
     def test_regular_development_convenience_still_exact(self):
         user = self.User.objects.create_user(email="regular@example.invalid", username="regular", password=None)

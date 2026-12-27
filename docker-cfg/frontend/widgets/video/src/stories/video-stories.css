@@ -1,0 +1,5 @@
+/* The page behind open stories does not scroll. A mark and not an inline style: see `pinPage` in `core/pseudoFullscreen.ts`. */
+html[data-video-stories-open],
+html[data-video-stories-open] > body {
+  overflow: hidden !important;
+}

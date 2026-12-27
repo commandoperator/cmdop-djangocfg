@@ -4,7 +4,8 @@
  */
 import { faker } from "@faker-js/faker";
 
-import type { DemoPing, PaginatedDemoPingList } from "../../models";
+import type { DemoPing } from "../../models/demoPing.zod";
+import type { PaginatedDemoPingList } from "../../models/paginatedDemoPingList.zod";
 
 export const getRealtimeDemoPingsListResponseMock = (
   overrideResponse: Partial<Extract<PaginatedDemoPingList, object>> = {}

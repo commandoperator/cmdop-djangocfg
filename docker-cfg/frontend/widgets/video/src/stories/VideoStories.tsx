@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { fill, useVideoCopy } from '../i18n'
 import { en } from '../i18n/locales/en'
 import { holdOrTap, nextStep, segmentFill, swipedDown, type StoryStep } from './storiesModel'
+import './video-stories.css'
 
 /** One clip of a stories set: a vertical video, or a photo shown for a few seconds. */
 export interface StoryClip {
@@ -156,8 +157,7 @@ export function VideoStories({ clips, open, index, onIndexChange, onClose, sound
   useEffect(() => {
     if (!open) return
     const before = document.activeElement as HTMLElement | null
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    document.documentElement.setAttribute('data-video-stories-open', '') // stops the page's scroll, video-stories.css
     const frame = requestAnimationFrame(() => dialog.current?.focus())
     const onKey = (event: KeyboardEvent) => {
       const { go, onClose } = keyActions.current
@@ -176,7 +176,7 @@ export function VideoStories({ clips, open, index, onIndexChange, onClose, sound
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
+      document.documentElement.removeAttribute('data-video-stories-open')
       before?.focus?.()
     }
   }, [open])

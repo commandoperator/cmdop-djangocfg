@@ -21,9 +21,9 @@ export const paginatedUserProfileListResultsItemCompanyMax = 100;
 export const paginatedUserProfileListResultsItemJobTitleMax = 100;
 
 export const PaginatedUserProfileList = zod.object({
-  count: zod.int().describe("Total number of items across all pages"),
+  count: zod.int().describe("Total number of items across all pages (null in no-count mode)"),
   page: zod.int().describe("Current page number (1-based)"),
-  pages: zod.int().describe("Total number of pages"),
+  pages: zod.int().describe("Total number of pages (null in no-count mode)"),
   page_size: zod.int().describe("Number of items per page"),
   has_next: zod.boolean().describe("Whether there is a next page"),
   has_previous: zod.boolean().describe("Whether there is a previous page"),

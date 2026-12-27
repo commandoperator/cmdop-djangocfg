@@ -18,19 +18,15 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import {
-  PaginatedUserProfileList,
-  UserProfile,
-  UserProfileStats,
-  UserProfileUpdate,
-} from "../../models";
-import type {
-  PatchedUserProfileRequest,
-  PatchedUserProfileUpdateRequest,
-  ProfilesProfilesListParams,
-  UserProfileRequest,
-  UserProfileUpdateRequest,
-} from "../../models";
+import { PaginatedUserProfileList } from "../../models/paginatedUserProfileList.zod";
+import { UserProfile } from "../../models/userProfile.zod";
+import { UserProfileStats } from "../../models/userProfileStats.zod";
+import { UserProfileUpdate } from "../../models/userProfileUpdate.zod";
+import type { PatchedUserProfileRequest } from "../../models/patchedUserProfileRequest.zod";
+import type { PatchedUserProfileUpdateRequest } from "../../models/patchedUserProfileUpdateRequest.zod";
+import type { ProfilesProfilesListParams } from "../../models/profilesProfilesListParams.zod";
+import type { UserProfileRequest } from "../../models/userProfileRequest.zod";
+import type { UserProfileUpdateRequest } from "../../models/userProfileUpdateRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";

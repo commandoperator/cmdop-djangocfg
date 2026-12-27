@@ -346,7 +346,7 @@ export const ptBR: I18nTranslations = {
           email_not_verified: "O provedor não verificou seu e-mail. Verifique lá ou use outro método de login.",
           hosted_domain_not_allowed: "Contas deste domínio não podem entrar aqui.",
           account_inactive: "Esta conta está desativada. Entre em contato com o suporte.",
-          link_not_allowed: "{provider} ainda não está conectado a esta conta. Entre com um código por e-mail e depois conecte {provider} em Configurações, na seção Segurança.",
+          link_not_allowed: "{provider} ainda não está conectado a esta conta. Entre com um código por e-mail e depois conecte {provider} em Configurações, na seção Métodos de login.",
           registration_closed: "Esta conta {provider} não tem acesso aqui. O cadastro está fechado: use outra conta ou peça um convite.",
           rate_limited: "Muitas tentativas. Aguarde um momento e tente novamente.",
           provider_unavailable: "O provedor está indisponível no momento. Tente novamente em instantes.",

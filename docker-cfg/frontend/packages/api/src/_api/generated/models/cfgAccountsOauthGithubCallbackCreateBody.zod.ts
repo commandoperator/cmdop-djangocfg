@@ -8,6 +8,8 @@ export const cfgAccountsOauthGithubCallbackCreateBodyCodeMax = 2048;
 
 export const cfgAccountsOauthGithubCallbackCreateBodyStateMax = 64;
 
+export const cfgAccountsOauthGithubCallbackCreateBodyRedirectUriTwoMax = 0;
+
 export const cfgAccountsOauthGithubCallbackCreateBodyExistingOnlyDefault = false;
 export const CfgAccountsOauthGithubCallbackCreateBody = zod
   .object({
@@ -22,7 +24,10 @@ export const CfgAccountsOauthGithubCallbackCreateBody = zod
       .max(cfgAccountsOauthGithubCallbackCreateBodyStateMax)
       .describe("State token from the authorize response; single use"),
     redirect_uri: zod
-      .url()
+      .union([
+        zod.url(),
+        zod.string().max(cfgAccountsOauthGithubCallbackCreateBodyRedirectUriTwoMax),
+      ])
       .optional()
       .describe("Ignored. The server reuses the redirect URI stored with the state."),
     existing_only: zod

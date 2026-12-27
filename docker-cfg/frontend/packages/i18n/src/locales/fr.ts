@@ -346,7 +346,7 @@ export const fr: I18nTranslations = {
           email_not_verified: "Le fournisseur n'a pas vérifié votre adresse e-mail. Vérifiez-la chez lui ou utilisez un autre mode de connexion.",
           hosted_domain_not_allowed: "Les comptes de ce domaine ne peuvent pas se connecter ici.",
           account_inactive: "Ce compte est désactivé. Veuillez contacter le support.",
-          link_not_allowed: "{provider} n'est pas encore associé à ce compte. Connectez-vous avec un code par e-mail, puis associez {provider} dans Paramètres, rubrique Sécurité.",
+          link_not_allowed: "{provider} n'est pas encore associé à ce compte. Connectez-vous avec un code par e-mail, puis associez {provider} dans Paramètres, rubrique Méthodes de connexion.",
           registration_closed: "Ce compte {provider} n’a pas accès à ce site. Les inscriptions sont fermées : utilisez un autre compte ou demandez une invitation.",
           rate_limited: "Trop de tentatives. Patientez un instant et réessayez.",
           provider_unavailable: "Le fournisseur est indisponible pour le moment. Réessayez dans un instant.",

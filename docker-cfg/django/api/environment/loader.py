@@ -161,6 +161,7 @@ class DemoFeaturesConfig(BaseSettings):
 
     assistant: bool = Field(default=False, description="Site assistant: public chat with lead capture (needs API_KEYS__OPENROUTER)")
     public_mcp: bool = Field(default=False, description="Public MCP profile people connect their own agents to")
+    form_check: bool = Field(default=False, description="One signed contact request a day proves that the form reaches a person (needs a worker and mail)")
 
     model_config = SettingsConfigDict(
         env_prefix="DEMO__",

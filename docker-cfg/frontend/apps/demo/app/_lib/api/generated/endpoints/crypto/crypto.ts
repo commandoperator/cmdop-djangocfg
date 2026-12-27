@@ -18,12 +18,12 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { CoinListing, CoinListingWrite, PaginatedCoinListingList } from "../../models";
-import type {
-  CoinListingWriteRequest,
-  CryptoCoinsListParams,
-  PatchedCoinListingWriteRequest,
-} from "../../models";
+import { CoinListing } from "../../models/coinListing.zod";
+import { CoinListingWrite } from "../../models/coinListingWrite.zod";
+import { PaginatedCoinListingList } from "../../models/paginatedCoinListingList.zod";
+import type { CoinListingWriteRequest } from "../../models/coinListingWriteRequest.zod";
+import type { CryptoCoinsListParams } from "../../models/cryptoCoinsListParams.zod";
+import type { PatchedCoinListingWriteRequest } from "../../models/patchedCoinListingWriteRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";

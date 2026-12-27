@@ -16,4 +16,5 @@ def build_project_apps() -> list[str]:
         "apps.crypto",
         "apps.dashboard",
         "apps.realtime_demo",
+        "apps.contact",
     ]

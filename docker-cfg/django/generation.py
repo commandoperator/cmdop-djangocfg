@@ -52,7 +52,7 @@ config = Config(
                 type=TargetType.WEB,
                 path=DEMO_API,
                 # realtime_demo: the demo app's /realtime page (its REST hooks and realtime.ts topics).
-                groups=["profiles", "crypto", "realtime_demo"],
+                groups=["profiles", "crypto", "realtime_demo", "contact"],
             ),
             Target(
                 lang=Language.TYPESCRIPT,

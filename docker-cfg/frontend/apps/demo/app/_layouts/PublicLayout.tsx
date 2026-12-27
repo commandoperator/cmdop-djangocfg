@@ -49,6 +49,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 ],
               },
               { label: app('nav.realtime'), href: routes.realtime },
+              { label: app('nav.contact'), href: routes.contact },
               { label: 'Privacy', href: routes.legal.privacy },
               { label: 'Terms', href: routes.legal.terms },
               { label: app('nav.signIn'), href: routes.auth },

@@ -392,3 +392,14 @@ Extension translations are merged under their namespace key, isolated from base 
 4. Locales without native base translations fall back to `baseEn` in `i18n/request.ts`
 5. Run `pnpm i18n:check` before committing to catch missing translation keys
 6. Set `dir="rtl"` on `<html>` for the Arabic locale
+
+## When the browser translates the page
+
+Many readers let Chrome, Edge or Firefox translate a site. The translator takes text nodes out that React still holds, and the next press on a button could leave an empty page
+([facebook/react#11538](https://github.com/facebook/react/issues/11538)). From `@djangocfg/layouts` 2.1.794 `BaseApp` keeps the page alive, with the library
+[`translation-resilience`](https://github.com/alexspeller/translation-resilience). It is on by default and idle until a translator appears.
+
+- `<BaseApp translatedPage={false}>` turns it off, for an app that installs the library itself.
+- An app without `BaseApp` calls `installTranslationResilience()` before its first render.
+- Put `translate="no"` on what must stay as it is: code, a product name, an address.
+- Shadow DOM is not covered.

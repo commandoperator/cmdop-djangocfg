@@ -4,7 +4,9 @@
  */
 import { faker } from "@faker-js/faker";
 
-import type { CoinListing, CoinListingWrite, PaginatedCoinListingList } from "../../models";
+import type { CoinListing } from "../../models/coinListing.zod";
+import type { CoinListingWrite } from "../../models/coinListingWrite.zod";
+import type { PaginatedCoinListingList } from "../../models/paginatedCoinListingList.zod";
 
 export const getCryptoCoinsListResponseMock = (
   overrideResponse: Partial<Extract<PaginatedCoinListingList, object>> = {}

@@ -41,6 +41,8 @@ from django_cfg import (
     DjangoMCPModuleConfig,
     # Site assistant
     ChatConfig,
+    # Forms
+    FormCheck,
 )
 from api.environment import env
 
@@ -49,6 +51,7 @@ from .builders.applications import build_project_apps
 from .builders.background import build_rq_config
 from .builders.constance import build_constance_config
 from .builders.dashboard import build_dashboard_config
+from .builders.form_checks import build_form_checks
 from .builders.openapi import build_api_keys, build_egress, build_llm, build_openapi_client_config
 from .builders.chat import build_chat_config
 from .builders.mcp import build_mcp_config
@@ -237,6 +240,9 @@ class DjangoCfgConfig(DjangoConfig):
     # Declared in `api/settings/builders/mcp.py` — see that module for why it is
     # one declaration rather than an auto-discovered `mcp/` package.
     mcp: Optional[DjangoMCPModuleConfig] = build_mcp_config()
+
+    # Does the contact form still reach a person? Off unless DEMO__FORM_CHECK: `api/settings/builders/form_checks.py`.
+    form_checks: list[FormCheck] = build_form_checks()
 
     # Site assistant (django-cfg's ready chat), off unless DEMO__ASSISTANT: `api/settings/builders/chat.py`.
     chat: Optional[ChatConfig] = build_chat_config()

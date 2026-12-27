@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.795] - 2026-12-27
+
+### Fixed
+- "Connect Google in Settings, under Security" sent people to the wrong block: it says "Sign-in methods" now, the block's own title, in all 17 languages.
+- **A phone page could stay unscrollable** after a video in full screen lay over an open chat or menu and the lower one closed first: each lock gave back the "hidden" of the other. The player (`@djangocfg/widget-video` 0.1.4) and its stories stop the page by a mark on `<html>` and write no inline style. The lightbox of the gallery (`widget-visual` 0.2.9) and a diagram in full screen (`widget-diagram` 0.1.36) use `useBodyScrollLock`; a closed diagram also took away the lock of whatever was open.
+
+### Changed
+- **A finished sign-in names its way as `method`**: `auth_login_success` carries `email`, `password`, `google`, `github`, `google_one_tap`, `2fa` or `2fa-setup`. `label` says the same, as before. Google One Tap was counted as `google` and is `google_one_tap` now, in `sign_up` too: a report that adds up `google` needs both.
+
 ## [2.1.794] - 2026-12-27
 
 ### Added

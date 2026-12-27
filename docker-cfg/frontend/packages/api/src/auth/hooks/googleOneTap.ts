@@ -123,7 +123,7 @@ export function startGoogleOneTap(options: GoogleOneTapOptions): () => void {
       stop();
       if (secondFactor) options.onSecondFactor(secondFactor);
       else {
-        announceSignIn("google", result.is_new_user);
+        announceSignIn("google_one_tap", result.is_new_user);
         options.onSignedIn();
       }
     }

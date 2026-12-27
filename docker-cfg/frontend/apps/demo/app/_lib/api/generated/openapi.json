@@ -4,10 +4,46 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.147",
+    "x-cfg-version": "2.4.271",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
+    "/apix/contact/requests/": {
+      "post": {
+        "operationId": "contact_requests_create",
+        "description": "Stores it and mails it to the team.",
+        "summary": "Send a contact request",
+        "tags": [
+          "contact"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {}
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactReceived"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-async-capable": false
+      }
+    },
     "/apix/crypto/coins/": {
       "get": {
         "operationId": "crypto_coins_list",
@@ -964,6 +1000,43 @@
           "symbol"
         ]
       },
+      "ContactReceived": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
+      "ContactRequestRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "email",
+          "message",
+          "name"
+        ]
+      },
       "DemoPing": {
         "type": "object",
         "properties": {
@@ -1017,7 +1090,7 @@
         "properties": {
           "count": {
             "type": "integer",
-            "description": "Total number of items across all pages",
+            "description": "Total number of items across all pages (null in no-count mode)",
             "example": 150
           },
           "page": {
@@ -1027,7 +1100,7 @@
           },
           "pages": {
             "type": "integer",
-            "description": "Total number of pages",
+            "description": "Total number of pages (null in no-count mode)",
             "example": 15
           },
           "page_size": {
@@ -1084,7 +1157,7 @@
         "properties": {
           "count": {
             "type": "integer",
-            "description": "Total number of items across all pages",
+            "description": "Total number of items across all pages (null in no-count mode)",
             "example": 150
           },
           "page": {
@@ -1094,7 +1167,7 @@
           },
           "pages": {
             "type": "integer",
-            "description": "Total number of pages",
+            "description": "Total number of pages (null in no-count mode)",
             "example": 15
           },
           "page_size": {
@@ -1151,7 +1224,7 @@
         "properties": {
           "count": {
             "type": "integer",
-            "description": "Total number of items across all pages",
+            "description": "Total number of items across all pages (null in no-count mode)",
             "example": 150
           },
           "page": {
@@ -1161,7 +1234,7 @@
           },
           "pages": {
             "type": "integer",
-            "description": "Total number of pages",
+            "description": "Total number of pages (null in no-count mode)",
             "example": 15
           },
           "page_size": {

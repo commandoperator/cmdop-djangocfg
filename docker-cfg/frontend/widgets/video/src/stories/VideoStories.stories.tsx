@@ -152,12 +152,12 @@ export const FocusSafety: StoryObj = {
     await waitFor(() => expect(Math.floor(Number(page.getByRole('progressbar').getAttribute('aria-valuenow')))).toBe(2))
     await waitFor(() => expect(dialog).toHaveFocus())
     await expect(focusLog.openerFocus).toBe(before)
-    await expect(document.body.style.overflow).toBe('hidden')
+    await expect(getComputedStyle(document.body).overflowY).toBe('hidden')
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
     // Focus returns a tick after the dialog leaves the DOM.
     await waitFor(() => expect(opener).toHaveFocus())
-    await expect(document.body.style.overflow).not.toBe('hidden')
+    await expect(getComputedStyle(document.body).overflowY).not.toBe('hidden')
   },
 }

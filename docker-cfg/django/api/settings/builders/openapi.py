@@ -57,6 +57,7 @@ def build_openapi_client_config() -> OpenAPIClientConfig:
                 auth_required=True,
             ),
             OpenAPIGroupConfig(name="crypto", apps=["apps.crypto"], title="Crypto API", description="Crypto coin listings", version="1.0.0"),
+            OpenAPIGroupConfig(name="contact", apps=["apps.contact"], title="Contact API", description="The contact form", version="1.0.0"),
             # Explicit tags: the group also claims the app's realtime topics (x-realtime, tagged by app name).
             OpenAPIGroupConfig(name="realtime_demo", apps=["apps.realtime_demo"], tags=["realtime_demo"], title="Realtime demo API", description="Demo pings for django_realtime", version="1.0.0"),
         ],

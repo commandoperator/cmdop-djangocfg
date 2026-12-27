@@ -33,3 +33,9 @@
 .media-skin[data-pseudo-fullscreen]::after {
   display: none;
 }
+
+/* The page behind does not scroll. `!important` is against the inline styles of another overlay's lock. */
+html[data-video-pseudo-fullscreen],
+html[data-video-pseudo-fullscreen] > body {
+  overflow: hidden !important;
+}

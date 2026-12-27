@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "fill": "Name", "value": "Form check" },
+    { "fill": "Email", "value": "team+form-check@example.com" },
+    { "fill": "Message", "value": "Form check in a browser" },
+    { "click": "Send" }
+  ],
+  "says": "Thank you"
+}

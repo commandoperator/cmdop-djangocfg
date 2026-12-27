@@ -17,6 +17,7 @@ const { generateSitemaps, sitemap } = createDjangoSitemap({
     { path: routes.home, changeFrequency: 'weekly', priority: 1.0 },
     { path: routes.auth, changeFrequency: 'monthly', priority: 0.3 },
     { path: routes.realtime, changeFrequency: 'monthly', priority: 0.5 },
+    { path: routes.contact, changeFrequency: 'yearly', priority: 0.4 },
     { path: routes.legal.privacy, changeFrequency: 'yearly', priority: 0.2 },
     { path: routes.legal.terms, changeFrequency: 'yearly', priority: 0.2 },
   ],

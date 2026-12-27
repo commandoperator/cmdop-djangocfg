@@ -4,6 +4,8 @@
  */
 import * as zod from "zod";
 
+export const oTPRequestRequestSourceUrlTwoMax = 0;
+
 export const oTPRequestRequestConsentDisclosureVersionMax = 64;
 
 export const oTPRequestRequestExistingOnlyDefault = false;
@@ -11,7 +13,7 @@ export const OTPRequestRequest = zod
   .object({
     identifier: zod.string().min(1).describe("Email address for OTP delivery"),
     source_url: zod
-      .url()
+      .union([zod.url(), zod.string().max(oTPRequestRequestSourceUrlTwoMax)])
       .optional()
       .describe("Source URL for tracking registration (e.g., https://app.example.com)"),
     marketing_consent: zod

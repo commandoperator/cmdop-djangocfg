@@ -92,7 +92,8 @@ export type AnalyticsEventProperties = Record<
  */
 export interface AnalyticsEventMap {
   auth_otp_request: { method?: 'email' | 'phone' };
-  auth_login_success: { provider?: 'email' | 'github'; is_new_user?: boolean };
+  /** `method`: email, password, google, github, google_one_tap, 2fa, 2fa-setup. `label` says the same and stays for older reports. */
+  auth_login_success: { method?: string; label?: string; is_new_user?: boolean };
   /** An account was made and its first sign-in is complete. Google's own name for it. */
   sign_up: { method?: string };
   auth_otp_verify_fail: { reason?: string };

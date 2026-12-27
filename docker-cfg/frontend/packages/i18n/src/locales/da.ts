@@ -346,7 +346,7 @@ export const da: I18nTranslations = {
           email_not_verified: "Udbyderen har ikke bekræftet din e-mailadresse. Bekræft den dér, eller brug en anden loginmetode.",
           hosted_domain_not_allowed: "Konti fra dette domæne kan ikke logge ind her.",
           account_inactive: "Denne konto er deaktiveret. Kontakt support.",
-          link_not_allowed: "{provider} er endnu ikke forbundet til denne konto. Log ind med en kode på e-mail, og forbind derefter {provider} under Indstillinger > Sikkerhed.",
+          link_not_allowed: "{provider} er endnu ikke forbundet til denne konto. Log ind med en kode på e-mail, og forbind derefter {provider} under Indstillinger > Loginmetoder.",
           registration_closed: "Denne {provider}-konto har ikke adgang her. Registrering er lukket: brug en anden konto, eller bed om en invitation.",
           rate_limited: "For mange forsøg. Vent et øjeblik, og prøv igen.",
           provider_unavailable: "Udbyderen er ikke tilgængelig lige nu. Prøv igen om lidt.",

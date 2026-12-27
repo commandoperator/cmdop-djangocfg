@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.257",
+    "x-cfg-version": "2.4.271",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -3006,14 +3006,30 @@
         "description": "Request to start OAuth flow.",
         "properties": {
           "redirect_uri": {
-            "type": "string",
-            "format": "uri",
-            "description": "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin."
+            "description": "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin.",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "source_url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Optional source URL for registration tracking"
+            "description": "Optional source URL for registration tracking",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "select_account": {
             "type": "boolean",
@@ -3058,9 +3074,17 @@
             "maxLength": 64
           },
           "redirect_uri": {
-            "type": "string",
-            "format": "uri",
-            "description": "Ignored. The server reuses the redirect URI stored with the state."
+            "description": "Ignored. The server reuses the redirect URI stored with the state.",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "existing_only": {
             "type": "boolean",
@@ -3171,7 +3195,7 @@
           "email": {
             "type": "string",
             "format": "email",
-            "description": "Only with `registration_closed` on a callback: the address the person has just proved at the provider"
+            "description": "Only with `registration_closed` and `link_not_allowed` on a callback: the address the person has just proved at the provider"
           }
         },
         "required": [
@@ -3235,9 +3259,17 @@
             "maxLength": 16
           },
           "redirect_uri": {
-            "type": "string",
-            "format": "uri",
-            "description": "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin"
+            "description": "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           }
         }
       },
@@ -3397,9 +3429,17 @@
             "description": "Email address for OTP delivery"
           },
           "source_url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Source URL for tracking registration (e.g., https://app.example.com)"
+            "description": "Source URL for tracking registration (e.g., https://app.example.com)",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "marketing_consent": {
             "type": [
@@ -3479,9 +3519,17 @@
             "maxLength": 6
           },
           "source_url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Source URL for tracking login (e.g., https://app.example.com)"
+            "description": "Source URL for tracking login (e.g., https://app.example.com)",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           }
         },
         "required": [

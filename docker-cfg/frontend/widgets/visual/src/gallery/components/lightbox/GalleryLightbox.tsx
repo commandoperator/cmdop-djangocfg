@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useCallback, useState, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useBodyScrollLock } from '@djangocfg/ui-core/hooks'
 import { cn } from '@djangocfg/ui-core/lib'
 import { useAppT } from '@djangocfg/i18n'
 import { X, ChevronLeft, ChevronRight, Download, Share2, ZoomIn, ZoomOut } from 'lucide-react'
@@ -111,14 +112,7 @@ export const GalleryLightbox = memo(function GalleryLightbox({
   }, [currentIndex, resetZoom])
 
   // Prevent body scroll when open
-  useEffect(() => {
-    if (!open) return
-    const originalStyle = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = originalStyle
-    }
-  }, [open])
+  useBodyScrollLock(open)
 
   // Focus management: move focus into the dialog on open, restore on close
   useEffect(() => {

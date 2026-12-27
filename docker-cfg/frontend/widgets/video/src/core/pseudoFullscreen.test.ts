@@ -43,22 +43,15 @@ function fakeDocument(root = '', body = '') {
   };
 }
 
-test('pinning marks <html>, stops the page scroll, and the undo restores what was there', () => {
-  const doc = fakeDocument('auto', 'scroll');
+test('pinning marks <html> and writes no inline style, which another overlay could restore later', () => {
+  const doc = fakeDocument('hidden', 'hidden');
   const undo = pinPage(doc);
   assert.equal(doc.attrs.has(PSEUDO_FULLSCREEN_ATTR), true);
-  assert.equal(doc.documentElement.style.overflow, 'hidden');
-  assert.equal(doc.body.style.overflow, 'hidden');
+  doc.documentElement.style.overflow = ''; // the chat under the player closes first
   undo();
   assert.equal(doc.attrs.has(PSEUDO_FULLSCREEN_ATTR), false);
-  assert.equal(doc.documentElement.style.overflow, 'auto');
-  assert.equal(doc.body.style.overflow, 'scroll');
-});
-
-test('pinning works without a body', () => {
-  const doc = { ...fakeDocument(), body: null };
-  pinPage(doc)();
   assert.equal(doc.documentElement.style.overflow, '');
+  assert.equal(doc.body.style.overflow, 'hidden');
 });
 
 test('the history mark keeps the router fields and is recognised', () => {

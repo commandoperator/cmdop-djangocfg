@@ -65,6 +65,28 @@ whole. A wrong `key`, `received_at`, `contact_channel` or name of a detail is a 
 The logged errors reach Telegram through the [monitor](/features/modules/django-monitor) when its alerts are on. They hold your key, never a word of the person.
 When the CRM has the lead, its words are emptied from the table; the bare row stays for `keep_days` (90).
 
+## Several receivers
+
+From 2.4.271. For a project whose sites belong to different receivers, each with a key of its own:
+
+```python
+lead_receivers: dict[str, LeadReceiver] = {
+    "north": LeadReceiver.from_key_file("/run/secrets/lead_key_north", url="https://crm.example.com/north"),
+    "south": LeadReceiver.from_key_file("/run/secrets/lead_key_south", url="https://crm.example.com/south"),
+}
+```
+
+```python
+hand_over(lead, to="north")
+erase(key, to="north")      # where the lead went
+```
+
+- A name that is not there raises, and so does no name when only named ones are set. A lead never goes to another receiver instead. `lead_receiver` may stand beside them: it is the one without a name.
+- The same key may go to two receivers. The name stands on the row, and the signals pass it as `receiver`.
+- Each receiver has its own share of a sweep and its own alarm. One that is down does not keep the leads of another; give it a `queue` of its own when its timeouts should not hold up your other jobs.
+- A receiver taken out of the setting while leads wait for it: they stay, and the alarm says so.
+- `leads_deliver --status --json` answers `{"fine": …, "receivers": {"north": {…}}}` as soon as there are names.
+
 ## Show it on your own row
 
 ```python

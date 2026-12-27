@@ -18,8 +18,10 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { DemoPing, PaginatedDemoPingList } from "../../models";
-import type { DemoPingSendRequestRequest, RealtimeDemoPingsListParams } from "../../models";
+import { DemoPing } from "../../models/demoPing.zod";
+import { PaginatedDemoPingList } from "../../models/paginatedDemoPingList.zod";
+import type { DemoPingSendRequestRequest } from "../../models/demoPingSendRequestRequest.zod";
+import type { RealtimeDemoPingsListParams } from "../../models/realtimeDemoPingsListParams.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType, BodyType } from "../../runtime/orval-mutator";

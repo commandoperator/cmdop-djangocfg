@@ -346,7 +346,7 @@ export const de: I18nTranslations = {
           email_not_verified: "Der Anbieter hat Ihre E-Mail-Adresse nicht bestätigt. Bestätigen Sie sie dort oder wählen Sie eine andere Anmeldeart.",
           hosted_domain_not_allowed: "Konten dieser Domain können sich hier nicht anmelden.",
           account_inactive: "Dieses Konto ist deaktiviert. Bitte wenden Sie sich an den Support.",
-          link_not_allowed: "{provider} ist mit diesem Konto noch nicht verbunden. Melden Sie sich mit einem Code per E-Mail an und verbinden Sie {provider} dann unter Einstellungen > Sicherheit.",
+          link_not_allowed: "{provider} ist mit diesem Konto noch nicht verbunden. Melden Sie sich mit einem Code per E-Mail an und verbinden Sie {provider} dann unter Einstellungen > Anmeldemethoden.",
           registration_closed: "Dieses {provider}-Konto hat hier keinen Zugang. Die Registrierung ist geschlossen: Verwenden Sie ein anderes Konto oder bitten Sie um eine Einladung.",
           rate_limited: "Zu viele Versuche. Bitte warten Sie kurz und versuchen Sie es erneut.",
           provider_unavailable: "Der Anbieter ist gerade nicht erreichbar. Bitte versuchen Sie es gleich noch einmal.",

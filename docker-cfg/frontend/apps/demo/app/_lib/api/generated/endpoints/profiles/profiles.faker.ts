@@ -4,12 +4,10 @@
  */
 import { faker } from "@faker-js/faker";
 
-import type {
-  PaginatedUserProfileList,
-  UserProfile,
-  UserProfileStats,
-  UserProfileUpdate,
-} from "../../models";
+import type { PaginatedUserProfileList } from "../../models/paginatedUserProfileList.zod";
+import type { UserProfile } from "../../models/userProfile.zod";
+import type { UserProfileStats } from "../../models/userProfileStats.zod";
+import type { UserProfileUpdate } from "../../models/userProfileUpdate.zod";
 
 export const getProfilesProfilesListResponseMock = (
   overrideResponse: Partial<Extract<PaginatedUserProfileList, object>> = {}

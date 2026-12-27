@@ -7,6 +7,8 @@ import * as zod from "zod";
 export const oTPVerifyRequestOtpMin = 4;
 export const oTPVerifyRequestOtpMax = 6;
 
+export const oTPVerifyRequestSourceUrlTwoMax = 0;
+
 export const OTPVerifyRequest = zod
   .object({
     identifier: zod.string().min(1).describe("Email address used for OTP request"),
@@ -16,7 +18,7 @@ export const OTPVerifyRequest = zod
       .max(oTPVerifyRequestOtpMax)
       .describe("The code from the letter: 4 or 6 digits, see code_length"),
     source_url: zod
-      .url()
+      .union([zod.url(), zod.string().max(oTPVerifyRequestSourceUrlTwoMax)])
       .optional()
       .describe("Source URL for tracking login (e.g., https://app.example.com)"),
   })

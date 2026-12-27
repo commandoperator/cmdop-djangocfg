@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { auth } from '../../runtime/auth';
 import { cfgTotpVerifyBackupCreate, cfgTotpVerifyCreate } from '../../_api/endpoints';
 import type { TotpVerifyUser, VerifyResponse } from '../../_api/models';
-import { Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
+import { Analytics, AnalyticsCategory, AnalyticsEvent, announceSignIn } from '../utils/analytics';
 import { authLogger } from '../utils/logger';
 import { formatAuthError, logAuthFailure } from '../utils/errors';
 import { useAfterSignIn } from './useAfterSignIn';
@@ -81,10 +81,7 @@ export const useTwoFactorVerify = (
       setRemainingBackupCodes(response.remaining_backup_codes);
     }
 
-    Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, {
-      category: AnalyticsCategory.AUTH,
-      label: '2fa',
-    });
+    announceSignIn('2fa');
     if (response.user?.id) {
       Analytics.setUser(String(response.user.id));
     }

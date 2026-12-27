@@ -11,6 +11,7 @@ export const ko: AppTranslations = {
     signIn: '로그인',
     signOut: '로그아웃',
     realtime: '실시간',
+    contact: '문의',
   },
   home: {
     title: 'djangocfg 데모',
@@ -67,6 +68,17 @@ export const ko: AppTranslations = {
     origin: '소켓에서',
     originNone: '서버 또는 CLI에서',
     debug: '디버그 패널',
+  },
+  contact: {
+    title: '문의하기',
+    subtitle: '요청은 저장되고 팀에 이메일로 전달됩니다. django-cfg가 하루에 한 번 이 양식이 담당자에게 도달하는지 확인합니다.',
+    name: '이름',
+    email: '이메일',
+    message: '메시지',
+    send: '보내기',
+    sending: '보내는 중…',
+    sent: '감사합니다. 메시지를 받았습니다.',
+    failed: '메시지를 보내지 못했습니다. 잠시 후 다시 시도하세요.',
   },
   legal: {
     privacy: '개인정보 처리방침',

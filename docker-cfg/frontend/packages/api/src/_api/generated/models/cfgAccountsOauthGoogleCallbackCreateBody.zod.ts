@@ -8,6 +8,8 @@ export const cfgAccountsOauthGoogleCallbackCreateBodyCodeMax = 2048;
 
 export const cfgAccountsOauthGoogleCallbackCreateBodyStateMax = 64;
 
+export const cfgAccountsOauthGoogleCallbackCreateBodyRedirectUriTwoMax = 0;
+
 export const cfgAccountsOauthGoogleCallbackCreateBodyExistingOnlyDefault = false;
 export const CfgAccountsOauthGoogleCallbackCreateBody = zod
   .object({
@@ -22,7 +24,10 @@ export const CfgAccountsOauthGoogleCallbackCreateBody = zod
       .max(cfgAccountsOauthGoogleCallbackCreateBodyStateMax)
       .describe("State token from the authorize response; single use"),
     redirect_uri: zod
-      .url()
+      .union([
+        zod.url(),
+        zod.string().max(cfgAccountsOauthGoogleCallbackCreateBodyRedirectUriTwoMax),
+      ])
       .optional()
       .describe("Ignored. The server reuses the redirect URI stored with the state."),
     existing_only: zod

@@ -7,6 +7,8 @@ import * as zod from "zod";
 export const cfgAccountsOtpVerifyCreateBodyOtpMin = 4;
 export const cfgAccountsOtpVerifyCreateBodyOtpMax = 6;
 
+export const cfgAccountsOtpVerifyCreateBodySourceUrlTwoMax = 0;
+
 export const CfgAccountsOtpVerifyCreateBody = zod
   .object({
     identifier: zod.string().min(1).describe("Email address used for OTP request"),
@@ -16,7 +18,7 @@ export const CfgAccountsOtpVerifyCreateBody = zod
       .max(cfgAccountsOtpVerifyCreateBodyOtpMax)
       .describe("The code from the letter: 4 or 6 digits, see code_length"),
     source_url: zod
-      .url()
+      .union([zod.url(), zod.string().max(cfgAccountsOtpVerifyCreateBodySourceUrlTwoMax)])
       .optional()
       .describe("Source URL for tracking login (e.g., https://app.example.com)"),
   })

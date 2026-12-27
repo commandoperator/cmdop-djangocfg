@@ -6,6 +6,8 @@ import * as zod from "zod";
 
 export const cfgAccountsOauthGithubLinkCreateBodyCodeMax = 16;
 
+export const cfgAccountsOauthGithubLinkCreateBodyRedirectUriTwoMax = 0;
+
 export const CfgAccountsOauthGithubLinkCreateBody = zod
   .object({
     code: zod
@@ -16,7 +18,7 @@ export const CfgAccountsOauthGithubLinkCreateBody = zod
         "Current code from the user's authenticator app; required when the account has one"
       ),
     redirect_uri: zod
-      .url()
+      .union([zod.url(), zod.string().max(cfgAccountsOauthGithubLinkCreateBodyRedirectUriTwoMax)])
       .optional()
       .describe(
         "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin"

@@ -107,8 +107,14 @@ export const Analytics = {
   },
 };
 
+/**
+ * How the person signed in. `email`: a code by mail; `google`, `github`: the button; `google_one_tap`: Google's own prompt; `2fa`, `2fa-setup`: the
+ * second step, which ends a sign-in begun in another way.
+ */
+export type SignInMethod = 'email' | 'password' | 'google' | 'github' | 'google_one_tap' | '2fa' | '2fa-setup' | (string & {});
+
 /** A sign-in is complete. `isNew`: the account was made in this very sign-in, which is a sign-up too, once. */
-export function announceSignIn(method: string, isNew = false): void {
-  Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, { category: AnalyticsCategory.AUTH, label: method });
+export function announceSignIn(method: SignInMethod, isNew = false): void {
+  Analytics.event(AnalyticsEvent.AUTH_LOGIN_SUCCESS, { category: AnalyticsCategory.AUTH, label: method, method });
   if (isNew) Analytics.event(AnalyticsEvent.SIGN_UP, { category: AnalyticsCategory.AUTH, method });
 }

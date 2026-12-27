@@ -346,7 +346,7 @@ export const zh: I18nTranslations = {
           email_not_verified: "服务提供方尚未验证您的电子邮件地址。请在该处验证，或使用其他登录方式。",
           hosted_domain_not_allowed: "此域名下的账户无法在此登录。",
           account_inactive: "此账户已被停用。请联系支持团队。",
-          link_not_allowed: "此账户尚未关联 {provider}。请先使用邮件验证码登录，然后在“设置 > 安全”中关联 {provider}。",
+          link_not_allowed: "此账户尚未关联 {provider}。请先使用邮件验证码登录，然后在“设置 > 登录方式”中关联 {provider}。",
           registration_closed: "此 {provider} 账户没有访问权限。注册已关闭：请使用其他账户，或申请邀请。",
           rate_limited: "尝试次数过多。请稍后再试。",
           provider_unavailable: "服务提供方暂时不可用。请稍后再试。",

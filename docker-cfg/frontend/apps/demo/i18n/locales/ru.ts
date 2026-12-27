@@ -11,6 +11,7 @@ export const ru: AppTranslations = {
     signIn: 'Войти',
     signOut: 'Выйти',
     realtime: 'Realtime',
+    contact: 'Контакты',
   },
   home: {
     title: 'Демо djangocfg',
@@ -67,6 +68,17 @@ export const ru: AppTranslations = {
     origin: 'от сокета',
     originNone: 'от сервера или CLI',
     debug: 'Панель отладки',
+  },
+  contact: {
+    title: 'Связаться с нами',
+    subtitle: 'Сообщение сохраняется и уходит команде письмом. Раз в день django-cfg проверяет, что эта форма по-прежнему доходит до человека.',
+    name: 'Имя',
+    email: 'Почта',
+    message: 'Сообщение',
+    send: 'Отправить',
+    sending: 'Отправляем…',
+    sent: 'Спасибо, сообщение получено.',
+    failed: 'Сообщение не отправлено. Попробуйте через минуту.',
   },
   legal: {
     privacy: 'Политика конфиденциальности',

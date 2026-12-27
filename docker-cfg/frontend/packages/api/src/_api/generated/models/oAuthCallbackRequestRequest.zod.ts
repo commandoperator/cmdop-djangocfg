@@ -8,6 +8,8 @@ export const oAuthCallbackRequestRequestCodeMax = 2048;
 
 export const oAuthCallbackRequestRequestStateMax = 64;
 
+export const oAuthCallbackRequestRequestRedirectUriTwoMax = 0;
+
 export const oAuthCallbackRequestRequestExistingOnlyDefault = false;
 export const OAuthCallbackRequestRequest = zod
   .object({
@@ -22,7 +24,7 @@ export const OAuthCallbackRequestRequest = zod
       .max(oAuthCallbackRequestRequestStateMax)
       .describe("State token from the authorize response; single use"),
     redirect_uri: zod
-      .url()
+      .union([zod.url(), zod.string().max(oAuthCallbackRequestRequestRedirectUriTwoMax)])
       .optional()
       .describe("Ignored. The server reuses the redirect URI stored with the state."),
     existing_only: zod

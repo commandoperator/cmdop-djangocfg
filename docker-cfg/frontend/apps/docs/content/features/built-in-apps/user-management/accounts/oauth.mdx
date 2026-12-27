@@ -79,11 +79,14 @@ Email is mandatory. A provider answer without an email, or with an email the pro
 After a verified email is in hand:
 
 1. A connection for this provider account (`provider` + Google `sub` / GitHub numeric id) exists: that user signs in. The provider's email changing later does not matter.
-2. Otherwise the user who owns the mailbox is found by the **canonical email** (`email_key`, see below), not soft-deleted:
+2. Otherwise the address joins an account only when the provider vouches for it: Google for `@gmail.com` and Workspace domains, GitHub for none (since 2.4.270). For any other address the
+   answer is `link_not_allowed`: the sign-in form asks for a code by email once, and the person connects the provider in the settings. GitHub may still open a new account for an address that
+   nobody has here.
+3. The user who owns the mailbox is found by the **canonical email** (`email_key`, see below), not soft-deleted:
    - inactive: `account_inactive`;
    - staff or superuser: `link_not_allowed` (never linked by email). They sign in by email code and connect the provider themselves, see [Connecting a provider to a signed-in account](#connecting-a-provider-to-a-signed-in-account);
    - otherwise the connection is added to that user, whatever `is_email_verified` said. If that account had never been verified, its password is made unusable in the same transaction, so a password set before the email was proven cannot survive the proof.
-3. Nobody owns the mailbox: a new user is created with a verified email, unless [registration is closed](/features/built-in-apps/user-management/accounts/otp#who-may-register) and the address is not invited.
+4. Nobody owns the mailbox: a new user is created with a verified email, unless [registration is closed](/features/built-in-apps/user-management/accounts/otp#who-may-register) and the address is not invited.
 
 A user who deleted their account (soft delete) loses the stale connection and can register again.
 

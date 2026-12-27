@@ -26,31 +26,18 @@ export function needsPseudoFullscreen(doc: FullscreenSupport | null | undefined,
   return typeof (probe as { webkitSetPresentationMode?: unknown } | null | undefined)?.webkitSetPresentationMode === 'function';
 }
 
-interface StyledElement {
-  style: { overflow: string };
-}
-
 interface PageDocument {
-  documentElement: StyledElement & { setAttribute(name: string, value: string): void; removeAttribute(name: string): void };
-  body: StyledElement | null;
+  documentElement: { setAttribute(name: string, value: string): void; removeAttribute(name: string): void };
 }
 
 /**
- * Pin the page under the player: mark `<html>` and stop the page from scrolling behind it. Returns the undo, which puts back exactly the
- * inline values that were there (another lock that ran before us keeps its own).
+ * Pin the page under the player by marking `<html>`; returns the undo. The page's scroll is stopped by that mark in
+ * `pseudo-fullscreen.css` and not by an inline style: a chat or a menu under the player holds its own inline lock, and whoever
+ * restores what it found gives back the other's "hidden" when they close out of order. The page then never scrolls again.
  */
 export function pinPage(doc: PageDocument): () => void {
-  const root = doc.documentElement;
-  const body = doc.body;
-  const before = { root: root.style.overflow, body: body?.style.overflow ?? '' };
-  root.setAttribute(PSEUDO_FULLSCREEN_ATTR, '');
-  root.style.overflow = 'hidden';
-  if (body) body.style.overflow = 'hidden';
-  return () => {
-    root.removeAttribute(PSEUDO_FULLSCREEN_ATTR);
-    root.style.overflow = before.root;
-    if (body) body.style.overflow = before.body;
-  };
+  doc.documentElement.setAttribute(PSEUDO_FULLSCREEN_ATTR, '');
+  return () => doc.documentElement.removeAttribute(PSEUDO_FULLSCREEN_ATTR);
 }
 
 /** The history state to push on entering: the current one (a router keeps its own fields there) plus our mark. */

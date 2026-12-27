@@ -5,7 +5,9 @@
 import { HttpResponse, http } from "msw";
 import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
-import type { DemoPing, DemoPingSendRequestRequest, PaginatedDemoPingList } from "../../models";
+import type { DemoPing } from "../../models/demoPing.zod";
+import type { DemoPingSendRequestRequest } from "../../models/demoPingSendRequestRequest.zod";
+import type { PaginatedDemoPingList } from "../../models/paginatedDemoPingList.zod";
 
 import {
   getRealtimeDemoPingsListResponseMock,

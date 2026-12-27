@@ -5,13 +5,11 @@
 import { HttpResponse, http } from "msw";
 import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
-import type {
-  CoinListing,
-  CoinListingWrite,
-  CoinListingWriteRequest,
-  PaginatedCoinListingList,
-  PatchedCoinListingWriteRequest,
-} from "../../models";
+import type { CoinListing } from "../../models/coinListing.zod";
+import type { CoinListingWrite } from "../../models/coinListingWrite.zod";
+import type { CoinListingWriteRequest } from "../../models/coinListingWriteRequest.zod";
+import type { PaginatedCoinListingList } from "../../models/paginatedCoinListingList.zod";
+import type { PatchedCoinListingWriteRequest } from "../../models/patchedCoinListingWriteRequest.zod";
 
 import {
   getCryptoCoinsCreateResponseMock,

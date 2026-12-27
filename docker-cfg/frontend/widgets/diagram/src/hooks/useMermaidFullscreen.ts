@@ -4,6 +4,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { useBodyScrollLock } from '@djangocfg/ui-core/hooks';
+
 export function useMermaidFullscreen() {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const fullscreenRef = useRef<HTMLDivElement>(null);
@@ -17,6 +19,8 @@ export function useMermaidFullscreen() {
         }
     };
 
+    useBodyScrollLock(isFullscreen);
+
     // Handle ESC key
     useEffect(() => {
         const handleEscKey = (event: KeyboardEvent) => {
@@ -27,12 +31,10 @@ export function useMermaidFullscreen() {
 
         if (isFullscreen) {
             document.addEventListener('keydown', handleEscKey);
-            document.body.style.overflow = 'hidden';
         }
 
         return () => {
             document.removeEventListener('keydown', handleEscKey);
-            document.body.style.overflow = 'unset';
         };
     }, [isFullscreen]);
 

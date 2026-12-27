@@ -39,7 +39,7 @@ export const OAuthError = zod
       .email()
       .optional()
       .describe(
-        "Only with `registration_closed` on a callback: the address the person has just proved at the provider"
+        "Only with `registration_closed` and `link_not_allowed` on a callback: the address the person has just proved at the provider"
       ),
   })
   .describe("Error response for OAuth endpoints.");

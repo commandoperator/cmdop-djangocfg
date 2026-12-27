@@ -5,16 +5,14 @@
 import { HttpResponse, http } from "msw";
 import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from "msw";
 
-import type {
-  PaginatedUserProfileList,
-  PatchedUserProfileRequest,
-  PatchedUserProfileUpdateRequest,
-  UserProfile,
-  UserProfileRequest,
-  UserProfileStats,
-  UserProfileUpdate,
-  UserProfileUpdateRequest,
-} from "../../models";
+import type { PaginatedUserProfileList } from "../../models/paginatedUserProfileList.zod";
+import type { PatchedUserProfileRequest } from "../../models/patchedUserProfileRequest.zod";
+import type { PatchedUserProfileUpdateRequest } from "../../models/patchedUserProfileUpdateRequest.zod";
+import type { UserProfile } from "../../models/userProfile.zod";
+import type { UserProfileRequest } from "../../models/userProfileRequest.zod";
+import type { UserProfileStats } from "../../models/userProfileStats.zod";
+import type { UserProfileUpdate } from "../../models/userProfileUpdate.zod";
+import type { UserProfileUpdateRequest } from "../../models/userProfileUpdateRequest.zod";
 
 import {
   getProfilesProfilesListResponseMock,

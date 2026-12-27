@@ -4,6 +4,8 @@
  */
 import * as zod from "zod";
 
+export const cfgAccountsOtpRequestCreateBodySourceUrlTwoMax = 0;
+
 export const cfgAccountsOtpRequestCreateBodyConsentDisclosureVersionMax = 64;
 
 export const cfgAccountsOtpRequestCreateBodyExistingOnlyDefault = false;
@@ -11,7 +13,7 @@ export const CfgAccountsOtpRequestCreateBody = zod
   .object({
     identifier: zod.string().min(1).describe("Email address for OTP delivery"),
     source_url: zod
-      .url()
+      .union([zod.url(), zod.string().max(cfgAccountsOtpRequestCreateBodySourceUrlTwoMax)])
       .optional()
       .describe("Source URL for tracking registration (e.g., https://app.example.com)"),
     marketing_consent: zod
