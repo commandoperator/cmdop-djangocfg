@@ -33,6 +33,7 @@ IPNetwork = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 
 #: META key where RealIPMiddleware keeps the address that really connected.
 PEER_META = "DJANGO_CFG_PEER_ADDR"
+# A project whose own trusted server names the visitor sets this attribute in a middleware after RealIPMiddleware: keep the name.
 _CACHE_ATTR = "_cfg_edge"
 _VISITOR_CACHE_ATTR = "_cfg_verified_visitor"
 RANGES_FILE = "cloudflare-ips.txt"

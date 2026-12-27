@@ -12,6 +12,7 @@ import {
 } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
+import { LocaleChoice } from './LocaleChoice';
 import { getLocaleMeta } from './localeMeta';
 import type { LocaleSwitcherSharedProps } from './types';
 import { useShellCopy } from '../../../shared/shell-copy';
@@ -28,7 +29,7 @@ export interface LocaleSwitcherSheetProps extends LocaleSwitcherSharedProps {
  * wide screens (ui-core `ResponsiveSheet`). One row per locale with its flag
  * and native name; the current one is checked. Choosing applies and closes.
  */
-export function LocaleSwitcherSheet({ locale, locales, onChange, labels, i18nLabels, title, open, onOpenChange }: LocaleSwitcherSheetProps) {
+export function LocaleSwitcherSheet({ locale, locales, onChange, hrefFor, labels, i18nLabels, title, open, onOpenChange }: LocaleSwitcherSheetProps) {
   const copy = useShellCopy();
   const heading = title ?? i18nLabels?.dialogTitle ?? copy.languageTitle;
   return (
@@ -37,17 +38,20 @@ export function LocaleSwitcherSheet({ locale, locales, onChange, labels, i18nLab
         <ResponsiveSheetHeader>
           <ResponsiveSheetTitle>{heading}</ResponsiveSheetTitle>
         </ResponsiveSheetHeader>
-        <div role="radiogroup" aria-label={heading} className="flex flex-col gap-1.5 px-4 pb-6">
+        {/* Links are no radio buttons: with `hrefFor` it is a list of links with the present one marked. */}
+        <div role={hrefFor ? 'group' : 'radiogroup'} aria-label={heading} className="flex flex-col gap-1.5 px-4 pb-6">
           {locales.map((code) => {
             const meta = getLocaleMeta(code, labels);
             const active = code === locale;
             return (
-              <button
+              <LocaleChoice
                 key={code}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => {
+                code={code}
+                active={active}
+                hrefFor={hrefFor}
+                onFollow={() => onOpenChange(false)}
+                {...(hrefFor ? {} : { role: 'radio', 'aria-checked': active, 'aria-current': undefined })}
+                onSelect={() => {
                   if (!active) onChange(code);
                   onOpenChange(false);
                 }}
@@ -59,7 +63,7 @@ export function LocaleSwitcherSheet({ locale, locales, onChange, labels, i18nLab
                 <LanguageFlag code={code} rounded className="h-4 w-5 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{meta.native}</span>
                 <Check className={cn('size-4 shrink-0 text-primary', !active && 'invisible')} aria-hidden />
-              </button>
+              </LocaleChoice>
             );
           })}
         </div>

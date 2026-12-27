@@ -279,6 +279,19 @@ function LanguagePicker() {
 
 `changeLocale` sets the `NEXT_LOCALE` cookie and performs a hard navigation.
 
+### Languages as links
+
+`LocaleSwitcher` of `@djangocfg/layouts` lists buttons unless you give it addresses. A public site should: search engines follow links, and a visitor can open one in a new tab.
+
+```tsx
+<BaseApp i18n={{ locale, locales, onLocaleChange: changeLocale, hrefFor: (code) => `/${code}${pathname}` }} />
+```
+
+The links stand in the HTML of the page, also while the list is closed. A plain click still calls `onLocaleChange`. To use the `Link` of next-intl, which adds the prefix and remembers the
+choice itself, pass it as `LocaleLink` and return the address without a prefix from `hrefFor`. Keep a query string by adding it in `hrefFor`.
+
+New in the release after 2.1.789.
+
 ### Locale hint
 
 `BaseApp` shows a small dismissible card ("This page is available in Deutsch") when the browser's first language that

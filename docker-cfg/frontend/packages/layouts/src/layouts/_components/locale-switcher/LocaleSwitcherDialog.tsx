@@ -38,6 +38,7 @@ export function LocaleSwitcherDialog({
   locale,
   locales,
   onChange,
+  hrefFor,
   open,
   onOpenChange,
   brand,
@@ -113,6 +114,8 @@ export function LocaleSwitcherDialog({
               locale={locale}
               locales={locales}
               onSelect={handleSelect}
+              hrefFor={hrefFor}
+              onFollow={() => onOpenChange(false)}
               labels={labels}
               searchPlaceholder={merged.searchPlaceholder}
               emptyResults={merged.emptyResults}

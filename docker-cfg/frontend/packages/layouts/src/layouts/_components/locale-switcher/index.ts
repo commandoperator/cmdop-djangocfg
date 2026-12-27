@@ -18,6 +18,8 @@ export type { LocaleGridProps } from './LocaleGrid';
 export { LocaleCard } from './LocaleCard';
 export type { LocaleCardProps } from './LocaleCard';
 
+export type { LocaleHref, LocaleLinkComponent } from './LocaleChoice';
+
 export { getLocaleMeta } from './localeMeta';
 export type { LocaleMeta } from './localeMeta';
 

@@ -34,8 +34,3 @@ export function registerBridgeCommand<A extends unknown[], R>(
   registry.set(cmd.name, cmd as BridgeCommand);
   return cmd;
 }
-
-/** Look up a registered command by name. */
-export function getBridgeCommand(name: string): BridgeCommand | undefined {
-  return registry.get(name);
-}

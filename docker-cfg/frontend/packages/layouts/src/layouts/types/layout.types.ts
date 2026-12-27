@@ -5,7 +5,7 @@
  */
 
 import type { AiAgentPolicy } from '../../ai-agents/types';
-import type { ReactNode } from 'react';
+import type { ElementType, ReactNode } from 'react';
 import type { AuthConfig } from '@djangocfg/api/auth';
 
 // Import provider configs from their modules
@@ -199,6 +199,16 @@ export interface I18nLayoutConfig {
   locales: string[];
   /** Called when the user picks a new locale. */
   onLocaleChange: (locale: string) => void;
+  /**
+   * The address of the present page in another language. With it every `LocaleSwitcher` of the layout lists real links
+   * (`<a href hreflang lang>`), also in the server's HTML. A plain click still calls `onLocaleChange`.
+   */
+  hrefFor?: (locale: string) => string;
+  /**
+   * With `hrefFor`: the site's own link for the languages, given `href`, `locale`, `hrefLang`, `lang` and `onClick`. next-intl's `Link` fits; it
+   * remembers the choice itself, and `onLocaleChange` is not called for a click on it.
+   */
+  LocaleLink?: ElementType;
   /** Brand surfaced in the locale-switcher dialog header. */
   brand?: I18nBrandConfig;
   /** Custom UI strings for the locale-switcher dialog. */

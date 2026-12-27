@@ -120,6 +120,12 @@ class MCPTool(ABC):
         return redact_text(result, mode, settings.custom_patterns)
 
 
+def _origin(tool: MCPTool) -> str:
+    """Where a tool was written: the function a decorator wrapped, or its class. The same after a module is loaded twice."""
+    made_by = getattr(tool, "func", None) or type(tool)
+    return f"{made_by.__module__}.{made_by.__qualname__}"
+
+
 class MCPToolRegistry:
     """Registry for MCP tools."""
 
@@ -128,6 +134,8 @@ class MCPToolRegistry:
         # Callables returning tools that are not known at import time (a remote
         # manifest). Static tools win on a name clash.
         self._providers: list = []
+        # Name -> where each tool registered under it comes from, for names with more than one (django_cfg.W076).
+        self.clashes: Dict[str, list[str]] = {}
 
     def add_provider(self, provider) -> None:
         """Add a ``() -> list[MCPTool]`` source consulted on every lookup."""
@@ -146,12 +154,15 @@ class MCPToolRegistry:
         return out
 
     def register(self, tool: MCPTool):
-        """Register a tool."""
+        """Register a tool. The last one under a name is served; ``check`` names a clash of two different ones."""
+        if (before := self._tools.get(tool.name)) is not None and (was := _origin(before)) != (now := _origin(tool)):
+            self.clashes.setdefault(tool.name, [was]).append(now)
         self._tools[tool.name] = tool
 
     def unregister(self, tool_name: str):
         """Unregister a tool."""
         self._tools.pop(tool_name, None)
+        self.clashes.pop(tool_name, None)
 
     def get_tool(self, name: str, *, profile: Any = None) -> Optional[MCPTool]:
         """Get tool by name."""

@@ -15,7 +15,7 @@ import { MarkdownMessage } from '@djangocfg/widget-code/markdown-message';
 | GitHub Flavored Markdown — tables, strikethrough, autolinks, task lists | `remark-gfm` |
 | Single `\n` becomes a hard line break (chat convention) | `remark-breaks` |
 | Smart typography — `"…"` → `"…"`, `--` → `—`, `...` → `…` | `remark-smartypants` |
-| Emoji shortcodes — `:rocket:` → 🚀 | `remark-emoji` |
+| Emoji shortcodes — `:rocket:` → 🚀 | `remark-emoji`, loaded only when a text has one |
 | External links auto-tagged with `target="_blank" rel="noopener noreferrer"` | `rehype-external-links` |
 | Inline HTML, parsed and sanitized (XSS-safe) | `rehype-raw` + `rehype-sanitize` |
 | Syntax-highlighted code fences with copy button | `<PrettyCode>` |

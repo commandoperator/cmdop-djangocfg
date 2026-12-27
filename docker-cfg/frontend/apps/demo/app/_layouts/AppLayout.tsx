@@ -40,7 +40,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       queryScope={inCabinet ? 'session' : 'app'}
       project={settings.app.name}
       theme={{ defaultTheme: 'system', storageKey: 'djangocfg-demo-theme' }}
-      i18n={{ locale, locales, onLocaleChange: changeLocale, routing }}
+      i18n={{ locale, locales, onLocaleChange: changeLocale, hrefFor: (code) => `/${code}${pathname}`, routing }}
       // Offered on the second visit; `?install-prompt=1` shows it at once.
       pwaInstall={{ hideOn: [routes.auth] }}
       auth={{

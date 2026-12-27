@@ -7,6 +7,7 @@ import { Input } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
 import { LocaleCard } from './LocaleCard';
+import type { LocaleHref } from './LocaleChoice';
 import { getLocaleMeta, type LocaleMeta } from './localeMeta';
 import { useShellCopy } from '../../../shared/shell-copy';
 
@@ -14,6 +15,8 @@ export interface LocaleGridProps {
   locale: string;
   locales: string[];
   onSelect: (locale: string) => void;
+  hrefFor?: LocaleHref;
+  onFollow?: () => void;
   labels?: Record<string, string>;
   searchPlaceholder?: string;
   emptyResults?: string;
@@ -34,6 +37,8 @@ export function LocaleGrid({
   locale,
   locales,
   onSelect,
+  hrefFor,
+  onFollow,
   labels,
   searchPlaceholder,
   emptyResults,
@@ -119,6 +124,8 @@ export function LocaleGrid({
                 meta={meta}
                 active={code === locale}
                 onSelect={onSelect}
+                hrefFor={hrefFor}
+                onFollow={onFollow}
                 compact={compact}
               />
             ))}

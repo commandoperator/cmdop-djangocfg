@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.266] - 2026-12-27
+
+### Added
+- `extension_urlpatterns()`: only the routes of the installed extensions, for the URLconf of a process that must not serve django-cfg's own. When there are none, `check` fails.
+- `python manage.py extensions` ends with a line that says whether `check` passes; `check_errors` in `--json`.
+- `check` warns when two different MCP tools have one name (`django_cfg.W076`): only the last is served.
+
+### Fixed
+- The monitor no longer skips the errors of django-cfg's own apps (payments, accounts, mailer and the rest), nor those of a package whose name only starts with `django_cfg`. With Telegram alerts on you may see errors that were only in the log until now.
+- An error that goes on sends one alert in ten minutes per process, with the number of repeats. It was one every minute.
+
+### Security
+- Alerts of the monitor carry no mail addresses, phone or card numbers, codes or tokens: they are replaced before the text is sent. The log keeps the full text. (`test_monitor_alert_text.py`)
+
 ## [2.4.265] - 2026-12-26
 
 ### Added

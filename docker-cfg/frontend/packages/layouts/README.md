@@ -147,6 +147,17 @@ const { locale, locales, changeLocale } = useLocaleSwitcher();
 
 When `routing` is set, `BaseApp` mounts a locale-aware `<Link>` adapter so every layout-rendered link keeps the active locale prefix. Drop it for default-locale-only apps.
 
+On a public site make the languages real links, for search engines and "open in a new tab":
+
+```tsx
+<BaseApp i18n={{ locale, locales, onLocaleChange: changeLocale, hrefFor: (code) => `/${code}${pathname}` }}>
+// or with next-intl's Link, which puts the prefix and remembers the choice itself:
+<BaseApp i18n={{ locale, locales, onLocaleChange: changeLocale, hrefFor: () => pathname, LocaleLink: Link }}>
+```
+
+The other languages are then in the page's HTML as `<a href hreflang lang>`, also while the list is closed. Without `LocaleLink` a plain click still calls
+`onLocaleChange`. `<LocaleSwitcher triggerTone="inherit">` takes the colour of its surroundings, for a header on a picture.
+
 With two or more `locales`, `BaseApp` also offers the visitor their browser's language once, quietly ([`LocaleSuggestion`](src/components/LocaleSuggestion/README.md)); `i18n.suggestion: false` turns it off.
 
 `pwaInstall` offers to install the site as an app ([`PwaInstall`](src/components/PwaInstall/README.md)): a bar on a phone, a card on a computer. Off by default.

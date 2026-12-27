@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-chat",
-  "version": "0.1.101",
+  "version": "0.1.102",
   "description": "A transport-agnostic chat surface: a pure core, a store, primitives, a composer and the assembled components a host mounts, plus the site assistant over SSE (wire, session, shell, dictation, 17 locales)",
   "keywords": [
     "chat",
@@ -30,6 +30,9 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./styles": "./src/styles/index.css",

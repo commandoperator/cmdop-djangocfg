@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.265"
+__version__ = "2.4.266"
 __license__ = "MIT"
 
 # Setup warnings debug early (checks env var only at this point)
@@ -63,7 +63,7 @@ from .core.exceptions import (
     EnvironmentError,
     ValidationError,
 )
-from .core.integration import add_django_cfg_urls, get_django_cfg_urls_info
+from .core.integration import add_django_cfg_urls, extension_urlpatterns, get_django_cfg_urls_info
 from .core.site import Site, SiteConfig, site_for, site_key, sites
 from .core.utils.url_helpers import build_api_url, build_media_url, get_api_url, get_media_url
 from .icons import IconCategories, Icons
@@ -271,7 +271,7 @@ __all__ = [
     "LIB_NAME", "LIB_SITE_URL", "LIB_HEALTH_URL",
     # core
     "DjangoConfig", "StartupInfoMode", "set_current_config",
-    "add_django_cfg_urls", "get_django_cfg_urls_info", "admin_urlpatterns",
+    "add_django_cfg_urls", "get_django_cfg_urls_info", "extension_urlpatterns", "admin_urlpatterns",
     "DjangoCfgException", "ConfigurationError", "ValidationError",
     "DatabaseError", "CacheError", "EnvironmentError",
     "get_media_url", "build_media_url", "build_api_url", "get_api_url",

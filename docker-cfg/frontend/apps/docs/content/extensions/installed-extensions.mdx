@@ -101,6 +101,25 @@ A secret is named, never given in the config. Its value is in the variable `DESK
 
 Read a value with `DeskExtension.current().secret("DESK_WEB_KEY")`.
 
+## A process that serves only the extension
+
+`add_django_cfg_urls()` adds the routes of your extensions beside django-cfg's own: accounts, MCP, health and the rest. A process that must
+answer nothing else gets a URLconf of its own:
+
+```python
+# api/intake_urls.py, named in the root_urlconf of that process
+from django_cfg import extension_urlpatterns
+
+urlpatterns = extension_urlpatterns()
+```
+
+In the next release after 2.4.265. It has no health address: add yours if something asks for it. When the extensions have no routes in this
+process, `check` fails and names them. Run `check` with the settings of each process before a release: a server loads the URLconf only at its
+first request.
+
+`mount` may differ between the processes of one installation. `reverse()` then gives the address in the process that calls it, so do not build
+links in one process to a page of another. Generate the clients with the settings of the process they talk to.
+
 ## What stops the start
 
 A wrong version of django-cfg, an extension that is required and not listed, an app, middleware or route module that is not there, two
@@ -120,9 +139,10 @@ desk  1.2.0 (git v1.2.0, 3f9c1b7a02de)
   admin       off
   migrations  1 to run: desk_sales.0004_deal_stage
   secrets     all there
+check passes
 ```
 
-Since 2.4.264. It reads only, and works when a check of the project fails; `--json` is for scripts. Version and commit need `distribution` in the
+Since 2.4.264; the last line comes in the next release after 2.4.265. It reads only, and works when a check of the project fails; `--json` is for scripts. Version and commit need `distribution` in the
 extension class.
 
 ## Update, switch off, remove
@@ -130,10 +150,20 @@ extension class.
 - **Update** as any package: `uv lock --upgrade-package acme-desk`, then read its notes, run `check` and `migrate --plan`. From git, name a
   tag; the lock file keeps the exact commit. A running site does not update itself.
 - **Switch off** by taking it out of the list. Its tables and migration records stay, and the data is there when you list it again.
+  While it is off, Django does not know its relations: deleting a user whom its rows point at ends in an `IntegrityError` of the database.
+  Nothing is lost. Switch it on to delete such a user, or erase the account instead.
 - **Remove for good**: make a backup, run `migrate <label> zero` for each of its apps while it is still listed, then take it out and uninstall it.
 
 An account can be [deleted and erased](/features/built-in-apps/user-management/accounts/otp) while an extension's rows point at it with `PROTECT`: the user row stays,
 only its personal data goes. Clear your own copies in a receiver of the `user_erased` signal.
+
+## What the project can see
+
+An extension is no security boundary. The project's code, its superusers and its database user can read the extension's tables. When the
+data must stay apart, run the product as an installation of its own.
+
+The project's [MCP](/features/modules/django-mcp) tools do not show an extension's rows by themselves: a model is closed until the project
+exposes it by name. With introspection on, the names of its apps and its routes are listed.
 
 ## Prove that it embeds
 

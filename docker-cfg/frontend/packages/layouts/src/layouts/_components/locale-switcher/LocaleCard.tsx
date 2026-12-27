@@ -6,6 +6,7 @@ import { Check } from 'lucide-react';
 import { LanguageFlag } from '@djangocfg/ui-core/components';
 import { cn } from '@djangocfg/ui-core/lib';
 
+import { LocaleChoice, type LocaleHref } from './LocaleChoice';
 import type { LocaleMeta } from './localeMeta';
 
 export interface LocaleCardProps {
@@ -13,6 +14,8 @@ export interface LocaleCardProps {
   meta: LocaleMeta;
   active: boolean;
   onSelect: (code: string) => void;
+  hrefFor?: LocaleHref;
+  onFollow?: () => void;
   /** Compact list-row layout used on small viewports. @default false (grid tile) */
   compact?: boolean;
 }
@@ -26,11 +29,11 @@ export const LocaleCard = React.memo(function LocaleCard({
   meta,
   active,
   onSelect,
+  hrefFor,
+  onFollow,
   compact = false,
 }: LocaleCardProps) {
-  const handleClick = React.useCallback(() => {
-    onSelect(code);
-  }, [code, onSelect]);
+  const choice = { code, active, onSelect, hrefFor, onFollow };
 
   const baseClass = cn(
     'group relative flex w-full cursor-pointer items-center gap-3 rounded-xl border text-left transition-colors',
@@ -42,10 +45,8 @@ export const LocaleCard = React.memo(function LocaleCard({
 
   if (compact) {
     return (
-      <button
-        type="button"
-        onClick={handleClick}
-        aria-current={active ? 'true' : undefined}
+      <LocaleChoice
+        {...choice}
         className={cn(baseClass, 'min-h-[56px] px-3.5 py-2.5')}
       >
         <LanguageFlag
@@ -60,15 +61,13 @@ export const LocaleCard = React.memo(function LocaleCard({
           )}
         </div>
         {active && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
-      </button>
+      </LocaleChoice>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      aria-current={active ? 'true' : undefined}
+    <LocaleChoice
+      {...choice}
       dir={meta.rtl ? 'rtl' : undefined}
       className={cn(baseClass, 'min-h-[88px] flex-col items-start gap-2 px-4 py-3.5 sm:min-h-[96px]')}
     >
@@ -86,6 +85,6 @@ export const LocaleCard = React.memo(function LocaleCard({
           <div className="truncate text-xs text-muted-foreground">{meta.english}</div>
         )}
       </div>
-    </button>
+    </LocaleChoice>
   );
 });

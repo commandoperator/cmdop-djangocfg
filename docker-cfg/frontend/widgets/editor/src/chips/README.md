@@ -7,11 +7,9 @@ TipTap composer's `editor-chip` look (see
 but are plain React, so the same visual is reusable on any surface — composer,
 chat bubble, link lists.
 
-Internal module (`src/common/chips/`) — consumed by other tools via relative
-import; not a package subpath export:
-
 ```tsx
-import { UrlChip, FilePathChip } from '../../common/chips';
+import { UrlChip } from '@djangocfg/widget-editor/chips/url'; // a link only
+import { UrlChip, FilePathChip } from '@djangocfg/widget-editor/chips'; // brings the file icons too
 ```
 
 ## `UrlChip`

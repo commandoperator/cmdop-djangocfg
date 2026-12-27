@@ -3,9 +3,8 @@
 /**
  * Built-in bridge commands.
  *
- * Importing this module registers every command into the shared
- * registry (registration is a side effect of each command file). New
- * capabilities are added as a new file here, re-exported below.
+ * New capabilities are added as a new file here, re-exported below and
+ * named in `../lookup.ts`.
  */
 
 export { highlight, focus, clear } from './highlight';

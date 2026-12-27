@@ -58,7 +58,7 @@ All capture paths are fire-and-forget — they never raise, never break the call
 
 **Thread-local reentrancy guards.** `log_handler.py` and `slow_query.py` both guard against recursion (a transport logging at ERROR during alert delivery, or a query issued while capturing a query).
 
-**Telegram batching (`notify.py`).** Events accumulate in an in-memory, thread-safe `_AlertBatch`, flushed every 60 seconds by a daemon `threading.Timer`. A fingerprint not alerted in the last 600s flushes immediately. Alerts are on exactly when `TelegramConfig` is set on `DjangoConfig` — no separate switch.
+**Telegram batching (`notify.py`).** Events accumulate in an in-memory, thread-safe `_AlertBatch`, looked at every 60 seconds by a daemon `threading.Timer`. A fingerprint not alerted in the last 600s flushes immediately; its repeats come as one line with `×N`, at most every ten minutes per process, or together with the next new error. The alert text is freed of mail addresses, phone and card numbers, codes and tokens (`redact_alert`); the log line keeps what was written. Alerts are on exactly when `TelegramConfig` is set on `DjangoConfig` — no separate switch.
 
 **Test-runner auto-disable.** `connect_capture()` returns early when `_is_running_tests()` detects pytest / `manage.py test` / `IS_TEST=true`, so test failures never ship to the log pipeline or Telegram.
 

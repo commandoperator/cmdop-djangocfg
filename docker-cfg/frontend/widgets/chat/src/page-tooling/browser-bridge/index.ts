@@ -41,18 +41,16 @@ export {
 // Command registry + the ref resolver the commands read.
 export {
   registerBridgeCommand,
-  getBridgeCommand,
   type BridgeCommand,
 } from './registry';
+export { getBridgeCommand } from './lookup';
 export {
   setBridgeResolver,
   setBridgeSender,
   type BridgeSender,
 } from './set-bridge-resolver';
 
-// `window.__chatBridge` install (dev-gated). Importing this transitively
-// pulls in `./commands`, whose modules register the built-in commands
-// into the registry as a side effect.
+// `window.__chatBridge` install (dev-gated).
 export { installChatBridge, type ChatBridge } from './window';
 
 /**

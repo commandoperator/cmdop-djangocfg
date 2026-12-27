@@ -64,6 +64,8 @@ export function Gallery({ server }: { server: Record<string, number> }) {
   return (
     <main className="p-8">
       <h1 className="text-2xl font-semibold">django-cfg build fixture</h1>
+      {/* The prerendered page must hold its flag and the link to the other language: see `languages` in scripts/build-fixture.mjs. */}
+      <layouts.LocaleSwitcher variant="dropdown" />
       <ul className="mt-4 grid gap-1 font-mono text-sm">
         {rows.map(([name, count]) => (
           <li key={name}>

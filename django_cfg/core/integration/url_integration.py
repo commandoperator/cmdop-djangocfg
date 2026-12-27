@@ -147,6 +147,29 @@ def _make_deferred_include(urls_module: str):
     return _deferred_include(urls_module)
 
 
+def extension_urlpatterns() -> List[URLPattern]:
+    """The routes of the extensions in ``DjangoConfig.extensions``, and nothing else.
+
+    For the URLconf of a process that serves only them, instead of ``add_django_cfg_urls``, which adds them too, beside
+    accounts, the admin's API, MCP and the rest of django-cfg::
+
+        urlpatterns = extension_urlpatterns()
+
+    Raises ImproperlyConfigured when there is no route. ``check`` reports it; a server alone finds it at its first request.
+    """
+    from django.core.exceptions import ImproperlyConfigured
+
+    from django_cfg.extensions.runtime import listed_extensions, listed_urlpatterns
+
+    if patterns := listed_urlpatterns():
+        return patterns
+    names = ", ".join(repr(ext.name) for ext in listed_extensions())
+    raise ImproperlyConfigured(
+        f"extension_urlpatterns(): the extensions {names} have no routes with their present settings"
+        if names else "extension_urlpatterns(): DjangoConfig.extensions is empty"
+    )
+
+
 def add_django_cfg_urls(urlpatterns: List[URLPattern]) -> List[URLPattern]:
     """
     Automatically add django_cfg URLs and all integrations to the main URL configuration.
@@ -198,8 +221,8 @@ def add_django_cfg_urls(urlpatterns: List[URLPattern]) -> List[URLPattern]:
         new_patterns += openapi_urls
 
     # Routes of the installed extensions the config lists. Not in a try: a route that does not load stops the start.
-    from django_cfg.extensions.runtime import extension_urlpatterns
-    new_patterns += extension_urlpatterns()
+    from django_cfg.extensions.runtime import listed_urlpatterns
+    new_patterns += listed_urlpatterns()
 
     # Automatically add extension URLs (from extensions/ folder)
     try:

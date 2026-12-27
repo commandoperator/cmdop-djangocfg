@@ -26,6 +26,16 @@ def connect_logging_handler() -> None:
         logger.warning("django_monitor: failed to attach logging handler — %s", exc)
 
 
+def _is_own_machinery(name: str) -> bool:
+    """Loggers of the monitor and of what it sends with: an error of theirs must not start the next one.
+
+    The apps of django-cfg (payments, accounts) are no part of it: their errors count like the project's.
+    """
+    if name.partition(".")[0] not in ("django_monitor", "django_cfg"):  # not a prefix: `django_cfg_desk` is another package
+        return False
+    return not name.startswith("django_cfg.apps.")
+
+
 class _MonitorLoggingHandler(logging.Handler):
     """Captures ERROR+ log records. Never raises — silently suppresses."""
 
@@ -34,8 +44,7 @@ class _MonitorLoggingHandler(logging.Handler):
         if not is_enabled():
             return
 
-        # Skip our own loggers to avoid obvious recursion
-        if record.name.startswith("django_monitor") or record.name.startswith("django_cfg"):
+        if _is_own_machinery(record.name):
             return
 
         # Thread-local guard: transports may log at ERROR during alert delivery

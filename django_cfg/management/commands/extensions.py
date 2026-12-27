@@ -1,6 +1,6 @@
 """
-The installed extensions this project lists (DjangoConfig.extensions): version, commit, what `migrate` would run, missing secrets.
-Reads only.
+The installed extensions this project lists (DjangoConfig.extensions): version, commit, what `migrate` would run, missing secrets,
+and whether `manage.py check` passes in this process. Reads only.
 
 Usage:
     python manage.py extensions
@@ -14,6 +14,7 @@ from importlib.metadata import PackageNotFoundError, distribution
 from typing import Any
 
 from django.apps import apps
+from django.core import checks
 from django.core.management.base import BaseCommand
 from django.db import DEFAULT_DB_ALIAS, DatabaseError, connections
 
@@ -64,6 +65,15 @@ def describe(ext: Extension, database: str = DEFAULT_DB_ALIAS) -> dict[str, Any]
     }
 
 
+def check_errors() -> list[str]:
+    """What stops `manage.py check`: of the whole project, since a clash shows at either side."""
+    try:
+        found = checks.run_checks()
+    except Exception as exc:  # noqa: BLE001 - a URLconf that does not load raises instead of reporting
+        return [f"{type(exc).__name__}: {exc}"]
+    return [f"{m.id}: {m.obj or ''} {m.msg}".replace(":  ", ": ") for m in found if m.is_serious() and not m.is_silenced()]
+
+
 class Command(BaseCommand):
     help = "Show the installed extensions: version, commit, migrations that would run, missing secrets. Changes nothing"
 
@@ -78,6 +88,9 @@ class Command(BaseCommand):
         from django_cfg.extensions.runtime import listed_extensions
 
         found = [describe(ext, options["database"]) for ext in listed_extensions()]
+        errors = check_errors()
+        for ext in found:
+            ext["check_errors"] = errors
         if options["json"]:
             self.stdout.write(json.dumps(found, indent=2))
             return
@@ -85,6 +98,10 @@ class Command(BaseCommand):
             self.stdout.write("DjangoConfig.extensions lists none.")
         for ext in found:
             self._show(ext)
+        if errors:
+            self.stdout.write(self.style.ERROR(f"check fails, errors: {len(errors)}. The first: {errors[0]}"))
+        else:
+            self.stdout.write("check passes")
 
     def _show(self, ext: dict[str, Any]) -> None:
         version = ext["version"] or "version unknown"

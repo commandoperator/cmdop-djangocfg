@@ -14,6 +14,7 @@ import {
 import { cn } from '@djangocfg/ui-core/lib';
 
 import { ICON_FLAG_CLASS } from './iconFlag';
+import { LocaleChoice } from './LocaleChoice';
 import { getLocaleMeta } from './localeMeta';
 import type { LocaleSwitcherSharedProps } from './types';
 
@@ -34,6 +35,7 @@ export function LocaleSwitcherDropdown({
   locale,
   locales,
   onChange,
+  hrefFor,
   labels,
   showCode = false,
   variant = 'ghost',
@@ -88,14 +90,21 @@ export function LocaleSwitcherDropdown({
           return (
             <DropdownMenuItem
               key={code}
-              onClick={() => onChange(code)}
+              asChild
               className={cn(
-                'flex items-center gap-2',
+                'flex w-full items-center gap-2 text-left',
                 active && 'bg-accent',
               )}
             >
-              {showFlag && <LanguageFlag code={code} rounded className="h-3 w-4 shrink-0" />}
-              <span>{showCode ? `${code.toUpperCase()} - ${meta.native}` : meta.native}</span>
+              <LocaleChoice
+                code={code}
+                active={active}
+                hrefFor={hrefFor}
+                onSelect={onChange}
+              >
+                {showFlag && <LanguageFlag code={code} rounded className="h-3 w-4 shrink-0" />}
+                <span>{showCode ? `${code.toUpperCase()} - ${meta.native}` : meta.native}</span>
+              </LocaleChoice>
             </DropdownMenuItem>
           );
         })}

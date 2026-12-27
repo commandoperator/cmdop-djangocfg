@@ -16,6 +16,7 @@
  *    set at build time like a consumer image; then the origin must be in the client bundle. Without an origin the
  *    build itself must fail (createBaseNextConfig refuses to ship a bundle whose API requests are all refused).
  * 5. the prerendered app/opengraph-image must be a JPEG: widget-ogimage's native dependency (sharp) loads in a built app.
+ * 6. the prerendered page holds the flag of its language and a link to the other one (`LocaleSwitcher`).
  *
  * Why tarballs: in the workspace every @djangocfg package is a symlink to source outside node_modules, which Next
  * compiles anyway. A package missing from DEFAULT_TRANSPILE_PACKAGES therefore builds in the monorepo and fails
@@ -167,6 +168,13 @@ async function main() {
   if (!readFileSync(card).subarray(0, 3).equals(JPEG_START)) {
     return fail('og card', `${relative(app, card)} is not a JPEG: @djangocfg/widget-ogimage could not load sharp in a built app and fell back to PNG.`);
   }
+
+  result.step = 'languages';
+  const page = readFileSync(join(app, '.next', 'server', 'app', 'index.html'), 'utf8');
+  if (!/<span[^>]*aria-hidden="true"[^>]*><svg[^>]*viewBox="0 0 513 342"/.test(page)) {
+    return fail('languages', 'the prerendered page has no flag in its language switcher: every page load would show an empty box first.');
+  }
+  if (!/<a [^>]*href="\/de"[^>]*hrefLang="de"/i.test(page)) return fail('languages', 'the prerendered page has no link to its other language.');
 
   Object.assign(result, { green: true, step: 'done' });
   return finish(0);

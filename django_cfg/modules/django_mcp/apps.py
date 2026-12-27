@@ -41,6 +41,7 @@ class DjangoMCPConfig(AppConfig):
         """Initialize MCP module and auto-discover project config + tools."""
         _register_template_dirs()
 
+        from . import checks  # noqa: F401 - registers them
         from . import is_enabled
         if not is_enabled():
             return

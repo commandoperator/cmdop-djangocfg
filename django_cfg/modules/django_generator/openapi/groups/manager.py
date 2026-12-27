@@ -256,9 +256,9 @@ class GroupManager:
         - custom apps — user apps with circular-import-safe deferred include
         """
         # --- a group of an installed extension: the routes it lists for the group ---
-        from django_cfg.extensions.runtime import extension_urlpatterns, is_extension_group
+        from django_cfg.extensions.runtime import is_extension_group, listed_urlpatterns
         if is_extension_group(group_name):
-            return extension_urlpatterns(group_name)
+            return listed_urlpatterns(group_name)
 
         # --- django-cfg built-in apps and modules ---
         cfg_prefixes = ("django_cfg.apps.", "django_cfg.modules.")

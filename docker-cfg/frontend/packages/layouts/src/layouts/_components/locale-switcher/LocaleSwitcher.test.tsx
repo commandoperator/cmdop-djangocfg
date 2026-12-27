@@ -17,4 +17,29 @@ describe('LocaleSwitcher', () => {
     expect(render(['en'], variant)).toBe('');
     expect(render(['en', 'de'], variant)).toContain('<button');
   });
+
+  it('without hrefFor there is no link in the page', () => {
+    expect(render(['en', 'de'], 'dropdown')).not.toContain('<a ');
+  });
+
+  it('the site can bring its own link, which gets the locale', () => {
+    const SiteLink = ({ locale, href, ...rest }: { locale: string; href: string }) => <a {...rest} href={`/${locale}${href}`} />;
+    const html = renderToString(
+      <LayoutI18nProvider value={{ locale: 'en', locales: ['en', 'de'], onLocaleChange: () => {}, hrefFor: () => '/pricing?beds=2', LocaleLink: SiteLink }}>
+        <LocaleSwitcher />
+      </LayoutI18nProvider>,
+    );
+    expect(html).toContain('href="/de/pricing?beds=2"');
+  });
+
+  it.each(['dialog', 'dropdown'] as const)('%s: the other languages are links in the closed page', (variant) => {
+    const html = renderToString(
+      <LayoutI18nProvider value={{ locale: 'en', locales: ['en', 'de', 'pt_BR'], onLocaleChange: () => {}, hrefFor: (l) => `/${l}/pricing` }}>
+        <LocaleSwitcher variant={variant} />
+      </LayoutI18nProvider>,
+    );
+    expect(html).toContain('<a href="/de/pricing" hrefLang="de" lang="de">');
+    expect(html).toContain('<a href="/pt_BR/pricing" hrefLang="pt-BR" lang="pt-BR">');
+    expect(html).not.toContain('href="/en/pricing"');
+  });
 });

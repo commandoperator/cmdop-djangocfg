@@ -17,7 +17,8 @@
  * cleanly fails `safeParse`.
  */
 
-import { z } from 'zod';
+// The namespace, not `{ z }`: a bundler cannot take the named object apart and ships all of zod, every language of its messages included.
+import * as z from 'zod';
 import type {
   MapMarkerPayload,
   MapRoutePayload,

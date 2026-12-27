@@ -4,6 +4,16 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **Languages as real links.** `i18n.hrefFor(locale)` of `BaseApp` (or `hrefFor` of `LocaleSwitcher`) makes each language an `<a href hreflang lang>` to the same page, in the HTML of the server too. A plain click still calls `onLocaleChange`; with `LocaleLink` your own link component, such as the one of next-intl, takes it.
+- `LocaleSwitcher` takes `triggerTone="inherit"`: the trigger has the colour of its surroundings and no ground, for a header on a picture. The opened list keeps its own colours.
+
+### Fixed
+- **The flag of the language is there when the page appears.** `Flag` and `LanguageFlag` stood empty in the server's HTML and drew the flag a moment later. Nothing to change in your code. A box that still waits has no outline.
+- **The assistant's conversation no longer comes with every page.** `@djangocfg/widget-chat` 0.1.102 tells the bundler that its modules may be left out when unused. Load `AssistantChat` lazily at the first opening, and the page carries the button and the frame only: one site measured 317 KB gzip less on each page. A page that imports the button alone gets a tenth of what it got.
+- **Every page with sign-in is about 64 KB gzip lighter.** `@djangocfg/api/auth` brought the whole of zod with the messages of all its languages; now only what it uses. In your own code write `import * as z from 'zod'` instead of `import { z } from 'zod'` for the same effect.
+- **A plain text no longer brings the table of emoji names** (45 KB gzip): `MarkdownMessage` of `@djangocfg/widget-code` 0.1.33 loads it when a text has a name such as `:rocket:`, which shows as written until then. A link chip no longer brings the file icons. With `@djangocfg/widget-editor` 0.1.135 and `@djangocfg/widget-data` 0.1.41.
+
 ## [2.1.789] - 2026-12-26
 
 ### Fixed

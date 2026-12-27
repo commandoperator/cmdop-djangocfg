@@ -1,6 +1,7 @@
 "use client";
 
-import { z } from 'zod';
+// The namespace, not `{ z }`: a bundler cannot take the named object apart and ships all of zod, every language of its messages included.
+import * as z from 'zod';
 import { User } from '../../_api/generated/models/user.zod';
 import { auth } from '../../runtime/auth';
 import { authCookieKeys } from '../../runtime/keys';

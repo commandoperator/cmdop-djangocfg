@@ -2,8 +2,10 @@
 django_monitor.capture.notify — Telegram notifications for monitor events.
 
 Batched alerting: events are accumulated in an in-memory buffer and flushed
-as a single Telegram message every 60 seconds. A new fingerprint (first
-occurrence) is flushed immediately.
+as a single Telegram message. A new fingerprint (first occurrence) is flushed
+immediately; its repeats come as one line with their number, at most every ten
+minutes. The text is freed of addresses, numbers and secrets first
+(``redact_alert``): the chat has other readers than the log.
 
 All functions fail silently — never break the capture flow.
 
@@ -14,6 +16,7 @@ no separate switch.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from dataclasses import dataclass, field
 from time import time
@@ -22,6 +25,24 @@ from typing import Dict
 from django_cfg.core.utils.background import own_connections
 
 logger = logging.getLogger(__name__)
+
+_PRIVATE = tuple((re.compile(pattern), put) for pattern, put in (
+    (r"[^\s@<>\"'(),;:=]+@[\w-]+(\.[\w-]+)+", "[email]"),
+    (r"\beyJ[\w-]+(\.[\w-]+)*", "[token]"),
+    (r"\b(?:sk|rk|whsec)_\w+|\b\w+_secret_\w+", "[secret]"),
+    (r"(?i)\b(code|otp|pin|cvc|cvv|password|passwd|token|secret|api[_-]?key|authorization)(\\?[\"']?\s*[:=]\s*\\?[\"']?)(?:bearer\s+)?[^\s\"',;&)}]+", r"\1\2[hidden]"),
+    (r"\b(?:\d{4}[ -]){3}\d{1,7}\b", "[number]"),
+    (r"\+\d[\d\s().-]{6,}\d", "[number]"),
+    (r"(?<![\w-])\d{9,}(?![\w-])", "[number]"),
+))
+
+
+def redact_alert(text: str) -> str:
+    """The text without mail addresses, phone and card numbers, codes and tokens. The log keeps what was written."""
+    for pattern, put in _PRIVATE:
+        text = pattern.sub(put, text)
+    return text
+
 
 _ALERT_EVENT_TYPES = frozenset({"UNHANDLED_EXCEPTION", "SERVER_ERROR", "RQ_FAILURE", "LOG_ERROR", "FRONTEND_ERROR"})
 _SLOW_QUERY_ALERT_MS: float = 5000.0
@@ -44,6 +65,8 @@ class _BatchEntry:
     # — blank when the caller supplied none — because the alert prints it as
     # a stable join key and a truncated message is not one.
     fingerprint: str = ""
+    # The chat has had this error lately: its repeats can wait.
+    told: bool = False
 
 
 class _AlertBatch:
@@ -55,7 +78,7 @@ class _AlertBatch:
     of the same error flush immediately and defeat batching entirely).
     """
 
-    NEW_FINGERPRINT_TTL_SEC = 600  # re-alert the same fingerprint immediately at most every 10 min
+    NEW_FINGERPRINT_TTL_SEC = 600  # one message for the same fingerprint at most every 10 min
     # Anybody can send browser events, each with a new fingerprint. Only so many a minute get a message of their own; the
     # others wait for the next batch. Server events have no such limit.
     BROWSER_MESSAGES_PER_MIN = 5
@@ -86,6 +109,7 @@ class _AlertBatch:
         """
         now = time()
         with self._lock:
+            is_new = now - self._recent.get(fingerprint, 0.0) > self.NEW_FINGERPRINT_TTL_SEC
             if fingerprint in self._buffer:
                 self._buffer[fingerprint].count += 1
             else:
@@ -94,8 +118,9 @@ class _AlertBatch:
                     message=message,
                     api_url=api_url,
                     fingerprint=real_fingerprint,
+                    first_seen=now,
+                    told=not is_new,
                 )
-            is_new = now - self._recent.get(fingerprint, 0.0) > self.NEW_FINGERPRINT_TTL_SEC
             if is_new:
                 self._recent[fingerprint] = now
                 if len(self._recent) > 500:
@@ -120,9 +145,19 @@ class _AlertBatch:
         """Start a flush timer if none is running. Must be called under _lock."""
         if self._timer is None or not self._timer.is_alive():
             interval = _batch_interval()
-            self._timer = threading.Timer(interval, own_connections(self._flush))
+            self._timer = threading.Timer(interval, own_connections(self._on_timer))
             self._timer.daemon = True
             self._timer.start()
+
+    def _on_timer(self) -> None:
+        """Send when something waits that the chat has not had, or repeats have waited long enough; else look again later."""
+        with self._lock:
+            self._timer = None
+            due = any(not e.told or time() - e.first_seen >= self.NEW_FINGERPRINT_TTL_SEC for e in self._buffer.values())
+            if self._buffer and not due:
+                self._ensure_timer()
+        if due:
+            self._flush()
 
     def _flush(self) -> None:
         with self._lock:
@@ -258,7 +293,7 @@ def _send_batch(snapshot: Dict[str, _BatchEntry]) -> None:
             # identifier when it changes with every distinct message.
             fp = f"  <code>{escape_html(entry.fingerprint)}</code>" if entry.fingerprint else ""
             lines.append(
-                f"{icon} [{entry.event_type}] ×{entry.count} — {escape_html(entry.message[:120])}{fp}{project}"
+                f"{icon} [{entry.event_type}] ×{entry.count} — {escape_html(redact_alert(entry.message)[:120])}{fp}{project}"
             )
 
         if len(entries) > _MAX_LINES:

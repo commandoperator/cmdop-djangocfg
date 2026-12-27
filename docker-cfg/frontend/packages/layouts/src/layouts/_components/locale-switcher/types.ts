@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { LocaleHref } from './LocaleChoice';
+
 export type LocaleSwitcherVariant = 'dropdown' | 'dialog';
 
 /**
@@ -39,6 +41,8 @@ export interface LocaleSwitcherSharedProps {
   locales: string[];
   /** Selection callback. */
   onChange: (locale: string) => void;
+  /** Makes each language a link to the same page in it. */
+  hrefFor?: LocaleHref;
   /** Override / add native names (`{ es: 'Español' }`). */
   labels?: Record<string, string>;
   /** UI strings (search placeholder, close, …). */

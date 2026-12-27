@@ -26,7 +26,7 @@
 
 import type React from 'react';
 
-import { UrlChip } from '@djangocfg/widget-editor/chips';
+import { UrlChip } from '@djangocfg/widget-editor/chips/url';
 import { ANCHOR } from '../role-tokens';
 import { extractTextFromChildren } from './plainText';
 import type { LinkRule } from './types';

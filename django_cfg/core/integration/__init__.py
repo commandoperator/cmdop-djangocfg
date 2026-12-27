@@ -7,7 +7,7 @@ Provides URL integration and startup information display.
 import os
 
 from .display.startup import StartupDisplayManager
-from .url_integration import add_django_cfg_urls, get_django_cfg_urls_info
+from .url_integration import add_django_cfg_urls, extension_urlpatterns, get_django_cfg_urls_info
 
 # Module-level flag that persists across hot reloads
 _startup_info_shown = False
@@ -91,6 +91,7 @@ from .version_checker import get_current_version, get_latest_version, get_versio
 
 __all__ = [
     "add_django_cfg_urls",
+    "extension_urlpatterns",
     "get_django_cfg_urls_info",
     "print_startup_info",
     "banner_requested",

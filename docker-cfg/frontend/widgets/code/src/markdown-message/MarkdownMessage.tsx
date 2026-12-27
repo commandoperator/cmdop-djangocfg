@@ -6,7 +6,6 @@ import rehypeExternalLinks from 'rehype-external-links';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkBreaks from 'remark-breaks';
-import remarkEmoji from 'remark-emoji';
 import remarkGfm from 'remark-gfm';
 import remarkSmartypants from 'remark-smartypants';
 import type { Components } from 'react-markdown';
@@ -18,6 +17,7 @@ import { looksLikePlainProse } from './plainText';
 import { createMarkdownComponents } from './components';
 import { CollapseToggle } from './CollapseToggle';
 import { applyPreprocess, buildLinkRulesComponent, collectProtocols } from './linkRules';
+import { useEmojiPlugin } from './emoji';
 import { renderableTail, splitStreamingBlocks } from './streamingBlocks';
 
 /**
@@ -30,9 +30,9 @@ import { renderableTail, splitStreamingBlocks } from './streamingBlocks';
  *   1. `remark-gfm` — tables, strikethrough, autolinks, task lists.
  *   2. `remark-breaks` — chat convention: single `\n` → `<br>`.
  *   3. `remark-smartypants` — typographic substitutions.
- *   4. `remark-emoji` — `:smile:` → 😄.
+ *   4. `remark-emoji` — `:smile:` → 😄, only for a text that has a name in it (`./emoji`).
  */
-const REMARK_PLUGINS = [remarkGfm, remarkBreaks, remarkSmartypants, remarkEmoji] as const;
+const REMARK_PLUGINS = [remarkGfm, remarkBreaks, remarkSmartypants] as const;
 
 /** Props for a single rendered markdown block. Kept small so the memo
  *  comparator is cheap and precise. */
@@ -51,9 +51,11 @@ interface MarkdownBlockProps {
  */
 const MarkdownBlock = memo(
   function MarkdownBlockRaw({ source, components, schema, urlTransform }: MarkdownBlockProps) {
+    const emoji = useEmojiPlugin(source);
+    const remarkPlugins = React.useMemo(() => (emoji ? [...REMARK_PLUGINS, emoji] : REMARK_PLUGINS), [emoji]);
     return (
       <ReactMarkdown
-        remarkPlugins={REMARK_PLUGINS as unknown as React.ComponentProps<typeof ReactMarkdown>['remarkPlugins']}
+        remarkPlugins={remarkPlugins as React.ComponentProps<typeof ReactMarkdown>['remarkPlugins']}
         // rehype-raw parses inline HTML; rehype-sanitize (extended schema)
         // runs after to keep XSS guards; rehype-external-links tags <a>.
         // SAME chain as the non-streaming path → identical safety posture.

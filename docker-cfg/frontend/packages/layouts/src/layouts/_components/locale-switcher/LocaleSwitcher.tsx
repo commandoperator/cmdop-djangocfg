@@ -6,6 +6,9 @@ import { useIsMobile } from '@djangocfg/ui-core/hooks';
 
 import { useLayoutI18n } from '../../../shared/LayoutI18nProvider';
 
+import { cn } from '@djangocfg/ui-core/lib';
+
+import { LocaleLinkContext, LocaleLinks, type LocaleHref, type LocaleLinkComponent } from './LocaleChoice';
 import { LocaleSwitcherDialog } from './LocaleSwitcherDialog';
 import { LocaleSwitcherDropdown } from './LocaleSwitcherDropdown';
 import { LocaleSwitcherSheet } from './LocaleSwitcherSheet';
@@ -40,7 +43,22 @@ export interface LocaleSwitcherProps {
    * Off by default, so existing navbars are unchanged.
    */
   mobileSheet?: boolean;
+  /**
+   * Makes each language a real link (`<a href hreflang lang>`) to the same page: for search engines and "open in a new tab".
+   * A plain click still calls `onLocaleChange`. Defaults to `i18n.hrefFor` of the layout.
+   */
+  hrefFor?: LocaleHref;
+  /** With `hrefFor`: the site's own link component, such as next-intl's `Link`. Defaults to `i18n.LocaleLink` of the layout. */
+  LocaleLink?: LocaleLinkComponent;
+  /**
+   * `'inherit'`: the trigger takes the colour of its surroundings and has no ground, for a header on a picture. The opened list
+   * keeps its own colours. @default 'default'
+   */
+  triggerTone?: 'default' | 'inherit';
 }
+
+const INHERIT_TONE =
+  'border-current/30 bg-transparent text-current shadow-none hover:bg-current/10 hover:text-current data-[state=open]:bg-current/10 data-[state=open]:text-current';
 
 /**
  * Locale switcher with two flavours: a compact dropdown and a fullscreen
@@ -48,10 +66,19 @@ export interface LocaleSwitcherProps {
  * from `LayoutI18nProvider` (mounted by `BaseApp`) — no need to thread them
  * through props. Renders nothing on a site with one language.
  */
-export function LocaleSwitcher({
+export function LocaleSwitcher({ LocaleLink, ...props }: LocaleSwitcherProps) {
+  const i18n = useLayoutI18n();
+  return (
+    <LocaleLinkContext.Provider value={LocaleLink ?? i18n.LocaleLink}>
+      <Switcher {...props} />
+    </LocaleLinkContext.Provider>
+  );
+}
+
+function Switcher({
   variant = 'dialog',
   labels,
-  className,
+  className: ownClassName,
   showCode = false,
   buttonVariant = 'ghost',
   size = 'sm',
@@ -59,7 +86,9 @@ export function LocaleSwitcher({
   showFlag = true,
   showTriggerLabel = true,
   mobileSheet = false,
-}: LocaleSwitcherProps) {
+  hrefFor: ownHrefFor,
+  triggerTone = 'default',
+}: Omit<LocaleSwitcherProps, 'LocaleLink'>) {
   const i18n = useLayoutI18n();
   const copy = useShellCopy();
   const [open, setOpen] = React.useState(false);
@@ -67,9 +96,14 @@ export function LocaleSwitcher({
 
   if (i18n.locales.length < 2) return null;
 
+  const hrefFor = ownHrefFor ?? i18n.hrefFor;
+  const className = cn(triggerTone === 'inherit' && INHERIT_TONE, ownClassName);
+  const links = hrefFor && <LocaleLinks locale={i18n.locale} locales={i18n.locales} hrefFor={hrefFor} />;
+
   if (variant === 'dropdown' && mobileSheet && isMobile) {
     return (
       <>
+        {links}
         <LocaleSwitcherTrigger
           locale={i18n.locale}
           labels={labels}
@@ -86,6 +120,7 @@ export function LocaleSwitcher({
           locale={i18n.locale}
           locales={i18n.locales}
           onChange={i18n.onLocaleChange}
+          hrefFor={hrefFor}
           labels={labels}
           i18nLabels={i18n.dialogLabels}
           open={open}
@@ -97,24 +132,29 @@ export function LocaleSwitcher({
 
   if (variant === 'dropdown') {
     return (
-      <LocaleSwitcherDropdown
-        locale={i18n.locale}
-        locales={i18n.locales}
-        onChange={i18n.onLocaleChange}
-        labels={labels}
-        className={className}
-        showCode={showCode}
-        variant={buttonVariant}
-        size={size}
-        showIcon={showIcon}
-        showFlag={showFlag}
-        showTriggerLabel={showTriggerLabel}
-      />
+      <>
+        {links}
+        <LocaleSwitcherDropdown
+          locale={i18n.locale}
+          locales={i18n.locales}
+          onChange={i18n.onLocaleChange}
+          hrefFor={hrefFor}
+          labels={labels}
+          className={className}
+          showCode={showCode}
+          variant={buttonVariant}
+          size={size}
+          showIcon={showIcon}
+          showFlag={showFlag}
+          showTriggerLabel={showTriggerLabel}
+        />
+      </>
     );
   }
 
   return (
     <>
+      {links}
       <LocaleSwitcherTrigger
         locale={i18n.locale}
         labels={labels}
@@ -131,6 +171,7 @@ export function LocaleSwitcher({
         locale={i18n.locale}
         locales={i18n.locales}
         onChange={i18n.onLocaleChange}
+        hrefFor={hrefFor}
         labels={labels}
         i18nLabels={i18n.dialogLabels}
         brand={i18n.brand}

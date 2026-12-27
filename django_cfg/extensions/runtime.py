@@ -28,7 +28,7 @@ def _pattern(ext: Extension, route: ExtensionRoute) -> Any:
         ) from exc
 
 
-def extension_urlpatterns(group: str | None = None) -> list[Any]:
+def listed_urlpatterns(group: str | None = None) -> list[Any]:
     """The routes of every listed extension, or those of one client group. A route that does not load is an error."""
     return [
         _pattern(ext, route)

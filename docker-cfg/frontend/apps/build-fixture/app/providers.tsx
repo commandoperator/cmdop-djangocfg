@@ -9,6 +9,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <BaseApp
       project="build-fixture"
+      i18n={{ locale: 'en', locales: ['en', 'de'], onLocaleChange: () => {}, hrefFor: (locale) => `/${locale}` }}
       theme={{ defaultTheme: 'system', storageKey: 'build-fixture-theme' }}
       auth={{
         apiUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
