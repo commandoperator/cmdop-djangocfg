@@ -8,6 +8,7 @@ from typing import Optional, TYPE_CHECKING
 
 # ModelQuality / OCRMode are defined once in models.py (the schema module) and
 # re-exported here for backward-compatible imports from this module.
+from ...catalog.defaults import VISION_BALANCED_MODEL, VISION_BEST_MODEL, VISION_MODEL
 from ...catalog.tasks import OCR_MODELS
 from .models import ModelQuality, OCRMode
 
@@ -18,21 +19,21 @@ if TYPE_CHECKING:
 # Vision model presets by quality level
 VISION_PRESETS: dict[ModelQuality, Optional[str]] = {
     "fast": None,  # Auto-select cheapest
-    "balanced": "google/gemini-3.5-flash",  # 2.5-flash withdrawn from OpenRouter 2026-12-01
-    "best": "openai/gpt-4o",
+    "balanced": VISION_BALANCED_MODEL,
+    "best": VISION_BEST_MODEL,
 }
 
 # OCR model presets (same as vision for now)
 OCR_PRESETS: dict[ModelQuality, Optional[str]] = {
     "fast": None,  # Auto-select cheapest
-    "balanced": "google/gemini-3.5-flash",  # 2.5-flash withdrawn from OpenRouter 2026-12-01
-    "best": "openai/gpt-4o",
+    "balanced": VISION_BALANCED_MODEL,
+    "best": VISION_BEST_MODEL,
 }
 
 # Fallback models when auto-selection fails
 # Checked against OpenRouter's catalogue 2026-11-10: `qwen/qwen-2-vl-7b-instruct` and `meta-llama/llama-3.2-11b-vision-instruct` were
 # withdrawn (404 "no provider serves this model anymore"); a default is a dated fact, so `OCR_FALLBACKS` is tried when it fails.
-DEFAULT_VISION_MODEL = "google/gemini-2.5-flash-lite"
+DEFAULT_VISION_MODEL = VISION_MODEL
 DEFAULT_OCR_MODEL = OCR_MODELS[0]  # the table (catalog/tasks.py) owns the OCR chain
 #: Tried in order after the chosen model fails (gone, refused, down). Different vendors, so one outage does not take all of them.
 OCR_FALLBACKS: tuple[str, ...] = OCR_MODELS[1:]

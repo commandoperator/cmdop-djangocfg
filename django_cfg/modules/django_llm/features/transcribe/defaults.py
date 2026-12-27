@@ -5,7 +5,7 @@ refused with ``PROHIBITED_CONTENT`` (cost of that one piece, seconds):
 
     google/gemini-2.5-flash-lite   BLOCKED (same filter as 2.5-flash)
     qwen/qwen3.8-omni-flash        ok   $0.0015  25 s
-    openai/gpt-audio-mini          ok   $0.0077  17 s
+    openai/gpt-audio-mini          ok   $0.0077  17 s   (left out since 2026-12-27: it ends on 2027-01-20)
     google/gemini-3.5-flash-lite   ok   $0.0088   8 s
     google/gemini-3.1-flash-lite   ok   $0.0096   9 s
     google/gemini-3-flash-preview  ok   $0.0183  10 s
@@ -13,7 +13,7 @@ refused with ``PROHIBITED_CONTENT`` (cost of that one piece, seconds):
     nvidia/nemotron-3-nano-omni    unusable (130 s, unreadable answer)
     /audio/transcriptions          not served by the router (404)
 
-So the chain is cheapest first, with a different vendor in each step, because
+So the chain is cheapest first, and has more than one vendor, because
 filters differ by vendor. ``gemini-2.5-*`` is left out: it blocks what 3.x passes.
 """
 

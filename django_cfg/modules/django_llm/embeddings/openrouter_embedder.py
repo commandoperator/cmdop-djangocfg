@@ -18,10 +18,18 @@ Unlike ``OpenAIEmbedder`` this:
 import logging
 import time
 
+from ..core.errors import LLMAuthError, LLMBadRequestError, LLMCreditsError, classify_exception
 from ..registry.pricing import calculate_embedding_cost
 from ..core.types import EmbeddingResponse
 
 logger = logging.getLogger(__name__)
+
+
+def _raise_if_permanent(exc: Exception, model: str) -> None:
+    """A wrong key, no credit or a refused request answers the same every time: do not ask again."""
+    error = classify_exception(exc, model=model)
+    if isinstance(error, (LLMAuthError, LLMCreditsError, LLMBadRequestError)):
+        raise error from exc
 
 
 class OpenRouterEmbedder:
@@ -76,6 +84,7 @@ class OpenRouterEmbedder:
                     break  # got data — done
                 last_err = RuntimeError("empty embedding data array")
             except Exception as exc:  # noqa: BLE001 — retry any transient API error
+                _raise_if_permanent(exc, model)
                 last_err = exc
             if attempt < self.MAX_RETRIES - 1:
                 delay = self.BACKOFF_BASE * (2 ** attempt)
@@ -170,6 +179,7 @@ class OpenRouterEmbedder:
                     f"expected {len(texts)} embeddings, got {len(data) if data else 0}"
                 )
             except Exception as exc:  # noqa: BLE001 — retry any transient API error
+                _raise_if_permanent(exc, model)
                 last_err = exc
             if attempt < self.MAX_RETRIES - 1:
                 delay = self.BACKOFF_BASE * (2 ** attempt)

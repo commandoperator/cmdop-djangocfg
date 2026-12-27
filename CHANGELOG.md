@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.267] - 2026-12-27
+
 ### Changed
 - Transcription no longer asks `openai/gpt-audio-mini`, which its vendor ends on 2027-01-20. The next model in the chain takes its place. A chain of your own that names it needs the same change.
 - An embedding request that is refused for good (wrong key, no credit, bad request) fails at once instead of being sent three times.

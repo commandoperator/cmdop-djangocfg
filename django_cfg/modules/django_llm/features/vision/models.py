@@ -8,6 +8,8 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
+from ...catalog.defaults import VISION_MODEL
+
 # Type aliases
 ModelQuality = Literal["fast", "balanced", "best"]
 OCRMode = Literal["tiny", "small", "base", "gundam"]
@@ -44,7 +46,7 @@ class VisionRequest:
 
     image_url: str  # URL or base64 data URL
     query: str  # Question about the image
-    model: str = "google/gemini-2.5-flash-lite"
+    model: str = VISION_MODEL
     max_tokens: int = 1024
     temperature: float = 0.2
 

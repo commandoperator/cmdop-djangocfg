@@ -18,6 +18,7 @@ from openai import OpenAI, AsyncOpenAI
 from pydantic import BaseModel
 
 from ..._integration import BaseCfgModule, get_api_keys
+from ...catalog.defaults import VISION_MODEL
 from ...providers import PROVIDER_BASE_URLS
 from ...core.errors import LLMBudgetError
 from ...governance import admit, check_paused, purpose_scope
@@ -57,7 +58,7 @@ class VisionClient(BaseCfgModule):
 
     # Default model (fallback if registry not loaded)
     # Use cheap paid model - free models have rate limits
-    DEFAULT_MODEL = "google/gemini-2.5-flash-lite"
+    DEFAULT_MODEL = VISION_MODEL
 
     def __init__(
         self,

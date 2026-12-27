@@ -119,7 +119,7 @@ class EmbeddingRequestHandler:
                 )
             elif provider == "openai" and client is not None:
                 logger.debug("Using OpenAI embedder for model %s", model)
-                result = self.openai_embedder.generate(client, text, model)
+                result = self.openai_embedder.generate(client, text, model, dimensions=dimensions)
             else:
                 # Last-resort fallback — only when no real provider client
                 # exists. Logs a warning inside MockEmbedder.
@@ -227,11 +227,9 @@ class EmbeddingRequestHandler:
                     client, missing_texts, model, dimensions=dimensions,
                 )
             elif provider == "openai" and client is not None:
-                # The OpenAI embedder has no batch method (and no `dimensions`
-                # parameter). Serial, as before — no provider is worse off than
-                # it was, and the one we actually use is faster.
+                # The OpenAI embedder has no batch method: serial.
                 fresh = [
-                    self.openai_embedder.generate(client, text, model)
+                    self.openai_embedder.generate(client, text, model, dimensions=dimensions)
                     for text in missing_texts
                 ]
             else:

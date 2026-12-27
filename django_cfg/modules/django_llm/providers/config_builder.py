@@ -8,6 +8,8 @@ import logging
 from collections.abc import Mapping
 from typing import Any, Dict, Optional
 
+from ..catalog.defaults import TEXT_MODEL
+
 logger = logging.getLogger(__name__)
 
 
@@ -123,7 +125,7 @@ class ConfigBuilder:
             Default model ID
         """
         default_models = {
-            "openrouter": "openai/gpt-4o-mini",
+            "openrouter": TEXT_MODEL,
             "openai": "gpt-4o-mini",
         }
         return default_models.get(provider, "gpt-4o-mini")

@@ -25,7 +25,7 @@ class OpenAIEmbedder:
         """
         self.models_cache = models_cache
 
-    def generate(self, client, text: str, model: str) -> EmbeddingResponse:
+    def generate(self, client, text: str, model: str, *, dimensions: int | None = None) -> EmbeddingResponse:
         """
         Generate real embedding via OpenAI API.
 
@@ -33,6 +33,7 @@ class OpenAIEmbedder:
             client: OpenAI client instance
             text: Text to generate embedding for
             model: Embedding model to use
+            dimensions: Length of the vector. Only the text-embedding-3 models take it; for another model it is not sent.
 
         Returns:
             EmbeddingResponse with embedding vector and metadata
@@ -49,7 +50,8 @@ class OpenAIEmbedder:
         # Make API call
         response = client.embeddings.create(
             input=text,
-            model=api_model
+            model=api_model,
+            **({"dimensions": dimensions} if dimensions is not None and api_model.startswith("text-embedding-3") else {}),
         )
 
         # Extract embedding data

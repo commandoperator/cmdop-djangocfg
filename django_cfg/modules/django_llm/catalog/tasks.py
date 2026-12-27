@@ -62,12 +62,11 @@ OCR_MODELS: Final[tuple[str, ...]] = (
     "google/gemma-3-12b-it",  # retained nonretiring existing fallback
 )
 
-#: Audio transcription: cheapest first, a different vendor each step, because
+#: Audio transcription: cheapest first, and more than one vendor, because
 #: content filters differ by vendor. Bench: `features/transcribe/defaults.py`.
 TRANSCRIBE_MODELS: Final[tuple[str, ...]] = (
     "microsoft/mai-transcribe-2",  # speech-to-text, labels the speakers; the rest are chat models without labels
     "qwen/qwen3.8-omni-flash",
-    "openai/gpt-audio-mini",
     "google/gemini-3.5-flash-lite",
     "google/gemini-3.1-flash-lite",
 )
