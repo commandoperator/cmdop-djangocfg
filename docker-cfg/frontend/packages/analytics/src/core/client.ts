@@ -15,6 +15,7 @@
 
 import type { AnalyticsEventPayload, AnalyticsOptions, AnalyticsTransport } from './types'
 import type { AnalyticsEventName, AnalyticsEventProps } from '../events'
+import { trailPage, trailPress } from '../visit/trail'
 
 export class AnalyticsClient {
   private transports: AnalyticsTransport[] = []
@@ -84,6 +85,7 @@ export class AnalyticsClient {
     const key = `${payload.pathname}?${payload.props?.search ?? ''}`
     if (key === this.lastPageviewKey) return
     this.lastPageviewKey = key
+    trailPage(payload.pathname)
 
     this.fanOut((t) => t.pageview(payload))
   }
@@ -174,7 +176,9 @@ export class AnalyticsClient {
     const tick = () => {
       const now = Date.now()
       if (this.lastTick && document.visibilityState === 'visible' && now - this.lastInteractionAt < IDLE_MS) {
-        this.activeMs += Math.min(now - this.lastTick, 5_000)
+        const ms = Math.min(now - this.lastTick, 5_000)
+        this.activeMs += ms
+        this.fanOut((t) => t.active?.(ms))
       }
       this.lastTick = now
     }
@@ -199,7 +203,10 @@ export class AnalyticsClient {
     for (const type of ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart', 'wheel']) {
       add(window, type, onInput)
     }
-    add(document, 'click', (e) => this.trackOutbound(e as MouseEvent))
+    add(document, 'click', (e) => {
+      trailPress(e.target)
+      this.trackOutbound(e as MouseEvent)
+    })
 
     this.tickTimer = window.setInterval(tick, 2_000)
     this.lastTick = Date.now()

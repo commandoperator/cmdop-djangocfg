@@ -44,6 +44,25 @@ const eventToLogLevel: Record<string, LogLevel> = {
   debug: 'debug',
 }
 
+/** The backend keeps 4 KB of `extra` and drops all of it above that: the steps give way to what the error itself says. */
+const MAX_EXTRA_WITH_STEPS = 3_500
+
+function withBefore(extra: unknown, before: DevtoolsConfig['before']): unknown {
+  if (!before || (extra && (typeof extra !== 'object' || Array.isArray(extra)))) return extra
+  try {
+    const steps = before().slice(-12).map((step) => step.slice(0, 160))
+    const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+    while (steps.length > 0) {
+      const whole = { ...(extra as object | undefined), before: steps }
+      if (size(whole) <= MAX_EXTRA_WITH_STEPS) return whole
+      steps.shift()
+    }
+  } catch {
+    // The error is reported without them.
+  }
+  return extra
+}
+
 export interface DevtoolsState {
   config: DevtoolsConfig
   /** Panel feed — every captured event and local log line (ring buffer). */
@@ -127,6 +146,7 @@ export const devtoolsStore = createStore<DevtoolsState>((set, get) => ({
 
     if (config.ingest === false) return
 
+    const extra = event.level === 'warning' ? event.extra : withBefore(event.extra, config.before)
     const sanitized: DevtoolsEvent = {
       ...event,
       message,
@@ -137,9 +157,9 @@ export const devtoolsStore = createStore<DevtoolsState>((set, get) => ({
       environment: event.environment ?? config.environment,
       // Drop oversized extras instead of failing serializer-side.
       extra: (() => {
-        if (!event.extra) return event.extra
+        if (!extra) return extra
         try {
-          return JSON.stringify(event.extra).length > 32_768 ? {} : event.extra
+          return JSON.stringify(extra).length > 32_768 ? {} : extra
         } catch {
           return {}
         }

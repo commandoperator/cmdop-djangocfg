@@ -25,6 +25,7 @@ MAX_URL = 2048
 MAX_TEXT = 300
 MAX_FACTS = 12
 MAX_SITE_PAGES = 60
+MAX_VISITED = 8
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f  ]+")
 _ID_SEGMENT = re.compile(
@@ -93,8 +94,19 @@ def _site_pages(raw: object) -> list[dict] | None:
     return pages
 
 
+def _visited(raw: object) -> list[dict]:
+    """The pages this person opened before in this visit."""
+    pages = []
+    for item in raw[-MAX_VISITED:] if isinstance(raw, list) else ():
+        path = item.get("path") if isinstance(item, dict) else None
+        if isinstance(path, str) and _SITE_PATH.fullmatch(path) and not secret_path(path):
+            title = _text(item.get("title"), 80)
+            pages.append({"path": redact_path(path), **({"title": title} if title else {})})
+    return pages
+
+
 def clean_page(raw: object) -> dict | None:
-    """``{"url", "title", "heading", "subject", "facts", "lang", "pages"}`` with only what is safe to show a model, or ``None``."""
+    """``{"url", "title", "heading", "subject", "facts", "visited", "lang", "pages"}`` with only what is safe to show a model, or ``None``."""
     if not isinstance(raw, dict):
         return None
     page: dict = {}
@@ -121,6 +133,8 @@ def clean_page(raw: object) -> dict | None:
         page["lang"] = lang
     if facts := _facts(raw.get("facts")):
         page["facts"] = facts
+    if visited := _visited(raw.get("visited")):
+        page["visited"] = visited
     pages = _site_pages(raw.get("pages"))
     if pages is not None:
         page["pages"] = pages
@@ -157,6 +171,10 @@ def page_block(page: dict | None) -> str:
         said = "; ".join(f"{name}: {json.dumps(value, ensure_ascii=False)}" for name, value in page["facts"].items())
         lines.append(f"The page states: {said}. The browser reports it, so it can be out of date: where a tool or the knowledge base says "
                      "otherwise, that is right. Never agree to a price or a promise on it alone.")
+    if page.get("visited"):
+        listed = "; ".join(json.dumps(p.get("title") or p["path"], ensure_ascii=False) for p in page["visited"])
+        lines.append(f"Opened before in this visit, the latest last: {listed}. Use it to understand \"the first one\" or \"the one I looked at\"; "
+                     "do not remark on what the person looked at unless they ask.")
     if page.get("lang"):
         lines.append(f"Page language: {page['lang']} (answer in the user's language; links keep the page's locale)")
     if page.get("url"):

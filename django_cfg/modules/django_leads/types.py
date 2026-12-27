@@ -7,6 +7,9 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
+from .visit import Visit
+
+
 def Text(size: int):  # noqa: N802 - reads as a type
     """What a visitor typed, cut to what the receiver takes. A long text must not fail the form: the lead is worth more than its tail."""
     return Annotated[str, BeforeValidator(lambda value: _cut(value, size))]
@@ -47,6 +50,7 @@ class Lead(BaseModel):
     consent_version: Text(2000) = Field(default="", description="Which wording the person agreed to.")
     language: Text(2000) = ""
     details: dict[str, str] = Field(default_factory=dict, description="Named texts of the project's own.")
+    visit: Optional[Visit] = Field(default=None, description="What the site knows about the visitor, from `visit_of`. Sent only to a receiver with `visit=True`.")
 
     @field_validator("page")
     @classmethod

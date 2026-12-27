@@ -39,6 +39,26 @@ configured against those names; do not encode dynamic identifiers in names —
 put bounded, non-sensitive dimensions in `props` instead. If the events also go to Google, use lower-case letters, digits and
 underscores, 40 characters at most: a dot is not allowed there.
 
+## What the browser remembers of a visit
+
+`visitMemory()` is one more transport. It keeps in this browser how the person came, which pages they opened and how long they were active, and sends nothing. `BaseApp` mounts it; elsewhere:
+
+```tsx
+<AnalyticsProvider transports={[djangocfg(), visitMemory({ private: [/^\/shared\//] })]}>
+```
+
+```ts
+import { clearVisit, readVisit } from '@djangocfg/analytics' // also from '@djangocfg/layouts'
+
+send({ name, email, message, visit: readVisit() }) // undefined where nobody remembers
+clearVisit() // forgets everything
+```
+
+The server checks it with `visit_of(request, said)` of django-cfg's `django_leads`. One visit is all tabs until 30 idle minutes; visits and the first way in last 90 days, in one key of `localStorage`.
+Addresses that open something (reset, invitation, unsubscribe, sign-in callback) are left out, `private` adds yours. The same words stand in `django_leads/visit.py`: change both.
+
+`readTrail()` gives the last pages and presses of this document for an error report: names of controls, in memory only, never what was typed. `data-private` on an element, or above it, leaves the name out.
+
 ## Identity and funnels
 
 Browser journeys are scoped to a host. A property can aggregate hosts, but it

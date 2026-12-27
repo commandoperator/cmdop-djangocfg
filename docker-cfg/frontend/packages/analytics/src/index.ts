@@ -29,6 +29,11 @@ export type { DjangoCfgTransportOptions } from './transports/djangocfg'
 export { ga4 } from './transports/ga4'
 export type { Ga4TransportOptions, Ga4PrivacyOptions, Ga4Page } from './transports/ga4'
 
+export { clearVisit, readVisit, visitMemory } from './visit/memory'
+export type { VisitOptions, VisitPage, VisitSaid, VisitTouch } from './visit/memory'
+export { clearTrail, readTrail } from './visit/trail'
+export type { TrailStep } from './visit/trail'
+
 export { AnalyticsProvider, useAnalytics, useAnalyticsClient } from './react/context'
 export type { AnalyticsProviderProps } from './react/context'
 

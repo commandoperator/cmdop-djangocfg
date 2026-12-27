@@ -104,6 +104,7 @@ def ingest_batch(
         utm_source=first.get("utm_source", "") or "",
         utm_medium=first.get("utm_medium", "") or "",
         self_host=site.domain,
+        click_id_param=first.get("click_id_param", "") or "",
     )
 
     ctx = VisitorContext(

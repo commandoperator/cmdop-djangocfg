@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.796] - 2026-12-27
+
+### Added
+- **The browser remembers the visit** (`@djangocfg/analytics`: `visitMemory`, `readVisit`, `clearVisit`): how the person came, pages, active time, visits in 90 days. It sends nothing by itself. `BaseApp` switches it on; `analytics={{ visit: false }}` switches it off, `{ private: [...] }` leaves out more addresses.
+- An error report says what led to it: the last pages and presses, in `extra.before` (`@djangocfg/devtools`: `before`). Names of controls, never what was typed; `data-private` leaves a name out.
+- The assistant is told which pages the person opened before in this visit.
+- `gbraid` and `wbraid`, Google's click ids of iPhones, are read.
+
 ## [2.1.795] - 2026-12-27
 
 ### Fixed

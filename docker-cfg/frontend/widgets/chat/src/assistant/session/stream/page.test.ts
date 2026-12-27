@@ -284,3 +284,17 @@ test('a path is a page of the site when the list has it, with or without the loc
   for (const bad of ['/prices', '/en/catalog', '/catalog/opel/meriva', '/en/en/pricing', '/%E0%A4%A']) assert.ok(!isSitePage(bad, pages), bad);
   assert.ok(isSitePage('/anything', undefined) && !isSitePage('/anything', []));
 });
+
+test('the pages opened before go along: each once, not the open one, no secret, no id', () => {
+  browser('/villas/one', { title: 'One' });
+  const site = (globalThis as unknown as { window: { analytics?: unknown } }).window;
+  const page = (path: string, title?: string) => ({ path, title });
+  site.analytics = {
+    visit: () => ({ pages: [page('/villas/two', 'Two'), page('/reset/abc', 'Reset'), page(`/quote/${UUID}`, 'Quote'), page('/villas/one', 'One'), page('/areas'), page('/villas/two', 'Two')] }),
+  };
+  assert.deepEqual(readPage()?.visited, [{ path: '/quote/:id', title: 'Quote' }, { path: '/areas' }, { path: '/villas/two', title: 'Two' }]);
+  site.analytics = { visit: () => { throw new Error('no'); } };
+  assert.equal(readPage()?.visited, undefined);
+  site.analytics = { visit: () => undefined };
+  assert.equal(readPage()?.visited, undefined);
+});

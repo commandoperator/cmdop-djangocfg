@@ -9,6 +9,7 @@
 
 import type { AnalyticsEventName, AnalyticsEventProps } from '../events'
 import type { AnalyticsClient } from './client'
+import { readVisit, type VisitSaid } from '../visit/memory'
 
 export interface AnalyticsAPI {
   event<Name extends AnalyticsEventName>(
@@ -16,6 +17,8 @@ export interface AnalyticsAPI {
     props?: AnalyticsEventProps<Name>,
   ): void
   flush(): void
+  /** What this browser remembers of the visit, for code that cannot import this package (the chat). */
+  visit(): VisitSaid | undefined
 }
 
 let activeApi: AnalyticsAPI | null = null
@@ -28,6 +31,7 @@ export function installAnalytics(client: AnalyticsClient): () => void {
   const api: AnalyticsAPI = {
     event: (name, props) => client.trackEvent(name, props),
     flush: () => client.flush(),
+    visit: readVisit,
   }
   activeApi = api
 

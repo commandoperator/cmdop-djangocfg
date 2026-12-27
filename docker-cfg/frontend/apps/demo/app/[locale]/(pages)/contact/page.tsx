@@ -1,5 +1,6 @@
 'use client';
 
+import { readVisit } from '@djangocfg/layouts';
 import { Button, Input, Label, Textarea } from '@djangocfg/ui-core';
 
 import { useContactRequestsCreate } from '@/api/generated/endpoints/contact/contact';
@@ -21,7 +22,7 @@ export default function ContactPage() {
     event.preventDefault();
     const field = new FormData(event.currentTarget);
     sending.mutate({
-      data: { name: String(field.get('name')), email: String(field.get('email')), message: String(field.get('message')) },
+      data: { name: String(field.get('name')), email: String(field.get('email')), message: String(field.get('message')), visit: readVisit() },
     });
   };
 

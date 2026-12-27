@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.html import format_html, format_html_join
 
 from django_cfg.modules.django_admin.base import PydanticAdmin
 
@@ -15,7 +16,17 @@ class FrontendErrorAdmin(PydanticAdmin):
     date_hierarchy = "last_seen"
     ordering = ("-last_seen",)
     list_per_page = 50
-    readonly_fields = [f.name for f in FrontendError._meta.fields]
+    readonly_fields = [*(f.name for f in FrontendError._meta.fields), "what_led_to_it"]
+
+    def get_fields(self, request, obj=None):
+        names = [name for name in self.readonly_fields if name != "what_led_to_it"]
+        if obj is not None and obj.before:
+            names.insert(names.index("stack_trace"), "what_led_to_it")
+        return names
+
+    @admin.display(description="What led to it")
+    def what_led_to_it(self, obj):
+        return format_html("<ol>{}</ol>", format_html_join("", "<li>{}</li>", ((step,) for step in obj.before)))
 
     @admin.display(description="Message")
     def short_message(self, obj):

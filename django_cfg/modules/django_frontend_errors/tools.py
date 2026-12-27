@@ -58,6 +58,8 @@ def _row(e, *, stack: bool) -> Dict[str, Any]:
     }
     if e.http_status:
         data["http"] = {"status": e.http_status, "method": e.http_method, "url": _clip(e.http_url, MAX_TEXT)}
+    if stack and e.before:
+        data["before"] = e.before  # what the person did, oldest first
     if stack and e.stack_trace:
         lines = e.stack_trace.splitlines()
         data["stack_trace"] = "\n".join(lines[:MAX_STACK_LINES])

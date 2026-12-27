@@ -10,7 +10,7 @@ import hmac
 import json
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from hashlib import sha256
 from typing import Optional
@@ -21,10 +21,11 @@ from django_cfg.core import egress
 
 from .__cfg__ import LeadReceiver, receivers_of
 from .types import SHARED, Lead, _cut
+from .visit import WIRE_LIMIT
 
 logger = logging.getLogger("django_cfg.modules.django_leads")
 
-LEAD_PATH, ERASE_PATH, HEALTH_PATH = "/intake/v1/lead", "/intake/v1/erase", "/intake/v1/health"
+LEAD_PATH, ERASE_PATH, CHECK_PATH, HEALTH_PATH = "/intake/v1/lead", "/intake/v1/erase", "/intake/v1/check", "/intake/v1/health"
 LIMIT = 64 * 1024  # what the receiver reads of one body
 
 
@@ -40,15 +41,23 @@ class Result:
     outcome: Outcome
     status: Optional[int] = None  # None: no answer
     reason: str = ""
+    visit: str = ""  # stored, dropped or none; empty from a receiver that does not say
 
     def __bool__(self) -> bool:
         return self.outcome is Outcome.SENT
 
 
-def prepare(lead: Lead) -> bytes:
-    """The body to keep and to send. When all texts together are longer than the receiver reads, the details are cut first, then the message."""
-    row = lead.model_dump(mode="json", by_alias=True, exclude=set(SHARED.values())) | {"details": lead.all_details()}
-    for details, message in ((2000, 10_000), (500, 10_000), (200, 10_000), (200, 3_000)):
+def prepare(lead: Lead, *, visit: bool = False) -> bytes:
+    """The body to keep and to send. When all of it is longer than the receiver reads, the visit goes first, then the details are cut, then the message.
+
+    ``visit`` as in ``LeadReceiver.visit``: a receiver that does not know the field refuses the lead.
+    """
+    row = lead.model_dump(mode="json", by_alias=True, exclude={*SHARED.values(), "visit"}) | {"details": lead.all_details()}
+    known = lead.visit if visit else None
+    for size, details, message in ((WIRE_LIMIT, 2000, 10_000), (4_096, 2000, 10_000), (0, 500, 10_000), (0, 200, 10_000), (0, 200, 3_000)):
+        row.pop("visit", None)
+        if known and size:
+            row["visit"] = known.wire(size)
         row["details"] = {name: _cut(text, details) for name, text in row["details"].items()}
         row["message"] = _cut(row["message"], message)
         body = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
@@ -100,18 +109,26 @@ def _post(path: str, body: bytes, receiver: LeadReceiver, transport: Optional[ht
             answer = client.post(receiver.url + path, content=body, headers=headers)
     except httpx.HTTPError as exc:
         return Result(Outcome.LATER, None, type(exc).__name__)
+    visit = ""
     try:
-        reason = str(answer.json().get("outcome", ""))[:40]
+        said = answer.json()
+        visit = str(said.get("visit") or "")[:20]
+        reason = str(said.get("outcome", ""))[:40]
+        if said.get("visit") == "dropped":  # the lead is there; what we said about its visitor broke the receiver's rules
+            logger.warning("%s left out the visit of a lead: %s", path, str(said.get("visitField", ""))[:80] or "it names no field")
     except (ValueError, AttributeError):
         reason = ""
         if answer.status_code < 300:  # a page that says 200 to everything is not the receiver
             return Result(Outcome.BLOCKED, answer.status_code, "not the receiver")
-    return _result(answer.status_code, reason)
+    return replace(_result(answer.status_code, reason), visit=visit)
 
 
 def call(path: str, body: bytes, *, receiver: Optional[LeadReceiver] = None, transport: Optional[httpx.BaseTransport] = None) -> Result:
     """One signed call. Never raises for what the receiver or the network does."""
-    result = _post(path, body, receiver or named(), transport)
+    receiver = receiver or named()
+    if receiver.secret is None:
+        return Result(Outcome.BLOCKED, None, "no key in this process")
+    result = _post(path, body, receiver, transport)
     level = logging.INFO if result.outcome is Outcome.SENT else logging.WARNING
     # The key names a row of ours; nothing that the person wrote is logged.
     logger.log(level, "%s %s: %s (%s %s)", path, json.loads(body).get("key"), result.outcome.value, result.status or "no answer", result.reason)
@@ -121,6 +138,14 @@ def call(path: str, body: bytes, *, receiver: Optional[LeadReceiver] = None, tra
 def send(body: bytes, **options) -> Result:
     """Send a prepared lead once."""
     return call(LEAD_PATH, body, **options)
+
+
+def check(body: bytes, **options) -> Result:
+    """Ask the receiver whether it would store this prepared lead. It proves the key, the address and the body, and stores nothing.
+
+    ``Result.visit`` is what would become of the visit. An older receiver does not know the path: ``BLOCKED`` with 404.
+    """
+    return call(CHECK_PATH, body, **options)
 
 
 def ask_erasure(key: str, **options) -> Result:

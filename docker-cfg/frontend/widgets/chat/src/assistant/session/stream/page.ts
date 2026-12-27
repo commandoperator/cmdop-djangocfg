@@ -21,6 +21,8 @@ export interface PageInfo {
   heading?: string;
   lang?: string;
   subject?: { kind?: string; label: string };
+  /** The pages this person opened before in this visit, the latest last. From `@djangocfg/analytics`, when the site mounts it. */
+  visited?: Array<{ path: string; title?: string }>;
   /** What the page states about it, as it declares it: `data-ai-context='{"price":"12 900 EUR","status":"for sale"}'`. */
   facts?: Record<string, PageFact>;
 }
@@ -105,6 +107,29 @@ function declaredFacts(doc: Document): PageInfo['facts'] {
   return Object.keys(facts).length > 0 ? facts : undefined;
 }
 
+const MAX_VISITED = 8;
+
+/** Each page once. Not the one open now, not a muted one, no address that carries a secret. */
+function visitedPages(open: string): PageInfo['visited'] {
+  const site = window as Window & { analytics?: { visit?: () => { pages?: Array<{ path?: string; title?: string }> } | undefined } };
+  let pages: Array<{ path?: string; title?: string }> | undefined;
+  try {
+    pages = site.analytics?.visit?.()?.pages;
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(pages)) return undefined;
+  const found = new Map<string, { path: string; title?: string }>();
+  for (const { path, title } of pages) {
+    if (typeof path !== 'string' || !path.startsWith('/') || path === open || isSecretPath(path) || isPageMuted(path)) continue;
+    const shown = redactPath(path).slice(0, 200);
+    const name = clip(title, 80);
+    found.delete(shown);
+    found.set(shown, name ? { path: shown, title: name } : { path: shown });
+  }
+  return found.size > 0 ? [...found.values()].slice(-MAX_VISITED) : undefined;
+}
+
 /** The page as it is right now; `undefined` outside a browser. */
 export function readPage(): PageInfo | undefined {
   if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
@@ -121,6 +146,8 @@ export function readPage(): PageInfo | undefined {
   if (subject) page.subject = subject;
   const facts = declaredFacts(document);
   if (facts) page.facts = facts;
+  const visited = visitedPages(pathname);
+  if (visited) page.visited = visited;
   return Object.keys(page).length > 0 ? page : undefined;
 }
 

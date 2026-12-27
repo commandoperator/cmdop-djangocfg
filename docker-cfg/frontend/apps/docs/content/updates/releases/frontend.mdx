@@ -7,6 +7,17 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.796
+
+27 December 2026.
+
+**Added**
+
+- **The browser remembers the visit** (`@djangocfg/analytics`: `visitMemory`, `readVisit`, `clearVisit`): how the person came, pages, active time, visits in 90 days. It sends nothing by itself. `BaseApp` switches it on; `analytics={{ visit: false }}` switches it off, `{ private: [...] }` leaves out more addresses.
+- An error report says what led to it: the last pages and presses, in `extra.before` (`@djangocfg/devtools`: `before`). Names of controls, never what was typed; `data-private` leaves a name out.
+- The assistant is told which pages the person opened before in this visit.
+- `gbraid` and `wbraid`, Google's click ids of iPhones, are read.
+
 ## 2.1.795
 
 27 December 2026.
@@ -498,16 +509,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 - `@djangocfg/ui-core` `SettingRow`: an inline editable value can be edited. It passed a controlled value to `Editable` with no change handler, so the field was frozen and nothing typed was saved (the account settings' name, company and position rows). The row's label now names its switch and its edit fields. A clickable row (`onClick`) with a switch, an action or an editable value no longer puts a button inside a button: only the label part is the button, and the switch no longer fires the row.
 - `@djangocfg/ui-core` `SegmentedInput`: Backspace in the empty cell after the last character removes that character (it only moved the focus). `aria-label` / `aria-labelledby` name the group, each cell says which character it is ("2 / 6"), and an `id` goes to the first cell instead of being repeated on every cell.
 - `@djangocfg/ui-core` `PhoneInput`: takes `id`, `aria-label` and `aria-labelledby` (`FieldLabelProps`), so a `<label htmlFor>` names it.
-
-## 2.1.750
-
-16 December 2026.
-
-**Fixed**
-
-- `@djangocfg/ui-core` `KeyValue`: the remove button names its row ("Remove env", or "Remove" while the key is empty) instead of being an unnamed icon; the list no longer carries `aria-orientation`, which `role="list"` does not allow (axe).
-
-**Added**
-
-- Storybook workbench: a story that loads an image from another site fails; the stories use local placeholders (`public/workbench/img/`) instead of pravatar, Unsplash, picsum and GitHub avatars, so a third-party outage no longer turns the Storybook gate red. Opt-out per story: `externalImagesAllowed`.
-- `@djangocfg/ui-core` light safety tests for `Stepper`, `TagsInput` and `KeyValue`: server render, bad input and no nested buttons (`complex-safety.test.tsx`); one keyboard `Safety` story each.

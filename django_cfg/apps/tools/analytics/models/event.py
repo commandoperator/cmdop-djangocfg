@@ -30,34 +30,12 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 
+from ..choices import Channel
+
 
 class EventName(models.TextChoices):
     PAGEVIEW = "pageview", "Pageview"
     CUSTOM = "custom", "Custom"
-
-
-class Channel(models.TextChoices):
-    """Resolved at INGEST, never at query time.
-
-    Umami re-runs a 12-branch CASE of ILIKE '%...%' over domain lists on every
-    dashboard load — unindexable, and the reason they need 14 composite indexes.
-    We classify once, on write, and store the answer.
-    """
-
-    DIRECT = "direct", "Direct"
-    ORGANIC_SEARCH = "organic_search", "Organic Search"
-    ORGANIC_SOCIAL = "organic_social", "Organic Social"
-    ORGANIC_VIDEO = "organic_video", "Organic Video"
-    # Ordered BEFORE organic_search in the classifier: an LLM referrer that
-    # falls through to "search" is the most common misclassification today
-    # (PostHog currently files perplexity.ai as Organic Search).
-    AI = "ai", "AI Assistant"
-    REFERRAL = "referral", "Referral"
-    PAID_SEARCH = "paid_search", "Paid Search"
-    PAID_SOCIAL = "paid_social", "Paid Social"
-    EMAIL = "email", "Email"
-    AFFILIATE = "affiliate", "Affiliate"
-    UNKNOWN = "unknown", "Unknown"
 
 
 class AnalyticsEvent(models.Model):

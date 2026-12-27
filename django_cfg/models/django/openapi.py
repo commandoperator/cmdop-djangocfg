@@ -69,6 +69,16 @@ class OpenAPIClientConfig(OpenAPIConfig):
         default=False,
         description="Enable DRF throttling"
     )
+    drf_anonymous_max_page_size: int = Field(
+        default=100,
+        ge=0,
+        description="The most rows at once for a caller who is not signed in and has no key, asked by ?page_size=. Everybody else: max_page_size of the pagination class (1000). 0: no difference"
+    )
+    drf_anonymous_max_rows: int = Field(
+        default=0,
+        ge=0,
+        description="How deep such a caller may page: a page that begins after so many rows is 400 `page_too_deep`. 0: to the end"
+    )
     drf_serve_include_schema: bool = Field(
         default=False,
         description="Include schema in Spectacular UI"

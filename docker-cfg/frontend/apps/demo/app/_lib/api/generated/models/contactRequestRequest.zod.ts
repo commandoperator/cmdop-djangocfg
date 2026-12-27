@@ -14,6 +14,10 @@ export const ContactRequestRequest = zod.object({
   name: zod.string().min(1).max(contactRequestRequestNameMax),
   email: zod.email().min(1).max(contactRequestRequestEmailMax),
   message: zod.string().min(1).max(contactRequestRequestMessageMax),
+  visit: zod
+    .union([zod.unknown(), zod.null()])
+    .optional()
+    .describe("What the page's `readVisit()` gives"),
 });
 
 export type ContactRequestRequest = zod.input<typeof ContactRequestRequest>;

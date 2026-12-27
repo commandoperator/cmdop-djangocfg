@@ -2,8 +2,10 @@
 
 import json
 import uuid
+from datetime import UTC, datetime
 from unittest import mock
 
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -18,6 +20,9 @@ BODY = {"name": "Avery", "email": "avery@example.com", "message": "Hello"}
 
 
 class ContactTests(TestCase):
+    def setUp(self):
+        cache.clear()  # the limit of five a minute counts across tests
+
     def send(self, body=BODY, **headers):
         with mock.patch.object(tasks.tell_the_team, "delay") as delay, self.captureOnCommitCallbacks(execute=True):
             answer = self.client.post(reverse("contact-requests"), json.dumps(body), content_type="application/json", headers=headers)
@@ -62,3 +67,35 @@ class ContactTests(TestCase):
         self.assertFalse(ContactRequest.from_visitors.exists())
         form_check.clean([run])
         self.assertFalse(ContactRequest.objects.exists())
+
+    def test_what_the_page_knows_reaches_the_mail(self):
+        said = {"timezone": "Asia/Tokyo", "visits": 2, "pageCount": 3, "activeSeconds": 130, "firstSeenAt": "2026-12-01T10:00:00Z", "pages": [{"at": "2026-12-27T03:00:00Z", "path": "/pricing", "title": "Pricing"}]}
+        now = datetime(2026, 12, 27, 3, 5, tzinfo=UTC)
+        with mock.patch("django.utils.timezone.now", return_value=now), mock.patch("django_cfg.modules.django_leads.visit.datetime", wraps=datetime) as clock:
+            clock.now.return_value = now
+            self.assertEqual(self.send({**BODY, "visit": said}, **{"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36"})[0].status_code, 201)
+        row = ContactRequest.objects.get()
+        text = tasks.about_the_visitor(row.visit, row.created_at)
+        for line in ("Their time: Sun 12:05 (Asia/Tokyo)", "Engagement: visit 2, 3 pages, 2 min active", "  12:00 Pricing", "Device: desktop"):
+            self.assertIn(line, text)
+        self.assertNotIn("Where", text)
+
+    def test_a_spoilt_visit_never_refuses_a_request(self):
+        for said in (None, 7, "x", [], {"pages": 5}, {"timezone": "\u0000"}):
+            cache.clear()
+            self.assertEqual(self.send({**BODY, "visit": said})[0].status_code, 201, said)
+        self.assertEqual(tasks.about_the_visitor(None, None), "")
+
+    def test_the_form_check_proves_that_the_visit_arrives(self):
+        from django.test import RequestFactory
+        from django_cfg.modules.django_leads import visit_of
+
+        said = form_check.lead(mock.Mock(pk="r1"))["visit"]
+        self.assertEqual([page.path for page in visit_of(RequestFactory().post("/"), said).pages], ["/form-check"])
+        mark = marks.Mark(uuid.uuid4(), "contact")
+        for body, called in (({**BODY, "visit": said}, "prove"), (BODY, "fail")):
+            cache.clear()
+            with mock.patch.object(api.form_check, "mark", return_value=mark), mock.patch.object(api.form_check, "prove") as prove, mock.patch.object(api.form_check, "fail") as fail:
+                self.assertEqual(self.send(body)[0].status_code, 201)
+            ways = [call.args[1] for call in {"prove": prove, "fail": fail}[called].call_args_list]
+            self.assertIn("visit", ways)

@@ -43,6 +43,12 @@ class FrontendError(models.Model):
     build_id = models.CharField(max_length=100, blank=True)
     extra = models.JSONField(default=dict, blank=True)
 
+    @property
+    def before(self) -> list[str]:
+        """What the person did before the latest occurrence, oldest first: pages and names of controls. From a browser, so text and nothing more."""
+        steps = self.extra.get("before") if isinstance(self.extra, dict) else None
+        return [step[:200] for step in steps[-20:] if isinstance(step, str)] if isinstance(steps, list) else []
+
     class Meta:
         verbose_name = "Frontend error"
         verbose_name_plural = "Frontend errors"

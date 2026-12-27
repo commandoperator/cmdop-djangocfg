@@ -71,6 +71,7 @@ import { PwaManifestCheck, PwaMetaGuard } from './pwaMeta';
 import { AiAgentMetaGuard } from '../../ai-agents/AiAgentMetaGuard';
 import { AiAgentPolicyProvider } from '../../ai-agents/context';
 import { resolveDevtoolsBaseUrl } from './devtoolsBaseUrl';
+import { stepsBefore } from './stepsBefore';
 import { GoogleOneTapMount } from './GoogleOneTapMount';
 import { RealtimeMount } from './realtime/RealtimeMount';
 import { AppQueryProvider } from './query/AppQueryProvider';
@@ -166,6 +167,7 @@ export function BaseApp({
   const devtoolsProps = {
     project,
     environment: nodeEnv,
+    before: stepsBefore,
     ...devtoolsConfig,
     baseUrl: resolveDevtoolsBaseUrl({ auth, apiUrl, devtools: devtoolsConfig }),
   };
@@ -221,7 +223,7 @@ export function BaseApp({
         <AuthProvider config={authEnabled ? authConfig : undefined} enabled={authEnabled}>
           <AppQueryProvider queryClient={queryClient} queryScope={queryScope} queryDevtools={queryDevtools}>
             <OptionalRealtime config={realtime} apiUrl={realtimeApiUrl}>
-            <AnalyticsProvider trackingId={analytics?.googleTrackingId} googlePrivacy={analytics?.googlePrivacy} googlePage={analytics?.googlePage} googleSendAfter={analytics?.googleSendAfter} googleVisibleSeconds={analytics?.googleVisibleSeconds} ingestPath={analytics?.ingestPath}>
+            <AnalyticsProvider visit={analytics?.visit} trackingId={analytics?.googleTrackingId} googlePrivacy={analytics?.googlePrivacy} googlePage={analytics?.googlePage} googleSendAfter={analytics?.googleSendAfter} googleVisibleSeconds={analytics?.googleVisibleSeconds} ingestPath={analytics?.ingestPath}>
               <ErrorTrackingProvider
                 validation={errorTracking?.validation}
                 cors={errorTracking?.cors}

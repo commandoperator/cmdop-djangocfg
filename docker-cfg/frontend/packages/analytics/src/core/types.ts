@@ -63,6 +63,9 @@ export interface AnalyticsTransport {
   /** A person's device was used on this page: a pointer, a key, a touch, a wheel. Called once. */
   interacted?(): void
 
+  /** The person was active for `ms` more, the page visible. Every two seconds or so: keep it, do not send it. */
+  active?(ms: number): void
+
   /** Attach an authenticated identity. Pass `null` on logout. */
   identify?(userId: string | null): void
 

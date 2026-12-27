@@ -4,12 +4,15 @@
  * Configuration for Google Analytics integration
  */
 
-import type { Ga4Page, Ga4PrivacyOptions } from '@djangocfg/analytics';
+import type { Ga4Page, Ga4PrivacyOptions, VisitOptions } from '@djangocfg/analytics';
 
 export interface AnalyticsConfig {
   /** First-party ingest URL/path. For an explicitly admitted same-origin
    * API proxy, use /api/cfg/analytics/collect/. Omit to retain direct mode. */
   ingestPath?: string;
+  /** What the browser remembers of the visit (how the person came, pages, active time), for `readVisit()` of a form, for the chat and for
+   * error reports. On by default; it sends nothing by itself. `{ private: [/^\/shared\//] }` leaves out more addresses, `false` switches it off. */
+  visit?: boolean | VisitOptions;
   /** Google Analytics tracking ID (e.g., 'G-XXXXXXXXXX') */
   googleTrackingId?: string;
   /** What Google is told instead of a page's path; null: nothing about that page. For addresses that open something for

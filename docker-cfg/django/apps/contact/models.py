@@ -13,6 +13,7 @@ class ContactRequest(models.Model):
     email = models.EmailField()
     message = models.TextField(max_length=4000)
     form_check = models.UUIDField(null=True, blank=True, editable=False, help_text="Set when a form check sent it, not a person")
+    visit = models.JSONField(null=True, blank=True, editable=False, help_text="What the site knows about the visitor: `Visit.wire()` of django_leads")
     mailed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

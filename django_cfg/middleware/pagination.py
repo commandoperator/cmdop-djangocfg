@@ -6,9 +6,11 @@ Provides enhanced pagination classes with better response format and schema supp
 
 
 from types import SimpleNamespace
+from typing import Any, Optional
 
+from django.conf import settings
 from django.core.paginator import InvalidPage
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import APIException, NotFound
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
@@ -38,6 +40,21 @@ class _CountlessPage:
         return self.number - 1
 
 
+def is_anonymous(request: Any) -> bool:
+    """Nobody signed in and no key. An authenticator may answer ``(None, key)``, and a server's key may give a principal that is no ``User``: both are known callers."""
+    return getattr(request, "auth", None) is None and not getattr(getattr(request, "user", None), "is_authenticated", False)
+
+
+class PageTooDeep(APIException):
+    """400, not an empty page: whoever walks a whole list has to notice that it was not the end."""
+
+    status_code = 400
+    default_code = "page_too_deep"
+
+    def __init__(self, max_rows: int):
+        super().__init__({"detail": f"Without signing in this list shows its first {max_rows} rows. Narrow the search, or sign in.", "code": self.default_code, "max_rows": max_rows})
+
+
 class DefaultPagination(PageNumberPagination):
     """
     Enhanced default pagination class for django-cfg projects.
@@ -47,6 +64,7 @@ class DefaultPagination(PageNumberPagination):
     - Enhanced response format with detailed pagination info
     - Better OpenAPI schema support
     - Consistent error handling
+    - A caller who is not signed in and has no key gets at most 100 rows at once (``anonymous_max_page_size``)
     """
 
     # Opt-in: 'none' avoids the full-table COUNT(*) query. Defaults stay exact.
@@ -55,7 +73,12 @@ class DefaultPagination(PageNumberPagination):
     # Page size configuration
     page_size = 100
     page_size_query_param = 'page_size'
-    max_page_size = 1000
+    max_page_size = 1000  # for a signed-in caller or one with a key
+
+    # For everybody else. None: as `openapi_client.drf_anonymous_max_page_size` (100) and `drf_anonymous_max_rows` (0) say; 0: no limit of its own.
+    # Both only lower: a smaller `max_page_size` wins, and the `page_size` of the class itself is the project's word and stays.
+    anonymous_max_page_size: Optional[int] = None
+    anonymous_max_rows: Optional[int] = None
 
     # Page number configuration
     page_query_param = 'page'
@@ -63,14 +86,45 @@ class DefaultPagination(PageNumberPagination):
     # Template for invalid page messages
     invalid_page_message = 'Invalid page "{page_number}": {message}.'
 
+    def _anonymous_limit(self, name: str, default: int) -> int:
+        own = getattr(self, name)
+        return own if own is not None else getattr(settings, "OPENAPI_CLIENT", {}).get(f"drf_{name}", default)
+
+    def get_max_page_size(self, request) -> Optional[int]:
+        """The most rows that this caller may ask for at once. Override it for a rule of your own."""
+        limit = self._anonymous_limit("anonymous_max_page_size", 100) if is_anonymous(request) else 0
+        if not limit:
+            return self.max_page_size
+        limit = max(limit, self.page_size or 0)
+        return min(limit, self.max_page_size) if self.max_page_size else limit
+
+    def get_page_size(self, request):
+        ceiling, asked = self.get_max_page_size(request), super().get_page_size(request)
+        # An asked size only: without the parameter the class's own size counts.
+        return min(asked, ceiling) if asked and ceiling and asked != self.page_size else asked
+
+    def _refuse_too_deep(self, number: int, request) -> None:
+        rows = self._anonymous_limit("anonymous_max_rows", 0)
+        if rows and (number - 1) * (self.get_page_size(request) or 0) >= rows and is_anonymous(request):
+            raise PageTooDeep(rows)
+
     def paginate_queryset(self, queryset, request, view=None):
         """
         Paginate a queryset if required, either returning a page object,
         or `None` if pagination is not configured for this view.
         """
         if self.count_mode == 'exact':
+            asked = request.query_params.get(self.page_query_param, '1')
             try:
-                return super().paginate_queryset(queryset, request, view)
+                number = int(asked)  # as Django's paginator reads it: "+5", " 5" and "0_5" are page 5 too
+            except ValueError:
+                number = 1
+            self._refuse_too_deep(number, request)  # before the query: a deep page is the expensive one
+            try:
+                rows = super().paginate_queryset(queryset, request, view)
+                if rows is not None and asked in self.last_page_strings:
+                    self._refuse_too_deep(self.page.number, request)
+                return rows
             except InvalidPage as exc:
                 msg = self.invalid_page_message.format(
                     page_number=request.query_params.get(self.page_query_param, 1),
@@ -95,6 +149,7 @@ class DefaultPagination(PageNumberPagination):
                 page_number=raw_number, message=str(exc) or 'invalid page number',
             )) from exc
 
+        self._refuse_too_deep(number, request)
         offset = (number - 1) * page_size
         # QuerySet slicing is one SELECT ... LIMIT size+1 OFFSET ...; do not
         # instantiate Django Paginator (which asks for an exact total).

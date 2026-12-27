@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsProvider } from './AnalyticsProvider';
 
 const f = vi.hoisted(() => ({
+  visit: vi.fn((_options: unknown) => ({ name: 'visit' })),
   google: vi.fn((_options: unknown) => ({ name: 'ga4' })),
   create: vi.fn((_options: unknown) => ({ name: 'djangocfg' })),
   token: vi.fn(() => 'synthetic-token'),
@@ -19,6 +20,7 @@ vi.mock('@djangocfg/analytics', () => ({
   AnalyticsProvider: ({ children }: { children: React.ReactNode }) => children,
   PageviewTracker: () => null,
   useAnalyticsClient: () => null,
+  visitMemory: f.visit,
 }));
 vi.mock('@djangocfg/api', () => ({
   auth: { getToken: f.token, needsRefresh: f.needsRefresh, freshToken: f.fresh, getRequestCredentials: f.credentials },
@@ -46,6 +48,24 @@ describe('layouts first-party analytics transport selection', () => {
       expect(options.renewAuth()).toBeInstanceOf(Promise);
       expect(options.getRequestCredentials()).toBe('same-origin');
       expect(f.credentials).toHaveBeenCalledWith('include');
+    } finally {
+      act(() => root.unmount());
+    }
+  });
+
+  it('remembers the visit unless it is switched off, and hands on the addresses to leave out', () => {
+    f.visit.mockClear();
+    const root = createRoot(document.createElement('div'));
+    try {
+      act(() => root.render(<AnalyticsProvider>test</AnalyticsProvider>));
+      expect(f.visit).toHaveBeenLastCalledWith({});
+      act(() => root.render(<AnalyticsProvider visit={false}>test</AnalyticsProvider>));
+      expect(f.visit).toHaveBeenCalledTimes(1);
+      const rule = { private: [/^\/shared\//] };
+      act(() => root.render(<AnalyticsProvider visit={rule}>test</AnalyticsProvider>));
+      expect(f.visit).toHaveBeenLastCalledWith(rule);
+      act(() => root.render(<AnalyticsProvider visit={{ ...rule }}>test</AnalyticsProvider>));
+      expect(f.visit).toHaveBeenCalledTimes(2);
     } finally {
       act(() => root.unmount());
     }

@@ -74,7 +74,7 @@ function Tracker({ route, locale }: PageviewTrackerProps) {
 }
 
 /** Known ad-platform click ids. One column pair server-side, not six. */
-const CLICK_ID_PARAMS = ['gclid', 'fbclid', 'msclkid', 'ttclid', 'li_fat_id', 'twclid']
+const CLICK_ID_PARAMS = ['gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'ttclid', 'li_fat_id', 'twclid']
 
 function extractClickId(params: URLSearchParams) {
   for (const key of CLICK_ID_PARAMS) {

@@ -35,5 +35,7 @@ class Command(BaseCommand):
                 raise CommandError(f"Not ready or no answer: {', '.join(name or 'the receiver' for name in silent)}.")
             self.stdout.write("Every receiver is ready. The key is proved by the first lead.")
             return
+        if all(receiver.sent_elsewhere for receiver in client.receivers().values()):
+            raise CommandError("This process has no key (sent_elsewhere): run it where the worker runs.")
         found = delivery.sweep(options["limit"], send=delivery.deliver)
         self.stdout.write(", ".join(f"{name}: {value}" for name, value in found.items()))

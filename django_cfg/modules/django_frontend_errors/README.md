@@ -19,6 +19,7 @@ No setting is needed. Nothing else changes for the browser: the same client post
 | Crawlers | events from a bot/crawler/spider user agent (Googlebot, bingbot, YandexBot) are dropped before logging, alerting and storing; a count is logged at INFO every 5 minutes.  keeps them |
 | Retention | rows not seen for `retention_days` are deleted; swept at most hourly per process while events arrive, or `manage.py purge_frontend_errors [--days N] [--dry-run]` |
 | Admin | stock admin, read-only; filters environment, event type, level, project, browser; search url, message, fingerprint, build id |
+| What led to it | `extra.before`, the last pages and presses, from `BaseApp` with npm core 2.1.796: a list in the admin, `before` in the MCP tool's detail |
 | MCP | `frontend_errors_top`, `frontend_errors_recent` (read-only; no session id or user agent in any payload), registered when the store is enabled and `mcp` is on |
 | Failure | a store error is logged and dropped; ingest still answers 202 |
 

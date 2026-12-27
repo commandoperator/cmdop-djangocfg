@@ -67,6 +67,11 @@ export interface DevtoolsConfig {
   captureJsErrors?: boolean
   /** Capture console.warn / console.error. Default: true */
   captureConsole?: boolean
+  /**
+   * What led to an error, oldest first, one short line for each step. Asked when an error is captured and stored with it as
+   * `extra.before`. `BaseApp` gives the last pages and presses.
+   */
+  before?: () => readonly string[]
   /** Ingest flush interval in ms. Default: 5000 */
   flushInterval?: number
   /** Max events in the outbox before immediate flush. Default: 20 */

@@ -9,6 +9,7 @@
  *
  * Transports are composed here:
  *   - `djangocfg` — always on. Same-origin, self-hosted, no third party.
+ *   - `visit`     — on unless switched off. Remembers in the browser, sends nothing.
  *   - `ga4`       — only when a tracking id is configured.
  *
  * Note the behavior change from the old implementation: that one hard-gated on
@@ -25,9 +26,11 @@ import {
   djangocfg,
   ga4,
   useAnalyticsClient,
+  visitMemory,
   type AnalyticsTransport,
   type Ga4Page,
   type Ga4PrivacyOptions,
+  type VisitOptions,
 } from '@djangocfg/analytics';
 import { auth as authStore } from '@djangocfg/api';
 import { setAnalyticsSink, useAuth } from '@djangocfg/api/auth';
@@ -44,6 +47,7 @@ interface AnalyticsProviderProps {
   googleSendAfter?: 'interaction';
   googleVisibleSeconds?: number;
   ingestPath?: string;
+  visit?: boolean | VisitOptions;
   /**
    * Templated route (`/[locale]/blog/[slug]`). Next does not expose it to client
    * components, so an app can pass it for exact grouping. Optional: without it
@@ -61,6 +65,7 @@ export function AnalyticsProvider({
   googleSendAfter,
   googleVisibleSeconds,
   ingestPath,
+  visit = true,
   route,
 }: AnalyticsProviderProps) {
   const { user } = useAuth();
@@ -85,6 +90,9 @@ export function AnalyticsProvider({
   const pageRule = useRef(googlePage);
   pageRule.current = googlePage;
   const hasPageRule = googlePage !== undefined;
+  const visitOptions = useRef(visit);
+  visitOptions.current = visit;
+  const remembersVisit = visit !== false;
 
   const transports = useMemo<AnalyticsTransport[]>(() => {
     const list: AnalyticsTransport[] = [
@@ -95,6 +103,7 @@ export function AnalyticsProvider({
         getRequestCredentials: () => authStore.getRequestCredentials('include'),
       }),
     ];
+    if (remembersVisit) list.push(visitMemory(typeof visitOptions.current === 'object' ? visitOptions.current : {}));
     if (trackingId) list.push(ga4({
       trackingId,
       privacy: googlePrivacy,
@@ -103,7 +112,7 @@ export function AnalyticsProvider({
       page: hasPageRule ? (path) => (pageRule.current ? pageRule.current(path) : path) : undefined,
     }));
     return list;
-  }, [trackingId, googlePrivacy, googleSendAfter, googleVisibleSeconds, hasPageRule, ingestPath]);
+  }, [trackingId, googlePrivacy, googleSendAfter, googleVisibleSeconds, hasPageRule, ingestPath, remembersVisit]);
 
   return (
     <BaseAnalyticsProvider

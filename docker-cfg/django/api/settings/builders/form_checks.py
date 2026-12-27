@@ -18,7 +18,7 @@ def build_form_checks() -> list[FormCheck]:
             page=f"{env.app.site_url}/contact",  # the half in a browser: apps/contact/browser-check.json
             lead="apps.contact.form_check.lead",
             clean="apps.contact.form_check.clean",
-            ways=["row", "mail"],
+            ways=["row", "visit", "mail"],
             wait_minutes=5,
         ),
     ]

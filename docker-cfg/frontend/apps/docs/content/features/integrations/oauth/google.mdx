@@ -96,6 +96,27 @@ One Tap after connecting Google in Settings, see
 [connecting a provider](/features/built-in-apps/user-management/accounts/oauth#connecting-a-provider-to-a-signed-in-account).
 An exchange requiring a second factor opens the existing verification dialog.
 
+### Check it from outside
+
+From 2.4.272:
+
+```bash
+python manage.py oauth_check --one-tap
+```
+
+It prints the JavaScript origins to register, then asks both One Tap paths of every site as the page does. It signs nobody in.
+
+| It says | Do |
+|---|---|
+| answers 308, 404 … and not Django | Route `/cfg/accounts/oauth/google/one-tap/challenge/` and `.../exchange/` of this host to Django. |
+| Django does not know this address | Declare the origin as a [site](/configuration/sites), and let the proxy pass the host and https on. |
+| the running server uses another client id | The command runs with another configuration than the server. |
+| the edge shows a challenge to scripts | It stops there; look with a browser. |
+
+The sign that Google accepts the origin is the page's own request to `accounts.google.com/gsi/status` answering 200. In Chrome the browser draws the prompt outside the page, so a screenshot of the page never shows it.
+
+Google's own list of origins cannot be read by a program. After saving it in the console reload the page and read the list again. Without the origin the prompt never comes, and nothing says why.
+
 ### First sign-in on a new site
 
 Test directly from a public BaseApp route with an unused Google identity.

@@ -44,13 +44,19 @@ def hand_over(lead: Lead, to: str = "") -> LeadDelivery:
 
     ``to`` names one of ``lead_receivers``; a name that is not there raises. The same key may go to two of them.
     """
-    client.named(to)
-    body = client.prepare(lead)
+    body = client.prepare(lead, visit=client.named(to).visit)
     row, new = _rows().get_or_create(kind=Kind.LEAD, key=lead.key, receiver=to, defaults={"body": body})
     if new:
         _queue_after_commit(row)
-    elif row.state == State.WAITING and bytes(row.body) != body:
+    elif row.state == State.WAITING and _words(bytes(row.body)) != _words(body):
         logger.warning("lead %s was handed over again with other words; the first ones stay", lead.key)
+    return row
+
+
+def _words(body: bytes) -> dict:
+    """The lead without its visit: a second try of the same form has seen other pages and is still the same lead."""
+    row = json.loads(body)
+    row.pop("visit", None)
     return row
 
 
@@ -87,8 +93,8 @@ def queue(row_id: int) -> bool:
 def deliver(row_id: int) -> str:
     """One attempt. Returns the state afterwards, or ``skipped`` when it is not this row's turn."""
     now = timezone.now()
-    rows, known = _rows(), client.receivers()
-    # A row of a receiver that left the configuration waits; it never goes to another one.
+    rows, known = _rows(), {name: receiver for name, receiver in client.receivers().items() if not receiver.sent_elsewhere}
+    # A row of a receiver that left the configuration waits; it never goes to another one. Nor is it touched where the key is elsewhere.
     mine = rows.filter(pk=row_id, receiver__in=known, state=State.WAITING, next_at__lte=now).filter(Q(locked_at=None) | Q(locked_at__lt=now - LEASE))
     if not mine.update(locked_at=now, attempts=F("attempts") + 1):
         return "skipped"

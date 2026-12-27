@@ -13,6 +13,10 @@
 
 export { AnalyticsCategory, AnalyticsEvent, useAnalytics } from '@djangocfg/analytics';
 
+// What `BaseApp` remembers of the visit, for a form of an app that has this package and not the other.
+export { clearVisit, readVisit } from '@djangocfg/analytics';
+export type { VisitOptions, VisitSaid } from '@djangocfg/analytics';
+
 export type { AnalyticsCategoryType, AnalyticsEventType } from '@djangocfg/analytics';
 
 export { AnalyticsProvider } from './AnalyticsProvider';

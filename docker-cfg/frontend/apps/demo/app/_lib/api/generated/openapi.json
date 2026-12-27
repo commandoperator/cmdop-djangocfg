@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.271",
+    "x-cfg-version": "2.4.272",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -1029,6 +1029,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4000
+          },
+          "visit": {
+            "oneOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "writeOnly": true,
+            "description": "What the page's `readVisit()` gives"
           }
         },
         "required": [

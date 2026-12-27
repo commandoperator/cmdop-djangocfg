@@ -1,6 +1,7 @@
 """Analytics services. All business logic lives here — never in views."""
 
-from . import channels, identity, reports, useragent
+from .. import channels, useragent  # beside `services`, not in it: a lead names its channel and device where these tables are not installed
+from . import identity, reports
 from .config import get_analytics_config
 from .goals import funnel, funnels, goals
 from .ingest import ingest_batch

@@ -18,13 +18,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 
-
-class DeviceType(models.TextChoices):
-    DESKTOP = "desktop", "Desktop"
-    MOBILE = "mobile", "Mobile"
-    TABLET = "tablet", "Tablet"
-    BOT = "bot", "Bot"
-    UNKNOWN = "unknown", "Unknown"
+from ..choices import DeviceType
 
 
 class AnalyticsSession(models.Model):
