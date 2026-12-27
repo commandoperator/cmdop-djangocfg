@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.273] - 2026-12-27
+
 ### Changed
 - **A caller who is not signed in and has no key gets at most 100 rows at once** from a list with `DefaultPagination`, whatever `?page_size=` asks; it was 1000. **Who asks for more gets no error:** the answer is 200 with 100 rows, its `page_size` says 100 and `next_page` leads to the rest. So look for a sitemap, a build or a server-side page that asks for more without a key and reads one page only: it would miss the rest in silence. Back to one limit for all: `OpenAPIClientConfig(drf_anonymous_max_page_size=0)`. A key without a user counts as signed in, a smaller `max_page_size` of a project wins, and the size that a pagination class sets itself stays.
 

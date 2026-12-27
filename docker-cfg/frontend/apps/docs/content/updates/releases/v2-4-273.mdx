@@ -1,0 +1,23 @@
+---
+title: "Release v2.4.273"
+description: "A caller who is not signed in and has no key gets at most 100 rows at once. A lead can bring what the site knows about its visitor."
+---
+
+# Release v2.4.273
+
+27 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.273/).
+
+## Changed
+- **A caller who is not signed in and has no key gets at most 100 rows at once** from a list with `DefaultPagination`, whatever `?page_size=` asks; it was 1000. **Who asks for more gets no error:** the answer is 200 with 100 rows, its `page_size` says 100 and `next_page` leads to the rest. So look for a sitemap, a build or a server-side page that asks for more without a key and reads one page only: it would miss the rest in silence. Back to one limit for all: `OpenAPIClientConfig(drf_anonymous_max_page_size=0)`. A key without a user counts as signed in, a smaller `max_page_size` of a project wins, and the size that a pagination class sets itself stays.
+
+## Added
+- **A lead can bring what the site knows about its visitor** (`django_leads`): `visit_of(request, said)` makes a typed `Visit` out of what the page's `readVisit()` said and what the request shows: place, device, first and last way in with the channel, pages, active time. It never raises. `Lead(visit=...)` travels only to a receiver with `LeadReceiver(visit=True)`; ask its operator first, an older receiver refuses the lead.
+- `LeadReceiver(url=..., sent_elsewhere=True)` for a process that has no key on purpose, such as a web process whose worker alone sends: the table, the sweep and the admin are there, and the leads wait for the worker. A forgotten key still stops the start.
+- `django_leads.client.check(body)` asks the receiver whether it would store a prepared lead, without storing it.
+- `drf_anonymous_max_rows` (off by default): how deep such a caller may page; beyond it 400 `page_too_deep`. `DefaultPagination.get_max_page_size(request)` can be overridden.
+- A browser error shows what led to it: the last pages and presses as a list in the admin, and `before` in the MCP tool's detail (`FrontendError.before`). They come from `BaseApp` with npm core 2.1.796.
+- The example project's form check proves that the visit of a lead arrives, as a way of its own.
+- The assistant is told the titles of the pages that the person opened before in this visit, when the widget sends them.
+
+## Fixed
+- **A paid click without utm was counted as organic search.** An ad with Google's or Microsoft's auto-tagging alone (`gclid`, `gbraid`, `wbraid`, `msclkid`) is `paid_search` now. Old rows stay as they are, so the share of paid visits in the statistics rises from the day of the update.
