@@ -29,6 +29,8 @@ export function DataRenderer({ part, message }: PartRenderProps) {
 
   // Object rows need no capability: inline items draw as sent. `objects` resolves ids and formats prices when present;
   // thumbnails pass the same source gate as media (https, or the media capability's same-origin prefixes).
+  // Drawn under the finished answer, wherever the tool ran (`ActionsBlock` in the message's footer).
+  if (part.kind === "actions") return null;
   if (part.kind === "breakdown") {
     const data = readBreakdown(part.data);
     return data ? <BreakdownBlock data={data} objects={capabilities.objects} /> : null;

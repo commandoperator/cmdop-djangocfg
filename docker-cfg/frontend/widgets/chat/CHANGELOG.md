@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.106] - 2026-12-28
+
+- **Buttons under an answer**: a tool sends `actions` (django-cfg 2.4.286, `actions_payload`), one to three links with the site's own words, and the chat draws them as real buttons when the answer is complete. On a phone the chat steps aside when the page opens. For a site whose assistant leads somewhere: an order, a request, a page of the docs.
+
 ## [0.1.105] - 2026-12-28
 
 - **Code stays as it is in a page that the browser translates.** What stands in `<code>`, `<pre>` and `<kbd>` says `translate="no"`: names of fields, commands, paths.

@@ -122,6 +122,40 @@ export const TemporaryFailureOffersNoContact: Story = {
     await expect(canvas.queryByRole('link', { name: 'Contact us' })).toBeNull();
   },
 };
+const actions = (links: unknown, note?: string): ScriptStep => ({ frame: { type: 'ui_payload', kind: 'actions', data: { links, ...(note ? { note } : {}) } } });
+const HELP = { href: '/en/request/7?goal=help', label: 'Ask for help with the purchase' };
+/** Buttons to pages: they come when the answer is complete, under its text, though the tools ran before it; of two sets the last one stays. */
+export const ActionsUnderTheAnswer: Story = {
+  tags: ['contract'],
+  args: { script: [run, actions([{ href: '/en/old', label: 'Old button' }]), actions([HELP, { href: '/en/cars/7', label: 'Open the car' }], 'A person answers within a day.'), ...words('The price is fair for this year. Shall we help you buy it?'), done] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /refund policy/i }));
+    await canvas.findByText(/The price is/, undefined, { timeout: 5000 });
+    await expect(canvas.queryByRole('link', { name: HELP.label })).toBeNull();
+    const help = await canvas.findByRole('link', { name: HELP.label }, { timeout: 8000 });
+    await expect(help).toHaveAttribute('href', '/en/request/7?goal=help');
+    await expect(canvas.getByRole('link', { name: 'Open the car' })).toBeVisible();
+    await expect(canvas.queryByRole('link', { name: 'Old button' })).toBeNull();
+    const text = canvas.getByText(/Shall we help you buy it/);
+    await expect(text.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The reader sees them without scrolling: the transcript stays at its end.
+    await waitFor(() => expect(help.getBoundingClientRect().bottom).toBeLessThan(canvas.getByRole('textbox').getBoundingClientRect().top));
+  },
+};
+/** The same after a reload, for each answer of the thread. A link that is no address draws no button. */
+export const ActionsOfAStoredThread: Story = {
+  tags: ['contract'],
+  args: { script: [run, done], thread: { id: 'c1', messages: [
+    stored({ id: 'm1', seq: 1, text: 'Is the price fair?' }),
+    stored({ id: 'm2', seq: 2, role: 'assistant', text: 'Yes.', parts: [{ kind: 'actions', data: { links: [HELP, { href: 'javascript:alert(1)', label: 'Bad' }] } }] }),
+  ] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('link', { name: HELP.label });
+    await expect(canvas.queryByText('Bad')).toBeNull();
+  },
+};
 /** The action failed and the model wrote "sent" all the same: the chat's own line stands under the answer. The host declares nothing for it. */
 export const FailedActionIsSaid: Story = {
   tags: ['contract'],

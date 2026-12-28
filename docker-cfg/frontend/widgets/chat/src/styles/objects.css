@@ -278,3 +278,31 @@ a.chat-compare-head:focus-visible {
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
+
+/* `actions`: buttons under the finished answer. */
+.chat-actions {
+  margin-block: 0.25rem 0.375rem;
+}
+.chat-actions-note {
+  margin: 0 0 0.375rem;
+  color: var(--muted-foreground);
+  font-size: var(--chat-text-small, 0.8125rem);
+}
+.chat-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chat-action {
+  height: auto;
+  min-height: 2.25rem;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  text-decoration: none;
+}
+@media (pointer: coarse) {
+  .chat-action {
+    min-height: 2.75rem;
+  }
+}

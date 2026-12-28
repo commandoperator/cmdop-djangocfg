@@ -5,7 +5,8 @@
  * - `object`: one `ObjectCard`;
  * - `objects`: `{ title?, items | ids, more? }`, at most five rows and a "Show all" link;
  * - `compare`: `{ title?, items | ids (2-4), rows, more? }`, the objects side by side with the best value per row marked;
- * - `breakdown`: `{ title, currency, total, lines, note?, more? }`, a calculation (an order total, a quote, a mortgage) as lines and a total.
+ * - `breakdown`: `{ title, currency, total, lines, note?, more? }`, a calculation (an order total, a quote, a mortgage) as lines and a total;
+ * - `actions`: `{ links: [{ href, label }] (1-3), note? }`, buttons under the finished answer that lead to pages.
  *
  * A payload is stored with the thread and drawn again on reload. Inline `items` freeze price and photo at the time of the
  * answer, so a host with an API sends `ids` instead and resolves them at draw time (`ObjectsCapability.resolve`). An id
@@ -15,7 +16,9 @@
  * The same shapes are the Python models in `django_llm/agent/chat/objects.py`; `objects.fixture.json` holds both to one example.
  */
 
-export const OBJECT_KINDS = ["object", "objects", "compare", "breakdown"] as const;
+import { safeHref } from "../links/linkify";
+
+export const OBJECT_KINDS = ["object", "objects", "compare", "breakdown", "actions"] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
 export const isObjectKind = (kind: string): kind is ObjectKind => (OBJECT_KINDS as readonly string[]).includes(kind);
 
@@ -147,6 +150,23 @@ function readMore(raw: unknown): ObjectsMore | undefined {
   if (href === undefined) return undefined;
   const label = text(raw.label, 60);
   return label ? { href, label } : { href };
+}
+
+/** `actions` draws at most this many buttons. */
+export const ACTIONS_MAX = 3;
+
+/** Where the reader can go after the answer: buttons to pages. The words are the tool's, never the model's: a button says what its page does. */
+export interface ActionsPayload {
+  readonly links: readonly Required<ObjectsMore>[];
+  /** One line above the buttons. */
+  readonly note?: string;
+}
+
+export function readActions(raw: unknown): ActionsPayload | null {
+  if (!isRecord(raw)) return null;
+  const links = (Array.isArray(raw.links) ? raw.links : []).map(readMore).filter((link): link is Required<ObjectsMore> => link?.label !== undefined && safeHref(link.href) !== undefined).slice(0, ACTIONS_MAX);
+  const note = text(raw.note, 160);
+  return links.length ? { links, ...(note ? { note } : {}) } : null;
 }
 
 /** `object` is one card; `objects` a list. Both also take `{ ids }`. `null`: nothing to draw. */

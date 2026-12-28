@@ -302,6 +302,6 @@ test('a stored message restores what the answer did before its words; a null tra
 
 test('payload kinds come from the renderers when the host gives no list: its keys and the package blocks; an explicit list wins; neither means no filter', () => {
   assert.equal(payloadKindsOf({}), undefined);
-  assert.deepEqual(payloadKindsOf({ dataRenderers: { citations: () => null } }), ['citations', 'ask', 'approval', 'changes', 'object', 'objects', 'compare', 'breakdown']);
+  assert.deepEqual(payloadKindsOf({ dataRenderers: { citations: () => null } }), ['citations', 'ask', 'approval', 'changes', 'object', 'objects', 'compare', 'breakdown', 'actions']);
   assert.deepEqual(payloadKindsOf({ payloadKinds: ['poll'], dataRenderers: { citations: () => null } }), ['poll']);
 });

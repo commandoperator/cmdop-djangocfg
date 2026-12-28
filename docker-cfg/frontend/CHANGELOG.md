@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.805] - 2026-12-28
+
+### Added
+- **Buttons under an assistant's answer** (`@djangocfg/widget-chat` 0.1.106, with django-cfg 2.4.286): a tool sends one to three links with the site's own words, and the chat draws them as buttons when the answer is complete.
+
 ## [2.1.804] - 2026-12-28
 
 ### Fixed

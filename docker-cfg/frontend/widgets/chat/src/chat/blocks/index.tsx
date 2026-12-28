@@ -11,6 +11,7 @@ import { useBlockReply } from "./use-block-reply";
 export { ObjectRow, type ObjectRowProps } from "./objects/object-row";
 export { ObjectsBlock, type ObjectsBlockProps } from "./objects/objects-block";
 export { CompareBlock, type CompareBlockProps } from "./objects/compare-block";
+export { ActionsBlock, actionsOf } from "./objects/actions-block";
 export { BreakdownBlock, type BreakdownBlockProps } from "./objects/breakdown-block";
 
 export { ApprovalBlock, AskBlock, ChangesBlock, RequestConfirmBlock, requestConfirmRenderer, RequestHumanBlock, requestHumanRenderer };

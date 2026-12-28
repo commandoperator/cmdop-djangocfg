@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/typescript-config",
-  "version": "2.1.804",
+  "version": "2.1.805",
   "description": "Shared TypeScript configurations for Next.js, React libraries, and Node.js projects with strict type checking",
   "keywords": [
     "typescript",

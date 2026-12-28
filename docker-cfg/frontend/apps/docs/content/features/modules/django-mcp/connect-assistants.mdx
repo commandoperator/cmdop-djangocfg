@@ -138,7 +138,7 @@ Signed out, or when the server refuses a code, the copied line has no code and t
 
 ## Connected programs
 
-From django-cfg 2.4.282; run `migrate`, it adds one empty table. Whoever connects a program can look at it and end it, without touching the others. The row is looked at on every call, so an ended program is refused from the next one on, and cannot come back by a refresh.
+From django-cfg 2.4.282; run `migrate`, it adds one empty table. Whoever connects a program can look at it and end it, without touching the others. The row is looked at on every call, so an ended program is refused from the next one on, and cannot come back by a refresh. A program connected with a setup code is listed by the name it gives in its first `initialize` (2.4.285); a label, no proof. An MCP process with a database role of its own needs `UPDATE (client_name)` on `django_cfg_mcp_mcpconnection` for it; without that the program works and the name stays empty.
 
 | | |
 |---|---|

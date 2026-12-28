@@ -3,12 +3,13 @@
 import { Check, Copy } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { ActionsBlock, actionsOf } from '../../../chat/blocks';
 import { MessageActions, MessageTime, useCopyAction } from '../../../chat/ui';
 import { useChatCopy } from '../../../i18n';
 import { useMessageIds, useTurn } from '../../../chat/store';
 import { type ChatMessage } from '../../../chat/core';
 
-/** The row under each message: copy, and the time it was sent (shown with the actions). (Retry and the rest are the host's inventory, added here when the backend can honour them.) */
+/** Under each message: the answer's buttons (`actions`), then the row with copy, and the time it was sent (shown with the actions). (Retry and the rest are the host's inventory, added here when the backend can honour them.) */
 export function MessageFooter({ message, children }: { message: ChatMessage; /** The host's own row under the default one (see `AssistantChat footer`). */ children?: ReactNode }) {
   const copy = useChatCopy().message;
   // Only the newest message keeps its actions in view; every other row shows them on hover or focus, so the transcript stays quiet.
@@ -40,9 +41,12 @@ export function MessageFooter({ message, children }: { message: ChatMessage; /**
         <MessageTime message={message} className={last ? 'opacity-100' : undefined} />
       </div>
     );
-  if (!children) return row;
+  // The buttons come with the finished answer, so the reader stands in front of them and not of a text that is still growing.
+  const actions = mine || (isStreaming && last) ? null : actionsOf(message);
+  if (!children && !actions) return row;
   return (
     <div className="flex flex-col gap-1">
+      {actions ? <ActionsBlock data={actions} /> : null}
       {row}
       {children}
     </div>

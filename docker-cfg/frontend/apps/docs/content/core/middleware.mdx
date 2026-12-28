@@ -79,6 +79,27 @@ stats = JWTAuthenticationWithLastLogin.get_cache_stats()
 
 ---
 
+## Who a request is from
+
+A project says nothing about it: from 2.4.285 every project gets these defaults, with `openapi_client` or without (before, a project without it had DRF's own,
+which know no tokens). In this order:
+
+1. `extra_authentication_classes` of the config, by default a person's API key (`X-API-Key`),
+2. the token of a signed-in person (`JWTAuthenticationWithLastLogin`),
+3. DRF tokens,
+4. the Django session, in a project without `openapi_client`.
+
+**Views that decide how a person signs in, or give access that lasts, take no API key**: the second factor, connecting Google or GitHub, the setup code and the
+connected programs of MCP. A key lies in many a script. For a view of your own of that kind:
+
+```python
+from django_cfg.mixins import OWN_SIGN_IN
+
+class ChangeEmailView(APIView):
+    authentication_classes = OWN_SIGN_IN  # token or session
+    permission_classes = [IsAuthenticated]
+```
+
 ## RealIPMiddleware
 
 **Purpose:** Overwrites `REMOTE_ADDR` with the client IP that the [edge trust](/features/modules/django-visitor-geo#edge-trust) rules accept, so Django, Axes, DRF throttles, rate limits and the admin allow-list see the client and not your proxy.

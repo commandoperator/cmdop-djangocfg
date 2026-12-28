@@ -222,5 +222,18 @@
       "href": "/en/checkout?order=1042",
       "label": "Open the order"
     }
+  },
+  "actions": {
+    "note": "A person answers within a day.",
+    "links": [
+      {
+        "href": "/en/request/7?goal=help",
+        "label": "Ask for help with the purchase"
+      },
+      {
+        "href": "/en/cars/7",
+        "label": "Open the car"
+      }
+    ]
   }
 }
