@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.278] - 2026-12-28
+
 ### Added
 - **Four parts of a checked form that every project wrote by hand** (`django_form_check`): `SignedMark` for `IsAuthenticated | SignedMark`, where only an account may send the form; `CheckedThrottle` before a throttle class; `FormCheckRow` with `objects.without_checks()`; `person_or_check("user", name=...)` for the constraint.
 - `FormCheck(enabled=False)`: the schedule sends nothing and `manage.py form_check` says `OFF` (state `off`, exit code 0). App and tables stay, so the switch needs no migration; an empty `form_checks` took them out. `--run` still sends one by hand.

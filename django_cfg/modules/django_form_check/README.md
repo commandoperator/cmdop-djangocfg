@@ -69,12 +69,18 @@ Then `migrate`, and `manage.py form_check --run`.
 
 ## What the project must do
 
-- **Leave marked rows out** of lists, counts, statistics, conversions and the CRM. The module cannot know your queries.
+- **Leave marked rows out** of lists, counts, statistics, conversions and the CRM. The module cannot know your queries. With `class Lead(form_check.FormCheckRow)` the row has its field, and
+  `Lead.objects.without_checks()` is where each of them starts. The plain manager shows all rows: the admin and `clean` need the checks.
 - **Put the mark on every row** that the request makes, not only on the lead.
 - **Send through the same path and worker** as a real lead, or the check proves another way than the real one.
 - **Never a real person's address** in `lead()`.
-- **A limit** for visitors must run for a check too, only its refusal does not count: `return super().allow_request(request, view) or form_check.signed(request)`. A check that skips the
-  limit is green while the limit's cache is down and every visitor gets an error.
+- **A limit** for visitors must run for a check too, only its refusal does not count: `class ContactThrottle(form_check.CheckedThrottle, AnonRateThrottle)`. A check that skips the limit is
+  green while the limit's cache is down and every visitor gets an error.
+
+## Off and on
+
+`FormCheck(enabled=False)`: the schedule sends nothing and `manage.py form_check` says `OFF`, exit code 0. App, tables and the form's own code stay, so the switch is a setting and a restart. `--run`
+still sends one by hand: do that first on a live site, look at the row, then switch on. A browser that is started elsewhere has its own list: take the site out there.
 
 ## What happens
 
@@ -120,15 +126,15 @@ script fails only when it could not do its work. `"only": ["cdn.example.com"]` i
 
 A captcha in front of the endpoint: its view needs to ask `mark()` before it. There is no key that switches a captcha off, on purpose.
 
-A form that only a signed-in account can send: let the check in by a permission, not by an authentication class. `signed()` uses nothing up; `mark()` works once, so call it only in the view.
+A form that only a signed-in account can send: let the check in by a permission, not by an authentication class.
 
 ```python
-class SignedInOrCheck(IsAuthenticated):
-    def has_permission(self, request, view):
-        return super().has_permission(request, view) or form_check.signed(request)
+permission_classes = [IsAuthenticated | form_check.SignedMark]
+
+class Meta:                                                                # of the lead: a person or a check, never neither
+    constraints = [form_check.person_or_check("user", name="lead_of_a_person_or_check")]
 ```
 
-The check has no account: its lead is stored without a user, and a database constraint should allow that only when `form_check` is set. This proves the way of the lead and not the sign-in. The browser half
-opens the page as a stranger, so leave `page` out for such a form.
+The check has no account: its lead is stored without a user. This proves the way of the lead and not the sign-in. The browser half opens the page as a stranger, so leave `page` out for such a form.
 
 If the whole scheduler is dead, no alarm can come from inside: whoever reads `manage.py form_check` sees it.

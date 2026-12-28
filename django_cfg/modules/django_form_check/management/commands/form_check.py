@@ -34,7 +34,7 @@ class Command(BaseCommand):
             while any(run.state == FormCheckRun.State.OPEN for run in under_way):
                 time.sleep(1)
                 under_way = [runs.settle(run) for run in under_way]
-        found = [one for form in forms for one in runs.standings(form)]
+        found = [one for form in forms for one in runs.standings(form, by_hand=options["run"])]
         self.stdout.write(json.dumps([one.as_dict() for one in found]) if options["json"] else "\n".join(map(str, found)))
         codes = {one.exit_code for one in found}
         if code := 1 if 1 in codes else max(codes):

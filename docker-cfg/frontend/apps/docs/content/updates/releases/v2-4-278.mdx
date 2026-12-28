@@ -1,0 +1,19 @@
+---
+title: "Release v2.4.278"
+description: "Four parts of a checked form that every project wrote by hand."
+---
+
+# Release v2.4.278
+
+28 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.278/).
+
+## Added
+- **Four parts of a checked form that every project wrote by hand** (`django_form_check`): `SignedMark` for `IsAuthenticated | SignedMark`, where only an account may send the form; `CheckedThrottle` before a throttle class; `FormCheckRow` with `objects.without_checks()`; `person_or_check("user", name=...)` for the constraint.
+- `FormCheck(enabled=False)`: the schedule sends nothing and `manage.py form_check` says `OFF` (state `off`, exit code 0). App and tables stay, so the switch needs no migration; an empty `form_checks` took them out. `--run` still sends one by hand.
+
+
+## Added
+- **`manage.py review_accounts open | look | reopen | off`**: the accounts of a store's reviewer, for the addresses in `TEST_ACCOUNTS__CODES`. `open` makes them, `look` tells whether each code would open its account now and why not (exit code 1), `off` ends the sessions. `reopen` makes anew only what a reviewer deleted, by hand or from a schedule (`accounts.services.review_accounts.reopen_deleted`). A reviewer sees for an hour that the account is gone. An account that a person uses is never turned into a shared one, and neither a code nor an address is printed.
+
+## Changed
+- An account that signs in with a fixed code opens no checkout and no payer's page with a live key: 403 `fixed_code_account`. Several people know such a code, and the card that one of them leaves would pay for the next. With a sandbox key nothing changes.

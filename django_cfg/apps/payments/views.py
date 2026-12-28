@@ -16,11 +16,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.apps.system.accounts.services.fixed_codes import fixed_code
+
 from . import events
 from .charges import services as charges
 from .charges.models import Payment
 from .config import get_handler, get_payments_config
-from .contract import BadSignature, PayerError, PayerNotConfigured
+from .contract import BadSignature, Environment, PayerError, PayerNotConfigured
 from .gateway.payers import UnknownPayer, get_payer
 from .handler import SubscriptionOffer, UnknownOffer
 from .serializers import (
@@ -62,6 +64,10 @@ def webhook(request: HttpRequest, provider: str) -> JsonResponse:
         return JsonResponse({"code": "try_again"}, status=500)
 
 
+class SharedAccountError(Exception):
+    """Several people know the fixed code of this account (a store's reviewer): the card that one of them leaves here would pay for the next."""
+
+
 class PaymentsView(APIView):
     """A signed-in request, and who pays for it."""
 
@@ -73,7 +79,13 @@ class PaymentsView(APIView):
             raise PermissionDenied("You cannot see or make payments here.")
         return owner
 
+    def one_person_pays(self) -> None:
+        if fixed_code(self.request.user) is not None and get_payer().environment == Environment.LIVE:
+            raise SharedAccountError
+
     def handle_exception(self, exc):
+        if isinstance(exc, SharedAccountError):
+            return Response({"code": "fixed_code_account", "detail": "This account signs in with a fixed code and makes no real payments."}, status=403)
         if isinstance(exc, (subscriptions.PurchaseRefused, charges.ChargeRefused)):
             return Response({"code": exc.code, "detail": str(exc)}, status=409)
         if isinstance(exc, UnknownOffer):
@@ -96,6 +108,7 @@ class CheckoutView(PaymentsView):
     def post(self, request):
         body = PaymentsCheckoutRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
+        self.one_person_pays()
         owner = self.owner()
         offer = get_handler().offer(owner, body.validated_data["code"])
         answer = {"url": "", "payment_id": "", "client_secret": "", "publishable_key": ""}
@@ -117,6 +130,7 @@ class PortalView(PaymentsView):
         responses={200: PaymentsPortalSerializer, 409: PaymentsProblemSerializer, 503: PaymentsProblemSerializer},
     )
     def post(self, request):
+        self.one_person_pays()
         return Response({"url": subscriptions.portal_url(self.owner())})
 
 

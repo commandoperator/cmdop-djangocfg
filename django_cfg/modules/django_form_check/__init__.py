@@ -14,9 +14,12 @@ from .__cfg__ import FormCheck
 
 if TYPE_CHECKING:
     from .marks import BadMark, Mark, mark, signed
+    from .rest import CheckedThrottle, SignedMark
+    from .rows import FormCheckQuerySet, FormCheckRow, person_or_check
     from .runs import answer, cannot, fail, prove, recipients
 
-__all__ = ["BadMark", "FormCheck", "Mark", "answer", "cannot", "fail", "mark", "prove", "recipients", "signed"]
+__all__ = ["BadMark", "CheckedThrottle", "FormCheck", "FormCheckQuerySet", "FormCheckRow", "Mark", "SignedMark", "answer", "cannot", "fail", "mark", "person_or_check", "prove",
+           "recipients", "signed"]
 
 
 def __getattr__(name):  # `import django_cfg` reads this package for the config; the rest needs the app registry
@@ -24,6 +27,10 @@ def __getattr__(name):  # `import django_cfg` reads this package for the config;
 
     if name in ("BadMark", "Mark", "signed"):
         return getattr(import_module(f"{__name__}.marks"), name)
+    if name in ("CheckedThrottle", "SignedMark"):
+        return getattr(import_module(f"{__name__}.rest"), name)
+    if name in ("FormCheckQuerySet", "FormCheckRow", "person_or_check"):
+        return getattr(import_module(f"{__name__}.rows"), name)
     if name == "mark":
         return import_module(f"{__name__}.marks").mark
     if name in ("answer", "cannot", "fail", "prove", "recipients"):

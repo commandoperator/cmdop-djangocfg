@@ -45,6 +45,10 @@ class TestAccountsConfig(BaseSettings):
         return self._by_email.get((email or "").strip().lower())
 
     @property
+    def emails(self) -> list[str]:
+        return list(self._by_email)
+
+    @property
     def lengths(self) -> set[int]:
         return {len(code) for code in self._by_email.values()}
 

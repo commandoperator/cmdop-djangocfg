@@ -247,7 +247,7 @@ class Standing:
     """One form in one line, the same shape in every project."""
 
     form: str
-    state: str  # green, not_proven, red, open (never ended yet) or never
+    state: str  # green, not_proven, red, open (never ended yet), never, or off (`FormCheck.enabled`)
     step: str = ""
     reason: str = ""
     last_run_at: Optional[str] = None
@@ -257,13 +257,13 @@ class Standing:
 
     @property
     def exit_code(self) -> int:
-        return {"green": 0, "not_proven": 2}.get(self.state, 1)
+        return {"green": 0, "off": 0, "not_proven": 2}.get(self.state, 1)
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     def __str__(self) -> str:
-        said = {"green": "GREEN", "not_proven": "NOT PROVEN", "red": "RED", "open": "UNDER WAY", "never": "NEVER RUN"}[self.state]
+        said = {"green": "GREEN", "not_proven": "NOT PROVEN", "red": "RED", "open": "UNDER WAY", "never": "NEVER RUN", "off": "OFF"}[self.state]
         parts = [said, f"step: {self.step}" if self.state == "red" and self.step else "", self.reason, f"last green: {self.last_green_at or 'never'}"]
         return f"{_title(self.form, self.half)}: " + " | ".join(part for part in parts if part)
 
@@ -272,8 +272,10 @@ def _iso(moment: Optional[datetime]) -> Optional[str]:
     return moment.isoformat(timespec="seconds") if moment else None
 
 
-def standings(form: FormCheck) -> list[Standing]:
-    """The two halves apart: the server knows nothing of the page."""
+def standings(form: FormCheck, by_hand: bool = False) -> list[Standing]:
+    """The two halves apart: the server knows nothing of the page. ``by_hand``: somebody has just run it, so its result counts also when it is off."""
+    if not form.enabled:
+        return [standing(form) if by_hand else Standing(form.name, "off", reason="FormCheck.enabled is False")]
     return [standing(form), *([standing(form, Half.BROWSER)] if form.page else [])]
 
 
@@ -315,7 +317,7 @@ def tick(transport: Optional[httpx.BaseTransport] = None) -> dict[str, int]:
         done["ended"] += settle(run).state != State.OPEN
     for form in forms():
         last = FormCheckRun.objects.filter(form=form.name, half=Half.SERVER).first()
-        if (last is None or now - last.started_at >= timedelta(hours=form.every_hours)) and _mine(form.name):
+        if form.enabled and (last is None or now - last.started_at >= timedelta(hours=form.every_hours)) and _mine(form.name):
             start(form, transport)
             done["started"] += 1
         old = list(FormCheckRun.objects.filter(form=form.name, cleaned_at=None, started_at__lt=now - CLEAN_AFTER).exclude(state=State.OPEN).values_list("pk", flat=True))

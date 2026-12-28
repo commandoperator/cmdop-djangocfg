@@ -22,6 +22,7 @@ class FormCheck(BaseModel):
     ways: list[str] = Field(default_factory=list, description="What must happen to a lead, for example row, crm, mail, telegram. The project's code proves each.")
     not_proven: dict[str, str] = Field(default_factory=dict, description="A way that cannot be proven yet, and why. The result is then never green.")
     clean: Optional[str] = Field(default=None, description="Dotted path of a function that gets the ids of runs older than a day and removes their rows.")
+    enabled: bool = Field(default=True, description="False: the schedule sends nothing, and the form counts as off, not as broken. App and tables stay, so the switch needs no migration.")
     every_hours: int = Field(default=24, ge=1, le=168, description="How often the check runs by itself.")
     wait_minutes: int = Field(default=15, ge=1, le=240, description="A way without a proof after this long has failed.")
     timeout: float = Field(default=20.0, gt=0, le=60, description="Seconds for one call.")
