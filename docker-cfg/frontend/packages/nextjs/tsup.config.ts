@@ -31,6 +31,9 @@ const entries = {
     'monitor/index': 'src/monitor/index.ts',
     'translated-page/index': 'src/translated-page/index.ts',
     // i18n module
+    'languages/index': 'src/languages/index.ts',
+    'languages/proxy': 'src/languages/proxy.ts',
+    'languages/testing': 'src/languages/testing.ts',
     'i18n/index': 'src/i18n/index.ts',
     'i18n/server': 'src/i18n/server.ts',
     'i18n/client': 'src/i18n/client.ts',

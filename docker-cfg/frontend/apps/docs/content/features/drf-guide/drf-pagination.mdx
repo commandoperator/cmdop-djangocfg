@@ -238,7 +238,8 @@ openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(
 ```
 
 **Where the number comes from.** Your access log has it already: rows of lists by address and hour, without your own server and the crawlers. Take a number just above what the busiest honest address read. That address already is an office or a mobile
-operator with many people behind it; three times as much stops almost nobody. No such log? `watch_only` counts and refuses nobody, and the log names each address once an hour: `Rows of lists: 198.51.100.7 took its 5000 of this hour (watching only)`.
+operator with many people behind it; three times as much stops almost nobody. `budget-from-log.py` of the shared practice reads it for you, prints what each number would
+do, and proposes one if the log holds a full week without a limit: a single day shows far too little. No such log? `watch_only` counts and refuses nobody, and the log names each address once an hour: `Rows of lists: 198.51.100.7 took its 5000 of this hour (watching only)`.
 
 Past the number the answer is a 429 with `Retry-After` and `"code": "too_many_rows"`.
 

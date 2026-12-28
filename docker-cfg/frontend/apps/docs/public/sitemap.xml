@@ -578,7 +578,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/otp</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
@@ -1196,7 +1196,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/modules/django-payments/subscriptions</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -1976,7 +1976,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/guides/seo</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2864,6 +2864,12 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-277</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-278</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

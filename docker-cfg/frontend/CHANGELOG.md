@@ -4,6 +4,16 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.800] - 2026-12-28
+
+### Added
+- **The languages of a site, said once: `defineLanguages`** (`@djangocfg/nextjs/languages`). The list, which are indexed or only planned, the default, retired prefixes, and one required answer: a public site or an app. Out of it come the routing, the proxy (`/languages/proxy`: a retired prefix moves in one 301, no page but `/` looks at the reader, no cookie on kept pages), canonical, hreflang and sitemap entries that name only what is indexed and there, and the patterns for `next.config`. What cannot be meant stops the build: a language that is served and retired, a default that is not served.
+- **A ready test for them**, one line in a project: `checkLanguages(languages, proxy, { page: '/pricing/' })` (`/languages/testing`). It asks the project's own proxy and names each fault that our sites had.
+
+### Fixed
+- A change of language keeps the query and the hash of the page: a filtered list began anew. With `useChangeLocale(languages)` it goes to the final address, without a redirect.
+
+
 ## [2.1.799] - 2026-12-28
 
 ### Added

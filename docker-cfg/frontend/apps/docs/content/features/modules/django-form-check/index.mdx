@@ -80,8 +80,16 @@ Then `migrate`, and `manage.py form_check --run`.
 - **Put the mark on every row** that the request makes, not only on the lead.
 - **Send through the same path and worker** as a real lead, or the check proves another way than the real one.
 - **Never a real person's address** in `lead()`.
-- **A limit** for visitors must run for a check too, only its refusal does not count: `return super().allow_request(request, view) or form_check.signed(request)`. A check that skips the
+- **A limit** for visitors must run for a check too, only its refusal does not count: `class ContactThrottle(form_check.CheckedThrottle, AnonRateThrottle)`. A check that skips the
   limit is green while the limit's cache is down and every visitor gets an error.
+
+From 2.4.278 the row brings its part along: with `class Lead(form_check.FormCheckRow)` it has the field `form_check`, and `Lead.objects.without_checks()` is where lists, counts and exports start. The
+plain manager shows all rows: the admin and `clean` need the checks.
+
+## Off and on
+
+From 2.4.278, `FormCheck(enabled=False)`: the schedule sends nothing and `manage.py form_check` says `OFF`. App and tables stay, so the switch is a setting and a restart, without a migration.
+`--run` still sends one by hand: do that first on a live site, look at the row, then switch on.
 
 ## What happens
 
@@ -132,9 +140,10 @@ A captcha in front of the endpoint: its view needs to ask `mark()` before it. Th
 A form that only a signed-in account can send: let the check in by a permission, not by an authentication class. `signed()` uses nothing up; `mark()` works once, so call it only in the view.
 
 ```python
-class SignedInOrCheck(IsAuthenticated):
-    def has_permission(self, request, view):
-        return super().has_permission(request, view) or form_check.signed(request)
+permission_classes = [IsAuthenticated | form_check.SignedMark]
+
+class Meta:                                    # of the lead: a person or a check, never neither
+    constraints = [form_check.person_or_check("user", name="lead_of_a_person_or_check")]
 ```
 
 The check has no account: its lead is stored without a user, and a database constraint should allow that only when `form_check` is set. This proves the way of the lead and not the sign-in. The browser half

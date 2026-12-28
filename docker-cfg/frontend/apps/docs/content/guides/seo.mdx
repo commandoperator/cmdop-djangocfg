@@ -41,6 +41,36 @@ Without it, `metadataBase` falls back to the container's own origin and producti
 `og:image=http://localhost:…`: no shared link renders a preview anywhere.
 </Callout>
 
+## Languages in the addresses
+
+Canonical, `og:url` and `hreflang` have to name the address that answers, not one that redirects to it. From npm 2.1.799 the metadata factory takes the prefix rule of your routing:
+
+```ts
+export const createMetadata = makeMetadataFactory({
+  name: 'Example', description: '…', siteUrl: 'https://example.com', ogImage: '/ogimage.png',
+  locales: ['en', 'de'], defaultLocale: 'en',
+  localePrefix: 'as-needed',          // the same as in i18n/routing.ts
+})
+```
+
+| `localePrefix` | The page `/about` in English, the default | In German |
+|---|---|---|
+| `'always'`, and without the option | `/en/about` | `/de/about` |
+| `'as-needed'` | `/about` | `/de/about` |
+| `'never'` | `/about`, no `hreflang` | `/about`, no `hreflang` |
+
+A site with one language leaves `locales` out: its addresses then carry no language.
+
+**Taking `/en` off a live site** changes every address that a search engine knows. Do it in one release: the routing, a permanent redirect from the old addresses, canonical, and the sitemap. Then ask for an
+old address: one 308 to the new one, which answers 200.
+
+```ts
+// next.config.ts
+async redirects() {
+  return [{ source: '/en/:path*', destination: '/:path*', permanent: true }];
+}
+```
+
 ## Crawling is derived, never set by hand
 
 `robots.txt` decides indexability from the site origin alone: a real public origin is indexable; localhost, `.local`,

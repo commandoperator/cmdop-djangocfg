@@ -86,6 +86,35 @@ is neither staff nor superuser.
 - The same code holds wherever your own code calls `OTPService.verify_otp`, for example to confirm a deletion.
 - A ticked account without a code here signs in like every other, with a code from its mail.
 
+### One command for these accounts
+
+From 2.4.278. It works on the addresses in `TEST_ACCOUNTS__CODES` and prints neither them nor the codes, only the place in the setting and the user's id. `--only 2` takes the second:
+
+| `manage.py review_accounts ...` | |
+|---|---|
+| `open` | makes a missing account, or switches one on again |
+| `look` | tells of each whether its code would open it now, and if not, why; exit code 1 when one would not |
+| `reopen` | makes anew only an account that was deleted more than an hour ago; meant for a schedule |
+| `off` | switches off and ends the sessions |
+
+For a store review:
+
+1. Set the codes, restart, run `open`. Give the store the address and its code.
+2. Right before you submit, run `look`. It names a lockout after wrong codes, a forgotten authenticator, a code of the wrong length.
+3. A store asks for a way to delete the account inside the app, and a reviewer may use it. The next one then finds no account. Let a schedule bring it back:
+
+   ```python
+   RQScheduleConfig(func="django_cfg.apps.system.accounts.services.review_accounts.reopen_deleted", interval=3600, queue="default")
+   ```
+
+   The account is a new one, without the old records. What was switched off stays off.
+4. When the review is over, run `off`, then take the entry out of the setting.
+
+- An account that a person uses is left alone: one that has signed in, proved its address, has a password or a provider. Tick it in the admin if you mean it.
+- Your own data for such an account (a sample project, a paid plan) is yours to fill: run your command after `open`.
+- A new code is a changed setting and a restart. Codes do not stand in the database. With a **new address** restart the workers too: a worker keeps the setting it began with, and its schedule would look at the old one.
+- With a live payment key such an account opens no checkout and no payer's page (403, `fixed_code_account`): the card that one reviewer leaves would pay for the next.
+
 Remove the entry when the review is over. In development mode regular accounts sign in without the code from their mail; keep it
 off every host that others can reach (`django_cfg.W074`).
 

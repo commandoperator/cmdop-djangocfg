@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { expireHostOnlyLocaleCookie, localeCookieHeader, sharedCookieDomain } from './shared-locale';
+import { expireHostOnlyLocaleCookie, localeCookieHeader, sharedCookieDomain, addressIn } from './shared-locale';
 
 test('the registrable domain of a subdomain host', () => {
   assert.equal(sharedCookieDomain('hub.example.com'), 'example.com');
@@ -31,4 +31,12 @@ test('cookie headers', () => {
   );
   assert.equal(localeCookieHeader('ru', null, false), 'NEXT_LOCALE=ru; Path=/; Max-Age=31536000; SameSite=Lax');
   assert.equal(expireHostOnlyLocaleCookie(false), 'NEXT_LOCALE=; Path=/; Max-Age=0; SameSite=Lax');
+});
+
+test('a change of language keeps the filters and the place on the page', () => {
+  const here = { search: '?brand=x&page=2', hash: '#list' };
+  assert.equal(addressIn('ru', '/catalog', here), '/ru/catalog?brand=x&page=2#list');
+  const languages = { path: (page: string, locale: string) => (locale === 'en' ? page : `/${locale}${page}`) };
+  assert.equal(addressIn('en', '/catalog', here, languages), '/catalog?brand=x&page=2#list');
+  assert.equal(addressIn('ru', '/catalog', { search: '', hash: '' }, languages), '/ru/catalog');
 });

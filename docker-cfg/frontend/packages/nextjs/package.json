@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/nextjs",
-  "version": "2.1.799",
+  "version": "2.1.800",
   "description": "Next.js server utilities: sitemap, health, OG images, contact forms, navigation, config",
   "keywords": [
     "nextjs",
@@ -131,6 +131,21 @@
       "types": "./dist/monitor/index.d.mts",
       "import": "./dist/monitor/index.mjs",
       "default": "./dist/monitor/index.mjs"
+    },
+    "./languages": {
+      "types": "./dist/languages/index.d.mts",
+      "import": "./dist/languages/index.mjs",
+      "default": "./dist/languages/index.mjs"
+    },
+    "./languages/proxy": {
+      "types": "./dist/languages/proxy.d.mts",
+      "import": "./dist/languages/proxy.mjs",
+      "default": "./dist/languages/proxy.mjs"
+    },
+    "./languages/testing": {
+      "types": "./dist/languages/testing.d.mts",
+      "import": "./dist/languages/testing.mjs",
+      "default": "./dist/languages/testing.mjs"
     },
     "./i18n": {
       "types": "./dist/i18n/index.d.mts",

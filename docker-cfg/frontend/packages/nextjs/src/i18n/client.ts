@@ -28,7 +28,7 @@ import {
 import { usePathname } from './navigation';
 import { I18nProvider, NextIntlProvider, useDeclaredLocales } from './provider';
 import { routing } from './routing';
-import { expireHostOnlyLocaleCookie, localeCookieHeader, sharedCookieDomain } from './shared-locale';
+import { addressIn, expireHostOnlyLocaleCookie, localeCookieHeader, sharedCookieDomain } from './shared-locale';
 
 // Re-export providers
 export { I18nProvider, NextIntlProvider };
@@ -195,7 +195,7 @@ export function useDefaultLocale(): LocaleCode {
  * </button>
  * ```
  */
-export function useChangeLocale() {
+export function useChangeLocale(languages?: { path: (page: string, locale: string) => string }) {
   const pathname = usePathname();
 
   return (locale: LocaleCode) => {
@@ -208,7 +208,7 @@ export function useChangeLocale() {
 
     // Hard navigation to force full page reload with new locale
     // (ensures server components re-render with updated translations)
-    window.location.href = `/${locale}${pathname}`;
+    window.location.href = addressIn(locale, pathname, window.location, languages);
   };
 }
 

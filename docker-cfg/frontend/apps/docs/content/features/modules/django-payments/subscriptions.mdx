@@ -27,6 +27,9 @@ A refusal is `409` with a `code`:
 
 `503` with `payer_unavailable` means that the payer does not answer.
 
+`403` with `fixed_code_account` (from 2.4.278): the account signs in with a [fixed code](/features/built-in-apps/user-management/accounts/otp#a-fixed-code-for-a-stores-reviewer) that several people know, a store's reviewer
+for example. With a live key it opens neither the checkout nor the portal, because the card that one of them leaves would pay for the next. With a sandbox key it may.
+
 <Callout type="info">
 The page behind `success_url` says thank you and nothing more. The payer's event does the work, and it can come a few
 seconds later: read `subscriptions/` there until the new one shows.

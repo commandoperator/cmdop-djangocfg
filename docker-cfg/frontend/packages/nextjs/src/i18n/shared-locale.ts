@@ -44,3 +44,13 @@ export function localeCookieHeader(locale: string, domain: string | null, secure
 export function expireHostOnlyLocaleCookie(secure: boolean): string {
   return `${LOCALE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure ? '; Secure' : ''}`;
 }
+
+/**
+ * The present page in another language, for a change of language in the browser. The query and the hash stay: they hold the reader's filters and place.
+ * `page` is the path without a language. With `languages` (`defineLanguages`) the address is the final one; without it a prefix is always written, and the
+ * proxy takes a needless one off.
+ */
+export function addressIn(locale: string, page: string, here: { search: string; hash: string }, languages?: { path: (page: string, locale: string) => string }): string {
+  const whole = `${page}${here.search}${here.hash}`;
+  return languages ? languages.path(whole, locale) : `/${locale}${whole}`;
+}
