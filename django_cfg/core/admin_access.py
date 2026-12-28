@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List, Optional
 
 from django.http import HttpRequest, HttpResponseRedirect
-from django.urls import URLPattern, URLResolver, get_script_prefix, path, reverse
+from django.urls import URLPattern, URLResolver, get_script_prefix, path
 from django.utils.http import escape_leading_slashes
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -39,8 +39,10 @@ def get_admin_access() -> "AdminAccessConfig":
 
 def get_mounted_admin_prefix() -> Optional[str]:
     """`/<path>/` where the admin is actually mounted, or None if it is not."""
+    from ..utils.url_table import reverse_first_alone  # here: `import django_cfg` must not load it
+
     try:
-        url = reverse("admin:index")
+        url = reverse_first_alone("admin:index")  # the first requests of a process all come through here
     except Exception:  # noqa: BLE001 - NoReverseMatch, or a broken URLconf: never take callers down
         return None
     # An admin mounted at the root claims every URL; it cannot name a prefix.

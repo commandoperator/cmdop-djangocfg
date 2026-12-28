@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.276] - 2026-12-28
+
+### Fixed
+- **A process that starts under load answers its first requests at once.** Django builds its table of URL names on the first look-up and lets every thread that comes meanwhile build it too; the look-up of the admin's address did that for each of the first requests. Sixty at once stood for up to 11 seconds in half of the starts, where one alone took 0.15. One thread builds it now and the others wait for it.
+
 ## [2.4.275] - 2026-12-28
 
 ### Fixed

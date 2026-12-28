@@ -14,6 +14,7 @@ from django.core.handlers.asgi import ASGIRequest
 
 from django_cfg.core.utils.background import release_connections
 from django_cfg.utils.pool_watch import watch_pools
+from django_cfg.utils.url_table import build_url_table_once
 
 
 class ReleaseConnectionsMiddleware:
@@ -21,6 +22,7 @@ class ReleaseConnectionsMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        build_url_table_once()  # the outermost place: whoever asks for a URL first, further in, finds the table
         if not isinstance(request, ASGIRequest):  # under WSGI request_finished comes from the same thread, after the body
             return self.get_response(request)
         watch_pools()

@@ -210,9 +210,9 @@ From `@djangocfg/analytics` 2.1.796. How the person came, which pages they saw a
 <AnalyticsProvider transports={[djangocfg(), visitMemory({ private: [/^\/shared\//] })]}>
 ```
 
-- One visit is all tabs of the site, until 30 minutes without a sign of life. Visits and the first way in are remembered for 90 days, in one key of `localStorage`.
+- One visit is all tabs of the site, until 30 minutes without a sign of life. Visits and the first way in are remembered for 90 days, in one key of `localStorage`, `djangocfg.visit`. It is on by default: a page that lists what your site stores needs that line.
 - Addresses that open something (reset, invitation, unsubscribe, sign-in callback) are left out; `private` adds your own.
-- The presses are names of controls ("button Send"), in memory only. A field says that it was used, never what was typed. `data-private` on an element, or above it, leaves the name out.
+- The presses are names of controls ("button Send"), in memory only. A field says that it was used, never what was typed. A link is told by its path, an option of a list by its role alone; mail addresses and long numbers are masked. A name or a file on your own button cannot be recognised: put `data-private` on it, or above it. `devtools={{ before: () => [] }}` on `BaseApp` sends no presses at all.
 - `clearVisit()` forgets everything. `analytics={{ visit: false }}` on `BaseApp` switches it off.
 
 ## Delivery
