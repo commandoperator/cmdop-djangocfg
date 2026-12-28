@@ -68,7 +68,10 @@ export function keepForeignLocaleCookie(request: NextRequest, locales: readonly 
 export type HomeLocale = 'detect' | 'choice' | 'address';
 
 export interface ProxyOptions {
-  /** Only with `localeCookie: false`. By default `detect`, and `address` with `localeDetection: false`. */
+  /**
+   * Only with `localeCookie: false`. By default `address`: such a site stands behind an edge that keeps its pages, and one that keeps `/` whatever the
+   * response says would send one reader's language to everybody. Name `choice` or `detect` when yours leaves `/` alone.
+   */
   home?: HomeLocale;
 }
 
@@ -97,7 +100,7 @@ function createPublicProxy(config: ReturnType<typeof createRouting>, home: HomeL
  */
 export function createProxy(routingConfig?: ReturnType<typeof createRouting>, options: ProxyOptions = {}) {
   const config = routingConfig ?? routing;
-  if (config.localeCookie === false) return createPublicProxy(config, options.home ?? (config.localeDetection === false ? 'address' : 'detect'));
+  if (config.localeCookie === false) return createPublicProxy(config, options.home ?? 'address');
   const intl = createIntlMiddleware(config);
   return (request: NextRequest) =>
     shareLocaleCookie(request, intl(keepForeignLocaleCookie(request, config.locales)) as NextResponse);

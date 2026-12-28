@@ -154,6 +154,11 @@ def mark(key, **_):
 
 `lead_parked` also carries `status` and `reason`. Both are sent after the commit.
 
+## A form check reaches the CRM too
+
+From 2.4.277. `hand_over(lead, check=row.form_check)` for a lead that a [form check](/features/modules/django-form-check) sent: nothing is kept or sent, and the worker
+asks the CRM whether it would store the lead. For a visitor `check` is None, and the lead goes as always.
+
 ## Erase a person
 
 `erase("enquiry:17")` empties the words here at once and asks the CRM to erase the person. Nothing calls it by itself. The key takes no lead any more.

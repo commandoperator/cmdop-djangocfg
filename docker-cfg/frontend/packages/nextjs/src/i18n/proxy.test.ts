@@ -59,19 +59,19 @@ const visit = (path: string, { choice, browser }: { choice?: string; browser?: s
 const goesTo = (response: NextResponse) => (response.headers.get('location') ? new URL(response.headers.get('location')!).pathname : null);
 
 test('the home page keeps the language that the reader chose, in both directions', () => {
-  assert.equal(goesTo(site()(visit('/', { choice: 'ru', browser: 'en-US' }))), '/ru');
-  assert.equal(goesTo(site()(visit('/', { choice: 'en', browser: 'ru-RU,ru' }))), null);
+  assert.equal(goesTo(site('detect')(visit('/', { choice: 'ru', browser: 'en-US' }))), '/ru');
+  assert.equal(goesTo(site('detect')(visit('/', { choice: 'en', browser: 'ru-RU,ru' }))), null);
 });
 
 test('without a choice the browser decides, and a language that the site has not got is no choice', () => {
-  assert.equal(goesTo(site()(visit('/', { browser: 'de-DE,de;q=0.9' }))), '/de');
-  assert.equal(goesTo(site()(visit('/', { choice: 'fr', browser: 'de-DE' }))), '/de');
-  assert.equal(goesTo(site()(visit('/', {}))), null);
+  assert.equal(goesTo(site('detect')(visit('/', { browser: 'de-DE,de;q=0.9' }))), '/de');
+  assert.equal(goesTo(site('detect')(visit('/', { choice: 'fr', browser: 'de-DE' }))), '/de');
+  assert.equal(goesTo(site('detect')(visit('/', {}))), null);
 });
 
 test('nobody keeps an answer of the home page, and it writes no cookie', () => {
   for (const reader of [{ choice: 'ru' }, { browser: 'de' }, { choice: 'en', browser: 'ru' }, {}]) {
-    const response = site()(visit('/', reader));
+    const response = site('detect')(visit('/', reader));
     assert.equal(response.headers.get('cache-control'), 'private, no-store');
     assert.deepEqual(response.headers.getSetCookie(), []);
     assert.equal(response.headers.get('x-middleware-set-cookie'), null);
@@ -81,19 +81,19 @@ test('nobody keeps an answer of the home page, and it writes no cookie', () => {
 test('any other address answers everybody alike', () => {
   for (const path of ['/watch/a-film', '/about?x=1', '/ru', '/ru/about', '/en/about']) {
     const answers = [{}, { choice: 'ru' }, { browser: 'ru-RU' }, { choice: 'de', browser: 'ru' }].map((reader) => {
-      const response = site()(visit(path, reader));
+      const response = site('detect')(visit(path, reader));
       return JSON.stringify([response.status, goesTo(response), response.headers.getSetCookie(), response.headers.get('cache-control')]);
     });
     assert.equal(new Set(answers).size, 1, path);
   }
-  assert.equal(goesTo(site()(visit('/watch/a-film', { browser: 'ru' }))), null);
-  assert.equal(site()(visit('/ru/about', {})).headers.get('cache-control'), null, 'the page itself says how long it is kept');
+  assert.equal(goesTo(site('detect')(visit('/watch/a-film', { browser: 'ru' }))), null);
+  assert.equal(site('detect')(visit('/ru/about', {})).headers.get('cache-control'), null, 'the page itself says how long it is kept');
 });
 
 test('a site can follow the choice alone, or nothing', () => {
   assert.equal(goesTo(site('choice')(visit('/', { browser: 'ru' }))), null);
   assert.equal(goesTo(site('choice', { localeDetection: false })(visit('/', { choice: 'ru', browser: 'de' }))), '/ru');
-  for (const still of [site('address'), site(undefined, { localeDetection: false })]) {
+  for (const still of [site(), site('address'), site(undefined, { localeDetection: false })]) {
     const response = still(visit('/', { choice: 'ru', browser: 'de' }));
     assert.equal(goesTo(response), null);
     assert.equal(response.headers.get('cache-control'), null);
@@ -101,7 +101,12 @@ test('a site can follow the choice alone, or nothing', () => {
 });
 
 test('with a prefix for every language the choice counts too', () => {
-  const always = site(undefined, { localePrefix: 'always' });
+  const always = site('detect', { localePrefix: 'always' });
   assert.equal(goesTo(always(visit('/', { choice: 'ru', browser: 'de' }))), '/ru');
   assert.equal(goesTo(always(visit('/about', { choice: 'ru' }))), '/en/about');
+});
+
+test('a site with one language: the home page is kept like every other', () => {
+  const response = site(undefined, { locales: ['en'] })(visit('/', { choice: 'ru', browser: 'de' }));
+  assert.deepEqual([response.status, goesTo(response), response.headers.get('cache-control')], [200, null, null]);
 });

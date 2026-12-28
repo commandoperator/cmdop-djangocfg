@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.799] - 2026-12-28
+
+### Added
+- `makeMetadataFactory({ localePrefix })`: `as-needed` leaves the default language out of canonical, `og:url` and hreflang, `never` every language. Without it nothing changes: a site with `as-needed` routing told search engines addresses that redirect.
+
+### Changed
+- **`createProxy` with `localeCookie: false` no longer looks at the reader on `/` by itself.** Such a site stands behind an edge that keeps its pages; one that keeps `/` whatever the response says would have sent one reader's redirect to everybody. If your edge leaves `/` alone and you want the reader's language there, say so: `createProxy(routing, { home: 'detect' })`, or `'choice'`.
+
+
 ## [2.1.798] - 2026-12-28
 
 ### Fixed

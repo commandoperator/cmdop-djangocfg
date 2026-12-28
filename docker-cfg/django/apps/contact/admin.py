@@ -9,4 +9,4 @@ class ContactRequestAdmin(admin.ModelAdmin):
     readonly_fields = ["visit", "mailed_at", "created_at"]
 
     def get_queryset(self, request):
-        return ContactRequest.from_visitors.all()
+        return ContactRequest.objects.without_checks()

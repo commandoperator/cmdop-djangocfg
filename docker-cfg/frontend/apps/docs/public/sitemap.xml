@@ -620,7 +620,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/drf-guide/drf-pagination</loc>
-    <lastmod>2026-12-27</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -920,7 +920,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/modules/django-form-check</loc>
-    <lastmod>2026-12-27</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -950,7 +950,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/modules/django-leads</loc>
-    <lastmod>2026-12-27</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1520,7 +1520,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/frontend/recipes/i18n</loc>
-    <lastmod>2026-12-27</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1574,7 +1574,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/frontend/single-sign-on</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2060,7 +2060,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/updates/releases/frontend</loc>
-    <lastmod>2026-12-27</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -2858,6 +2858,12 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-276</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-277</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

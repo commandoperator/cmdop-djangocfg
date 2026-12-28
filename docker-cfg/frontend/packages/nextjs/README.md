@@ -841,6 +841,10 @@ export const metadata = createMetadata({ title: 'About', path: '/about' })      
 export const metadata = createMetadata({ title: p.name, og: { image: p.image } })
 ```
 
+With `locales`, pass the routing's `localePrefix` too (`'as-needed'`, `'never'`): otherwise canonical, `og:url` and hreflang carry the default
+language in the address, and that address redirects.
+
+
 #### Per-page rendered cards
 
 Use Next.js's `opengraph-image` file convention — but note it applies only when

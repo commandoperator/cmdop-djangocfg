@@ -133,3 +133,20 @@ test('an off-contract slash-less path still yields a well-formed URL', () => {
   // must still not produce "site.comskills".
   assertBoth(BASE, { title: 'Skills', path: 'skills' }, 'https://marketplace.cmdop.com/skills')
 })
+
+// ── the prefix as the app's routing has it ───────────────────────────────────
+
+test("as-needed: the default language stands in no address, the others do", () => {
+  const config: SiteMetaConfig = { ...LOCALIZED, localePrefix: 'as-needed' }
+  assertBoth(config, { path: '/skills', locale: 'en' }, 'https://cmdop.com/skills')
+  assertBoth(config, { path: '/skills', locale: 'de' }, 'https://cmdop.com/de/skills')
+  assert.deepEqual(urlsFor(config, { path: '/skills', locale: 'de' }).languages, {
+    en: 'https://cmdop.com/skills', de: 'https://cmdop.com/de/skills', 'x-default': 'https://cmdop.com/skills',
+  })
+})
+
+test('never: one address for all languages and no hreflang', () => {
+  const config: SiteMetaConfig = { ...LOCALIZED, localePrefix: 'never' }
+  assertBoth(config, { path: '/skills', locale: 'de' }, 'https://cmdop.com/skills')
+  assert.equal(urlsFor(config, { path: '/skills', locale: 'de' }).languages, undefined)
+})

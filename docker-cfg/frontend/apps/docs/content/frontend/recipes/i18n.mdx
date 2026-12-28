@@ -393,6 +393,37 @@ Extension translations are merged under their namespace key, isolated from base 
 5. Run `pnpm i18n:check` before committing to catch missing translation keys
 6. Set `dir="rtl"` on `<html>` for the Arabic locale
 
+## A public site whose pages an edge keeps
+
+An edge that keeps pages for everybody needs one answer for each address. The locale cookie and a redirect by the reader's language spoil that: the page is not kept, or one reader's redirect goes to all.
+Turn the cookie off. From npm 2.1.798 `home` says whether the reader's choice still counts on the home page; always name it:
+
+```ts
+// i18n/routing.ts
+import { createRouting } from '@djangocfg/nextjs/i18n/routing';
+
+export const routing = createRouting({ locales: ['en', 'ru'], defaultLocale: 'en', localeCookie: false });
+```
+
+```ts
+// proxy.ts
+import { createProxy } from '@djangocfg/nextjs/i18n/proxy';
+import { routing } from './i18n/routing';
+
+export default createProxy(routing, { home: 'address' });
+```
+
+With `'detect'` and `'choice'` the home page `/` looks at the reader, and its answer is `private, no-store`. Every other address answers all readers alike. The server writes no cookie; `useChangeLocale` writes the choice in the browser.
+
+| `createProxy(routing, { home })` | What decides the language of `/` |
+|---|---|
+| `'detect'` | the reader's own choice, else the browser's languages |
+| `'choice'` | the reader's own choice only |
+| `'address'` | nothing: `/` is the default language |
+
+An edge rule that keeps `/` whatever the response says would give one reader's language to everybody: leave `/` out of such a rule, or take `'address'`.
+That is the default from npm 2.1.799; in 2.1.798 it was `'detect'`.
+
 ## When the browser translates the page
 
 Many readers let Chrome, Edge or Firefox translate a site. The translator takes text nodes out that React still holds, and the next press on a button could leave an empty page
@@ -400,6 +431,14 @@ Many readers let Chrome, Edge or Firefox translate a site. The translator takes 
 [`translation-resilience`](https://github.com/alexspeller/translation-resilience). It is on by default and idle until a translator appears.
 
 - `<BaseApp translatedPage={false}>` turns it off, for an app that installs the library itself.
-- An app without `BaseApp` calls `installTranslationResilience()` before its first render.
-- Put `translate="no"` on what must stay as it is: code, a product name, an address.
+- An app without `BaseApp` calls it once, before React starts. From npm 2.1.798:
+
+  ```ts
+  // instrumentation-client.ts
+  import { keepTranslatedPageAlive } from '@djangocfg/nextjs/translated-page';
+
+  keepTranslatedPageAlive();
+  ```
+
+- Put `translate="no"` on what must stay as it is: code, a product name, an address. Our components do it for their codes and keys from npm 2.1.798; the check below names a `<code>` of yours without it.
 - Shadow DOM is not covered.

@@ -28,19 +28,17 @@ class ContactReceivedSerializer(serializers.Serializer):
     received = serializers.BooleanField()
 
 
-class ContactThrottle(AnonRateThrottle):
+class ContactThrottle(form_check.CheckedThrottle, AnonRateThrottle):
     scope = "contact"
     rate = "5/min"
 
     def allow_request(self, request, view):
         try:
-            allowed = super().allow_request(request, view)
+            return super().allow_request(request, view)
         except Exception as exc:
             if not is_cache_outage(exc):
                 raise
             return True  # a lead is worth more than its limit while Redis is away
-        # The limit runs for a check as well, only its refusal does not count: skipped, it could break unseen.
-        return allowed or form_check.signed(request)
 
 
 class ContactView(APIView):

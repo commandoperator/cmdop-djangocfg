@@ -22,6 +22,11 @@ export interface SiteMetaConfig {
   locales?: readonly string[]
   /** Locale used for x-default hreflang (defaults to "en" or first locale). */
   defaultLocale?: string
+  /**
+   * As in the app's routing. `as-needed` leaves the default language out of the addresses, `never` every language. By default `always`: name yours, or
+   * canonical and hreflang point at addresses that redirect.
+   */
+  localePrefix?: 'always' | 'as-needed' | 'never'
 }
 
 /**
@@ -80,22 +85,30 @@ function buildUrl(siteUrl: string, locale: string | undefined, path: string): st
   return segments.length ? `${origin}/${segments.join('/')}` : origin
 }
 
+/** The language as it stands in the address, if it does. */
+function localeSegment(config: SiteMetaConfig, locale: string): string | undefined {
+  if (!config.locales?.length || config.localePrefix === 'never') return undefined
+  return config.localePrefix === 'as-needed' && locale === defaultLocaleOf(config) ? undefined : locale
+}
+
+const defaultLocaleOf = (config: SiteMetaConfig): string | undefined =>
+  config.defaultLocale ?? (config.locales?.includes('en') ? 'en' : config.locales?.[0])
+
 function buildAlternates(
   config: SiteMetaConfig,
   path: string,
   locale: string
 ): Metadata['alternates'] {
-  if (!config.locales?.length) {
+  // Under `never` all languages share one address: hreflang has nothing to tell apart.
+  if (!config.locales?.length || config.localePrefix === 'never') {
     return { canonical: buildUrl(config.siteUrl, undefined, path) }
   }
   const languages: Record<string, string> = {}
   for (const loc of config.locales) {
-    languages[loc] = buildUrl(config.siteUrl, loc, path)
+    languages[loc] = buildUrl(config.siteUrl, localeSegment(config, loc), path)
   }
-  const xDefault =
-    config.defaultLocale ?? (config.locales.includes('en') ? 'en' : config.locales[0])
-  languages['x-default'] = buildUrl(config.siteUrl, xDefault, path)
-  return { canonical: buildUrl(config.siteUrl, locale, path), languages }
+  languages['x-default'] = buildUrl(config.siteUrl, localeSegment(config, defaultLocaleOf(config)!), path)
+  return { canonical: buildUrl(config.siteUrl, localeSegment(config, locale), path), languages }
 }
 
 /**
@@ -128,7 +141,7 @@ export function createMetadata(config: SiteMetaConfig, page: PageMeta = {}): Met
   const path = page.path ?? ''
   // Same builder as the canonical below — og:url and canonical name the same
   // page, so they are never allowed to be assembled by two different rules.
-  const ogUrl = buildUrl(config.siteUrl, config.locales?.length ? locale : undefined, path)
+  const ogUrl = buildUrl(config.siteUrl, localeSegment(config, locale), path)
 
   const ogImage = resolveOgImage(page.og ?? 'static', config.ogImage, title)
 

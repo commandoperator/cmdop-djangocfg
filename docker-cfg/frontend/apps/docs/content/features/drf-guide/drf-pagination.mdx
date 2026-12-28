@@ -224,6 +224,39 @@ openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(
   one that a crawler has to read whole; the [sitemap](/features/modules/django-sitemap) does not use this pagination.
 - Does your server render pages without a key and ask for more than 100 rows at once? It gets 100. Send the key, or raise the number for that list.
 
+#### How many rows a visitor may read in an hour
+
+From 2.4.277. Off by default. Page size and depth bound one list; whoever splits a catalogue by brand, city and price stays under both. This one counts **rows of all lists together** for an
+hour, by address: one greedy machine runs out, a person who opens a few pages does not notice it, and a single record costs nothing.
+
+```python
+openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(
+    drf_anonymous_rows_per_hour=5_000,
+    drf_anonymous_rows_watch_only=False,         # True: count and log, refuse nobody
+    drf_anonymous_rows_free=["203.0.113.10"],    # your own servers with a public address, a monitor
+)
+```
+
+**Where the number comes from.** Your access log has it already: rows of lists by address and hour, without your own server and the crawlers. Take a number just above what the busiest honest address read. That address already is an office or a mobile
+operator with many people behind it; three times as much stops almost nobody. No such log? `watch_only` counts and refuses nobody, and the log names each address once an hour: `Rows of lists: 198.51.100.7 took its 5000 of this hour (watching only)`.
+
+Past the number the answer is a 429 with `Retry-After` and `"code": "too_many_rows"`.
+
+| Not counted | Why |
+|---|---|
+| Who is signed in or has a key | they have the limits that you gave them. A key without a user beside a signed visitor is the site's own: then the visitor counts |
+| A search crawler that Cloudflare has verified | it has to read the whole site |
+| Your own server: a private address, `edge.visitor_sources`, `drf_anonymous_rows_free` | it renders pages for everybody |
+
+- **Does your web server fetch the lists for its visitors?** Without a signed visitor all of them come from your own server, and nobody is counted, a copier neither. With `edge.visitor_secret` the server names each visitor, and each has a
+  budget of their own. A crawler is recognised only this way too.
+- **Does your web server or a CDN keep finished pages?** Django sees only what they do not have, so the count is too low. Then count in front of that cache, in the web server or at the edge.
+- `anonymous_rows_per_hour` on a pagination class gives one list a number and a count of its own; 0 leaves the list out.
+- The count is in the cache. All processes need one Redis (`check` warns with `django_cfg.W081`), and while Redis is away nobody is refused. Requests at the same moment may take a few pages more than the number.
+- IPv6 is counted by the whole /64 network.
+- Records by a number are a way around it: `/items/1/`, `/items/2/`. `check --deploy` names such public addresses (`django_cfg.I082`); look them up by a slug or a random id.
+- It does not end copying. Most copying comes from very many addresses that take one page each; a limit by address does not see it. The setting stops the single greedy machine; the rest is the work of the edge.
+
 ### LargePagination
 
 Returns **500 items per page**. Useful for admin dashboards or bulk data views:

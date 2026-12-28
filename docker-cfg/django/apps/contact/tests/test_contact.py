@@ -31,7 +31,7 @@ class ContactTests(TestCase):
     def test_a_request_is_stored_and_handed_to_the_worker(self):
         answer, delay = self.send()
         self.assertEqual((answer.status_code, answer.json()), (201, {"received": True}))
-        row = ContactRequest.from_visitors.get()
+        row = ContactRequest.objects.without_checks().get()
         delay.assert_called_once_with(row.pk)
         self.assertIsNone(row.form_check)
 
@@ -40,10 +40,10 @@ class ContactTests(TestCase):
         with mock.patch.object(api.AnonRateThrottle, "allow_request", side_effect=away), mock.patch.object(tasks.tell_the_team, "delay", side_effect=away):
             with self.captureOnCommitCallbacks(execute=True):
                 answer = self.client.post(reverse("contact-requests"), json.dumps(BODY), content_type="application/json")
-        self.assertEqual((answer.status_code, ContactRequest.from_visitors.count()), (201, 1))
+        self.assertEqual((answer.status_code, ContactRequest.objects.without_checks().count()), (201, 1))
 
     def test_the_limit_runs_for_a_check_too(self):
-        with mock.patch.object(api.form_check, "signed", return_value=True), mock.patch.object(api.AnonRateThrottle, "allow_request", return_value=False) as limit:
+        with mock.patch.object(marks, "signed", return_value=True), mock.patch.object(api.AnonRateThrottle, "allow_request", return_value=False) as limit:
             self.assertEqual(self.send()[0].status_code, 201)
         limit.assert_called_once()
 
@@ -64,7 +64,7 @@ class ContactTests(TestCase):
     def test_rows_of_a_check_are_in_no_list_and_go_away(self):
         run = uuid.uuid4()
         ContactRequest.objects.create(**BODY, form_check=run)
-        self.assertFalse(ContactRequest.from_visitors.exists())
+        self.assertFalse(ContactRequest.objects.without_checks().exists())
         form_check.clean([run])
         self.assertFalse(ContactRequest.objects.exists())
 

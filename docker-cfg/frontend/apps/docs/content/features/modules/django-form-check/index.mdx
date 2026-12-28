@@ -59,7 +59,18 @@ telegram.send_message(text, trial=bool(lead.form_check),               # silent,
 ```
 
 `recipients()` gives a check the plus form of the same addresses: `team+form-check@example.com`. With a visitor's lead (`None`) all of this does nothing special, so the project needs no `if`.
-For a way of your own: `form_check.prove(lead.form_check, "crm", "stored")`, or `form_check.fail(...)` after the last try.
+The CRM's part, from 2.4.277:
+
+```python
+# where the form hands its lead to a CRM (django_leads)
+hand_over(Lead(key=f"enquiry:{lead.pk}", ...), check=lead.form_check)  # way "crm"; another name: way="crm-eu"
+```
+
+With a check, `hand_over` keeps and sends nothing. The worker of the real leads asks the receiver whether it would store this one: key, clock, body and its database, with the write taken
+back. Only "would store" is a proof; an outage is asked again for ten minutes; a receiver without this question is `not proven`. **Without `check=` the CRM gets a real lead.** It does not
+prove that the CRM knows the `source`, nor that somebody there looks. A project that keeps the waiting itself calls `client.check(body)` and `django_leads.asking.report(run, result)`.
+
+For a way of your own: `form_check.prove(lead.form_check, "sms", "accepted")`, or `form_check.fail(...)` after the last try.
 
 Then `migrate`, and `manage.py form_check --run`.
 
@@ -107,6 +118,12 @@ node form-check-browser.mjs contact --steps form.json --server "docker exec -i s
 The page sends its form as always. The tool holds the request, has the server sign its exact body (`manage.py form_check_browser`; the key never leaves the server) and lets it go. Unsigned it never
 leaves. Put the hosts of your analytics into `block`, or the check counts as a visitor. With `page` set, `manage.py form_check` shows this half in a line of its own, and no result for longer than
 `every_hours` is red.
+
+### Many sites, once a day
+
+`form-checks-daily.py` of the shared practice does this for a list of sites on one host. The browser sits in a container without a secret, without the Docker socket and without a way to any
+site's server: it is given one page and says which bytes the page wants to send. The script on the host has the site sign exactly these. A red form is told by the site's own monitor; the
+script fails only when it could not do its work. `"only": ["cdn.example.com"]` in a site's entry lets the browser reach nothing but the page, its endpoint and these hosts.
 
 ## What it does not see
 
