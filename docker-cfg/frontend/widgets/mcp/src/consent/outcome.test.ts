@@ -53,4 +53,9 @@ describe('McpApproval', () => {
     expect(source).toMatch(/onClick=\{\(\) => onDecide\(true\)\}/);
     expect(source).toMatch(/onClick=\{\(\) => onDecide\(false\)\}/);
   });
+
+  it('tells the project’s own no in its words, and another choice may be sent', () => {
+    expect(settleDecision(true, 403, { error: 'refused', error_description: 'Choose a project.' })).toEqual({ kind: 'rejected', reason: 'refused', message: 'Choose a project.', retry: true });
+    expect(settleDecision(true, 403, { detail: 'CSRF' })).toEqual({ kind: 'rejected', reason: 'failed', retry: true });
+  });
 });

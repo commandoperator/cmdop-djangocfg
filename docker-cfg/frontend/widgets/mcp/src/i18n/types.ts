@@ -35,12 +35,18 @@ export interface McpConsentCopy {
 export interface McpSetupCopy {
   /** `{name}`: the pill's label, next to the clients' marks. */
   button: string;
+  /** The same in a narrow menu: three words or so, no name. */
+  buttonShort: string;
   /** On hover: what the press does. */
   tooltip: string;
   /** On hover for a signed-in person: the press grants access (a one-time code that connects their agent to their account). */
   tooltipSignedIn: string;
   /** In the pill for a few seconds after a successful copy. */
   copied: string;
+  /** The same in a narrow menu. */
+  copiedShort: string;
+  /** Signed in, and no code was to be had: the line is copied and works, with a sign-in. */
+  copiedNoCode: string;
   /** Above the selectable line when the browser refused to copy. */
   copyFailed: string;
   /** `{name}` and `{url}` (the setup instructions) are filled in: the line pasted into an agent. No key. */
@@ -49,7 +55,29 @@ export interface McpSetupCopy {
   dismiss: string;
 }
 
+/** The list of a person's connected programs (`McpConnections`). Dates come formatted for the locale. */
+export interface McpConnectionsCopy {
+  empty: string;
+  /** `{date}` */
+  connected: string;
+  /** `{date}` */
+  lastUsed: string;
+  notUsed: string;
+  /** `{date}`: the project gave the connection an end. */
+  ends: string;
+  disconnect: string;
+  /** `{client}`: asked before it is ended. */
+  confirm: string;
+  keep: string;
+  /** The list could not be read. */
+  loadFailed: string;
+  /** A disconnect did not go through: the program still has access. */
+  endFailed: string;
+  retry: string;
+}
+
 export interface McpCopy {
   consent: McpConsentCopy;
   setup: McpSetupCopy;
+  connections: McpConnectionsCopy;
 }

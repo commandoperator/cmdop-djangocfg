@@ -117,7 +117,8 @@ export function defineLanguages<const L extends SiteLanguage>(config: LanguagesC
     isIndexed: (locale: string, exists?: readonly string[]): boolean => indexedIn(exists).includes(locale),
     /**
      * `alternates` of Next's metadata. hreflang names only what may be indexed, and a page that may not be names nobody. `exists`: the languages in which
-     * this page has its text.
+     * this page has its text. A paged list hands its query over, `/genre?page=2`: that is its own canonical, and the same page of the other languages stands
+     * beside it. Where they may be shorter, `exists: [locale]` leaves the canonical alone.
      */
     alternates(page: string, locale: string, exists?: readonly string[]) {
       const canonical = url(page, locale);
@@ -141,8 +142,8 @@ export function defineLanguages<const L extends SiteLanguage>(config: LanguagesC
     },
     /** `en|ru|pt-BR`, for a pattern of your own. */
     pattern: codes.join('|'),
-    /** A page in every language, as `source` of `headers()` and `redirects()` in `next.config`: `/film/:id` and `/:locale(en|ru)/film/:id`. */
-    sources: (page: string): string[] => [page, `/:locale(${codes.join('|')})${page === '/' ? '' : page}`],
+    /** Pages in every language, as `source` of `headers()` and `redirects()` in `next.config`: `/film/:id` and `/:locale(en|ru)/film/:id`. */
+    sources: (...pages: string[]): string[] => pages.flatMap((page) => [page, `/:locale(${codes.join('|')})${page === '/' ? '' : page}`]),
     /**
      * `source` of an `afterFiles` rewrite for what is no address of the site: `/config.json`, `/x.env/title`, `/film/a.php`. A proxy that skips files lets these
      * through to `app/[locale]` with `x.env` as the language, and the page asks its data before the layout says 404. `routes` are your folders beside `[locale]`.

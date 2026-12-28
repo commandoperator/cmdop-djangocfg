@@ -1,6 +1,9 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect, useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
 
-import { McpApprovalView } from "./McpApproval";
+import { StoryAuth } from "../stories/auth";
+import { McpApproval, McpApprovalView } from "./McpApproval";
 
 /** Named and typed: an inline decorator's inferred type points into Storybook internals (TS2742). */
 const frame: Decorator = (Story) => (
@@ -66,4 +69,56 @@ export const Arabic: Story = {
       </div>
     ),
   ],
+};
+
+const asked = fn();
+
+/** The card with a project's own field, against a server that says no to the first project. */
+function WithProject() {
+  const [project, setProject] = useState("");
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const real = window.fetch;
+    window.fetch = async (input, init) => {
+      if (!String(input).endsWith("/oauth/approve/")) return real(input, init);
+      asked(JSON.parse(String(init?.body)));
+      return Response.json({ error: "refused", error_description: "You do not belong to Atlas." }, { status: 403 });
+    };
+    setReady(true);
+    return () => {
+      window.fetch = real;
+    };
+  }, []);
+  if (!ready) return null;
+  return (
+    <StoryAuth session="signedIn">
+      <McpApproval request="signed" server={{ url: "https://api.example.com/mcp/" }} choice={{ project }} canAllow={project !== ""}>
+        <label className="flex flex-col gap-1 text-foreground">
+          Which project may it use?
+          <select value={project} onChange={(event) => setProject(event.target.value)} className="min-h-10 rounded-md border border-border bg-background px-2">
+            <option value="">Choose…</option>
+            <option value="7">Atlas</option>
+            <option value="9">Borealis</option>
+          </select>
+        </label>
+      </McpApproval>
+    </StoryAuth>
+  );
+}
+
+/** Allow stays shut until something is chosen, Cancel does not; what the project refuses is quoted, and another choice can follow. */
+export const AsksForAProject: Story = {
+  render: () => <WithProject />,
+  play: async ({ canvasElement }) => {
+    asked.mockClear();
+    const canvas = within(canvasElement);
+    const allow = await canvas.findByRole("button", { name: "Allow" });
+    await expect(allow).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    await userEvent.selectOptions(canvas.getByRole("combobox"), "7");
+    await userEvent.click(allow);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("You do not belong to Atlas.");
+    await expect(asked).toHaveBeenCalledWith({ request: "signed", allow: true, choice: { project: "7" } });
+    await expect(canvas.getByRole("button", { name: "Allow" })).toBeEnabled();
+  },
 };

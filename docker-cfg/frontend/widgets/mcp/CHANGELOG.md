@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.52 - 2026-12-28
+
+- **`McpConnections`: the programs that a person connected, with Disconnect for each.** For a settings or security page. A program leaves the list only when the server has ended it. `describe` puts the project's words on a connection's `value`. Headless: `useMcpConnections`. Needs django-cfg 2.4.282.
+- `McpConsentPage` takes the project's own fields as `children`, sends what was chosen as `choice`, and keeps Allow shut with `canAllow={false}`. A project that says no (`oauth_grant_terms`) is quoted, and the person can choose again.
+- `McpSetupButton`: `choice`; `size="compact"` for a narrow menu; `onCopied({ code })`. The full pill wraps on a small screen.
+- A signed-in person whose line has no one-time code reads that the agent will ask to sign in. It said "Copied" as if the code were there. When the project refuses the connection, nothing counts as copied and its reason shows.
+
 ## 0.4.51 - unreleased
 
 - The consent page and the setup button renew an access token that has run out before they send it. Needs `@djangocfg/api` 2.1.768.

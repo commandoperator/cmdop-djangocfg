@@ -572,7 +572,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/built-in-apps/user-management/accounts/oauth</loc>
-    <lastmod>2026-12-27</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
@@ -698,7 +698,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/integrations/oauth/security</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -1076,7 +1076,7 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/features/modules/django-mcp/connect-assistants</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -2882,6 +2882,18 @@
   </url>
   <url>
     <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-280</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-281</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://djangocfg.cmdop.ai/updates/releases/v2-4-282</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

@@ -2,6 +2,8 @@
 
 import { Check, Loader2, TriangleAlert } from 'lucide-react';
 
+import type { ReactNode } from 'react';
+
 import { Button } from '@djangocfg/ui-core';
 import type { Locale } from '@djangocfg/i18n/copy';
 
@@ -17,17 +19,27 @@ const BAR = 'flex items-center gap-2 rounded-lg border border-border bg-muted/40
 export interface McpApprovalProps {
   request: string;
   server?: Partial<McpServer>;
+  /** Sent with Allow, for the project's `oauth_grant_terms`. Plain JSON, up to 2 KB. */
+  choice?: unknown;
+  /** `false` keeps Allow shut until the person has chosen. Cancel always works. */
+  canAllow?: boolean;
+  /** The host's own words and fields, between who asks and the two buttons. */
+  children?: ReactNode;
 }
 
 /**
  * An assistant's request (on `McpConsentPage`, `/connect/mcp/authorize#request=…`): where access would go, who asks, and
  * Allow / Cancel. Nothing is sent until the person presses one; a link opened by someone else's page cannot grant.
  */
-export function McpApproval({ request, server }: McpApprovalProps) {
+export function McpApproval({ request, server, choice, canAllow, children }: McpApprovalProps) {
   const { url } = resolveMcpServer(server);
   const { origin, pathname } = new URL(url);
-  const { view, client, host, loopback, decide } = useConsent({ apiUrl: origin, mcpPath: pathname, request });
-  return <McpApprovalView view={view} client={client} host={host} loopback={loopback} onDecide={(allow) => void decide(allow)} />;
+  const { view, client, host, loopback, decide } = useConsent({ apiUrl: origin, mcpPath: pathname, request, choice });
+  return (
+    <McpApprovalView view={view} client={client} host={host} loopback={loopback} canAllow={canAllow} onDecide={(allow) => void decide(allow)}>
+      {children}
+    </McpApprovalView>
+  );
 }
 
 export interface McpApprovalViewProps {
@@ -41,13 +53,15 @@ export interface McpApprovalViewProps {
   /** Called only from a press of Allow (`true`) or Cancel (`false`). */
   onDecide: (allow: boolean) => void;
   locale?: Locale;
+  canAllow?: boolean;
+  children?: ReactNode;
 }
 
 /**
  * The consent card without the network: one `view` at a time. The destination host comes first because the
  * client's name is whatever the client registered.
  */
-export function McpApprovalView({ view, client, host, loopback, onDecide, locale }: McpApprovalViewProps) {
+export function McpApprovalView({ view, client, host, loopback, onDecide, locale, canAllow = true, children }: McpApprovalViewProps) {
   const copy = useMcpCopy(locale).consent;
 
   if (view.kind === 'invalid') return null;
@@ -91,13 +105,14 @@ export function McpApprovalView({ view, client, host, loopback, onDecide, locale
           {copy.loopback}
         </p>
       ) : null}
+      {children}
       {view.kind === 'rejected' ? (
         <p role="alert" className="text-destructive">
           {view.message}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" className={TOUCH} disabled={busy} onClick={() => onDecide(true)}>
+        <Button type="button" size="sm" className={TOUCH} disabled={busy || !canAllow} onClick={() => onDecide(true)}>
           {view.kind === 'sending' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
           {copy.allow}
         </Button>

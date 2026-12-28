@@ -40,6 +40,10 @@ test('canonical and hreflang name what may be indexed and what is there', () => 
   assert.deepEqual(Object.keys(site.alternates('/film', 'ru', ['ru', 'pt-BR']).languages!), ['ru', 'pt-BR', 'x-default']);
   assert.equal(site.alternates('/film', 'ru', ['ru', 'pt-BR']).languages!['x-default'], 'https://example.com/ru/film/', 'not an address that has no text');
   assert.deepEqual([site.isIndexed('es'), site.isIndexed('ru'), site.isIndexed('ru', ['en'])], [false, true, false]);
+  const second = site.alternates('/genre?page=2', 'ru');
+  assert.equal(second.canonical, 'https://example.com/ru/genre/?page=2');
+  assert.equal(second.languages!.en, 'https://example.com/genre/?page=2', 'the same page of the list, and not its first one');
+  assert.deepEqual(site.alternates('/genre?page=2', 'ru', ['ru']), { canonical: second.canonical });
   assert.throws(() => defineLanguages({ ...base, siteUrl: undefined }).alternates('/', 'en'), /siteUrl/);
 });
 
@@ -77,6 +81,7 @@ test('what a project adds to a language stays, and direction is known', () => {
 
 test('patterns for next.config', () => {
   assert.deepEqual(site.sources('/film/:id'), ['/film/:id', '/:locale(en|ru|es|pt-BR)/film/:id']);
+  assert.deepEqual(site.sources('/genre', '/genre/:path*'), [...site.sources('/genre'), ...site.sources('/genre/:path*')]);
   const unknown = new RegExp(`^/${site.unknownAddresses(['api', 'sitemap']).slice('/:address'.length)}$`);
   for (const path of ['/config.json', '/.env', '/x.env/title', '/wp-content/a.php', '/ja', '/enx', '/api.json']) assert.ok(unknown.test(path), path);
   for (const path of ['/', '/en/new', '/pt-BR', '/ru/a.php', '/api/x', '/sitemap/0.xml']) assert.ok(!unknown.test(path), path);

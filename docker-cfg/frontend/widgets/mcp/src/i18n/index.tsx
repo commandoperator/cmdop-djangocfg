@@ -24,7 +24,7 @@ import { zh } from './locales/zh';
 
 import type { McpCopy } from './types';
 
-export type { McpConsentCopy, McpCopy, McpSetupCopy } from './types';
+export type { McpConnectionsCopy, McpConsentCopy, McpCopy, McpSetupCopy } from './types';
 
 /** Every bundled dictionary, typed complete over the shared `Locale` union. */
 export const MCP_DICTIONARIES: Readonly<Record<Locale, McpCopy>> = {

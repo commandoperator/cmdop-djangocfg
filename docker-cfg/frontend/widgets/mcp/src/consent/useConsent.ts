@@ -16,6 +16,8 @@ export interface UseConsentArgs {
   request: string;
   /** The client's name from the query, used when the signed request has none. */
   clientHint?: string | null;
+  /** What the person chose in the host's own words above the buttons; the project's `oauth_grant_terms` judges it. */
+  choice?: unknown;
 }
 
 /** One view at a time: the card renders exactly this, never a mix. */
@@ -37,7 +39,7 @@ export type ConsentView =
  * It never decides on its own: `decide` runs only from the person's press, and a second press while one is in
  * flight is ignored.
  */
-export function useConsent({ apiUrl, mcpPath = '/mcp/', request, clientHint }: UseConsentArgs) {
+export function useConsent({ apiUrl, mcpPath = '/mcp/', request, clientHint, choice }: UseConsentArgs) {
   const copy = useMcpCopy().consent;
   const { isAuthenticated, isLoading, user, freshToken } = useAuth();
   const [outcome, setOutcome] = useState<ConsentOutcome | { kind: 'idle' } | { kind: 'sending' }>({ kind: 'idle' });
@@ -59,7 +61,7 @@ export function useConsent({ apiUrl, mcpPath = '/mcp/', request, clientHint }: U
       const response = await fetch(approveUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
-        body: JSON.stringify({ request, allow }),
+        body: JSON.stringify({ request, allow, ...(allow && choice !== undefined ? { choice } : {}) }),
       });
       next = settleDecision(allow, response.status, await response.json().catch(() => null));
     } catch {
@@ -79,7 +81,7 @@ export function useConsent({ apiUrl, mcpPath = '/mcp/', request, clientHint }: U
   else if (outcome.kind === 'sending') view = { kind: 'sending' };
   else if (outcome.kind === 'approved') view = { kind: 'approved' };
   else if (outcome.kind === 'denied') view = { kind: 'denied' };
-  else if (outcome.kind === 'rejected') view = { kind: 'rejected', message: copy[outcome.reason], retry: outcome.retry };
+  else if (outcome.kind === 'rejected') view = { kind: 'rejected', message: outcome.reason === 'refused' ? outcome.message : copy[outcome.reason], retry: outcome.retry };
   else view = { kind: 'ready' };
 
   return { view, client, host, loopback: isLoopbackHost(host), email: user?.email, decide };

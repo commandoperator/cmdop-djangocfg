@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.801] - 2026-12-28
+
+### Added
+- **A person sees which programs they connected, and disconnects one**: `McpConnections` of `@djangocfg/widget-mcp` 0.4.52. The consent page takes the project's own fields, and the setup button fits a narrow menu, says when its line has no one-time code, and quotes a project that refuses. Needs django-cfg 2.4.282.
+- `languages.sources('/genre', '/genre/:path*')`: several pages at once for `next.config`.
+
 ## [2.1.800] - 2026-12-28
 
 ### Added

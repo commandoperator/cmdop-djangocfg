@@ -47,7 +47,7 @@ authenticated streaming, exact gateway routes and isolated release-candidate
 checks must pass before turning on a public OAuth resource in a consuming project.
 </Callout>
 
-It is **stateless**: client ids, consent requests, codes and tokens are signed with `SECRET_KEY`. No tables, no migration. Rotating `SECRET_KEY` signs everyone out.
+Client ids, consent requests, codes and tokens are signed with `SECRET_KEY`, and no token is stored. Rotating `SECRET_KEY` signs everyone out. From django-cfg 2.4.282 each connection has [a row of its own](#connected-programs).
 
 What the server then serves:
 
@@ -132,9 +132,59 @@ When the person is signed in, the press also connects them without a separate si
 2. The assistant follows step 1a of `prompt.md`: one shell command per client sends `{"code": "…"}` in the body of `POST /agent-setup/exchange` (never in a URL; 30 tries per client address per 10 minutes) and registers the server with the returned token in the `X-MCP-Access-Key` header, without printing it.
 3. The exchange answers `access_token`, `header`, `endpoint`, `expires_in` and a half-hidden `account`, which the assistant reports back so the person sees which account was connected.
 
-The token is the profile's own OAuth access token for that person, living `oauth.setup_ttl` (default 90 days, no refresh). It is revoked like every other OAuth token: sign out everywhere, regenerate the API key, or deactivate the account. When it ends, the client meets the usual 401 with OAuth discovery and offers the browser sign-in. Both steps are written to `MCPAuditLog` (`setup_code_issued`, `setup_code_exchanged`).
+The token is the profile's own OAuth access token for that person, living `oauth.setup_ttl` (default 90 days, no refresh). The person can [end it by itself](#connected-programs), or with every other one: sign out everywhere, regenerate the API key, or deactivate the account. When it ends, the client meets the usual 401 with OAuth discovery and offers the browser sign-in. Both steps are written to `MCPAuditLog` (`setup_code_issued`, `setup_code_exchanged`).
 
 Signed out, or when the server refuses a code, the copied line has no code and the assistant signs in with OAuth. Clients that cannot send a header (claude.ai, ChatGPT) always use OAuth.
+
+## Connected programs
+
+From django-cfg 2.4.282; run `migrate`, it adds one empty table. Whoever connects a program can look at it and end it, without touching the others. The row is looked at on every call, so an ended program is refused from the next one on, and cannot come back by a refresh.
+
+| | |
+|---|---|
+| `GET /cfg/mcp/connections/` | The signed-in person's own: `id`, `client`, `client_host`, `began_by` (`consent`, `setup_code`, `earlier`), `value`, `created_at`, `last_used_at` (exact to ten minutes), `expires_at` |
+| `DELETE /cfg/mcp/connections/<id>/` | Ends one: 204. Another person's is a 404 |
+| Admin, "Connected programs" | An operator can end one, and make or change none |
+
+Signing out everywhere or a new API key still ends all of them. A program that was connected before the upgrade keeps working and gets a row the next time it renews its sign-in; one that was connected with a setup code has no renewal and runs to its end.
+
+### Your project decides about each connection
+
+Without this setting whoever may sign in may connect. With it your function is asked at the consent page and at the setup code:
+
+```python
+mcp.enable_public_profile(oauth_grant_terms="apps.programs.terms.for_connection")
+```
+
+```python
+# apps/programs/terms.py
+from datetime import timedelta
+from django.utils import timezone
+from django_cfg.modules.django_mcp.connections import GrantRefused, GrantTerms
+
+def for_connection(user, client, choice, began_by):
+    project = Project.objects.filter(members=user, pk=(choice or {}).get("project")).first()
+    if project is None:
+        raise GrantRefused("Choose a project that you belong to.")   # the person reads this
+    return GrantTerms(value=f"project:{project.pk} read", expires_at=timezone.now() + timedelta(days=90))
+```
+
+- `choice` is what your page sent along: `{"request": ..., "allow": true, "choice": {...}}` to `oauth/approve/`, `{"choice": {...}}` to `/agent-setup/code`; up to 2 KB of JSON. It is a wish of the browser: judge it.
+- `value` is yours, up to 200 characters. It is never interpreted, never changed and not in the token. Another meaning is another connection.
+- `expires_at` ends the connection and its tokens with it.
+- `client.verified` is true only when the program published its own document; otherwise the name is just what it calls itself.
+- When the function fails, no connection is made. Programs that were connected before you set it have no value: they are refused, and their people connect again.
+
+In a tool:
+
+```python
+from django_cfg.modules.django_mcp.connections import current_grant
+
+grant = current_grant()          # None for a caller with a key
+grant.value, grant.client, grant.expires_at
+```
+
+Whether the person still belongs to the project is for your tool to ask on every call: a membership can end while a connection stands.
 
 ## After authorization: what each client does
 

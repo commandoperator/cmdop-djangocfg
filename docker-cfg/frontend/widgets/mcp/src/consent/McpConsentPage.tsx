@@ -8,9 +8,9 @@ import type { Locale } from '@djangocfg/i18n/copy';
 import { useMcpCopy } from '../i18n';
 import type { McpServer } from '../install';
 import { readConsentRequest } from './consentHash';
-import { McpApproval } from './McpApproval';
+import { McpApproval, type McpApprovalProps } from './McpApproval';
 
-export interface McpConsentPageProps {
+export interface McpConsentPageProps extends Pick<McpApprovalProps, 'choice' | 'canAllow' | 'children'> {
   /** The MCP server whose `oauth/approve/` answers; defaults like the rest of the widget. */
   server?: Partial<McpServer>;
   locale?: Locale;
@@ -32,9 +32,10 @@ interface Pending {
  * django-cfg sends the assistant's user to `<site_url>/connect/mcp/authorize#request=…` by default. The page reads
  * the signed request from the fragment (never sent to a server), sends a guest to sign in and back to the same
  * address, removes the fragment once a signed-in user sees it, and asks Allow / Cancel. Nothing is decided without
- * a press. Inside a frame it shows nothing, so another site cannot overlay it.
+ * a press. A project that judges each connection (`oauth_grant_terms`) puts its own fields in as `children`, hands what
+ * was chosen over as `choice` and keeps Allow shut with `canAllow={false}` until something is. Inside a frame it shows nothing, so another site cannot overlay it.
  */
-export function McpConsentPage({ server, locale, className }: McpConsentPageProps) {
+export function McpConsentPage({ server, locale, className, choice, canAllow, children }: McpConsentPageProps) {
   const copy = useMcpCopy(locale).consent;
   const { isAuthenticated, isLoading, saveRedirectUrl, routes } = useAuth();
   const router = useCfgRouter();
@@ -66,7 +67,9 @@ export function McpConsentPage({ server, locale, className }: McpConsentPageProp
   return (
     <main className={wrap}>
       {pending ? (
-        <McpApproval key={pending.request} request={pending.request} server={server} />
+        <McpApproval key={pending.request} request={pending.request} server={server} choice={choice} canAllow={canAllow}>
+          {children}
+        </McpApproval>
       ) : (
         <p role="alert" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">
           {copy.expired}

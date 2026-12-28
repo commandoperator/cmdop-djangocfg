@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { copyWhenReady, fetchSetupCode, setupCodeUrl, withSetupCode } from './setupCode';
+import { copyWhenReady, fetchSetupCode, SetupRefused, setupCodeUrl, withSetupCode } from './setupCode';
 
 describe('setup code', () => {
   it('lives on the MCP origin', () => {
@@ -25,6 +25,20 @@ describe('setup code', () => {
     expect(await fetchSetupCode('https://x/agent-setup/code', 'jwt', call)).toBeNull();
     const refused = vi.fn<typeof globalThis.fetch>(async () => new Response('{}', { status: 429 }));
     expect(await fetchSetupCode('https://x/agent-setup/code', 'jwt', refused)).toBeNull();
+  });
+
+  it('passes on the project’s own no, and takes any other 403 for no code', async () => {
+    const answer = (body: string) => vi.fn<typeof globalThis.fetch>(async () => new Response(body, { status: 403 }));
+    await expect(fetchSetupCode('https://x/c', 'jwt', answer('{"error":"refused","error_description":"Choose a project."}'))).rejects.toThrow(new SetupRefused('Choose a project.'));
+    expect(await fetchSetupCode('https://x/c', 'jwt', answer('<html>'))).toBeNull();
+  });
+
+  it('hands over what the connection is for, only when there is something', async () => {
+    const call = vi.fn<typeof globalThis.fetch>(async () => new Response('{"code":"ABCD-EFGH-JKLM"}'));
+    await fetchSetupCode('https://x/agent-setup/code', 'jwt', call, { project: 7 });
+    expect(call.mock.calls[0]![1]).toMatchObject({ body: '{"choice":{"project":7}}', headers: { 'Content-Type': 'application/json' } });
+    await fetchSetupCode('https://x/agent-setup/code', 'jwt', call);
+    expect(call.mock.calls[1]![1]).not.toHaveProperty('body');
   });
 
   it('copies the finished line when the clipboard cannot take a promise', async () => {

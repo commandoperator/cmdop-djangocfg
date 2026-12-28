@@ -18,18 +18,29 @@ export function withSetupCode(line: string, code: string): string {
   return `${line} — setup code: ${code}`;
 }
 
+/** The project said no to this connection (`oauth_grant_terms`), in its own words. */
+export class SetupRefused extends Error {}
+
 /**
- * Ask for a code with the person's bearer. `null` when there is no bearer or the server refuses (signed out, rate
- * limited, MCP off): the pill then copies the plain line and the agent signs in with OAuth.
+ * Ask for a code with the person's bearer. `null` when there is no bearer or no code to be had (signed out, rate
+ * limited, MCP off): the pill then copies the plain line and the agent signs in with OAuth. Throws `SetupRefused` when
+ * the project itself says no: a sign-in would only meet the same answer.
  */
-export async function fetchSetupCode(url: string | null, token: string | null | undefined, call: typeof fetch = fetch): Promise<string | null> {
+export async function fetchSetupCode(url: string | null, token: string | null | undefined, call: typeof fetch = fetch, choice?: unknown): Promise<string | null> {
   if (!url || !token) return null;
   try {
-    const response = await call(url, { method: 'POST', credentials: 'omit', headers: { Authorization: `Bearer ${token}` } });
-    if (!response.ok) return null;
-    const body = (await response.json()) as { code?: unknown };
+    const response = await call(url, {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { Authorization: `Bearer ${token}`, ...(choice === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(choice === undefined ? {} : { body: JSON.stringify({ choice }) }),
+    });
+    const body = (await response.json().catch(() => null)) as { code?: unknown; error?: unknown; error_description?: unknown } | null;
+    if (response.status === 403 && body?.error === 'refused' && typeof body.error_description === 'string') throw new SetupRefused(body.error_description.slice(0, 300));
+    if (!response.ok || !body) return null;
     return typeof body.code === 'string' && /^[A-Z0-9-]{8,32}$/.test(body.code) ? body.code : null;
-  } catch {
+  } catch (error) {
+    if (error instanceof SetupRefused) throw error;
     return null;
   }
 }

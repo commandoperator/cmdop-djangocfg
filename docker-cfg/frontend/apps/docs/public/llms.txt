@@ -485,6 +485,8 @@
 - [Release v2.4.278](https://djangocfg.cmdop.ai/updates/releases/v2-4-278): Four parts of a checked form that every project wrote by hand.
 - [Release v2.4.279](https://djangocfg.cmdop.ai/updates/releases/v2-4-279): The question that a form check asks each day before its lead leaves one line in the log and no traceback.
 - [Release v2.4.280](https://djangocfg.cmdop.ai/updates/releases/v2-4-280): Recordings of calls (django_llm.features.transcribe.recording): plan_recording(file) finds the speech with ffmpeg, leaves silence out and cuts long talk…
+- [Release v2.4.281](https://djangocfg.cmdop.ai/updates/releases/v2-4-281): django_github: Repository.permissions, what the owner of the token may do. GitHub sign-in uses PKCE, and gives its token back.
+- [Release v2.4.282](https://djangocfg.cmdop.ai/updates/releases/v2-4-282): A connected program can be disconnected.
 - [Security Advisories](https://djangocfg.cmdop.ai/updates/security): Security updates and vulnerability disclosures for Django-CFG
 - [CVE-2025-55184 & CVE-2025-55183: Next.js DoS and Source Code Exposure](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-55184-55183): High-severity Denial of Service and medium-severity Source Code Exposure vulnerabilities in React Server Components. Immediate update required.
 - [CVE-2025-66478: Critical Next.js RCE Vulnerability](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-66478): Critical vulnerability in React Server Components allowing remote code execution. Immediate update required.

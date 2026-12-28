@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactElement } from "react";
+import { useState, type ComponentProps, type ReactElement } from "react";
 
 import { StoryAuth } from "../stories/auth";
 import { McpConsentPage } from "./McpConsentPage";
@@ -38,3 +38,25 @@ export const Local: Story = { decorators: [at(`#request=${request("localhost:531
 
 /** Opened without a request (or the link lost it). */
 export const NoRequest: Story = { decorators: [at("")] };
+
+function WithProject(args: ComponentProps<typeof McpConsentPage>) {
+  const [project, setProject] = useState("");
+  return (
+    <McpConsentPage {...args} choice={{ project }} canAllow={project !== ""}>
+      <label className="flex flex-col gap-1 text-foreground">
+        Which project may it use?
+        <select value={project} onChange={(event) => setProject(event.target.value)} className="min-h-10 rounded-md border border-border bg-background px-2">
+          <option value="">Choose…</option>
+          <option value="7">Atlas</option>
+          <option value="9">Borealis</option>
+        </select>
+      </label>
+    </McpConsentPage>
+  );
+}
+
+/** A project that judges each connection asks what it is for. The presses are tried in `Consent`: inside a frame, as in the test runner, this page shows nothing on purpose. */
+export const AsksForAProject: Story = {
+  decorators: [at(`#request=${request("claude.ai", "Claude")}&client=Claude`)],
+  render: (args) => <WithProject {...args} />,
+};
