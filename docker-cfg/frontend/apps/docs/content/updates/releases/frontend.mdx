@@ -7,6 +7,18 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.802
+
+28 December 2026.
+
+**Added**
+
+- **"Your account does not have GitHub yet" leads on** (`AuthLayout`). The address that the provider proved is in the field, so a code by email is one press. After the sign-in the page offers once to connect the provider (whoever has just signed in with a code of their authenticator is not asked for another, with django-cfg 2.4.283), says which account at the provider it was, with Undo, and goes on to the page the person wanted. A project does nothing for it.
+
+**Fixed**
+
+- Cancel at the provider while connecting from the settings goes back to the settings. It ended on the sign-in form.
+
 ## 2.1.801
 
 28 December 2026.

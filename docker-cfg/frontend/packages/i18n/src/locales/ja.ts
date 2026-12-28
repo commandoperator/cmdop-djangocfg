@@ -346,7 +346,7 @@ export const ja: I18nTranslations = {
           email_not_verified: "プロバイダーでメールアドレスが確認されていません。そちらで確認するか、別の方法でログインしてください。",
           hosted_domain_not_allowed: "このドメインのアカウントではログインできません。",
           account_inactive: "このアカウントは無効です。サポートにお問い合わせください。",
-          link_not_allowed: "{provider} はまだこのアカウントに接続されていません。メールで届くコードでログインしてから、設定の「ログイン方法」で {provider} を接続してください。",
+          link_not_allowed: "{provider} はまだこのアカウントに接続されていません。メールで届くコードでログインしてください。その後、ワンクリックで {provider} を接続できます。",
           registration_closed: "この {provider} アカウントにはアクセス権がありません。新規登録は受け付けていません。別のアカウントを使うか、招待を依頼してください。",
           rate_limited: "試行回数が多すぎます。しばらくしてからもう一度お試しください。",
           provider_unavailable: "プロバイダーが現在利用できません。しばらくしてからもう一度お試しください。",

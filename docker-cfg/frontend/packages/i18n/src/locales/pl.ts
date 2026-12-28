@@ -346,7 +346,7 @@ export const pl: I18nTranslations = {
           email_not_verified: "Dostawca nie zweryfikował Twojego adresu e-mail. Zweryfikuj go tam lub wybierz inny sposób logowania.",
           hosted_domain_not_allowed: "Konta z tej domeny nie mogą się tutaj logować.",
           account_inactive: "To konto jest wyłączone. Skontaktuj się z pomocą techniczną.",
-          link_not_allowed: "{provider} nie jest jeszcze połączony z tym kontem. Zaloguj się kodem z e-maila, a potem połącz {provider} w Ustawieniach, w sekcji Metody logowania.",
+          link_not_allowed: "{provider} nie jest jeszcze połączony z tym kontem. Zaloguj się kodem z e-maila. Potem połączysz {provider} jednym kliknięciem.",
           registration_closed: "To konto {provider} nie ma tu dostępu. Rejestracja jest zamknięta: użyj innego konta lub poproś o zaproszenie.",
           rate_limited: "Zbyt wiele prób. Poczekaj chwilę i spróbuj ponownie.",
           provider_unavailable: "Dostawca jest teraz niedostępny. Spróbuj ponownie za chwilę.",

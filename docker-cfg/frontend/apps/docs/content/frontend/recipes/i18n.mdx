@@ -139,7 +139,7 @@ import { defineLanguages } from '@djangocfg/nextjs/languages';
 
 export const languages = defineLanguages({
   site: 'public',                       // or 'app'; there is no default
-  siteUrl: 'https://example.com',
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com',
   default: 'en',
   languages: [
     { code: 'en', og_locale: 'en_US' },
@@ -151,6 +151,8 @@ export const languages = defineLanguages({
   trailingSlash: true,                  // as in next.config
 });
 ```
+
+Give `siteUrl` the production origin as its fallback, as here: without any, a build stops at the first page that asks for its alternates. Pages often have a `languages` of their own, the languages of a film; then export this one as `siteLanguages`.
 
 | `site` | Means | What follows |
 |---|---|---|
@@ -171,11 +173,11 @@ the whole site. `languages.read(pathname)` gives the language and the page witho
 
 | Where | What |
 |---|---|
-| A page's metadata | `alternates: languages.alternates('/pricing', locale)`. For a page with a text in some languages only, a third argument: `languages.alternates('/film/x', locale, film.languages)` |
+| A page's metadata | `alternates: languages.alternates('/pricing', locale)`. For a page with a text in some languages only, a third argument: `languages.alternates('/film/x', locale, film.languages)`. A paged list hands its query over, `languages.alternates('/genre?page=2', locale)`: each page is its own canonical, beside the same page of the other languages. Where those lists may be shorter, name this language alone: `languages.alternates('/genre?page=2', locale, [locale])` |
 | `robots` of a page | `languages.isIndexed(locale, film.languages)` |
 | `app/sitemap.ts` | `languages.sitemap('/pricing')`: every indexed language with the same alternates as in the page |
 | Links and JSON-LD | `languages.path('/pricing', locale)`, `languages.url(...)` |
-| `next.config` | `languages.sources('/film/:id')` for headers and redirects in every language; `languages.unknownAddresses()` for a plain 404 on `/x.env/title` before a page asks its data |
+| `next.config` | `languages.sources('/film/:id')`, from npm 2.1.801 several at once, `languages.sources('/genre', '/genre/:path*')`, for headers and redirects in every language; `languages.unknownAddresses()` for a plain 404 on `/x.env/title` before a page asks its data |
 | Navigation and `BaseApp` | `languages.routing` |
 | A switcher of your own | `useChangeLocale(languages)`: the filters in the address stay |
 

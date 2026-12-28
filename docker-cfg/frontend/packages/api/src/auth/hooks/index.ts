@@ -26,11 +26,14 @@ export {
   isOAuthProviderId,
   clearOAuthAttempt,
   startOAuthLink,
+  readOAuthLinkReturn,
+  isSignInPage,
   OAUTH_PROVIDER_IDS,
   type OAuthUser,
   type UseOAuthLoginOptions,
   type UseOAuthLoginReturn,
 } from './useOAuthLogin';
+export { forgetOAuthOffer, readOAuthOffer } from '../utils/oauthOffer';
 export { useOAuthProviders, type UseOAuthProvidersReturn } from './useOAuthProviders';
 export { useOAuthConnections, type UseOAuthConnectionsReturn } from './useOAuthConnections';
 /** @deprecated Use `useOAuthLogin`. Removed in the next minor. */

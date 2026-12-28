@@ -4,7 +4,8 @@ import { useSearchParams } from 'next/navigation';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-    beginTwoFactorChallenge, clearOAuthAttempt, isOAuthProviderId, type OAuthFailureCode, useOAuthLogin
+    beginTwoFactorChallenge, clearOAuthAttempt, isOAuthProviderId, isSignInPage, type OAuthFailureCode, readOAuthLinkReturn, useCfgRouter,
+    useOAuthLogin
 } from '@djangocfg/api/auth';
 
 import { useAuthFormContext } from '../../../context';
@@ -40,7 +41,8 @@ type CallbackStatus = 'idle' | 'processing' | 'challenge';
  */
 function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProps) {
   const searchParams = useSearchParams();
-  const { setStep, setOAuthNotice } = useAuthFormContext();
+  const { setStep, setOAuthNotice, setIdentifier, setOAuthLinkEnd, closeOAuthOffer } = useAuthFormContext();
+  const router = useCfgRouter();
   const errorText = useOAuthErrorText();
 
   const [status, setStatus] = useState<CallbackStatus>('idle');
@@ -54,10 +56,12 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
     (providerId: string, code: OAuthFailureCode | undefined, message?: string, email?: string) => {
       // Cancel is not an error: the visitor is simply back at the form.
       if (describeOAuthFailure(code)) setOAuthNotice({ provider: providerId, code, email });
+      // The way on is a code to this address: it is theirs, the provider has just proved it.
+      if (code === 'link_not_allowed' && email) setIdentifier(email);
       setStatus('idle');
       onError?.(errorText(code, message, providerId));
     },
-    [errorText, setOAuthNotice, onError],
+    [errorText, setOAuthNotice, setIdentifier, onError],
   );
 
   const failRef = useRef(fail);
@@ -68,10 +72,16 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
     redirectUrl,
     skipRedirect: true, // The success screen navigates.
     onSuccess: (user, isNewUser, providerId) => {
+      setStatus('idle'); // the wait is over: it would lie over an offer to connect another provider
       setStep('success');
       onSuccess?.(user, isNewUser, providerId);
     },
     onError: (message, code, email) => failRef.current(providerRef.current ?? '', code, message, email),
+    onLinked: (end) => {
+      setStatus('idle');
+      setOAuthLinkEnd(end);
+      setStep('success');
+    },
     onRequires2FA: (sessionId) => {
       // The dialog needs the page; this overlay would cover it.
       setStatus('challenge');
@@ -91,14 +101,22 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
 
     if (intent.kind === 'failure') {
       // The attempt is over: no exchange will spend the stored state.
+      const linkReturn = readOAuthLinkReturn();
       clearOAuthAttempt();
+      if (linkReturn) {
+        // A signed-in person who changed their mind goes on, or back to the settings, and not to a form for signing in.
+        if (!isSignInPage(linkReturn)) return router.hardPush(linkReturn);
+        if (intent.code !== 'cancelled' && isOAuthProviderId(intent.provider)) setOAuthLinkEnd({ provider: intent.provider, code: intent.code });
+        else closeOAuthOffer();
+        return setStep('success');
+      }
       fail(intent.provider, intent.code, intent.description);
       return;
     }
 
     setStatus('processing');
     void complete(intent.provider, intent.code, intent.state);
-  }, [searchParams, complete, fail]);
+  }, [searchParams, complete, fail, router, closeOAuthOffer, setOAuthLinkEnd, setStep]);
 
   if (status !== 'processing') return null;
 

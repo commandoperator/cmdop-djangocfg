@@ -17,7 +17,7 @@ export interface UseOAuthConnectionsReturn {
   errorCode: OAuthFailureCode | null;
   error: string | null;
   /** Leaves the page for the provider on success; resolves false when the server refused. */
-  connect: (provider: OAuthProviderId, code?: string) => Promise<boolean>;
+  connect: (provider: OAuthProviderId, code?: string, options?: { fromSignIn?: boolean }) => Promise<boolean>;
   disconnect: (provider: OAuthProviderId) => Promise<boolean>;
   refresh: () => Promise<void>;
   clearError: () => void;
@@ -64,11 +64,11 @@ export const useOAuthConnections = (): UseOAuthConnectionsReturn => {
     return false;
   };
 
-  const connect = useCallback(async (provider: OAuthProviderId, code = '') => {
+  const connect = useCallback(async (provider: OAuthProviderId, code = '', options?: { fromSignIn?: boolean }) => {
     setError(null);
     setErrorCode(null);
     try {
-      await startOAuthLink(provider, code);
+      await startOAuthLink(provider, code, options);
       return true;
     } catch (err) {
       return fail(err, 'Could not start connecting the account');

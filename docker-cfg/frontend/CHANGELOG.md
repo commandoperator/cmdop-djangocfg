@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.802] - 2026-12-28
+
+### Added
+- **"Your account does not have GitHub yet" leads on** (`AuthLayout`). The address that the provider proved is in the field, so a code by email is one press. After the sign-in the page offers once to connect the provider (whoever has just signed in with a code of their authenticator is not asked for another, with django-cfg 2.4.283), says which account at the provider it was, with Undo, and goes on to the page the person wanted. A project does nothing for it.
+
+### Fixed
+- Cancel at the provider while connecting from the settings goes back to the settings. It ended on the sign-in form.
+
 ## [2.1.801] - 2026-12-28
 
 ### Added

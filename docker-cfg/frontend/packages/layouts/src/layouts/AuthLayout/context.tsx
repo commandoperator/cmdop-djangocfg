@@ -1,11 +1,11 @@
 'use client';
 
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
-import { useAuthForm, useOAuthProviders } from '@djangocfg/api/auth';
+import { forgetOAuthOffer, readOAuthOffer, useAuthForm, useOAuthProviders } from '@djangocfg/api/auth';
 
 import { resolveOAuthProviders } from './components/oauth/providers/resolveProviders';
-import type { AuthFormContextType, AuthLayoutProps, OAuthFailure } from './types';
+import type { AuthFormContextType, AuthLayoutProps, OAuthFailure, OAuthLinkEnd } from './types';
 
 // Exported so test/mock providers (storybook) can supply their own value
 // without re-implementing AuthFormProvider end-to-end.
@@ -65,6 +65,20 @@ export const AuthFormProvider: React.FC<AuthLayoutProps> = ({
       : undefined,
   });
 
+  const [oauthLinkEnd, setOAuthLinkEnd] = useState<OAuthLinkEnd | null>(null);
+  const [offerClosed, setOfferClosed] = useState(false);
+  const closeOAuthOffer = useCallback(() => {
+    forgetOAuthOffer();
+    setOfferClosed(true);
+  }, []);
+  const signedIn = authForm.step === 'success';
+  const oauthOffer = useMemo(() => {
+    if (!signedIn || offerClosed) return null;
+    if (oauthLinkEnd) return { provider: oauthLinkEnd.provider, end: oauthLinkEnd };
+    const provider = readOAuthOffer();
+    return provider ? { provider } : null;
+  }, [signedIn, offerClosed, oauthLinkEnd]);
+
   const value: AuthFormContextType = useMemo(
     () => ({
       ...authForm,
@@ -76,6 +90,9 @@ export const AuthFormProvider: React.FC<AuthLayoutProps> = ({
       oauth,
       oauthNotice,
       setOAuthNotice,
+      oauthOffer,
+      setOAuthLinkEnd,
+      closeOAuthOffer,
       logo,
       redirectUrl,
       // Renamed: `marketingConsent` (the name) is the checkbox STATE from the form hook.
@@ -89,6 +106,8 @@ export const AuthFormProvider: React.FC<AuthLayoutProps> = ({
       privacyUrl,
       oauth,
       oauthNotice,
+      oauthOffer,
+      closeOAuthOffer,
       logo,
       redirectUrl,
       marketingConsent,

@@ -346,7 +346,7 @@ export const tr: I18nTranslations = {
           email_not_verified: "Sağlayıcı e-posta adresinizi doğrulamamış. Orada doğrulayın veya başka bir giriş yöntemi kullanın.",
           hosted_domain_not_allowed: "Bu alan adındaki hesaplar burada giriş yapamaz.",
           account_inactive: "Bu hesap devre dışı. Lütfen destekle iletişime geçin.",
-          link_not_allowed: "{provider} bu hesaba henüz bağlı değil. E-postayla gelen kodla giriş yapın, ardından Ayarlar > Giriş yöntemleri bölümünden {provider} hesabını bağlayın.",
+          link_not_allowed: "{provider} bu hesaba henüz bağlı değil. E-postayla gelen kodla giriş yapın. Ardından {provider} hesabını tek tıklamayla bağlayabilirsiniz.",
           registration_closed: "Bu {provider} hesabının burada erişimi yok. Kayıtlar kapalı: başka bir hesap kullanın veya davet isteyin.",
           rate_limited: "Çok fazla deneme. Biraz bekleyip tekrar deneyin.",
           provider_unavailable: "Sağlayıcı şu an kullanılamıyor. Birazdan tekrar deneyin.",

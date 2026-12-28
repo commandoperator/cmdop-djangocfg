@@ -24,7 +24,7 @@ import { useAppT } from '@djangocfg/i18n';
 import { Suspense } from '../../components';
 import { TwoFactorChallengeDialog } from '../../snippets/TwoFactor';
 import { AuthBrandPanel, AuthTopBar } from './components/shared';
-import { OAuthCallback } from './components/oauth';
+import { OAuthCallback, OAuthOffer } from './components/oauth';
 import { IdentifierStep, OTPStep } from './components/steps';
 import { AUTH } from './constants';
 import { AuthFormProvider, useAuthFormContext } from './context';
@@ -226,17 +226,17 @@ const AuthContent: React.FC = memo(function AuthContent() {
     case 'otp':
       return <OTPStep />;
     case 'success':
-      // Success is rendered as full-screen overlay, return null here
-      return null;
+      // Success is a full-screen overlay; before it, once, the offer to connect the provider that the person came with.
+      return <OAuthOffer />;
     default:
       return <IdentifierStep />;
   }
 });
 
 const AuthSuccessOverlay: React.FC = memo(function AuthSuccessOverlay() {
-  const { step, redirectUrl } = useAuthFormContext();
+  const { step, redirectUrl, oauthOffer } = useAuthFormContext();
 
-  if (step !== 'success') {
+  if (step !== 'success' || oauthOffer) {
     return null;
   }
 

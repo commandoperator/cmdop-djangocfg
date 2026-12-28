@@ -5,6 +5,7 @@
  *   buttons/    the buttons: one provider button, the list, the list wired to the hook
  *   notice/     the inline message after a failed round trip
  *   callback/   finishing the round trip on /auth?provider=<id>: URL parsing, the wait overlay
+ *   connect/    after the sign-in: the offer to connect the provider that was refused, and how that ended
  *   errors/     failure code -> copy and next step, in one table
  *
  * `OAuthSection` is what `IdentifierStep` mounts: notice, buttons, "or".
@@ -14,6 +15,7 @@
 export { OAuthSection, type OAuthSectionProps } from './OAuthSection';
 
 export { OAuthCallback, type OAuthCallbackProps } from './callback/OAuthCallback';
+export { OAuthOffer, OAuthOfferView, type OAuthOfferViewProps } from './connect/OAuthOffer';
 export { OAuthCallbackOverlay, type OAuthCallbackOverlayProps } from './callback/OAuthCallbackOverlay';
 
 export { OAuthButtons, type OAuthButtonsProps } from './buttons/OAuthButtons';

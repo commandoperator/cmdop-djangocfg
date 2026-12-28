@@ -51,6 +51,7 @@ vi.mock('../../_api/endpoints', () => sdk);
 const STATE_KEY = 'cfg.auth.oauth_state';
 const PROVIDER_KEY = 'cfg.auth.oauth_provider';
 const REDIRECT_KEY = 'cfg.auth.redirect_url';
+const OFFER_KEY = 'cfg.auth.oauth_offer';
 const USER = { id: 7, email: 'jane@example.com' };
 const SESSION = { requires_2fa: false, access: 'a1', refresh: 'r1', user: USER, is_new_user: true };
 
@@ -305,6 +306,42 @@ describe('useOAuthLogin', () => {
 
       expect(hardPush).toHaveBeenCalledWith('/private/settings');
       expect(JSON.parse(sessionStorage.getItem(LINK_ERROR_KEY) ?? '{}')).toMatchObject({ code: 'already_linked' });
+    });
+
+    it('a link from the sign-in page keeps the wanted page and tells the page how it ended', async () => {
+      sdk.cfgAccountsOauthGithubLinkCreate.mockResolvedValue({ authorization_url: '#at-the-provider', state: 'ln-1' });
+      sessionStorage.setItem(REDIRECT_KEY, '"/film/7"');
+      sessionStorage.setItem(OFFER_KEY, `github ${Date.now() + 1000}`);
+      const { startOAuthLink } = await import('../hooks/useOAuthLogin');
+      await startOAuthLink('github', '', { fromSignIn: true });
+      expect(sessionStorage.getItem(OFFER_KEY)).toBeNull();
+
+      const connection = { provider: 'github', provider_username: 'octo' };
+      sdk.cfgAccountsOauthGithubLinkCompleteCreate.mockResolvedValue(connection);
+      const onLinked = vi.fn();
+      const { result } = await loadHook({ onLinked });
+      await act(async () => {
+        await result.current.complete('github', 'code-1', 'ln-1');
+      });
+      expect(onLinked).toHaveBeenCalledWith({ provider: 'github', connection });
+      expect(hardPush).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(REDIRECT_KEY)).toBe('"/film/7"');
+    });
+
+    it('remembers a refused provider for half an hour, and only that refusal', async () => {
+      const { readOAuthOffer } = await import('../utils/oauthOffer');
+      for (const [error, offered] of [['registration_closed', null], ['link_not_allowed', 'github']] as const) {
+        sessionStorage.setItem(STATE_KEY, 's-1');
+        sessionStorage.setItem(PROVIDER_KEY, 'github');
+        sdk.cfgAccountsOauthGithubCallbackCreate.mockRejectedValueOnce(new APIError(403, { error }, '/x'));
+        const { result } = await loadHook();
+        await act(async () => {
+          await result.current.complete('github', 'code-1', 's-1');
+        });
+        expect(readOAuthOffer()).toBe(offered);
+      }
+      expect(readOAuthOffer(Date.now() + 31 * 60_000)).toBeNull();
+      expect(sessionStorage.getItem(OFFER_KEY)).toBeNull();
     });
 
     it('a stray link state from another browser is refused before any request', async () => {

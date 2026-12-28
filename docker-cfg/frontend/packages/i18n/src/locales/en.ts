@@ -346,7 +346,7 @@ export const en: I18nTranslations = {
           email_not_verified: "The provider has not verified your email address. Verify it there, or use another sign-in method.",
           hosted_domain_not_allowed: "Accounts from this domain cannot sign in here.",
           account_inactive: "This account is disabled. Please contact support.",
-          link_not_allowed: "{provider} is not connected to this account yet. Sign in with a code by email, then connect {provider} in Settings, under Sign-in methods.",
+          link_not_allowed: "{provider} is not connected to this account yet. Sign in with a code by email. After that you can connect {provider} with one press.",
           registration_closed: "This {provider} account has no access here. Registration is closed: use another account, or ask for an invitation.",
           rate_limited: "Too many attempts. Please wait a moment and try again.",
           provider_unavailable: "The provider is unavailable right now. Please try again shortly.",

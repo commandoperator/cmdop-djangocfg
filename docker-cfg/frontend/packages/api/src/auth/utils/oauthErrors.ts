@@ -20,7 +20,7 @@ export interface OAuthFailure {
   code?: OAuthFailureCode;
   /** English text for callers without a translator: server prose, else a generic sentence. */
   message: string;
-  /** Only with `registration_closed`: the address the provider has just proved. For the person's own screen, not for logs. */
+  /** Only when the address was refused (`registration_closed`, `link_not_allowed`): the one that the provider has just proved. For the person's own screen, not for logs. */
   email?: string;
 }
 

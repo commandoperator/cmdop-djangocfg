@@ -346,7 +346,7 @@ export const es: I18nTranslations = {
           email_not_verified: "El proveedor no ha verificado tu correo electrónico. Verifícalo allí o usa otro método.",
           hosted_domain_not_allowed: "Las cuentas de este dominio no pueden iniciar sesión aquí.",
           account_inactive: "Esta cuenta está desactivada. Contacta con soporte.",
-          link_not_allowed: "{provider} aún no está conectado a esta cuenta. Inicia sesión con un código por correo y luego conecta {provider} en Configuración, en Métodos de inicio de sesión.",
+          link_not_allowed: "{provider} aún no está conectado a esta cuenta. Inicia sesión con un código por correo. Después podrás conectar {provider} con un clic.",
           registration_closed: "Esta cuenta de {provider} no tiene acceso aquí. El registro está cerrado: usa otra cuenta o pide una invitación.",
           rate_limited: "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
           provider_unavailable: "El proveedor no está disponible ahora. Inténtalo en unos minutos.",

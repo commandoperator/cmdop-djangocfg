@@ -346,7 +346,7 @@ export const ko: I18nTranslations = {
           email_not_verified: "제공업체에서 이메일 주소가 확인되지 않았습니다. 그곳에서 확인하거나 다른 로그인 방법을 사용해 주세요.",
           hosted_domain_not_allowed: "이 도메인의 계정은 여기서 로그인할 수 없습니다.",
           account_inactive: "이 계정은 비활성화되었습니다. 지원팀에 문의해 주세요.",
-          link_not_allowed: "{provider}이(가) 아직 이 계정에 연결되지 않았습니다. 이메일로 받은 코드로 로그인한 뒤 설정의 로그인 방법 항목에서 {provider}을(를) 연결하세요.",
+          link_not_allowed: "{provider}이(가) 아직 이 계정에 연결되지 않았습니다. 이메일로 받은 코드로 로그인하세요. 그다음 한 번만 누르면 {provider}을(를) 연결할 수 있습니다.",
           registration_closed: "이 {provider} 계정에는 접근 권한이 없습니다. 가입이 마감되었습니다. 다른 계정을 사용하거나 초대를 요청하세요.",
           rate_limited: "시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
           provider_unavailable: "제공업체를 지금 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",

@@ -148,6 +148,17 @@ From django-cfg 2.4.282; run `migrate`, it adds one empty table. Whoever connect
 
 Signing out everywhere or a new API key still ends all of them. A program that was connected before the upgrade keeps working and gets a row the next time it renews its sign-in; one that was connected with a setup code has no renewal and runs to its end.
 
+On the page, from `@djangocfg/widget-mcp` 0.4.52:
+
+```tsx
+import { McpConnections } from '@djangocfg/widget-mcp';
+
+<h2>Connected programs</h2>
+<McpConnections describe={({ value }) => projectName(value)} />
+```
+
+A program leaves the list only when the server has ended it. `useMcpConnections()` is the same without the looks.
+
 ### Your project decides about each connection
 
 Without this setting whoever may sign in may connect. With it your function is asked at the consent page and at the setup code:
@@ -174,6 +185,24 @@ def for_connection(user, client, choice, began_by):
 - `expires_at` ends the connection and its tokens with it.
 - `client.verified` is true only when the program published its own document; otherwise the name is just what it calls itself.
 - When the function fails, no connection is made. Programs that were connected before you set it have no value: they are refused, and their people connect again.
+
+Your own fields on the consent page, between who asks and the buttons:
+
+```tsx
+const [project, setProject] = useState('');
+
+<McpConsentPage choice={{ project }} canAllow={project !== ''}>
+  <ProjectSelect value={project} onChange={setProject} />
+</McpConsentPage>
+```
+
+Allow stays shut until something is chosen, Cancel does not. What your function refuses is quoted there, and the person can choose again. The setup button takes `choice` too:
+
+```tsx
+<McpSetupButton size="compact" choice={{ project: project.id }} onCopied={({ code }) => setNext(code ? 'paste' : 'paste-and-sign-in')} />
+```
+
+`compact` fits a menu from 200 px on. `code` is false when no one-time code was to be had: the line works, and the agent asks the person to sign in; the button says so.
 
 In a tool:
 

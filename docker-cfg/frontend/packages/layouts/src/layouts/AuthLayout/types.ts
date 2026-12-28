@@ -18,7 +18,7 @@ export type {
   UseAuthFormOptions,
 } from '@djangocfg/api/auth';
 
-import type { AuthFormReturn, OAuthFailureCode, OAuthProviderId } from '@djangocfg/api/auth';
+import type { AuthFormReturn, OAuthFailureCode, OAuthProviderId, UseOAuthLoginOptions } from '@djangocfg/api/auth';
 
 import type { AuthBackgroundConfig, AuthShellVariant } from './shells';
 
@@ -96,13 +96,20 @@ export interface AuthFormContextType
   /** The failed provider round trip the form should explain, until the visitor dismisses it. */
   oauthNotice: OAuthFailure | null;
   setOAuthNotice: (failure: OAuthFailure | null) => void;
+  /** After a sign-in: a provider to connect, or the end of connecting it. The page waits with leaving until it is closed. */
+  oauthOffer: { provider: string } | { provider: string; end: OAuthLinkEnd } | null;
+  setOAuthLinkEnd: (end: OAuthLinkEnd) => void;
+  closeOAuthOffer: () => void;
 }
+
+/** How a link ended that began on this page. */
+export type OAuthLinkEnd = Parameters<NonNullable<UseOAuthLoginOptions['onLinked']>>[0];
 
 /** A provider sign-in that did not finish. `code` is absent when the cause is unknown. */
 export interface OAuthFailure {
   provider: string;
   code?: OAuthFailureCode;
-  /** The address the provider proved, with `registration_closed`. */
+  /** The address the provider proved, with `registration_closed` and `link_not_allowed`. */
   email?: string;
 }
 

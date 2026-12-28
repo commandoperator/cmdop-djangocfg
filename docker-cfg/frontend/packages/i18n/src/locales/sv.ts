@@ -346,7 +346,7 @@ export const sv: I18nTranslations = {
           email_not_verified: "Leverantören har inte verifierat din e-postadress. Verifiera den där eller använd ett annat inloggningssätt.",
           hosted_domain_not_allowed: "Konton från den här domänen kan inte logga in här.",
           account_inactive: "Det här kontot är inaktiverat. Kontakta support.",
-          link_not_allowed: "{provider} är inte kopplat till det här kontot ännu. Logga in med en kod via e-post och koppla sedan {provider} under Inställningar > Inloggningsmetoder.",
+          link_not_allowed: "{provider} är inte kopplat till det här kontot ännu. Logga in med en kod via e-post. Sedan kan du koppla {provider} med ett klick.",
           registration_closed: "Det här {provider}-kontot har inte åtkomst här. Registreringen är stängd: använd ett annat konto eller be om en inbjudan.",
           rate_limited: "För många försök. Vänta en stund och försök igen.",
           provider_unavailable: "Leverantören är inte tillgänglig just nu. Försök igen om en stund.",

@@ -346,7 +346,7 @@ export const it: I18nTranslations = {
           email_not_verified: "Il provider non ha verificato il tuo indirizzo email. Verificalo lì o usa un altro metodo.",
           hosted_domain_not_allowed: "Gli account di questo dominio non possono accedere qui.",
           account_inactive: "Questo account è disattivato. Contatta l'assistenza.",
-          link_not_allowed: "{provider} non è ancora collegato a questo account. Accedi con un codice via email, poi collega {provider} in Impostazioni, nella sezione Metodi di accesso.",
+          link_not_allowed: "{provider} non è ancora collegato a questo account. Accedi con un codice via email. Poi potrai collegare {provider} con un clic.",
           registration_closed: "Questo account {provider} non ha accesso qui. Le registrazioni sono chiuse: usa un altro account o chiedi un invito.",
           rate_limited: "Troppi tentativi. Attendi un momento e riprova.",
           provider_unavailable: "Il provider non è disponibile al momento. Riprova tra poco.",

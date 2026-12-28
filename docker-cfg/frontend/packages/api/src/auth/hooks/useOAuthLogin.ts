@@ -26,6 +26,7 @@ import { CFG_KEYS, cfgStorage } from '../../runtime/keys';
 import { announceSignIn, Analytics, AnalyticsCategory, AnalyticsEvent } from '../utils/analytics';
 import { authLogger } from '../utils/logger';
 import { type OAuthFailureCode, type OAuthProviderId, readOAuthFailure } from '../utils/oauthErrors';
+import { forgetOAuthOffer, rememberOAuthOffer } from '../utils/oauthOffer';
 import { useAfterSignIn } from './useAfterSignIn';
 import { useCfgRouter } from './useCfgRouter';
 import { authTrace } from '../trace';
@@ -79,22 +80,33 @@ const STATE_KEY = CFG_KEYS.oauthState.key;
 const PROVIDER_KEY = CFG_KEYS.oauthProvider.key;
 
 const LINK_RETURN_KEY = CFG_KEYS.oauthLinkReturn.key;
+/** Stands where a path would: the link began on the sign-in page, which shows its end and then goes on to the page the person wanted. */
+const SIGN_IN_PAGE = 'sign-in';
 
 /**
  * Connect `provider` to the signed-in account: the server checks the second factor
  * (`code`, the authenticator's current code when the account has one), then the
  * browser leaves for the provider. The session is kept; on return `/auth` finishes
  * the link and comes back here. Throws the API error (e.g. `second_factor_required`).
+ * `fromSignIn`: it began on the sign-in page, whose `onLinked` gets the end; the page the person was going to stays saved.
  */
-export const startOAuthLink = async (provider: OAuthProviderId, code = ''): Promise<void> => {
+export const startOAuthLink = async (provider: OAuthProviderId, code = '', { fromSignIn = false }: { fromSignIn?: boolean } = {}): Promise<void> => {
   const response = await ADAPTERS[provider].link({ code });
   if (!response.authorization_url || !response.state) throw new Error('Failed to get authorization URL');
   const { pathname, search, hash } = window.location;
   cfgStorage.write(STATE_KEY, response.state);
   cfgStorage.write(PROVIDER_KEY, provider);
-  cfgStorage.write(LINK_RETURN_KEY, pathname + search + hash);
+  cfgStorage.write(LINK_RETURN_KEY, fromSignIn ? SIGN_IN_PAGE : pathname + search + hash);
+  forgetOAuthOffer();
   window.location.href = response.authorization_url;
 };
+
+/**
+ * Where a link that ended without an exchange (Cancel at the provider) goes back to: a path, `sign-in` for one that began there, `null` when the
+ * attempt was no link. Read it before `clearOAuthAttempt`.
+ */
+export const readOAuthLinkReturn = (): string | null => cfgStorage.read(LINK_RETURN_KEY);
+export const isSignInPage = (linkReturn: string): boolean => linkReturn === SIGN_IN_PAGE;
 
 /** Forget the stored state: the attempt is over without an exchange (Cancel, a provider error). */
 export const clearOAuthAttempt = (): void => {
@@ -109,9 +121,11 @@ export interface UseOAuthLoginOptions {
   onSuccess?: (user: OAuthUser, isNewUser: boolean, provider: OAuthProviderId) => void;
   /**
    * `message` is server prose or an English fallback; `code` lets the caller choose its own copy. `email` comes only
-   * with `registration_closed`: the address the provider proved, to show to this person.
+   * with a refusal of the address (`registration_closed`, `link_not_allowed`): the one the provider proved, to show to this person.
    */
   onError?: (message: string, code?: OAuthFailureCode, email?: string) => void;
+  /** A link that began on the sign-in page has ended: connected, or refused with a reason. */
+  onLinked?: (end: { provider: OAuthProviderId; connection?: OAuthConnection; code?: OAuthFailureCode; message?: string }) => void;
   /** Called when 2FA is required instead of a session. */
   onRequires2FA?: (sessionId: string, shouldPrompt2FA: boolean) => void;
   redirectUrl?: string;
@@ -230,12 +244,22 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
     if (linkReturn) {
       // An explicit link started in settings: no new session, back to where it began.
       try {
-        await ADAPTERS[provider].linkComplete({ code, state });
+        const connection = await ADAPTERS[provider].linkComplete({ code, state });
         authLogger.info(`${provider} connected to the signed-in account`);
+        if (isSignInPage(linkReturn)) {
+          setLoadingProvider(null);
+          optionsRef.current.onLinked?.({ provider, connection });
+          return;
+        }
         routerRef.current.hardPush(linkReturn);
       } catch (err) {
         authLogger.error(`${provider} OAuth link error:`, err);
         const failure = readOAuthFailure(err, 'Could not connect the account');
+        if (isSignInPage(linkReturn)) {
+          setLoadingProvider(null);
+          optionsRef.current.onLinked?.({ provider, code: failure.code, message: failure.message });
+          return;
+        }
         // Back to the settings page in every case; it shows why.
         cfgStorage.write(CFG_KEYS.oauthLinkError.key, JSON.stringify(failure));
         setLoadingProvider(null);
@@ -270,6 +294,8 @@ export const useOAuthLogin = (options: UseOAuthLoginOptions = {}): UseOAuthLogin
     } catch (err) {
       authLogger.error(`${provider} OAuth callback error:`, err);
       const failure = readOAuthFailure(err, 'Authentication failed');
+      // There is an account, and this provider is not connected to it: offered once they are in.
+      if (failure.code === 'link_not_allowed') rememberOAuthOffer(provider);
       fail(provider, failure.message, failure.code, failure.email);
     }
   }, [fail, goAfterSignIn]);

@@ -346,7 +346,7 @@ export const no: I18nTranslations = {
           email_not_verified: "Leverandøren har ikke bekreftet e-postadressen din. Bekreft den der, eller bruk en annen innloggingsmåte.",
           hosted_domain_not_allowed: "Kontoer fra dette domenet kan ikke logge inn her.",
           account_inactive: "Denne kontoen er deaktivert. Kontakt kundestøtte.",
-          link_not_allowed: "{provider} er ikke koblet til denne kontoen ennå. Logg inn med en kode på e-post, og koble deretter til {provider} under Innstillinger > Innloggingsmetoder.",
+          link_not_allowed: "{provider} er ikke koblet til denne kontoen ennå. Logg inn med en kode på e-post. Deretter kan du koble til {provider} med ett klikk.",
           registration_closed: "Denne {provider}-kontoen har ikke tilgang her. Registrering er stengt: bruk en annen konto, eller be om en invitasjon.",
           rate_limited: "For mange forsøk. Vent litt og prøv igjen.",
           provider_unavailable: "Leverandøren er utilgjengelig akkurat nå. Prøv igjen om litt.",

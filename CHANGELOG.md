@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A letter to the owner when Google or GitHub is connected to their account from inside**: a new way in, so they hear of it at the account's own address. A project words it as `sign_in_connected`.
+
+### Changed
+- **Connecting Google or GitHub asks for no code within ten minutes of a sign-in that had one from the authenticator app.** It asked for the next one at once, and the one just used was refused. Any other session is asked as before, one that began with a backup code too.
+- MCP: no way in reads the password hash of an account any more (OAuth token, setup code, API key, service account), so the database role of an MCP process needs no right to that column.
+
 ## [2.4.282] - 2026-12-28
 
 ### Added

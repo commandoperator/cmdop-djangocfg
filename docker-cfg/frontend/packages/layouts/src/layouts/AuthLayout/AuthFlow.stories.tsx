@@ -5,6 +5,7 @@ import { Fragment, useLayoutEffect, useMemo, useState, type ChangeEvent, type Re
 import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 
+import type { OAuthProviderId } from '@djangocfg/api/auth';
 import { CFG_KEYS, cfgStorage } from '@djangocfg/api/storage';
 import { I18nProvider } from '@djangocfg/i18n';
 import { ar, de, en, ru } from '@djangocfg/i18n/locales';
@@ -30,6 +31,7 @@ import {
   type OAuthApiScript,
   type OAuthServerErrorCode,
 } from '@djangocfg/layouts/testing';
+import { OAuthOfferView, type OAuthOfferViewProps } from './components/oauth';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -765,6 +767,10 @@ interface CallbackFrameProps {
   storedState?: string | null;
   /** The back-url a route guard saved before sign-in. */
   savedRedirect?: string;
+  /** The provider this tab was refused with, before the sign-in. */
+  offer?: OAuthProviderId;
+  /** Where a link began. */
+  linkReturn?: string;
   /** Offer a picker of the server's answers, to walk every error code in one story. */
   picker?: boolean;
 }
@@ -772,7 +778,7 @@ interface CallbackFrameProps {
 const CALLBACK_QUERY = 'provider=google&code=mock-code&state=mock-state-google';
 
 /** Runs before the callback's own effect: puts the browser in the state a returning visitor has. */
-function CallbackSeed({ query, answer, storedState, savedRedirect }: CallbackFrameProps) {
+function CallbackSeed({ query, answer, storedState, savedRedirect, offer, linkReturn }: CallbackFrameProps) {
   useLayoutEffect(() => {
     const params = new URLSearchParams(query);
     const provider = params.get('provider');
@@ -780,13 +786,15 @@ function CallbackSeed({ query, answer, storedState, savedRedirect }: CallbackFra
       state: storedState === null ? undefined : (storedState ?? params.get('state') ?? undefined),
       provider: provider === 'github' || provider === 'google' ? provider : undefined,
       savedRedirect,
+      offer,
+      linkReturn,
     });
     getOAuthApiMock().set({ callback: answer });
     // The provider's redirect leaves these in the address bar; the callback must strip them.
     const url = new URL(window.location.href);
     params.forEach((value, key) => url.searchParams.set(key, value));
     window.history.replaceState(window.history.state, '', url);
-  }, [query, answer, storedState, savedRedirect]);
+  }, [query, answer, storedState, savedRedirect, offer, linkReturn]);
   return null;
 }
 
@@ -919,9 +927,172 @@ export const OAuthCallbackLinkNotAllowed: StoryObj = {
 
     await expect(within(notice).queryByRole('button', { name: /email/i })).toBeNull();
     await waitFor(() => expect(canvas.getByRole('textbox')).toHaveFocus());
+    // The address that the provider proved is there, so the way on is one press.
+    await expect(canvas.getByRole('textbox')).toHaveValue(MOCK_REFUSED_EMAIL);
+    await expect(cfgStorage.read(CFG_KEYS.oauthOffer.key)).toMatch(/^google \d+$/);
     await userEvent.click(within(notice).getByRole('button', { name: en.layouts.auth.oauth.notice.dismiss }));
     await expect(canvas.queryByText(en.layouts.auth.oauth.notice.linkNotAllowedTitle)).toBeNull();
   },
+};
+
+/** The sign-in that follows a refusal, by any other way. Here Google, with GitHub refused before. */
+const AFTER_REFUSAL = { query: CALLBACK_QUERY, offer: 'github', savedRedirect: '/film/7?tab=cast' } as const;
+/** Back from GitHub, where a link that began on this page has sent the person. */
+const FROM_GITHUB = { query: 'provider=github&code=mock-code&state=mock-state-github', linkReturn: 'sign-in', savedRedirect: '/film/7?tab=cast' } as const;
+const wentTo = async (address: string) => {
+  await waitFor(() => expect(getOAuthApiMock().navigations).toHaveLength(1), { timeout: 4000 });
+  const to = new URL(getOAuthApiMock().navigations[0]!);
+  await expect(to.pathname + to.search).toBe(address);
+};
+const posts = () => getOAuthApiMock().calls.filter((c) => c.method === 'POST' && !c.path.endsWith('/callback/'));
+
+/** Signed in: GitHub is offered once, for the account the person is in, and one press leaves for GitHub. The page they wanted stays saved. */
+export const OAuthOfferAfterRefusal: StoryObj = {
+  ...callbackStory(AFTER_REFUSAL),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('heading', { name: 'Connect GitHub?' });
+    // Nothing lies over it: a press in a test goes through a cover, a person's does not.
+    await expect(canvas.queryByText(en.layouts.auth.oauth.signingIn)).toBeNull();
+    await expect(getOAuthApiMock().navigations).toHaveLength(0);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Connect GitHub' }));
+    await waitFor(() => expect(getOAuthApiMock().navigations).toHaveLength(1));
+    await expect(getOAuthApiMock().navigations[0]).toContain('https://github.com/login/oauth/authorize');
+    await expect(posts().map((c) => [c.path.replace(/.*\/oauth/, ''), c.body])).toEqual([['/github/link/', { code: '' }]]);
+    await expect(cfgStorage.read(CFG_KEYS.oauthOffer.key)).toBeNull();
+    await expect(window.sessionStorage.getItem(CFG_KEYS.redirectUrl.key)).toContain('/film/7');
+  },
+};
+
+/** The screens to look at, with no server behind them. */
+const offerView = (args: Partial<OAuthOfferViewProps>, locale: 'en' | 'ru' | 'ar' = 'en'): StoryObj => ({
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <I18nProvider locale={locale} translations={{ en, ru, ar }[locale]}>
+      <div dir={locale === 'ar' ? 'rtl' : 'ltr'} className="mx-auto max-w-sm px-4 py-16">
+        <OAuthOfferView provider="github" email="jane.cooper@example.com" onConnect={async () => false} onUndo={async () => true} onContinue={() => {}} {...args} />
+      </div>
+    </I18nProvider>
+  ),
+});
+export const OAuthOfferScreen: StoryObj = offerView({});
+export const OAuthOfferScreenInRussian: StoryObj = offerView({}, 'ru');
+export const OAuthOfferScreenConnected: StoryObj = offerView(
+  { end: { provider: 'github', connection: { id: 1, provider: 'github', provider_display: 'GitHub', provider_username: 'octo', provider_email: 'octo@example.com', provider_avatar_url: 'https://example.com/octo.png', connected_at: '2026-12-01T09:00:00Z', last_login_at: '2026-12-01T09:00:00Z' } } },
+  'ar',
+);
+
+/** "Not now" goes on at once, and the offer does not come back. */
+export const OAuthOfferDeclined: StoryObj = {
+  ...callbackStory(AFTER_REFUSAL),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Not now' }));
+    await expect(cfgStorage.read(CFG_KEYS.oauthOffer.key)).toBeNull();
+    await wentTo('/film/7?tab=cast');
+    await expect(posts()).toHaveLength(0);
+  },
+};
+
+/** The account has GitHub after all: nothing is offered. */
+export const OAuthOfferPointless: StoryObj = {
+  ...callbackStory(AFTER_REFUSAL, { connected: ['github'] }),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    await wentTo('/film/7?tab=cast');
+    await expect(within(canvasElement).queryByRole('heading', { name: 'Connect GitHub?' })).toBeNull();
+  },
+};
+
+/** With an authenticator, signed in a while ago or by a backup code: the server wants a code, and only then the field opens. */
+export const OAuthOfferAsksForACode: StoryObj = {
+  ...callbackStory(AFTER_REFUSAL, { authenticator: true, link: 'second_factor_required' }),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const connect = await canvas.findByRole('button', { name: 'Connect GitHub' });
+    await expect(canvas.queryByRole('textbox')).toBeNull();
+    await userEvent.click(connect);
+    const field = await canvas.findByRole('textbox', { name: /authenticator/ });
+    await expect(canvas.queryByRole('alert')).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Connect GitHub' })).toBeDisabled();
+    await userEvent.type(field, '123456');
+    await userEvent.click(canvas.getByRole('button', { name: 'Connect GitHub' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('wait for the next one');
+    await expect(getOAuthApiMock().navigations).toHaveLength(0);
+    await expect(posts().map((c) => c.body)).toEqual([{ code: '' }, { code: '123456' }]);
+  },
+};
+
+/** Staff with no authenticator: a code would not help, so the page says what to do and opens no field. */
+export const OAuthOfferNeedsAnAuthenticator: StoryObj = {
+  ...callbackStory(AFTER_REFUSAL, { link: 'second_factor_required' }),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Connect GitHub' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('two-factor authentication');
+    await expect(canvas.queryByRole('textbox')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Not now' }));
+    await wentTo('/film/7?tab=cast');
+  },
+};
+
+/** Back from GitHub: which account it was, and then on to the page they wanted. */
+export const OAuthOfferConnected: StoryObj = {
+  ...callbackStory(FROM_GITHUB),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('heading', { name: 'GitHub octo is connected' });
+    await expect(canvas.queryByText(en.layouts.auth.oauth.signingIn)).toBeNull();
+    await expect(getOAuthApiMock().navigations).toHaveLength(0);
+    await userEvent.click(canvas.getByRole('button', { name: 'Continue' }));
+    await wentTo('/film/7?tab=cast');
+  },
+};
+
+/** It was the wrong GitHub account: one press takes it off again. */
+export const OAuthOfferUndone: StoryObj = {
+  ...callbackStory(FROM_GITHUB),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Undo' }));
+    await wentTo('/film/7?tab=cast');
+    await expect(posts().at(-1)).toMatchObject({ path: expect.stringMatching(/\/oauth\/disconnect\/$/), body: { provider: 'github' } });
+  },
+};
+
+/** That GitHub account belongs to somebody else here. */
+export const OAuthOfferTaken: StoryObj = {
+  ...callbackStory(FROM_GITHUB, { linkComplete: 'already_linked' }),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('heading', { name: 'This GitHub account already belongs to another account here.' });
+    await expect(canvas.queryByRole('button', { name: 'Undo' })).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Continue' }));
+    await wentTo('/film/7?tab=cast');
+  },
+};
+
+/** Cancel at GitHub: a signed-in person goes on to the page they wanted, and sees no form for signing in. */
+export const OAuthOfferCancelledAtProvider: StoryObj = {
+  ...callbackStory({ ...FROM_GITHUB, query: 'provider=github&error=access_denied' }),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    await wentTo('/film/7?tab=cast');
+    await expect(within(canvasElement).queryByRole('textbox')).toBeNull();
+    await expect(posts()).toHaveLength(0);
+  },
+};
+
+/** The same for a link from the settings: back to where it began. */
+export const OAuthLinkCancelledAtProvider: StoryObj = {
+  ...callbackStory({ query: 'provider=github&error=access_denied', linkReturn: '/account#settings/security' }),
+  tags: ['contract'],
+  play: async () => wentTo('/account'),
 };
 
 /** Registration is closed: the page names the address that was refused, and the button makes the provider ask for the account. */

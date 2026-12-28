@@ -45,6 +45,13 @@ export interface OAuthApiScript {
   /** `ok` returns a session; `pending` never answers; a code answers with that error. */
   callback?: 'ok' | 'pending' | OAuthServerErrorCode;
   isNewUser?: boolean;
+  /** Connecting from inside: its start, and its end after the provider. */
+  link?: 'ok' | OAuthServerErrorCode;
+  linkComplete?: 'ok' | OAuthServerErrorCode;
+  /** What the signed-in account has connected already. */
+  connected?: readonly OAuthProviderId[];
+  /** The account has an authenticator app. */
+  authenticator?: boolean;
 }
 
 export interface OAuthApiCall {
@@ -71,6 +78,10 @@ export interface OAuthApiSeed {
   provider?: OAuthProviderId;
   /** The back-url a route guard saved before sending the visitor to sign in. */
   savedRedirect?: string;
+  /** This tab came with a provider that was refused, a minute ago. */
+  offer?: OAuthProviderId;
+  /** Where a link began: a path, or `sign-in`. */
+  linkReturn?: string;
 }
 
 const PROVIDER_NAMES: Record<OAuthProviderId, string> = { github: 'GitHub', google: 'Google' };
@@ -83,7 +94,8 @@ const PROVIDER_URLS: Record<OAuthProviderId, string> = {
 /** The state the mocked `authorize` hands out. */
 export const mockOAuthState = (provider: OAuthProviderId): string => `mock-state-${provider}`;
 
-const ROUTE = /\/oauth\/(?:(providers)|(github|google)\/(authorize|callback))\/?$/;
+const ROUTE = /\/oauth\/(?:(providers)|(github|google)\/(authorize|callback|link|link\/complete)|(connections|disconnect))\/?$/;
+const DEVICES = /\/totp\/devices\/?$/;
 
 const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -95,7 +107,7 @@ const failure = (code: OAuthServerErrorCode): Response =>
   json(STATUS[code], {
     error: code,
     error_description: `Mock server answered ${code}.`,
-    ...(code === 'registration_closed' ? { email: MOCK_REFUSED_EMAIL } : {}),
+    ...(code === 'registration_closed' || code === 'link_not_allowed' ? { email: MOCK_REFUSED_EMAIL } : {}),
   });
 
 const NEVER = new Promise<Response>(() => {});
@@ -112,9 +124,13 @@ export const getOAuthApiMock = (): OAuthApiMock => {
  * Write what a returning visitor would have in this browser.
  * Safe to call again (a remounted story starts from a known storage).
  */
-export const seedOAuthBrowser = ({ state, provider, savedRedirect }: OAuthApiSeed): void => {
+export const seedOAuthBrowser = ({ state, provider, savedRedirect, offer, linkReturn }: OAuthApiSeed): void => {
   cfgStorage.remove(CFG_KEYS.oauthState.key);
   cfgStorage.remove(CFG_KEYS.oauthProvider.key);
+  cfgStorage.remove(CFG_KEYS.oauthOffer.key);
+  cfgStorage.remove(CFG_KEYS.oauthLinkReturn.key);
+  if (offer) cfgStorage.write(CFG_KEYS.oauthOffer.key, `${offer} ${Date.now() + 60_000}`);
+  if (linkReturn) cfgStorage.write(CFG_KEYS.oauthLinkReturn.key, linkReturn);
   if (state) cfgStorage.write(CFG_KEYS.oauthState.key, state);
   if (provider) cfgStorage.write(CFG_KEYS.oauthProvider.key, provider);
   if (savedRedirect !== undefined) {
@@ -161,17 +177,26 @@ const install = (initial: OAuthApiScript): (() => void) => {
   const ownsOrigin = !hasApiOrigin();
   if (ownsOrigin) setApiOrigin(MOCK_API_ORIGIN);
 
+  // A page leaves once, and its router drops every navigation after the first. Stories share one page, where the mock cancels the leaving: as after
+  // the back button, the next story may leave again.
+  window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
     const path = new URL(request.url).pathname;
     const match = ROUTE.exec(path);
+    if (DEVICES.test(path)) {
+      calls.push({ method: request.method, path });
+      answered.push(request.url);
+      return json(200, { devices: [], has_2fa_enabled: script.authenticator ?? false });
+    }
     if (!match) {
       unexpected.push(`${request.method} ${request.url}`);
       throw new TypeError(`mockOAuthApi: unexpected request ${request.method} ${request.url}`);
     }
 
-    const [, providersRoute, providerId, action] = match;
+    const [, providersRoute, providerId, action, own] = match;
     const provider = providerId as OAuthProviderId | undefined;
     const body = request.method === 'POST' ? await request.clone().json().catch(() => undefined) : undefined;
     calls.push({ method: request.method, path, provider, body });
@@ -184,6 +209,19 @@ const install = (initial: OAuthApiScript): (() => void) => {
         providers: (script.providers ?? []).map((id) => ({ id, name: PROVIDER_NAMES[id], icon: id })),
       });
     }
+
+    const connection = (id: OAuthProviderId, n: number) => ({
+      id: n, provider: id, provider_display: PROVIDER_NAMES[id], provider_username: id === 'github' ? 'octo' : '', provider_email: 'octo@example.com',
+      provider_avatar_url: 'https://example.com/octo.png', connected_at: '2026-12-01T09:00:00Z', last_login_at: '2026-12-01T09:00:00Z',
+    });
+    if (own === 'connections') return json(200, (script.connected ?? []).map((id, n) => connection(id, n + 1)));
+    if (own === 'disconnect') return json(200, { message: 'Disconnected.' });
+    if (action === 'link') {
+      if (script.link && script.link !== 'ok') return failure(script.link);
+      const state = mockOAuthState(provider!);
+      return json(200, { authorization_url: `${PROVIDER_URLS[provider!]}?client_id=mock&state=${state}`, state });
+    }
+    if (action === 'link/complete') return script.linkComplete && script.linkComplete !== 'ok' ? failure(script.linkComplete) : json(200, connection(provider!, 9));
 
     if (action === 'authorize') {
       if (script.authorize === 'pending') return NEVER;

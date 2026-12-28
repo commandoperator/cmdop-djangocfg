@@ -273,6 +273,8 @@ export const CFG_KEYS = {
   oauthLinkReturn: { key: 'cfg.auth.oauth_link_return', store: 'session', personal: true },
   // Why that link failed, shown once on the page it returned to.
   oauthLinkError: { key: 'cfg.auth.oauth_link_error', store: 'session', personal: true },
+  /** `<provider> <until>`: this tab came with a provider that the account does not have yet, so connecting it is offered once after the sign-in. Opens nothing. */
+  oauthOffer: { key: 'cfg.auth.oauth_offer', store: 'session', personal: true },
   oauthProviders: { key: 'cfg.auth.oauth_providers', store: 'session', personal: false },
   profileCache: { key: 'cfg.profile.cache', store: 'local', personal: true },
   monitorSessionId: { key: 'cfg.monitor.session_id', store: 'local', personal: false },
