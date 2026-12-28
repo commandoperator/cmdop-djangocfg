@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.279] - 2026-12-28
+
+### Changed
+- The question that a form check asks each day before its lead leaves one line in the log and no traceback. A forged mark still leaves one.
+
 ## [2.4.278] - 2026-12-28
 
 ### Added

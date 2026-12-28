@@ -25,6 +25,10 @@ class BadMark(BadRequest):
     """A mark that is wrong, old or used: 400, and nothing is stored. A probe ends here too."""
 
 
+class Probe(BadMark):
+    """The question before the lead: does this endpoint read the mark? Refused on purpose, and nothing to look into."""
+
+
 @dataclass(frozen=True)
 class Mark:
     """The lead in this request is a check. Store it with ``id``, and leave it out of lists, counts, notices and statistics."""
@@ -85,7 +89,7 @@ def mark(request) -> Optional[Mark]:
         return None
     kind, run_id = read
     if kind != LEAD:
-        raise BadMark("form check: a probe")  # the endpoint knows marks; there is no lead in this request
+        raise Probe("form check: a probe")  # the endpoint knows marks; there is no lead in this request
     runs = FormCheckRun.objects.filter(pk=run_id, state=FormCheckRun.State.OPEN)
     if not runs.filter(received_at=None).update(received_at=timezone.now()):
         raise BadMark("form check: this mark was used before, or its run is over")

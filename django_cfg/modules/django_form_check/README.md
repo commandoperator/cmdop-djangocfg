@@ -116,6 +116,12 @@ The page sends its form as always. The tool holds the request, has the server si
 leaves. Put the hosts of your analytics into `block`, or the check counts as a visitor. With `page` set, `manage.py form_check` shows this half in a line of its own, and no result for longer than
 `every_hours` is red.
 
+Before a release that touches the form, on localhost too, `--look` walks the steps up to the last button, sends nothing and needs no server. It names a step that is gone, and what stands there instead:
+
+```bash
+node form-check-browser.mjs --look --page http://localhost:3000/contact --steps form.json
+```
+
 ### Many sites, once a day
 
 `form-checks-daily.py` of the shared practice does this for a list of sites on one host. The browser sits in a container without a secret, without the Docker socket and without a way to any

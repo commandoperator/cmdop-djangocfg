@@ -1,4 +1,6 @@
-from .marks import HEADER, KNOWN
+from django.http import HttpResponseBadRequest
+
+from .marks import HEADER, KNOWN, Probe
 
 
 class FormCheckMiddleware:
@@ -13,3 +15,7 @@ class FormCheckMiddleware:
             response[HEADER] = KNOWN
             response["Cache-Control"] = "no-store"
         return response
+
+    def process_exception(self, request, exception):
+        """A probe is refused each day on purpose: one line in the log and no traceback, which would look like a fault."""
+        return HttpResponseBadRequest(str(exception)) if isinstance(exception, Probe) else None
