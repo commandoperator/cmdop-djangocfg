@@ -7,7 +7,6 @@ from collections.abc import Callable
 from uuid import UUID
 
 from django.db.models import Case, IntegerField, Q, Value, When
-from pgvector.django import CosineDistance
 
 from django_cfg.modules.django_llm.agent.chat.knowledge import docs, chunker
 from django_cfg.modules.django_llm.agent.chat.knowledge.base import Entry, KbError, KbNotFound, Page, StubKnowledgeBase
@@ -18,7 +17,7 @@ from .access import KnowledgeAccess
 from .models import Chunk, Revision
 from .services import primary_alias
 from .settings import knowledge_config
-from .vectors import PreparedQuery
+from .vectors import PreparedQuery, vector_model
 
 
 def _ids(path: str, *, full: bool = False) -> list[UUID]:
@@ -155,13 +154,16 @@ class DatabaseKnowledgeBase:
                 score = score + Case(When(term_match, then=Value(1)), default=Value(0), output_field=IntegerField())
             lexical_ids = list(base.filter(match).annotate(score=score).order_by("-score", "pk").values_list("pk", flat=True)[:limit * 6])
         vector_rank = []
-        prepared = self._prepared
-        if prepared is not None and prepared.query == query and self._vector_is_current(prepared):
+        prepared, vectors = self._prepared, vector_model()
+        if vectors is not None and prepared is not None and prepared.query == query and self._vector_is_current(prepared):
+            from pgvector.django import CosineDistance
+
             fingerprint = prepared.profile.fingerprint
-            vector_rank = list(base.filter(
-                revision__index_state=Revision.IndexState.READY,
-                revision__vector_profile=fingerprint, profile=fingerprint, embedding__isnull=False,
-            ).annotate(distance=CosineDistance("embedding", list(prepared.vector))).order_by("distance", "pk").values_list("pk", "revision__vector_generation")[:limit * 6])
+            vector_rank = list(vectors.objects.using(revisions.db).filter(
+                chunk__revision__in=revisions, chunk__revision__index_state=Revision.IndexState.READY,
+                chunk__revision__vector_profile=fingerprint, profile=fingerprint,
+            ).annotate(distance=CosineDistance("embedding", list(prepared.vector))).order_by("distance", "pk").values_list(
+                "pk", "chunk__revision__vector_generation")[:limit * 6])
         # RRF over bounded IDs; resolve again against fresh permissions and current revision before loading any snippets.
         ids = set(lexical_ids) | {pk for pk, _ in vector_rank}
         if not ids:
@@ -169,18 +171,21 @@ class DatabaseKnowledgeBase:
         current = self._revisions()
         rows = {
             row.pk: row for row in Chunk.objects.using(current.db).filter(pk__in=ids, revision__in=current)
-            .select_related("revision__document").defer("embedding", "revision__markdown")
+            .select_related("revision__document").defer("revision__markdown")
         }
         scores = {pk: 1.0 / (60 + rank) for rank, pk in enumerate(lexical_ids, 1) if pk in rows}
         if not self._vector_is_current(prepared):
             vector_rank = []
+        same_space = set(vectors.objects.using(current.db).filter(
+            pk__in=[pk for pk, _ in vector_rank], profile=prepared.profile.fingerprint,
+        ).values_list("pk", flat=True)) if vector_rank else set()
         for rank, (pk, generation) in enumerate(vector_rank, 1):
             row = rows.get(pk)
             # A reindex between ranking and materializing snippets must not
             # make a rank from a retired vector space look current.
             if (row is not None and row.revision.index_state == Revision.IndexState.READY
                 and row.revision.vector_generation == generation
-                and row.profile == prepared.profile.fingerprint
+                and pk in same_space
                 and row.revision.vector_profile == prepared.profile.fingerprint):
                 self.last_search_used_vector = True
                 scores[pk] = scores.get(pk, 0.0) + 1.0 / (60 + rank)

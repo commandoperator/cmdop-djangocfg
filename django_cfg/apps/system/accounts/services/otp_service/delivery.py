@@ -59,6 +59,7 @@ def deliver_otp(
     limit send nothing, and the visitor cannot tell. ``site_key`` is captured on the request thread: the worker has no
     request to ask which site the visitor was on.
     """
+    from django_cfg.apps.system.mailer.locales import match_supported
     from django_cfg.core.site import site_for
 
     from ...models import CustomUser
@@ -89,6 +90,8 @@ def deliver_otp(
                 otp_code=otp_code,
                 is_new_user=is_new_user,
                 source_url=source_url,
+                # The letter answers the page in front of the person, so its language wins over the one stored long ago.
+                locale=match_supported(language),
                 site=site_for(key=site_key) if is_new_user else site_key,  # an unsaved user has no site of its own
                 send_email=True,
                 send_telegram=False,

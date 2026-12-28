@@ -47,7 +47,7 @@ authenticated streaming, exact gateway routes and isolated release-candidate
 checks must pass before turning on a public OAuth resource in a consuming project.
 </Callout>
 
-Client ids, consent requests, codes and tokens are signed with `SECRET_KEY`, and no token is stored. Rotating `SECRET_KEY` signs everyone out. From django-cfg 2.4.282 each connection has [a row of its own](#connected-programs).
+Client ids, consent requests, codes and tokens are signed with `SECRET_KEY`, and no token is stored. Rotating `SECRET_KEY` signs everyone out. From 2.4.283 no way in reads the `password` column of the accounts, so an MCP process with a database role of its own needs no right to it. From django-cfg 2.4.282 each connection has [a row of its own](#connected-programs).
 
 What the server then serves:
 

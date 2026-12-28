@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="{{ locale|default:"en" }}" xmlns="http://www.w3.org/1999/xhtml">
+{% load code_letter %}{% code_letter_words as words %}<!DOCTYPE html>
+<html lang="{{ locale|default:"en" }}" dir="{{ text_dir|default:"ltr" }}" xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -104,7 +104,7 @@
 
   <body>
     {# Preheader: the first text of the letter, so the inbox preview and the notification banner show the code. The trailing filler keeps the next text out of the preview. #}
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#ffffff;">{{ otp_code }} is your {{ site_name }} login code. Expires in {{ expires_minutes }} minutes.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#ffffff;">{{ words.preview }}. {{ words.valid }}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
     <div class="email-card">
 
       <div class="email-header">
@@ -113,32 +113,32 @@
 
       <div class="email-body">
 
-        <h1 class="email-title">Your login code</h1>
+        <h1 class="email-title">{{ words.title }}</h1>
         <p class="email-text">
-          Hi{% firstof user.get_full_name user.username as name %}{% if name %} {{ name }}{% endif %}, use this code to sign in.
+          {{ words.lead }}
         </p>
 
         <div class="code-block">
-          <p class="code-value">{{ otp_code }}</p>
-          <p class="code-expiry">Expires in {{ expires_minutes }} minutes</p>
+          <p class="code-value" dir="ltr">{{ otp_code }}</p>
+          <p class="code-expiry">{{ words.valid }}</p>
         </div>
 
         <p class="note">
-          {% if is_new_user %}If this was not you, do nothing: no account is made.{% else %}If you didn't try to sign in, you can safely ignore this email.{% endif %}
+          {{ words.note }}
         </p>
 
         <hr class="divider" />
 
         <p class="email-signature">
-          {% if support_email %}Questions? Write to <a href="mailto:{{ support_email }}">{{ support_email }}</a>.{% else %}Questions? Contact our support team.{% endif %}<br />
-          <strong>The {{ site_name }} Team</strong>
+          {% if words.questions_html %}{{ words.questions_html }}<br />{% endif %}
+          <strong>{{ site_name }}</strong>
         </p>
 
       </div>
 
       <div class="email-footer">
-        <p>&copy; {% now "Y" %} {{ site_name }}. All rights reserved.</p>
-        <p>This is an automated security message — please do not reply.</p>
+        <p>&copy; {% now "Y" %} {{ site_name }}</p>
+        <p>{{ words.automatic }}</p>
         {% if site_url %}<p><a href="{{ site_url }}">{{ site_url }}</a></p>{% endif %}
       </div>
 

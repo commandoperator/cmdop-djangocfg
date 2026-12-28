@@ -22,7 +22,7 @@ The visitor is never stuck on a blocking card. The page returns to the normal si
 | Code | Notice | Button |
 |---|---|---|
 | Cancelled on the provider's page | none | none |
-| `link_not_allowed` (staff or superuser address) | "Use the email code for this address" | none (the email field takes focus) |
+| `link_not_allowed` (the address has an account that this provider may not open by itself) | "Sign in with an email code first" | none: the address is filled in, one press sends the code, and [the provider is offered after the sign-in](#when-the-account-does-not-have-the-provider-yet) |
 | Expired link, exchange failed, provider down, unknown | one short sentence | Try Google again |
 | `email_missing`, `email_not_verified`, `hosted_domain_not_allowed` | one sentence | none (the email field takes focus) |
 | `account_inactive`, `rate_limited` | one sentence | none |
@@ -33,6 +33,18 @@ The notice has one fixed layout for every code (icon, text, close button on the 
 For `origin_not_allowed` the notice adds a small line for developers: which origin the backend refused, and the redirect URI to register at the provider (`<origin>/auth?provider=<id>`). Add the origin to the Django site's origins; see [Sites](/configuration/sites).
 
 GitHub uses the same flow. The `?provider=&code=&state=` parameters are removed from the address bar first, and a repeated render (React strict mode) never repeats the exchange.
+
+## When the account does not have the provider yet
+
+From npm 2.1.802 `AuthLayout` leads such a visitor to the end; a project does nothing for it.
+
+1. The refusal says that there is an account and puts the address, which the provider has just proved, into the field.
+2. After the sign-in the page asks once: "Connect GitHub?", for the account the person is in. **Not now** goes on.
+3. **Connect** runs the [explicit link](/features/built-in-apps/user-management/accounts/oauth#connecting-a-provider-to-a-signed-in-account). Whoever signed in with a code of their authenticator less than ten minutes ago is not asked for another (django-cfg 2.4.283); in any other session of an account with an authenticator the field for the code opens.
+4. Back from the provider the page names the account that is connected now ("GitHub octo is connected"), with **Undo**: the browser may hold another one than the person meant.
+5. Then the page the person was going to opens. It survives every trip, and a Cancel at the provider too.
+
+Only the browser tab remembers the refused provider, for half an hour and one offer. That word opens nothing: the server checks the link as always.
 
 ## Troubleshooting
 

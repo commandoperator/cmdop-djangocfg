@@ -874,6 +874,8 @@ export const OAuthCallbackSuccess: StoryObj = {
 
     const exchange = getOAuthApiMock().calls.filter((c) => c.method === 'POST');
     await expect(exchange).toHaveLength(1);
+    // Nothing is offered, so nothing is asked about the account.
+    await expect(getOAuthApiMock().calls.filter((c) => /connections|devices/.test(c.path))).toHaveLength(0);
     await expect(exchange[0]!.path).toMatch(/\/oauth\/google\/callback\/$/);
     await expect(exchange[0]!.body).toEqual({ code: 'mock-code', state: 'mock-state-google' });
     await expect(cfgStorage.read(CFG_KEYS.accessToken.key)).toBe('mock-access-token');

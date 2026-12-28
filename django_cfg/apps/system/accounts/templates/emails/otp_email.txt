@@ -1,16 +1,14 @@
-{{ site_name }} — Your login code
+{% load code_letter %}{% code_letter_words as words %}{{ site_name }}: {{ words.title }}
 
-Hi{% firstof user.get_full_name user.username as name %}{% if name %} {{ name }}{% endif %},
-
-Use this code to sign in:
+{{ words.lead }}
 
     {{ otp_code }}
 
-It expires in {{ expires_minutes }} minutes.
+{{ words.valid }}
 
-{% if is_new_user %}If this was not you, do nothing: no account is made.{% else %}If you didn't try to sign in, you can safely ignore this email.{% endif %}{% if support_email %}
-Questions? Write to {{ support_email }}.{% endif %}
+{{ words.note }}{% if words.questions %}
+{{ words.questions }}{% endif %}
 
 ---
-This is an automated message from {{ site_name }}.
-Please do not reply to this email.
+{{ site_name }}
+{{ words.automatic }}

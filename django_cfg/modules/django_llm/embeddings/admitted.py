@@ -22,7 +22,9 @@ from ..catalog.tasks import EMBED_FAST_MODELS, EMBEDDING_DIMENSIONS
 from ..governance import check_paused as _check_paused
 
 MODEL: Final = EMBED_FAST_MODELS[0]
-ENDPOINT: Final = "openai"
+# The one that keeps nothing for this model. OpenAI itself does not offer zero retention there, so with ``zdr`` below it can only refuse
+# (OpenRouter's public list of zero-retention endpoints, 2026-12-28).
+ENDPOINT: Final = "azure"
 BASE_URL: Final = "https://openrouter.ai/api/v1"
 PREPROCESSING: Final = "markdown-kb-v1"
 MAX_ITEMS: Final = 8

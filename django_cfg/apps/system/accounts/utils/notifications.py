@@ -9,6 +9,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext, override
 from django.utils.translation import gettext_noop as _
 
+from django_cfg.apps.system.accounts.utils.code_letter import after_code, code_letter
 from django_cfg.apps.system.accounts.utils.notification_policy import staff_label
 from django_cfg.apps.system.mailer.services.copy_rendering import fill_placeholders
 from django_cfg.core.site import Site, site_for
@@ -64,7 +65,7 @@ def _resolve_copy(template_name: str, locale: str = None) -> dict:
 
 
 def _subject(
-    msgid: str, copy: dict, locale: str, params: dict, ensure: str = "", use_stored: bool = True,
+    msgid: str, copy: dict, locale: str, params: dict, ensure: str = "", use_stored: bool = True, ours: str = "",
 ) -> str:
     """A letter's subject, in the reader's language.
 
@@ -80,7 +81,9 @@ def _subject(
         subject = fill_placeholders(stored, params)
     else:
         with override(locale):
-            subject = gettext(msgid) % params
+            translated = gettext(msgid)
+        # ``ours``: the framework's own words in this language, for a project whose catalogue has none.
+        subject = (ours if ours and translated == msgid else translated) % params
     if ensure and ensure not in subject:
         subject = f"{subject}: {ensure}"
     return subject
@@ -120,6 +123,7 @@ class AccountNotifications:
         subject_ensure: str = "",
         use_stored_subject: bool = True,
         subject_prefix: str = "",
+        subject_words=None,
         fallback_template_name: str | None = None,
     ):
         """Private method for sending templated emails.
@@ -140,13 +144,13 @@ class AccountNotifications:
         copy = _resolve_copy(copy_key or template_name, locale)
         subject = _subject(
             subject, copy, locale, {**site.as_context(), **(subject_params or {})}, subject_ensure,
-            use_stored_subject,
+            use_stored_subject, subject_words(locale) if subject_words else "",
         )
 
         # The credential leads the subject even if a translation reorders
         # the surrounding words. The caller, not editable copy, owns it.
         if subject_prefix:
-            subject = f"{subject_prefix} {subject}"
+            subject = after_code(subject_prefix, subject)
 
         # Prepare context for template
         context = {
@@ -362,19 +366,21 @@ class AccountNotifications:
 
     @staticmethod
     def send_otp_notification(
-        user, otp_code, is_new_user=False, source_url=None, send_email=True, send_telegram=True, site=None
+        user, otp_code, is_new_user=False, source_url=None, send_email=True, send_telegram=True, site=None, locale=None
     ):
-        """Send OTP notification via email"""
+        """Send OTP notification via email. ``locale``: of the page that asked for the code; without it the person's own."""
         if send_email:
             from ..models.auth import OTPSecret
 
             AccountNotifications._send_email(
                 user=user,
                 site=site,
+                locale=locale,
                 # Code first for inbox previews. Keep it out of audit rows
                 # and diagnostics; stale copy or a template title cannot
                 # replace the protected envelope.
                 subject=_("is your %(project_name)s sign-in code"),
+                subject_words=lambda language: code_letter(language).subject.format(site="%(project_name)s"),
                 subject_prefix=str(otp_code),
                 use_stored_subject=False,
                 copy_key="otp_code",

@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.803] - 2026-12-28
+
+### Fixed
+- A plain sign-in asks the server nothing extra. Since 2.1.802 it asked for the connected providers and the authenticators each time, also when there was nothing to offer.
+
 ## [2.1.802] - 2026-12-28
 
 ### Added

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Knowledge base, for a few pages that go whole into a prompt: `KnowledgeService.approved_documents(collection_id)` reads every published document with its text in one query; `save_document(description=)` takes the line that says what a document answers; `confirm_document(document_id=, expected_revision_id=)` stamps who read the same text again and when, with the reviewer's right.
+
+### Changed
+- **The letter with the sign-in code is written in all 17 languages**, in the language of the page that asked for the code. It was English only, and an account that existed got its stored language or none. The greeting by name is gone. A project's own catalogue entry or template still wins.
+- **The knowledge base installs on plain PostgreSQL.** Only search by meaning needs pgvector: its vectors have a table and an app of their own, installed with `KnowledgeConfig(embedding=...)`. Run `migrate`. A database that has vectors keeps them: they are copied, and the old columns stay, so the version before still works on it.
+
+### Fixed
+- `nb` and `nn`, as browsers and phones name Norwegian, find `no` in every letter. They got English.
+- Search by meaning in the knowledge base asked for a provider that keeps nothing and named one that does not offer it for this model, so a request could only be refused. It names Azure now. An embedding allocation approved for the old route has to be approved for this one.
+
 ## [2.4.283] - 2026-12-28
 
 ### Added

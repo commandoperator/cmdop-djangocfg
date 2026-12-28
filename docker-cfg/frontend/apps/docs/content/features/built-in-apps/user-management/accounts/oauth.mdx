@@ -94,11 +94,13 @@ A user who deleted their account (soft delete) loses the stale connection and ca
 
 From 2.4.217 a signed-in user connects Google or GitHub explicitly. This is the only way a staff or superuser account gets a provider sign-in (and Google One Tap): the mailbox alone never makes a provider an admin login.
 
-1. `POST <provider>/link/` with `{code}`. When the account has an authenticator, `code` is its current code and must verify. A staff or superuser account without an authenticator is refused (`second_factor_required`); a regular account without one needs no code. An account that already has this provider answers `already_linked`.
+1. `POST <provider>/link/` with `{code}`. When the account has an authenticator, `code` is its current code and must verify. From 2.4.283 a session that itself signed in with a code of the authenticator in the last ten minutes needs none; a renewal of the session does not make that moment later, and a backup code does not count. A staff or superuser account without an authenticator is refused (`second_factor_required`); a regular account without one needs no code. An account that already has this provider answers `already_linked`.
 2. The browser goes to the provider. The state row carries the user's id (`link_user_id`, migration `0032`).
 3. Back on `/auth`, `POST <provider>/link/complete/` with `{code, state}`. Only the same signed-in user can spend that state, so a victim's browser can never finish an attacker's link. The anonymous `callback/` refuses a link state and `link/complete/` refuses a sign-in state. An identity already connected to another account never changes owner (`already_linked`). No tokens are issued: the session stays as it was.
 
-After that, sign-in finds the account by the connection (step 1 of the linking rule), and a second factor on the account still applies. The built-in UI is Settings > Account > **Sign-in methods**: the authenticator code is asked inline, then the page returns to Settings after the provider; a refused link returns there too and shows why.
+After that, sign-in finds the account by the connection (step 1 of the linking rule), and a second factor on the account still applies. The built-in UI is Settings > Account > **Sign-in methods**: the authenticator code is asked inline, then the page returns to Settings after the provider; a refused link returns there too and shows why. The sign-in page [offers the same](/features/integrations/oauth/frontend#when-the-account-does-not-have-the-provider-yet) to a person whose provider was refused.
+
+From 2.4.283 the owner gets a letter at the account's own address when a provider was connected this way. Its [copy key](/features/built-in-apps/user-management/accounts/welcome-email) is `sign_in_connected`.
 
 ### `email_key`
 
@@ -156,7 +158,7 @@ Every failure is `{ "error": "<code>", "error_description": "<text>" }`. The cod
 | `email_not_verified` | 400 | the provider does not vouch for the email |
 | `hosted_domain_not_allowed` | 403 | `hd` not in `allowed_hosted_domains` |
 | `account_inactive` | 403 | the matching user is disabled |
-| `link_not_allowed` | 403 | the mailbox belongs to staff or a superuser: sign in by email code and [connect the provider](#connecting-a-provider-to-a-signed-in-account) |
+| `link_not_allowed` | 403 | the provider may not open this account by its address (staff, a superuser, or an address that the provider does not run): sign in by email code and [connect the provider](#connecting-a-provider-to-a-signed-in-account). The answer has `email` when the provider vouched for the address |
 | `registration_closed` | 403 | no account, and the address is not invited or the request had `existing_only`. The callback's answer also has `email`, the address the provider has just proved; without a proved address it has none |
 | `second_factor_required` | 403 | `link/`: the authenticator code is missing or wrong, or a staff account has no authenticator |
 | `already_linked` | 409 | `link/`, `link/complete/`: the account already has this provider, or the identity belongs to another account |

@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from collections.abc import Sequence
 from uuid import UUID
 
-from django.db import transaction
+from django.apps import apps
+from django.db import router, transaction
 
 from django_cfg.modules.django_llm.agent.chat.knowledge.base import KbError, KbNotFound
 from django_cfg.modules.django_llm.catalog.tasks import EMBEDDING_DIMENSIONS
@@ -23,6 +24,15 @@ from .access import KnowledgeAccess
 from .models import Chunk, Revision
 from .services import _document, KnowledgeConflict, primary_alias
 from .settings import knowledge_config
+
+
+def vector_model():
+    """``ChunkVector``, or ``None`` in a project without search by meaning: it has no such table, and maybe no pgvector."""
+    if not apps.is_installed("django_cfg.apps.tools.knowledge.semantic"):
+        return None
+    from .semantic.models import ChunkVector
+
+    return ChunkVector
 
 
 @dataclass(frozen=True)
@@ -101,7 +111,9 @@ def _publish_local_generation(
     mapped = {part.ordinal: (part.sha256, validated_vector(part.vector)) for part in chunks}
     if len(mapped) != len(chunks):
         raise KbError("Duplicate embedding chunk.")
-    alias = primary_alias()
+    alias, vectors = primary_alias(), vector_model()
+    if vectors is None or router.db_for_write(vectors) != alias:
+        raise KbError("Search by meaning is not installed.")
     with transaction.atomic(using=alias):
         doc = _document(alias, document_id, access.review)
         row = Revision.objects.using(alias).filter(pk=revision_id, document_id=doc.pk).first()
@@ -119,13 +131,13 @@ def _publish_local_generation(
                 or current.embedding is None or current.embedding != embedding_config):
                 raise KnowledgeConflict("Knowledge index configuration is no longer current.")
             _locked_allocation(alias, embedding_config, {doc.collection_id})
-        actual = list(Chunk.objects.using(alias).filter(revision_id=row.pk).defer("embedding"))
+        actual = list(Chunk.objects.using(alias).filter(revision_id=row.pk))
         if {part.ordinal: part.sha256 for part in actual} != {key: val[0] for key, val in mapped.items()}:
             raise KnowledgeConflict("Embedding generation does not match all approved chunks.")
-        for part in actual:
-            part.embedding = list(mapped[part.ordinal][1])
-            part.profile = profile.fingerprint
-        Chunk.objects.using(alias).bulk_update(actual, ["embedding", "profile"])
+        vectors.objects.using(alias).bulk_create(
+            [vectors(chunk_id=part.pk, embedding=list(mapped[part.ordinal][1]), profile=profile.fingerprint) for part in actual],
+            update_conflicts=True, unique_fields=["chunk"], update_fields=["embedding", "profile"],
+        )
         row.vector_profile = profile.fingerprint
         row.vector_generation += 1
         row.index_state = Revision.IndexState.READY

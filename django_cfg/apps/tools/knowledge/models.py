@@ -3,9 +3,6 @@
 import uuid
 
 from django.db import models
-from pgvector.django import VectorField
-
-from django_cfg.modules.django_llm.catalog.tasks import EMBEDDING_DIMENSIONS
 
 
 class Collection(models.Model):
@@ -77,6 +74,9 @@ class Revision(models.Model):
     reviewer = models.CharField(max_length=128, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    # The same text looked at again. Empty: not since the approval, which is the first check.
+    checked_by = models.CharField(max_length=128, blank=True, default="", db_default="")
+    checked_at = models.DateTimeField(null=True, blank=True)
     withdrawn_by = models.CharField(max_length=128, blank=True)
     withdrawn_at = models.DateTimeField(null=True, blank=True)
     vector_profile = models.CharField(max_length=64, blank=True)
@@ -133,8 +133,6 @@ class Chunk(models.Model):
     heading = models.TextField(blank=True)
     text = models.TextField()
     sha256 = models.CharField(max_length=64)
-    embedding = VectorField(dimensions=EMBEDDING_DIMENSIONS, null=True, blank=True)
-    profile = models.CharField(max_length=64, blank=True)
 
     class Meta:
         db_table = "cfg_knowledge_chunk"
@@ -143,13 +141,6 @@ class Chunk(models.Model):
             models.CheckConstraint(
                 condition=models.Q(start_line__gte=1, end_line__gte=models.F("start_line")),
                 name="cfg_kb_chunk_span",
-            ),
-            models.CheckConstraint(
-                condition=(
-                    models.Q(embedding__isnull=True, profile="")
-                    | (models.Q(embedding__isnull=False) & ~models.Q(profile=""))
-                ),
-                name="cfg_kb_chunk_vector_profile",
             ),
         ]
 

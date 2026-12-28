@@ -37,6 +37,9 @@ SUPPORTED_LOCALES: tuple[str, ...] = (
 
 DEFAULT_LOCALE = "en"
 
+# Norwegian is `no` here; browsers and phones name one of its two written forms.
+_SAME_LANGUAGE = {"nb": "no", "nn": "no"}
+
 # Languages written right-to-left. Base languages only: a region subtag never
 # changes direction, so ``ar-EG`` is as RTL as ``ar``.
 RTL_LANGUAGES: frozenset[str] = frozenset({"ar", "he", "fa", "ur"})
@@ -60,6 +63,7 @@ def match_supported(tag: str) -> Optional[str]:
         return by_lower[lowered]
 
     base = lowered.split("-")[0]
+    base = _SAME_LANGUAGE.get(base, base)
     if base in by_lower:
         return by_lower[base]
     for loc in SUPPORTED_LOCALES:

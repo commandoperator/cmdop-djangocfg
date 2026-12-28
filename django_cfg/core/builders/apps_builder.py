@@ -150,6 +150,8 @@ class InstalledAppsBuilder:
         # Optional document knowledge (independent of ready chat and file KB).
         if self.config.knowledge_base and self.config.knowledge_base.enabled:
             apps.append("django_cfg.apps.tools.knowledge.apps.KnowledgeAppConfig")
+            if self.config.knowledge_base.embedding is not None:  # the only part that needs pgvector
+                apps.append("django_cfg.apps.tools.knowledge.semantic.apps.KnowledgeSemanticConfig")
 
         # Payments: the umbrella and its children, always together
         if self.config.payments and self.config.payments.enabled:

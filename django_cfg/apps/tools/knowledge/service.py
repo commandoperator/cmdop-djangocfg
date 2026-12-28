@@ -20,7 +20,7 @@ from django_cfg.models.django.knowledge import KnowledgeBindingConfig
 from .access import KnowledgeAccess, group_access
 from .backend import DatabaseKnowledgeBase
 from .services import (
-    add_revision, approve_revision, create_document, pending_candidates, request_reindex, save_document, set_visibility,
+    ApprovedDocument, add_revision, approve_revision, approved_documents, confirm_document, create_document, pending_candidates, request_reindex, save_document, set_visibility,
     withdraw_revision,
 )
 from .vectors import PreparedQuery
@@ -71,12 +71,12 @@ class KnowledgeService:
 
     def save_document(
         self, *, collection_id: UUID, path: str, markdown: str, language: str = "",
-        source: str = "", publish: bool | None = None, is_public: bool | None = None,
+        source: str = "", description: str | None = None, publish: bool | None = None, is_public: bool | None = None,
         create_only: bool = False, check_latest: bool = False, expected_revision_id: UUID | None = None,
     ):
         return save_document(
             self._grant(), collection_id=collection_id, path=path, markdown=markdown,
-            language=language, source=source, publish=publish, is_public=is_public,
+            language=language, source=source, description=description, publish=publish, is_public=is_public,
             create_only=create_only, check_latest=check_latest, expected_revision_id=expected_revision_id,
         )
 
@@ -112,8 +112,20 @@ class KnowledgeService:
     def set_visibility(self, *, document_id: UUID, is_public: bool) -> None:
         set_visibility(self._grant(), document_id=document_id, is_public=is_public)
 
-    def add_revision(self, *, document_id: UUID, markdown: str, language: str = "", source: str = ""):
-        return add_revision(self._grant(), document_id=document_id, markdown=markdown, language=language, source=source)
+    def add_revision(
+        self, *, document_id: UUID, markdown: str, language: str = "", source: str = "", description: str | None = None,
+    ):
+        return add_revision(
+            self._grant(), document_id=document_id, markdown=markdown, language=language, source=source, description=description,
+        )
+
+    def approved_documents(self, collection_id: UUID) -> list[ApprovedDocument]:
+        """Every published document of a collection with its text, by path, in one query."""
+        return approved_documents(self._grant(), collection_id=collection_id)
+
+    def confirm_document(self, *, document_id: UUID, expected_revision_id: UUID):
+        """Stamp who read the published text again and when. The reviewer's right: an author cannot vouch for their own words."""
+        return confirm_document(self._grant(), document_id=document_id, expected_revision_id=expected_revision_id)
 
     def approve(self, *, document_id: UUID, revision_id: UUID):
         return approve_revision(self._grant(), document_id=document_id, revision_id=revision_id)
@@ -257,4 +269,4 @@ def database_knowledge(
     return bind
 
 
-__all__ = ["KnowledgeAccess", "KnowledgeService", "database_knowledge"]
+__all__ = ["ApprovedDocument", "KnowledgeAccess", "KnowledgeService", "database_knowledge"]

@@ -218,7 +218,7 @@ const AuthTwoFactorChallenge: React.FC<{ onVerified?: () => void }> = memo(funct
 });
 
 const AuthContent: React.FC = memo(function AuthContent() {
-  const { step } = useAuthFormContext();
+  const { step, oauthOffer } = useAuthFormContext();
 
   switch (step) {
     case 'identifier':
@@ -227,7 +227,8 @@ const AuthContent: React.FC = memo(function AuthContent() {
       return <OTPStep />;
     case 'success':
       // Success is a full-screen overlay; before it, once, the offer to connect the provider that the person came with.
-      return <OAuthOffer />;
+      // Mounted only then: it asks the server what the account has, and a plain sign-in has no such question.
+      return oauthOffer ? <OAuthOffer /> : null;
     default:
       return <IdentifierStep />;
   }

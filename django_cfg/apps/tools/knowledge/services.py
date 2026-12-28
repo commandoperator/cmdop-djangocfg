@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from django.db import connections, router, transaction
@@ -50,6 +52,20 @@ def _source_path(path: str) -> str:
     return path
 
 
+def _description(parsed, given: str | None) -> str:
+    """The line that says what the document answers: the one given, else the document's own (front matter, first sentence)."""
+    if given is None:
+        return parsed.description[:500]
+    if type(given) is not str or not given.strip() or len(given) > 500 or not given.isprintable():
+        raise KbError("A knowledge description is one line of plain text, up to 500 characters.")
+    return given.strip()
+
+
+def given_description(row: Revision) -> str:
+    """The description somebody gave this revision; empty when it is the text's own, so that an editor does not freeze that one."""
+    return "" if row.description == docs.make_doc(row.document.path, row.markdown).description[:500] else row.description
+
+
 def create_document(access: KnowledgeAccess, *, collection_id: UUID, path: str, is_public: bool = True) -> Document:
     alias = primary_alias()
     if not Collection.objects.using(alias).filter(pk=collection_id, pk__in=access.author).exists():
@@ -64,6 +80,7 @@ def create_document(access: KnowledgeAccess, *, collection_id: UUID, path: str, 
 
 def add_revision(
     access: KnowledgeAccess, *, document_id: UUID, markdown: str, language: str = "", source: str = "",
+    description: str | None = None,
 ) -> Revision:
     alias = primary_alias()
     cfg = knowledge_config()
@@ -81,7 +98,7 @@ def add_revision(
         number = (revisions.aggregate(value=Max("number"))["value"] or 0) + 1
         return Revision.objects.using(alias).create(
             document_id=doc.pk, number=number, markdown=markdown, sha256=parsed.sha,
-            title=parsed.title[:500], description=parsed.description[:500],
+            title=parsed.title[:500], description=_description(parsed, description),
             aliases=" ".join(parsed.aliases)[:4000], language=language, source=source,
             line_count=len(parsed.lines), token_estimate=parsed.tokens, author=access.principal,
         )
@@ -143,6 +160,61 @@ def pending_candidates(access: KnowledgeAccess, *, collection_id: UUID):
     ).exclude(Exists(newer)).select_related("document").order_by("document__path")
 
 
+@dataclass(frozen=True, slots=True)
+class ApprovedDocument:
+    """One published document as a reader gets it. ``text`` is the Markdown as it was saved, front matter included."""
+
+    document_id: UUID
+    path: str
+    revision_id: UUID
+    number: int
+    title: str
+    description: str
+    text: str
+    language: str
+    source: str
+    token_estimate: int
+    approved_at: datetime
+    approved_by: str
+    checked_at: datetime
+    checked_by: str
+
+
+def approved_documents(access: KnowledgeAccess, *, collection_id: UUID) -> list[ApprovedDocument]:
+    """Every document of a collection that a reader may see, by path, in one query. Meant for a small one that goes whole into a prompt."""
+    alias = primary_alias()
+    if collection_id not in access.read:
+        raise KbNotFound("Knowledge collection not found.")
+    cap = knowledge_config().max_documents_per_scope
+    rows = list(Revision.objects.using(alias).visible_to({collection_id}).select_related("document").order_by("document__path")[:cap + 1])
+    if len(rows) > cap:
+        raise KbError("Knowledge scope exceeds its configured document bound.")
+    return [
+        ApprovedDocument(
+            document_id=row.document_id, path=row.document.path, revision_id=row.pk, number=row.number, title=row.title,
+            description=row.description, text=row.markdown, language=row.language, source=row.source, token_estimate=row.token_estimate,
+            approved_at=row.reviewed_at, approved_by=row.reviewer,
+            checked_at=row.checked_at or row.reviewed_at, checked_by=row.checked_by or row.reviewer,
+        )
+        for row in rows
+    ]
+
+
+def confirm_document(access: KnowledgeAccess, *, document_id: UUID, expected_revision_id: UUID) -> Revision:
+    """A reviewer has read the published text again and it still holds. No new revision; refused when another one is published by now."""
+    alias = primary_alias()
+    with transaction.atomic(using=alias):
+        doc = _document(alias, document_id, access.review)
+        row = Revision.objects.using(alias).filter(document_id=doc.pk, state=Revision.State.APPROVED).first()
+        if row is None:
+            raise KbNotFound("Knowledge document has no published revision.")
+        if row.pk != expected_revision_id:
+            raise KnowledgeConflict("Knowledge document changed since it was opened.")
+        row.checked_by, row.checked_at = access.principal, timezone.now()
+        row.save(using=alias, update_fields=["checked_by", "checked_at"])
+        return row
+
+
 def withdraw_revision(access: KnowledgeAccess, *, document_id: UUID, revision_id: UUID) -> None:
     alias = primary_alias()
     with transaction.atomic(using=alias):
@@ -195,7 +267,7 @@ def set_visibility(access: KnowledgeAccess, *, document_id: UUID, is_public: boo
 
 def save_document(
     access: KnowledgeAccess, *, collection_id: UUID, path: str, markdown: str,
-    language: str = "", source: str = "", publish: bool | None = None,
+    language: str = "", source: str = "", description: str | None = None, publish: bool | None = None,
     is_public: bool | None = None, create_only: bool = False,
     check_latest: bool = False, expected_revision_id: UUID | None = None,
 ) -> Revision:
@@ -204,6 +276,7 @@ def save_document(
     Explicit review grants are still required for publishing or changing
     visibility. Identical published content is a no-op, so repeat saves do
     not create new indexing work. Omitted visibility preserves existing state.
+    ``description``: one line that says what the document answers; left out, the text's own is taken.
     """
     alias = primary_alias()
     cfg = knowledge_config()
@@ -232,9 +305,12 @@ def save_document(
         current = Revision.objects.using(alias).filter(
             document_id=doc.pk, state=Revision.State.APPROVED if publish else Revision.State.CANDIDATE,
         ).order_by("-number").first()
-        if current is not None and (current.markdown, current.language, current.source) == (markdown, language, source):
+        if (current is not None and (current.markdown, current.language, current.source) == (markdown, language, source)
+                and current.description == _description(docs.make_doc(doc.path, markdown), description)):
             return current
-        row = add_revision(access, document_id=doc.pk, markdown=markdown, language=language, source=source)
+        row = add_revision(
+            access, document_id=doc.pk, markdown=markdown, language=language, source=source, description=description,
+        )
         return approve_revision(access, document_id=doc.pk, revision_id=row.pk) if publish else row
 
 
