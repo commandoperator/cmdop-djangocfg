@@ -15,7 +15,8 @@ separately qualified provider account, route and finite allocation.
 
 Django-CFG provides an optional PostgreSQL-backed document knowledge
 application. It uses the existing [Chat Harness](/features/modules/django-llm/chat-harness)
-and pgvector rather than a separate search service.
+rather than a separate search service. Plain PostgreSQL is enough (from 2.4.284): pgvector is needed only for
+[search by meaning](#embedding-lifecycle), and its table is installed only with `KnowledgeConfig(embedding=...)`.
 
 ## Configuration
 
@@ -51,6 +52,34 @@ immutable revision; projects that require review can choose
 `KnowledgeConfig(require_review=True)`. Previous revisions retain their
 authors and source history, without duplicating the Markdown in a second
 history table.
+
+## A few pages that go whole into a prompt
+
+A small collection needs no search: read all of it, by path, in one query. From 2.4.284.
+
+```python
+from django_cfg.apps.tools.knowledge.service import KnowledgeAccess, KnowledgeService
+
+ids = frozenset({collection.pk})
+service = KnowledgeService(lambda: KnowledgeAccess("user:7", read=ids, author=ids, review=ids))
+
+service.save_document(
+    collection_id=collection.pk, path="prices.md", markdown="# Prices\n\nA visit costs 40.",
+    description="What a visit costs",
+)
+for page in service.approved_documents(collection.pk):
+    print(page.path, page.description, page.token_estimate, page.text)
+```
+
+The function you hand in decides, on every call, what this person may read, write and review. An agent that writes gets `author` without `review`:
+with `require_review=True` its text waits for a person.
+
+- `description` is one line, up to 500 characters: what the document answers. A model picks pages by the title and this line when there are too many to
+  read them all. Left out, it comes from `description:` in the front matter, else from the first sentence. Another description is a new revision.
+- `approved_documents` returns `document_id`, `path`, `revision_id`, `number`, `title`, `description`, `text`, `language`, `source`, `token_estimate`,
+  `approved_at`, `approved_by`, `checked_at`, `checked_by`. Hidden and withdrawn documents are left out.
+- `confirm_document(document_id=, expected_revision_id=)` says that the published text still holds: it stamps `checked_at` and `checked_by` and makes no
+  revision. It takes the reviewer's right and is refused when another revision has been published since.
 
 ## Integration
 
@@ -114,7 +143,8 @@ profile in Django LLM, not in each project's settings. New public revisions
 commit a durable index request; existing RQ workers process bounded
 sequential batches. Hidden or superseded revisions cannot rank. Lexical
 search remains available during indexing. Provider dispatch requires
-explicit finite allocation and a qualified route; storage configuration
+explicit finite allocation and a qualified route (OpenRouter with Azure, which keeps nothing; before 2.4.284 the route named OpenAI, and an allocation
+approved for that one has to be approved again); storage configuration
 does not authorize spending. The app can prepare one approved query
 vector at Harness ingress and reuse it in local search. The concrete
 native Django Groups binding supports the existing monetary Harness

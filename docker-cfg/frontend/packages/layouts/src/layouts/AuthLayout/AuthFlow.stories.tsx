@@ -771,6 +771,8 @@ interface CallbackFrameProps {
   offer?: OAuthProviderId;
   /** Where a link began. */
   linkReturn?: string;
+  /** Who opens the page: signed out, as whoever signs in; signed in for a link, which nobody else can start. */
+  signedIn?: boolean;
   /** Offer a picker of the server's answers, to walk every error code in one story. */
   picker?: boolean;
 }
@@ -811,7 +813,7 @@ function CallbackFrame(props: CallbackFrameProps) {
 
   return (
     <SearchParamsContext.Provider value={params}>
-        <MockAuthProvider>
+        <MockAuthProvider isAuthenticated={props.signedIn ?? Boolean(props.linkReturn)}>
           <div className="min-h-[560px]">
             {/* The picker sits above the callback overlay (z-50), which would otherwise cover it. */}
             {picker && (
@@ -1087,6 +1089,17 @@ export const OAuthOfferCancelledAtProvider: StoryObj = {
     await wentTo('/film/7?tab=cast');
     await expect(within(canvasElement).queryByRole('textbox')).toBeNull();
     await expect(posts()).toHaveLength(0);
+  },
+};
+
+/** A signed-in person with a callback address from another day: no form for signing in, on to their page. */
+export const OAuthCallbackStaleWhileSignedIn: StoryObj = {
+  ...callbackStory({ query: CALLBACK_QUERY, storedState: null, signedIn: true, savedRedirect: '/film/7?tab=cast' }),
+  tags: ['contract'],
+  play: async ({ canvasElement }) => {
+    await wentTo('/film/7?tab=cast');
+    await expect(within(canvasElement).queryByRole('textbox')).toBeNull();
+    await expect(getOAuthApiMock().calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   },
 };
 

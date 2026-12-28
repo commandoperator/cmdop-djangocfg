@@ -103,6 +103,24 @@ it.each(['/auth', '/auth/', '/ru/auth', '/ru/auth/'])('a signed-in person who op
   expect(nav.push).toHaveBeenCalledTimes(1);
 });
 
+it('a signed-in person who is back from a provider stays until the page itself leaves', async () => {
+  nav.path = '/auth';
+  window.history.replaceState(null, '', '/auth?provider=github&code=c&state=s');
+  auth.setSession({ access: token('7'), refresh: token('7') }, { newSession: true });
+  const wrapper = ({ children }: { children: React.ReactNode }) => <AuthProvider config={{ routes: { defaultCallback: '/dashboard' } }}>{children}</AuthProvider>;
+  const page = renderHook(() => useAfterSignIn(), { wrapper });
+  // As OAuthCallback does at once: the code must not stay in the address.
+  act(() => window.history.replaceState(null, '', '/auth'));
+  await act(() => new Promise<void>((resolve) => { setTimeout(resolve, 50); }));
+  expect(nav.push).not.toHaveBeenCalled();
+  // Another visit of the sign-in page later has nothing to wait for.
+  nav.path = '/orders';
+  page.rerender();
+  nav.path = '/auth';
+  page.rerender();
+  await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/dashboard'));
+});
+
 // On the sign-in page itself two things want to leave: the form that has just signed the person in, and the rule that nobody
 // signed in stays there. Only one may, or the first takes the saved page and the second goes to the default.
 const forms = {

@@ -133,7 +133,7 @@ export interface AuthLayoutProps extends AuthLayoutConfig {
   sidebar?: React.ReactNode;
   /** Callback when identifier step succeeds */
   onIdentifierSuccess?: (identifier: string) => void;
-  /** Callback when OTP verification succeeds */
+  /** Callback when OTP verification succeeds. It fires before an offer to connect a provider: do not unmount the layout while `readOAuthOffer()` holds one. */
   onOTPSuccess?: () => void;
   /**
    * Callback when OAuth succeeds. `user` is the provider callback's user

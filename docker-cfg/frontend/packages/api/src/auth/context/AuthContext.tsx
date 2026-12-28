@@ -382,6 +382,9 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
   }, [destination, router]);
 
   const leavingRef = useRef(false);
+  // A person came back to the sign-in page from a provider. The parameters go from the address at once, the page is still at work: it shows which
+  // account was connected, or offers to connect one, and leaves by itself.
+  const cameFromProviderRef = useRef(false);
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
 
@@ -391,11 +394,11 @@ const AuthProviderInternal: React.FC<AuthProviderProps> = ({ children, config })
   // (an already-authenticated user landing on /auth), it honors the saved
   // back-url with the same priority rule as every other consumer.
   useEffect(() => {
-    if (!isAuthenticated || pendingManualNavRef.current) return;
+    if (normalizePath(pathname) !== normalizePath(routes.auth)) cameFromProviderRef.current = false;
+    else if (queryParams.get('provider')) cameFromProviderRef.current = true;
+    if (!isAuthenticated || pendingManualNavRef.current || cameFromProviderRef.current) return;
     // `sso_error`: the follower could not see the shared session; leaving would send the visitor straight back.
-    // `provider`: a provider round trip is landing here (an explicit link by this signed-in user):
-    // OAuthCallback finishes it and navigates; leaving now would drop the code.
-    if (normalizePath(pathname) === normalizePath(routes.auth) && !queryParams.get('flow') && !queryParams.get('sso_error') && !queryParams.get('provider')) {
+    if (normalizePath(pathname) === normalizePath(routes.auth) && !queryParams.get('flow') && !queryParams.get('sso_error')) {
       if (leavingRef.current) return; // the choice for this person is on its way
       leavingRef.current = true;
       void destination().then((to) => {

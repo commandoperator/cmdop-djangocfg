@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-    beginTwoFactorChallenge, clearOAuthAttempt, isOAuthProviderId, isSignInPage, type OAuthFailureCode, readOAuthLinkReturn, useCfgRouter,
+    beginTwoFactorChallenge, clearOAuthAttempt, isOAuthProviderId, isSignInPage, type OAuthFailureCode, readOAuthLinkReturn, useAuth, useCfgRouter,
     useOAuthLogin
 } from '@djangocfg/api/auth';
 
@@ -43,6 +43,7 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
   const searchParams = useSearchParams();
   const { setStep, setOAuthNotice, setIdentifier, setOAuthLinkEnd, closeOAuthOffer } = useAuthFormContext();
   const router = useCfgRouter();
+  const { isAuthenticated } = useAuth();
   const errorText = useOAuthErrorText();
 
   const [status, setStatus] = useState<CallbackStatus>('idle');
@@ -54,6 +55,12 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
 
   const fail = useCallback(
     (providerId: string, code: OAuthFailureCode | undefined, message?: string, email?: string) => {
+      // A signed-in person with a stale or foreign callback address has nothing to do on a form for signing in: on to their page.
+      if (isAuthenticated) {
+        setStatus('idle');
+        setStep('success');
+        return;
+      }
       // Cancel is not an error: the visitor is simply back at the form.
       if (describeOAuthFailure(code)) setOAuthNotice({ provider: providerId, code, email });
       // The way on is a code to this address: it is theirs, the provider has just proved it.
@@ -61,7 +68,7 @@ function OAuthCallbackRaw({ onSuccess, onError, redirectUrl }: OAuthCallbackProp
       setStatus('idle');
       onError?.(errorText(code, message, providerId));
     },
-    [errorText, setOAuthNotice, setIdentifier, onError],
+    [errorText, setOAuthNotice, setIdentifier, onError, isAuthenticated, setStep],
   );
 
   const failRef = useRef(fail);

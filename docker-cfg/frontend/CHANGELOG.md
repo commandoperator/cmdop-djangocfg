@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.804] - 2026-12-28
+
+### Fixed
+- **Back from a provider, the sign-in page stays until it is done.** "GitHub octo is connected" left by itself before Undo could be pressed, and an offer to connect a second provider after a sign-in with the first could be missed. A signed-in person who opens a stale callback address goes on to their page.
+
 ## [2.1.803] - 2026-12-28
 
 ### Fixed

@@ -16,7 +16,7 @@ How the flow is protected, so you know what you do not have to build and what is
 - **Verified email only.** No email, or one the provider does not vouch for, is no sign-in and no registration.
 - **Staff are not linked by email.** A staff or superuser mailbox answers `link_not_allowed`. Staff connect a provider themselves while signed in, with a fresh authenticator code; the link state is bound to that user and an identity of another account never moves.
 - **Pre-account-hijack closed.** Linking to an account that was never verified makes its password unusable.
-- **No provider tokens kept.** Neither Google's nor GitHub's token is stored; Google is asked for `openid email profile` and no refresh token. From django-cfg 2.4.281 GitHub's is also given back right after the sign-in. The stored `raw_data` holds profile claims only, never tokens.
+- **No provider tokens kept.** Neither Google's nor GitHub's token is stored; Google is asked for `openid email profile` and no refresh token. From django-cfg 2.4.281 GitHub's is also given back right after the sign-in, which needs the client secret: a test that fakes `GitHubProvider.config` without `client_secret` patches `give_back` too. The stored `raw_data` holds profile claims only, never tokens.
 - **Rate limits.** 20 per minute (authorize) and 10 per minute (callback) per IP.
 
 ## What stays with you

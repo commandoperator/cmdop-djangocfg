@@ -44,6 +44,18 @@ From npm 2.1.802 `AuthLayout` leads such a visitor to the end; a project does no
 4. Back from the provider the page names the account that is connected now ("GitHub octo is connected"), with **Undo**: the browser may hold another one than the person meant.
 5. Then the page the person was going to opens. It survives every trip, and a Cancel at the provider too.
 
+**A page that finishes the sign-in itself** has to leave the end to `AuthLayout` in these two cases, or nobody is there to show the offer: `onOTPSuccess` and
+`onOAuthSuccess` fire before it. Do not unmount the layout or navigate when one of these answers:
+
+```ts
+import { readOAuthLinkReturn, readOAuthOffer } from '@djangocfg/api/auth';
+
+const offerFollows = readOAuthOffer() !== null; // ask in the success callback
+const linkEndsHere = readOAuthLinkReturn() !== null; // ask when the page opens
+```
+
+A page that only sets `redirectUrl` or `routes.afterSignIn` needs none of this.
+
 Only the browser tab remembers the refused provider, for half an hour and one offer. That word opens nothing: the server checks the link as always.
 
 ## Troubleshooting

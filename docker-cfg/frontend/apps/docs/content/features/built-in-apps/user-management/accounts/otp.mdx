@@ -192,6 +192,21 @@ The default is derived from the edge-provided `CF-IPCountry` header against the 
 
 ---
 
+## The language of the letter
+
+From 2.4.284 the letter is written in all 17 languages of the platform: subject, text, plain-text part and the line that a mailbox previews. It answers the
+page in front of the person, so its language is the first of these that there is a letter in:
+
+1. the language of the request (`Accept-Language`),
+2. the language stored with the account,
+3. the site's `locale`,
+4. English.
+
+`@djangocfg/api` sends the language of the page. A client of your own has to do the same: the language of the page or the app, not of the browser or the
+phone. `nb` and `nn` find Norwegian, `pt-PT` the Brazilian text, `zh-Hant` the simplified one. The stored language does not change.
+
+Your own words win: a gettext catalogue for the subject (below), a template `emails/otp_email/<locale>.html` or `emails/otp_email.html` for the rest.
+
 ## OTP Code In The Email Subject
 
 The code leads the email subject: `123456 is your Acme sign-in code`
