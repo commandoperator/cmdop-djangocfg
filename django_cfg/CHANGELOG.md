@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.284] - 2026-12-28
+
 ### Added
 - Knowledge base, for a few pages that go whole into a prompt: `KnowledgeService.approved_documents(collection_id)` reads every published document with its text in one query; `save_document(description=)` takes the line that says what a document answers; `confirm_document(document_id=, expected_revision_id=)` stamps who read the same text again and when, with the reviewer's right.
 
