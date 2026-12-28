@@ -27,6 +27,7 @@ from django_cfg.modules.django_mcp.handlers.initialize import InitializeHandler
 from django_cfg.modules.django_mcp.handlers.tools import ToolsHandler
 from django_cfg.modules.django_mcp.handlers.resources import ResourcesHandler
 from django_cfg.modules.django_mcp.handlers.prompts import PromptsHandler
+from django_cfg.modules.django_mcp.connections import calling
 from django_cfg.modules.django_mcp.services.context import MCPContext
 
 logger = logging.getLogger(__name__)
@@ -167,7 +168,8 @@ class MCPView(APIView):
 
         # Step 5: Route to appropriate handler
         try:
-            result = self._route_method(rpc_request.method, rpc_request.params, context)
+            with calling(user):
+                result = self._route_method(rpc_request.method, rpc_request.params, context)
             return self._create_success_response(result, rpc_request.id)
         except MCPPermissionDenied as e:
             return self._create_error_response(

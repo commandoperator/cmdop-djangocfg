@@ -27,6 +27,11 @@ class MCPContext:
         self.config, self.profile = effective_context(self.config, self.profile)
 
 
+    @property
+    def grant(self) -> Any:
+        """The person's connection behind this call (``connections.Grant``), or ``None`` for a key."""
+        return getattr(self.user, "mcp_grant", None)
+
     def is_authenticated(self) -> bool:
         """Check if user is authenticated."""
         return self.user and self.user.is_authenticated

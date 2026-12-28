@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.282] - 2026-12-28
+
+### Added
+- **A connected program can be disconnected** (`django_mcp`). Each connection by OAuth or with a setup code has a row that is looked at on every call: `GET cfg/mcp/connections/` lists the person's own, `DELETE cfg/mcp/connections/<id>/` ends one and leaves the others. The API key stays the only key. Run `migrate`: one new empty table.
+- `oauth_grant_terms`: a function of the project judges each connection and may refuse it, give it a value and an end; a tool reads them with `current_grant()`.
+
+### Changed
+- A setup code from before "sign out everywhere" connects nobody any more. A consent that was given in the two minutes before the upgrade has to be given again.
+
 ## [2.4.281] - 2026-12-28
 
 ### Added

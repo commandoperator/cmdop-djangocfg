@@ -7,9 +7,9 @@ web ones can send a custom header. This is the smallest server they accept:
 - discovery: RFC 9728 protected-resource and RFC 8414 server metadata;
 - RFC 7591 dynamic registration, public clients, PKCE S256 only;
 - optional Client ID Metadata Documents (``cimd.py``, opt-in per profile);
-- stateless signed credentials bound to current account generations (one cache entry per spent code): the client id, the consent request, the code and both tokens are
-  signed with ``SECRET_KEY`` (``django.core.signing``), so nothing is stored
-  and nothing needs a migration.
+- signed credentials bound to current account generations (one cache entry per spent code): the client id, the consent request, the code and both tokens are
+  signed with ``SECRET_KEY`` (``django.core.signing``), and no token is stored;
+- one row per connection (``connections.py``): the tokens carry its id, so a person can end one program and keep the others.
 
 THE USER IS IDENTIFIED BY THE PROJECT'S FRONTEND, not here. ``authorize``
 validates the request and redirects to ``MCPOAuthConfig.consent_url`` with a
@@ -44,6 +44,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from django_cfg.core.edge import get_client_ip
+
+from . import connections
 
 logger = logging.getLogger(__name__)
 
@@ -248,7 +250,7 @@ def _session_claim(payload: dict) -> int:
     return value if type(value) is int and value >= 0 else -1
 
 
-def issue_tokens(profile, user_pk: Any, client_id: str, *, generation: Optional[tuple[int, int]] = None) -> dict:
+def issue_tokens(profile, user_pk: Any, client_id: str, *, generation: Optional[tuple[int, int]] = None, connection: Any = None) -> dict:
     """Keep the validated generation when exchanging an existing credential.
 
     A concurrent logout/rotation must never upgrade a stale exchange into the
@@ -265,31 +267,35 @@ def issue_tokens(profile, user_pk: Any, client_id: str, *, generation: Optional[
     common = {"uid": user_pk, "kg": kg, "sg": sg, "prof": profile.name}
     if resource:
         common["res"] = resource
-    access = seal({**common, "typ": "access", "exp": now + profile.oauth.access_ttl})
-    refresh = seal({**common, "typ": "refresh", "cid": client_id, "exp": now + profile.oauth.refresh_ttl})
+    if connection is not None:
+        common["gid"] = str(connection.pk)
+    ends = connections.lifetime(profile.oauth.access_ttl, connection)
+    access = seal({**common, "typ": "access", "exp": ends})
+    refresh = seal({**common, "typ": "refresh", "cid": client_id, "exp": connections.lifetime(profile.oauth.refresh_ttl, connection)})
     return {
         "access_token": access,
         "token_type": "Bearer",
-        "expires_in": profile.oauth.access_ttl,
+        "expires_in": max(1, round(ends - now)),
         "refresh_token": refresh,
     }
 
 
-def issue_setup_access(profile, user_pk: Any) -> tuple[str, int]:
+def issue_setup_access(profile, user_pk: Any, connection: Any = None) -> tuple[str, int]:
     """The access token a setup code is exchanged for: the profile's own access token, current generations, living
     ``oauth.setup_ttl`` (no refresh). Revoked like every token here: sign out everywhere, regenerate the key."""
     user = _active_user(user_pk)
     if user is None:
         raise ValueError("Inactive account")
-    ttl = int(profile.oauth.setup_ttl)
+    ends = connections.lifetime(int(profile.oauth.setup_ttl), connection)
     payload = {
         "uid": user_pk, "kg": key_generation(user_pk), "sg": session_generation(user), "prof": profile.name,
-        "typ": "access", "exp": time.time() + ttl, "via": "setup",
+        "typ": "access", "exp": ends, "via": "setup",
+        **({"gid": str(connection.pk)} if connection is not None else {}),
     }
     resource = getattr(profile.oauth, "resource_uri", None)
     if resource:
         payload["res"] = resource
-    return seal(payload), ttl
+    return seal(payload), max(1, round(ends - time.time()))
 
 
 def user_for_access_token(token: str, profile) -> Any:
@@ -303,7 +309,18 @@ def user_for_access_token(token: str, profile) -> Any:
     # upgrade that old credential or accept one minted for another resource.
     if resource and payload.get("res") != resource:
         return None
-    return _active_user(payload.get("uid"), payload)
+    user = _active_user(payload.get("uid"), payload)
+    if user is None:
+        return None
+    if "gid" in payload:
+        row = connections.find(payload["gid"], profile, user.pk)
+        if row is None:
+            return None
+        connections.used(row)
+        user.mcp_grant = connections.as_grant(row)
+    elif getattr(getattr(profile, "oauth", None), "grant_terms", None):
+        return None  # from before the project judged connections: it has no value, so the person connects again
+    return user
 
 
 def _active_user(pk: Any, token: Optional[dict] = None) -> Any:
@@ -724,9 +741,21 @@ class ApproveView(APIView):
         if current is None or session_generation(current) != sg:
             return Response({"error": "invalid_grant", "error_description": "Sign in again."}, status=401)
         kg = key_generation(request.user.pk)
+        try:
+            choice = connections.read_choice(request.data.get("choice"))
+        except ValueError as exc:
+            return Response({"error": "invalid_request", "error_description": str(exc)}, status=400)
+        client = connections.GrantClient(payload.get("name") or "", payload.get("via") or payload.get("dest") or "", bool(payload.get("via")))
+        try:
+            row = connections.begin(profile, current, client, choice, "consent")
+        except connections.GrantRefused as exc:
+            return Response({"error": "refused", "error_description": exc.reason}, status=403)
+        except connections.TermsUnavailable:
+            return Response({"error": "unavailable", "error_description": "This cannot be decided right now. Try again."}, status=503)
         code = seal(
             {
                 "typ": "code",
+                "gid": str(row.pk),
                 "kg": kg,
                 "sg": sg,
                 "cid": payload["cid"],
@@ -770,15 +799,19 @@ class TokenView(_ProfileView):
                 return _error("invalid_grant", "redirect_uri does not match.")
             if challenge_for(get("code_verifier")) != code.get("ch"):
                 return _error("invalid_grant", "PKCE verification failed.")
-            if _active_user(code.get("uid"), code) is None:
+            user = _active_user(code.get("uid"), code)
+            if user is None:
                 return _error("invalid_grant", "The account is not active.")
             # Single use. Spent only after PKCE passed, so nobody without the verifier can burn it.
             # Refresh tokens are not rotated; key rotation or session cutoff revokes their generation.
             if not _spend_code(get("code")):
                 return _error("invalid_grant", "The code was already used.")
+            row = connections.start(code.get("gid"), profile, user)
+            if row is None:
+                return _error("invalid_grant", "The connection is not valid any more. Start again.")
             return _json(issue_tokens(
                 profile, code["uid"], code["cid"],
-                generation=(token_generation(code), _session_claim(code)),
+                generation=(token_generation(code), _session_claim(code)), connection=row,
             ))
 
         if grant == "refresh_token":
@@ -787,13 +820,22 @@ class TokenView(_ProfileView):
                 return _error("invalid_grant", "The refresh token is not valid.")
             if strict_resource and refresh.get("res") != strict_resource:
                 return _error("invalid_grant", "The refresh token is for a different resource.")
-            if _active_user(refresh.get("uid"), refresh) is None:
+            user = _active_user(refresh.get("uid"), refresh)
+            if user is None:
                 return _error("invalid_grant", "The account is not active.")
+            if "gid" in refresh:
+                row = connections.find(refresh["gid"], profile, user.pk)
+            elif profile.oauth.grant_terms:
+                row = None  # it has no value, and only a new consent can give it one
+            else:
+                row = connections.adopt(get("refresh_token"), profile, user, (client_from_id(refresh.get("cid")) or {}).get("name") or "")
+            if row is None:
+                return _error("invalid_grant", "The connection was ended. Connect again.")
             if strict_resource and not _spend_refresh(get("refresh_token"), refresh):
                 return _error("invalid_grant", "The refresh token was already used or cannot be verified.")
             return _json(issue_tokens(
                 profile, refresh["uid"], refresh["cid"],
-                generation=(token_generation(refresh), _session_claim(refresh)),
+                generation=(token_generation(refresh), _session_claim(refresh)), connection=row,
             ))
 
         return _error("unsupported_grant_type", "Use authorization_code or refresh_token.")

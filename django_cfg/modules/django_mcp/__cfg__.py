@@ -269,8 +269,8 @@ class MCPOAuthConfig(BaseModel):
     """OAuth 2.1 for a profile: what lets Claude, ChatGPT, Claude Code, Codex,
     Cursor and VS Code connect with a sign-in instead of a pasted key.
 
-    Stateless: client ids, codes and tokens are signed with ``SECRET_KEY``, so
-    nothing is stored. The user is identified by the project's own frontend:
+    Client ids, codes and tokens are signed with ``SECRET_KEY`` and not stored; each
+    connection has one row that the person can end. The user is identified by the project's own frontend:
     ``authorize`` hands a signed request to ``consent_url``, the page signs the
     visitor in its usual way and posts it back to ``oauth/approve/`` with the
     user's API credentials. See ``django_mcp/oauth.py``.
@@ -344,6 +344,15 @@ class MCPOAuthConfig(BaseModel):
         description=(
             "Lifetime of the token a setup code is exchanged for (``/agent-setup/exchange``), seconds. It has no refresh: "
             "when it ends the client meets the usual 401 and offers the OAuth sign-in."
+        ),
+    )
+    grant_terms: Optional[str] = Field(
+        default=None,
+        pattern=r"^[A-Za-z_][\w.]*\.[A-Za-z_]\w*$",
+        description=(
+            "Dotted path to ``callable(user, client, choice, began_by) -> GrantTerms``: the project judges each connection "
+            "and may refuse it, give it a value and an end. See ``django_mcp/connections.py``. With it, tokens from before "
+            "connections had rows are refused, and their people connect again."
         ),
     )
     client_metadata_documents: bool = Field(

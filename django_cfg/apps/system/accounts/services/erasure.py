@@ -59,6 +59,8 @@ def erase_account(pk, *, days: int, now: datetime | None = None) -> bool:
         OTPSecret.objects.filter(email__iexact=email, created_at__lte=user.deleted_at).delete()
         user.oauth_connections.all().delete()
         user.activities.all().delete()
+        if apps.is_installed("django_cfg.modules.django_mcp"):
+            user.django_cfg_mcp_connections.all().delete()
         if apps.is_installed("django_cfg.apps.system.totp"):
             user.two_factor_sessions.all().delete()
             user.totp_devices.all().delete()

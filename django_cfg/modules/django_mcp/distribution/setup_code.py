@@ -6,8 +6,8 @@ usual line plus the code. The agent follows ``/agent-setup/prompt.md``: it sends
 ``POST /agent-setup/exchange`` (in the body, never in a URL) and registers the server with the returned token
 in the ``X-MCP-Access-Key`` header, without printing it.
 
-The token is the profile's own OAuth access token with a longer life (``oauth.setup_ttl``, 90 days): the same
-revocation as every OAuth token (sign out everywhere, regenerate the API key, deactivate the account). When it
+The token is the profile's own OAuth access token with a longer life (``oauth.setup_ttl``, 90 days), with a row in
+``connections.py`` that the person can end, and the same revocation as every OAuth token (sign out everywhere, regenerate the API key, deactivate the account). When it
 expires the client gets the usual 401 with OAuth discovery and offers the browser sign-in. Clients that cannot
 send a header (claude.ai, ChatGPT) and signed-out visitors keep the OAuth path.
 
@@ -61,7 +61,7 @@ def _bump(key: str, window: int) -> int:
         return 1
 
 
-def issue(user_pk: Any, profile_name: str, *, resource: Optional[str] = None) -> str:
+def issue(user_pk: Any, profile_name: str, *, resource: Optional[str] = None, connection_id: str = "") -> str:
     """A new code for this person; the previous live one stops working. Raises when the cache cannot be written."""
     code = new_code()
     digest = _digest(code)
@@ -71,6 +71,8 @@ def issue(user_pk: Any, profile_name: str, *, resource: Optional[str] = None) ->
     data = {"uid": user_pk, "prof": profile_name}
     if resource:
         data["res"] = resource
+    if connection_id:
+        data["gid"] = connection_id
     cache.set(f"{_PREFIX}code.{digest}", data, CODE_TTL)
     cache.set(f"{_PREFIX}user.{user_pk}", digest, CODE_TTL)
     return code
@@ -144,8 +146,20 @@ class SetupCodeView(APIView):
         user = request.user
         if _bump(f"{_PREFIX}issued.{user.pk}", 3600) > ISSUE_PER_HOUR:
             return Response({"error": "rate_limited"}, status=429, headers={**NO_STORE, "Retry-After": "3600"})
+        from django_cfg.modules.django_mcp import connections
+
         try:
-            code = issue(user.pk, profile.name, resource=canonical_resource(profile))
+            choice = connections.read_choice(request.data.get("choice") if hasattr(request.data, "get") else None)
+        except ValueError as exc:
+            return Response({"error": "invalid_request", "error_description": str(exc)}, status=400, headers=NO_STORE)
+        try:
+            row = connections.begin(profile, user, connections.GrantClient(""), choice, "setup_code")
+        except connections.GrantRefused as exc:
+            return Response({"error": "refused", "error_description": exc.reason}, status=403, headers=NO_STORE)
+        except connections.TermsUnavailable:
+            return Response({"error": "unavailable"}, status=503, headers=NO_STORE)
+        try:
+            code = issue(user.pk, profile.name, resource=canonical_resource(profile), connection_id=str(row.pk))
         except Exception:
             logger.exception("MCP setup: code store unavailable")
             return Response({"error": "unavailable"}, status=503, headers=NO_STORE)
@@ -200,7 +214,12 @@ def setup_exchange(request):
     user = _active_user(data.get("uid"))
     if user is None or not profile.oauth:
         return JsonResponse({"error": "invalid_code"}, status=400, headers=NO_STORE)
-    token, ttl = issue_setup_access(profile, user.pk)
+    from django_cfg.modules.django_mcp import connections
+
+    row = connections.start(data.get("gid"), profile, user, client_name=request.META.get("HTTP_USER_AGENT") or "")
+    if row is None:
+        return JsonResponse({"error": "invalid_code"}, status=400, headers=NO_STORE)
+    token, ttl = issue_setup_access(profile, user.pk, row)
     _audit(request, user.pk, "setup_code_exchanged")
     return JsonResponse(
         {

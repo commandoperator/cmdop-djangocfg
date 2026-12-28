@@ -13,6 +13,7 @@ from django.urls import path
 from django.urls.resolvers import RegexPattern, URLResolver
 
 from .agents.api.views import MCPAgentChatView, MCPAgentHistoryView, MCPAgentStreamView
+from .connection_views import ConnectionsView, ConnectionView
 from .distribution.views import MCPInstallScriptView, MCPSkillView
 from .info_view import MCPInfoView
 from .views import MCPView
@@ -20,6 +21,8 @@ from .views import MCPView
 urlpatterns = [
     path("", MCPView.as_view(), name="mcp-endpoint"),
     path("info/", MCPInfoView.as_view(), name="mcp-info"),
+    path("connections/", ConnectionsView.as_view(), name="mcp-connections"),
+    path("connections/<uuid:connection_id>/", ConnectionView.as_view(), name="mcp-connection"),
     path("install.sh", MCPInstallScriptView.as_view(), name="mcp-install-script"),
     path("SKILL.md", MCPSkillView.as_view(), name="mcp-skill"),
     path("agent/", MCPAgentChatView.as_view(), name="mcp-agent"),

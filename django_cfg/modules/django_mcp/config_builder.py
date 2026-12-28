@@ -71,6 +71,7 @@ class ProfileBuilder:
         *,
         resource_uri: Optional[str] = None,
         client_metadata_documents: bool = False,
+        grant_terms: Optional[str] = None,
         **ttl: int,
     ) -> "ProfileBuilder":
         """Let clients sign in (OAuth 2.1, PKCE) instead of sending a key.
@@ -81,7 +82,7 @@ class ProfileBuilder:
         """
         self._oauth = MCPOAuthConfig(
             consent_url=consent_url, issuer=issuer, resource_uri=resource_uri,
-            client_metadata_documents=client_metadata_documents, **ttl
+            client_metadata_documents=client_metadata_documents, grant_terms=grant_terms, **ttl
         )
         return self
 
@@ -315,6 +316,7 @@ class MCPConfigBuilder:
         oauth_issuer: Optional[str] = None,
         oauth_resource_uri: Optional[str] = None,
         oauth_client_metadata_documents: bool = False,
+        oauth_grant_terms: Optional[str] = None,
     ) -> "MCPConfigBuilder":
         """Serve a read-only, public-tools surface beside the operator one.
 
@@ -339,7 +341,8 @@ class MCPConfigBuilder:
         ``key_validator``-style user model either way: the token acts as the
         user who approved it. ``oauth_client_metadata_documents=True`` also
         accepts OAuth Client ID Metadata Documents (see ``django_mcp/cimd.py``;
-        needs outbound HTTPS).
+        needs outbound HTTPS). ``oauth_grant_terms`` names the function that judges each
+        connection (see ``django_mcp/connections.py``).
 
         With neither ``key_validator`` nor ``public_keys`` the profile accepts
         each user's own django-cfg ``UserAPIKey`` (``auth.validate_user_api_key``):
@@ -367,6 +370,7 @@ class MCPConfigBuilder:
             "oauth_issuer": oauth_issuer,
             "oauth_resource_uri": oauth_resource_uri,
             "oauth_client_metadata_documents": oauth_client_metadata_documents,
+            "oauth_grant_terms": oauth_grant_terms,
         }
         return self
 
@@ -724,6 +728,7 @@ class MCPConfigBuilder:
                         issuer=spec["oauth_issuer"],
                         resource_uri=spec["oauth_resource_uri"],
                         client_metadata_documents=spec.get("oauth_client_metadata_documents", False),
+                        grant_terms=spec.get("oauth_grant_terms"),
                     )
                 pub.tools(PUBLIC_TOOLS)
                 pub.set_rate_limit(spec["rate_limit"])
