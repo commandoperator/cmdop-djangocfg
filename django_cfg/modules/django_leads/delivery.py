@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from django.core.cache import cache
 from django.db import router, transaction
@@ -34,7 +34,7 @@ def _rows(using: Optional[str] = None):
     return LeadDelivery.objects.using(using or router.db_for_write(LeadDelivery))
 
 
-def hand_over(lead: Lead, to: str = "") -> LeadDelivery:
+def hand_over(lead: Lead, to: str = "", *, check: Any = None, way: str = "crm") -> Optional[LeadDelivery]:
     """Keep the lead and send it after the commit. Call it in the transaction that saves the project's own row.
 
     That holds only when both are in one database. A project whose leads live in another one keeps the body on its own row and
@@ -43,8 +43,16 @@ def hand_over(lead: Lead, to: str = "") -> LeadDelivery:
     The same key again changes nothing: the first body stays, because the receiver would refuse another one.
 
     ``to`` names one of ``lead_receivers``; a name that is not there raises. The same key may go to two of them.
+
+    ``check`` is the run of a form check (``form_check.mark(request)`` or its id on the row). The receiver is then only asked whether it would
+    store the lead, by the same worker, and its answer settles ``way``. Nothing is kept or sent, and None comes back.
     """
     body = client.prepare(lead, visit=client.named(to).visit)
+    if check is not None:
+        from .asking import ask_after_commit
+
+        ask_after_commit(getattr(check, "id", check), body, to, way)
+        return None
     row, new = _rows().get_or_create(kind=Kind.LEAD, key=lead.key, receiver=to, defaults={"body": body})
     if new:
         _queue_after_commit(row)

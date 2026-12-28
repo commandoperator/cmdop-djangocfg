@@ -78,16 +78,21 @@ class QueueHealthThresholds(BaseModel):
         description="Oldest queued job age in seconds at or above which status is 'critical'",
     )
 
-    # Failed job count
+    # Jobs that failed within the window
+    failed_window_sec: int = Field(
+        default=86_400,
+        ge=60,
+        description="How far back failed jobs are counted, in seconds. Older ones that RQ still keeps raise no alarm",
+    )
     failed_count_warning: int = Field(
         default=25,
         ge=1,
-        description="Failed job count at or above which status is 'warning'",
+        description="Jobs failed within failed_window_sec at or above which status is 'warning'",
     )
     failed_count_critical: int = Field(
         default=100,
         ge=1,
-        description="Failed job count at or above which status is 'critical'",
+        description="Jobs failed within failed_window_sec at or above which status is 'critical'",
     )
 
     # Worker liveness

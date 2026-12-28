@@ -7,9 +7,10 @@ TypeScript and Python client generation from Django REST Framework endpoints.
 This replaces django-revolution with a cleaner, faster, type-safe implementation.
 """
 
-from typing import Any, Dict, Optional
+import ipaddress
+from typing import Any, Dict, List, Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from django_cfg.modules.django_generator.openapi.pipeline.config import (
     OpenAPIConfig,
@@ -79,6 +80,27 @@ class OpenAPIClientConfig(OpenAPIConfig):
         ge=0,
         description="How deep such a caller may page: a page that begins after so many rows is 400 `page_too_deep`. 0: to the end"
     )
+    drf_anonymous_rows_per_hour: int = Field(
+        default=0,
+        ge=0,
+        description="How many rows of lists such a caller may read in an hour, counted by address: then 429 `too_many_rows`. A single record costs nothing. 0: not counted"
+    )
+    drf_anonymous_rows_watch_only: bool = Field(
+        default=False,
+        description="Count and log who would be refused, and refuse nobody. The way to find the number"
+    )
+    drf_anonymous_rows_free: List[str] = Field(
+        default_factory=list,
+        description="Addresses and networks (CIDR) that are not counted: your own servers with a public address, a monitor"
+    )
+    @field_validator("drf_anonymous_rows_free")
+    @classmethod
+    def _networks(cls, value: List[str]) -> List[str]:
+        for item in value:
+            if ipaddress.ip_network(item, strict=False).prefixlen == 0:
+                raise ValueError("drf_anonymous_rows_free: a network of all addresses would switch the budget off; set drf_anonymous_rows_per_hour=0 for that")
+        return value
+
     drf_serve_include_schema: bool = Field(
         default=False,
         description="Include schema in Spectacular UI"

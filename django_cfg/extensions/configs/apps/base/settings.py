@@ -51,7 +51,7 @@ class BaseExtensionSettings(BaseModel):
         Full app label with prefix.
 
         User specifies: django_app_label = "support"
-        Result: cfg_support
+        Result: ext_support
 
         Used for:
         - apps.py label
@@ -72,7 +72,7 @@ class BaseExtensionSettings(BaseModel):
             model: Model name in lowercase (e.g., "payment", "ticket")
 
         Returns:
-            Admin changelist URL (e.g., "/admin/cfg_payments/payment/")
+            Admin changelist URL (e.g., "/admin/ext_payments/payment/")
         """
         from django_cfg.core.admin_access import get_admin_prefix
 
@@ -191,8 +191,8 @@ class BaseExtensionSettings(BaseModel):
         Example (declarative):
             ```python
             class MyExtSettings(BaseExtensionSettings):
-                name = "myext"
-                schedules = [
+                name: str = "myext"
+                schedules: list = [
                     ExtensionScheduleConfig(
                         task="cleanup",  # -> extensions.apps.myext.tasks.cleanup
                         cron="0 3 * * *",
@@ -237,8 +237,8 @@ class BaseExtensionSettings(BaseModel):
         Example (declarative):
             ```python
             class MyExtSettings(BaseExtensionSettings):
-                name = "myext"
-                middleware_classes = [
+                name: str = "myext"
+                middleware_classes: list[str] = [
                     "extensions.apps.myext.middleware.MyMiddleware",
                 ]
             ```

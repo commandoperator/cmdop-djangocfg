@@ -79,7 +79,7 @@ class DjangoCfgConfig(AppConfig):
         except Exception as exc:  # noqa: BLE001
             logger.warning("django_cfg sign-in checks not registered: %s", exc)
         try:
-            from django_cfg.startup import open_views  # noqa: F401  (registers the check)
+            from django_cfg.startup import open_views, row_budget  # noqa: F401  (register the checks)
         except Exception as exc:  # noqa: BLE001
             logger.warning("django_cfg open-views check not registered: %s", exc)
         from django_cfg.startup.drf_patch import patch_drf_authentication

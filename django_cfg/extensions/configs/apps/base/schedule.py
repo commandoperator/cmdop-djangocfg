@@ -17,7 +17,7 @@ class ExtensionScheduleConfig(BaseModel):
     Example:
         ```python
         class MyExtSettings(BaseExtensionSettings):
-            schedules = [
+            schedules: list = [
                 ExtensionScheduleConfig(
                     task="cleanup",  # -> extensions.apps.myext.tasks.cleanup
                     cron="0 3 * * *",

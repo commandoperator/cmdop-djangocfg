@@ -31,7 +31,7 @@ def get_extension_constance_fields() -> List["ConstanceField"]:
         from django_cfg.models.django.constance import ConstanceField
 
         class MyExtSettings(BaseExtensionSettings):
-            constance_fields = [
+            constance_fields: list = [
                 ConstanceField(
                     name="KNOWBASE_DEFAULT_MODEL",
                     default="gpt-4o-mini",

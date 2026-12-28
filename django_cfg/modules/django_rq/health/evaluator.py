@@ -138,16 +138,18 @@ def evaluate(metrics: QueueMetrics, thresholds: QueueHealthThresholds) -> QueueS
             )
 
     # --- Failed count ---
-    if metrics.failed_count >= thresholds.failed_count_critical:
+    # What failed lately, not what RQ still keeps: old failures stay for up to a year and would hold the alarm on.
+    failed = metrics.failed_count if metrics.failed_recent_count is None else metrics.failed_recent_count
+    if failed >= thresholds.failed_count_critical:
         breaches.append(
             MetricBreach(
-                "failed_count", metrics.failed_count, thresholds.failed_count_critical, Severity.CRITICAL
+                "failed_count", failed, thresholds.failed_count_critical, Severity.CRITICAL
             )
         )
-    elif metrics.failed_count >= thresholds.failed_count_warning:
+    elif failed >= thresholds.failed_count_warning:
         breaches.append(
             MetricBreach(
-                "failed_count", metrics.failed_count, thresholds.failed_count_warning, Severity.WARNING
+                "failed_count", failed, thresholds.failed_count_warning, Severity.WARNING
             )
         )
 

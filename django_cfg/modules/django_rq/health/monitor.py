@@ -176,8 +176,10 @@ class QueueHealthMonitor:
 
     def _check_queue(self, queue_name: str, config: RQHealthConfig, redis_conn=None) -> QueueStatus:
         """Collect + evaluate a queue; log first/changed/reminder breaches."""
-        metrics = collect_queue_metrics(queue_name, orphan_sample_size=config.orphan_sample_size)
         thresholds = config.thresholds_for(queue_name)
+        metrics = collect_queue_metrics(
+            queue_name, orphan_sample_size=config.orphan_sample_size, failed_window_sec=thresholds.failed_window_sec,
+        )
         status = evaluate(metrics, thresholds)
 
         # One atomic, expiring Redis signature across RQ worker processes.

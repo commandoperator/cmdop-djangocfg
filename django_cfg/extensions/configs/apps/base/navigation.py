@@ -27,7 +27,7 @@ class NavigationItem(SiteNavigationItem):
             app="payments",      # Extension name
             model="payment",     # Model name
         )
-        # Generates: <admin prefix>cfg_payments/payment/
+        # Generates: <admin prefix>ext_payments/payment/
     """
 
     # Extension shortcut: app + model -> auto-generates admin URL

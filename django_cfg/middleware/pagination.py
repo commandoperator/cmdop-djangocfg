@@ -79,6 +79,8 @@ class DefaultPagination(PageNumberPagination):
     # Both only lower: a smaller `max_page_size` wins, and the `page_size` of the class itself is the project's word and stays.
     anonymous_max_page_size: Optional[int] = None
     anonymous_max_rows: Optional[int] = None
+    # Rows of this list in an hour, on a count of its own. None: `openapi_client.drf_anonymous_rows_per_hour` (0: not counted), one count for all lists.
+    anonymous_rows_per_hour: Optional[int] = None
 
     # Page number configuration
     page_query_param = 'page'
@@ -108,11 +110,38 @@ class DefaultPagination(PageNumberPagination):
         if rows and (number - 1) * (self.get_page_size(request) or 0) >= rows and is_anonymous(request):
             raise PageTooDeep(rows)
 
+    def _row_budget(self, request, view):
+        limit = self._anonymous_limit("anonymous_rows_per_hour", 0)
+        if not limit:
+            return None
+        from .row_budget import RowBudget, is_counted, visitor_key
+
+        if not is_counted(request):
+            return None
+
+        said = getattr(settings, "OPENAPI_CLIENT", {})
+        who = visitor_key(request, tuple(said.get("drf_anonymous_rows_free") or ()))
+        if who is None:
+            return None
+        if self.anonymous_rows_per_hour is not None:
+            who = f"{who}:{type(view or self).__qualname__}"
+        return RowBudget(who, limit, bool(said.get("drf_anonymous_rows_watch_only", False)))
+
     def paginate_queryset(self, queryset, request, view=None):
         """
         Paginate a queryset if required, either returning a page object,
         or `None` if pagination is not configured for this view.
         """
+        budget = self._row_budget(request, view)
+        if budget is None:
+            return self._rows(queryset, request, view)
+        budget.check()
+        rows = self._rows(queryset, request, view)
+        if rows is not None:
+            budget.spend(len(rows))
+        return rows
+
+    def _rows(self, queryset, request, view=None):
         if self.count_mode == 'exact':
             asked = request.query_params.get(self.page_query_param, '1')
             try:

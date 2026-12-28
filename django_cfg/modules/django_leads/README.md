@@ -8,6 +8,7 @@ Hands the leads of a site to a CRM that runs elsewhere. For users: the public pa
 | `types.py` | `Lead`, with the limits of the receiver, so that a wrong lead fails in the form's own code |
 | `client.py` | the bytes, the signature, one call, one meaning for each answer. No table: usable alone |
 | `delivery.py` | the table layer: keep, send, repeat, alarm, erase |
+| `asking.py` | the receiver's part of a form check: asked by the same worker, nothing kept |
 | `checks.py`, `admin.py`, `management/` | W077, *Lead deliveries*, `leads_deliver` |
 
 Rules that a change must keep:

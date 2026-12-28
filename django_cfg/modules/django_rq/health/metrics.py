@@ -37,8 +37,10 @@ class QueueMetrics:
     # Oldest queued job age (seconds)
     oldest_job_age_sec: Optional[float] = None
 
-    # Failed registry size
+    # Failed jobs that RQ still keeps, however old
     failed_count: int = 0
+    # Of those, the ones that failed within the window of the thresholds; None when it could not be read
+    failed_recent_count: Optional[int] = None
 
     # Worker liveness
     worker_count: int = 0
@@ -65,10 +67,12 @@ class QueueMetrics:
         ctx: dict = {
             "queue": self.queue,
             "depth": self.depth,
-            "failed": self.failed_count,
+            "failed_kept": self.failed_count,
             "workers": self.worker_count,
             "orphan_ratio": round(self.orphan_id_ratio, 3),
         }
+        if self.failed_recent_count is not None:
+            ctx["failed_recent"] = self.failed_recent_count
         if self.oldest_job_age_sec is not None:
             ctx["oldest_job_age_sec"] = round(self.oldest_job_age_sec, 1)
         if self.worker_heartbeat_age_sec is not None:
@@ -166,13 +170,14 @@ def _freshest_worker(redis_conn, workers) -> tuple[Optional[float], Optional[flo
     return best[1], best[2]
 
 
-def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200) -> QueueMetrics:
+def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200, failed_window_sec: int = 86_400) -> QueueMetrics:
     """
     Collect live health metrics for a single queue.
 
     Args:
         queue_name: Name of the queue to inspect.
         orphan_sample_size: Number of queued IDs to sample for the orphan ratio.
+        failed_window_sec: How far back a failed job counts as recent.
 
     Returns:
         A :class:`QueueMetrics`. Never raises — failures set ``collection_error``.
@@ -181,7 +186,7 @@ def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200) -> Que
 
     try:
         import django_rq
-        from django_cfg.modules.django_rq.reads import live_workers, registry_count
+        from django_cfg.modules.django_rq.reads import live_workers, recent_failures, registry_count
 
         queue = django_rq.get_queue(queue_name)
         redis_conn = queue.connection
@@ -209,6 +214,7 @@ def collect_queue_metrics(queue_name: str, orphan_sample_size: int = 200) -> Que
         # Failed registry
         try:
             metrics.failed_count = registry_count(queue.failed_job_registry)
+            metrics.failed_recent_count = recent_failures(queue, failed_window_sec)
         except Exception as exc:
             logger.warning(f"failed-registry lookup failed for '{queue_name}': {exc}")
 

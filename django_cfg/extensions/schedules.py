@@ -33,7 +33,7 @@ def get_extension_schedules() -> list["RQScheduleConfig"]:
 
         class MyExtSettings(BaseExtensionSettings):
             # Static schedules
-            schedules = [
+            schedules: list = [
                 RQScheduleConfig(
                     func="extensions.apps.myext.tasks.cleanup",
                     cron="0 * * * *",
