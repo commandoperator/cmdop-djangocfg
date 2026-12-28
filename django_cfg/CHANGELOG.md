@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.286] - 2026-12-29
+
+### Added
+- **Buttons under an assistant's answer**: `actions_payload(ActionLink(href=, label=), ..., note=)` in `agent.chat.objects`, up to three pages to go to. The words are the tool's, not the model's. Needs `@djangocfg/widget-chat` 0.1.106; an older one shows nothing for it.
+- Knowledge base: `save_document(title=)`, by the rules of `description`: given, it wins over the front matter and the first heading. `create_collection(key=, title=)` for an access with `create=True`; a key that exists is a conflict, never the existing collection.
+- The letter with the sign-in code in Indonesian (`id`), 18 languages now.
+
 ## [2.4.285] - 2026-12-28
 
 ### Fixed

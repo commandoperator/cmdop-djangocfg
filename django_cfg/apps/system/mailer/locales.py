@@ -33,6 +33,7 @@ from typing import Optional
 SUPPORTED_LOCALES: tuple[str, ...] = (
     "en", "ru", "ko", "ja", "de", "fr", "zh", "it", "es",
     "nl", "ar", "tr", "pt-BR", "pl", "sv", "no", "da",
+    "id",  # the letter with the sign-in code only; the frontend packages have no Indonesian
 )
 
 DEFAULT_LOCALE = "en"

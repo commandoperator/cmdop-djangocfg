@@ -196,6 +196,17 @@ WORDS: dict[str, CodeLetter] = {
         questions="有疑问？请写信至 {address}。",
         automatic="此邮件由系统自动发送，请勿回复。",
     ),
+    # Not read by a native reader yet.
+    "id": CodeLetter(
+        subject=": kode masuk Anda untuk {site}",
+        title="Kode masuk Anda",
+        lead="Masukkan kode ini untuk masuk.",
+        valid="Berlaku {minutes} menit",
+        no_account="Jika ini bukan Anda, abaikan saja: tidak ada akun yang dibuat.",
+        known="Jika Anda tidak mencoba masuk, abaikan email ini.",
+        questions="Ada pertanyaan? Tulis ke {address}.",
+        automatic="Ini pesan otomatis, mohon tidak membalas.",
+    ),
 }
 
 

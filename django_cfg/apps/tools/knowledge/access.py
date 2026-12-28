@@ -16,6 +16,8 @@ class KnowledgeAccess:
     read: frozenset[UUID] = field(default_factory=frozenset)
     author: frozenset[UUID] = field(default_factory=frozenset)
     review: frozenset[UUID] = field(default_factory=frozenset)
+    #: May make new collections. It says nothing about any that exists.
+    create: bool = False
 
     @classmethod
     def from_keys(cls, principal: str, *, read=(), author=(), review=()):
@@ -51,7 +53,9 @@ class KnowledgeAccess:
             value = getattr(self, name)
             if type(value) is not frozenset or any(type(item) is not UUID for item in value):
                 raise ValueError("Knowledge grants must be immutable collection UUIDs.")
-        if (self.author or self.review) and not self.principal.strip():
+        if type(self.create) is not bool:
+            raise ValueError("The right to create collections is a plain yes or no.")
+        if (self.author or self.review or self.create) and not self.principal.strip():
             raise ValueError("Knowledge mutations require a server-derived principal.")
 
 

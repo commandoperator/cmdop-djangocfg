@@ -1,0 +1,13 @@
+---
+title: "Release v2.4.286"
+description: "Buttons under an assistant's answer."
+---
+
+# Release v2.4.286
+
+29 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.286/).
+
+## Added
+- **Buttons under an assistant's answer**: `actions_payload(ActionLink(href=, label=), ..., note=)` in `agent.chat.objects`, up to three pages to go to. The words are the tool's, not the model's. Needs `@djangocfg/widget-chat` 0.1.106; an older one shows nothing for it.
+- Knowledge base: `save_document(title=)`, by the rules of `description`: given, it wins over the front matter and the first heading. `create_collection(key=, title=)` for an access with `create=True`; a key that exists is a conflict, never the existing collection.
+- The letter with the sign-in code in Indonesian (`id`), 18 languages now.
