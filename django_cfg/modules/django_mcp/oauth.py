@@ -329,7 +329,8 @@ def _active_user(pk: Any, token: Optional[dict] = None) -> Any:
 
     if pk is None:
         return None
-    user = get_user_model().objects.filter(pk=pk, is_active=True).first()
+    # Without the password hash: nothing here needs it, and the role of an MCP process need not be able to read it.
+    user = get_user_model().objects.defer("password").filter(pk=pk, is_active=True).first()
     if user is not None and getattr(user, "is_deleted", False):
         return None
     if user is not None and token is not None:

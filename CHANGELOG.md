@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.283] - 2026-12-28
+
 ### Added
 - **A letter to the owner when Google or GitHub is connected to their account from inside**: a new way in, so they hear of it at the account's own address. A project words it as `sign_in_connected`.
 

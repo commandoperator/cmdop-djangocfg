@@ -96,7 +96,7 @@ class RequiredSetupViewSet(viewsets.GenericViewSet):
         session.save(update_fields=["purpose"])
         session.mark_verified()
         codes = BackupCodeService.generate_codes(user)
-        tokens = issue_tokens(user, request, type(self))
+        tokens = issue_tokens(user, request, type(self), by_authenticator=True)
         logger.info("User %s set up the required second factor and signed in", user.pk)
         return Response({
             "message": "2FA enabled successfully",

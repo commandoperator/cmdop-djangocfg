@@ -7,6 +7,7 @@ setup) ends here; a view that made its own once let people past a required secon
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from django_cfg.modules.base import BaseCfgModule
@@ -26,12 +27,15 @@ def must_set_up_second_factor(user) -> bool:
     return TwoFactorSettings.get_settings().user_must_have_2fa_now(user) and not TOTPService.has_active_device(user)
 
 
-def issue_tokens(user, request, sender: type) -> dict[str, str]:
-    """The pair for a finished sign-in, announced to the login alert and the activity log."""
+def issue_tokens(user, request, sender: type, *, by_authenticator: bool = False) -> dict[str, str]:
+    """The pair for a finished sign-in, announced to the login alert and the activity log. ``by_authenticator``: a code of the
+    person's app has just been checked in this very request, so nothing asks for the next one a moment later."""
     from ..signals import user_authenticated
-    from ..tokens import SessionRefreshToken
+    from ..tokens import SECOND_FACTOR_CLAIM, SessionRefreshToken
 
     refresh = SessionRefreshToken.for_user(user)
+    if by_authenticator:
+        refresh[SECOND_FACTOR_CLAIM] = int(time.time())
     pair = {"access": str(refresh.access_token), "refresh": str(refresh)}
     user_authenticated.send(sender=sender, user=user, request=request)
     return pair

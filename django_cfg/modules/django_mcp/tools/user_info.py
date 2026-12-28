@@ -80,7 +80,7 @@ class GetUserInfoTool(MCPTool):
             return "Error: Must provide user_id, email, or username"
 
         try:
-            user = User.objects.get(**lookup)
+            user = User.objects.defer("password").get(**lookup)
         except User.DoesNotExist:
             return "Error: User not found"
         except User.MultipleObjectsReturned:

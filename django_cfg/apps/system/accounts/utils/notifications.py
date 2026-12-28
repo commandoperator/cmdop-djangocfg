@@ -5,6 +5,7 @@ Centralized email and telegram notifications for user account events
 import logging
 
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext, override
 from django.utils.translation import gettext_noop as _
 
@@ -471,6 +472,24 @@ class AccountNotifications:
                               "Other ways to sign in still work.</p>",
             secondary_text="If it was you, just wait. If not, you do not need to do anything. "
                            "Never give a sign-in code to anybody.",
+        )
+
+    @staticmethod
+    def send_sign_in_connected(user, provider_name, account="", site=None):
+        """Tell the owner that a provider opens the account from now on. ``account``: who it is at the provider, their own text."""
+        # The shared letter prints its texts as HTML; the name at the provider is whatever its owner typed there.
+        who = format_html("{} ({})", provider_name, account) if account else provider_name
+        AccountNotifications._send_email(
+            user=user,
+            site=site,
+            subject=_("%(provider)s now signs in to your %(project_name)s account"),
+            subject_params={"provider": provider_name},
+            copy_key="sign_in_connected",
+            extra_context={"provider": provider_name, "provider_account": account},
+            main_text=format_html("{} was connected to your account.", who),
+            main_html_content=format_html("<p>From now on {} can be used to sign in.</p>", who),
+            secondary_text="If it was you, you do not need to do anything. If not, disconnect it in Settings, under Sign-in methods, "
+                           "and sign out on all devices.",
         )
 
     @staticmethod

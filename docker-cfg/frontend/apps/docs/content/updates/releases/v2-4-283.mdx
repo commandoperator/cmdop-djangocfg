@@ -1,0 +1,15 @@
+---
+title: "Release v2.4.283"
+description: "A letter to the owner when Google or GitHub is connected to their account from inside."
+---
+
+# Release v2.4.283
+
+28 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.283/).
+
+## Added
+- **A letter to the owner when Google or GitHub is connected to their account from inside**: a new way in, so they hear of it at the account's own address. A project words it as `sign_in_connected`.
+
+## Changed
+- **Connecting Google or GitHub asks for no code within ten minutes of a sign-in that had one from the authenticator app.** It asked for the next one at once, and the one just used was refused. Any other session is asked as before, one that began with a backup code too.
+- MCP: no way in reads the password hash of an account any more (OAuth token, setup code, API key, service account), so the database role of an MCP process needs no right to that column.

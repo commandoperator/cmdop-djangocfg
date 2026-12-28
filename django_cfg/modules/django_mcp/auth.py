@@ -133,7 +133,7 @@ def _service_account(username: Optional[str]) -> Any:
     from django.contrib.auth import get_user_model
 
     model = get_user_model()
-    account = model.objects.filter(**{model.USERNAME_FIELD: username}).first()
+    account = model.objects.defer("password").filter(**{model.USERNAME_FIELD: username}).first()
     if account is None:
         logger.error("MCP service_username=%r is configured but no such user exists; rejecting.", username)
         return None
@@ -163,5 +163,5 @@ def validate_user_api_key(secret: str) -> Any:
         from django_cfg.apps.system.accounts.models import UserAPIKey
     except ImportError:
         return None
-    row = UserAPIKey.objects.select_related("user").filter(key=key, user__is_active=True).first()
+    row = UserAPIKey.objects.select_related("user").defer("user__password").filter(key=key, user__is_active=True).first()
     return row.user if row else None

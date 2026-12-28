@@ -145,7 +145,7 @@ class VerifyViewSet(viewsets.GenericViewSet):
         user = session.user
         from django_cfg.apps.system.accounts.services.sign_in import issue_tokens
 
-        tokens = issue_tokens(user, request, type(self))
+        tokens = issue_tokens(user, request, type(self), by_authenticator=True)
 
         # Import UserSerializer from accounts app
         try:

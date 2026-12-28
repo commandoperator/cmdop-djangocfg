@@ -1,11 +1,22 @@
 """A stable, non-authoritative identity of one interactive token admission."""
+import time
+from typing import Any
 from uuid import uuid4
 
 from django.core.exceptions import ImproperlyConfigured
 from rest_framework_simplejwt.settings import api_settings
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import RefreshToken, Token
 
 SESSION_ID_CLAIM = "cfg_session_id"
+# When this sign-in was confirmed with a code of the authenticator, in seconds. A renewal keeps the moment, it never makes it later.
+SECOND_FACTOR_CLAIM = "cfg_second_factor_at"
+SECOND_FACTOR_FRESH_SECONDS = 10 * 60
+
+
+def second_factor_is_fresh(auth: Any) -> bool:
+    """``auth``: ``request.auth``. True for a session whose own sign-in had a code of the authenticator in the last ten minutes."""
+    at = auth.get(SECOND_FACTOR_CLAIM) if isinstance(auth, Token) else None
+    return type(at) is int and 0 <= int(time.time()) - at <= SECOND_FACTOR_FRESH_SECONDS
 
 
 class SessionRefreshToken(RefreshToken):
