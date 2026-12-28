@@ -4,7 +4,7 @@ returns the decoded JSON body, or raises an exception carrying ``.status`` (int)
 from __future__ import annotations
 
 import base64
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from .classify import parse_chat, parse_stt, status_to_error
 from .errors import TranscribeError
@@ -23,6 +23,11 @@ INSTRUCTION = """Transcribe this audio exactly as spoken, in the language spoken
 
 MAX_TOKENS = 16000
 
+#: Models that take a list of expected words (``keyterms``); every other one answers 400 to it.
+#: OpenRouter's list of speech models, 2026-12-28.
+TAKES_NAMES = ("microsoft/mai-transcribe-2", "elevenlabs/scribe-")
+MAX_NAMES = 200
+
 #: Provider options that switch speaker labels on, by model prefix (OpenRouter: ``provider.options.<slug>``).
 #: Measured 2026-11-12 on 8 minutes of a two-voice Russian call: microsoft/mai-transcribe-2 returned two
 #: speakers, 50 segments, $0.10 per audio hour, in 3 s; x-ai/grok-stt-1.0 returned one unlabelled segment.
@@ -32,14 +37,24 @@ DIARIZATION: dict[str, dict] = {
 
 
 def make_ask(call: Call, *, audio_format: str = "mp3", instruction: str = INSTRUCTION,
-             max_tokens: int = MAX_TOKENS) -> Ask:
+             max_tokens: int = MAX_TOKENS, private: bool = False, language: str = "", names: Sequence[str] = (),
+             providers: Sequence[str] = ()) -> Ask:
     """The default ``ask``: ``chat`` entries go to ``/chat/completions`` with an
     ``input_audio`` part; ``stt`` entries to ``/audio/transcriptions``.
 
     The ``stt`` payload follows OpenRouter's documented shape (``input_audio`` with
     base64 ``data`` and ``format``); whether a given gateway exposes the route is
     something to probe, not assume.
+
+    ``private``: only endpoints that keep nothing and train on nothing are asked; a model without one is skipped.
+    ``providers``: OpenRouter's names of the companies that may get the audio (``azure``); no other one is asked, also not as a fallback.
+    ``language``: an ISO 639-1 code for ``stt`` entries, when it is known; leave it out for mixed talk.
+    ``names``: words to expect (people, products), for the models that take them. A provider may charge for them.
     """
+    terms = list(dict.fromkeys(name.strip()[:100] for name in names if name.strip()))[:MAX_NAMES]
+    routing: dict[str, Any] = {"zdr": True, "data_collection": "deny"} if private else {}
+    if providers:
+        routing["only"] = list(providers)
 
     def ask(entry: ChainEntry, audio: bytes, context: str = "") -> Answer:
         data = base64.b64encode(audio).decode()
@@ -50,6 +65,15 @@ def make_ask(call: Call, *, audio_format: str = "mp3", instruction: str = INSTRU
                 if entry.diarize and options:
                     body["response_format"] = "verbose_json"
                     body["provider"] = {"options": options}
+                if entry.timed:
+                    body["response_format"] = "verbose_json"
+                    body["timestamp_granularities"] = ["segment", "word"]
+                if language:
+                    body["language"] = language
+                if terms and entry.model.startswith(TAKES_NAMES):
+                    body["keyterms"] = terms
+                if routing:
+                    body["provider"] = {**body.get("provider", {}), **routing}
                 return parse_stt(entry.model, call("/audio/transcriptions", body))
             text = instruction
             if context:
@@ -57,9 +81,9 @@ def make_ask(call: Call, *, audio_format: str = "mp3", instruction: str = INSTRU
                          "Transcribe only the new audio; do not repeat those words.")
             content = [{"type": "text", "text": text},
                        {"type": "input_audio", "input_audio": {"data": data, "format": audio_format}}]
-            resp = call("/chat/completions",
-                        {"model": entry.model, "messages": [{"role": "user", "content": content}],
-                         "max_tokens": max_tokens, "temperature": 0, "usage": {"include": True}})
+            body = {"model": entry.model, "messages": [{"role": "user", "content": content}],
+                    "max_tokens": max_tokens, "temperature": 0, "usage": {"include": True}}
+            resp = call("/chat/completions", {**body, "provider": routing} if routing else body)
             return parse_chat(entry.model, resp)
         except (TranscribeError, LLMBudgetError):
             raise  # a paused purpose is not a model failure: no next model, no gap

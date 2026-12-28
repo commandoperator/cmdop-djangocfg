@@ -17,9 +17,14 @@ class TranscribeError(Exception):
     is often billed, so the runner adds it to the total instead of dropping it.
     """
 
-    def __init__(self, message: str = "", cost_usd: Decimal = Decimal("0")):
+    #: A short word for a table, a log or a screen. The message may quote the provider, so it belongs in none of them.
+    code = "failed"
+
+    def __init__(self, message: str = "", cost_usd: Decimal = Decimal("0"), code: str = ""):
         super().__init__(message)
         self.cost_usd = cost_usd
+        if code:
+            self.code = code
 
 
 class ContentBlocked(TranscribeError):
@@ -29,17 +34,25 @@ class ContentBlocked(TranscribeError):
     answer. The next entry of the chain, or a smaller piece, may pass.
     """
 
+    code = "refused"
+
 
 class Transient(TranscribeError):
     """A fault that time can mend: rate limit, upstream 5xx, a dropped connection."""
+
+    code = "provider_down"
 
 
 class ModelUnavailable(TranscribeError):
     """This model cannot serve the request (unknown id, bad answer shape). Skip it."""
 
+    code = "model_unavailable"
+
 
 class Fatal(TranscribeError):
     """No model will help: no key (401) or no credit (402). Stop at once."""
+
+    code = "no_key"
 
 
 class NothingTranscribed(TranscribeError):

@@ -43,7 +43,13 @@ Without it, `metadataBase` falls back to the container's own origin and producti
 
 ## Languages in the addresses
 
-Canonical, `og:url` and `hreflang` have to name the address that answers, not one that redirects to it. From npm 2.1.799 the metadata factory takes the prefix rule of your routing:
+Canonical, `og:url` and `hreflang` have to name the address that answers, not one that redirects to it.
+
+From npm 2.1.800 say the languages once, with [`defineLanguages`](/frontend/recipes/i18n#the-languages-of-a-site-in-one-place): `languages.alternates(page, locale)` and `languages.sitemap(page)` name only what is indexed and
+there, retired prefixes move in one 301, and a test in one line holds it. Ask the live site too, because the edge has its say: `languages-check.mjs https://example.com/` of the shared practice reads only, and is red
+when the edge keeps a page that looks at the reader, when an address redirects by browser or cookie, or when canonical, `hreflang` or the sitemap name an address that does not answer itself.
+
+Without the declaration, from npm 2.1.799, the metadata factory takes the prefix rule of your routing:
 
 ```ts
 export const createMetadata = makeMetadataFactory({
@@ -144,6 +150,11 @@ Render structured data with the `JsonLd` component from `@djangocfg/layouts`, on
 The API origin is an image source only below `/media/**`, never a generic fetch target. DRF's `FileField` returns an
 **absolute** URL built from the request, so behind an internal network it can carry the compose hostname
 (`<project>-django:8000`) to the browser: resolve media URLs to the public media origin before rendering.
+
+## What a page sends and does not show
+
+A Next.js page carries its data a second time, for the browser. An API answer handed whole to a client component is public with every field in it, and whoever copies a site reads it there, without any API. Give a client
+component the fields that it shows. `page-payload.py https://example.com/list` of the shared practice names the fields that a page sends and nobody sees, by name and size, never a value.
 
 ## Public API and private catalogue delivery
 

@@ -129,6 +129,67 @@ export default async function LocaleLayout({ children, params }) {
 
 Set `dir="rtl"` for Arabic locale.
 
+## The languages of a site in one place
+
+From npm 2.1.800. A new site begins here; the pieces below stay for a site that has them.
+
+```ts
+// i18n/languages.ts
+import { defineLanguages } from '@djangocfg/nextjs/languages';
+
+export const languages = defineLanguages({
+  site: 'public',                       // or 'app'; there is no default
+  siteUrl: 'https://example.com',
+  default: 'en',
+  languages: [
+    { code: 'en', og_locale: 'en_US' },
+    { code: 'ru', og_locale: 'ru_RU' },
+    { code: 'es', indexable: false },   // served, and not for search engines yet
+    { code: 'ja', planned: true },      // not served: a 404
+  ],
+  retired: { ko: 'en' },                // /ko/x moves to /x for good
+  trailingSlash: true,                  // as in next.config
+});
+```
+
+| `site` | Means | What follows |
+|---|---|---|
+| `'public'` | an edge keeps the pages for everybody | the address says the language, no page sets a cookie, only `/` may look at the reader (`home`) |
+| `'app'` | people sign in, nothing is kept | the language that somebody chose holds on every address |
+
+```ts
+// proxy.ts
+import { createLanguagesProxy } from '@djangocfg/nextjs/languages/proxy';
+import { languages } from './i18n/languages';
+
+export default createLanguagesProxy(languages);
+export const config = { matcher: ['/((?!api|_next|.*\\..*).*)'] };
+```
+
+With rules of your own, take its two parts and put them around yours: `moved(request)` first, `route(request, headers?)` last, always. Every page lives under `[locale]`, so a proxy that ends in `next()` answers 404 for
+the whole site. `languages.read(pathname)` gives the language and the page without it.
+
+| Where | What |
+|---|---|
+| A page's metadata | `alternates: languages.alternates('/pricing', locale)`. For a page with a text in some languages only, a third argument: `languages.alternates('/film/x', locale, film.languages)` |
+| `robots` of a page | `languages.isIndexed(locale, film.languages)` |
+| `app/sitemap.ts` | `languages.sitemap('/pricing')`: every indexed language with the same alternates as in the page |
+| Links and JSON-LD | `languages.path('/pricing', locale)`, `languages.url(...)` |
+| `next.config` | `languages.sources('/film/:id')` for headers and redirects in every language; `languages.unknownAddresses()` for a plain 404 on `/x.env/title` before a page asks its data |
+| Navigation and `BaseApp` | `languages.routing` |
+| A switcher of your own | `useChangeLocale(languages)`: the filters in the address stay |
+
+One line in your tests asks your own proxy, whatever else stands in it:
+
+```ts
+import { checkLanguages } from '@djangocfg/nextjs/languages/testing';
+
+test('the languages hold', () => checkLanguages(languages, proxy, { page: '/pricing/' }));
+```
+
+It fails when one reader's language would go to all, a choice is forgotten, a kept page sets a cookie, a search engine is redirected, or an old prefix needs two hops. What the edge does it cannot see:
+`languages-check.mjs https://example.com/` of the shared practice asks the live site.
+
 ## Setup: Middleware
 
 ```typescript
@@ -277,7 +338,8 @@ function LanguagePicker() {
 }
 ```
 
-`changeLocale` sets the `NEXT_LOCALE` cookie and performs a hard navigation.
+`changeLocale` sets the `NEXT_LOCALE` cookie and performs a hard navigation. From npm 2.1.800 the query and the hash of the page stay, so a filtered list is still filtered in the other language. With
+[`defineLanguages`](#the-languages-of-a-site-in-one-place) use `useChangeLocale(languages)`: it goes to the final address, without a redirect.
 
 ### Languages as links
 
@@ -394,6 +456,8 @@ Extension translations are merged under their namespace key, isolated from base 
 6. Set `dir="rtl"` on `<html>` for the Arabic locale
 
 ## A public site whose pages an edge keeps
+
+With [`defineLanguages({ site: 'public' })`](#the-languages-of-a-site-in-one-place) all of this is set. The parts by hand:
 
 An edge that keeps pages for everybody needs one answer for each address. The locale cookie and a redirect by the reader's language spoil that: the page is not kept, or one reader's redirect goes to all.
 Turn the cookie off. From npm 2.1.798 `home` says whether the reader's choice still counts on the home page; always name it:

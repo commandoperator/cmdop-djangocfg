@@ -8,11 +8,12 @@ A content filter is not an HTTP error. Gemini, through OpenRouter, answers
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from decimal import Decimal
 from typing import Any, Mapping
 
 from .errors import ContentBlocked, Fatal, ModelUnavailable, Transient
-from .models import Answer
+from .models import Answer, Utterance, Word
 
 _BLOCK_WORDS = re.compile(
     r"PROHIBITED_CONTENT|content[_ ]policy|content[_ ]filter|blockReason|"
@@ -27,13 +28,13 @@ def status_to_error(model: str, status: int, message: str) -> Exception:
     """A failed call by HTTP status. ``status`` 0 means the network or an unreadable body."""
     text = f"{model}: {message[:200]}"
     if status in (401, 402):
-        return Fatal(text)
+        return Fatal(text, code="no_key" if status == 401 else "no_credit")
     if status == 404:
         return ModelUnavailable(text)
     if status == 403 and _BLOCK_WORDS.search(message):
         return ContentBlocked(text)
     if status == 429 or status >= 500:
-        return Transient(text)
+        return Transient(text, code={429: "rate_limited", 599: "network"}.get(status, "provider_down"))
     return ModelUnavailable(text)
 
 
@@ -93,12 +94,46 @@ def parse_stt(model: str, resp: Any) -> Answer:
     text = resp.get("text")
     if not isinstance(text, str):
         raise ModelUnavailable(f"{model}: no text in the answer")
-    return Answer(_turns(resp.get("segments")) or text.strip(), _language(resp.get("language")), _cost(resp))
+    return Answer(_turns(resp.get("segments")) or text.strip(), _language(resp.get("language")), _cost(resp),
+                  utterances=_utterances(resp.get("segments"), resp.get("words")))
+
+
+def _utterances(segments: Any, words: Any) -> tuple[Utterance, ...]:
+    """The timed sentences of a ``verbose_json`` answer, each with its words when the model gives them.
+
+    A row without a usable time is left out: a wrong place in a dialogue is worse than none.
+    """
+    timed = [w for w in _timed(words, "word") if w[3] != "audio_event"]
+    out = []
+    for start, end, text, _ in _timed(segments, "text"):
+        inside = tuple(Word(a, b, t) for a, b, t, _ in timed if start <= (a + b) / 2 < end)
+        out.append(Utterance(start, end, text, inside))
+    return tuple(out)
+
+
+def _timed(rows: Any, name: str) -> list[tuple[float, float, str, str]]:
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, Mapping):
+            continue
+        start, end, text = row.get("start"), row.get("end"), str(row.get(name) or "").strip()
+        if text and all(isinstance(t, (int, float)) and not isinstance(t, bool) for t in (start, end)) and 0 <= start <= end:
+            out.append((float(start), float(end), text, str(row.get("type") or "")))
+    return sorted(out, key=lambda one: one[0])
 
 
 def _language(value: Any) -> str:
-    code = str(value or "").strip().lower().split("-")[0]
+    code = str(value or "").strip().lower()
+    code = _names().get(code, code).split("-")[0]
     return code if re.fullmatch(r"[a-z]{2,3}", code) else ""
+
+
+@lru_cache(maxsize=1)
+def _names() -> dict[str, str]:
+    """Some providers answer ``english`` and not ``en``."""
+    from django.conf.locale import LANG_INFO
+
+    return {info["name"].lower(): code for code, info in LANG_INFO.items() if "name" in info and "-" not in code}
 
 
 def _turns(segments: Any) -> str:

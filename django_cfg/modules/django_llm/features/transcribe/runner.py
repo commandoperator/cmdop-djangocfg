@@ -26,7 +26,7 @@ from typing import Callable, Optional, Sequence
 
 from .engines import Ask
 from .errors import ContentBlocked, Fatal, ModelUnavailable, NothingTranscribed, Transient
-from .models import Answer, ChainEntry, Gap, Policy, Result, Segment
+from .models import Answer, ChainEntry, Gap, Policy, Result, Segment, Utterance, Word
 
 #: ``cut(offset_s, seconds) -> audio bytes`` for one piece of the recording.
 Cut = Callable[[float, float], bytes]
@@ -106,6 +106,14 @@ def transcribe_range(
     return result
 
 
+def _shift(said: Sequence[Utterance], start: float, end: float) -> tuple[Utterance, ...]:
+    """From the clock of one piece to the clock of the recording, and never past the piece."""
+    def at(seconds: float) -> float:
+        return round(min(start + seconds, end), 3)
+
+    return tuple(Utterance(at(u.start_s), at(u.end_s), u.text, tuple(Word(at(w.start_s), at(w.end_s), w.text) for w in u.words)) for u in said)
+
+
 def _merge_gaps(gaps: list[Gap]) -> list[Gap]:
     """One gap for a run of touching halves that failed the same way: a reader wants one range, not three."""
     out: list[Gap] = []
@@ -113,7 +121,7 @@ def _merge_gaps(gaps: list[Gap]) -> list[Gap]:
         prev = out[-1] if out else None
         if prev and prev.end_s == g.start_s and (prev.reason, prev.retryable) == (g.reason, g.retryable):
             detail = "; ".join(dict.fromkeys(d for d in (prev.detail, g.detail) if d))[:300]
-            out[-1] = Gap(prev.start_s, g.end_s, g.reason, detail, g.retryable, prev.cost_usd + g.cost_usd)
+            out[-1] = Gap(prev.start_s, g.end_s, g.reason, detail, g.retryable, prev.cost_usd + g.cost_usd, g.code or prev.code)
         else:
             out.append(g)
     return out
@@ -135,6 +143,7 @@ class _Ctx:
         blocked: dict[str, str] = {}
         gone: set[str] = set()
         transient: list[str] = []
+        code = ""
         answer: Optional[tuple[ChainEntry, Answer]] = None
         for round_ in range(self.policy.rounds):
             transient = []
@@ -145,15 +154,17 @@ class _Ctx:
                     got = self.ask(entry, audio, self._context())
                 except ContentBlocked as err:
                     spent += err.cost_usd
-                    blocked[entry.model] = str(err)
+                    blocked[entry.model], code = str(err), err.code
                     continue
                 except ModelUnavailable as err:
                     spent += err.cost_usd
                     gone.add(entry.model)
+                    code = code or err.code
                     continue
                 except Transient as err:
                     spent += err.cost_usd
                     transient.append(str(err))
+                    code = err.code
                     continue
                 except Fatal as err:
                     self.result.cost_usd += spent + err.cost_usd
@@ -172,11 +183,11 @@ class _Ctx:
         if answer is not None:
             entry, got = answer
             self.result.segments.append(
-                Segment(start, end, got.text, got.language, entry.model, spent)
+                Segment(start, end, got.text, got.language, entry.model, spent, _shift(got.utterances, start, end))
             )
             return
         if transient:  # time may mend it: report it, do not lie that it was refused
-            self.result.gaps.append(Gap(start, end, "failed", "; ".join(dict.fromkeys(transient))[:300], True, spent))
+            self.result.gaps.append(Gap(start, end, "failed", "; ".join(dict.fromkeys(transient))[:300], True, spent, code))
             return
         if depth < self.policy.max_depth and (end - start) / 2 >= self.policy.floor_s:
             # What the refused attempts cost is already in the total; the halves add their own.
@@ -185,7 +196,7 @@ class _Ctx:
             self.piece(mid, end, depth + 1)
             return
         detail = "; ".join(dict.fromkeys(blocked.values()))[:300] or "no model could take it"
-        self.result.gaps.append(Gap(start, end, "blocked", detail, False, spent))
+        self.result.gaps.append(Gap(start, end, "blocked", detail, False, spent, code))
 
     def _context(self) -> str:
         segs = self.result.segments

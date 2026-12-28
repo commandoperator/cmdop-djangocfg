@@ -1,0 +1,14 @@
+---
+title: "Release v2.4.280"
+description: "Recordings of calls (django_llm.features.transcribe.recording): plan_recording(file) finds the speech with ffmpeg, leaves silence out and cuts long talk…"
+---
+
+# Release v2.4.280
+
+28 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.280/).
+
+## Added
+- **Recordings of calls** (`django_llm.features.transcribe.recording`): `plan_recording(file)` finds the speech with `ffmpeg`, leaves silence out and cuts long talk in a pause; `transcribe_piece` asks for one piece and gives every sentence its time on the file's own clock; `merge_tracks` makes one dialogue of one track per person. Each piece has a stable `key`, so a job that runs twice pays once.
+- `make_ask(private=True)` and `tasks.transcribe(..., private=True)`: only endpoints that keep nothing and train on nothing are asked. In `recording` this is the default, and there the project has to name who may get a recording: `Options(providers=("azure",))`.
+- `make_ask(language=, names=)`: the language of the talk, and names to expect. `ChainEntry(timed=True)`: `Segment.utterances` with times. Task `transcribe_timed` in the model table.
+- `Gap.code` and `TranscribeError.code` (`refused`, `rate_limited`, `no_credit` and so on) to show and to log; `Gap.detail` may quote the provider.

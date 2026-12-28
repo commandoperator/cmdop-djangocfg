@@ -64,6 +64,12 @@ OCR_MODELS: Final[tuple[str, ...]] = (
 
 #: Audio transcription: cheapest first, and more than one vendor, because
 #: content filters differ by vendor. Bench: `features/transcribe/defaults.py`.
+TRANSCRIBE_TIMED_MODELS: Final[tuple[str, ...]] = (
+    # Both give times, take expected names and have an endpoint that keeps nothing (OpenRouter's lists, 2026-12-28).
+    # Only the first is measured, see `features/transcribe/defaults.py`.
+    "microsoft/mai-transcribe-2",  # $0.10 per audio hour
+    "elevenlabs/scribe-v3",        # another vendor, about twice the price
+)
 TRANSCRIBE_MODELS: Final[tuple[str, ...]] = (
     "microsoft/mai-transcribe-2",  # speech-to-text, labels the speakers; the rest are chat models without labels
     "qwen/qwen3.8-omni-flash",
@@ -130,6 +136,8 @@ TASKS: Final[Mapping[str, TaskSpec]] = MappingProxyType({
                  doc="Email reply from private text (zero-retention endpoints only); used by the agent harness."),
         TaskSpec(name="ocr", kind="vision", models=OCR_MODELS, max_tokens=1500,
                  doc="Text of an image held in memory."),
+        TaskSpec(name="transcribe_timed", kind="audio", models=TRANSCRIBE_TIMED_MODELS,
+                 doc="Speech to text with the time of each sentence (features.transcribe.recording): speech models only."),
         TaskSpec(name="transcribe", kind="audio", models=TRANSCRIBE_MODELS,
                  doc="Speech to text: a diarizing STT model first, then chat models that accept input_audio."),
         TaskSpec(name="embed", kind="embedding", models=EMBED_FAST_MODELS,
@@ -257,6 +265,6 @@ def task_chain_for_role(role: ModelRole) -> list[str]:
 
 __all__ = [
     "EMBEDDING_DIMENSIONS", "EMBED_FAST_MODELS", "EMBED_QUALITY_MODELS", "OCR_MODELS",
-    "TASKS", "TASK_FOR_ROLE", "TRANSCRIBE_MODELS", "TaskSpec",
+    "TASKS", "TASK_FOR_ROLE", "TRANSCRIBE_MODELS", "TRANSCRIBE_TIMED_MODELS", "TaskSpec",
     "get_task_models", "get_task_spec", "reset_task_overrides", "set_task_models", "task_chain_for_role",
 ]

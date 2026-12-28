@@ -23,6 +23,25 @@ class ChainEntry:
     engine: Engine = "chat"
     #: Ask an ``stt`` model to label who speaks (see ``engines.DIARIZATION``); the text then reads ``Speaker 1: ...``.
     diarize: bool = False
+    #: Ask an ``stt`` model when each sentence was said; ``Answer.utterances`` then holds them.
+    timed: bool = False
+
+
+@dataclass(frozen=True)
+class Word:
+    start_s: float
+    end_s: float
+    text: str
+
+
+@dataclass(frozen=True)
+class Utterance:
+    """One sentence or so, and when it was said."""
+
+    start_s: float
+    end_s: float
+    text: str
+    words: tuple[Word, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -34,6 +53,8 @@ class Answer:
     cost_usd: Decimal = Decimal("0")
     #: The model stopped at its token limit; the text is cut short.
     truncated: bool = False
+    #: On the clock of the audio that was sent.
+    utterances: tuple[Utterance, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -47,6 +68,8 @@ class Segment:
     language: str
     model: str
     cost_usd: Decimal
+    #: On the clock of the recording, as ``start_s`` is.
+    utterances: tuple[Utterance, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +84,8 @@ class Gap:
     retryable: bool = False
     #: Charged for the attempts that ended here: a refusal is often billed.
     cost_usd: Decimal = Decimal("0")
+    #: ``TranscribeError.code`` of the last failure. Show and log this one: ``detail`` may quote the provider.
+    code: str = ""
 
 
 @dataclass(frozen=True)

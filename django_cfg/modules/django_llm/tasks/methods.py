@@ -356,8 +356,11 @@ def _openrouter_call(purpose: str | None = None) -> Callable[[str, dict], Any]:
 
 def transcribe(audio: bytes, *, audio_format: str = "mp3", duration_s: float | None = None,
                context: str = "", ask: Any = None, models: Sequence[str] | None = None,
-               purpose: str | None = None) -> TaskResult[Any]:
+               purpose: str | None = None, private: bool = False, language: str = "") -> TaskResult[Any]:
     """Transcribe one recording piece. ``value`` is the transcribe ``Result`` (``.text``, ``.gaps``, ``.cost_usd``).
+
+    ``private=True`` asks only endpoints that keep nothing. A whole file, with the time of each sentence:
+    ``features.transcribe.recording``.
 
     For long audio cut it yourself and use ``features.transcribe.transcribe`` with
     ``get_task_models("transcribe")``; this is the one-piece convenience. ``ask`` injects the transport (tests).
@@ -368,7 +371,7 @@ def transcribe(audio: bytes, *, audio_format: str = "mp3", duration_s: float | N
     chain = chain_for(models or get_task_models("transcribe"))
     result = transcribe_range(
         0.0, float(duration_s or 1.0), lambda _offset, _seconds: audio,
-        ask or make_ask(_openrouter_call(purpose), audio_format=audio_format), chain,
+        ask or make_ask(_openrouter_call(purpose), audio_format=audio_format, private=private, language=language), chain,
         policy=Policy(chunk_s=max(float(duration_s or 1.0), 1.0), rounds=2, pause_s=1.0), context=context,
     )
     return TaskResult(result, (result.models or [""])[-1], {"cost_usd": float(result.cost_usd)}, "transcribe")

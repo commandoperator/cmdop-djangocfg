@@ -483,6 +483,7 @@
 - [Release v2.4.276](https://djangocfg.cmdop.ai/updates/releases/v2-4-276): A process that starts under load answers its first requests at once.
 - [Release v2.4.277](https://djangocfg.cmdop.ai/updates/releases/v2-4-277): A budget of rows for a visitor.
 - [Release v2.4.278](https://djangocfg.cmdop.ai/updates/releases/v2-4-278): Four parts of a checked form that every project wrote by hand.
+- [Release v2.4.279](https://djangocfg.cmdop.ai/updates/releases/v2-4-279): The question that a form check asks each day before its lead leaves one line in the log and no traceback.
 - [Security Advisories](https://djangocfg.cmdop.ai/updates/security): Security updates and vulnerability disclosures for Django-CFG
 - [CVE-2025-55184 & CVE-2025-55183: Next.js DoS and Source Code Exposure](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-55184-55183): High-severity Denial of Service and medium-severity Source Code Exposure vulnerabilities in React Server Components. Immediate update required.
 - [CVE-2025-66478: Critical Next.js RCE Vulnerability](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-66478): Critical vulnerability in React Server Components allowing remote code execution. Immediate update required.
