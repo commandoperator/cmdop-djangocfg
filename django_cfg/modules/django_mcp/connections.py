@@ -21,6 +21,7 @@ import contextvars
 import hashlib
 import json
 import logging
+import re
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ from datetime import datetime, timedelta
 from typing import Any, Iterator, Optional
 from uuid import UUID
 
+from django.db import DatabaseError, router, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -160,11 +162,33 @@ def start(connection_id: Any, profile: Any, user: Any, *, client_name: str = "")
     if row.expires_at is not None and row.expires_at <= timezone.now():
         return None
     row.started_at = timezone.now()
-    if client_name and not row.client_name:
+    if client_name and not row.client_name and not _TRANSPORT.match(client_name):
         row.client_name = client_name[:200]
     if not MCPConnection.objects.filter(pk=row.pk, started_at__isnull=True, ended_at__isnull=True).update(started_at=row.started_at, client_name=row.client_name):
         return None
     return row
+
+
+#: What fetches a setup code for the program. It names the transport, and a person cannot tell two programs apart by it.
+_TRANSPORT = re.compile(r"^(curl|wget|python|okhttp|node|undici|go-http-client|mozilla|powershell)\b", re.IGNORECASE)
+
+
+def introduced(grant: Optional[Grant], params: Any) -> None:
+    """The program says its name in ``initialize``. Kept for a connection that has none, as one by a setup code: a label for the person's list and no proof."""
+    from .models import MCPConnection
+
+    if grant is None or (grant.client and not _TRANSPORT.match(grant.client)):
+        return
+    said = params.get("clientInfo") if isinstance(params, dict) else None
+    name = next((said[key] for key in ("title", "name") if isinstance(said.get(key), str) and said[key].strip()), "") if isinstance(said, dict) else ""
+    name = "".join(char for char in name if char.isprintable()).strip()[:200]
+    if not name:
+        return
+    try:
+        with transaction.atomic(using=router.db_for_write(MCPConnection)):
+            MCPConnection.objects.filter(pk=grant.id, client_name=grant.client).update(client_name=name)
+    except DatabaseError as exc:  # a role that may not write the column: the program works all the same
+        logger.warning("MCP: the name of a connected program was not kept (%s)", type(exc).__name__)
 
 
 def find(connection_id: Any, profile: Any, user_pk: Any) -> Any:

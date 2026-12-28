@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 
+from django_cfg.mixins import OWN_SIGN_IN
 from ..permissions import ManagedStaffFactors
 from ..models import DeviceStatus, TOTPDevice
 from ..serializers.device import (
@@ -24,6 +25,7 @@ logger = logging.getLogger(__name__)
 class DeviceViewSet(viewsets.GenericViewSet):
     """ViewSet for managing TOTP devices."""
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [permissions.IsAuthenticated, ManagedStaffFactors]
     serializer_class = DeviceListSerializer
     pagination_class = None

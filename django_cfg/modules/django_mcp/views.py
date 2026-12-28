@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from rest_framework.exceptions import Throttled
 from rest_framework.views import APIView
 
+from django_cfg.modules.django_mcp.connections import introduced
 from django_cfg.modules.django_mcp.auth import authenticate, challenge, presented_credential
 from django_cfg.modules.django_mcp.throttling import MCPRateThrottle
 
@@ -267,6 +268,7 @@ class MCPView(APIView):
         if method == "initialize":
             result = InitializeHandler.handle_initialize(params, context)
             self._mark_initialized(context.session_key)
+            introduced(context.grant, params)
             return result
 
         elif method == "notifications/initialized":

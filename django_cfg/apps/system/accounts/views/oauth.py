@@ -18,6 +18,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.mixins import OWN_SIGN_IN
 from django_cfg.core.cache_outage import rate_limited
 from django_cfg.core.contract import SIGN_IN_STEP
 from django_cfg.core.site import site_key
@@ -160,6 +161,7 @@ class OAuthCallbackView(APIView):
 class OAuthLinkStartView(APIView):
     """The signed-in user connects ``provider_id`` to this account (second factor first)."""
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]
     provider_id = ""
 
@@ -190,6 +192,7 @@ class OAuthLinkStartView(APIView):
 class OAuthLinkCompleteView(APIView):
     """Finish the link for the same signed-in user; never signs anyone in."""
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]
     provider_id = ""
 
@@ -316,6 +319,7 @@ class OAuthConnectionsView(APIView):
     List all OAuth connections for the authenticated user.
     """
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
@@ -349,6 +353,7 @@ class OAuthDisconnectView(APIView):
     Removes the OAuth connection. User can still login with email/OTP.
     """
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]
 
     def post(self, request):

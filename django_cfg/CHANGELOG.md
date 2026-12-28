@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.285] - 2026-12-28
+
+### Fixed
+- **A signed-in person's token opens all our views in a project without `openapi_client`.** There DRF's own defaults applied, which know sessions and passwords only, so connecting Google or GitHub, the settings of the second factor, connected programs, the setup code and payments answered 403 to everybody. A project that names its own `REST_FRAMEWORK` without a class for the token gets the warning `django_cfg.W082`.
+
+### Changed
+- **A person's API key no longer opens what decides how they sign in, or what gives access that lasts**: the second factor and its backup codes, connecting and disconnecting Google or GitHub, the setup code, the consent and the list of connected programs. Those take the person's own sign-in only, by token or session. A view of your own does the same with `authentication_classes = django_cfg.mixins.OWN_SIGN_IN`.
+- In such a project DRF's `BasicAuthentication` is no longer a default for its own views: name it in `extra_authentication_classes` where a script signs in with a password. Session authentication stays. A request without credentials gets a 401 where it got a 403.
+- MCP: a program that was connected with a setup code is listed by the name it gives in its first `initialize`, not as `curl/8.14.1`. A database role of its own for the MCP process needs `UPDATE (client_name)` on the table `django_cfg_mcp_mcpconnection` for that; without it the program works and the name stays empty.
+
 ## [2.4.284] - 2026-12-28
 
 ### Added

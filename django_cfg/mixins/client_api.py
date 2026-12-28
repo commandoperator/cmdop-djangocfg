@@ -11,6 +11,14 @@ from rest_framework.permissions import IsAuthenticated
 from django_cfg.middleware.authentication import JWTAuthenticationWithLastLogin
 
 
+#: The person at the site, by their own sign-in. For what decides how somebody signs in, or gives access that lasts: an API key (one lies in many a
+#: script) must not turn off a second factor, connect a stranger's GitHub or make a connection.
+OWN_SIGN_IN = [
+    JWTAuthenticationWithLastLogin,  # JWT (Bearer)
+    SessionAuthentication,           # Django session
+]
+
+
 class ClientAPIMixin:
     """
     Mixin for client API endpoints (authenticated regular users).
@@ -35,8 +43,5 @@ class ClientAPIMixin:
     All endpoints require authenticated user (not necessarily admin).
     """
 
-    authentication_classes = [
-        JWTAuthenticationWithLastLogin,  # JWT (Bearer)
-        SessionAuthentication,           # Django session
-    ]
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]

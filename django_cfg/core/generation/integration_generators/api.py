@@ -346,7 +346,7 @@ class APIFrameworksGenerator:
             settings["REST_FRAMEWORK"] = drf_extensions
             logger.info("🔧 Extended REST_FRAMEWORK settings with django-cfg DRF config")
         else:
-            # Auto-create minimal DRF config to set default pagination
+            # Auto-create minimal DRF config: pagination, schema and who a request is from
             from django_cfg.models.api.drf import DRFConfig
 
             auto_drf = DRFConfig()
@@ -360,6 +360,14 @@ class APIFrameworksGenerator:
                 'DEFAULT_PAGINATION_CLASS': drf_extensions['DEFAULT_PAGINATION_CLASS'],
                 'PAGE_SIZE': drf_extensions['PAGE_SIZE'],
                 'DEFAULT_SCHEMA_CLASS': drf_extensions['DEFAULT_SCHEMA_CLASS'],
+                # Without it DRF knows sessions and passwords only, and every view of ours that names no class of its own refuses the
+                # token that the accounts views accept: connecting a provider, the second factor, connected programs, payments (until
+                # 2.4.284). Sessions stay, for a project whose own views were called from the admin; they check CSRF.
+                'DEFAULT_AUTHENTICATION_CLASSES': [
+                    *(getattr(self.config, "extra_authentication_classes", None) or []),
+                    *drf_extensions['DEFAULT_AUTHENTICATION_CLASSES'],
+                    'rest_framework.authentication.SessionAuthentication',
+                ],
             }
             settings["REST_FRAMEWORK"] = pagination_settings
 

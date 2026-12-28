@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.mixins import OWN_SIGN_IN
 from . import connections
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,7 @@ class ConnectionsView(APIView):
     """``GET cfg/mcp/connections/``: the person's own, the last used first."""
 
     schema = None  # as every view of this module, see ``oauth.ApproveView``
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -35,6 +37,7 @@ class ConnectionView(APIView):
     """``DELETE cfg/mcp/connections/<id>/``: end it. Another person's is not found, one that has ended already is a 204 too."""
 
     schema = None
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]
 
     def delete(self, request, connection_id):

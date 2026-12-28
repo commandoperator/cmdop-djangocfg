@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 
+from django_cfg.mixins import OWN_SIGN_IN
 from ..permissions import ManagedStaffFactors, NotAFixedCodeAccount
 from ..models import DeviceStatus, TOTPDevice
 from ..serializers.setup import (
@@ -65,6 +66,7 @@ class SetupViewSet(viewsets.GenericViewSet):
     2. Confirm setup - verify first code and generate backup codes
     """
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [permissions.IsAuthenticated, ManagedStaffFactors, NotAFixedCodeAccount]
     serializer_class = SetupSerializer
 

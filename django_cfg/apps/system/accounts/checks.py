@@ -22,6 +22,22 @@ def _words(span: timedelta) -> str:
 
 
 @register("django_cfg")
+def check_default_authentication(app_configs, **kwargs):
+    """A project's own ``REST_FRAMEWORK`` without a class for our tokens: signed-in people get refusals, and nothing says why."""
+    from rest_framework.settings import api_settings
+    from rest_framework_simplejwt.authentication import JWTAuthentication
+
+    if any(isinstance(cls, type) and issubclass(cls, JWTAuthentication) for cls in api_settings.DEFAULT_AUTHENTICATION_CLASSES):
+        return []
+    return [Warning(
+        "REST_FRAMEWORK['DEFAULT_AUTHENTICATION_CLASSES'] has no class that reads the token of a signed-in person, so views of django-cfg "
+        "that use the default answer 401 or 403 to everybody: connecting Google or GitHub, the second factor, connected programs, payments.",
+        hint="Add 'django_cfg.middleware.authentication.JWTAuthenticationWithLastLogin' as the first one, or leave the key out.",
+        id="django_cfg.W082",
+    )]
+
+
+@register("django_cfg")
 def check_token_lifetimes(app_configs, **kwargs):
     """No ``jwt`` in the config: SimpleJWT's own lifetimes apply, and nothing else says so.
 

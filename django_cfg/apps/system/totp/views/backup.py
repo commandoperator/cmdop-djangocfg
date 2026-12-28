@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 
+from django_cfg.mixins import OWN_SIGN_IN
 from ..permissions import ManagedStaffFactors
 from ..serializers.backup import (
     BackupCodesRegenerateResponseSerializer,
@@ -36,6 +37,7 @@ logger = logging.getLogger(__name__)
 class BackupViewSet(viewsets.GenericViewSet):
     """ViewSet for managing backup recovery codes."""
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [permissions.IsAuthenticated, ManagedStaffFactors]
     serializer_class = BackupCodesStatusSerializer
 

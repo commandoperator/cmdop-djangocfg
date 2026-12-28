@@ -30,6 +30,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django_cfg.mixins import OWN_SIGN_IN
 from django_cfg.core.state import get_current_config
 
 logger = logging.getLogger(__name__)
@@ -133,6 +134,7 @@ class SetupCodeView(APIView):
     # schema is None before drf-spectacular asserts its AutoSchema (check --deploy, drf_spectacular.E001).
     schema = None
 
+    authentication_classes = OWN_SIGN_IN
     permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
