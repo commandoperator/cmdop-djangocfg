@@ -159,11 +159,17 @@ class OAuthService:
         if row.link_user_id is not None:
             # A link attempt never signs anyone in: it belongs to complete_link and its user.
             raise OAuthError(OAuthErrorCode.INVALID_STATE)
-        tokens = provider.exchange_code(
-            code=code, redirect_uri=row.redirect_uri, code_verifier=row.code_verifier
-        )
-        identity = provider.fetch_identity(tokens, nonce=row.nonce)
+        tokens, identity = cls._person(provider, code, row)
         return cls._finish_identity(provider, identity, tokens, source_url=row.source_url, existing_only=existing_only)
+
+    @staticmethod
+    def _person(provider: OAuthProvider, code: str, row: OAuthState) -> Tuple[TokenSet, OAuthIdentity]:
+        """Trade the code, read who it is, and give the token back, also when the reading failed."""
+        tokens = provider.exchange_code(code=code, redirect_uri=row.redirect_uri, code_verifier=row.code_verifier)
+        try:
+            return tokens, provider.fetch_identity(tokens, nonce=row.nonce)
+        finally:
+            provider.give_back(tokens)
 
     # ------------------------------------------------------------- explicit link
 
@@ -208,10 +214,7 @@ class OAuthService:
         row = cls.consume_state(state, provider.id)
         if row.link_user_id is None or row.link_user_id != user.pk:
             raise OAuthError(OAuthErrorCode.INVALID_STATE)
-        tokens = provider.exchange_code(
-            code=code, redirect_uri=row.redirect_uri, code_verifier=row.code_verifier
-        )
-        identity = provider.fetch_identity(tokens, nonce=row.nonce)
+        tokens, identity = cls._person(provider, code, row)
         provider.check_policy(identity)
         email = CustomUser.objects.clean_email(identity.email) if identity.email else ""
         with transaction.atomic():

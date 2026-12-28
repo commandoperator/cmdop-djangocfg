@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.281] - 2026-12-28
+
+### Added
+- `django_github`: `Repository.permissions`, what the owner of the token may do. `None` where GitHub did not say.
+
+### Changed
+- **GitHub sign-in uses PKCE, and gives its token back** once the person is read. An attempt that began before the upgrade still ends well.
+
+### Fixed
+- MCP: the limit of requests counts a person who signed in with OAuth by the account. It counted by address, so everybody behind one proxy shared one limit.
+
 ## [2.4.280] - 2026-12-28
 
 ### Added

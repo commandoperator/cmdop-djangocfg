@@ -17,6 +17,22 @@ def _license(value: Any) -> dict[str, str]:
 
 
 @dataclass(frozen=True, slots=True)
+class Permissions:
+    """What the owner of the token may do with a repository."""
+
+    admin: bool
+    maintain: bool
+    push: bool
+    triage: bool
+    pull: bool
+
+    @classmethod
+    def from_rest(cls, data: Any) -> Permissions | None:
+        # Rights are given on a clear word only: anything but a literal true is no.
+        return cls(*(data.get(name) is True for name in cls.__slots__)) if isinstance(data, dict) else None
+
+
+@dataclass(frozen=True, slots=True)
 class Repository:
     """``id`` and ``node_id`` survive a rename and a transfer; ``owner`` and ``name`` do not. Store an id."""
 
@@ -42,6 +58,7 @@ class Repository:
     created_at: datetime | None
     pushed_at: datetime | None
     releases: int | None = None  #: only from ``repositories(..., releases=True)``
+    permissions: Permissions | None = None  #: ``None``: GitHub did not say, as in ``repositories()`` and without a token
 
     @property
     def full_name(self) -> str:
@@ -55,7 +72,7 @@ class Repository:
             default_branch=data.get("default_branch") or "", language=data.get("language") or "", **_license(data.get("license")),
             topics=tuple(data.get("topics") or ()), stars=data["stargazers_count"], forks=data["forks_count"], open_issues=data["open_issues_count"],
             private=data["private"], fork=data["fork"], archived=data["archived"],
-            created_at=_time(data.get("created_at")), pushed_at=_time(data.get("pushed_at")),
+            created_at=_time(data.get("created_at")), pushed_at=_time(data.get("pushed_at")), permissions=Permissions.from_rest(data.get("permissions")),
         )
 
     @classmethod

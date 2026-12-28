@@ -71,6 +71,51 @@ One voice, or an answer without speaker ids, stays plain text. **Numbers are per
 
 The chat part of the default chain (`qwen/qwen3.8-omni-flash`, `google/gemini-3.5-flash-lite`, `google/gemini-3.1-flash-lite`) comes from trying each model on a real 10-minute Russian piece that `google/gemini-2.5-flash` refused: the 2.5 family blocks it, these three pass (about $0.0015 to $0.0096 for the piece), Voxtral answered 429 and the free NVIDIA model was unusable. Choose your own order the same way: on a real blocked recording, not from price lists.
 
+## A recorded call, one track per person
+
+From django-cfg 2.4.280. Most call servers can record each microphone into a file of its own. Then nobody has to guess who speaks, and most of each file is silence. `recording` leaves the silence out before anything is
+sent, so the price follows what was said and not how many people were there. It needs the program `ffmpeg` where the worker runs.
+
+```python
+from django_cfg.modules.django_llm.features.transcribe.recording import (
+    Options, Track, merge_tracks, plan_recording, transcribe_piece,
+)
+
+options = Options(
+    providers=("azure",),                          # who may get the recording: required
+    names=("Anna", "Acme"),                        # names to expect
+)                                                  # private=True is the default
+plan = plan_recording("anna.ogg", options)         # local and free
+plan.duration_s, plan.speech_s                     # an hour long, nine minutes of speech
+
+for piece in plan.pieces:                          # one background job each
+    if not stored(piece.key):
+        store(transcribe_piece("anna.ogg", piece, options, purpose="calls").as_dict())
+```
+
+Every time is on the file's own clock, also behind a silence that was left out. When all pieces are there:
+
+```python
+lines = merge_tracks([
+    Track("Anna", 0.0, anna_utterances),           # when this file began, on the clock of the call
+    Track("Ben", 4.2, ben_utterances),
+])
+lines[0].speaker, lines[0].start_s, lines[0].text
+```
+
+| | |
+|---|---|
+| **Who gets it** | Only the companies in `providers`, by OpenRouter's names, and OpenRouter on the way. There is no default, and no fallback to anybody else. With `("azure", "elevenlabs")` the second takes over when the first is down |
+| **What it costs** | Per minute of speech that is sent: $0.0017 with `microsoft/mai-transcribe-2` (`azure`, $0.10 an hour), $0.0034 with `elevenlabs/scribe-v3` ($0.000056 a second, and extra when `names` are given). Price pages of OpenRouter, 2026-12-28 |
+| **Pay once** | `piece.key` follows from the file, the stretch and the options. Store the answer under it and look there first. Other options or another chain of models give another key |
+| **Restart** | `piece.as_dict()` and `Piece.from_dict()` let a job carry its piece. A piece that was killed half way is asked, and paid, again |
+| **Privacy** | `Options(private=True)` asks only endpoints that keep nothing and train on nothing (`zdr`, `data_collection: deny`). `transcribe` and `tasks.transcribe` take `private=True` too; there it is off by default |
+| **What to show** | `gap.code`: `refused`, `rate_limited`, `provider_down`, `network`, `model_unavailable`. Not `gap.detail`, which may quote the provider; `as_dict()` leaves it out |
+| **Budget** | `purpose=` counts in the spend of the day. A spent budget is an error before the request, so the job can run tomorrow |
+| **Quiet people** | Only what lies below -50 dB for a second and a half counts as silence. A noisy room is sent whole: it costs more and loses nothing |
+
+Queue, storage, who may read it, how long it is kept and telling people that they are recorded are the project's.
+
 ## Troubleshooting
 
 - **`PROHIBITED_CONTENT` with HTTP 200.** A content filter, not a fault. The chain handles it; if every entry blocks, check `result.gaps` for the time ranges.

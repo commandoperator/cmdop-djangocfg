@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Dict, Optional
+from urllib.parse import quote
 
 import httpx
 
@@ -22,6 +23,8 @@ logger = logging.getLogger(__name__)
 TOKEN_URL = "https://github.com/login/oauth/access_token"
 USER_URL = "https://api.github.com/user"
 EMAILS_URL = "https://api.github.com/user/emails"
+GIVE_BACK_URL = "https://api.github.com/applications/{client_id}/token"
+GIVE_BACK_SECONDS = 3.0  # somebody is waiting for the sign-in
 
 
 class GitHubProvider(OAuthProvider):
@@ -31,6 +34,7 @@ class GitHubProvider(OAuthProvider):
     authorize_url = "https://github.com/login/oauth/authorize"
     scope = "user:email read:user"
     state_ttl_seconds = 300
+    uses_pkce = True
     allows_placeholder_email = True
     opens_accounts_for_foreign_email = True
     placeholder_domain = "github.local"
@@ -44,6 +48,7 @@ class GitHubProvider(OAuthProvider):
             "scope": self.scope,
             "state": state,
             # GitHub takes the account that is signed in, unless told to ask.
+            **({"code_challenge": code_challenge, "code_challenge_method": "S256"} if code_challenge else {}),
             **({"prompt": "select_account"} if select_account else {}),
         }
 
@@ -73,6 +78,8 @@ class GitHubProvider(OAuthProvider):
             "client_secret": config.client_secret,
             "code": code,
             "redirect_uri": redirect_uri,
+            # Empty for an attempt that began before an upgrade: it was sent without a challenge.
+            **({"code_verifier": code_verifier} if code_verifier else {}),
         })
         if body.get("error") or not body.get("access_token"):
             logger.warning("GitHub token exchange refused: %s", body.get("error"))
@@ -116,6 +123,23 @@ class GitHubProvider(OAuthProvider):
             avatar_url=(user.get("avatar_url") or "").strip(),
             raw=user,
         )
+
+    def give_back(self, tokens):
+        """GitHub's token of an OAuth app never ends by itself. Only this token goes; the person's consent to the app stays."""
+        if not tokens.access_token:
+            return
+        config = self.config()
+        try:
+            with transport.client() as client:
+                response = client.request(
+                    "DELETE", GIVE_BACK_URL.format(client_id=quote(config.client_id, safe="")), json={"access_token": tokens.access_token},
+                    auth=(config.client_id, config.client_secret), headers={"Accept": "application/vnd.github+json"}, timeout=GIVE_BACK_SECONDS,
+                )
+        except httpx.HTTPError as exc:  # its text may quote the request
+            logger.warning("GitHub token was not given back: %s", type(exc).__name__)
+            return
+        if response.status_code != 204:
+            logger.warning("GitHub token was not given back: HTTP %s", response.status_code)
 
     @staticmethod
     def _verified_email(profile_email: Optional[str], emails: Any) -> str:

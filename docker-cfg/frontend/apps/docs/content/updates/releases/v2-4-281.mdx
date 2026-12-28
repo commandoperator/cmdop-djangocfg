@@ -1,0 +1,17 @@
+---
+title: "Release v2.4.281"
+description: "django_github: Repository.permissions, what the owner of the token may do. GitHub sign-in uses PKCE, and gives its token back."
+---
+
+# Release v2.4.281
+
+28 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.281/).
+
+## Added
+- `django_github`: `Repository.permissions`, what the owner of the token may do. `None` where GitHub did not say.
+
+## Changed
+- **GitHub sign-in uses PKCE, and gives its token back** once the person is read. An attempt that began before the upgrade still ends well.
+
+## Fixed
+- MCP: the limit of requests counts a person who signed in with OAuth by the account. It counted by address, so everybody behind one proxy shared one limit.

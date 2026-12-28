@@ -182,6 +182,9 @@ class OAuthProvider(ABC):
     def fetch_identity(self, tokens: TokenSet, *, nonce: str = "") -> OAuthIdentity:
         """Resolve the person. Raises ``OAuthError``."""
 
+    def give_back(self, tokens: TokenSet) -> None:
+        """End the token once the person is known: nothing here uses it again. Never raises, the sign-in does not depend on it."""
+
     def owns_email(self, identity: OAuthIdentity) -> bool:
         """Whether the provider runs this mailbox, so that its word about the owner is true today.
 

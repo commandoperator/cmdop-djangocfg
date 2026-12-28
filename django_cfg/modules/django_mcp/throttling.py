@@ -12,7 +12,7 @@ queries for whoever asks at whatever rate they ask.
 
 Two properties this module must keep:
 
-**Anonymous callers are bucketed by IP; key holders share a bucket per key.**
+**Anonymous callers are bucketed by IP, a signed-in person by account, key holders by key.**
 One bucket for everyone would let a single anonymous caller exhaust the limit
 for every other client, turning a rate limit into a denial-of-service lever.
 
@@ -84,8 +84,13 @@ class MCPRateThrottle(SimpleRateThrottle):
         Sharing one bucket across callers would let any single client exhaust
         the limit for all of them.
         """
-        presented = request.headers.get("X-MCP-Access-Key")
-        if presented:
+        from .auth import presented_credential
+
+        presented = presented_credential(request)
+        if person := self._person(presented):
+            # Not the token: it changes every hour, and with it the count would begin anew.
+            ident = "user:" + person
+        elif presented:
             # Hash it: cache keys reach logs, memcached dumps and error
             # reporters, and the raw value is the credential itself.
             import hashlib
@@ -95,3 +100,11 @@ class MCPRateThrottle(SimpleRateThrottle):
             ident = "ip:" + (self.get_ident(request) or "unknown")
 
         return self.cache_format % {"scope": self.scope, "ident": ident}
+
+    @staticmethod
+    def _person(presented: str | None) -> str | None:
+        """Whose OAuth token this is, by its signature alone: whether it still opens anything is decided after the limit."""
+        from .oauth import unseal
+
+        payload = unseal(presented, "access") if presented else None
+        return str(payload["uid"]) if payload and payload.get("uid") is not None else None
