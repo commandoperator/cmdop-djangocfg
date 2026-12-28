@@ -96,7 +96,7 @@ function CodeBlockFallbackRaw({ code, codeTheme = 'auto' }: CodeBlockProps) {
       />
       {isDark ? (
         // Fixed dark surface to match PrettyCode's default.
-        <pre
+        <pre translate="no"
           className="p-3 rounded text-xs font-mono overflow-x-auto border"
           style={{
             backgroundColor: '#0d1117',
@@ -104,10 +104,10 @@ function CodeBlockFallbackRaw({ code, codeTheme = 'auto' }: CodeBlockProps) {
             borderColor: '#1f2937',
           }}
         >
-          <code>{code}</code>
+          <code translate="no">{code}</code>
         </pre>
       ) : (
-        <pre
+        <pre translate="no"
           className="p-3 rounded text-xs font-mono overflow-x-auto border"
           // Inline `var(--code*)` rather than `bg-code`/`text-code-foreground`/
           // `border-code-border` classes: those utilities only exist when the
@@ -120,7 +120,7 @@ function CodeBlockFallbackRaw({ code, codeTheme = 'auto' }: CodeBlockProps) {
             borderColor: 'var(--code-border)',
           }}
         >
-          <code>{code}</code>
+          <code translate="no">{code}</code>
         </pre>
       )}
     </div>

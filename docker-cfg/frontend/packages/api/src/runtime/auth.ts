@@ -3,6 +3,7 @@ import { authCookieKeys, CFG_KEYS, cfgStorage, readTimezonePreference, tokenCook
 import { configureAuthCookies, getAuthCookiesConfig } from '../cookies';
 import { getApiOrigin, resolveApiUrl, setApiOrigin } from './api-origin';
 import { APIError, NetworkError, isTransientRefreshError } from './errors';
+import { effectivePair, isLocalDev, keepOwn, leave, noticing, refuse, type TokenPair } from './local-session';
 import { sharedAuthState, type Listener, type RefreshHandler, type SharedAuthState } from './state';
 
 import { storeTrace } from './store-trace';
@@ -121,7 +122,7 @@ const readTokenCookie = (entries: string[], key: string): string | null => {
     return null;
   }
 };
-const readTokenCookies = () => {
+const readBrowserCookies = (): TokenPair => {
   try {
     const entries = document.cookie.split('; ');
     const { accessToken, refreshToken } = authCookieKeys();
@@ -130,6 +131,16 @@ const readTokenCookies = () => {
     return { access: null, refresh: null };
   }
 };
+
+const aliveByClock = (pair: TokenPair): boolean => [pair.access, pair.refresh].some((token) => Boolean(token) && !isExpired(token));
+/** The pair that counts for this page: the cookies, and on a developer's `localhost` not those of another project. */
+const readTokenCookies = (): TokenPair => (isLocalDev()
+  ? effectivePair(readBrowserCookies(), aliveByClock, (pair) => {
+    const s = state();
+    persistToken(s, authCookieKeys().accessToken, pair.access);
+    persistToken(s, authCookieKeys().refreshToken, pair.refresh);
+  })
+  : readBrowserCookies());
 
 function adoptCookies(s: SharedAuthState, cookies: NonNullable<SharedAuthState['cookieSeen']>): void {
   const seen = s.cookieSeen;
@@ -279,7 +290,7 @@ const installSync = (s: SharedAuthState): void => {
   if (s.syncInstalled || !hasWindow() || !hasDocument()) return;
   s.syncInstalled = true;
   const resync = (source: string) => {
-    if (syncFromCookies(state())) storeTrace('store.sync', { source });
+    if (noticing(source, () => syncFromCookies(state()))) storeTrace('store.sync', { source });
   };
   const watched = new Set<string>([authCookieKeys().sessionSignal, authCookieKeys().accessToken, authCookieKeys().refreshToken]);
   try {
@@ -305,6 +316,7 @@ const persistToken = (s: SharedAuthState, key: string, value: string | null): vo
 };
 /** Record what the cookies hold after this store wrote them. */
 const markCookiesSeen = (s: SharedAuthState): void => {
+  if (isLocalDev()) keepOwn({ access: s.accessToken, refresh: s.refreshToken });
   if (hasDocument()) s.cookieSeen = readTokenCookies();
 };
 /**
@@ -372,11 +384,41 @@ class SessionRefreshRejected extends Error {
   readonly name = 'SessionRefreshRejected';
 }
 
-const expire = (s: SharedAuthState, why: string): void => {
-  storeTrace('store.expire', { why, handlers: s.expiryListeners.size });
-  auth.clearSession();
+/**
+ * The API refused this session. True when that is not the end: on a developer's `localhost` the refused one was another project's, and this page has a
+ * session of its own. A foreign session is left in its cookies; only this page forgets it.
+ */
+const setForeignAside = (s: SharedAuthState): { goBack: boolean; foreign: boolean } => {
+  if (!isLocalDev()) return { goBack: false, foreign: false };
+  const verdict = refuse({ access: s.accessToken, refresh: s.refreshToken }, aliveByClock);
+  if (verdict.foreign) syncFromCookies(s);
+  return verdict;
+};
+
+/** The API accepted the session of this page. */
+export function sessionAccepted(): void {
+  if (!isLocalDev()) return;
+  const s = state();
+  keepOwn({ access: s.accessToken, refresh: s.refreshToken });
+}
+
+/** Ends a session that the API refused. False when the page goes on with one of its own. */
+export function endRefusedSession(): boolean {
+  const { goBack, foreign } = setForeignAside(state());
+  if (goBack) return false;
+  if (!foreign) auth.clearSession();
+  auth.notifySessionExpired();
+  return true;
+}
+
+const expire = (s: SharedAuthState, why: string): boolean => {
+  const { goBack, foreign } = setForeignAside(s);
+  storeTrace('store.expire', { why, handlers: s.expiryListeners.size, foreign, goBack });
+  if (goBack) return false;
+  if (!foreign) auth.clearSession();
   s.unauthorized?.();
   for (const listener of Array.from(s.expiryListeners)) listener();
+  return true;
 };
 
 const webLocks = (): LockManager | null => {
@@ -453,7 +495,7 @@ async function renew(exchange: RefreshHandler | null): Promise<string | null> {
         if (latest.snapshot.sessionVersion === startedVersion && superseded(latest)) return latest.accessToken;
         const kept = isTransientRefreshError(error);
         traceRefreshFailure(error, kept);
-        if (!kept && synced().snapshot.sessionVersion === startedVersion) expire(s, 'refresh-failed');
+        if (!kept && synced().snapshot.sessionVersion === startedVersion && !expire(s, 'refresh-failed')) return s.accessToken;
         throw error;
       })
       .finally(() => {
@@ -526,10 +568,13 @@ export const auth = {
   clearSession() {
     const s = state();
     storeTrace('store.clear');
+    const cookiesToo = !isLocalDev() || leave({ access: s.accessToken, refresh: s.refreshToken }, readBrowserCookies());
     s.accessToken = null;
     s.refreshToken = null;
-    persistToken(s, authCookieKeys().accessToken, null);
-    persistToken(s, authCookieKeys().refreshToken, null);
+    if (cookiesToo) {
+      persistToken(s, authCookieKeys().accessToken, null);
+      persistToken(s, authCookieKeys().refreshToken, null);
+    }
     markCookiesSeen(s);
     emit(s);
   },

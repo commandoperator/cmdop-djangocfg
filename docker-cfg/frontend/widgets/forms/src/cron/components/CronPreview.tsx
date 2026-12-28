@@ -89,7 +89,7 @@ export function CronPreview({
           className={cn('inline-flex min-w-0 items-baseline gap-2 text-sm text-destructive', className)}
           {...(rest as React.ComponentPropsWithoutRef<'span'>)}
         >
-          <code className="truncate font-mono">{trimmed || '(empty)'}</code>
+          <code translate="no" className="truncate font-mono">{trimmed || '(empty)'}</code>
         </span>
       );
     }
@@ -102,7 +102,7 @@ export function CronPreview({
         )}
         {...rest}
       >
-        Invalid cron expression: <code className="font-mono">{trimmed || '(empty)'}</code>
+        Invalid cron expression: <code translate="no" className="font-mono">{trimmed || '(empty)'}</code>
       </div>
     );
   }
@@ -120,7 +120,7 @@ export function CronPreview({
       >
         <span className="truncate text-foreground">{summary}</span>
         {showExpression && (
-          <code className="shrink-0 font-mono text-xs text-muted-foreground">
+          <code translate="no" className="shrink-0 font-mono text-xs text-muted-foreground">
             {trimmed}
           </code>
         )}
@@ -151,7 +151,7 @@ export function CronPreview({
           </div>
         </div>
         {showExpression && (
-          <code className="shrink-0 rounded-md bg-muted px-2.5 py-1 font-mono text-xs text-foreground">
+          <code translate="no" className="shrink-0 rounded-md bg-muted px-2.5 py-1 font-mono text-xs text-foreground">
             {trimmed}
           </code>
         )}

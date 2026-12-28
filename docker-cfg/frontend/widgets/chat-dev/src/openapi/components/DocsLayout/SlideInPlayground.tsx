@@ -61,7 +61,7 @@ export function SlideInPlayground({ open, onClose }: SlideInPlaygroundProps) {
                     {ep && (
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                             <MethodBadge method={ep.method} />
-                            <code className="font-mono text-[11px] text-muted-foreground truncate">
+                            <code translate="no" className="font-mono text-[11px] text-muted-foreground truncate">
                                 {relativePath(ep.path)}
                             </code>
                         </div>

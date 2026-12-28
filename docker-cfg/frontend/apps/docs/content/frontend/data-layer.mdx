@@ -151,8 +151,6 @@ Two tiers of API clients:
 | CFG API | `@djangocfg/api` | Universal: accounts, auth, JWT, 2FA |
 | Custom API | `generated/` per app | App-specific: catalog, projects, terminals |
 
-Extensions use `createExtensionAPI()` from `@djangocfg/ext-base` to share auth storage with the core API client. See [Extensions recipe](./recipes/extensions).
-
 ## Auth token & logging
 
 The `@djangocfg/api` runtime boundary handles tokens, headers, refresh, and

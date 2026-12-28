@@ -112,13 +112,13 @@ export function SchedulePreview({
           <div className="flex items-center gap-1.5 min-w-0">
             {hasChanged && (
               <>
-                <code className="text-xs font-mono text-muted-foreground/60 line-through">
+                <code translate="no" className="text-xs font-mono text-muted-foreground/60 line-through">
                   {initialValue}
                 </code>
                 <ArrowRight aria-hidden="true" className="h-3 w-3 text-muted-foreground/40 shrink-0" />
               </>
             )}
-            <code className="text-xs font-mono text-muted-foreground">
+            <code translate="no" className="text-xs font-mono text-muted-foreground">
               {cronExpression}
             </code>
           </div>

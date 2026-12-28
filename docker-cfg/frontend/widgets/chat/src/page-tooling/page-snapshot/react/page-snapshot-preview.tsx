@@ -69,7 +69,7 @@ export function PageSnapshotPreview({
           </div>
         )}
 
-        <pre className="bg-muted/50 min-h-0 flex-1 overflow-auto rounded-md p-3 text-xs leading-relaxed">
+        <pre translate="no" className="bg-muted/50 min-h-0 flex-1 overflow-auto rounded-md p-3 text-xs leading-relaxed">
           {json || 'Nothing to preview.'}
         </pre>
       </SheetContent>

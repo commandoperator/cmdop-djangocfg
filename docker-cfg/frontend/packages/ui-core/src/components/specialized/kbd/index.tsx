@@ -15,7 +15,7 @@ const kbdSizeStyles: Record<KbdSize, string> = {
 
 function Kbd({ className, size = "default", ...props }: KbdProps) {
   return (
-    <kbd
+    <kbd translate="no"
       data-slot="kbd"
       className={cn(
         "bg-muted text-muted-foreground pointer-events-none inline-flex w-fit select-none items-center justify-center gap-1 rounded-sm font-mono font-medium border border-border/50",
@@ -30,7 +30,7 @@ function Kbd({ className, size = "default", ...props }: KbdProps) {
 
 function KbdGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <kbd
+    <kbd translate="no"
       data-slot="kbd-group"
       className={cn("inline-flex items-center gap-1", className)}
       {...props}

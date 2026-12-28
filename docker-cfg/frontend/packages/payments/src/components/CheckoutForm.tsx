@@ -14,6 +14,7 @@ import React, { useCallback } from 'react';
 import { Alert, AlertDescription, Button, Separator, Spinner } from '@djangocfg/ui-core';
 import { Lock, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useCheckout, type UseCheckoutResult } from '../hooks/useCheckout';
+import { useSingleFlight } from '../hooks/internal/useSingleFlight';
 import { usePublishCheckoutStatus, isCheckoutLocked } from '../context/CheckoutGuard';
 import { formatAmount } from '../domain/money';
 import type { Currency, MinorUnits, PaymentReference } from '../domain/types';
@@ -100,37 +101,27 @@ export function CheckoutForm({
   const isDone = status === 'succeeded';
   const needsAction = status === 'requires_action';
 
-  // A ref, because the disabled button is not a lock. `start` leaves status at
-  // `requires_payment` before `confirm` sets `processing`, so between the two
-  // awaits `isBusy` is false and the button is live again — and a second Enter
-  // there would skip `start` (intent now set) and confirm the SAME intent
-  // twice. A ref flips synchronously, with no render in between.
-  const submittingRef = React.useRef(false);
-
-  const handlePay = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (submittingRef.current) return;
-      submittingRef.current = true;
-      try {
-        // Self-driving mode only: lazily create the one-time intent on first
-        // submit. In shared mode the parent already created the intent/subscription
-        // (start / startSubscription) — creating another here would duplicate it,
-        // so we go straight to confirm.
-        if (!isShared && !intent) {
-          // `start` reports its own failure through status/error. Confirming
-          // anyway would replace that reason with a generic "not ready to
-          // confirm", hiding why the payment could not be created.
-          const created = await start({ amount, currency, reference: _reference });
-          if (!created) return;
-        }
-        await confirm(elementsContext, returnUrl);
-      } finally {
-        submittingRef.current = false;
+  const pay = useSingleFlight(
+    useCallback(async () => {
+      // Self-driving mode only: lazily create the one-time intent on first
+      // submit. In shared mode the parent already created the intent/subscription
+      // (start / startSubscription) — creating another here would duplicate it,
+      // so we go straight to confirm.
+      if (!isShared && !intent) {
+        // `start` reports its own failure through status/error. Confirming
+        // anyway would replace that reason with a generic "not ready to
+        // confirm", hiding why the payment could not be created.
+        const created = await start({ amount, currency, reference: _reference });
+        if (!created) return;
       }
-    },
-    [isShared, intent, start, amount, currency, _reference, confirm, elementsContext, returnUrl],
+      await confirm(elementsContext, returnUrl);
+    }, [isShared, intent, start, amount, currency, _reference, confirm, elementsContext, returnUrl]),
   );
+
+  const handlePay = (e: React.FormEvent) => {
+    e.preventDefault();
+    void pay();
+  };
 
   // Fire host callbacks on terminal states.
   React.useEffect(() => {

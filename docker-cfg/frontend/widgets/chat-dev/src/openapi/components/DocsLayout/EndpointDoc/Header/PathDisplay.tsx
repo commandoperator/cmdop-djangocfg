@@ -16,7 +16,7 @@ interface PathDisplayProps {
  *  noise. */
 export function PathDisplay({ path }: PathDisplayProps) {
     return (
-        <code
+        <code translate="no"
             className="block font-mono text-lg md:text-xl font-semibold text-foreground leading-tight"
             style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
         >

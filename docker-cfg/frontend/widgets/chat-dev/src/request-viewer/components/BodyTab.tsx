@@ -34,8 +34,8 @@ export function BodyTab({ request }: { request: NetworkRequest }) {
         <JsonTree data={parsed} bordered toolbar="always" compactHeader />
       ) : (
         <div className="overflow-auto rounded-lg border border-border/60 bg-muted/30">
-          <pre className="p-4 text-xs leading-relaxed text-foreground">
-            <code>{request.responseBody}</code>
+          <pre translate="no" className="p-4 text-xs leading-relaxed text-foreground">
+            <code translate="no">{request.responseBody}</code>
           </pre>
         </div>
       )}

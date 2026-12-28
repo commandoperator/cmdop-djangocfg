@@ -4,6 +4,22 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.798] - 2026-12-28
+
+### Fixed
+- **Two projects open on one `localhost` keep their sign-ins** (`@djangocfg/api`, development only). Cookies do not know ports: the page of another project took a new session for its own, its API refused it, and it cleared the cookies for everybody, so a sign-in was gone within a second. Each page now keeps the session that its own API accepted and leaves a foreign one alone. The console says what happened, who did it where that is known, and what to do. Production is untouched.
+
+### Added
+- `@djangocfg/nextjs/translated-page`: `keepTranslatedPageAlive()` for an app without `BaseApp`, called in `instrumentation-client.ts`. A page that the reader's browser translates stays alive after a press. It loads the library and nothing else.
+
+### Changed
+- Codes, keys, commands and paths in our components say `translate="no"`: a browser that translates the page left a two-factor code or a cron line no longer as it was. `check:translate-no` in `lint` keeps it so.
+
+
+### Fixed
+- **A site without the locale cookie remembers the language that a reader chose.** With `localeCookie: false` the switch wrote the choice, and nothing read it: the next visit to `/` followed the browser again. And a page without a language in its address was redirected by one reader's browser, which an edge then kept and sent to everybody. Now only `/` looks at the reader (their choice, else the browser's languages), nobody keeps its answer (`Cache-Control: private, no-store`), and every other address answers all alike. No setting to change. `createProxy(routing, { home: 'choice' })` follows the choice alone; `localeDetection: false` leaves `/` in the default language as before.
+- **The quiet words of the sidebar are readable in every theme.** The labels of its groups and the line under the site's name stood at a contrast of 2.9 to 3.4 on a light sidebar, where small text needs 4.5. They take 70 % of the sidebar's own text colour now, which passes in all presets, light and dark. An override of `[data-sidebar="group-label"]` can go.
+
 ## [2.1.797] - 2026-12-27
 
 ### Fixed

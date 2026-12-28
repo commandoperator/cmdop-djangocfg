@@ -17,10 +17,11 @@
 // SCREEN. `consentText` is that text. Off-session charging requires it, so the
 // component renders a default rather than allowing an empty one.
 
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback } from 'react';
 import { Alert, AlertDescription, Button, Spinner } from '@djangocfg/ui-core';
 import { AlertTriangle, Lock, ShieldCheck } from 'lucide-react';
 import { isCheckoutLocked, usePublishCheckoutStatus } from '../context/CheckoutGuard';
+import { useSingleFlight } from '../hooks/internal/useSingleFlight';
 import type { UseCardSetupResult } from '../hooks/useCardSetup';
 
 export interface CardSetupFormProps {
@@ -71,24 +72,14 @@ export function CardSetupForm({
   const isDone = status === 'succeeded';
   const needsAction = status === 'requires_action';
 
-  // A ref, not the disabled prop: between `start` and `confirm` the status sits
-  // at `requires_payment` with `isBusy` false, so a second Enter would confirm
-  // the same SetupIntent twice. A ref flips with no render in between.
-  const submittingRef = useRef(false);
-
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (submittingRef.current) return;
-      submittingRef.current = true;
-      try {
-        await confirm(elementsContext, returnUrl);
-      } finally {
-        submittingRef.current = false;
-      }
-    },
-    [confirm, elementsContext, returnUrl],
+  const save = useSingleFlight(
+    useCallback(() => confirm(elementsContext, returnUrl), [confirm, elementsContext, returnUrl]),
   );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void save();
+  };
 
   React.useEffect(() => {
     if (status === 'succeeded' && intent) onSuccess?.(intent.id);

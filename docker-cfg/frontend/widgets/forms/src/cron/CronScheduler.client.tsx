@@ -84,7 +84,7 @@ function CronExpressionLine({
 
   return (
     <div className={cn('flex items-center', isSm ? 'gap-1' : 'gap-1.5', className)}>
-      <code
+      <code translate="no"
         className={cn(
           'font-mono text-muted-foreground',
           isSm ? 'text-[11px]' : 'text-xs'

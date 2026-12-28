@@ -17,7 +17,7 @@ export function RawView({ rawText }: RawViewProps) {
         );
     }
     return (
-        <pre className="p-4 text-[11px] font-mono text-foreground/70 whitespace-pre-wrap break-all leading-relaxed">
+        <pre translate="no" className="p-4 text-[11px] font-mono text-foreground/70 whitespace-pre-wrap break-all leading-relaxed">
             {rawText}
         </pre>
     );

@@ -50,7 +50,7 @@ export function Row({ prop, showDefault }: RowProps) {
           <TypeDisplay type={prop.type} />
         </span>
         {showDefault && (
-          <code
+          <code translate="no"
             className={cn(
               'min-w-[100px] shrink-0 font-mono text-xs',
               prop.defaultValue ? 'text-foreground' : 'text-muted-foreground',

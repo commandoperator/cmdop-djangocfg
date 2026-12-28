@@ -134,7 +134,7 @@ function SidebarNavGroupRaw({ group }: { group: SidebarGroupConfig }) {
       <SidebarGroup className={groupClass}>
         {hasLabel ? (
           <SidebarGroupLabel
-            className={cn('font-medium normal-case tracking-normal text-sidebar-foreground/50', geometry.label)}
+            className={cn('font-medium normal-case tracking-normal', geometry.label)}
           >
             {group.label}
           </SidebarGroupLabel>

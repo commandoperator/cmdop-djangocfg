@@ -104,8 +104,8 @@ export const MermaidCodeViewer: React.FC<MermaidCodeViewerProps> = ({
                         {renderPreview()}
                     </div>
                 ) : (
-                    <pre className="p-6 text-sm font-mono text-foreground bg-muted/30 h-full overflow-auto">
-                        <code>{chart}</code>
+                    <pre translate="no" className="p-6 text-sm font-mono text-foreground bg-muted/30 h-full overflow-auto">
+                        <code translate="no">{chart}</code>
                     </pre>
                 )}
             </div>

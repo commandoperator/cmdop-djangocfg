@@ -29,6 +29,7 @@ const entries = {
     'pwa/worker/index': 'src/pwa/worker/index.ts',
     // monitor module
     'monitor/index': 'src/monitor/index.ts',
+    'translated-page/index': 'src/translated-page/index.ts',
     // i18n module
     'i18n/index': 'src/i18n/index.ts',
     'i18n/server': 'src/i18n/server.ts',

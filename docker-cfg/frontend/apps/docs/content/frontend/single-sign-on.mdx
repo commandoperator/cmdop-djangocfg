@@ -78,3 +78,11 @@ auth.setStorageMode('localStorage');   // opt out of cookies entirely (once, at 
 ## Upgrading from localStorage tokens
 
 Before `@djangocfg/api` 2.1.604 the tokens lived in `localStorage`. After the upgrade the provider drops those entries and the cached profile on the first load without a cookie session, so a user who was signed in the old way lands on the sign-in page instead of an empty private area. Nothing to configure.
+
+## Several projects on one localhost
+
+Cookies do not know ports, so `localhost:3000` and `localhost:3001` share them. Two apps of one project share a sign-in that way. Two different projects disturb each other: from npm 2.1.798 each page keeps the
+session that its own API accepted and leaves the other's alone, and the browser's console says so. Your web server still reads the cookies as they come and may see the other project's session.
+
+A name of its own for each project ends it: open `http://my-app.localhost:3001` instead of `http://localhost:3001`. Browsers take every `*.localhost` to your machine, with nothing to set up. All of this is for
+development only.

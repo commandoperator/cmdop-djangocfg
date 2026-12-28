@@ -118,7 +118,7 @@ from django_cfg import extension_urlpatterns
 urlpatterns = extension_urlpatterns()
 ```
 
-In the next release after 2.4.265. It has no health address: add yours if something asks for it. When the extensions have no routes in this
+Since 2.4.266. It has no health address: add yours if something asks for it. When the extensions have no routes in this
 process, `check` fails and names them. Run `check` with the settings of each process before a release: a server loads the URLconf only at its
 first request.
 
@@ -147,7 +147,7 @@ desk  1.2.0 (git v1.2.0, 3f9c1b7a02de)
 check passes
 ```
 
-Since 2.4.264; the last line comes in the next release after 2.4.265. It reads only, and works when a check of the project fails; `--json` is for scripts. Version and commit need `distribution` in the
+Since 2.4.264, the last line since 2.4.266. It reads only, and works when a check of the project fails; `--json` is for scripts. Version and commit need `distribution` in the
 extension class.
 
 ## Update, switch off, remove

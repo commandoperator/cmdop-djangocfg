@@ -42,7 +42,7 @@ export function Diagram({ chart, streaming = false, className, copy }: DiagramPr
 
   if (result === null || !result.ok) {
     return (
-      <pre className={`chat-diagram-source ${className ?? ''}`} data-slot="diagram-source">
+      <pre translate="no" className={`chat-diagram-source ${className ?? ''}`} data-slot="diagram-source">
         {chart.trim()}
       </pre>
     );

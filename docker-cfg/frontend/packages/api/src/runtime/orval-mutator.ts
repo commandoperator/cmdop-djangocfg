@@ -1,7 +1,7 @@
 import * as zod from 'zod';
 
 import { resolveApiUrl, type ResolveApiOptions } from './api-origin';
-import { auth, getRealtimeCid } from './auth';
+import { auth, getRealtimeCid, endRefusedSession, sessionAccepted } from './auth';
 import { APIConfigurationError, APIError, NetworkError, isTransientRefreshError } from './errors';
 import { storeTrace, tracePath } from './store-trace';
 import { dispatchValidationError } from './validation-events';
@@ -180,12 +180,13 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
       const hadSession = Boolean(auth.getToken() || auth.getRefreshToken());
       if (hadSession) {
         storeTrace('store.expire', { why: '401', path: tracePath(requestUrl) });
-        auth.clearSession();
-        auth.notifySessionExpired();
+        endRefusedSession();
       }
       auth.notifyUnauthorized();
     }
   }
+
+  if (result.response.ok && !sessionNeutral && !callerAuthorization && headers.has('Authorization')) sessionAccepted();
 
   if (!result.response.ok) {
     throw new APIError(result.response.status, result.body, requestUrl, undefined, result.response.statusText);

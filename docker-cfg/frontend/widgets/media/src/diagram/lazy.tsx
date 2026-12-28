@@ -30,7 +30,7 @@ const DiagramImpl = lazy(() => import('./diagram').then((mod) => ({ default: mod
  */
 function Fallback({ chart }: { readonly chart: string }) {
   return (
-    <pre className="chat-diagram-source" data-slot="diagram-source">
+    <pre translate="no" className="chat-diagram-source" data-slot="diagram-source">
       {chart.trim()}
     </pre>
   );

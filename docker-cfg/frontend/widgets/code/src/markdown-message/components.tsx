@@ -163,7 +163,7 @@ export function createMarkdownComponents(
     code: ({ children, className }) => {
       // Inside <pre>: let pre handle styling.
       if (className?.includes('language-')) {
-        return <code className={className}>{children}</code>;
+        return <code translate="no" className={className}>{children}</code>;
       }
       // Inline `<code>` uses the design system's `--code-inline`
       // token. One semantic chip surface across both themes; on a
@@ -176,7 +176,7 @@ export function createMarkdownComponents(
         ? 'bg-primary-foreground/15 text-primary-foreground'
         : 'bg-code-inline text-code-inline-foreground';
       return (
-        <code className={`px-1 py-0.5 rounded font-mono text-[0.875em] ${inlineCodeClass} break-all`}>
+        <code translate="no" className={`px-1 py-0.5 rounded font-mono text-[0.875em] ${inlineCodeClass} break-all`}>
           {extractTextFromChildren(children)}
         </code>
       );

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor, within } from 'storybook/test';
 import {
   CheckoutForm,
   PaymentProvider,
@@ -54,6 +56,55 @@ function withMock(outcome: MockOutcome) {
 /** Happy path — Pay resolves to `succeeded` (CTA flips to "Paid"). */
 export const Success: Story = {
   decorators: [withMock('succeeded')],
+};
+
+/** Everything the adapter was asked to do, for the double-submit story. */
+const calls: string[] = [];
+
+/**
+ * Submits again at the worst moment: the intent exists, its confirm has just
+ * begun. `requestSubmit` ignores a disabled button, as Enter does in the short
+ * time when the button is live between the two steps.
+ */
+function DoubleSubmitDemo(props: React.ComponentProps<typeof CheckoutForm>) {
+  const [adapter] = useState(() => {
+    const mock = createMockPaymentAdapter({ outcome: 'succeeded', latencyMs: 20 });
+    const submitAgain = () => document.querySelector<HTMLFormElement>('.double-submit')?.requestSubmit();
+    return {
+      ...mock,
+      createIntent: (input: Parameters<typeof mock.createIntent>[0]) => {
+        calls.push('create');
+        return mock.createIntent(input);
+      },
+      confirm: (args: Parameters<typeof mock.confirm>[0]) => {
+        calls.push('confirm');
+        // Bounded, so that a form without the guard fails the count and does not loop.
+        if (calls.length < 6) queueMicrotask(submitAgain);
+        return mock.confirm(args);
+      },
+    };
+  });
+  return (
+    <PaymentProvider adapter={adapter}>
+      <CheckoutForm {...props} className="double-submit w-96" />
+    </PaymentProvider>
+  );
+}
+
+/** Three submits at once and one more during the confirm: one intent, one charge. */
+export const DoubleSubmit: Story = {
+  tags: ['contract'],
+  render: (args) => <DoubleSubmitDemo {...args} />,
+  play: async ({ canvasElement }) => {
+    calls.length = 0;
+    const form = canvasElement.querySelector('form');
+    if (!form) throw new Error('The checkout form is not on the page.');
+    form.requestSubmit();
+    form.requestSubmit();
+    form.requestSubmit();
+    await waitFor(() => expect(within(canvasElement).getByText('Paid')).toBeInTheDocument());
+    await expect(calls).toEqual(['create', 'confirm']);
+  },
 };
 
 /** Card declined — terminal `failed` state renders the error alert. */

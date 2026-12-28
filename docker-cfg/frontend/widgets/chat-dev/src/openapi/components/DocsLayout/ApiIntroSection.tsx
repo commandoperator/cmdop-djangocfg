@@ -60,7 +60,7 @@ export function ApiIntroSection({ info, schema, endpoints, resolvedBaseUrl }: Ap
                     <div className="space-y-1.5">
                         {baseUrlRows.map((row, i) => (
                             <div key={`${row.url}-${i}`} className="flex items-baseline gap-2 flex-wrap">
-                                <code className="font-mono text-xs px-2 py-1 rounded bg-muted border">
+                                <code translate="no" className="font-mono text-xs px-2 py-1 rounded bg-muted border">
                                     {row.url}
                                 </code>
                                 {row.description && (

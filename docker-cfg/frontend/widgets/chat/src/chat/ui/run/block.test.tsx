@@ -80,7 +80,7 @@ describe("privacy in the markup", () => {
 
   it("shows argument names, a preview, and never a hidden value", () => {
     const out = html(open);
-    expect(out).toContain("<code>q</code>");
+    expect(out).toContain('<code translate="no">q</code>');
     expect(out).toContain("SECRET-RESULT");
     expect(out).not.toContain("SECRET-ARG");
   });

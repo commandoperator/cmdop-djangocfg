@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A budget of rows for a visitor.** `OpenAPIClientConfig(drf_anonymous_rows_per_hour=5000)`: who is not signed in may read so many rows of lists in an hour, counted by address over all lists; then 429 `too_many_rows` with `Retry-After`. Off by default. `drf_anonymous_rows_watch_only` counts and logs without refusing, to find the number. A single record, a signed-in caller, a verified crawler and the site's own server are not counted; a visitor whom that server names in its signed header is, also when the server comes with a key of its own. `check` warns with `django_cfg.W081` when each process would count for itself.
+- `check --deploy` names public records that count up with the table (`django_cfg.I082`): `/items/1/`, `/items/2/` and so on read all of it, past every limit of lists. A slug or a random id ends that.
+- **A form check reaches the CRM too.** `hand_over(lead, check=row.form_check)`: for a lead that a form check sent, nothing is kept or sent; the worker of the real leads asks the receiver whether it would store it, and only "would store" is a proof. `django_leads.asking.report()` does the same for a project that calls `client.check()` itself.
+- `form-checks-daily.py` in the shared practice: the browser half of the form checks for a list of sites, once a day. The browser runs in a container of its own that holds no secret and only asks for a signature.
+
+### Changed
+- Two pairs of system checks shared a number, so silencing one hid the other. A missing function of a form check is `django_cfg.E083` now (was `E082`, broken folders in `extensions/`), an MCP key from a public example `django_cfg.E084` (was `E080`, the user model of an extension). A project that silences `E080` or `E082` looks at which one it meant.
+
+### Fixed
+- **The queue monitor's alarm about failed jobs ends when the failures end.** It counted every failed job that RQ keeps, up to a year, so a hundred old ones held a queue at "critical" for good and hid a new trouble. It counts the last 24 hours now (`QueueHealthThresholds.failed_window_sec`); the message names both numbers, `failed_recent` and `failed_kept`.
+
 ## [2.4.276] - 2026-12-28
 
 ### Fixed

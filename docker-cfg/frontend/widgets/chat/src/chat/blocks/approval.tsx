@@ -31,7 +31,7 @@ export function ApprovalBlock({ data, onDecide, settled = false }: ApprovalBlock
         <ul className="mt-2 space-y-1 text-xs">
           {data.changes.map((change) => (
             <li key={change.path} className="flex flex-wrap items-baseline gap-x-2">
-              <code className="text-muted-foreground">{change.path}</code>
+              <code translate="no" className="text-muted-foreground">{change.path}</code>
               {change.from ? <span className="text-muted-foreground line-through">{change.from}</span> : null}
               {change.from ? <span aria-hidden="true" className="text-muted-foreground">→</span> : null}
               <span>{change.to}</span>

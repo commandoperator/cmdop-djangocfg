@@ -40,6 +40,7 @@ const CONTRACT_STORIES = [
   '../../../packages/layouts/src/ai-agents/AiAgentNotice.stories.tsx',
   '../../../packages/payments/src/components/PaymentStatusBadge.stories.tsx',
   '../../../packages/payments/src/components/CheckoutDialog.stories.tsx',
+  '../../../packages/payments/src/components/CheckoutForm.stories.tsx',
   '../../../packages/payments/src/components/UpdateCardDialog.stories.tsx',
 ];
 

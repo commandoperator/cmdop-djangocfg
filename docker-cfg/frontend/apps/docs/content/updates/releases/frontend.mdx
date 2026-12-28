@@ -7,6 +7,28 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.798
+
+28 December 2026.
+
+**Fixed**
+
+- **Two projects open on one `localhost` keep their sign-ins** (`@djangocfg/api`, development only). Cookies do not know ports: the page of another project took a new session for its own, its API refused it, and it cleared the cookies for everybody, so a sign-in was gone within a second. Each page now keeps the session that its own API accepted and leaves a foreign one alone. The console says what happened, who did it where that is known, and what to do. Production is untouched.
+
+**Added**
+
+- `@djangocfg/nextjs/translated-page`: `keepTranslatedPageAlive()` for an app without `BaseApp`, called in `instrumentation-client.ts`. A page that the reader's browser translates stays alive after a press. It loads the library and nothing else.
+
+**Changed**
+
+- Codes, keys, commands and paths in our components say `translate="no"`: a browser that translates the page left a two-factor code or a cron line no longer as it was. `check:translate-no` in `lint` keeps it so.
+
+
+**Fixed**
+
+- **A site without the locale cookie remembers the language that a reader chose.** With `localeCookie: false` the switch wrote the choice, and nothing read it: the next visit to `/` followed the browser again. And a page without a language in its address was redirected by one reader's browser, which an edge then kept and sent to everybody. Now only `/` looks at the reader (their choice, else the browser's languages), nobody keeps its answer (`Cache-Control: private, no-store`), and every other address answers all alike. No setting to change. `createProxy(routing, { home: 'choice' })` follows the choice alone; `localeDetection: false` leaves `/` in the default language as before.
+- **The quiet words of the sidebar are readable in every theme.** The labels of its groups and the line under the site's name stood at a contrast of 2.9 to 3.4 on a light sidebar, where small text needs 4.5. They take 70 % of the sidebar's own text colour now, which passes in all presets, light and dark. An override of `[data-sidebar="group-label"]` can go.
+
 ## 2.1.797
 
 27 December 2026.
@@ -488,17 +510,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Fixed**
 
 - `@djangocfg/widget-visual` 0.2.4 gallery lightbox: its page-wide key listener leaves the slide keys (arrows, Home, End) to a field, slider or menu anywhere on the page, to another dialog, to a key already handled and to modified keys; arrows typed in a field outside the open lightbox used to change the photo. Escape and Tab are unchanged. A `LightboxKeyboardSafety` story covers it (mutation-checked).
-
-## 2.1.752
-
-17 December 2026.
-
-**Added**
-
-- `@djangocfg/ui-core` data safety tests (`data/data-safety.test.tsx`; a `Safety` story for `Carousel` and `BadgeOverflow`, a `KeyboardSafety` story for the `@djangocfg/widget-visual` gallery). Each fix is mutation-checked.
-
-**Fixed**
-
-- `@djangocfg/ui-core` `BadgeOverflow`: the badges are measured and the overflow counter shows. The root never reached the measuring ref (lost in the port from Dice UI), so the component always showed its first three badges and never "+N". A `null` in `items` gives an empty badge instead of a crash; the measuring copy is hidden from screen readers.
-- `@djangocfg/ui-core` `Carousel`: arrow keys pressed in a field, a seek bar, a menu or another widget inside the carousel stay with that element. The carousel caught them first (capture phase), so an arrow both moved the caret and changed slide; it now listens after the focused element, ignores modified keys and keeps a caller's `onKeyDown`. The `reInit` listener is removed with `select`.
-- `@djangocfg/widget-visual` 0.2.3 gallery: one arrow press moves one slide. With focus inside the carousel both the carousel and the gallery's page-wide listener moved it; the page-wide listener now skips a handled key, modified keys and arrows typed in a field, player, menu or dialog anywhere on the page.

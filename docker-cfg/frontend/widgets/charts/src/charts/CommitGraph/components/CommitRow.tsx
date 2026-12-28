@@ -94,7 +94,7 @@ export function CommitRow({
 
         {/* Meta */}
         <div className="flex shrink-0 items-center gap-3 px-3">
-          <code className="font-mono text-[11px] text-muted-foreground/60">
+          <code translate="no" className="font-mono text-[11px] text-muted-foreground/60">
             {shortHash}
           </code>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">

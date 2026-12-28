@@ -63,7 +63,7 @@ export function CommitDetail({
               {commit.author.name}
             </span>
             <span className="text-border">·</span>
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+            <code translate="no" className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
               {commit.hash.slice(0, hashLength)}
             </code>
           </div>

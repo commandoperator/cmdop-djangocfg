@@ -42,7 +42,7 @@ export function PushToTalkHint({ chord, className }: PushToTalkHintProps): React
       )}
     >
       Hold
-      <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground">
+      <kbd translate="no" className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground">
         {formatted}
       </kbd>
       to talk

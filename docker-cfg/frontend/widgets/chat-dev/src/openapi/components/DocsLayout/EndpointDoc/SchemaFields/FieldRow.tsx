@@ -66,7 +66,7 @@ export function FieldRow({ field, depth, showTreeLine = true }: FieldRowProps) {
                 />
                 <div className="min-w-0 space-y-1">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                        <code className="font-mono text-xs font-medium text-foreground">
+                        <code translate="no" className="font-mono text-xs font-medium text-foreground">
                             {field.name}
                         </code>
                         {field.required && (
@@ -77,7 +77,7 @@ export function FieldRow({ field, depth, showTreeLine = true }: FieldRowProps) {
                                 *
                             </span>
                         )}
-                        <code className="font-mono text-[11px] text-muted-foreground/70">
+                        <code translate="no" className="font-mono text-[11px] text-muted-foreground/70">
                             {field.type}
                         </code>
                     </div>
@@ -89,7 +89,7 @@ export function FieldRow({ field, depth, showTreeLine = true }: FieldRowProps) {
                     {field.enumValues && field.enumValues.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-0.5">
                             {field.enumValues.map((v) => (
-                                <code
+                                <code translate="no"
                                     key={v}
                                     className="inline-flex items-center rounded border border-border/60 bg-muted/40 px-1.5 py-px font-mono text-[10px] text-muted-foreground"
                                 >

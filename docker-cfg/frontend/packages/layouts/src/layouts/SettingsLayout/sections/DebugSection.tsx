@@ -51,7 +51,7 @@ export const DebugSection: React.FC = () => {
         />
       </SettingsBlock>
       <SettingsBlock title={copy.debug.readout}>
-        <pre data-testid="viewport-readout" className="whitespace-pre-wrap break-all font-mono text-xs">{snapshot}</pre>
+        <pre translate="no" data-testid="viewport-readout" className="whitespace-pre-wrap break-all font-mono text-xs">{snapshot}</pre>
       </SettingsBlock>
     </div>
   );

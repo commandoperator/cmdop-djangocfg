@@ -134,7 +134,7 @@ function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: Tw
         )}
         <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-dashed border-border bg-muted/40 p-3.5">
           {backupCodes.map((code) => (
-            <code key={code} className="p-1.5 text-center font-mono text-[13px] tracking-wide">
+            <code translate="no" key={code} className="p-1.5 text-center font-mono text-[13px] tracking-wide">
               {code}
             </code>
           ))}
@@ -191,7 +191,7 @@ function TwoFactorSetupRaw({ setupSessionId, onComplete, finishRef, onSkip }: Tw
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="flex flex-col items-center gap-2 p-3">
-          <code className="break-all rounded bg-muted px-3.5 py-2 text-center font-mono text-[13px] tracking-wider">
+          <code translate="no" className="break-all rounded bg-muted px-3.5 py-2 text-center font-mono text-[13px] tracking-wider">
             {setupData.secret}
           </code>
           <Button type="button" variant="link" size="sm" onClick={() => void copy(setupData.secret)}>

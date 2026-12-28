@@ -22,7 +22,7 @@ import type { MermaidErrorComponentProps } from 'streamdown';
  */
 export function DiagramSource({ chart }: MermaidErrorComponentProps) {
   return (
-    <pre className="chat-diagram-source" data-slot="diagram-source">
+    <pre translate="no" className="chat-diagram-source" data-slot="diagram-source">
       {chart.trim()}
     </pre>
   );

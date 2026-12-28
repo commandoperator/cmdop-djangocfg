@@ -8,7 +8,6 @@ export default {
   'ui-components': 'UI Components',
   'settings-launchers': 'Settings launchers',
   'tailwind-v4': 'Tailwind v4',
-  'extensions': 'Extensions',
   'sitemap-and-indexnow': 'Sitemap & IndexNow',
   'human-check': 'Human check gate',
   'error-screens': 'Error screens and stale tabs',

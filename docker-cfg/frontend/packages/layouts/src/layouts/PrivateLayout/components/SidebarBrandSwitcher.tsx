@@ -84,7 +84,7 @@ function SidebarBrandSwitcherRaw({ config, showCollapseTrigger }: SidebarBrandSw
                 {activeItem.label}
               </span>
               {activeItem.description ? (
-                <span className="truncate text-xs leading-snug text-sidebar-foreground/55">
+                <span className="truncate text-xs leading-snug text-sidebar-foreground/70">
                   {activeItem.description}
                 </span>
               ) : null}

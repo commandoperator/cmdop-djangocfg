@@ -46,6 +46,12 @@
 - [Startup & Validation](https://djangocfg.cmdop.ai/core/startup): Django-CFG startup hooks and system checks (DRF patches, media types, type stubs, admin_access and site warnings) plus the startup banner.
 - [Type-Safe Django Configuration - 90% Less Code with Pydantic v2](https://djangocfg.cmdop.ai/core/type-safety): Build production-grade type-safe Django configuration with Pydantic v2 models. Reduce config bugs by 90%, get full IDE autocomplete, validate at startup. Complete migration guide from settings.py.
 - [Utilities - Smart Defaults & Version Management](https://djangocfg.cmdop.ai/core/utilities): Django-CFG utilities fundamentals. Comprehensive guide to utilities - smart defaults & version management with Pydantic validation, type safety, and enterprise
+- [CRM](https://djangocfg.cmdop.ai/crm): What CMDOP CRM is, what works today, how to try the demo, and the three ways to use it with a django-cfg project.
+- [CRM access and privacy](https://djangocfg.cmdop.ai/crm/access-and-privacy): Rights in the CRM, what each process may do, how organizations are kept apart, what is stored of mail, and how one person is erased.
+- [CRM concepts](https://djangocfg.cmdop.ai/crm/concepts): The parts of the CRM and how they relate - organizations, people, mail, leads, pipelines, deals, follow-ups, calls and the assistant.
+- [Install the CRM in a project](https://djangocfg.cmdop.ai/crm/install): Add the CRM to an existing django-cfg project as an extension. Requirements, options, first organization, secrets, processes and checks.
+- [Leads from your site](https://djangocfg.cmdop.ai/crm/leads-from-your-site): Connect a site to the CRM. The intake process, its keys, its database role and network, and the sender on the site's side.
+- [Run the CRM on its own](https://djangocfg.cmdop.ai/crm/own-deployment): Try the whole CRM with Docker Compose on invented data, then lay out a deployment of your own with the kit in projects/instance.
 - [Database Configuration](https://djangocfg.cmdop.ai/database): Database configuration guide for Django-CFG with URL-based setup and multi-database support.
 - [Cross-Database Relations](https://djangocfg.cmdop.ai/database/cross-database-relations): ForeignKeys across different databases with db_constraint=False
 - [Migrations](https://djangocfg.cmdop.ai/database/migrations): Multi-database migration commands
@@ -71,11 +77,9 @@
 - [Remote Development](https://djangocfg.cmdop.ai/devops/remote-development): Run builds and services on a development server while keeping the laptop as a client.
 - [Security & Recovery](https://djangocfg.cmdop.ai/devops/security-recovery): Keep machine access, application data, Git permissions and recovery boundaries separate.
 - [Troubleshooting](https://djangocfg.cmdop.ai/devops/troubleshooting): Diagnose the canonical environment without deleting unrelated data.
-- [Extensions Overview](https://djangocfg.cmdop.ai/extensions): Modular, reusable apps for Django-CFG - Build once, use everywhere
-- [Extension Configuration API Reference](https://djangocfg.cmdop.ai/extensions/api-reference): Configuration reference for Django-CFG extension settings
-- [Using Extensions](https://djangocfg.cmdop.ai/extensions/backend-extensions): How to install, configure, and use Django-CFG extensions in your project
-- [Frontend Extensions](https://djangocfg.cmdop.ai/extensions/frontend-extensions): Using TypeScript/React extension packages in your Next.js application
-- [Migrating to the Extensions Architecture](https://djangocfg.cmdop.ai/extensions/migration-guide): Migrate from legacy monolithic config to the new extensions architecture
+- [Extensions](https://djangocfg.cmdop.ai/extensions): Two ways to keep a part of a django-cfg project by itself: a folder in the project, or a Python package that several projects install
+- [The extensions Folder](https://djangocfg.cmdop.ai/extensions/backend-extensions): Keep a part of one project in extensions/apps: its settings, tables, routes, jobs and admin menu in one place
+- [Installed Extensions](https://djangocfg.cmdop.ai/extensions/installed-extensions): Ship a part of a product as a Python package and add it to another django-cfg project by one line in its config
 - [Features](https://djangocfg.cmdop.ai/features): Explore all Django-CFG features - built-in apps, modules, and integrations
 - [API Generation](https://djangocfg.cmdop.ai/features/api-generation)
 - [CLI Usage](https://djangocfg.cmdop.ai/features/api-generation/cli-usage): The `manage.py gen` command that generates TypeScript, Python, Go, Rust and Swift API clients from your Django REST Framework API.
@@ -153,10 +157,12 @@
 - [FastAPI ORM Configuration](https://djangocfg.cmdop.ai/features/modules/django-fastapi/configuration): Complete configuration reference for FastAPI ORM Generator. All options for output, generation, PostgreSQL types, and naming conventions.
 - [Generated Code Reference](https://djangocfg.cmdop.ai/features/modules/django-fastapi/generated-code): Detailed reference of code generated by FastAPI ORM Generator. SQLModel models, Pydantic schemas, CRUD repositories, and type mappings.
 - [Usage Patterns](https://djangocfg.cmdop.ai/features/modules/django-fastapi/usage): Practical usage patterns for FastAPI ORM Generator. FastAPI integration, custom queries, transactions, relationships, and testing.
+- [Form Check](https://djangocfg.cmdop.ai/features/modules/django-form-check): Does a site's form still bring its lead to a person? One signed lead a day follows the whole way, and each step has to prove itself.
 - [Frontend errors (django_frontend_errors)](https://djangocfg.cmdop.ai/features/modules/django-frontend-errors): Browser errors reported by @djangocfg/devtools are stored one row per signature, with an admin page and MCP tools. On by default.
 - [GitHub](https://djangocfg.cmdop.ai/features/modules/django-github): A typed Python client that reads public and private GitHub repositories, with "not found", "rate limited" and "not answering" kept apart.
 - [Health Check Module](https://djangocfg.cmdop.ai/features/modules/django-health): HTTP health check endpoints for monitoring database connectivity, cache availability, system resources, and Django-CFG configuration status.
 - [Import/Export](https://djangocfg.cmdop.ai/features/modules/django-import-export): django-import-export through the Django-CFG registry - admin classes, forms and resources, with the stock templates and forms.
+- [django_leads — leads to a CRM elsewhere](https://djangocfg.cmdop.ai/features/modules/django-leads): Hand the leads of a site to a CRM that runs in another project. Signed, once, and not lost when the CRM is down.
 - [Django LLM Integration](https://djangocfg.cmdop.ai/features/modules/django-llm): Typed model calls, agentic Chat Harness, document knowledge, provider isolation and finite inference admission in Django-CFG.
 - [LLM Balance Monitoring](https://djangocfg.cmdop.ai/features/modules/django-llm/balance-monitoring): Professional monitoring of OpenAI and OpenRouter account balances with automatic email and Telegram notifications
 - [Caching](https://djangocfg.cmdop.ai/features/modules/django-llm/caching): Intelligent caching for LLM responses and images with TTL management.
@@ -189,15 +195,17 @@
 - [Management Commands](https://djangocfg.cmdop.ai/features/modules/django-monitor/management-commands): monitor_status — check whether monitor alerts are active and summarize today's events.
 - [django_notion — leads in Notion](https://djangocfg.cmdop.ai/features/modules/django-notion): Mirror leads from Django into a Notion Leads database through an outbox, RQ delivery and retries, without ever breaking the save.
 - [notion_export — a model into a Notion data source](https://djangocfg.cmdop.ai/features/modules/django-notion/export): One command moves the rows of a Django model into a Notion data source, one way, dry run by default, safe to re-run. Ships with a minimal preset for the user model.
-- [Payments](https://djangocfg.cmdop.ai/features/modules/django-payments): Provider-agnostic one-time payments for django-cfg — Stripe-first checkout, idempotent webhooks, refunds, and reconciliation, wired through a single PaymentsConfig.
-- [Checkout & API](https://djangocfg.cmdop.ai/features/modules/django-payments/checkout): The payments REST API — creating a checkout, listing payments, the owner resolution seam, and confirming a PaymentIntent from the frontend.
-- [Payments Configuration](https://djangocfg.cmdop.ai/features/modules/django-payments/configuration): The PaymentsConfig model — provider registry, currency, the ownership and fulfillment seams, and Stripe credentials.
-- [Payments Management Commands](https://djangocfg.cmdop.ai/features/modules/django-payments/management-commands): The five payments_* management commands — doctor, listen, reconcile, refund, and replay_webhook.
-- [Payments Data Model](https://djangocfg.cmdop.ai/features/modules/django-payments/models): The Payment and PaymentEvent models — fields, the status lifecycle, minor-units amounts, the ownership seam, and idempotency constraints.
-- [Payment Providers](https://djangocfg.cmdop.ai/features/modules/django-payments/providers): The provider abstraction — the PaymentProvider interface, the Stripe implementation, and how to register a custom provider.
-- [Refunds & Reconciliation](https://djangocfg.cmdop.ai/features/modules/django-payments/refunds-reconciliation): Full and partial refunds, and the reconciliation safety net that recovers payments stuck in processing when a webhook is missed.
-- [Payments Signals & Tasks](https://djangocfg.cmdop.ai/features/modules/django-payments/signals-tasks): The payment_succeeded / payment_failed signals and the RQ background tasks that process webhooks and reconcile stuck payments.
-- [Payments Webhooks](https://djangocfg.cmdop.ai/features/modules/django-payments/webhooks): How Stripe webhooks are verified, made idempotent, processed asynchronously via RQ, and replayed after a handler fix.
+- [Payments](https://djangocfg.cmdop.ai/features/modules/django-payments): One-time payments and subscriptions for Django, with Stripe as the default payer. One config field, one class in your project.
+- [One-time Payments](https://djangocfg.cmdop.ai/features/modules/django-payments/checkout): Taking a single payment with django-cfg and Stripe - the price from the server, one charge for one order.
+- [Payments Configuration](https://djangocfg.cmdop.ai/features/modules/django-payments/configuration): PaymentsConfig, the Stripe keys, and the one class a project writes.
+- [Payments Management Commands](https://djangocfg.cmdop.ai/features/modules/django-payments/management-commands): payments_doctor, payments_listen and payments_refund.
+- [Payments Data Model](https://djangocfg.cmdop.ai/features/modules/django-payments/models): The tables of the payments application and what each one keeps.
+- [Payers](https://djangocfg.cmdop.ai/features/modules/django-payments/providers): The contract a payment provider implements in django-cfg, and how to add one.
+- [Refunds & Safety Nets](https://djangocfg.cmdop.ai/features/modules/django-payments/refunds-reconciliation): Giving money back, and the jobs that find what an event did not tell.
+- [Payment Signals & Jobs](https://djangocfg.cmdop.ai/features/modules/django-payments/signals-tasks): Signals for letters and numbers, sent after the payment is recorded.
+- [Subscriptions](https://djangocfg.cmdop.ai/features/modules/django-payments/subscriptions): Selling subscriptions with django-cfg - buying, changing, cancelling, and what each status means.
+- [Testing Payments](https://djangocfg.cmdop.ai/features/modules/django-payments/testing): Test your payments handler with a made-up payer - no keys, no network, no Stripe SDK.
+- [Payment Events](https://djangocfg.cmdop.ai/features/modules/django-payments/webhooks): How a Stripe event becomes a plan, why order and repeats do not matter, and how to set the endpoint up.
 - [Realtime (WebSocket topics)](https://djangocfg.cmdop.ai/features/modules/django-realtime): One WebSocket per browser tab, typed topics, publish() from any Django code. Django auth on the handshake, Redis Streams with replay, no Channels and no Centrifugo.
 - [Realtime Code Generation](https://djangocfg.cmdop.ai/features/modules/django-realtime/codegen): How declared realtime topics reach TypeScript - x-realtime in the OpenAPI document, typed topic builders in realtime.ts, and React Query queries tagged with meta.realtimeTopics.
 - [Deploying Realtime](https://djangocfg.cmdop.ai/features/modules/django-realtime/deployment): Run django-cfg realtime in production — uvicorn flags, Docker stop_grace_period, Traefik, Cloudflare idle timeouts, Redis requirements, epochs and recovery, a separate /ws container, the configuration reference and system checks.
@@ -227,6 +235,7 @@
 - [Analytics](https://djangocfg.cmdop.ai/features/tools/analytics): First-party, self-hosted analytics for django-cfg. Pageviews, cookieless sessions, and attribution to your authenticated users. On by default, zero configuration, no extra processes.
 - [Analytics Configuration](https://djangocfg.cmdop.ai/features/tools/analytics/configuration): AnalyticsConfig fields, defaults, and the trade-off behind each one.
 - [Frontend](https://djangocfg.cmdop.ai/features/tools/analytics/frontend): @djangocfg/analytics — one route listener, N transports. Next.js App Router and React, with GA4 as an optional destination.
+- [Goals and funnels](https://djangocfg.cmdop.ai/features/tools/analytics/goals-and-funnels): From the first event to a finished funnel in Django Admin, with one worked example, and how to count the same conversions in Google Analytics.
 - [Privacy](https://djangocfg.cmdop.ai/features/tools/analytics/privacy): What analytics collects, what it never stores, and what you still have to decide for GDPR.
 - [Server events](https://djangocfg.cmdop.ai/features/tools/analytics/server-events): Record trusted, exactly-once analytics events from the Django backend — server-confirmed facts that never touch a browser, with no HTTP endpoint and no fabricated traffic metrics.
 - [Currency Tool](https://djangocfg.cmdop.ai/features/tools/currency): Django-CFG centralized currency conversion with database-backed exchange rates, automatic updates, MoneyField integration, and QuerySet helpers.
@@ -246,7 +255,6 @@
 - [Animations](https://djangocfg.cmdop.ai/frontend/recipes/animations): Framer Motion basics — motion components, AnimatePresence for mount/unmount, layout animations, and AnimatedBackground patterns.
 - [Drag & Drop](https://djangocfg.cmdop.ai/frontend/recipes/dnd): @dnd-kit sortable setup — DndContext, SortableContext, useSortable hook, and arrayMove utility.
 - [Error screens and stale tabs](https://djangocfg.cmdop.ai/frontend/recipes/error-screens): A single hard Reload action with an optional same-origin recovery link, plus bounded stale-chunk reload after a deploy.
-- [Extensions](https://djangocfg.cmdop.ai/frontend/recipes/extensions): @djangocfg extension packages — standard structure, shared auth via ext-base, adapter pattern (API vs Demo), and self-contained mini-apps.
 - [Forms](https://djangocfg.cmdop.ai/frontend/recipes/forms): react-hook-form with Zod validation — schema definition, zodResolver setup, field patterns, error display, and API integration.
 - [Human check gate](https://djangocfg.cmdop.ai/frontend/recipes/human-check): Optional "verify you are human" gate for a Next.js site — Cloudflare edge rule or the opt-in @djangocfg/nextjs/human-check proxy — with crawler bypass, a noindex gate route and an agent-visible stop message.
 - [Internationalization](https://djangocfg.cmdop.ai/frontend/recipes/i18n): Dual provider i18n architecture — 17 built-in locales, namespace isolation, typed hooks, 6 consumption patterns, and LLM-powered translation CLI.
@@ -446,6 +454,33 @@
 - [Release v2.4.247](https://djangocfg.cmdop.ai/updates/releases/v2-4-247): The address of a deleted account can go for good. The chat links only to pages that exist, and knows the facts of the open page.
 - [Release v2.4.248](https://djangocfg.cmdop.ai/updates/releases/v2-4-248): Image generation and image editing keep working after 28 December.
 - [Release v2.4.249](https://djangocfg.cmdop.ai/updates/releases/v2-4-249): GET /cfg/visitor/ tells a page where its visitor is. \"Open Gmail\" on the sign-in page opens the right mailbox and finds a code that went to spam.
+- [Release v2.4.250](https://djangocfg.cmdop.ai/updates/releases/v2-4-250): Subscriptions. An event can no longer lose a payment.
+- [Release v2.4.251](https://djangocfg.cmdop.ai/updates/releases/v2-4-251): Take in subscriptions you sold before. Payments were tried in Stripe's test mode.
+- [Release v2.4.252](https://djangocfg.cmdop.ai/updates/releases/v2-4-252): An account marked is_test_account could be opened with any code. A fixed code for a store's reviewer.
+- [Release v2.4.253](https://djangocfg.cmdop.ai/updates/releases/v2-4-253): A client that only signs in. Made-up browser errors can no longer fill the table or the chat.
+- [Release v2.4.254](https://djangocfg.cmdop.ai/updates/releases/v2-4-254): Signing in only, with Google and GitHub too. A right guess of the code for an address without an account counts as a wrong try, like every other.
+- [Release v2.4.255](https://djangocfg.cmdop.ai/updates/releases/v2-4-255): Sign-in by email code: the limits on tries now count for the account. A staff member who may change users can no longer make themself a superuser.
+- [Release v2.4.256](https://djangocfg.cmdop.ai/updates/releases/v2-4-256): GET /cfg/mcp/info/ and the listings of MCP profiles answer again.
+- [Release v2.4.257](https://djangocfg.cmdop.ai/updates/releases/v2-4-257): django_cfg.W075 in check --deploy: names the API views of the project that say nothing about permissions while the default lets everybody in.
+- [Release v2.4.258](https://djangocfg.cmdop.ai/updates/releases/v2-4-258): The answer to a right sign-in code says whether the account is new.
+- [Release v2.4.259](https://djangocfg.cmdop.ai/updates/releases/v2-4-259): Analytics: the Countries table shows how many visits were used. Analytics stores the country of a visit.
+- [Release v2.4.260](https://djangocfg.cmdop.ai/updates/releases/v2-4-260): Outgoing requests of MCP sign-in have a total time limit, a size limit that counts before unpacking, and a rate limit per visitor (with…
+- [Release v2.4.261](https://djangocfg.cmdop.ai/updates/releases/v2-4-261): The clean-ups of the accounts app run now in projects without a low queue. The nightly erasure of deleted accounts does not catch up by itself.
+- [Release v2.4.262](https://djangocfg.cmdop.ai/updates/releases/v2-4-262): A broken extension in the project's extensions/ folder now stops check. DjangoConfig.extensions: a part of a product installed as a Python package.
+- [Release v2.4.263](https://djangocfg.cmdop.ai/updates/releases/v2-4-263): Extension.current_or_none(): None when the project does not list the extension, for a package that also runs as a project of its own.
+- [Release v2.4.264](https://djangocfg.cmdop.ai/updates/releases/v2-4-264): python manage.py extensions shows the installed extensions a project lists: version, the git commit for one taken from git, routes, migrations that would…
+- [Release v2.4.265](https://djangocfg.cmdop.ai/updates/releases/v2-4-265): python manage.py new_address_codes shows how many sign-in codes went today to addresses without an account; --reset opens the day again after its limit is…
+- [Release v2.4.266](https://djangocfg.cmdop.ai/updates/releases/v2-4-266): extension_urlpatterns(): only the routes of the installed extensions, for the URLconf of a process that must not serve django-cfg's own.
+- [Release v2.4.267](https://djangocfg.cmdop.ai/updates/releases/v2-4-267): Transcription no longer asks openai/gpt-audio-mini, which its vendor ends on 2027-01-20. The next model in the chain takes its place.
+- [Release v2.4.268](https://djangocfg.cmdop.ai/updates/releases/v2-4-268): django_leads: hand the leads of a site to a CRM that runs elsewhere. lead_receiver: LeadReceiver = LeadReceiver(url=..., key_id=..., secret=...) in the…
+- [Release v2.4.269](https://djangocfg.cmdop.ai/updates/releases/v2-4-269): Alerts by letter for a project without Telegram. django_form_check: does a site's form still bring its lead to a person?.
+- [Release v2.4.270](https://djangocfg.cmdop.ai/updates/releases/v2-4-270): Sign-in with Google and GitHub: an existing account is joined only when the provider vouches for the address.
+- [Release v2.4.271](https://djangocfg.cmdop.ai/updates/releases/v2-4-271): If you copied the MCP settings of our example project, change the key now.
+- [Release v2.4.272](https://djangocfg.cmdop.ai/updates/releases/v2-4-272): link_not_allowed carries the email that the provider has just verified, as registration_closed does, so that a sign-in page can fill it in for the code.
+- [Release v2.4.273](https://djangocfg.cmdop.ai/updates/releases/v2-4-273): A caller who is not signed in and has no key gets at most 100 rows at once. A lead can bring what the site knows about its visitor.
+- [Release v2.4.274](https://djangocfg.cmdop.ai/updates/releases/v2-4-274): ChatKind.turn_note: (deps) -> str | None: what is open on the person's screen now, in one line, with the id that a tool needs.
+- [Release v2.4.275](https://djangocfg.cmdop.ai/updates/releases/v2-4-275): The alarm of an empty connection pool names the right place. A burst of threads does not fail on the Redis cache any more.
+- [Release v2.4.276](https://djangocfg.cmdop.ai/updates/releases/v2-4-276): A process that starts under load answers its first requests at once.
 - [Security Advisories](https://djangocfg.cmdop.ai/updates/security): Security updates and vulnerability disclosures for Django-CFG
 - [CVE-2025-55184 & CVE-2025-55183: Next.js DoS and Source Code Exposure](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-55184-55183): High-severity Denial of Service and medium-severity Source Code Exposure vulnerabilities in React Server Components. Immediate update required.
 - [CVE-2025-66478: Critical Next.js RCE Vulnerability](https://djangocfg.cmdop.ai/updates/security/nextjs-cve-2025-66478): Critical vulnerability in React Server Components allowing remote code execution. Immediate update required.

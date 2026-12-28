@@ -1,3 +1,7 @@
-# Reviewed legacy documentation paths for static edge hosting.
+# Moved pages: the only list. The live nginx and the dev server read it. `/old /new 301`, or `/old/* /new 301`.
 /features/modules/django-unfold /features/modules/admin-site 301
 /features/modules/django-unfold/* /features/modules/admin-site 301
+/extensions/api-reference /extensions/backend-extensions 301
+/extensions/migration-guide /extensions 301
+/extensions/frontend-extensions /extensions 301
+/frontend/recipes/extensions /extensions 301

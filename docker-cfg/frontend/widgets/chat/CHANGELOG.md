@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.105] - 2026-12-28
+
+- **Code stays as it is in a page that the browser translates.** What stands in `<code>`, `<pre>` and `<kbd>` says `translate="no"`: names of fields, commands, paths.
+
 ## [0.1.101] - 2026-12-25
 
 - **The site's analytics hears of the assistant**: `assistant_opened`, `assistant_started` (the first message of a conversation), `generate_lead` (a new contact) and `assistant_request_sent`, all with `source: 'assistant'` and never a word of what was written. Needs `@djangocfg/analytics` on the page, which `BaseApp` brings. If your project already sends `generate_lead` for this form, remove yours.

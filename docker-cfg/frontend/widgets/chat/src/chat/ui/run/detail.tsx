@@ -14,14 +14,14 @@ export function StepDetailView({ detail, duration }: { detail: StepDetail; durat
       <ul key="args" className="chat-run-list">
         {detail.args.map((a) => (
           <li key={a.key}>
-            <code>{a.key}</code>
+            <code translate="no">{a.key}</code>
             {a.value === undefined ? null : <>: {a.value}</>}
           </li>
         ))}
       </ul>,
     ]);
   }
-  if (detail.result !== undefined) rows.push([run.result, <pre key="result" className="chat-run-pre">{detail.result}{detail.resultClipped ? "…" : ""}</pre>]);
+  if (detail.result !== undefined) rows.push([run.result, <pre translate="no" key="result" className="chat-run-pre">{detail.result}{detail.resultClipped ? "…" : ""}</pre>]);
   if (detail.sources !== undefined) {
     rows.push([
       run.sources,

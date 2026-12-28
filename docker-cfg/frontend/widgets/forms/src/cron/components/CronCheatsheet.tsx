@@ -36,7 +36,7 @@ export function CronCheatsheet({ className }: CronCheatsheetProps) {
       <PopoverContent className="w-72 p-3" align="end">
         <div className="space-y-3">
           <p className="font-medium text-sm">Cron Format</p>
-          <code className="block text-xs bg-muted px-2 py-1.5 rounded font-mono text-center">
+          <code translate="no" className="block text-xs bg-muted px-2 py-1.5 rounded font-mono text-center">
             min hour day month weekday
           </code>
 
@@ -66,10 +66,10 @@ export function CronCheatsheet({ className }: CronCheatsheetProps) {
           <div className="pt-2 border-t border-border space-y-1.5">
             <p className="text-xs font-medium">Special characters</p>
             <div className="grid grid-cols-2 gap-1.5 text-xs">
-              <span><code className="bg-muted px-1 rounded">*</code> any value</span>
-              <span><code className="bg-muted px-1 rounded">,</code> list (1,3,5)</span>
-              <span><code className="bg-muted px-1 rounded">-</code> range (1-5)</span>
-              <span><code className="bg-muted px-1 rounded">/</code> step (*/15)</span>
+              <span><code translate="no" className="bg-muted px-1 rounded">*</code> any value</span>
+              <span><code translate="no" className="bg-muted px-1 rounded">,</code> list (1,3,5)</span>
+              <span><code translate="no" className="bg-muted px-1 rounded">-</code> range (1-5)</span>
+              <span><code translate="no" className="bg-muted px-1 rounded">/</code> step (*/15)</span>
             </div>
           </div>
 

@@ -30,7 +30,7 @@ export function ResponseBody({ example, contentType }: ResponseBodyProps) {
     return (
         <div className="border-t bg-muted/20">
             <div className="flex items-center justify-between px-3 py-1.5 border-b border-border/50">
-                <code className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                <code translate="no" className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground/70">
                     {contentType ?? 'application/json'}
                 </code>
                 <CopyButton
@@ -53,7 +53,7 @@ export function ResponseBody({ example, contentType }: ResponseBodyProps) {
                     defaultExpandedDepth={1}
                 />
             ) : (
-                <pre className="p-3 text-[11px] font-mono text-foreground/70 whitespace-pre-wrap break-all leading-relaxed">
+                <pre translate="no" className="p-3 text-[11px] font-mono text-foreground/70 whitespace-pre-wrap break-all leading-relaxed">
                     {example}
                 </pre>
             )}

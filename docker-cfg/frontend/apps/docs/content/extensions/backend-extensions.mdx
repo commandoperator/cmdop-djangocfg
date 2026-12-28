@@ -1,629 +1,167 @@
 ---
-title: "Using Extensions"
-description: "How to install, configure, and use Django-CFG extensions in your project"
+title: "The extensions Folder"
+description: "Keep a part of one project in extensions/apps: its settings, tables, routes, jobs and admin menu in one place"
 ---
 
-# Using Extensions in Your Project
+# The extensions Folder
 
-Extensions are pre-built, reusable Django apps that add functionality to your project. This guide shows you how to use them as a **Django-CFG user**.
+A folder in `extensions/apps/` is a Django app that brings its own settings. django-cfg finds it at the start and adds its app, routes, jobs,
+middleware and menu. The project's config does not name it.
 
-<Callout type="info">
-**For Users, Not Developers**
-This guide is about **using** existing extensions in your project. If you want to create your own extensions, see the advanced documentation.
-</Callout>
+For a part that several projects share, make a package: [Installed Extensions](/extensions/installed-extensions).
 
----
+## Make one
 
-## Concept: How Extensions Work
-
-### What Are Extensions?
-
-Extensions are **plug-and-play Django apps** that:
-- ✅ Configure themselves automatically
-- ✅ Don't clutter your main `DjangoConfig`
-- ✅ Can be enabled/disabled with one line
-- ✅ Work across multiple projects
-
-Think of them like **WordPress plugins** or **VS Code extensions** - install once, configure simply, use everywhere.
-
-### Available Extensions
-
-Your Django-CFG project comes with several built-in extensions:
-
-**Business Features:**
-- `payments` - Payment processing (Stripe, crypto providers)
-- `leads` - Lead management and contact forms
-- `support` - Support ticket system
-- `newsletter` - Email campaigns
-- `knowbase` - Knowledge base articles
-
-**Developer Tools:**
-- `backup` - Automated database backups
-- `maintenance` - Maintenance mode
-- `agents` - AI workflow automation
-
-**Utilities:**
-- `currency` - Multi-currency support
-- `analytics` - Analytics tracking
-
----
-
-## Quick Start: Enable Your First Extension
-
-### Step 1: Check Available Extensions
-
-List what's already in your project:
-
-```bash
-ls extensions/apps/
 ```
-
-You'll see directories like `payments`, `leads`, `support`, etc.
-
-### Step 2: Enable an Extension
-
-To enable the **Payments** extension, edit its config file:
+extensions/
+  __init__.py
+  apps/
+    __init__.py
+    notes/
+      __init__.py
+      __cfg__.py          the settings
+      apps.py
+      models.py
+      tasks.py
+      urls.py
+      views.py
+      migrations/__init__.py
+```
 
 ```python
-# extensions/apps/payments/__cfg__.py
-from django_cfg.extensions.configs.apps import BaseExtensionSettings
+# extensions/apps/notes/__cfg__.py
+from django_cfg.extensions.configs.apps.base import (
+    BaseExtensionSettings, ExtensionScheduleConfig, NavigationItem, NavigationSection,
+)
 
-class PaymentsSettings(BaseExtensionSettings):
-    # Override default settings
-    crypto_api_key: str = env.payments_api_keys.crypto_api_key
-    crypto_webhook_secret: str = env.payments_api_keys.crypto_webhook_secret
 
-# This line enables the extension! ✨
-settings = PaymentsSettings()
+class NotesSettings(BaseExtensionSettings):
+    name: str = "notes"
+    url_prefix: str = "notes"
+    keep_days: int = 90
+    schedules: list = [ExtensionScheduleConfig(task="tidy", cron="0 3 * * *")]
+    navigation: NavigationSection = NavigationSection(
+        title="Notes",
+        icon="sticky_note_2",
+        items=[NavigationItem(title="Notes", icon="sticky_note_2", app="notes", model="note")],
+    )
+
+
+settings = NotesSettings()
 ```
 
-### Step 3: Run Migrations
+```python
+# extensions/apps/notes/apps.py
+from django.apps import AppConfig
+
+from .__cfg__ import settings
+
+
+class NotesConfig(AppConfig):
+    name = "extensions.apps.notes"
+    label = settings.full_app_label  # ext_notes
+```
+
+```python
+# extensions/apps/notes/tasks.py
+from datetime import timedelta
+
+from django.utils import timezone
+
+from .__cfg__ import settings
+from .models import Note
+
+
+def tidy() -> int:
+    old = timezone.now() - timedelta(days=settings.keep_days)
+    return Note.objects.filter(created_at__lt=old).delete()[0]
+```
+
+```python
+# extensions/apps/notes/urls.py
+from django.urls import path
+
+from .views import count
+
+app_name = "notes"
+urlpatterns = [path("count/", count, name="count")]
+```
 
 ```bash
+python manage.py makemigrations ext_notes
 python manage.py migrate
 ```
 
-### Step 4: That's It! 🎉
+The route is `/cfg/notes/count/`, the table `ext_notes_note`, the job runs at 03:00 UTC.
 
-The extension is now:
-- ✅ Added to `INSTALLED_APPS`
-- ✅ URLs registered at `/cfg/payments/`
-- ✅ Admin navigation added
-- ✅ Background tasks scheduled
-- ✅ Ready to use
+Three things that are easy to miss:
 
----
+- **`name` is the folder's name**, and the last line must be `settings = ...`.
+- **Every field needs its type**: `name: str = "notes"`. Without it Pydantic refuses the class.
+- **`__cfg__.py` runs before Django is ready.** Import no models in it.
 
-## Configuring Extensions
+## Settings
 
-### Understanding Extension Settings
+| Field | Default | What it does |
+|---|---|---|
+| `name` | required | the folder's name |
+| `url_prefix` | none | the path of its routes; without it nothing is published |
+| `url_namespace` | the name | the namespace of its routes |
+| `django_app_label` | the name | the app label, without `ext_` |
+| `extra_installed_apps` | `[]` | more Django apps that belong to it |
+| `middleware_classes` | `[]` | paths of middleware to add |
+| `schedules` | `[]` | jobs: a function of its `tasks` module and either `cron` or `interval` in seconds |
+| `navigation` | none | a section of the admin's menu, or a list of sections |
+| `dashboard_tabs` | `[]` | tabs of the admin's first page |
+| `constance_fields` | `[]` | settings that are edited in the admin |
+| `requires` | `[]` | other folders in `extensions/` that must be there |
+| `min_djangocfg_version` | none | the oldest django-cfg it works with |
 
-Each extension has a `__cfg__.py` file in its directory:
+Add fields of your own, as `keep_days` above, and read them from `settings`. A secret comes from the environment, not from this file. Python
+packages that it needs belong to the project's own dependencies.
 
-```
-extensions/apps/payments/
-├── __cfg__.py          ← Configuration file
-├── models.py
-├── views.py
-└── ...
-```
+## Routes
 
-The scanner supports both `__cfg__.py` (preferred) and `__manifest__.py` (legacy) for configuration. Extensions are loaded in dependency order using topological sorting. Each settings class must implement `to_manifest()` for the scanner.
+Every file whose name starts with `urls` is published under `/cfg/<url_prefix>/`:
 
-The `__cfg__.py` file looks like this:
+| File | Path |
+|---|---|
+| `urls.py` | `/cfg/notes/` |
+| `urls_admin.py` | `/cfg/notes/admin/` |
+| `urls_<name>.py` | `/cfg/notes/<name>/` |
 
-```python
-from django_cfg.extensions.configs.apps import BaseExtensionSettings
+The name gives no protection: `urls_admin.py` is as open as its views are. Each file needs an `app_name`.
 
-class PaymentsSettings(BaseExtensionSettings):
-    # Your project-specific settings here
-    crypto_api_key: str = env.payments_api_keys.crypto_api_key
+## Switch off and remove
 
-settings = PaymentsSettings()  # Enable extension
-```
+Put an underscore before the folder's name: `extensions/apps/_notes`. Folders that start with `_` or `.` are not read. The tables stay, and
+the data is there when you take the underscore away.
 
-### Common Configuration Patterns
+Do not comment out the `settings` line instead: a folder without settings is a broken extension, and `check` fails.
 
-#### Pattern 1: Enable/Disable Extension
+To remove it for good, make a backup, run `python manage.py migrate ext_notes zero` while it is still on, then delete the folder.
 
-```python
-# Enable
-settings = PaymentsSettings()
+## When something is wrong
 
-# Disable (comment out or remove)
-# settings = PaymentsSettings()
-```
+A broken extension is skipped at the start, so that one part does not take the site down. `python manage.py check` names it and fails with
+`django_cfg.E082`: no settings, a file that does not import, a missing requirement, a django-cfg that is too old. Run `check` before a release.
 
-#### Pattern 2: Environment Variables
+## Modules
 
-```python
-class PaymentsSettings(BaseExtensionSettings):
-    # Load from environment
-    crypto_api_key: str = env.payments_api_keys.crypto_api_key
-    crypto_webhook_secret: str = env.payments_api_keys.crypto_webhook_secret
-```
-
-Then in your `.env`:
-```bash
-PAYMENTS_API_KEYS__CRYPTO_API_KEY=your-api-key
-PAYMENTS_API_KEYS__CRYPTO_WEBHOOK_SECRET=your-secret
-```
-
-#### Pattern 3: Override Defaults
+`extensions/modules/<name>/` holds code without tables, routes or jobs. Its settings class is `BaseModuleSettings`, and it has a switch:
 
 ```python
-class LeadsSettings(BaseExtensionSettings):
-    # Override base settings
-    telegram_enabled: bool = False  # Disable Telegram notifications
-    email_enabled: bool = True      # Keep email enabled
+# extensions/modules/rates/__cfg__.py
+from django_cfg.extensions.configs.modules.base import BaseModuleSettings
+
+
+class RatesSettings(BaseModuleSettings):
+    name: str = "rates"
+    enabled: bool = True
+
+
+settings = RatesSettings()
 ```
 
-#### Pattern 4: Feature Flags
-
-```python
-class SupportSettings(BaseExtensionSettings):
-    # Toggle features
-    ticket_auto_assign: bool = True
-    live_chat_enabled: bool = False
-    sla_tracking_enabled: bool = True
-```
-
----
-
-## Extension Types
-
-Django-CFG has two kinds of extensions, each with its own base settings class:
-
-### App Extensions (BaseExtensionSettings)
-
-For Django app extensions that live in `extensions/apps/`. These are full Django apps with models, views, and URL routing.
-
-```python
-from django_cfg.extensions.configs.apps import BaseExtensionSettings
-
-class PaymentsSettings(BaseExtensionSettings):
-    admin_enabled: bool = True
-    api_key: str = env.payments.api_key
-```
-
-**Key fields on BaseExtensionSettings:**
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `admin_enabled` | `bool` | Show in admin interface |
-| `middleware_classes` | `list[str]` | Middleware classes to add to MIDDLEWARE |
-| `navigation` | `NavigationSection \| list[NavigationSection] \| None` | Admin navigation section(s) |
-| `constance_fields` | `list[ConstanceField]` | Dynamic settings via django-constance |
-| `schedules` | `list[ExtensionScheduleConfig]` | RQ scheduled tasks |
-| `extra_installed_apps` | `list[str]` | Extra apps added to `INSTALLED_APPS` |
-| `dashboard_tabs` | `list[DashboardTab]` | Admin dashboard tabs merged into `DashboardConfig.tabs` |
-| `url_prefix` | `Optional[str]` | URL path segment override |
-| `url_namespace` | `Optional[str]` | Django URL namespace |
-
-<Callout type="warning">
-`BaseExtensionSettings` does **not** have an `enabled` field. To disable an app extension, comment out or remove the `settings = ...` line in `__cfg__.py`.
-</Callout>
-
-### Module Extensions (BaseModuleSettings)
-
-For utility module extensions that live in `extensions/modules/`. These are non-app Python modules (no models or URLs).
-
-```python
-from django_cfg.extensions.configs.modules import BaseModuleSettings
-
-class MyUtilitySettings(BaseModuleSettings):
-    enabled: bool = True  # Can be toggled on/off
-    some_option: str = "default"
-```
-
-The key difference: `BaseModuleSettings` has an `enabled: bool = True` field that lets you toggle the module on or off without removing the settings object.
-
----
-
-## Extension Configuration Reference
-
-### Core Settings
-
-App extensions support these settings:
-
-```python
-class MyExtensionSettings(BaseExtensionSettings):
-    # Core settings
-    admin_enabled: bool = True        # Show in admin interface
-
-    # Your custom settings
-    api_key: str = env.my_ext.api_key
-    feature_x_enabled: bool = True
-```
-
-### Accessing Settings in Code
-
-Settings are available via the extension's `settings` object:
-
-```python
-from extensions.apps.payments.__cfg__ import settings
-
-# Extension is enabled when the settings object exists
-api_key = settings.crypto_api_key
-```
-
----
-
-## Environment Configuration
-
-### Using .env Files
-
-Extensions load settings from environment variables:
-
-**1. Define in `__cfg__.py`:**
-```python
-class PaymentsSettings(BaseExtensionSettings):
-    crypto_api_key: str = env.payments_api_keys.crypto_api_key
-```
-
-**2. Set in `.env`:**
-```bash
-# Nested structure: payments_api_keys.crypto_api_key
-PAYMENTS_API_KEYS__CRYPTO_API_KEY=your-key-here
-PAYMENTS_API_KEYS__CRYPTO_WEBHOOK_SECRET=your-secret-here
-```
-
-**3. Verify it works:**
-```bash
-python manage.py shell
->>> from extensions.apps.payments.__cfg__ import settings
->>> settings.crypto_api_key
-'your-key-here'
-```
-
-### Environment-Specific Configs
-
-Use different settings per environment:
-
-```python
-# extensions/apps/payments/__cfg__.py
-import os
-
-class PaymentsSettings(BaseExtensionSettings):
-    # Production: use real API
-    # Development: use sandbox
-    crypto_api_key: str = (
-        env.payments.prod_key
-        if os.getenv('ENVIRONMENT') == 'production'
-        else env.payments.sandbox_key
-    )
-```
-
----
-
-## Troubleshooting
-
-### Extension Not Appearing
-
-**Problem:** Extension doesn't show up in admin or URLs don't work
-
-**Solutions:**
-
-1. **Check `settings` variable exists:**
-   ```python
-   # extensions/apps/myext/__cfg__.py
-   settings = MyExtensionSettings()  # ← Must be present!
-   ```
-
-2. **Check for import errors:**
-   ```bash
-   python manage.py shell
-   >>> from extensions.apps.myext.__cfg__ import settings
-   # If this errors, fix the import
-   ```
-
-3. **Restart Django:**
-   ```bash
-   # Extensions are discovered at startup
-   python manage.py runserver
-   ```
-
----
-
-### Extension Enabled But Not Working
-
-**Problem:** Extension is enabled but features don't work
-
-**Solutions:**
-
-1. **Run migrations:**
-   ```bash
-   python manage.py migrate
-   ```
-
-2. **Check extension settings:**
-   ```python
-   from extensions.apps.myext.__cfg__ import settings
-   print(settings.enabled)  # Should be True
-   print(settings.admin_enabled)  # Should be True
-   ```
-
-3. **Check dependencies:**
-   ```bash
-   # Install required pip packages
-   pip install -r requirements.txt
-   ```
-
----
-
-### Environment Variables Not Loading
-
-**Problem:** `env.something` returns error or wrong value
-
-**Solutions:**
-
-1. **Check .env file location:**
-   ```bash
-   # Must be in project root
-   ls -la .env
-   ```
-
-2. **Check variable naming:**
-   ```bash
-   # Use double underscores for nesting
-   PAYMENTS_API_KEYS__CRYPTO_API_KEY=key  # ✅ Correct
-   PAYMENTS_API_KEYS.CRYPTO_API_KEY=key   # ❌ Wrong
-   ```
-
-3. **Reload environment:**
-   ```bash
-   # Restart Django after .env changes
-   python manage.py runserver
-   ```
-
----
-
-### URL Conflicts
-
-**Problem:** Extension URLs conflict with your app's URLs
-
-**Solution:** Extensions use `/cfg/` prefix by default. Each extension can have multiple URL files, each mounted at a different sub-path:
-
-```
-/cfg/payments/          ← urls.py (main API)
-/cfg/payments/admin/    ← urls_admin.py (admin API)
-/cfg/payments/system/   ← urls_system.py (system API)
-/cfg/payments/<custom>/ ← urls_<custom>.py (custom endpoints)
-
-/api/                   ← Your app URLs (no conflict)
-/admin/                 ← Django admin (no conflict)
-```
-
-You can override the path segment using `url_prefix` in extension settings, or change the namespace with `url_namespace`.
-
----
-
-### Migration Errors
-
-**Problem:** `python manage.py migrate` fails for extension
-
-**Solutions:**
-
-1. **Check app label:**
-   ```bash
-   # Extensions use ext_ prefix
-   python manage.py migrate ext_payments
-   python manage.py migrate ext_leads
-   ```
-
-2. **Make migrations first:**
-   ```bash
-   python manage.py makemigrations
-   python manage.py migrate
-   ```
-
-3. **Check for conflicts:**
-   ```bash
-   # List all migrations
-   python manage.py showmigrations
-   ```
-
----
-
-## Best Practices
-
-### 1. **Keep Extension Configs in `__cfg__.py`**
-
-✅ **Good:**
-```python
-# extensions/apps/payments/__cfg__.py
-class PaymentsSettings(BaseExtensionSettings):
-    crypto_api_key: str = env.payments.api_key
-```
-
-❌ **Bad:**
-```python
-# api/config.py
-class MyConfig(DjangoConfig):
-    payments: PaymentsConfig = PaymentsConfig(...)  # Old way!
-```
-
-### 2. **Use Environment Variables for Secrets**
-
-✅ **Good:**
-```python
-api_key: str = env.payments.api_key  # Load from .env
-```
-
-❌ **Bad:**
-```python
-api_key: str = "hardcoded-secret-key"  # Never do this!
-```
-
-### 3. **Enable Only What You Need**
-
-```python
-# If not using Telegram notifications
-class LeadsSettings(BaseExtensionSettings):
-    telegram_enabled: bool = False  # Disable unused features
-```
-
-### 4. **Document Your Customizations**
-
-```python
-class SupportSettings(BaseExtensionSettings):
-    # Custom: We use 48-hour SLA instead of 24
-    sla_hours: int = 48
-
-    # Custom: Auto-assign disabled per team request
-    ticket_auto_assign: bool = False
-```
-
----
-
-## Common Use Cases
-
-### Use Case 1: Payment Processing
-
-**Goal:** Accept cryptocurrency payments
-
-**Solution:**
-
-1. Enable payments extension:
-   ```python
-   # extensions/apps/payments/__cfg__.py
-   settings = PaymentsSettings()
-   ```
-
-2. Configure API keys:
-   ```bash
-   # .env
-   PAYMENTS_API_KEYS__CRYPTO_API_KEY=your-key
-   PAYMENTS_API_KEYS__CRYPTO_WEBHOOK_SECRET=your-secret
-   ```
-
-3. Done! Use at `/cfg/payments/`
-
----
-
-### Use Case 2: Lead Capture Forms
-
-**Goal:** Add contact forms to your site
-
-**Solution:**
-
-1. Enable leads extension:
-   ```python
-   # extensions/apps/leads/__cfg__.py
-   settings = LeadsSettings()
-   ```
-
-2. Configure notifications:
-   ```python
-   class LeadsSettings(BaseExtensionSettings):
-       email_enabled: bool = True
-       telegram_enabled: bool = True  # Get Telegram alerts
-   ```
-
-3. Forms available in admin + API endpoints ready
-
----
-
-### Use Case 3: Support Tickets
-
-**Goal:** Add customer support system
-
-**Solution:**
-
-1. Enable support extension:
-   ```python
-   # extensions/apps/support/__cfg__.py
-   settings = SupportSettings()
-   ```
-
-2. Configure SLA tracking:
-   ```python
-   class SupportSettings(BaseExtensionSettings):
-       sla_tracking_enabled: bool = True
-       sla_hours: int = 24
-       ticket_auto_assign: bool = True
-   ```
-
-3. Support dashboard appears in admin
-
----
-
-## FAQ
-
-### Q: How do I know which extensions are available?
-
-**A:** Check your `extensions/apps/` directory:
-```bash
-ls extensions/apps/
-```
-
-Or check the Hub at `/hub` in your project.
-
-### Q: Can I use multiple extensions together?
-
-**A:** Yes! Extensions work independently. Enable as many as you need:
-```python
-# extensions/apps/payments/__cfg__.py
-settings = PaymentsSettings()
-
-# extensions/apps/leads/__cfg__.py
-settings = LeadsSettings()
-
-# extensions/apps/support/__cfg__.py
-settings = SupportSettings()
-```
-
-### Q: How do I disable an extension temporarily?
-
-**A:** For app extensions, comment out the `settings` line:
-```python
-# extensions/apps/payments/__cfg__.py
-# settings = PaymentsSettings()  # Disabled
-```
-
-For module extensions, set `enabled = False`:
-```python
-class MyModuleSettings(BaseModuleSettings):
-    enabled: bool = False
-```
-
-### Q: Do I need to restart Django after changing extension settings?
-
-**A:** Yes, extensions are loaded at startup. After changing `__cfg__.py`:
-```bash
-# Restart Django
-python manage.py runserver
-```
-
-### Q: Where can I find extension documentation?
-
-**A:** Each extension has:
-1. Comments in its `__cfg__.py` file
-2. Documentation in the Hub (`/hub/{name}`)
-3. README in the extension directory (if available)
-
-### Q: Can I modify extension code?
-
-**A:** Yes, but better to:
-1. Override settings in `__cfg__.py` (preferred)
-2. Use extension hooks/signals (if provided)
-3. Extend extension classes in your project apps
-
-Modifying extension code directly makes updates harder.
-
----
-
-## Next Steps
-
-<Cards>
-  <Cards.Card title="Frontend Extensions" href="/extensions/frontend-extensions" />
-  <Cards.Card title="Migration Guide" href="/extensions/migration-guide" />
-  <Cards.Card title="Browse Extensions" href="https://github.com/commandoperator/cmdop-djangocfg" />
-</Cards>
-
----
-
-<Callout type="success">
-**Need Help?**
-Join our Discord community or check the troubleshooting guide above for common issues.
-</Callout>
+`requires_module("rates")` from `django_cfg.extensions.module_loader` is a decorator: the function runs only while the module is on, otherwise it
+returns `None` or calls `fallback=`. When nobody needs the switch, a plain Python package in the project is simpler.

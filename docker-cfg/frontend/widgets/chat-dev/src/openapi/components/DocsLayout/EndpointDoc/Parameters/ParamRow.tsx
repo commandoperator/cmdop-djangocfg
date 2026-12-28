@@ -15,7 +15,7 @@ export function ParamRow({ param }: ParamRowProps) {
     return (
         <div className="px-3 py-2.5 bg-background space-y-1">
             <div className="flex items-baseline gap-2 flex-wrap">
-                <code className="font-mono text-xs font-medium text-foreground">{param.name}</code>
+                <code translate="no" className="font-mono text-xs font-medium text-foreground">{param.name}</code>
                 {param.required && (
                     <span
                         title="Required"
@@ -24,7 +24,7 @@ export function ParamRow({ param }: ParamRowProps) {
                         *
                     </span>
                 )}
-                <code className="font-mono text-[11px] text-muted-foreground/70">{param.type}</code>
+                <code translate="no" className="font-mono text-[11px] text-muted-foreground/70">{param.type}</code>
             </div>
             {param.description && (
                 <p className="text-xs text-muted-foreground leading-relaxed break-words">

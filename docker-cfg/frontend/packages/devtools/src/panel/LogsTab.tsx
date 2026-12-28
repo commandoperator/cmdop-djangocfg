@@ -51,12 +51,12 @@ function Row({ entry }: { entry: LogEntry }) {
       {expanded && (
         <div className="mt-1 space-y-1 pl-2">
           {entry.data && Object.keys(entry.data).length > 0 && (
-            <pre className="overflow-x-auto rounded bg-muted/60 p-2 text-[11px]">
+            <pre translate="no" className="overflow-x-auto rounded bg-muted/60 p-2 text-[11px]">
               {JSON.stringify(entry.data, null, 2)}
             </pre>
           )}
           {entry.stack && (
-            <pre className="overflow-x-auto rounded bg-muted/60 p-2 text-[11px] text-destructive/90">
+            <pre translate="no" className="overflow-x-auto rounded bg-muted/60 p-2 text-[11px] text-destructive/90">
               {entry.stack}
             </pre>
           )}

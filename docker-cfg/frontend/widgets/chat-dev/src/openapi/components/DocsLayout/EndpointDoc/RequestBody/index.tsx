@@ -22,7 +22,7 @@ export function RequestBody({ body }: RequestBodyProps) {
     return (
         <div className="space-y-3">
             <div className="flex items-baseline gap-2 flex-wrap">
-                <code className="font-mono text-[11px] text-muted-foreground/80">{typeLabel}</code>
+                <code translate="no" className="font-mono text-[11px] text-muted-foreground/80">{typeLabel}</code>
                 {body.description && (
                     <span className="text-xs text-muted-foreground">{body.description}</span>
                 )}

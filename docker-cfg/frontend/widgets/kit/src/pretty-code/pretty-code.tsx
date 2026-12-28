@@ -166,7 +166,7 @@ function PrettyCodeImpl({
     return (
       <Highlight theme={prismTheme} code={source} language={prismLanguage}>
         {({ className: prismClassName, style, tokens, getTokenProps }) => (
-          <code
+          <code translate="no"
             // `--radius-sm`, not the panel's container radius: a chip inside a
             // line of prose rounds like a small control, not like a card.
             className={`${prismClassName} ${customBg ?? ''} px-2 py-1 rounded-[var(--radius-sm)] ${isCompact ? 'text-xs' : 'text-sm'} font-mono inline-block ${className ?? ''}`}
@@ -191,7 +191,7 @@ function PrettyCodeImpl({
         const { backgroundColor: _bg, ...rest } = style;
         const plain = variant === 'plain';
         return (
-          <pre
+          <pre translate="no"
             className={plain ? `${prismClassName} ${className ?? ''}` : prismClassName}
             style={{
               ...rest,

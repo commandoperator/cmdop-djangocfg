@@ -60,10 +60,44 @@ export function keepForeignLocaleCookie(request: NextRequest, locales: readonly 
 }
 
 /**
+ * What decides the language of the home page `/` on a site without the server's locale cookie (`localeCookie: false`):
+ * - `detect`: the reader's own choice, else the browser's languages;
+ * - `choice`: the reader's own choice only;
+ * - `address`: nothing, `/` is always the default language.
+ */
+export type HomeLocale = 'detect' | 'choice' | 'address';
+
+export interface ProxyOptions {
+  /** Only with `localeCookie: false`. By default `detect`, and `address` with `localeDetection: false`. */
+  home?: HomeLocale;
+}
+
+/**
+ * A public site whose pages an edge keeps for everybody. An address must give everybody the same answer: a redirect by one reader's language would be
+ * kept and sent to all. So only `/` looks at the reader, its answer is kept by nobody, and no page writes a cookie. The choice is the cookie that
+ * `useChangeLocale` writes in the browser.
+ */
+function createPublicProxy(config: ReturnType<typeof createRouting>, home: HomeLocale) {
+  const byAddress = createIntlMiddleware({ ...config, localeDetection: false });
+  const byReader = createIntlMiddleware({ ...config, localeDetection: true, localeCookie: { maxAge: LOCALE_COOKIE_MAX_AGE } });
+  return (request: NextRequest): NextResponse => {
+    if (home === 'address' || request.nextUrl.pathname !== '/') return byAddress(request) as NextResponse;
+    const asked = keepForeignLocaleCookie(request, config.locales);
+    if (home === 'choice') asked.headers.delete('accept-language');
+    const response = byReader(asked) as NextResponse;
+    response.headers.delete('set-cookie');
+    response.headers.delete('x-middleware-set-cookie');
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  };
+}
+
+/**
  * Create i18n proxy handler with custom routing configuration
  */
-export function createProxy(routingConfig?: ReturnType<typeof createRouting>) {
+export function createProxy(routingConfig?: ReturnType<typeof createRouting>, options: ProxyOptions = {}) {
   const config = routingConfig ?? routing;
+  if (config.localeCookie === false) return createPublicProxy(config, options.home ?? (config.localeDetection === false ? 'address' : 'detect'));
   const intl = createIntlMiddleware(config);
   return (request: NextRequest) =>
     shareLocaleCookie(request, intl(keepForeignLocaleCookie(request, config.locales)) as NextResponse);
@@ -72,8 +106,8 @@ export function createProxy(routingConfig?: ReturnType<typeof createRouting>) {
 /**
  * Create i18n proxy from config options
  */
-export function createProxyFromConfig(config: RoutingOptions) {
-  return createProxy(createRouting(config));
+export function createProxyFromConfig(config: RoutingOptions, options?: ProxyOptions) {
+  return createProxy(createRouting(config), options);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
