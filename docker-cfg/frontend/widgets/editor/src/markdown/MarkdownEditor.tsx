@@ -230,6 +230,26 @@ export interface MarkdownEditorHandle {
   getEditor: () => Editor | null;
 }
 
+/** An address stands bare as a chip and as `[address](address)` as a link: the same thing. */
+const bareLinks = (markdown: string) => markdown.replace(/\[([^\]\s]+)\]\(\1\)/g, '$1');
+
+interface Spelled {
+  value: string;
+  spelling: string;
+}
+
+/**
+ * How this editor writes `value` when nobody has changed it: `* one` becomes `- one`, `[a]` becomes `\[a\]`. An editor that is only opened writes
+ * that at once, and a host would take it for an edit and save. Remembered for one value, so that typing does not parse the text again.
+ */
+function ownSpelling(editor: Editor, value: string, known: { current: Spelled | null }): string {
+  if (known.current?.value !== value) {
+    const manager = (editor as Editor & { markdown?: { parse: (markdown: string) => Record<string, unknown>; serialize: (json: Record<string, unknown>) => string } }).markdown;
+    known.current = { value, spelling: manager ? manager.serialize(manager.parse(value)) : value };
+  }
+  return known.current.spelling;
+}
+
 // ── Component ──
 
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
@@ -267,6 +287,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   // initial content) is not reported through onChange.
   const valueRef = useRef(value);
   valueRef.current = value;
+  const spelledRef = useRef<Spelled | null>(null);
 
   // Slash list lives in a ref so verbs added at runtime (e.g. context-
   // aware commands registered after a first reply) are still recognised
@@ -476,7 +497,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         }
       }
       const markdown = getMarkdown(editor);
-      if (markdown !== valueRef.current) onChange(markdown);
+      if (markdown !== valueRef.current && bareLinks(markdown) !== bareLinks(ownSpelling(editor, valueRef.current, spelledRef))) {
+        spelledRef.current = { value: markdown, spelling: markdown };
+        onChange(markdown);
+      }
 
       // Mention ids can change while the markdown does not (two mentions with one label), so this still runs.
       if (onMentionIdsChange) {

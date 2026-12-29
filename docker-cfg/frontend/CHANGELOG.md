@@ -4,6 +4,8 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.813] - 2026-12-29
+
 ### Added
 - **widget-chat 0.1.113: the chat shows in one line what the agent does and where it goes** ("Reading example.com…", then "Read example.com +2 · 8s"), and names a page that did not open. On by default in `AssistantChat` once the server sends steps; `steps={false}` switches it off. A chat with its own tool or thought renderer keeps it.
   - An answer that may repeat a web page is drawn as with `untrustedContent`, when the server says so. Nothing to do.
@@ -12,6 +14,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ### Changed
 - **widget-chat: the line of steps after a reload is asked for** (`GET threads/<id>/?steps=1`, django-cfg 2.4.297). **To do:** where you write the `retrieve` of `createChatTransport` yourself, pass its new `query` on to the route. Without it all works as before, only the steps are gone after a reload. The visitor's chat needs nothing.
+
+### Fixed
+- **widget-editor 0.1.138**: a `MarkdownEditor` that is only opened reports no change. It writes some Markdown its own way (`* one` as `- one`) and called `onChange` for that at once, so a host saved a draft that nobody had touched.
 
 ## [2.1.812] - 2026-12-29
 

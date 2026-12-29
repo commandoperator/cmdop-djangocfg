@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import letterCases from './letter-cases.json';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -107,5 +107,34 @@ export const TheCommonCases: Story = {
     const lines = (text: string) => text.split('\n').filter((line) => line.trim());
     const got = outputs().map((text) => lines(text.slice(0, text.indexOf('END'))));
     await expect(got).toEqual(letterCases.cases.map((one) => lines(one.editor ?? one.markdown)));
+  },
+};
+
+const reported = fn();
+const AS_WRITTEN = '* one\n* two\n\n[MISSING: price] at https://example.com/plan';
+
+/** Opening is no edit: the editor's own spelling is not reported until somebody changes something, then the whole, in its spelling. */
+export const OpenedIsNotChanged: Story = {
+  parameters: { externalImagesAllowed: true }, // the chip of an address shows its site's icon
+  render: () => (
+    <>
+      <MarkdownEditor format="letter" label="Reply" value={AS_WRITTEN} onChange={reported} />
+      <MarkdownEditor label="With chips" value={AS_WRITTEN} onChange={reported} />
+      <MarkdownEditor label="Without chips" value={AS_WRITTEN} onChange={reported} filePathChips={false} urlChips={false} />
+    </>
+  ),
+  // Before it is drawn: the false report comes with the first draw, and a play that clears first would never see it.
+  beforeEach: () => {
+    reported.mockClear();
+  },
+  play: async ({ canvasElement }) => {
+    const field = await within(canvasElement).findByRole('textbox', { name: 'Reply' }, { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(reported).not.toHaveBeenCalled();
+    await userEvent.click(field);
+    await expect(reported).not.toHaveBeenCalled();
+    await userEvent.type(field, '!');
+    await waitFor(() => expect(reported).toHaveBeenCalled());
+    await expect(reported.mock.lastCall?.[0]).toMatch(/^- one\n- two\n\n\\\[MISSING: price\\\]/);
   },
 };
