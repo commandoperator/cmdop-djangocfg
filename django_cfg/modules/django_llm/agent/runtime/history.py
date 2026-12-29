@@ -27,6 +27,10 @@ from pydantic_ai.messages import (
 )
 
 
+#: An answer that was a card or an action and no words. Providers refuse an assistant message with neither text nor calls, and some a user message right after a tool result.
+WORDLESS = "[System note: this answer had no words; what its tools showed or did stands.]"
+
+
 def _tool_parts(tool_calls: list[dict]) -> tuple[list[ToolCallPart], list[ToolReturnPart]]:
     """Rebuild the call/return pair for each persisted tool call.
 
@@ -91,6 +95,7 @@ def convert_history(history: list[dict]) -> list[ModelMessage]:
         if role != "assistant":
             continue
 
+        content = content if not isinstance(content, str) or content.strip() else WORDLESS
         raw_calls = item.get("tool_calls") or []
         calls, returns = _tool_parts(raw_calls) if isinstance(raw_calls, list) else ([], [])
 
@@ -103,7 +108,6 @@ def convert_history(history: list[dict]) -> list[ModelMessage]:
         # text would appear to precede the evidence it was based on.
         messages.append(ModelResponse(parts=list(calls)))
         messages.append(ModelRequest(parts=list(returns)))
-        if content:
-            messages.append(ModelResponse(parts=[TextPart(content=content)]))
+        messages.append(ModelResponse(parts=[TextPart(content=content)]))
 
     return messages

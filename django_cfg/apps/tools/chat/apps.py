@@ -16,6 +16,7 @@ class ChatAppConfig(AppConfig):
 
         register_default_kind()
         checks.register(public_cache_check, checks.Tags.caches)
+        checks.register(task_check)
 
 
 def public_cache_check(app_configs=None, **kwargs):
@@ -33,4 +34,30 @@ def public_cache_check(app_configs=None, **kwargs):
         return [checks.Error("ChatConfig(audience='public') needs a real shared cache: with DummyCache no visitor cap or token revocation works.", id="cfg_chat.E001")]
     if backend.endswith("LocMemCache") and not settings.DEBUG:
         return [checks.Warning("ChatConfig(audience='public') with LocMemCache: each worker counts visitors on its own; use Redis.", id="cfg_chat.W001")]
+    return []
+
+
+def task_check(app_configs=None, **kwargs):
+    """An override of the chat's task without a price, or with a model that ended, is said at start and not at the first message."""
+    from django.core import checks
+
+    from django_cfg.modules.django_llm.catalog.tasks import task_policy
+
+    from .settings import chat_config
+
+    cfg = chat_config()
+    if not cfg.enabled or not cfg.task:
+        return []
+    try:
+        task_policy(cfg.task)
+    except ValueError as exc:
+        return [checks.Error(f"ChatConfig(task={cfg.task!r}): {exc}", id="cfg_chat.E002")]
+    if cfg.spend is not None:
+        from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy
+
+        from .spend import DjangoSpendLedger
+
+        why = MonetaryPolicy(cfg.spend, DjangoSpendLedger()).not_approved(cfg.task)
+        if why:  # a warning: the chat waits, the rest of the project starts
+            return [checks.Warning(why, id="cfg_chat.W002")]
     return []

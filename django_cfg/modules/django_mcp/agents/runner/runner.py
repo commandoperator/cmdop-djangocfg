@@ -19,6 +19,7 @@ from typing import Any, Dict, Generator, List
 
 from asgiref.sync import async_to_sync
 
+from django_cfg.modules.django_mcp.agent_model import agent_model
 from django_cfg.modules.django_mcp.services.context import MCPContext
 
 from ._deps import MCPAgentDeps
@@ -40,7 +41,7 @@ _SYSTEM_PROMPT = (
 class MCPAgentRunner:
     """Runs agentic loops for MCP tools on the django_llm harness."""
 
-    def _build_agent(self, context: AgentContext, model: str):
+    def _build_agent(self, context: AgentContext, model: str | None):
         """Assemble a pydantic-ai Agent over the MCP tools.
 
         The harness resolves the provider (OpenRouter first) from django_llm, so we
@@ -57,7 +58,7 @@ class MCPAgentRunner:
         )
 
         return Agent(
-            model=build_chat_model(model),
+            model=build_chat_model(model or agent_model()),
             deps_type=MCPAgentDeps,
             system_prompt=_SYSTEM_PROMPT,
             tools=build_harness_tools(context.tools),
@@ -97,7 +98,7 @@ class MCPAgentRunner:
         self,
         user_message: str,
         context: AgentContext,
-        model: str = "openai/gpt-4o-mini",
+        model: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 4000,
     ) -> str:
@@ -128,7 +129,7 @@ class MCPAgentRunner:
         self,
         user_message: str,
         context: AgentContext,
-        model: str = "openai/gpt-4o-mini",
+        model: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 4000,
     ) -> Generator[Dict[str, Any], None, None]:

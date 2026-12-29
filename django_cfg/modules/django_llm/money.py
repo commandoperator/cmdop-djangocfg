@@ -55,6 +55,11 @@ def budget_spent(name: str, limit_usd: object = None) -> None:
     )
 
 
+def rate_not_approved(kind: str, why: str) -> None:
+    """The model or the price of a chat is no longer what its budget was approved for, so the chat is paused."""
+    _tell(f"rate:{kind}", BUDGET_EVERY, f"The chat {kind!r} is paused: its model or price is not approved", why, log=f"chat {kind!r} is paused. {why}")
+
+
 def works(model: str) -> None:
     """``model`` has answered. When it is the one whose refusal the admins were told of, they hear that it works again."""
     now = time.monotonic()
@@ -94,12 +99,12 @@ def look_at(exc: BaseException) -> None:
         logger.warning("The refusal for want of credit could not be looked at", exc_info=True)
 
 
-def _tell(key: str, every: int, subject: str, message: str, note: str = "1") -> None:
+def _tell(key: str, every: int, subject: str, message: str, note: str = "1", log: str = "") -> None:
     now = time.monotonic()
     if _seen.get(key, 0) > now:
         return
     _seen[key] = now + RETRY_AFTER
-    logger.warning("%s", subject)  # not an error of the code: the monitor would write a second letter about it
+    logger.warning("%s", log or subject)  # not an error of the code: the monitor would write a second letter about it
     run_detached(_deliver, key, every, subject, message, note, name="llm-money-letter")  # in place inside an RQ job
 
 
@@ -137,4 +142,4 @@ def _send(subject: str, message: str) -> bool:
     return any(told.values())
 
 
-__all__ = ["account_empty", "budget_spent", "look_at", "works"]
+__all__ = ["account_empty", "budget_spent", "look_at", "rate_not_approved", "works"]

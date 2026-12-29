@@ -20,7 +20,10 @@ import functools
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Callable, Optional
+
+from django_cfg.modules.django_llm.catalog.prices import PRICES
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +71,27 @@ class PriceTable:
         return None if row is None else estimate_cost(tokens_input, tokens_output, row)
 
 
+def note_reported(usage: Any, cost: float) -> None:
+    """Mark on one request's ``usage`` what the provider said it cost.
+
+    ``usage.cost`` alone does not tell: pydantic-ai puts an estimate of its own there. Numbers on a usage are added up over the requests of a run,
+    these too, so ``price_run`` knows how much was reported and for how many of the tokens.
+    """
+    usage.cost = Decimal(str(cost))
+    usage.reported_usd = float(cost)
+    usage.reported_input_tokens, usage.reported_output_tokens = usage.input_tokens, usage.output_tokens
+
+
+def _not_reported(usage: Any) -> tuple[float | None, int, int]:
+    """What the provider reported (None: nothing), and the tokens that it does not cover."""
+    tokens_input = int(getattr(usage, "input_tokens", 0) or 0)
+    tokens_output = int(getattr(usage, "output_tokens", 0) or 0)
+    reported = getattr(usage, "reported_usd", None)
+    if reported is None:
+        return None, tokens_input, tokens_output
+    return float(reported), tokens_input - usage.reported_input_tokens, tokens_output - usage.reported_output_tokens
+
+
 def price_reported(usage: Any, model: str, *, prices: PriceTable) -> RunCost:
     """``price_run`` without the catalogue: what the provider said (``usage.cost``), else the caller's table."""
     tokens_input = int(getattr(usage, "input_tokens", 0) or 0)
@@ -89,6 +113,9 @@ def price_run(
 ) -> RunCost:
     """Turn a pydantic-ai ``RunUsage`` + model slug into a ``RunCost``.
 
+    What the provider reported counts first (``note_reported``). The tokens of requests it reported nothing for are priced by the registry, then by
+    ``catalog/prices.py``, then by the caller's table.
+
     Args:
         usage: the run's usage object (``RunUsage``). Read via ``input_tokens`` /
             ``output_tokens`` — the split the pricing needs. ``None``-safe.
@@ -99,7 +126,7 @@ def price_run(
             HTTP on a cold cache (up to 20 s); ``offline=True`` reads only what the
             on-disk cache already holds, so a caller need not wrap the call in a timeout.
         fallback_prices: ``{slug: {"input": .., "output": ..}}`` (USD per million tokens)
-            used when the registry cannot price the run. The result is flagged
+            used when neither the registry nor the catalogue can price the run. The result is flagged
             ``estimated=True``.
         default_price: the row for a slug absent from ``fallback_prices``. Set it to the
             dearest row you know so an unknown model is never priced as free. Without
@@ -110,6 +137,10 @@ def price_run(
     """
     tokens_input = int(getattr(usage, "input_tokens", 0) or 0)
     tokens_output = int(getattr(usage, "output_tokens", 0) or 0)
+
+    reported, rest_input, rest_output = _not_reported(usage)
+    if reported is not None and not rest_input and not rest_output:
+        return RunCost(tokens_input, tokens_output, reported, model)
 
     if not model:
         # No slug means we cannot look up a price. Record the tokens, leave the
@@ -122,7 +153,7 @@ def price_run(
 
         cost_usd = ModelsCache().calculate_cost_from_usage(
             model,
-            {"prompt_tokens": tokens_input, "completion_tokens": tokens_output},
+            {"prompt_tokens": rest_input, "completion_tokens": rest_output},
             fetch=not offline,
         )
     except Exception:
@@ -131,12 +162,15 @@ def price_run(
         cost_usd = None
 
     if cost_usd is None:
-        row = (fallback_prices or {}).get(model, default_price)
+        row = PRICES.get(model)
+        if row is None or "input" not in row:
+            row = (fallback_prices or {}).get(model, default_price)
         if row is not None:
-            logger.warning("[cost] model=%s not priced by the registry; estimated from the caller's table", model)
-            return RunCost(tokens_input, tokens_output, estimate_cost(tokens_input, tokens_output, row), model, True)
+            logger.warning("[cost] model=%s not priced by the registry; estimated from the catalogue or the caller's table", model)
+            return RunCost(tokens_input, tokens_output, (reported or 0.0) + estimate_cost(rest_input, rest_output, row), model, True)
+        return RunCost(tokens_input, tokens_output, None, model)
 
-    return RunCost(tokens_input, tokens_output, cost_usd, model)
+    return RunCost(tokens_input, tokens_output, (reported or 0.0) + cost_usd, model)
 
 
 Pricer = Callable[[Any, str], RunCost]
@@ -164,6 +198,7 @@ async def aprice_run(
         logger.warning("[cost] pricing %r failed or timed out", model, exc_info=True)
         tin, tout = int(getattr(usage, "input_tokens", 0) or 0), int(getattr(usage, "output_tokens", 0) or 0)
         row = (fallback_prices or {}).get(model, default_price)
+        reported, rest_in, rest_out = _not_reported(usage)
         if row is None:
-            return RunCost(tin, tout, None, model)
-        return RunCost(tin, tout, estimate_cost(tin, tout, row), model, True)
+            return RunCost(tin, tout, None if rest_in or rest_out else reported, model)
+        return RunCost(tin, tout, (reported or 0.0) + estimate_cost(rest_in, rest_out, row), model, True)

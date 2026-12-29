@@ -30,6 +30,7 @@ from .provinces import (
     spellings,
 )
 from .validation import haversine_km
+from .wide_names import forget_wide_names
 
 if TYPE_CHECKING:
     from django_cfg.models.django.geo import GeoNames
@@ -88,7 +89,9 @@ class PlaceLoader:
             if not write:
                 return _CountryRun(self._source, file, self._using, False).run()
             with transaction.atomic(using=self._using):
-                return _CountryRun(self._source, file, self._using, True).run()
+                report = _CountryRun(self._source, file, self._using, True).run()
+        forget_wide_names(self._using)
+        return report
 
     def left_out(self, write: bool = False) -> dict[str, int]:
         """The countries that were loaded once and that the config names no more: how many of their places are switched off."""

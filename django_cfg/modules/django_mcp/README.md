@@ -168,7 +168,7 @@ signed with `SECRET_KEY` and stores no token; each connection has one row, so a 
 
 ## LLM
 
-- **Default model**: `openai/gpt-4.1-nano` via OpenRouter
+- **Default model**: the task `mcp_agent` of the LLM catalogue (`manage.py llm_tasks`), via OpenRouter
 - **Configuration**: Uses your project's `django_llm` setup — no separate keys
 - **Override**: `mcp.set_llm_model("anthropic/claude-3.5-haiku")`
 

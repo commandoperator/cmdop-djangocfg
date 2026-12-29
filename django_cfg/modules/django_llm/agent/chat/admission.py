@@ -11,6 +11,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Callable, Protocol
 
 if TYPE_CHECKING:
@@ -128,6 +129,34 @@ class MonetaryPolicy:
         A ledger without `is_spent` reads as not spent: the send-time refusal stays the authority."""
         check = getattr(self.ledger, "is_spent", None)
         return bool(check(self.config.allocation_id, self.config.ceiling_micro_usd, now=now)) if callable(check) else False
+
+    def not_approved(self, task: str) -> str:
+        """Why the approved rate does not cover what ``task`` means today, for the log and the admins; empty when it does.
+
+        The budget was approved for one model at a highest price. A release or an override can give the task another model or a dearer one: then the
+        chat waits for a person. A lower price is covered by the approval.
+        """
+        from django_cfg.modules.django_llm.catalog.tasks import task_policy
+
+        rate = self.config.rate
+        try:
+            policy = task_policy(task)
+        except ValueError as exc:
+            now = f"the task cannot be read: {exc}"
+        else:
+            model = policy.models[0]  # a paid chat asks one model: the first, and never a fallback
+            price = policy.prices[model]
+            if model == rate.model and "input" in price and (
+                Decimal(str(price["input"])) <= rate.input_usd_per_million and Decimal(str(price["output"])) <= rate.output_usd_per_million
+            ):
+                return ""
+            now = f"{model} at {price.get('input')} / {price.get('output')}"
+        return (
+            f"The budget of this chat was approved for {rate.model} at no more than {rate.input_usd_per_million} / {rate.output_usd_per_million} USD per "
+            f"million tokens in / out ({rate.pricing_revision}). Task {task!r} is now: {now}. The chat is paused until a person decides. To approve: "
+            "review the model, then write it with its prices, limits and a new pricing_revision into ChatSpendConfig.rate. To stay with the approved "
+            f'one: DJANGO_LLM_TASKS = {{"{task}": ["{rate.model}"]}}, with its price if the catalogue has none.'
+        )
 
     def request(self, actor: Any, thread: Any, turn: Any) -> SpendRequest:
         visitor = getattr(thread, "visitor", "") if actor is None else ""

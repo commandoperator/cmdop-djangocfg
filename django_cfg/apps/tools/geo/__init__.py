@@ -57,8 +57,11 @@ from .services import (
     LocationDTO,
     NearbyResult,
     PlaceDTO,
+    PointCheck,
     Resolution,
     StateDTO,
+    check,
+    check_many,
     coordinates_to_string,
     distance,
     find_nearby,
@@ -110,6 +113,10 @@ __all__ = [
     # Which place an address names
     "resolve",
     "resolve_many",
+    # Whether a point fits its address
+    "check",
+    "check_many",
+    "PointCheck",
     # Credit line of the sources
     "geo_attribution",
     # Database service

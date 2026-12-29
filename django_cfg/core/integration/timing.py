@@ -8,6 +8,8 @@ server startup process.
 import time
 from typing import Optional
 
+from django_cfg import _IMPORTED_AT
+
 
 class ServerStartupTimer:
     """
@@ -20,9 +22,9 @@ class ServerStartupTimer:
         formatted = timer.format_elapsed()
     """
 
-    def __init__(self):
-        """Initialize timer with current timestamp."""
-        self._start_time = time.time()
+    def __init__(self, started_at: Optional[float] = None):
+        """Initialize timer with ``started_at`` (default: now)."""
+        self._start_time = time.time() if started_at is None else started_at
 
     def elapsed(self) -> float:
         """
@@ -65,8 +67,8 @@ class ServerStartupTimer:
             return f"{elapsed:.2f}s"
 
 
-# Global startup timer for Django server
-_django_startup_timer: Optional[ServerStartupTimer] = None
+# Global startup timer for Django server: running since `import django_cfg`
+_django_startup_timer: Optional[ServerStartupTimer] = ServerStartupTimer(_IMPORTED_AT)
 
 
 def start_django_timer() -> ServerStartupTimer:

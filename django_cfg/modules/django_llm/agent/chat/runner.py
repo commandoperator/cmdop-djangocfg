@@ -88,17 +88,17 @@ def tool_categories(tools: Sequence[Any]) -> dict[str, str]:
 def build_model(
     chain: tuple[str, ...], *, provider: "ChatProviderConfig | None" = None,
     paid_attempt: "BoundedAttempt | None" = None, purpose: str | None = "chat",
-    prices: PriceTable | None = None,
+    prices: PriceTable | None = None, task: str | None = None,
 ) -> Model:
     """The real model for a chain of slugs: the first, with the rest as fall-over (API errors and malformed bodies).
 
     Every request checks the LLM purpose pause: the `llm_purpose` scope where it runs, else `purpose` ("chat" for chat
-    turns, titles and attachment reads). A paid model carries its attempt's purpose.
+    turns, titles and attachment reads). `task` (a kind's) sends that task's data rules with every request. A paid model carries its attempt's purpose.
     """
     from django_cfg.modules.django_llm.agent.runtime.model_builder import build_fallback_model
 
     if paid_attempt is None:
-        return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, purpose=purpose, prices=prices)
+        return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, purpose=purpose, prices=prices, task=task)
     return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, paid_attempt=paid_attempt)
 
 
@@ -214,7 +214,8 @@ async def kind_source(
             caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), TraceCapability(trace, declared, tool_categories(tools)), *budget, approvals, guard]
         else:
             caps[:0] = [bad_arguments_capability(), lenient_json_args_capability(), *budget, approvals, guard]
-        if paid_attempt is None and (changing := changing_tools(tools, _tool_name, tool_categories(tools))):
+        changing = changing_tools(tools, _tool_name, tool_categories(tools))
+        if paid_attempt is None and changing:
             actions = FailedActions(changing)
             caps.append(actions)
         if limits.detect_loops and paid_attempt is None:  # a paid run has its own bounds and admits no message of ours
@@ -225,14 +226,19 @@ async def kind_source(
         if kind.capabilities is not None:
             caps.extend(kind.capabilities(deps))
         extra["capabilities"] = caps
-        extra["retries"] = kind.retries
+        # A silent model is asked once more (`capabilities.silence`), also with `retries=0`; a paid run keeps the budget it was reviewed with.
+        extra["retries"] = {"tools": kind.retries, "output": kind.retries if paid_attempt else max(kind.retries, 1)}
+        model_settings = dict(limits.model_settings or {})
+        if paid_attempt is not None and kind.data_rules:  # the paid model takes its settings from the run; it lets the data rules through, nothing else
+            asked = (model_settings.get("extra_body") or {}).get("provider") or {}
+            model_settings["extra_body"] = {"provider": {**asked, **kind.data_rules}}
         agent = Agent(
             model,
             deps_type=type(deps),
             instructions=instructions,
             tools=tools,
             model_settings={
-                **(limits.model_settings or {}),
+                **model_settings,
                 "max_tokens": min(limits.max_tokens, paid_attempt.config.max_output_tokens) if paid_attempt else limits.max_tokens,
             },
             **extra,
@@ -267,6 +273,8 @@ async def kind_source(
         pricer=pricer,
         price_timeout_s=price_timeout_s,
         after_tool=after_tool,
+        changing=changing,
+        language=(page or {}).get("lang") or "",
     )
     said: list[str] = []
     async with aclosing(source):

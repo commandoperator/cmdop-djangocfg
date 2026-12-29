@@ -87,7 +87,18 @@ def resolve_many(rows: Iterable[tuple[str, str | None]]) -> list[Resolution]:
     rows = list(rows)
     if not rows:
         return []
-    names = TableNames()
+    return [_few_candidates(named.found) for named in read_many(rows, TableNames())]
+
+
+class Named(NamedTuple):
+    """An address as it was read, for who measures a point against it (`points.py`)."""
+
+    reading: _Reading
+    found: Resolution  # with all its candidates
+
+
+def read_many(rows: Sequence[tuple[str, str | None]], names: TableNames) -> list[Named]:
+    """`resolve_many`, and what it was read from. `names` then holds the towns that `places_meant` and `wider_places` ask for."""
     readings = [_read(address, country, names) for address, country in rows]
     wanted = {name for reading in readings for part in reading.parts for name in (part.name, *_two_names(part)) if len(name) >= _MIN_LETTERS}
     countries = [reading.country_ids() for reading in readings if reading.parts]
@@ -95,9 +106,45 @@ def resolve_many(rows: Iterable[tuple[str, str | None]]) -> list[Resolution]:
     answers = [_answer(reading, names) for reading in readings]
     names.load_extents({province.id for answer in answers if isinstance(answer, _TownOrProvince) for province in answer.provinces})
     return [
-        _settle(answer, reading, names) if isinstance(answer, _TownOrProvince) else answer
+        Named(reading, _settle(answer, reading, names) if isinstance(answer, _TownOrProvince) else answer)
         for reading, answer in zip(readings, answers)
     ]
+
+
+def _few_candidates(found: Resolution) -> Resolution:
+    return found.model_copy(update={"candidates": found.candidates[:MAX_CANDIDATES]}) if len(found.candidates) > MAX_CANDIDATES else found
+
+
+def places_meant(named: Named, names: TableNames) -> list[PlaceDTO]:
+    """Every place that the answer can be, the answer itself first; the country, where the address names nothing else."""
+    reading, found = named
+    if found.status == "none":
+        return [*reading.or_provinces, reading.country] if reading.country else []
+    part = reading.parts[_part_that_answers(named)]
+    if found.reason == "several_names":
+        return [place for places in _known_of_two(part, reading, names) for place in places]
+    # "Eleuthera" is the village, and the long island around it as well.
+    return _with_their_island([*([found.place] if found.place else ()), *found.candidates], part, names)
+
+
+def wider_places(named: Named, names: TableNames) -> list[PlaceDTO]:
+    """The towns, islands and provinces that the address names beside its answer. What stands before the answer is narrower and was refused."""
+    reading, found = named
+    if found.status == "none":
+        return []
+    provinces, at = _named_provinces(reading, names), _part_that_answers(named)
+    wider = [*provinces[at], *reading.or_provinces]
+    for after in range(at + 1, len(reading.parts)):
+        part = reading.parts[after]
+        wider += [*provinces[after], *_with_their_island(_towns(after, reading, provinces, names), part, names)]
+        wider += [place for places in _known_of_two(part, reading, names) for place in places]
+        if _names_a_division(part, reading, names):
+            wider += _provinces_of_a_division(part, reading, names)
+    return wider
+
+
+def _part_that_answers(named: Named) -> int:
+    return [part.text for part in named.reading.parts].index(named.found.part)
 
 
 # --- Reading -----------------------------------------------------------------
@@ -121,10 +168,15 @@ def _country_at_the_end(parts: Sequence[_Part], names: TableNames) -> tuple[Plac
     for width in range(min(_COUNTRY_PARTS, len(parts)), 0, -1):
         name = " ".join(part.name for part in parts[-width:])
         if country := names.country_named(name):
-            return country, names.provinces_named(name)
+            return country, _elsewhere(names.provinces_named(name), country)
     if parts and parts[-1].is_code and (country := names.country_coded(parts[-1].text)):
-        return country, names.provinces_coded(parts[-1].text)
+        return country, _elsewhere(names.provinces_coded(parts[-1].text), country)
     return None, ()
+
+
+def _elsewhere(provinces: Iterable[PlaceDTO], country: PlaceDTO) -> list[PlaceDTO]:
+    """The country's name is no province of its own, though a source may call one so ("Trinidad and Tobago" for Tobago)."""
+    return [province for province in provinces if _country_of(province) != country.id]
 
 
 def _without_country(parts: Sequence[_Part], country: PlaceDTO, names: TableNames) -> list[_Part]:
@@ -158,7 +210,7 @@ def _two_names(part: _Part) -> list[str]:
 def _answer(reading: _Reading, names: TableNames) -> Resolution | _TownOrProvince:
     if reading.unknown_country:
         return Resolution(status="none", reason="unknown_country")
-    provinces = [_provinces(part, at == len(reading.parts) - 1, reading, names) for at, part in enumerate(reading.parts)]
+    provinces = _named_provinces(reading, names)
     beach, namesakes = _beach(reading, provinces, names), None
     for at, part in enumerate(reading.parts):
         towns = _towns(at, reading, provinces, names)
@@ -229,6 +281,11 @@ def _province_only(reading: _Reading, provinces: Sequence[Sequence[PlaceDTO]], n
     return Resolution(status="none", reason=reason, rest=tuple(part.text for part in reading.parts))
 
 
+def _named_provinces(reading: _Reading, names: TableNames) -> list[list[PlaceDTO]]:
+    """The provinces that each part names."""
+    return [_provinces(part, at == len(reading.parts) - 1, reading, names) for at, part in enumerate(reading.parts)]
+
+
 def _provinces(part: _Part, is_last: bool, reading: _Reading, names: TableNames) -> list[PlaceDTO]:
     found = names.provinces_named(part.name) or (names.provinces_coded(part.text) if is_last and part.is_code else ())
     return [province for province in found if reading.covers(province)]
@@ -253,7 +310,7 @@ def _towns(at: int, reading: _Reading, provinces: Sequence[Sequence[PlaceDTO]], 
     if provinces[at]:
         # St. Croix the island is St. Croix the province; and only a town is meant by a name that is the province's too, no hotel.
         towns = [town for town in towns if town.kind in _TOWNS]
-    towns = _near_what_is_wider(at, _of_its_own_province(towns, provinces[at]), reading, provinces, names)
+    towns = _near_what_is_wider(at, _of_its_own_province(towns, provinces[at], names), reading, provinces, names)
     return _the_large_one(towns, names)
 
 
@@ -271,8 +328,7 @@ def _near_what_is_wider(
             continue  # too wide to measure from its middle, or from the town of its name
         wider = _the_large_one([one for one in _covered_towns(part.name, reading, names) if one.kind in (*_TOWNS, "island", "resort")], names)
         if wider:
-            # Eleuthera is a village in the middle of the island Eleuthera: who names it after a bay means the island.
-            wider = [*wider, *(one for one in names.islands_named(part.name) if any(_km(one, other) <= ISLAND_KM for other in wider))]
+            wider = _with_their_island(wider, part, names)
             near = [
                 place for place in places
                 if any(_lies_in(place, [one]) or _km(place, one) <= (ISLAND_KM if names.is_island(one) else TOWN_AND_AROUND_KM) for one in wider)
@@ -280,6 +336,12 @@ def _near_what_is_wider(
             is_after_a_town = not any(names.is_island(one) for one in wider)
             places = near or [place for place in places if is_after_a_town and names.is_island(place)]
     return places
+
+
+def _with_their_island(places: list[PlaceDTO], part: _Part, names: TableNames) -> list[PlaceDTO]:
+    """Eleuthera is a village in the middle of the island Eleuthera: who names it after a bay means the island."""
+    towns = [place for place in places if place.kind != "province"]
+    return [*places, *(one for one in names.islands_named(part.name) if any(_km(one, other) <= ISLAND_KM for other in towns))]
 
 
 def _names_a_division(part: _Part, reading: _Reading, names: TableNames) -> bool:
@@ -301,6 +363,10 @@ def _is_only_a_division(at: int, reading: _Reading, provinces: Sequence[Sequence
     is_doubled = sum(other.name == part.name for other in reading.parts) > 1
     has_province = any(named for i, named in enumerate(provinces) if i != at) or _provinces_of_a_division(part, reading, names)
     return bool(has_province) and not provinces[at] and not is_doubled and _names_a_division(part, reading, names)
+
+
+def _is_a_hamlet(place: PlaceDTO, names: TableNames) -> bool:
+    return place.kind == "village" and names.people(place) < LARGE
 
 
 def _the_large_one(places: list[PlaceDTO], names: TableNames) -> list[PlaceDTO]:
@@ -354,16 +420,17 @@ def _around_a_neighbour_town(towns, others, reading: _Reading, names: TableNames
     """The province's name can be meant as the town of that name in the province next to it: then what lies around that town counts too."""
     centres = []
     for part, named in others:
-        called_so = _of_its_own_province(_covered_towns(part.name, reading, names), named)
+        called_so = _of_its_own_province(_covered_towns(part.name, reading, names), named, names)
         centres += [town for town in called_so if not _lies_in(town, named)]
     return [town for town in towns if any(_km(town, centre) <= NEIGHBOUR_KM for centre in centres)]
 
 
-def _of_its_own_province(towns: list[PlaceDTO], named_so: Sequence[PlaceDTO]) -> list[PlaceDTO]:
-    """Where a province has the name too: the towns in it ("Puerto Plata"), else those next to it ("Santo Domingo"), never a village far off."""
+def _of_its_own_province(towns: list[PlaceDTO], named_so: Sequence[PlaceDTO], names: TableNames) -> list[PlaceDTO]:
+    """Where a province has the name too: the towns in it ("Puerto Plata"), else those next to it ("Santo Domingo"), never a village far off
+    and never a hamlet: "La Altagracia" is the province, though a hamlet in it is called so."""
     kept = [town for town in towns if _country_of(town) not in {_country_of(province) for province in named_so}]
     for country in {_country_of(province) for province in named_so}:
-        ours = [town for town in towns if _country_of(town) == country]
+        ours = [town for town in towns if _country_of(town) == country and not _is_a_hamlet(town, names)]
         kept += [town for town in ours if _lies_in(town, named_so)] or [
             town for town in ours if any(_km(town, province) <= NEIGHBOUR_KM for province in named_so)
         ]
@@ -397,12 +464,12 @@ def _exact(
         return other.is_code and _lies_in(place, names.provinces_coded(other.text))
 
     rest = tuple(other.text for other in reading.parts if other is not part and not is_told(other))
-    return Resolution(status="exact", place=place, candidates=tuple(towns_called_so[:MAX_CANDIDATES]), part=part.text, reason=reason, rest=rest)
+    return Resolution(status="exact", place=place, candidates=tuple(towns_called_so), part=part.text, reason=reason, rest=rest)
 
 
 def _one_of_several(places: Sequence[PlaceDTO], part: _Part, reason: str, reading: _Reading) -> Resolution:
     rest = tuple(other.text for other in reading.parts if other is not part)
-    return Resolution(status="one_of_several", candidates=tuple(places[:MAX_CANDIDATES]), part=part.text, reason=reason, rest=rest)
+    return Resolution(status="one_of_several", candidates=tuple(places), part=part.text, reason=reason, rest=rest)
 
 
 # --- Places ------------------------------------------------------------------

@@ -12,6 +12,7 @@ from django.views import View
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 
+from django_cfg.modules.django_mcp.agent_model import agent_model
 from django_cfg.modules.django_mcp.agents.services.agent_service import agent_service
 from django_cfg.modules.django_mcp.agents.runner import AgentContext, agent_runner
 from django_cfg.modules.django_mcp.handlers.tools import tool_registry
@@ -31,7 +32,7 @@ class MCPAgentChatView(generics.GenericAPIView):
     POST /cfg/mcp/agent/
     {
         "message": "How many users are there?",
-        "model": "openai/gpt-4.1-nano",  # optional, overrides default
+        "model": "vendor/model",         # optional, overrides default
         "session_id": "abc123"           # optional
     }
     """
@@ -174,7 +175,7 @@ class MCPAgentStreamView(View):
         mcp_config = config.mcp if config and config.mcp else None
 
         # The project's model: whoever pays chooses it, not the request.
-        model = (getattr(mcp_config, "llm_model", None) if mcp_config else None) or "openai/gpt-4o-mini"
+        model = agent_model(mcp_config)
 
         store = RedisMCPChatStore(user_id=request.user.pk, session_id=session_id)
         history = store.get_history()

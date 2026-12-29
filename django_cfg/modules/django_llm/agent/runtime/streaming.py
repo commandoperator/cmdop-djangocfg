@@ -50,6 +50,7 @@ from django_cfg.modules.django_llm.agent.tools.core._base_tool import strip_raw
 from django_cfg.modules.django_llm.agent.capabilities.code_mode import (
     iter_sandboxed_calls,
 )
+from django_cfg.modules.django_llm.agent.capabilities.silence import SilentAnswer, done_in
 from django_cfg.modules.django_llm.agent.runtime.action_guard import (
     claims_action_without_evidence,
     tool_return_succeeded,
@@ -298,6 +299,8 @@ async def stream_agent_run(
     pricer: Pricer | None = None,
     price_timeout_s: float = 3.0,
     after_tool: Callable[[str, str], Any] | None = None,
+    changing: Collection[str] = (),
+    language: str = "",
 ) -> AsyncIterator[SSEEvent]:
     """Drive a pydantic-ai Agent via run_stream_events and yield SSE events.
 
@@ -339,6 +342,9 @@ async def stream_agent_run(
     * ``tool_output_chars``: stored tool outputs in ``out.tool_calls`` are cut to this length.
     * ``after_tool``: ``(tool_name, result_text) -> payloads | None`` (sync or async), called after each tool result; the
       payloads it returns are sent (and stored) like a tool's own, held to ``payload_kinds``. A failure is logged, never fatal.
+    * ``changing``: names of the tools that change something, beside those of ``deps.action_guard_policy``. A model that says nothing
+      after such a tool, or after one that sent a payload, ends the answer as done (``capabilities.silence``).
+    * ``language``: of the page, for the one short sentence such an answer gets when nothing was shown. Default English.
     * ``pricer``: ``(usage, model) -> RunCost`` replacing ``price_run`` (a host's fallback table,
       a test double). It runs off the event loop, bounded by ``price_timeout_s``.
     """
@@ -412,6 +418,15 @@ async def stream_agent_run(
         run_kwargs["deferred_tool_results"] = deferred_tool_results
     if _limits is not None:
         run_kwargs["usage_limits"] = _limits
+
+    def _shows(part: _ToolReturnPart) -> bool:
+        if any(kinds_allowed is None or p.kind in kinds_allowed for p in _iter_ui_payloads(part, payload_classes)):
+            return True
+        return not widget and any(p.directives for p in _iter_directive_payloads(part))
+
+    policy = getattr(deps, "action_guard_policy", None)
+    silence = SilentAnswer(shows=_shows, changing={*changing, *(policy.mutation_tool_names() if policy is not None else ())})
+    run_kwargs["capabilities"] = [silence]
 
     run_args: tuple = () if user_message is None else (user_message,)
     reasoning = bool(emit_reasoning and widget)
@@ -652,6 +667,7 @@ async def stream_agent_run(
                                 logger.warning("[%s] after_tool sent undeclared ui_payload kind %r; dropped", log_prefix, extra_kind)
                                 continue
                             payloads_sent += 1
+                            silence.shown = True
                             yield UIPayloadEvent(kind=extra_kind, data=extra_data)
 
                     # Directive side channel — drain `point` directives the
@@ -786,7 +802,6 @@ async def stream_agent_run(
     # claimed a completed action but no mutation tool succeeded this run,
     # surface an explicit error instead of letting the fabricated success
     # stand. Runs after the model is done — cannot be bypassed by it.
-    policy = getattr(deps, "action_guard_policy", None)
     if is_admin_chat and policy is not None:
         # The guard is the harness's; the evidence and the correction text are the
         # host's — reached through the `ActionGuardPolicy` seam so this loop does not
@@ -803,6 +818,13 @@ async def stream_agent_run(
                 log_prefix, sorted(successful_tools),
             )
             yield ErrorEvent(error=policy.no_evidence_reply())
+
+    if silence.ended and not silence.shown and not any(c.strip() for c in text_buf):
+        # Something was changed and nothing on the page says so: without a line the person would send it again.
+        text_buf.append(done_in(language))
+        if widget:
+            yield StatusEvent(phase="answering")
+        yield TextDeltaEvent(delta=text_buf[-1])
 
     if require_answer and not any(c.strip() for c in text_buf) and not payloads_sent:
         logger.warning("[%s] the run said nothing; ending it as failed", log_prefix)

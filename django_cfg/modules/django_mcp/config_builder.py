@@ -286,7 +286,7 @@ class MCPConfigBuilder:
         self._extra_keys: List[MCPExtraKey] = []
         self._targets: Dict[str, MCPTargetConfig] = {}
         self._rate_limit: str = "100/minute"
-        self._llm_model: str = "openai/gpt-4.1-nano"
+        self._llm_model: Optional[str] = None  # the task `mcp_agent`
         self._profiles: Dict[str, ProfileBuilder] = {}
         self._public_profile: Optional[Dict[str, Any]] = None
         self._synthesised_profiles: bool = False
@@ -663,8 +663,7 @@ class MCPConfigBuilder:
 
     def set_llm_model(self, model: str) -> "MCPConfigBuilder":
         """
-        Set default LLM model for agents (OpenRouter format).
-        Example: 'openai/gpt-4.1-nano', 'anthropic/claude-haiku-4.5'
+        Set the LLM model for agents (OpenRouter format, 'vendor/model') in place of the task `mcp_agent`.
         """
         self._llm_model = model
         return self

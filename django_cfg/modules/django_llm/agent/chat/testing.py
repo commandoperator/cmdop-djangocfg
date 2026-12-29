@@ -95,7 +95,7 @@ class ScriptedModel(FunctionModel):
         step = self._steps[len(self.requests) - 1]
         for i, item in enumerate(step if isinstance(step, list) else [step]):
             if isinstance(item, Say):
-                for at in range(0, len(item.text), item.chunk):
+                for at in range(0, max(len(item.text), 1), item.chunk):  # `Say("")`: an empty message
                     yield item.text[at : at + item.chunk]
             elif isinstance(item, Call):
                 yield {i: DeltaToolCall(name=item.tool, json_args=json.dumps(item.args), tool_call_id=f"call-{len(self.requests)}-{i}")}
@@ -189,6 +189,8 @@ def override(name: str, **fields: Any) -> Iterator[kinds.ChatKind]:
     """Run with the registered kind `name` replaced by a copy with `fields` changed (`knowledge=None`, `limits=...`), then put
     the original back. `with override("film", knowledge=None): ...` proves "no knowledge, no kb tools" without touching the registry."""
     original = kinds.get(name)
+    if fields.get("models"):
+        fields.setdefault("task", None)
     changed = dataclasses.replace(original, **fields)
     kinds.unregister(name)
     kinds.register(changed)

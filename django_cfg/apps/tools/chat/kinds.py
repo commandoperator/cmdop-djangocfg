@@ -60,7 +60,8 @@ def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
     return kinds.ChatKind(
         name=cfg.default_kind,
         prompt_version="cfg-chat-1",
-        models=tuple(cfg.models),
+        models=() if cfg.task else tuple(cfg.models),
+        task=cfg.task,
         build_instructions=lambda deps: deps.instructions,
         # one way to a person at a time: the card for who has an account, the form for a visitor
         build_tools=lambda deps: [offer_request_tool(desk, deps.user)] if desk is not None and deps.user is not None else list(tools),

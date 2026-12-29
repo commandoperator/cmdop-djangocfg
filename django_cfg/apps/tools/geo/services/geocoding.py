@@ -14,6 +14,7 @@ from typing import List, Optional
 
 import httpx
 from django.core.cache import cache
+from django.utils import timezone
 
 from .schemas import (
     AddressComponents,
@@ -36,10 +37,12 @@ USER_AGENT = "django-cfg/1.0 (https://djangocfg.cmdop.ai)"
 # Cache settings
 CACHE_PREFIX = "geo:geocoding:"
 CACHE_TTL_GEOCODE = 86400 * 30  # 30 days
+CACHE_TTL_SUSPECT = 86400 * 7   # 7 days
 CACHE_TTL_REVERSE = 86400 * 7   # 7 days
 CACHE_TTL_AUTOCOMPLETE = 3600   # 1 hour
 
 LOCAL_TOWN = "local town"  # `validation_reason` of an answer from our own table
+CHECKED_BY_ADDRESS = "checked_by_address"  # in the cache only: when the point was measured against what the address names
 
 
 class RateLimiter:
@@ -129,7 +132,9 @@ class GeocodingService:
             previous = GeocodingResult(**cached, source="cache")
             # Until 2.4.290 a full address was answered with some town that shared a word with it, and kept for 30 days: not used again.
             likeness = previous.validation_reason == "local reference row"
-            if not likeness and not country_codes_conflict(country_code, previous.address.country_code):
+            # Until 2.4.293 a point was measured against its country only, and a street in the wrong town was valid: asked again once.
+            by_country_only = previous.validation_reason not in (None, LOCAL_TOWN) and not cached.get(CHECKED_BY_ADDRESS)
+            if not likeness and not by_country_only and not country_codes_conflict(country_code, previous.address.country_code):
                 logger.debug(f"Geocode cache hit: {address}")
                 return previous
             # Bypass the old answer. Deleting it could erase a concurrent correction.
@@ -143,10 +148,13 @@ class GeocodingService:
         # Query Nominatim
         result = self._geocode_nominatim(address, country_code)
         if result:
-            result = self._validate_result(result, country_code)
-            # Never cache a bad point — the TTL is 30 days.
-            if not result.is_suspect:
-                self._cache_result(cache_key, result, CACHE_TTL_GEOCODE)
+            result = self._validate_result(result, country_code, address)
+            # A suspect answer is kept with its verdict, for the map would say the same tomorrow. Not one that is a fault of the map, which
+            # was told the country and can only give a usable point: the next asking may be answered rightly.
+            is_a_fault = result.validation_status == "invalid" or country_codes_conflict(country_code, result.address.country_code)
+            if not is_a_fault:
+                ttl = CACHE_TTL_SUSPECT if result.is_suspect else CACHE_TTL_GEOCODE
+                self._cache_result(cache_key, result, ttl, **{CHECKED_BY_ADDRESS: timezone.now().isoformat()})
 
         return result
 
@@ -495,8 +503,9 @@ class GeocodingService:
         self,
         result: GeocodingResult,
         country_code: Optional[str] = None,
+        address: Optional[str] = None,
     ) -> GeocodingResult:
-        """Attach a validation verdict. Never raises; on error the result passes through."""
+        """Attach a validation verdict on the point for the `address` that was asked. Never raises; on error the result passes through."""
         from .validation import get_geocode_validator
 
         try:
@@ -506,6 +515,7 @@ class GeocodingService:
                 country_code=result.address.country_code,
                 state_name=result.address.state,
                 requested_country_code=country_code,
+                address=address,
             )
         except Exception as e:  # validation must never break geocoding
             logger.warning(f"Geocode validation error: {e}")
@@ -529,9 +539,9 @@ class GeocodingService:
         key_hash = hashlib.sha256(key_data.encode("utf-8")).hexdigest()
         return f"{CACHE_PREFIX}{operation}:{key_hash}"
 
-    def _cache_result(self, key: str, result, ttl: int) -> None:
-        """Cache a result, excluding source field."""
-        data = result.model_dump(exclude={"source"})
+    def _cache_result(self, key: str, result, ttl: int, **marks) -> None:
+        """Cache a result, excluding source field. `marks` are for this service, not for the caller."""
+        data = {**result.model_dump(exclude={"source"}), **marks}
         cache.set(key, data, ttl)
 
 

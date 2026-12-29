@@ -12,6 +12,7 @@ from django.db.models.signals import post_save, pre_save
 
 from ._dataset import installed_rows
 from .comparison import REFRESHED, Kind, Table
+from .wide_names import forget_wide_names
 
 logger = logging.getLogger(__name__)
 
@@ -193,6 +194,7 @@ class GeoDataLoader:
                     yield row
 
             stats["cities"] = _upsert(City, loaded_cities(), using)
+        forget_wide_names(using)
         logger.info("Geo database populated: %s", stats)
         return stats
 

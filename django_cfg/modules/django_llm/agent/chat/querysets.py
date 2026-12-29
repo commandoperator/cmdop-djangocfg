@@ -92,10 +92,10 @@ class MessageQuerySet(models.QuerySet):
     def window(self, thread, n: int, *, before_seq: int | None = None) -> list:
         """The last `n` messages the model may see, oldest first; `before_seq` leaves out that message and everything after.
 
-        User messages, and answers that said something. A `running` placeholder never. The cut is made in the database,
-        so empty rows cannot shrink the window.
+        User messages, and answers that said something or are done: one that is only a card has no text. A `running` placeholder
+        never. The cut is made in the database, so empty rows cannot shrink the window.
         """
-        qs = self.in_thread(thread).finished().filter(models.Q(role=Role.USER) | ~models.Q(text=""))
+        qs = self.in_thread(thread).finished().filter(models.Q(role=Role.USER) | models.Q(status=Status.DONE) | ~models.Q(text=""))
         if before_seq is not None:
             qs = qs.filter(seq__lt=before_seq)
         return list(qs.order_by("-seq")[:n])[::-1]

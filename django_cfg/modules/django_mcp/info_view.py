@@ -11,6 +11,7 @@ from django.http import JsonResponse
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
+from django_cfg.modules.django_mcp.agent_model import agent_model
 from django_cfg.modules.django_mcp.auth import authenticate, challenge, presented_credential
 from django_cfg.modules.django_mcp.handlers.initialize import resolve_instructions, resolve_server_name
 from django_cfg.modules.django_mcp.registries import prompt_registry, resource_registry
@@ -136,7 +137,7 @@ class MCPInfoView(APIView):
                 mcp_config.introspection if hasattr(mcp_config, 'introspection') else {},
                 'enabled', False
             )
-            server_info["llm_model"] = getattr(mcp_config, 'llm_model', 'openai/gpt-4.1-nano')
+            server_info["llm_model"] = agent_model(mcp_config)
 
         profile = self._get_profile(mcp_config)
         if profile is not None:

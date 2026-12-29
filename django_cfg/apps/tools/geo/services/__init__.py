@@ -13,6 +13,7 @@ from .schemas import (
     LocationDTO,
     NearbyResult,
     PlaceDTO,
+    PointCheck,
     Resolution,
     StateDTO,
     # Geocoding DTOs
@@ -22,6 +23,7 @@ from .schemas import (
     AutocompleteResult,
 )
 from .geocoding import GeocodingService, get_geocoding_service
+from .points import check, check_many
 from .validation import (
     GeocodeValidation,
     GeocodeValidator,
@@ -57,6 +59,10 @@ __all__ = [
     "resolve_many",
     "PlaceDTO",
     "Resolution",
+    # Whether a point fits its address
+    "check",
+    "check_many",
+    "PointCheck",
     # Credit line of the sources
     "geo_attribution",
     # Database

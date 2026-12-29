@@ -644,9 +644,9 @@ class DjangoMCPModuleConfig(BaseModel):
         description="URL path for MCP endpoint",
     )
     # LLM Configuration for AI agents
-    llm_model: str = Field(
-        default="openai/gpt-4.1-nano",
-        description="Default LLM model for MCP agents (OpenRouter format)",
+    llm_model: Optional[str] = Field(
+        default=None,
+        description="LLM model of the MCP agent (OpenRouter format). None = the task `mcp_agent` of the LLM catalogue, `DJANGO_LLM_TASKS` applied",
     )
 
     access_key: Optional[str] = Field(

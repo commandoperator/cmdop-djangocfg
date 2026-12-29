@@ -53,6 +53,17 @@ class PathBasedAutoSchema(AutoSchema):
 
         return super().get_tags()
 
+    def _map_serializer_field(self, field, direction, bypass_extensions=False):
+        """A read-only address that may be empty (`blank=True`): an address or "", as drf-spectacular says it for a writable one.
+
+        A client that checks the answer refuses all of it for one "" in a plain `format: uri`.
+        """
+        schema = super()._map_serializer_field(field, direction, bypass_extensions)
+        if schema and schema.get("format") in _ADDRESSES and _is_blank_in_the_model(field):
+            rest = {key: value for key, value in schema.items() if key not in ("type", "format")}
+            return {**rest, "oneOf": [{"type": "string", "format": schema["format"]}, {"type": "string", "maxLength": 0}]}
+        return schema
+
     def get_extensions(self):
         """Operation extensions, plus `x-realtime-invalidates` from `django_realtime.invalidated_by` markers.
 
@@ -76,3 +87,12 @@ class PathBasedAutoSchema(AutoSchema):
 
 _INVALIDATES = "x-realtime-invalidates"
 _MARKER_ATTR = "realtime_invalidates"
+_ADDRESSES = ("uri", "email")
+
+
+def _is_blank_in_the_model(field) -> bool:
+    """DRF drops `allow_blank` from a read-only field, so only the model still knows."""
+    model = getattr(getattr(field.parent, "Meta", None), "model", None)
+    if not field.read_only or model is None or field.source not in {one.name for one in model._meta.get_fields()}:
+        return False
+    return bool(getattr(model._meta.get_field(field.source), "blank", False))

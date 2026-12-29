@@ -26,6 +26,7 @@ from pydantic_ai.messages import BinaryContent
 from django_cfg.modules.django_llm.agent.chat import kind as kinds
 from django_cfg.modules.django_llm.agent.chat.attachments.policy import DEFAULT_AUDIO_MODELS, AttachmentPolicy
 from django_cfg.modules.django_llm.agent.chat.attachments.store import MAX_IMAGE_PIXELS, AttachmentStore
+from django_cfg.modules.django_llm.catalog.tasks import get_task_models
 
 log = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ AUDIO_INSTRUCTION = "Transcribe this audio exactly as spoken, in the language sp
 #: Families that take images, for a slug the catalogue cannot answer for (a cold container has no cache, a new model is not in it yet).
 #: A prefix list is a dated fact like any model name: the catalogue wins whenever it knows the slug.
 _SEES = (
-    "openai/gpt-4o", "openai/gpt-4.1", "openai/gpt-5", "openai/o3", "openai/o4",
+    "openai/gpt-4o", "openai/gpt-4.1", "openai/gpt-5", "openai/gpt-6", "openai/o3", "openai/o4",
     "google/gemini", "google/gemma-3", "google/gemma-4",
     "anthropic/claude",
     "x-ai/grok-4", "x-ai/grok-5",
@@ -130,13 +131,13 @@ async def _prepare_image(data: bytes, mime: str, max_px: int) -> tuple[bytes, st
     return await asyncio.to_thread(work)
 
 
-async def read_with(models: tuple[str, ...], content: list, instruction: str, *, timeout_s: float = READ_TIMEOUT_S) -> str:
-    """One cheap model call that reads `content` (binary parts) and answers in text. Tests replace this function."""
+async def read_with(models: tuple[str, ...], content: list, instruction: str, *, timeout_s: float = READ_TIMEOUT_S, task: str | None = None) -> str:
+    """One cheap model call that reads `content` (binary parts) and answers in text, under the data rules of `task`. Tests replace this function."""
     from pydantic_ai import Agent
 
     from django_cfg.modules.django_llm.agent.chat.runner import build_model
 
-    agent = Agent(build_model(models), instructions=instruction, model_settings={"max_tokens": 1500})
+    agent = Agent(build_model(models, task=task), instructions=instruction, model_settings={"max_tokens": 1500})
     result = await asyncio.wait_for(agent.run(content), timeout_s)
     return (result.output or "").strip()
 
@@ -154,8 +155,9 @@ async def read_image(models: tuple[str, ...] | None, data: bytes, mime: str) -> 
 class Resolver:
     """Resolves the files of one turn. One instance per turn: it holds the storage reads and the derived-text writes."""
 
-    def __init__(self, store: AttachmentStore, policy: AttachmentPolicy, chain: tuple[str, ...], trace: Any = None):
+    def __init__(self, store: AttachmentStore, policy: AttachmentPolicy, chain: tuple[str, ...], trace: Any = None, private_task: str | None = None):
         self.store, self.policy, self.chain, self.trace = store, policy, chain, trace
+        self.rules = {"task": private_task} if private_task else {}
         self.native = sees_images(policy, chain)
 
     async def _bytes(self, row: Any) -> bytes:
@@ -209,7 +211,7 @@ class Resolver:
             return [await self._pdf_text(row, derived)]
         if kind == "audio":
             if "transcript" not in derived:
-                text = await read_with(self.policy.audio_models or DEFAULT_AUDIO_MODELS, [BinaryContent(data=await self._bytes(row), media_type=row.mime)], AUDIO_INSTRUCTION)
+                text = await read_with(self.policy.audio_models or DEFAULT_AUDIO_MODELS, [BinaryContent(data=await self._bytes(row), media_type=row.mime)], AUDIO_INSTRUCTION, **self.rules)
                 await self._remember(row, transcript=text[: self.policy.text_chars])
                 derived = row.derived
             return [_fenced(row, "(transcript of the recording)", derived["transcript"])]
@@ -220,7 +222,11 @@ class Resolver:
             return f"{stub(row)} (an image this assistant cannot see)"
         if "ocr" not in derived:
             data, mime = await _prepare_image(await self._bytes(row), row.mime, self.policy.image_max_px)
-            text = await read_image(self.policy.ocr_models, data, mime)
+            if self.rules:  # the OCR client knows no data rules
+                models = tuple(self.policy.ocr_models or get_task_models("ocr"))
+                text = await read_with(models, [BinaryContent(data=data, media_type=mime)], OCR_INSTRUCTION, **self.rules)
+            else:
+                text = await read_image(self.policy.ocr_models, data, mime)
             await self._remember(row, ocr=text[: self.policy.text_chars])
             derived = row.derived
         return _fenced(row, "(an image, read for you: its text, then a description)", derived["ocr"])
@@ -272,7 +278,7 @@ async def resolve(opened: Any, store: AttachmentStore, chain: tuple[str, ...], t
     history = opened.history
     if policy is None or (not opened.attachments and not any(h.get("attachments") for h in history)):
         return text, [{k: v for k, v in h.items() if k != "attachments"} for h in history]
-    resolver = Resolver(store, policy, chain, trace)
+    resolver = Resolver(store, policy, chain, trace, opened.kind.task if opened.kind.data_rules else None)
     users = [i for i, h in enumerate(history) if h.get("attachments")]
     fresh = set(users[-(policy.replay_of - 1) :]) if policy.replay_of > 1 else set()  # the current turn is one of the `replay_of`
     out: list[dict] = []

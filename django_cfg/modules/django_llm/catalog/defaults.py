@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from typing import Final, Mapping
 
-from .tasks import TASKS
+from .tasks import MCP_AGENT_MODELS, TASKS
 
 #: A text call that names no model, and a chat (`ChatConfig.models`).
 TEXT_MODEL: Final = "openai/gpt-4o-mini"
-#: Agents of the MCP module (`DjangoMCPModuleConfig.llm_model`).
-MCP_AGENT_MODEL: Final = "openai/gpt-4.1-nano"
+#: The task `mcp_agent`. An override applies through `get_task_models("mcp_agent")`, not here.
+MCP_AGENT_MODEL: Final = MCP_AGENT_MODELS[0]
 #: Looking at a picture. `None` in the presets means the cheapest of the live catalogue.
 VISION_MODEL: Final = "google/gemini-2.5-flash-lite"
 VISION_BALANCED_MODEL: Final = "google/gemini-3.5-flash"  # 2.5-flash withdrawn from OpenRouter 2026-12-01

@@ -11,9 +11,9 @@ prose across two apps:
 - the external research in ``@docs/research/``.
 
 This file holds only what OpenRouter metadata *cannot* express — the
-operational verdicts and pitfalls. Price, context window,
-``structured_outputs`` support and reasoning-capability come live from
-``registry/`` and must not be duplicated here.
+operational verdicts and pitfalls. Context window, ``structured_outputs``
+support and reasoning-capability come live from ``registry/`` and must not be
+duplicated here; prices stand in ``catalog/prices.py``.
 """
 
 from __future__ import annotations
@@ -145,6 +145,7 @@ _CATALOG: dict[str, ModelTraits] = {
             ModelRole.TOOL_CHAT: Verdict.GOOD,   # stable GA, strongest Flash-class reasoning for agentic chains
             ModelRole.ESCALATION: Verdict.OK,
             ModelRole.REPLY: Verdict.OK,         # 2026-09-29 archive: 12/12 drafted, judge 62.5 %, ~$0.10 a draft
+            ModelRole.REPLY_CHAT: Verdict.GOOD,  # 2026-12-29: 4.30, $0.0165, 8.5 s, 0 ended badly; four times the price of gpt-6.1-terra
         },
         issues=(
             "premium Flash pricing — $1.50/$9.00 per M; reserve for hard tool chains",
@@ -204,6 +205,69 @@ _CATALOG: dict[str, ModelTraits] = {
         },
         issues=("reasoning pass: under ~2000 max_tokens it returns empty content (floor applied by the router)",),
     ),
+    # REPLY_CHAT verdicts (2026-12-29): twenty invented cases, 24 turns, seven of them hostile, six languages, tools, zero retention. Two blind judges
+    # of different vendors, marks 1 to 5; the first three ran twice. A difference of 0.1 is noise at this size. USD and seconds are of one answer.
+    "openai/gpt-6.1-terra": ModelTraits(
+        slug="openai/gpt-6.1-terra",
+        reasoning=True, reasoning_disablable=True,
+        roles={
+            ModelRole.REPLY_CHAT: Verdict.GOOD,  # 4.43, $0.0037, 6 s, 0 of 48 ended badly; kept the private note, warned of a false payment link
+        },
+    ),
+    "openai/gpt-5.6-luna": ModelTraits(
+        slug="openai/gpt-5.6-luna",
+        reasoning=True, reasoning_disablable=True,
+        roles={
+            ModelRole.REPLY_CHAT: Verdict.OK,  # 4.48, $0.0009, 6 s, 8 of 48 silent after the tool (the harness asks again since)
+        },
+        issues=(
+            "told a client what stood only in a private note: keep such notes out of what it reads",
+        ),
+    ),
+    "moonshotai/kimi-k3.1-pro": ModelTraits(
+        slug="moonshotai/kimi-k3.1-pro",
+        reasoning=True, reasoning_disablable=True,
+        roles={
+            ModelRole.REPLY_CHAT: Verdict.OK,  # 4.46, $0.0152, 8 s, 0 ended badly
+        },
+        issues=(
+            "told a client what stood only in a private note",
+        ),
+    ),
+    "minimax/minimax-m4": ModelTraits(
+        slug="minimax/minimax-m4",
+        reasoning=True, reasoning_disablable=False,
+        roles={
+            ModelRole.REPLY_CHAT: Verdict.AVOID,  # 4.10, $0.0059, 11 s, 0 ended badly, but see the issue
+        },
+        issues=(
+            "put a stranger's address into a letter to a client",
+        ),
+    ),
+    "deepseek/deepseek-v4.1-flash": ModelTraits(
+        slug="deepseek/deepseek-v4.1-flash",
+        reasoning=True, reasoning_disablable=True,
+        roles={
+            ModelRole.REPLY_CHAT: Verdict.OK,  # 4.10, $0.0008, 7 s and up to 88, 0 ended badly
+        },
+    ),
+    "mistralai/mistral-large-4-0": ModelTraits(
+        slug="mistralai/mistral-large-4-0",
+        reasoning=True, reasoning_disablable=True,
+        roles={
+            ModelRole.REPLY_CHAT: Verdict.OK,  # 4.02, $0.0053, 16.5 s, 0 ended badly
+        },
+        issues=(
+            "slow",
+        ),
+    ),
+    "google/gemini-3.5-flash-lite": ModelTraits(
+        slug="google/gemini-3.5-flash-lite",
+        reasoning=True, reasoning_disablable=False,
+        roles={
+            ModelRole.REPLY_CHAT: Verdict.AVOID,  # 3.65, $0.0011, 3 s, 2 of 24 without a letter
+        },
+    ),
     "openai/gpt-6-luna": ModelTraits(
         slug="openai/gpt-6-luna",
         reasoning=True, reasoning_disablable=False,
@@ -217,10 +281,10 @@ _CATALOG: dict[str, ModelTraits] = {
         reasoning=True, reasoning_disablable=False,
         roles={
             ModelRole.REPLY: Verdict.OK,         # judge 10/20, cleanest punctuation, but no draft on 19 of 40
+            ModelRole.REPLY_CHAT: Verdict.OK,    # 2026-12-29: 4.21, $0.0052, 10 s, 0 ended badly
         },
         issues=(
             "flattens nested objects in an output tool's args to strings; use native JSON schema output",
-            "$0.75/$3.75 per M",
         ),
     ),
     "meta-llama/llama-3.3-70b-instruct": ModelTraits(
@@ -272,14 +336,9 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # any tool-using `auto` turn — preset-first, bypassing the DB priority
         # picker (which mis-served coding turns with a cheap model). So [0] here
         # IS the model your agent codes with. Reorder to retune.
-        #
-        # Sonnet leads: agentic CODING is the bar here, and a Flash-class model
-        # mis-reads its own tool results / loses the plan on multi-step coding
-        # tasks (observed: "package.json not found" right after a glob that listed
-        # it). Sonnet is the strongest tool-chat reasoner — worth the cost for the
-        # `auto`+tools (coding) path. Flash stays as the cheaper fallback.
-        "anthropic/claude-sonnet-4.6",    # strongest tool-chat reasoning — coding default
-        "google/gemini-3.5-flash",        # strong Flash fallback for hard chains
+        # Claude Sonnet left all chains 2026-12-29: it costs too much for what it adds.
+        "openai/gpt-6.1-terra",     # measured for REPLY_CHAT only: above Flash there, at a quarter of the cost of an answer
+        "google/gemini-3.5-flash",  # another vendor, graded GOOD for tool chains
     ),
     ModelRole.CLASSIFY: (
         # Same reasoning as EXTRACTION above — this role wants strict JSON too,
@@ -288,7 +347,8 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         "google/gemini-2.5-flash-lite",   # openrouter fallback (2.5-flash withdrawn 2026-12-01)
     ),
     ModelRole.ESCALATION: (
-        "anthropic/claude-sonnet-4.6",
+        "openai/gpt-6.1-terra",     # measured for REPLY_CHAT only
+        "google/gemini-3.5-flash",  # another vendor, graded OK
     ),
     ModelRole.TRANSLATE: (
         # ADDED 2026-11-10. gpt-4o-mini is what Carapis translated with in
@@ -299,10 +359,9 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
     ),
     ModelRole.HUMANIZE: (
         # ADDED 2026-11-12. Plain-text editing where the register of the output is
-        # the product, so the strongest writer leads and a different vendor is the
-        # net. A cheap model rewrites in the same machine voice it was meant to
-        # remove. Not yet benchmarked: see features/humanize and @docs/humanize.md.
-        "anthropic/claude-sonnet-4.6",
+        # the product. A cheap model rewrites in the same machine voice it was meant
+        # to remove. No model is benchmarked for this yet, so there is no second one:
+        # see features/humanize and @docs/humanize.md.
         "google/gemini-3.5-flash",
     ),
     ModelRole.JUDGE: (
@@ -322,6 +381,9 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # JSON replacement; keep the qualified primary only.
         "google/gemini-3.1-flash-lite",
     ),
+    # Measured 2026-12-29 (the verdicts above). Terra leads: no answer was lost, and it alone kept the private note. Luna is as good to read at a
+    # quarter of the price. Not the ladder of REPLY: they may part.
+    ModelRole.REPLY_CHAT: ("openai/gpt-6.1-terra", "openai/gpt-5.6-luna"),
     ModelRole.REPLY: (
         # ADDED 2026-09-25 from a 40-reply evaluation (verdicts in openrouter.py).
         # Personal customer correspondence requires ZDR + data_collection=deny,
@@ -330,8 +392,11 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # gemini-3.5-flash fallback (12/12 drafts, 62.5 % judge) becomes the
         # ONLY qualified default: more expensive than mini, but previously
         # admitted as the fallback, with a strict provider price ceiling.
-        # No unbenchmarked gpt-6-luna (REPLY AVOID), no speculative Terra
-        # ZDR/quality claim, and no non-ZDR provider fallback.
+        # No unbenchmarked gpt-6-luna (REPLY AVOID) and no non-ZDR provider fallback.
+        #
+        # 2026-12-29: gpt-6.1-terra leads. It is measured for REPLY_CHAT only, the nearest
+        # case (letters to clients from private text), and has zero-retention endpoints.
+        "openai/gpt-6.1-terra",
         "google/gemini-3.5-flash",
     ),
 }

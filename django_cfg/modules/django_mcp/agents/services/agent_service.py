@@ -7,6 +7,7 @@ Handles agent execution logic separately from the view layer.
 import logging
 from typing import Any, Dict, Optional
 
+from django_cfg.modules.django_mcp.agent_model import agent_model
 from django_cfg.modules.django_mcp.agents.runner import AgentContext, agent_runner
 from django_cfg.modules.django_mcp.handlers.tools import tool_registry
 
@@ -60,8 +61,7 @@ class MCPAgentService:
         )
 
         # Determine model
-        if not model and mcp_config:
-            model = getattr(mcp_config, 'llm_model', 'openai/gpt-4.1-nano')
+        model = model or agent_model(mcp_config)
 
         # Execute agent
         response = agent_runner.run(message, context, model=model)

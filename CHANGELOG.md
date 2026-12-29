@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.294] - 2026-12-29
+
 ### Added
 - **A chat names a task instead of a model**: `ChatConfig(task="reply_chat")`, `ChatKind(task="reply_chat")`. Models, prices, data rules and what a model needs come from the catalogue, behind a forwarder too. The data rules go out with every request of the chat (answers, fallback models, titles, reading of files); a host can only make them stricter. Not together with `models`, `fallback_prices` or `default_price`. `models=` works as before.
 - **`task_policy("reply_chat")`** (`django_llm.catalog.tasks`): `.models`, `.prices`, `.max_price`, `.provider`, `.model_settings(slug)`. The import loads neither Django nor an LLM SDK, so a small process can use it.

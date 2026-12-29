@@ -25,6 +25,7 @@ Each concern lives in its own module:
 - ``intent_router`` — keyword → tool-bucket surface filtering.
 - ``per_turn_call_cap`` — per-turn call-count guard.
 - ``loops`` — an agent that repeats itself is told so (Pydantic AI Harness ``DetectLoops``) and answers before a limit ends it.
+- ``silence`` — a model that says nothing after its tools did the work does not turn it into an error.
 - ``failed_actions`` — an action that failed is never left standing as done (``@changes_data``).
 - ``tool_budget`` — how many tool calls one answer may make; at the limit it answers.
 - ``tool_guard`` — a time limit per tool call, and a failed tool becomes a readable failure instead of ending the answer.

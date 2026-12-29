@@ -64,7 +64,7 @@ class ChatProviderConfig(BaseModel):
             "A forwarder of your own that speaks OpenRouter's API and holds its key, e.g. ``http://llm-door:8080/api/v1``; "
             "``api_key`` is then only the word that the forwarder knows this process by. Asked directly: no proxy, no "
             "``DjangoConfig.egress``, no redirects. Only for ``name=\"openrouter\"`` and not together with ``proxy_url``. "
-            "Prices are not looked up then: the chat needs ``fallback_prices`` or ``default_price``."
+            "Prices are not looked up then: the chat needs ``task``, ``fallback_prices`` or ``default_price``."
         ),
     )
 
@@ -256,14 +256,15 @@ class ChatConfig(BaseModel):
     instructions: str = Field(default="You are a helpful, concise assistant.", description="System instructions of the default kind")
     about_user: Union[bool, List[Literal["first_name", "language", "member_since", "has_email", "has_phone"]]] = Field(default=True, description="Tell the model who it talks to. True = first name, language, month of joining and whether there is a phone; a list = only those; False = nothing. The facts go to the model's provider; the email and the phone themselves never do")
     learn_user: Optional[bool] = Field(default=None, description="None = on, and off with about_user=False. What a signed-in person says about themselves in the chat (name, language, phone, company, job) is saved to their profile at once. The email is never touched, a phone only where there is none")
-    models: List[str] = Field(default_factory=lambda: ["openai/gpt-4o-mini"], min_length=1, description="Model chain, primary first (OpenRouter slugs)")
+    task: Optional[str] = Field(default=None, description='A task of the LLM catalogue instead of `models`, e.g. "reply_chat": models, prices, data rules and model settings come with it (`manage.py llm_tasks` lists them). Not together with `models`, `fallback_prices` or `default_price`. With `spend` its first model alone answers, and the chat pauses when that model or a higher price is not what `spend.rate` approves')
+    models: List[str] = Field(default_factory=lambda: ["openai/gpt-4o-mini"], min_length=1, description="Model chain, primary first (OpenRouter slugs). Read only without `task`")
     provider: Optional[ChatProviderConfig] = Field(
         default=None, repr=False,
         description="Explicit server-side chat credential; None preserves global LLM key resolution. Never falls back to global keys.",
     )
     title_models: List[str] = Field(default_factory=list, description="Cheap chain that writes the thread title after the first answer; empty = trimmed first message")
     fallback_prices: Dict[str, _Price] = Field(default_factory=dict, description='What a run costs when nobody else says it: {"vendor/model": {"input": 0.15, "output": 0.6}}, USD per million tokens')
-    default_price: Optional[_Price] = Field(default=None, description="The same for a model that is not in `fallback_prices`; take the dearest you use. One of the two is required with `provider.base_url`")
+    default_price: Optional[_Price] = Field(default=None, description="The same for a model that is not in `fallback_prices`; take the dearest you use. With `provider.base_url` and no `task` one of the two is required")
     history_window: int = Field(default=20, ge=1, description="Messages the model sees")
     history_chars: Optional[int] = Field(default=60_000, ge=1000, description="At most this many characters of them, tool calls included; over it the oldest are left out. None = no limit")
     max_tokens: int = Field(default=2000, ge=1, description="Answer length bound")
@@ -350,6 +351,22 @@ class ChatConfig(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def task_brings_everything(self):
+        if self.task is None:
+            return self
+        from django_cfg.modules.django_llm.catalog.tasks import chat_task
+
+        private = bool(chat_task(self.task).provider)
+        twice = [name for name in ("models", "fallback_prices", "default_price") if name in self.model_fields_set and getattr(self, name)]
+        if twice:
+            raise ValueError(f"task brings models and prices along: remove {', '.join(twice)}.")
+        if self.provider is not None and self.provider.name != "openrouter":
+            raise ValueError('task needs OpenRouter: provider "openai" does not serve its models and does not read its data rules.')
+        if private and self.vectors:
+            raise ValueError(f"task {self.task!r} works on private text: vectors=True would send it to an embedding model without its data rules.")
+        return self
+
+    @model_validator(mode="after")
     def explicit_provider_paths(self):
         if isinstance(self.knowledge, KnowledgeBindingConfig):
             if self.knowledge_dir is not None:
@@ -361,15 +378,15 @@ class ChatConfig(BaseModel):
         if self.spend is not None:
             if self.provider is None:
                 raise ValueError("Monetary admission requires an explicit provider.")
-            if self.provider.name != self.spend.rate.provider or self.models != [self.spend.rate.model]:
+            if self.provider.name != self.spend.rate.provider or (self.task is None and self.models != [self.spend.rate.model]):
                 raise ValueError("Monetary admission requires the exact single reviewed provider/model.")
         if self.provider is None:
             return self
-        for model in (*self.models, *self.title_models):
+        for model in (*(() if self.task else self.models), *self.title_models):
             self.provider.model_name(model)
-        if self.provider.base_url and not self.fallback_prices and self.default_price is None:
+        if self.provider.base_url and self.task is None and not self.fallback_prices and self.default_price is None:
             raise ValueError(
-                "provider.base_url needs fallback_prices or default_price: this process looks no price up. "
+                "provider.base_url needs task, fallback_prices or default_price: this process looks no price up. "
                 'Set default_price={"input": ..., "output": ...}, USD per million tokens.'
             )
         # These auxiliary paid paths still use the legacy global connection.

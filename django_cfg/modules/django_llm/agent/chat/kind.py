@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict
 
+from django_cfg.modules.django_llm.catalog.tasks import chat_task, get_task_spec, task_policy
+
 if TYPE_CHECKING:
     from django_cfg.modules.django_llm.agent.chat.attachments.policy import AttachmentPolicy
     from django_cfg.modules.django_llm.agent.trace.tooltrace import ToolTrace
@@ -122,10 +124,10 @@ class KindLimits:
 class ChatKind:
     name: str
     prompt_version: str  # stored on every message; the live-test baseline is keyed by it
-    models: tuple[str, ...]  # primary first, then fallbacks
-    build_instructions: Callable[[Any], str]  # (deps) -> system instructions
-    build_tools: Callable[[Any], Sequence[Callable[..., Any]]]  # (deps) -> tools taking RunContext[type(deps)]
-    make_deps: Callable[[KindScope], Any]  # (scope) -> deps
+    models: tuple[str, ...] = ()  # primary first, then fallbacks; or name a `task` instead
+    build_instructions: Callable[[Any], str] = None  # type: ignore[assignment]  # required: (deps) -> system instructions
+    build_tools: Callable[[Any], Sequence[Callable[..., Any]]] = None  # type: ignore[assignment]  # required: (deps) -> tools taking RunContext[type(deps)]
+    make_deps: Callable[[KindScope], Any] = None  # type: ignore[assignment]  # required: (scope) -> deps
     on_turn: Callable[[Any, TurnInfo], Any] | None = None  # (deps, turn) -> deps | None: for deps that need the message or the history (a search seeded with the text, a summary of the window). Sync, ORM allowed; runs once per new turn (not on a resend that is served from storage); None keeps `deps`
     payload_kinds: frozenset[str] = frozenset()  # ui_payload kinds the tools may emit; others are dropped
     context_schema: type[KindContext] = KindContext
@@ -154,6 +156,17 @@ class ChatKind:
     detach: bool = False  # opt-in: the answer keeps running when the reader disconnects (a closed tab, a lost network) and is stored `done`; off, a disconnect cancels it (what was said is kept, `cancelled`). Needs an ASGI host and `timeout_s` bounds it; turn it on for tool-using kinds that mutate data
     knowledge: Any = None  # opt-in knowledge base (default off): True, a subfolder name, a Path, a KnowledgeBase, `Knowledge(...)`, or a callable of the deps; see chat.knowledge
     turn_note: Callable[[Any], "str | None"] | None = None  # (deps) -> what is open on the person's screen now, in one line, with the id a tool needs; stands in front of the current message, for the model only. None: the page's own subject or title
+    task: str | None = None  # instead of `models`: a task of the catalogue ("reply_chat"). Its models, prices, data rules and model settings come with it, `DJANGO_LLM_TASKS` applied
+
+    @property
+    def chain(self) -> tuple[str, ...]:
+        """The models that answer, primary first. With a `task` it is read on every use: an override may be set later than the kind."""
+        return task_policy(self.task).models if self.task else self.models
+
+    @property
+    def data_rules(self) -> dict[str, Any]:
+        """What every request with words of this chat asks of the provider (the task's `provider` object); empty without a task."""
+        return get_task_spec(self.task).provider if self.task else {}
 
     @property
     def learns_user(self) -> bool:
@@ -174,8 +187,15 @@ class ChatKind:
                 "chat kind %r has retries=%s: a model that sends one bad tool argument gets no second try (the tool is "
                 "skipped and the model answers without it). Use retries=2 unless the kind has no tools.", self.name, self.retries,
             )
-        if not self.models:
-            raise ValueError(f"chat kind {self.name!r} needs at least one model")
+        missing = [name for name in ("build_instructions", "build_tools", "make_deps") if getattr(self, name) is None]
+        if missing:
+            raise TypeError(f"chat kind {self.name!r} needs {', '.join(missing)}")
+        if self.task and self.models:
+            raise ValueError(f"chat kind {self.name!r}: name a task or models, not both")
+        if self.task:
+            chat_task(self.task).refuse_looser(((self.limits.model_settings or {}).get("extra_body") or {}).get("provider"))
+        elif not self.models:
+            raise ValueError(f"chat kind {self.name!r} needs a task or at least one model")
         if not 0 <= self.trace_level <= 3:
             raise ValueError(f"chat kind {self.name!r}: trace_level must be 0, 1, 2 or 3, not {self.trace_level!r}")
         from django_cfg.modules.django_llm.agent.chat import person

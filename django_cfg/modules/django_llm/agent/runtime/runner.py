@@ -30,6 +30,7 @@ from pydantic_ai import Agent
 from pydantic_ai.messages import ToolReturnPart
 
 from django_cfg.modules.django_llm.agent.bus.result import AgentSyncResult
+from django_cfg.modules.django_llm.agent.capabilities.silence import SilentAnswer, done_in
 from django_cfg.modules.django_llm.agent.runtime.action_guard import (
     claims_action_without_evidence,
     tool_return_succeeded,
@@ -47,6 +48,8 @@ _REQUEST_LIMIT = 15
 #: (the browser owns the timeout by disconnecting); a sync caller — a Telegram webhook
 #: — needs its own, or a stuck run holds the worker forever.
 _RUN_TIMEOUT_S = 90.0
+#: The text over the button of a staged proposal when the model wrote none.
+_CONFIRM = "Please confirm."
 
 
 def extract_confirmation_token(content: object) -> str | None:
@@ -117,6 +120,12 @@ async def run_agent_sync(
         run_kwargs: dict = {"deps": deps, "message_history": message_history}
         if limits is not None:
             run_kwargs["usage_limits"] = limits
+        policy = getattr(deps, "action_guard_policy", None)
+        silence = SilentAnswer(  # no card leaves this path: what the caller can show is the button of a staged proposal
+            shows=lambda part: extract_confirmation_token(part.content) is not None,
+            changing=policy.mutation_tool_names() if policy is not None else (),
+        )
+        run_kwargs["capabilities"] = [silence]
 
         result = await asyncio.wait_for(
             agent.run(user_message, **run_kwargs),
@@ -136,7 +145,8 @@ async def run_agent_sync(
         # through the ActionGuardPolicy seam, NOT imported. This is the fix that
         # brings the sync path back in line with streaming (which never imported CRM).
         output_text = result.output or ""
-        policy = getattr(deps, "action_guard_policy", None)
+        if silence.ended:  # a bot cannot send an empty message
+            output_text = _CONFIRM if silence.shown else done_in("en")
         if is_admin_chat and policy is not None:
             if claims_action_without_evidence(
                 called_tools, successful_tools, policy.mutation_tool_names(),

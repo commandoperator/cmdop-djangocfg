@@ -80,7 +80,7 @@ def title_thread(thread_model: Any, thread_id: Any, models: tuple[str, ...], *, 
         return False
     try:
         # Purpose: the scope `spawn` carried over (or the host's job set), else "chat" (bound on the model).
-        agent = Agent(model or build_model(models, provider=provider, purpose="chat", prices=prices), instructions=INSTRUCTIONS, model_settings={**provider_preferences(kind), "max_tokens": 40})
+        agent = Agent(model or build_model(models, provider=provider, purpose="chat", prices=prices, task=kind.task), instructions=INSTRUCTIONS, model_settings={**provider_preferences(kind), "max_tokens": 40})
         result = agent.run_sync(title_prompt(user.text, answer.text))
         return write_title(thread_model, thread_id, result.output, fallback=fallback)
     except Exception as err:  # noqa: BLE001 - the fallback title stays; the log names the error class, never the text

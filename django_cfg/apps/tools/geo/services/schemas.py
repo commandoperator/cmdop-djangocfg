@@ -140,6 +140,28 @@ class Resolution(BaseModel):
     rest: tuple[str, ...] = ()  # the parts that name neither the place nor what it lies in: a street, a village or a regency that is no answer
 
 
+class PointCheck(BaseModel):
+    """What ``check`` says of a point and an address.
+
+    ``far`` says that the two contradict each other, not which of them is wrong. ``near_wider`` says that the point is far from
+    ``place`` and near a wider place that the address names too, ``near``: often a village that is not known, with a known namesake.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    verdict: Literal["fits", "near_wider", "far", "unknown", "invalid"]
+    reason: Literal[
+        "near_place", "in_province", "on_island", "in_country",  # fits
+        "far_from_place", "far_from_province", "off_island", "far_from_country",  # far, and near_wider
+        "nothing_named", "unknown_country", "no_town_known",  # unknown
+        "no_number", "out_of_range", "null_island",  # invalid
+    ]
+    km: Optional[float] = None  # from the point to `place`: of a country to its nearest town, of a province and of an island whose places are known to the nearest of them
+    place: Optional[PlaceDTO] = None  # what the point was measured against
+    near: Optional[PlaceDTO] = None  # only for "near_wider"
+    other_country: Optional[str] = None  # ISO code, when the nearest town of all, at most 150 km off, lies in another country
+
+
 class LocationDTO(BaseModel):
     """Composite location with all resolved data."""
 

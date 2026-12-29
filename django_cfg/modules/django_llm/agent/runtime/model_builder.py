@@ -56,21 +56,22 @@ from pydantic_ai.providers.openai import OpenAIProvider
 from django_cfg.modules.django_llm import money
 from django_cfg.modules.django_llm.agent.runtime.errors import describe
 from django_cfg.modules.django_llm.agent.runtime.booking import book_request
-from django_cfg.modules.django_llm.agent.runtime.cost import PriceTable
+from django_cfg.modules.django_llm.agent.runtime.cost import PriceTable, note_reported
+from django_cfg.modules.django_llm.catalog.tasks import get_task_spec, task_policy
 from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
 
 logger = logging.getLogger(__name__)
 
 
 class _PricedStream(OpenAIStreamedResponse):
-    """A stream whose usage carries its cost. ``cost_of`` is set by the model that opened it."""
+    """A stream whose usage carries its cost. ``put_cost`` is set by the model that opened it."""
 
-    cost_of = None
+    put_cost = None
 
     def _map_usage(self, response):
         usage = super()._map_usage(response)
-        if self.cost_of is not None and response.usage is not None:
-            usage.cost = self.cost_of(response.usage, usage)
+        if self.put_cost is not None and response.usage is not None:
+            self.put_cost(response.usage, usage)
         return usage
 
 
@@ -86,13 +87,22 @@ class PurposeGatedChatModel(OpenAIChatModel):
     Purpose: the innermost ``llm_purpose`` scope where the request runs, else the one bound here (``"chat"`` for chat
     turns, titles and attachment reads), else ``"default"``.
 
-    ``prices`` (a connection with ``base_url``): each request's ``usage.cost`` is what the provider reported, else this
+    ``task``: its data rules go out with every request, whatever the settings of the run say, and so does what this model needs in that task
+    (which the settings of the run may change).
+
+    ``prices`` (a connection with ``base_url``, or a chat with a task): each request's ``usage.cost`` is what the provider reported, else this
     table's estimate, and no price is ever looked up in the catalogue.
+
+    ``reports_cost`` (an OpenRouter connection): what the provider says a request cost is kept on its usage, and counts for the message and for the
+    day's budget before any price list.
     """
 
-    def __init__(self, *args, llm_purpose: str | None = None, slug: str = "", prices: PriceTable | None = None, **kwargs):
+    def __init__(self, *args, llm_purpose: str | None = None, slug: str = "", prices: PriceTable | None = None, task: str | None = None,
+                 reports_cost: bool = False, **kwargs):
+        self._reports_cost = reports_cost
         self._llm_purpose = llm_purpose
         self._prices = prices
+        self._task = task
         self._slug = slug  # as the catalogue names it: api.openai.com is asked for "gpt-4o-mini", the price stands under "openai/gpt-4o-mini"
         super().__init__(*args, **kwargs)
 
@@ -102,26 +112,46 @@ class PurposeGatedChatModel(OpenAIChatModel):
         ensure_active_models((self.model_name,))
         return check_paused(scoped_purpose() or self._llm_purpose)
 
+    def prepare_request(self, model_settings, model_request_parameters):
+        if self._task:
+            model_settings = self._with_task(model_settings)
+        return super().prepare_request(model_settings, model_request_parameters)
+
+    def _with_task(self, given: Any) -> dict[str, Any]:
+        """The settings of a run replace those of the model as a whole, ``extra_body`` too, and the data rules would go with it."""
+        own, asked = (dict((settings or {}).get("extra_body") or {}) for settings in (self.settings, given))
+        needs = task_policy(self._task).model_settings(self._slug).get("extra_body", {})
+        body = {**needs, **own, **asked}
+        provider = {**(own.get("provider") or {}), **(asked.get("provider") or {}), **get_task_spec(self._task).provider}
+        if provider:
+            body["provider"] = provider
+        return {**(given or {}), "extra_body": body} if body else dict(given or {})
+
     def _book(self, purpose: str, usage) -> None:
         """One finished request in the spend ledger (the paid chat path settles in its own)."""
         book_request(purpose, self._slug or self.model_name, usage, catalogue=self._prices is None)
 
-    def _cost_of(self, raw: Any, usage: Any) -> Decimal | None:
+    @property
+    def _puts_cost(self) -> bool:
+        return self._reports_cost or self._prices is not None
+
+    def _put_cost(self, raw: Any, usage: Any) -> None:
         said = getattr(raw, "cost", None)  # OpenRouter's own field, in USD
         if type(said) in (int, float) and math.isfinite(said) and said >= 0:
-            return Decimal(str(said))
-        cost = self._prices.estimate(usage.input_tokens, usage.output_tokens, self._slug or self.model_name)
-        return None if cost is None else Decimal(str(cost))
+            note_reported(usage, said)
+        elif self._prices is not None:
+            cost = self._prices.estimate(usage.input_tokens, usage.output_tokens, self._slug or self.model_name)
+            usage.cost = None if cost is None else Decimal(str(cost))
 
     def _map_usage(self, response):
         usage = super()._map_usage(response)
-        if self._prices is not None and response.usage is not None:
-            usage.cost = self._cost_of(response.usage, usage)
+        if self._puts_cost and response.usage is not None:
+            self._put_cost(response.usage, usage)
         return usage
 
     @property
     def streamed_response_cls(self):
-        return super().streamed_response_cls if self._prices is None else _PricedStream
+        return _PricedStream if self._puts_cost else super().streamed_response_cls
 
     async def request(self, messages, model_settings, model_request_parameters):
         purpose = self._check_purpose()
@@ -141,8 +171,8 @@ class PurposeGatedChatModel(OpenAIChatModel):
         response = None
         try:
             async with super().request_stream(messages, model_settings, model_request_parameters, run_context=run_context) as response:
-                if self._prices is not None:
-                    response.cost_of = self._cost_of
+                if self._puts_cost:
+                    response.put_cost = self._put_cost
                 yield response
         except ModelHTTPError:
             if response is not None:
@@ -244,6 +274,7 @@ def build_chat_model(
     paid_attempt: "BoundedAttempt | None" = None,
     purpose: str | None = None,
     prices: PriceTable | None = None,
+    task: str | None = None,
 ) -> OpenAIChatModel:
     """Build one chat model on an explicit connection or the legacy global provider.
 
@@ -256,7 +287,10 @@ def build_chat_model(
     run. Without them an agent routes wherever OpenRouter likes, which is not
     acceptable for private text.
 
-    ``prices`` is read only on a connection with ``base_url``, where nobody looks prices up.
+    ``prices``: what a request costs when the provider does not say it; the catalogue is then not asked. A connection with ``base_url``
+    never asks it.
+
+    ``task`` sends that task's data rules and model settings with every request. A task with data rules needs OpenRouter: nobody else reads them.
     """
     from django_cfg.modules.django_llm.catalog.lifecycle import ensure_active_models
 
@@ -274,6 +308,8 @@ def build_chat_model(
     from django_cfg.modules.django_llm.routing.providers import ProviderPolicy
 
     provider_name, api_key, base_url = resolve_provider(provider)
+    if task and provider_name != "openrouter" and get_task_spec(task).provider:
+        raise ValueError(f"task {task!r} works on private text and needs an OpenRouter connection: only OpenRouter takes its data rules")
     resolved_name = provider.model_name(model_name) if provider is not None else model_name
     if provider is None and provider_name == "openai" and resolved_name.startswith("openai/"):
         # Only an OpenAI key is configured: api.openai.com knows "gpt-4o-mini", not "openai/gpt-4o-mini".
@@ -309,7 +345,8 @@ def build_chat_model(
         body["provider"] = {**body.get("provider", {}), **prefs}
     settings = {"extra_body": body} if body else None
     return PurposeGatedChatModel(resolved_name, provider=model_provider, settings=settings, llm_purpose=purpose, slug=model_name,
-                                 prices=(prices or PriceTable()) if forwarded else None)
+                                 prices=prices if prices is not None or not forwarded else PriceTable(), task=task,
+                                 reports_cost=provider_name == "openrouter")
 
 
 def parse_fallbacks(raw: str) -> tuple[str, ...]:
@@ -333,6 +370,7 @@ def build_fallback_model(
     paid_attempt: "BoundedAttempt | None" = None,
     purpose: str | None = None,
     prices: PriceTable | None = None,
+    task: str | None = None,
 ) -> Model:
     """Compose a ``FallbackModel`` (or a plain model if nothing distinct follows).
 
@@ -357,7 +395,7 @@ def build_fallback_model(
         for name in (primary_name, *fallback_names):
             if name:
                 provider.model_name(name)
-    kw = {"provider": provider, "provider_prefs": provider_prefs, "extra_body": extra_body, "purpose": purpose, "prices": prices}
+    kw = {"provider": provider, "provider_prefs": provider_prefs, "extra_body": extra_body, "purpose": purpose, "prices": prices, "task": task}
     primary = build_chat_model(primary_name, **kw)
     fallbacks = tuple(
         build_chat_model(name, **kw)

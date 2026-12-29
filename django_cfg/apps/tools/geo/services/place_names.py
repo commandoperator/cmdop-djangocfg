@@ -18,6 +18,7 @@ from django_cfg.core.state import get_current_config
 
 from .database import plain_name, without_the
 from .schemas import PlaceDTO
+from .wide_names import wide_names
 
 #: Up to so many names the database leaves out the towns that cannot be meant; past it all towns of the countries are read.
 _FEW_NAMES = 500
@@ -60,16 +61,14 @@ class TableNames:
     """
     The names of one call: countries and provinces at once, towns with `load_towns`, then `load_extents`, if at all.
 
-    Four queries however many addresses, and two more, for spellings and for places, in a project that names a source.
+    Four queries however many addresses, and two more, for spellings and for places, in a project that names a source. Those for countries,
+    provinces and their spellings are only made when this process does not hold them (`wide_names.py`).
     """
 
     def __init__(self) -> None:
-        self._countries: dict[int, PlaceDTO] = {}
-        self._provinces: dict[int, PlaceDTO] = {}
-        self._country_names: dict[str, PlaceDTO] = {}
-        self._country_codes: dict[str, PlaceDTO] = {}
-        self._province_names: dict[str, list[PlaceDTO]] = defaultdict(list)
-        self._province_codes: dict[str, list[PlaceDTO]] = defaultdict(list)
+        self.has_sources = _has_sources()
+        wide = self._wide = wide_names(self.has_sources)  # shared with other calls: only to be read
+        self._countries, self._provinces = wide.countries, wide.provinces
         self._towns = _ByName()
         self._waters = _ByName()
         self._districts = _ByName()
@@ -78,28 +77,27 @@ class TableNames:
         self._islands: set[tuple[str, int]] = set()
         self._islands_named = _ByName()
         self._spelled: dict[str, set[tuple[str, int]]] = defaultdict(set)
-        self._extents: dict[int, list[tuple[float, float]]] = defaultdict(list)
-        self._load_countries()
-        self._load_provinces()
-        self._has_sources = _has_sources()
-        if self._has_sources:
-            self._load_spellings()
+        self._extents: dict[int, list[tuple[float, float]]] = {}
 
     def country(self, code_or_name: str) -> PlaceDTO | None:
         """The country a caller states."""
-        return self._country_codes.get(code_or_name.strip().upper()) or self.country_named(plain_name(code_or_name))
+        return self._wide.country_codes.get(code_or_name.strip().upper()) or self.country_named(plain_name(code_or_name))
+
+    def iso2(self, country_id: int) -> str | None:
+        """None for a country that is switched off."""
+        return self._wide.iso2.get(country_id)
 
     def country_named(self, name: str) -> PlaceDTO | None:
-        return self._country_names.get(without_the(name))
+        return self._wide.country_names.get(without_the(name))
 
     def country_coded(self, code: str) -> PlaceDTO | None:
-        return self._country_codes.get(code)
+        return self._wide.country_codes.get(code)
 
     def provinces_named(self, name: str) -> Sequence[PlaceDTO]:
-        return self._province_names.get(without_the(name), ())
+        return self._wide.province_names.get(without_the(name), ())
 
     def provinces_coded(self, code: str) -> Sequence[PlaceDTO]:
-        return self._province_codes.get(code, ())
+        return self._wide.province_codes.get(code, ())
 
     def towns_named(self, name: str) -> Sequence[PlaceDTO]:
         """Of the names given to `load_towns`, the oldest row first. Towns, villages and islands, resorts and marinas."""
@@ -128,16 +126,32 @@ class TableNames:
         """With or without the word: "Eleuthera" is also Eleuthera Island."""
         return self._islands_named.named(name)
 
+    def province_of_island(self, island: PlaceDTO) -> PlaceDTO | None:
+        """The province that is the island itself: of its name, with or without the word, and not another one than it lies in."""
+        *_, country = island.parents
+        around = [wider for wider in island.parents if wider.kind == "province"]
+        name = plain_name(island.name)
+        bare = _THE_WORD_ISLAND.sub("", name)
+        for province in (*self.provinces_named(name), *self.provinces_named(bare)):
+            if country in province.parents and province in (around or [province]):
+                return province
+        for province in around:
+            called = plain_name(province.name)
+            if _THE_WORD_ISLAND.sub("", called) == bare or self.is_spelling(called, island):
+                return province
+        return None
+
     def is_spelling(self, name: str, place: PlaceDTO) -> bool:
         """`name` is one of the spellings that a source has for it."""
-        return (place.table, place.id) in self._spelled.get(name, ())
+        key = place.table, place.id
+        return key in self._spelled.get(name, ()) or key in self._wide.spelled.get(name, ())
 
     def load_towns(self, names: Collection[str], country_ids: Collection[int] | None) -> None:
         """Read the towns and places of these names; `None` is every country."""
         if not names:
             return
         self._load_cities(names, country_ids)
-        if self._has_sources:
+        if self.has_sources:
             self._load_places(names, country_ids)
         for places in (self._towns, self._waters, self._districts, self._divisions, self._islands_named):
             places.close()
@@ -206,53 +220,14 @@ class TableNames:
         return tuple(wider for wider in (province, country) if wider) if country else ()
 
     def load_extents(self, province_ids: Collection[int]) -> None:
-        """Read where all the towns of these provinces lie."""
+        """Read where all the towns of these provinces lie, each province once."""
         from ..models import City
 
-        if province_ids:
-            rows = City.objects.filter(is_active=True, state_id__in=province_ids).order_by()
+        if unread := set(province_ids) - self._extents.keys():
+            self._extents.update({province_id: [] for province_id in unread})
+            rows = City.objects.filter(is_active=True, state_id__in=unread).order_by()
             for province_id, latitude, longitude in rows.values_list("state_id", "latitude", "longitude").iterator():
                 self._extents[province_id].append((latitude, longitude))
 
     def extent(self, province: PlaceDTO) -> Sequence[tuple[float, float]]:
         return self._extents.get(province.id, ())
-
-    def _load_countries(self) -> None:
-        from ..models import Country
-
-        native_names = {}
-        rows = Country.objects.filter(is_active=True).order_by("id")
-        for pk, name, native, iso2, iso3, latitude, longitude in rows.values_list("id", "name", "native", "iso2", "iso3", "latitude", "longitude"):
-            country = self._countries[pk] = PlaceDTO(table="country", id=pk, name=name, kind="country", latitude=latitude, longitude=longitude)
-            self._country_names.setdefault(without_the(plain_name(name)), country)
-            native_names.setdefault(without_the(plain_name(native or name)), country)
-            self._country_codes.update({code.upper(): country for code in (iso2, iso3) if code})
-        self._country_names = native_names | self._country_names
-        if britain := self._country_codes.get("GB"):
-            self._country_codes.setdefault("UK", britain)  # reserved by ISO for it, and what people write
-
-    def _load_spellings(self) -> None:
-        """What a source calls our countries and provinces. A name that a country has itself is never taken from it."""
-        from ..models import PlaceName
-
-        rows = PlaceName.objects.filter(place=None, country_id__in=self._countries).order_by("country_id", "id")
-        for plain, state_id, country_id in rows.values_list("plain", "state_id", "country_id").iterator():
-            name, owner = without_the(plain), self._countries[country_id] if state_id is None else self._provinces.get(state_id)
-            if owner is None:
-                continue  # switched off
-            self._spelled[name].add((owner.table, owner.id))
-            if state_id is None:
-                self._country_names.setdefault(name, owner)
-            elif owner not in self._province_names[name]:
-                self._province_names[name].append(owner)
-
-    def _load_provinces(self) -> None:
-        from ..models import State
-
-        rows = State.objects.filter(is_active=True, country_id__in=self._countries).order_by("id")
-        for pk, name, code, country_id, latitude, longitude in rows.values_list("id", "name", "iso2", "country_id", "latitude", "longitude"):
-            parents = (self._countries[country_id],)
-            province = self._provinces[pk] = PlaceDTO(table="state", id=pk, name=name, kind="province", latitude=latitude, longitude=longitude, parents=parents)
-            self._province_names[without_the(plain_name(name))].append(province)
-            if code:
-                self._province_codes[code.upper()].append(province)
