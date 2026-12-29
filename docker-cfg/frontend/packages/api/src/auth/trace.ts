@@ -233,7 +233,7 @@ export function installAuthTrace(): void {
  * Count the copies of this package in the page. More than one means the bundle holds duplicates (pnpm peer-set
  * variants, a dual ESM/CJS load): the contexts are shared (`sharedContext`), but the build should still be fixed.
  * Visible as `dup.copy` in the trace and once in the console.
- * Called once by the auth entry (`src/auth/index.ts`), not by this module (see below).
+ * Called once by `context/AuthContext.tsx`, which holds the contexts that must be single, not by this module.
  */
 export function registerAuthCopy(): void {
   if (!hasWindow) return;
@@ -248,9 +248,8 @@ export function registerAuthCopy(): void {
     }
   }
 }
-// NOT called here: `src/index.ts` and `src/auth/index.ts` are separate bundles that each carry this module, so
-// counting at load made every healthy page report `copies: 2`. `src/auth/index.ts` (the client entry, which holds
-// the contexts that must be single) calls `registerAuthCopy()`, so only a second copy of that entry counts.
 
-// The reader is installed as soon as the package loads, so a trace exists from the first event.
+// The reader is installed as soon as this module loads, so a trace exists from the first event. `AuthContext` and
+// `runtime/orval-mutator.ts` import it. An import in the package entries alone is not enough: a bundler goes past an
+// entry straight to the module it needs (`sideEffects` in package.json, where this file is the one exception).
 installAuthTrace();

@@ -4,14 +4,13 @@
  */
 import * as zod from "zod";
 
-export const CfgAccountsTokenBlacklistCreateBody = zod
-  .object({
+/** Sign-out. A browser that never got its new token signs out with the old one: that ends the new one too. */
+export const CfgAccountsTokenBlacklistCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
     refresh: zod.string().min(1),
-  })
-  .describe(
-    "Sign-out. A browser that never got its new token signs out with the old one: that ends the new one too."
-  );
+  }))();
 
+/** Sign-out. A browser that never got its new token signs out with the old one: that ends the new one too. */
 export type CfgAccountsTokenBlacklistCreateBody = zod.input<
   typeof CfgAccountsTokenBlacklistCreateBody
 >;

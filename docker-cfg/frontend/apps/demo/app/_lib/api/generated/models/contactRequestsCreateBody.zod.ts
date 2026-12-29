@@ -10,15 +10,14 @@ export const contactRequestsCreateBodyEmailMax = 254;
 
 export const contactRequestsCreateBodyMessageMax = 4000;
 
-export const ContactRequestsCreateBody = zod.object({
-  name: zod.string().min(1).max(contactRequestsCreateBodyNameMax),
-  email: zod.email().min(1).max(contactRequestsCreateBodyEmailMax),
-  message: zod.string().min(1).max(contactRequestsCreateBodyMessageMax),
-  visit: zod
-    .union([zod.unknown(), zod.null()])
-    .optional()
-    .describe("What the page's `readVisit()` gives"),
-});
+export const ContactRequestsCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    name: zod.string().min(1).max(contactRequestsCreateBodyNameMax),
+    email: zod.email().min(1).max(contactRequestsCreateBodyEmailMax),
+    message: zod.string().min(1).max(contactRequestsCreateBodyMessageMax),
+    /** What the page's `readVisit()` gives */
+    visit: zod.union([zod.unknown(), zod.null()]).optional(),
+  }))();
 
 export type ContactRequestsCreateBody = zod.input<typeof ContactRequestsCreateBody>;
 export type ContactRequestsCreateBodyOutput = zod.output<typeof ContactRequestsCreateBody>;

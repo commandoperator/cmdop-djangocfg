@@ -7,16 +7,17 @@ import * as zod from "zod";
 export const cfgTotpSetupCreateBodyDeviceNameDefault = `Authenticator`;
 export const cfgTotpSetupCreateBodyDeviceNameMax = 100;
 
-export const CfgTotpSetupCreateBody = zod
-  .object({
+/** Serializer for starting 2FA setup. */
+export const CfgTotpSetupCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device name for identification (e.g., 'My iPhone') */
     device_name: zod
       .string()
       .min(1)
       .max(cfgTotpSetupCreateBodyDeviceNameMax)
-      .default(cfgTotpSetupCreateBodyDeviceNameDefault)
-      .describe("Device name for identification (e.g., 'My iPhone')"),
-  })
-  .describe("Serializer for starting 2FA setup.");
+      .default(cfgTotpSetupCreateBodyDeviceNameDefault),
+  }))();
 
+/** Serializer for starting 2FA setup. */
 export type CfgTotpSetupCreateBody = zod.input<typeof CfgTotpSetupCreateBody>;
 export type CfgTotpSetupCreateBodyOutput = zod.output<typeof CfgTotpSetupCreateBody>;

@@ -4,21 +4,23 @@
  */
 import * as zod from "zod";
 
-export const VisitorPlace = zod.object({
-  country: zod.string().describe("ISO 3166-1 alpha-2; empty when unknown"),
-  country_name: zod.string().describe("English name of the country; empty when unknown"),
-  region: zod.string().describe("Region or state; empty below level=region or when unknown"),
-  city: zod.string().describe("City; empty below level=city or when unknown"),
-  timezone: zod.string().describe("IANA time zone; empty below level=region or when unknown"),
-  latitude: zod
-    .number()
-    .nullable()
-    .describe("Rounded degrees; null below level=city or when unknown"),
-  longitude: zod
-    .number()
-    .nullable()
-    .describe("Rounded degrees; null below level=city or when unknown"),
-});
+export const VisitorPlace = /* @__PURE__ */ (() =>
+  zod.object({
+    /** ISO 3166-1 alpha-2; empty when unknown */
+    country: zod.string(),
+    /** English name of the country; empty when unknown */
+    country_name: zod.string(),
+    /** Region or state; empty below level=region or when unknown */
+    region: zod.string(),
+    /** City; empty below level=city or when unknown */
+    city: zod.string(),
+    /** IANA time zone; empty below level=region or when unknown */
+    timezone: zod.string(),
+    /** Rounded degrees; null below level=city or when unknown */
+    latitude: zod.number().nullable(),
+    /** Rounded degrees; null below level=city or when unknown */
+    longitude: zod.number().nullable(),
+  }))();
 
 export type VisitorPlace = zod.input<typeof VisitorPlace>;
 export type VisitorPlaceOutput = zod.output<typeof VisitorPlace>;

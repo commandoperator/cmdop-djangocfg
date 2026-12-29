@@ -10,15 +10,14 @@ export const contactRequestRequestEmailMax = 254;
 
 export const contactRequestRequestMessageMax = 4000;
 
-export const ContactRequestRequest = zod.object({
-  name: zod.string().min(1).max(contactRequestRequestNameMax),
-  email: zod.email().min(1).max(contactRequestRequestEmailMax),
-  message: zod.string().min(1).max(contactRequestRequestMessageMax),
-  visit: zod
-    .union([zod.unknown(), zod.null()])
-    .optional()
-    .describe("What the page's `readVisit()` gives"),
-});
+export const ContactRequestRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    name: zod.string().min(1).max(contactRequestRequestNameMax),
+    email: zod.email().min(1).max(contactRequestRequestEmailMax),
+    message: zod.string().min(1).max(contactRequestRequestMessageMax),
+    /** What the page's `readVisit()` gives */
+    visit: zod.union([zod.unknown(), zod.null()]).optional(),
+  }))();
 
 export type ContactRequestRequest = zod.input<typeof ContactRequestRequest>;
 export type ContactRequestRequestOutput = zod.output<typeof ContactRequestRequest>;

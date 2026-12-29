@@ -7,12 +7,13 @@ import * as zod from "zod";
 export const realtimeDemoPingsSendCreateBodyNoteDefault = ``;
 export const realtimeDemoPingsSendCreateBodyNoteMax = 200;
 
-export const RealtimeDemoPingsSendCreateBody = zod.object({
-  note: zod
-    .string()
-    .max(realtimeDemoPingsSendCreateBodyNoteMax)
-    .default(realtimeDemoPingsSendCreateBodyNoteDefault),
-});
+export const RealtimeDemoPingsSendCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    note: zod
+      .string()
+      .max(realtimeDemoPingsSendCreateBodyNoteMax)
+      .default(realtimeDemoPingsSendCreateBodyNoteDefault),
+  }))();
 
 export type RealtimeDemoPingsSendCreateBody = zod.input<typeof RealtimeDemoPingsSendCreateBody>;
 export type RealtimeDemoPingsSendCreateBodyOutput = zod.output<

@@ -4,15 +4,21 @@
  */
 import * as zod from "zod";
 
-export const SetupResponse = zod
-  .object({
-    device_id: zod.uuid().describe("Device ID to use for confirmation"),
-    secret: zod.string().describe("Base32-encoded TOTP secret (for manual entry)"),
-    provisioning_uri: zod.string().describe("otpauth:// URI for QR code generation"),
-    qr_code_base64: zod.string().describe("Base64-encoded QR code image (data URI)"),
-    expires_in: zod.int().describe("Seconds until setup expires (typically 600 = 10 minutes)"),
-  })
-  .describe("Response serializer for setup initiation.");
+/** Response serializer for setup initiation. */
+export const SetupResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device ID to use for confirmation */
+    device_id: zod.uuid(),
+    /** Base32-encoded TOTP secret (for manual entry) */
+    secret: zod.string(),
+    /** otpauth:// URI for QR code generation */
+    provisioning_uri: zod.string(),
+    /** Base64-encoded QR code image (data URI) */
+    qr_code_base64: zod.string(),
+    /** Seconds until setup expires (typically 600 = 10 minutes) */
+    expires_in: zod.int(),
+  }))();
 
+/** Response serializer for setup initiation. */
 export type SetupResponse = zod.input<typeof SetupResponse>;
 export type SetupResponseOutput = zod.output<typeof SetupResponse>;

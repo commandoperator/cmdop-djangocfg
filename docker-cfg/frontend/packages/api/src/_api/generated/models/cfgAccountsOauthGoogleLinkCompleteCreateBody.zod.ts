@@ -8,21 +8,16 @@ export const cfgAccountsOauthGoogleLinkCompleteCreateBodyCodeMax = 2048;
 
 export const cfgAccountsOauthGoogleLinkCompleteCreateBodyStateMax = 64;
 
-export const CfgAccountsOauthGoogleLinkCompleteCreateBody = zod
-  .object({
-    code: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGoogleLinkCompleteCreateBodyCodeMax)
-      .describe("Authorization code from the provider callback"),
-    state: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGoogleLinkCompleteCreateBodyStateMax)
-      .describe("State from link start; single use, bound to this user"),
-  })
-  .describe("Finish an explicit link: the provider's code and the state from link start.");
+/** Finish an explicit link: the provider's code and the state from link start. */
+export const CfgAccountsOauthGoogleLinkCompleteCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Authorization code from the provider callback */
+    code: zod.string().min(1).max(cfgAccountsOauthGoogleLinkCompleteCreateBodyCodeMax),
+    /** State from link start; single use, bound to this user */
+    state: zod.string().min(1).max(cfgAccountsOauthGoogleLinkCompleteCreateBodyStateMax),
+  }))();
 
+/** Finish an explicit link: the provider's code and the state from link start. */
 export type CfgAccountsOauthGoogleLinkCompleteCreateBody = zod.input<
   typeof CfgAccountsOauthGoogleLinkCompleteCreateBody
 >;

@@ -7,12 +7,13 @@ import * as zod from "zod";
 export const demoPingSendRequestRequestNoteDefault = ``;
 export const demoPingSendRequestRequestNoteMax = 200;
 
-export const DemoPingSendRequestRequest = zod.object({
-  note: zod
-    .string()
-    .max(demoPingSendRequestRequestNoteMax)
-    .default(demoPingSendRequestRequestNoteDefault),
-});
+export const DemoPingSendRequestRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    note: zod
+      .string()
+      .max(demoPingSendRequestRequestNoteMax)
+      .default(demoPingSendRequestRequestNoteDefault),
+  }))();
 
 export type DemoPingSendRequestRequest = zod.input<typeof DemoPingSendRequestRequest>;
 export type DemoPingSendRequestRequestOutput = zod.output<typeof DemoPingSendRequestRequest>;

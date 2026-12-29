@@ -7,16 +7,15 @@ import * as zod from "zod";
 export const verifyRequestCodeMin = 6;
 export const verifyRequestCodeMax = 6;
 
-export const VerifyRequest = zod
-  .object({
-    session_id: zod.uuid().describe("2FA session ID from login response"),
-    code: zod
-      .string()
-      .min(verifyRequestCodeMin)
-      .max(verifyRequestCodeMax)
-      .describe("6-digit TOTP code from authenticator app"),
-  })
-  .describe("Serializer for TOTP code verification during login.");
+/** Serializer for TOTP code verification during login. */
+export const VerifyRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** 2FA session ID from login response */
+    session_id: zod.uuid(),
+    /** 6-digit TOTP code from authenticator app */
+    code: zod.string().min(verifyRequestCodeMin).max(verifyRequestCodeMax),
+  }))();
 
+/** Serializer for TOTP code verification during login. */
 export type VerifyRequest = zod.input<typeof VerifyRequest>;
 export type VerifyRequestOutput = zod.output<typeof VerifyRequest>;

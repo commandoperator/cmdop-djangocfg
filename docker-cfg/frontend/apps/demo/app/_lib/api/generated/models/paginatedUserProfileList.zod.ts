@@ -20,55 +20,60 @@ export const paginatedUserProfileListResultsItemCompanyMax = 100;
 
 export const paginatedUserProfileListResultsItemJobTitleMax = 100;
 
-export const PaginatedUserProfileList = zod.object({
-  count: zod.int().describe("Total number of items across all pages (null in no-count mode)"),
-  page: zod.int().describe("Current page number (1-based)"),
-  pages: zod.int().describe("Total number of pages (null in no-count mode)"),
-  page_size: zod.int().describe("Number of items per page"),
-  has_next: zod.boolean().describe("Whether there is a next page"),
-  has_previous: zod.boolean().describe("Whether there is a previous page"),
-  next_page: zod.int().nullish().describe("Next page number (null if no next page)"),
-  previous_page: zod.int().nullish().describe("Previous page number (null if no previous page)"),
-  results: zod
-    .array(
-      zod
-        .object({
+export const PaginatedUserProfileList = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Total number of items across all pages (null in no-count mode) */
+    count: zod.int(),
+    /** Current page number (1-based) */
+    page: zod.int(),
+    /** Total number of pages (null in no-count mode) */
+    pages: zod.int(),
+    /** Number of items per page */
+    page_size: zod.int(),
+    /** Whether there is a next page */
+    has_next: zod.boolean(),
+    /** Whether there is a previous page */
+    has_previous: zod.boolean(),
+    /** Next page number (null if no next page) */
+    next_page: zod.int().nullish(),
+    /** Previous page number (null if no previous page) */
+    previous_page: zod.int().nullish(),
+    /** Array of items for current page */
+    results: zod.array(
+      zod.object({
+        id: zod.int(),
+        user: zod.int(),
+        /** Stable nested wire shape for the profile's user summary. */
+        user_info: zod.object({
           id: zod.int(),
-          user: zod.int(),
-          user_info: zod
-            .object({
-              id: zod.int(),
-              username: zod.string(),
-              email: zod.union([
-                zod.email(),
-                zod.string().max(paginatedUserProfileListResultsItemUserInfoOneEmailTwoMax),
-              ]),
-              full_name: zod.string(),
-              first_name: zod.string(),
-              last_name: zod.string(),
-            })
-            .describe("Stable nested wire shape for the profile's user summary."),
-          website: zod
-            .union([
-              zod.url().max(paginatedUserProfileListResultsItemWebsiteOneMax),
-              zod.string().max(paginatedUserProfileListResultsItemWebsiteTwoMax),
-            ])
-            .optional(),
-          github: zod.string().max(paginatedUserProfileListResultsItemGithubMax).optional(),
-          twitter: zod.string().max(paginatedUserProfileListResultsItemTwitterMax).optional(),
-          linkedin: zod.string().max(paginatedUserProfileListResultsItemLinkedinMax).optional(),
-          company: zod.string().max(paginatedUserProfileListResultsItemCompanyMax).optional(),
-          job_title: zod.string().max(paginatedUserProfileListResultsItemJobTitleMax).optional(),
-          posts_count: zod.int(),
-          comments_count: zod.int(),
-          orders_count: zod.int(),
-          created_at: zod.iso.datetime({ offset: true }),
-          updated_at: zod.iso.datetime({ offset: true }),
-        })
-        .describe("Serializer for user profiles.")
-    )
-    .describe("Array of items for current page"),
-});
+          username: zod.string(),
+          email: zod.union([
+            zod.email(),
+            zod.string().max(paginatedUserProfileListResultsItemUserInfoOneEmailTwoMax),
+          ]),
+          full_name: zod.string(),
+          first_name: zod.string(),
+          last_name: zod.string(),
+        }),
+        website: zod
+          .union([
+            zod.url().max(paginatedUserProfileListResultsItemWebsiteOneMax),
+            zod.string().max(paginatedUserProfileListResultsItemWebsiteTwoMax),
+          ])
+          .optional(),
+        github: zod.string().max(paginatedUserProfileListResultsItemGithubMax).optional(),
+        twitter: zod.string().max(paginatedUserProfileListResultsItemTwitterMax).optional(),
+        linkedin: zod.string().max(paginatedUserProfileListResultsItemLinkedinMax).optional(),
+        company: zod.string().max(paginatedUserProfileListResultsItemCompanyMax).optional(),
+        job_title: zod.string().max(paginatedUserProfileListResultsItemJobTitleMax).optional(),
+        posts_count: zod.int(),
+        comments_count: zod.int(),
+        orders_count: zod.int(),
+        created_at: zod.iso.datetime({ offset: true }),
+        updated_at: zod.iso.datetime({ offset: true }),
+      })
+    ),
+  }))();
 
 export type PaginatedUserProfileList = zod.input<typeof PaginatedUserProfileList>;
 export type PaginatedUserProfileListOutput = zod.output<typeof PaginatedUserProfileList>;

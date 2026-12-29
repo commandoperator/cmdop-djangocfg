@@ -11,34 +11,27 @@ export const cfgAccountsOauthGithubCallbackCreateBodyStateMax = 64;
 export const cfgAccountsOauthGithubCallbackCreateBodyRedirectUriTwoMax = 0;
 
 export const cfgAccountsOauthGithubCallbackCreateBodyExistingOnlyDefault = false;
-export const CfgAccountsOauthGithubCallbackCreateBody = zod
-  .object({
-    code: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGithubCallbackCreateBodyCodeMax)
-      .describe("Authorization code from OAuth provider callback"),
-    state: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGithubCallbackCreateBodyStateMax)
-      .describe("State token from the authorize response; single use"),
+/** Request to complete OAuth flow (callback handler). */
+export const CfgAccountsOauthGithubCallbackCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Authorization code from OAuth provider callback */
+    code: zod.string().min(1).max(cfgAccountsOauthGithubCallbackCreateBodyCodeMax),
+    /** State token from the authorize response; single use */
+    state: zod.string().min(1).max(cfgAccountsOauthGithubCallbackCreateBodyStateMax),
+    /** Ignored. The server reuses the redirect URI stored with the state. */
     redirect_uri: zod
       .union([
         zod.url(),
         zod.string().max(cfgAccountsOauthGithubCallbackCreateBodyRedirectUriTwoMax),
       ])
-      .optional()
-      .describe("Ignored. The server reuses the redirect URI stored with the state."),
+      .optional(),
+    /** Sign in only: a person without an account gets 403 `registration_closed` and no account */
     existing_only: zod
       .boolean()
-      .default(cfgAccountsOauthGithubCallbackCreateBodyExistingOnlyDefault)
-      .describe(
-        "Sign in only: a person without an account gets 403 `registration_closed` and no account"
-      ),
-  })
-  .describe("Request to complete OAuth flow (callback handler).");
+      .default(cfgAccountsOauthGithubCallbackCreateBodyExistingOnlyDefault),
+  }))();
 
+/** Request to complete OAuth flow (callback handler). */
 export type CfgAccountsOauthGithubCallbackCreateBody = zod.input<
   typeof CfgAccountsOauthGithubCallbackCreateBody
 >;

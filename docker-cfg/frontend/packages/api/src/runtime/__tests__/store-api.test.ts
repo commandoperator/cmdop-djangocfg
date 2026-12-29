@@ -99,7 +99,9 @@ describe('no silent no-ops', () => {
 describe('store events in the auth trace (H1.7)', () => {
   type Call = [string, Record<string, unknown> | undefined];
 
-  function installSink(): Call[] {
+  /** After the reader: `djangoFetch` loads it, and it would take the place of a sink that came first. */
+  async function installSink(): Promise<Call[]> {
+    await import('../../auth/trace');
     const calls: Call[] = [];
     (globalThis as Record<string, unknown>).__cfgAuthTrace = (ev: string, fields?: Record<string, unknown>) => {
       calls.push([ev, fields]);
@@ -108,7 +110,7 @@ describe('store events in the auth trace (H1.7)', () => {
   }
 
   it('records session writes, refresh, expiry and a sign-in refusal, with no token in any field', async () => {
-    const calls = installSink();
+    const calls = await installSink();
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(json({ detail: 'expired' }, 401))
       .mockResolvedValueOnce(json({ access: 'access-2', refresh: 'refresh-2' }))
@@ -151,7 +153,7 @@ describe('store events in the auth trace (H1.7)', () => {
   });
 
   it('records a refresh that keeps the session, and an expired session after a 401', async () => {
-    const calls = installSink();
+    const calls = await installSink();
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(json({ detail: 'expired' }, 401))
       .mockRejectedValueOnce(new TypeError('fetch failed'))

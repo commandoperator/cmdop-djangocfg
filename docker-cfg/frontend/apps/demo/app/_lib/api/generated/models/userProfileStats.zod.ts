@@ -20,50 +20,49 @@ export const userProfileStatsMostActiveUsersItemCompanyMax = 100;
 
 export const userProfileStatsMostActiveUsersItemJobTitleMax = 100;
 
-export const UserProfileStats = zod
-  .object({
+/** Serializer for profile statistics. */
+export const UserProfileStats = /* @__PURE__ */ (() =>
+  zod.object({
     total_profiles: zod.int(),
     profiles_with_company: zod.int(),
     profiles_with_social_links: zod.int(),
+    /** Serializer for user profiles. */
     most_active_users: zod.array(
-      zod
-        .object({
+      zod.object({
+        id: zod.int(),
+        user: zod.int(),
+        /** Stable nested wire shape for the profile's user summary. */
+        user_info: zod.object({
           id: zod.int(),
-          user: zod.int(),
-          user_info: zod
-            .object({
-              id: zod.int(),
-              username: zod.string(),
-              email: zod.union([
-                zod.email(),
-                zod.string().max(userProfileStatsMostActiveUsersItemUserInfoOneEmailTwoMax),
-              ]),
-              full_name: zod.string(),
-              first_name: zod.string(),
-              last_name: zod.string(),
-            })
-            .describe("Stable nested wire shape for the profile's user summary."),
-          website: zod
-            .union([
-              zod.url().max(userProfileStatsMostActiveUsersItemWebsiteOneMax),
-              zod.string().max(userProfileStatsMostActiveUsersItemWebsiteTwoMax),
-            ])
-            .optional(),
-          github: zod.string().max(userProfileStatsMostActiveUsersItemGithubMax).optional(),
-          twitter: zod.string().max(userProfileStatsMostActiveUsersItemTwitterMax).optional(),
-          linkedin: zod.string().max(userProfileStatsMostActiveUsersItemLinkedinMax).optional(),
-          company: zod.string().max(userProfileStatsMostActiveUsersItemCompanyMax).optional(),
-          job_title: zod.string().max(userProfileStatsMostActiveUsersItemJobTitleMax).optional(),
-          posts_count: zod.int(),
-          comments_count: zod.int(),
-          orders_count: zod.int(),
-          created_at: zod.iso.datetime({ offset: true }),
-          updated_at: zod.iso.datetime({ offset: true }),
-        })
-        .describe("Serializer for user profiles.")
+          username: zod.string(),
+          email: zod.union([
+            zod.email(),
+            zod.string().max(userProfileStatsMostActiveUsersItemUserInfoOneEmailTwoMax),
+          ]),
+          full_name: zod.string(),
+          first_name: zod.string(),
+          last_name: zod.string(),
+        }),
+        website: zod
+          .union([
+            zod.url().max(userProfileStatsMostActiveUsersItemWebsiteOneMax),
+            zod.string().max(userProfileStatsMostActiveUsersItemWebsiteTwoMax),
+          ])
+          .optional(),
+        github: zod.string().max(userProfileStatsMostActiveUsersItemGithubMax).optional(),
+        twitter: zod.string().max(userProfileStatsMostActiveUsersItemTwitterMax).optional(),
+        linkedin: zod.string().max(userProfileStatsMostActiveUsersItemLinkedinMax).optional(),
+        company: zod.string().max(userProfileStatsMostActiveUsersItemCompanyMax).optional(),
+        job_title: zod.string().max(userProfileStatsMostActiveUsersItemJobTitleMax).optional(),
+        posts_count: zod.int(),
+        comments_count: zod.int(),
+        orders_count: zod.int(),
+        created_at: zod.iso.datetime({ offset: true }),
+        updated_at: zod.iso.datetime({ offset: true }),
+      })
     ),
-  })
-  .describe("Serializer for profile statistics.");
+  }))();
 
+/** Serializer for profile statistics. */
 export type UserProfileStats = zod.input<typeof UserProfileStats>;
 export type UserProfileStatsOutput = zod.output<typeof UserProfileStats>;

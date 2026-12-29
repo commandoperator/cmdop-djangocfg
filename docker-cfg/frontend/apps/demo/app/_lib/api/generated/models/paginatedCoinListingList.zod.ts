@@ -8,24 +8,31 @@ export const paginatedCoinListingListResultsItemSymbolMax = 20;
 
 export const paginatedCoinListingListResultsItemNameMax = 100;
 
-export const paginatedCoinListingListResultsItemPriceRegExp = new RegExp(
-  "^-?\\d{0,13}(?:\\.\\d{0,2})?$"
-);
-export const paginatedCoinListingListResultsItemMarketCapRegExp = new RegExp(
-  "^-?\\d{0,13}(?:\\.\\d{0,2})?$"
-);
+export const paginatedCoinListingListResultsItemPriceRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
+export const paginatedCoinListingListResultsItemMarketCapRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
 
-export const PaginatedCoinListingList = zod.object({
-  count: zod.int().describe("Total number of items across all pages (null in no-count mode)"),
-  page: zod.int().describe("Current page number (1-based)"),
-  pages: zod.int().describe("Total number of pages (null in no-count mode)"),
-  page_size: zod.int().describe("Number of items per page"),
-  has_next: zod.boolean().describe("Whether there is a next page"),
-  has_previous: zod.boolean().describe("Whether there is a previous page"),
-  next_page: zod.int().nullish().describe("Next page number (null if no next page)"),
-  previous_page: zod.int().nullish().describe("Previous page number (null if no previous page)"),
-  results: zod
-    .array(
+export const PaginatedCoinListingList = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Total number of items across all pages (null in no-count mode) */
+    count: zod.int(),
+    /** Current page number (1-based) */
+    page: zod.int(),
+    /** Total number of pages (null in no-count mode) */
+    pages: zod.int(),
+    /** Number of items per page */
+    page_size: zod.int(),
+    /** Whether there is a next page */
+    has_next: zod.boolean(),
+    /** Whether there is a previous page */
+    has_previous: zod.boolean(),
+    /** Next page number (null if no next page) */
+    next_page: zod.int().nullish(),
+    /** Previous page number (null if no previous page) */
+    previous_page: zod.int().nullish(),
+    /** Array of items for current page */
+    results: zod.array(
       zod.object({
         id: zod.int(),
         symbol: zod.string().max(paginatedCoinListingListResultsItemSymbolMax),
@@ -38,9 +45,8 @@ export const PaginatedCoinListingList = zod.object({
           .nullish(),
         updated_at: zod.iso.datetime({ offset: true }),
       })
-    )
-    .describe("Array of items for current page"),
-});
+    ),
+  }))();
 
 export type PaginatedCoinListingList = zod.input<typeof PaginatedCoinListingList>;
 export type PaginatedCoinListingListOutput = zod.output<typeof PaginatedCoinListingList>;

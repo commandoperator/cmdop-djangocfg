@@ -8,24 +8,18 @@ export const cfgAccountsOauthGoogleLinkCreateBodyCodeMax = 16;
 
 export const cfgAccountsOauthGoogleLinkCreateBodyRedirectUriTwoMax = 0;
 
-export const CfgAccountsOauthGoogleLinkCreateBody = zod
-  .object({
-    code: zod
-      .string()
-      .max(cfgAccountsOauthGoogleLinkCreateBodyCodeMax)
-      .optional()
-      .describe(
-        "Current code from the user's authenticator app; required when the account has one"
-      ),
+/** Start an explicit link of a sign-in method to the signed-in account. */
+export const CfgAccountsOauthGoogleLinkCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Current code from the user's authenticator app; required when the account has one */
+    code: zod.string().max(cfgAccountsOauthGoogleLinkCreateBodyCodeMax).optional(),
+    /** As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin */
     redirect_uri: zod
       .union([zod.url(), zod.string().max(cfgAccountsOauthGoogleLinkCreateBodyRedirectUriTwoMax)])
-      .optional()
-      .describe(
-        "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin"
-      ),
-  })
-  .describe("Start an explicit link of a sign-in method to the signed-in account.");
+      .optional(),
+  }))();
 
+/** Start an explicit link of a sign-in method to the signed-in account. */
 export type CfgAccountsOauthGoogleLinkCreateBody = zod.input<
   typeof CfgAccountsOauthGoogleLinkCreateBody
 >;

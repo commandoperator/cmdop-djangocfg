@@ -4,14 +4,23 @@
  */
 import * as zod from "zod";
 
-export const SignOutOthers = zod
-  .object({
+/**
+ * One refresh token in, a new pair out; every other session of the person has ended.
+ *
+ * The token goes through all the checks of a renewal first. The old pair ends as well: a copy of it on another device is no
+ * better than any other session. If the answer is lost, this device signs in again like the rest.
+ */
+export const SignOutOthers = /* @__PURE__ */ (() =>
+  zod.object({
     refresh: zod.string(),
     access: zod.string(),
-  })
-  .describe(
-    "One refresh token in, a new pair out; every other session of the person has ended.\n\nThe token goes through all the checks of a renewal first. The old pair ends as well: a copy of it on another device is no\nbetter than any other session. If the answer is lost, this device signs in again like the rest."
-  );
+  }))();
 
+/**
+ * One refresh token in, a new pair out; every other session of the person has ended.
+ *
+ * The token goes through all the checks of a renewal first. The old pair ends as well: a copy of it on another device is no
+ * better than any other session. If the answer is lost, this device signs in again like the rest.
+ */
 export type SignOutOthers = zod.input<typeof SignOutOthers>;
 export type SignOutOthersOutput = zod.output<typeof SignOutOthers>;

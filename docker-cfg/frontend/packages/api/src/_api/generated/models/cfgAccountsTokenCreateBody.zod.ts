@@ -4,14 +4,27 @@
  */
 import * as zod from "zod";
 
-export const CfgAccountsTokenCreateBody = zod
-  .object({
+/**
+ * Validate email+password against live accounts only.
+ *
+ * Subclasses SimpleJWT so the field/validation contract stays theirs, but
+ * replaces ``validate()`` — the token pair itself is minted by the view via
+ * ``RefreshToken.for_user`` so the token
+ * lifetime matches OTP, OAuth and TOTP exactly.
+ */
+export const CfgAccountsTokenCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
     email: zod.email().min(1),
     password: zod.string(),
-  })
-  .describe(
-    "Validate email+password against live accounts only.\n\nSubclasses SimpleJWT so the field/validation contract stays theirs, but\nreplaces ``validate()`` — the token pair itself is minted by the view via\n``RefreshToken.for_user`` so the token\nlifetime matches OTP, OAuth and TOTP exactly."
-  );
+  }))();
 
+/**
+ * Validate email+password against live accounts only.
+ *
+ * Subclasses SimpleJWT so the field/validation contract stays theirs, but
+ * replaces ``validate()`` — the token pair itself is minted by the view via
+ * ``RefreshToken.for_user`` so the token
+ * lifetime matches OTP, OAuth and TOTP exactly.
+ */
 export type CfgAccountsTokenCreateBody = zod.input<typeof CfgAccountsTokenCreateBody>;
 export type CfgAccountsTokenCreateBodyOutput = zod.output<typeof CfgAccountsTokenCreateBody>;

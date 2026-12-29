@@ -4,8 +4,41 @@
  */
 import * as zod from "zod";
 
-export const WebmailLinkProviderEnum = zod
-  .enum([
+/**
+ * * `gmail` - gmail
+ * * `outlook` - outlook
+ * * `yahoo` - yahoo
+ * * `icloud` - icloud
+ * * `proton` - proton
+ * * `zoho` - zoho
+ * * `aol` - aol
+ * * `fastmail` - fastmail
+ * * `gmx` - gmx
+ * * `mailcom` - mailcom
+ * * `mail_ru` - mail_ru
+ * * `yandex` - yandex
+ * * `rambler` - rambler
+ * * `qq` - qq
+ * * `netease` - netease
+ * * `sina` - sina
+ * * `aliyun` - aliyun
+ * * `naver` - naver
+ * * `daum` - daum
+ * * `web_de` - web_de
+ * * `tonline` - tonline
+ * * `seznam` - seznam
+ * * `wp_pl` - wp_pl
+ * * `o2_pl` - o2_pl
+ * * `interia` - interia
+ * * `libero` - libero
+ * * `virgilio` - virgilio
+ * * `orange` - orange
+ * * `laposte` - laposte
+ * * `free_fr` - free_fr
+ * * `sfr` - sfr
+ */
+export const WebmailLinkProviderEnum = /* @__PURE__ */ (() =>
+  zod.enum([
     "gmail",
     "outlook",
     "yahoo",
@@ -37,10 +70,40 @@ export const WebmailLinkProviderEnum = zod
     "laposte",
     "free_fr",
     "sfr",
-  ])
-  .describe(
-    "* `gmail` - gmail\n* `outlook` - outlook\n* `yahoo` - yahoo\n* `icloud` - icloud\n* `proton` - proton\n* `zoho` - zoho\n* `aol` - aol\n* `fastmail` - fastmail\n* `gmx` - gmx\n* `mailcom` - mailcom\n* `mail_ru` - mail_ru\n* `yandex` - yandex\n* `rambler` - rambler\n* `qq` - qq\n* `netease` - netease\n* `sina` - sina\n* `aliyun` - aliyun\n* `naver` - naver\n* `daum` - daum\n* `web_de` - web_de\n* `tonline` - tonline\n* `seznam` - seznam\n* `wp_pl` - wp_pl\n* `o2_pl` - o2_pl\n* `interia` - interia\n* `libero` - libero\n* `virgilio` - virgilio\n* `orange` - orange\n* `laposte` - laposte\n* `free_fr` - free_fr\n* `sfr` - sfr"
-  );
+  ]))();
 
+/**
+ * * `gmail` - gmail
+ * * `outlook` - outlook
+ * * `yahoo` - yahoo
+ * * `icloud` - icloud
+ * * `proton` - proton
+ * * `zoho` - zoho
+ * * `aol` - aol
+ * * `fastmail` - fastmail
+ * * `gmx` - gmx
+ * * `mailcom` - mailcom
+ * * `mail_ru` - mail_ru
+ * * `yandex` - yandex
+ * * `rambler` - rambler
+ * * `qq` - qq
+ * * `netease` - netease
+ * * `sina` - sina
+ * * `aliyun` - aliyun
+ * * `naver` - naver
+ * * `daum` - daum
+ * * `web_de` - web_de
+ * * `tonline` - tonline
+ * * `seznam` - seznam
+ * * `wp_pl` - wp_pl
+ * * `o2_pl` - o2_pl
+ * * `interia` - interia
+ * * `libero` - libero
+ * * `virgilio` - virgilio
+ * * `orange` - orange
+ * * `laposte` - laposte
+ * * `free_fr` - free_fr
+ * * `sfr` - sfr
+ */
 export type WebmailLinkProviderEnum = zod.input<typeof WebmailLinkProviderEnum>;
 export type WebmailLinkProviderEnumOutput = zod.output<typeof WebmailLinkProviderEnum>;

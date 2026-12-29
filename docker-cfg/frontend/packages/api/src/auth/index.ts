@@ -32,8 +32,6 @@ export * from './constants';
 
 // Persisted auth trace: `authTrace(ev, fields)` and the readers behind `window.__cfgAuth`.
 export * from './trace';
-import { registerAuthCopy } from './trace';
-registerAuthCopy();
 
 // Contexts
 export * from './context';

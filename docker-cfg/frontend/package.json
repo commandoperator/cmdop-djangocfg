@@ -15,6 +15,7 @@
     "check:tailwind-var-syntax": "node scripts/check-tailwind-var-syntax.mjs",
     "check:translate-no": "node scripts/check-translate-no.mjs",
     "check:effect-defaults": "node scripts/check-effect-defaults.mjs",
+    "check:page-weight": "node scripts/page-weight.mjs --check",
     "check": "turbo check check-types",
     "test": "turbo test",
     "test:publish": "node --test scripts/publish/lib/*.test.mjs",

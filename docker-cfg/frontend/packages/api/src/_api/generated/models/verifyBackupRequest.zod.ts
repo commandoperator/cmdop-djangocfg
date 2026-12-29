@@ -7,16 +7,18 @@ import * as zod from "zod";
 export const verifyBackupRequestBackupCodeMin = 8;
 export const verifyBackupRequestBackupCodeMax = 8;
 
-export const VerifyBackupRequest = zod
-  .object({
-    session_id: zod.uuid().describe("2FA session ID from login response"),
+/** Serializer for backup code verification during login. */
+export const VerifyBackupRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** 2FA session ID from login response */
+    session_id: zod.uuid(),
+    /** 8-character backup recovery code */
     backup_code: zod
       .string()
       .min(verifyBackupRequestBackupCodeMin)
-      .max(verifyBackupRequestBackupCodeMax)
-      .describe("8-character backup recovery code"),
-  })
-  .describe("Serializer for backup code verification during login.");
+      .max(verifyBackupRequestBackupCodeMax),
+  }))();
 
+/** Serializer for backup code verification during login. */
 export type VerifyBackupRequest = zod.input<typeof VerifyBackupRequest>;
 export type VerifyBackupRequestOutput = zod.output<typeof VerifyBackupRequest>;

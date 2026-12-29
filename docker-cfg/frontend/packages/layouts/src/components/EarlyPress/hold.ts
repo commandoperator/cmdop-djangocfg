@@ -1,0 +1,54 @@
+/**
+ * What a person does before the page is awake.
+ *
+ * On a slow phone the server's page is drawn many seconds before React answers. A button pressed then made the browser send the form by itself:
+ * the page loaded anew, everything typed was gone and nothing left the phone. Nobody saw it, neither the person nor a monitor. Measured with
+ * 400 ms, 400 kbit/s and a processor four times slower: drawn, filled in and pressed at 12 to 16 s, before the form was React's.
+ *
+ * This script stands in the page before any bundle. It keeps what is typed and stops the browser. Once React has the field, it gives React the
+ * words. The press itself is given back only to a form that asks for it with `data-early-press="send"`: a sign-in, a payment or a deletion is never
+ * sent by a script, the person presses again. A form with an `action` of its own needs no script and is left alone.
+ *
+ * Never kept: a password, a one-time code, a card's fields, a file. Everything else stays in the page's memory and nowhere else.
+ *
+ * A plain string: it runs before the bundles, and no build step may add a helper to it. "React has it" is read from the property that React puts
+ * on every element it has taken over (`__reactProps$…`).
+ */
+
+/** Set by `EarlyPressAwake` when the first effects have run. */
+export const AWAKE = '__djangocfgAwake';
+/** On `<html>` while a press is held: React minds an attribute on the form, and none here. */
+export const HELD = 'data-early-press-held';
+/** What a form says when a press before its time may be sent for the person. */
+export const EARLY_PRESS_SEND = { 'data-early-press': 'send' } as const;
+
+export const EARLY_PRESS_SCRIPT = `(function(){try{
+if(window.__djangocfgEarlyPress)return;window.__djangocfgEarlyPress=true;
+var typed=new Map(),press=null,timer=0,FIELDS='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=password]):not([type=hidden]),textarea,select';
+function awake(n){return !!window.${AWAKE}&&Object.keys(n).some(function(k){return k.indexOf('__reactProps$')===0})}
+function secret(f){return /password|one-time-code|(^|\\s)cc-/.test(f.getAttribute('autocomplete')||'')}
+function mark(on){document.documentElement.toggleAttribute('${HELD}',on)}
+function later(){clearTimeout(timer);timer=setTimeout(look,50)}
+function drop(){press=null;mark(false)}
+function give(f,v){
+if(f.tagName==='SELECT'){f.value=v;f.dispatchEvent(new Event('change',{bubbles:true}));return}
+f.value='';Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f),'value').set.call(f,v);
+f.dispatchEvent(new Event('input',{bubbles:true}))}
+function look(){
+typed.forEach(function(v,f){if(f.isConnected&&!awake(f))return;typed.delete(f);if(f.isConnected&&f.value!==v||f.isConnected&&f.tagName!=='SELECT')give(f,v)});
+if(press){var p=press,now=Date.now();
+if(!p.form.isConnected||now>p.until)drop();
+else if(awake(p.form)){
+if(!p.seen){p.seen=now;p.until=now+10000}
+else if(p.form.getAttribute('data-early-press')!=='send')drop();
+else if(!(p.by&&p.by.isConnected&&p.by.disabled)){drop();p.form.requestSubmit(p.by&&p.by.isConnected?p.by:undefined)}}}
+if(typed.size||press)later()}
+document.addEventListener('input',function(e){var f=e.target;
+if(!f.matches||!f.matches(FIELDS)||secret(f))return;
+if(awake(f)){typed.delete(f);return}
+typed.set(f,f.value);later()},true);
+document.addEventListener('submit',function(e){var f=e.target;
+if(f.hasAttribute('action')||f.getAttribute('method')==='dialog'||awake(f))return;
+e.preventDefault();e.stopPropagation();mark(true);
+press={form:f,by:e.submitter,until:Date.now()+60000,seen:0};later()},true);
+}catch(e){}})();`;

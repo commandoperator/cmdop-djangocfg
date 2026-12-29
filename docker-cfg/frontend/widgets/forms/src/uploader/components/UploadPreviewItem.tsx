@@ -12,7 +12,7 @@ import {
 } from '@djangocfg/ui-core/components';
 import { useT } from '@djangocfg/i18n';
 import { formatFileSize, truncateFilename } from '../utils';
-import type { UploadPreviewItemProps, AssetType, UploadStatus } from '../types';
+import type { UploadPreviewItemProps, AssetType } from '../types';
 
 const ASSET_ICONS: Record<AssetType, typeof FileIcon> = {
   image: ImageIcon,
@@ -20,8 +20,6 @@ const ASSET_ICONS: Record<AssetType, typeof FileIcon> = {
   video: FileVideo,
   document: FileIcon,
 };
-
-const REMOVABLE_STATUSES: UploadStatus[] = ['pending', 'uploading', 'error', 'aborted'];
 
 export function UploadPreviewItem({
   item,
@@ -59,7 +57,7 @@ export function UploadPreviewItem({
   const canShowImagePreview = showThumbnail && !!previewUrl && assetType === 'image';
   const canShowVideoPreview = showThumbnail && !!previewUrl && assetType === 'video';
   const canRetry = (status === 'error' || status === 'aborted') && !!onRetry;
-  const canRemove = REMOVABLE_STATUSES.includes(status) && !!onRemove;
+  const canRemove = !!onRemove;
   const isUploading = status === 'uploading';
   const hasError = !!error;
 

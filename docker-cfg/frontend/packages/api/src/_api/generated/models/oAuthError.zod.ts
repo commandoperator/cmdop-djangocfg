@@ -4,45 +4,59 @@
  */
 import * as zod from "zod";
 
-export const OAuthError = zod
-  .object({
-    error: zod
-      .enum([
-        "oauth_disabled",
-        "github_oauth_disabled",
-        "origin_not_allowed",
-        "missing_redirect_uri",
-        "invalid_state",
-        "oauth_exchange_failed",
-        "invalid_id_token",
-        "email_missing",
-        "email_not_verified",
-        "hosted_domain_not_allowed",
-        "account_inactive",
-        "link_not_allowed",
-        "registration_closed",
-        "rate_limited",
-        "provider_unavailable",
-        "server_error",
-        "not_found",
-        "second_factor_required",
-        "already_linked",
-      ])
-      .describe(
-        "* `oauth_disabled` - oauth_disabled\n* `github_oauth_disabled` - github_oauth_disabled\n* `origin_not_allowed` - origin_not_allowed\n* `missing_redirect_uri` - missing_redirect_uri\n* `invalid_state` - invalid_state\n* `oauth_exchange_failed` - oauth_exchange_failed\n* `invalid_id_token` - invalid_id_token\n* `email_missing` - email_missing\n* `email_not_verified` - email_not_verified\n* `hosted_domain_not_allowed` - hosted_domain_not_allowed\n* `account_inactive` - account_inactive\n* `link_not_allowed` - link_not_allowed\n* `registration_closed` - registration_closed\n* `rate_limited` - rate_limited\n* `provider_unavailable` - provider_unavailable\n* `server_error` - server_error\n* `not_found` - not_found\n* `second_factor_required` - second_factor_required\n* `already_linked` - already_linked"
-      )
-      .describe(
-        "Error code (closed set)\n\n* `oauth_disabled` - oauth_disabled\n* `github_oauth_disabled` - github_oauth_disabled\n* `origin_not_allowed` - origin_not_allowed\n* `missing_redirect_uri` - missing_redirect_uri\n* `invalid_state` - invalid_state\n* `oauth_exchange_failed` - oauth_exchange_failed\n* `invalid_id_token` - invalid_id_token\n* `email_missing` - email_missing\n* `email_not_verified` - email_not_verified\n* `hosted_domain_not_allowed` - hosted_domain_not_allowed\n* `account_inactive` - account_inactive\n* `link_not_allowed` - link_not_allowed\n* `registration_closed` - registration_closed\n* `rate_limited` - rate_limited\n* `provider_unavailable` - provider_unavailable\n* `server_error` - server_error\n* `not_found` - not_found\n* `second_factor_required` - second_factor_required\n* `already_linked` - already_linked"
-      ),
-    error_description: zod.string().optional().describe("Human-readable error description"),
-    email: zod
-      .email()
-      .optional()
-      .describe(
-        "Only with `registration_closed` and `link_not_allowed` on a callback: the address the person has just proved at the provider"
-      ),
-  })
-  .describe("Error response for OAuth endpoints.");
+/** Error response for OAuth endpoints. */
+export const OAuthError = /* @__PURE__ */ (() =>
+  zod.object({
+    /**
+     * Error code (closed set)
+     *
+     * * `oauth_disabled` - oauth_disabled
+     * * `github_oauth_disabled` - github_oauth_disabled
+     * * `origin_not_allowed` - origin_not_allowed
+     * * `missing_redirect_uri` - missing_redirect_uri
+     * * `invalid_state` - invalid_state
+     * * `oauth_exchange_failed` - oauth_exchange_failed
+     * * `invalid_id_token` - invalid_id_token
+     * * `email_missing` - email_missing
+     * * `email_not_verified` - email_not_verified
+     * * `hosted_domain_not_allowed` - hosted_domain_not_allowed
+     * * `account_inactive` - account_inactive
+     * * `link_not_allowed` - link_not_allowed
+     * * `registration_closed` - registration_closed
+     * * `rate_limited` - rate_limited
+     * * `provider_unavailable` - provider_unavailable
+     * * `server_error` - server_error
+     * * `not_found` - not_found
+     * * `second_factor_required` - second_factor_required
+     * * `already_linked` - already_linked
+     */
+    error: zod.enum([
+      "oauth_disabled",
+      "github_oauth_disabled",
+      "origin_not_allowed",
+      "missing_redirect_uri",
+      "invalid_state",
+      "oauth_exchange_failed",
+      "invalid_id_token",
+      "email_missing",
+      "email_not_verified",
+      "hosted_domain_not_allowed",
+      "account_inactive",
+      "link_not_allowed",
+      "registration_closed",
+      "rate_limited",
+      "provider_unavailable",
+      "server_error",
+      "not_found",
+      "second_factor_required",
+      "already_linked",
+    ]),
+    /** Human-readable error description */
+    error_description: zod.string().optional(),
+    /** Only with `registration_closed` and `link_not_allowed` on a callback: the address the person has just proved at the provider */
+    email: zod.email().optional(),
+  }))();
 
+/** Error response for OAuth endpoints. */
 export type OAuthError = zod.input<typeof OAuthError>;
 export type OAuthErrorOutput = zod.output<typeof OAuthError>;

@@ -21,51 +21,51 @@ export const requiredConfirmResponseUserOneLanguageMax = 10;
 export const requiredConfirmResponseUserOneTimezoneMax = 64;
 
 export const requiredConfirmResponseUserOneUnansweredMessagesCountDefault = 0;
-export const RequiredConfirmResponse = zod
-  .object({
+/** The backup codes, shown once, and the tokens of the finished sign-in. */
+export const RequiredConfirmResponse = /* @__PURE__ */ (() =>
+  zod.object({
     message: zod.string(),
-    backup_codes: zod.array(zod.string()).describe("List of backup recovery codes (save these!)"),
-    backup_codes_warning: zod.string().describe("Warning message about backup codes"),
-    access_token: zod.string().describe("JWT access token"),
-    refresh_token: zod.string().describe("JWT refresh token"),
-    user: zod
-      .object({
-        id: zod.int(),
-        public_id: zod.uuid().nullish(),
-        short_code: zod.string().max(requiredConfirmResponseUserOneShortCodeMax).nullish(),
-        email: zod.email(),
-        first_name: zod.string().max(requiredConfirmResponseUserOneFirstNameMax).nullish(),
-        last_name: zod.string().max(requiredConfirmResponseUserOneLastNameMax).nullish(),
-        full_name: zod
-          .string()
-          .describe("Get the profile name, falling back to a linked Google name and then email."),
-        initials: zod.string().describe("Get user's initials for avatar fallback."),
-        display_username: zod.string().describe("Get formatted username for display."),
-        company: zod.string().max(requiredConfirmResponseUserOneCompanyMax).nullish(),
-        phone: zod.string().max(requiredConfirmResponseUserOnePhoneMax).nullish(),
-        position: zod.string().max(requiredConfirmResponseUserOnePositionMax).nullish(),
-        language: zod.string().max(requiredConfirmResponseUserOneLanguageMax).nullish(),
-        timezone: zod.string().max(requiredConfirmResponseUserOneTimezoneMax).nullish(),
-        avatar: zod.url().nullable(),
-        is_staff: zod
-          .boolean()
-          .describe("Designates whether the user can log into this admin site."),
-        is_superuser: zod
-          .boolean()
-          .describe(
-            "Designates that this user has all permissions without explicitly assigning them."
-          ),
-        date_joined: zod.iso.datetime({ offset: true }),
-        last_login: zod.iso.datetime({ offset: true }).nullable(),
-        unanswered_messages_count: zod
-          .int()
-          .default(requiredConfirmResponseUserOneUnansweredMessagesCountDefault),
-        api_key: zod.string().nullable(),
-      })
-      .describe("User data returned after 2FA verification.")
-      .describe("User profile data"),
-  })
-  .describe("The backup codes, shown once, and the tokens of the finished sign-in.");
+    /** List of backup recovery codes (save these!) */
+    backup_codes: zod.array(zod.string()),
+    /** Warning message about backup codes */
+    backup_codes_warning: zod.string(),
+    /** JWT access token */
+    access_token: zod.string(),
+    /** JWT refresh token */
+    refresh_token: zod.string(),
+    /** User profile data */
+    user: zod.object({
+      id: zod.int(),
+      public_id: zod.uuid().nullish(),
+      short_code: zod.string().max(requiredConfirmResponseUserOneShortCodeMax).nullish(),
+      email: zod.email(),
+      first_name: zod.string().max(requiredConfirmResponseUserOneFirstNameMax).nullish(),
+      last_name: zod.string().max(requiredConfirmResponseUserOneLastNameMax).nullish(),
+      /** Get the profile name, falling back to a linked Google name and then email. */
+      full_name: zod.string(),
+      /** Get user's initials for avatar fallback. */
+      initials: zod.string(),
+      /** Get formatted username for display. */
+      display_username: zod.string(),
+      company: zod.string().max(requiredConfirmResponseUserOneCompanyMax).nullish(),
+      phone: zod.string().max(requiredConfirmResponseUserOnePhoneMax).nullish(),
+      position: zod.string().max(requiredConfirmResponseUserOnePositionMax).nullish(),
+      language: zod.string().max(requiredConfirmResponseUserOneLanguageMax).nullish(),
+      timezone: zod.string().max(requiredConfirmResponseUserOneTimezoneMax).nullish(),
+      avatar: zod.url().nullable(),
+      /** Designates whether the user can log into this admin site. */
+      is_staff: zod.boolean(),
+      /** Designates that this user has all permissions without explicitly assigning them. */
+      is_superuser: zod.boolean(),
+      date_joined: zod.iso.datetime({ offset: true }),
+      last_login: zod.iso.datetime({ offset: true }).nullable(),
+      unanswered_messages_count: zod
+        .int()
+        .default(requiredConfirmResponseUserOneUnansweredMessagesCountDefault),
+      api_key: zod.string().nullable(),
+    }),
+  }))();
 
+/** The backup codes, shown once, and the tokens of the finished sign-in. */
 export type RequiredConfirmResponse = zod.input<typeof RequiredConfirmResponse>;
 export type RequiredConfirmResponseOutput = zod.output<typeof RequiredConfirmResponse>;

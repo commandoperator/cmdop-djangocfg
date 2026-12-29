@@ -4,11 +4,13 @@
  */
 import * as zod from "zod";
 
-export const APIKeyTestRequest = zod
-  .object({
-    key: zod.string().min(1).describe("API key to test"),
-  })
-  .describe("Serializer for testing an API key.");
+/** Serializer for testing an API key. */
+export const APIKeyTestRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** API key to test */
+    key: zod.string().min(1),
+  }))();
 
+/** Serializer for testing an API key. */
 export type APIKeyTestRequest = zod.input<typeof APIKeyTestRequest>;
 export type APIKeyTestRequestOutput = zod.output<typeof APIKeyTestRequest>;

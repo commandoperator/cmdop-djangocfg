@@ -4,16 +4,17 @@
  */
 import * as zod from "zod";
 
-export const APIKey = zod
-  .object({
-    key: zod.string().describe("Masked API key"),
-    reissued_at: zod.iso
-      .datetime({ offset: true })
-      .nullable()
-      .describe("When the key was last regenerated"),
-    created_at: zod.iso.datetime({ offset: true }).describe("When the key was created"),
-  })
-  .describe("Serializer for API key response (masked).");
+/** Serializer for API key response (masked). */
+export const APIKey = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Masked API key */
+    key: zod.string(),
+    /** When the key was last regenerated */
+    reissued_at: zod.iso.datetime({ offset: true }).nullable(),
+    /** When the key was created */
+    created_at: zod.iso.datetime({ offset: true }),
+  }))();
 
+/** Serializer for API key response (masked). */
 export type APIKey = zod.input<typeof APIKey>;
 export type APIKeyOutput = zod.output<typeof APIKey>;

@@ -4,9 +4,9 @@
  */
 import * as zod from "zod";
 
-export const RealtimeHint = zod
-  .object({})
-  .describe("The default event: no payload. The client refetches over REST.");
+/** The default event: no payload. The client refetches over REST. */
+export const RealtimeHint = /* @__PURE__ */ (() => zod.object({}))();
 
+/** The default event: no payload. The client refetches over REST. */
 export type RealtimeHint = zod.input<typeof RealtimeHint>;
 export type RealtimeHintOutput = zod.output<typeof RealtimeHint>;

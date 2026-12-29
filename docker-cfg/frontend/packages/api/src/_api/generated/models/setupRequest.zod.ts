@@ -7,16 +7,17 @@ import * as zod from "zod";
 export const setupRequestDeviceNameDefault = `Authenticator`;
 export const setupRequestDeviceNameMax = 100;
 
-export const SetupRequest = zod
-  .object({
+/** Serializer for starting 2FA setup. */
+export const SetupRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device name for identification (e.g., 'My iPhone') */
     device_name: zod
       .string()
       .min(1)
       .max(setupRequestDeviceNameMax)
-      .default(setupRequestDeviceNameDefault)
-      .describe("Device name for identification (e.g., 'My iPhone')"),
-  })
-  .describe("Serializer for starting 2FA setup.");
+      .default(setupRequestDeviceNameDefault),
+  }))();
 
+/** Serializer for starting 2FA setup. */
 export type SetupRequest = zod.input<typeof SetupRequest>;
 export type SetupRequestOutput = zod.output<typeof SetupRequest>;

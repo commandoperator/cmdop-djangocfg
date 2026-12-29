@@ -18,6 +18,7 @@
  * - AnalyticsProvider (Google Analytics, optional)
  * - LocaleSuggestion (offers the visitor's language when `i18n` has several locales)
  * - PwaInstall (offers to install the site as an app; off until `pwaInstall` is set)
+ * - EarlyPress (a form filled in and pressed before React is there keeps its words, on by default)
  * - keepTranslatedPageAlive (the page survives the browser's translation, on by default)
  * - ErrorTrackingProvider (error handling)
  * - ErrorBoundary (React error boundary, enabled by default)
@@ -65,6 +66,7 @@ import { AuthDialog } from '../../snippets/AuthDialog';
 import type { BaseLayoutProps } from '../types/layout.types';
 import { LayoutI18nProvider } from '../../shared/LayoutI18nProvider';
 import { LocaleSuggestion } from '../../components/LocaleSuggestion';
+import { EarlyPress } from '../../components/EarlyPress';
 import { PwaInstall, PwaInstallCapture } from '../../components/PwaInstall';
 import { ProjectNameProvider } from '../../shared/ProjectContext';
 import { PwaManifestCheck, PwaMetaGuard } from './pwaMeta';
@@ -143,6 +145,7 @@ export function BaseApp({
   i18n,
   pwaMeta = true,
   pwaInstall = false,
+  earlyPress = true,
   translatedPage = true,
   aiAgents,
   progressBar = true,
@@ -176,6 +179,7 @@ export function BaseApp({
 
   const content = (
     <>
+    {earlyPress && <EarlyPress />}
     {pwaMeta && <PwaMetaGuard />}
     {pwaMeta && <PwaManifestCheck />}
     {pwaInstall && <PwaInstallCapture />}

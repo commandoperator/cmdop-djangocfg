@@ -7,14 +7,13 @@ import * as zod from "zod";
 export const demoPingEventNoteDefault = ``;
 export const demoPingEventNoteMax = 200;
 
-export const DemoPingEvent = zod.object({
-  at: zod.iso.datetime({ offset: true }).optional().describe("When the ping was sent"),
-  note: zod
-    .string()
-    .max(demoPingEventNoteMax)
-    .default(demoPingEventNoteDefault)
-    .describe("Free text typed by the sender"),
-});
+export const DemoPingEvent = /* @__PURE__ */ (() =>
+  zod.object({
+    /** When the ping was sent */
+    at: zod.iso.datetime({ offset: true }).optional(),
+    /** Free text typed by the sender */
+    note: zod.string().max(demoPingEventNoteMax).default(demoPingEventNoteDefault),
+  }))();
 
 export type DemoPingEvent = zod.input<typeof DemoPingEvent>;
 export type DemoPingEventOutput = zod.output<typeof DemoPingEvent>;

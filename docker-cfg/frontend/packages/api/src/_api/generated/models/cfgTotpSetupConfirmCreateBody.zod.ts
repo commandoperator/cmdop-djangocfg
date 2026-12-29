@@ -7,16 +7,18 @@ import * as zod from "zod";
 export const cfgTotpSetupConfirmCreateBodyCodeMin = 6;
 export const cfgTotpSetupConfirmCreateBodyCodeMax = 6;
 
-export const CfgTotpSetupConfirmCreateBody = zod
-  .object({
-    device_id: zod.uuid().describe("Device ID from setup response"),
+/** Serializer for confirming 2FA setup with first code. */
+export const CfgTotpSetupConfirmCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device ID from setup response */
+    device_id: zod.uuid(),
+    /** 6-digit TOTP code from authenticator app */
     code: zod
       .string()
       .min(cfgTotpSetupConfirmCreateBodyCodeMin)
-      .max(cfgTotpSetupConfirmCreateBodyCodeMax)
-      .describe("6-digit TOTP code from authenticator app"),
-  })
-  .describe("Serializer for confirming 2FA setup with first code.");
+      .max(cfgTotpSetupConfirmCreateBodyCodeMax),
+  }))();
 
+/** Serializer for confirming 2FA setup with first code. */
 export type CfgTotpSetupConfirmCreateBody = zod.input<typeof CfgTotpSetupConfirmCreateBody>;
 export type CfgTotpSetupConfirmCreateBodyOutput = zod.output<typeof CfgTotpSetupConfirmCreateBody>;

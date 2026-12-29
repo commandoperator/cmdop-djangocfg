@@ -8,47 +8,55 @@ export const oAuthTokenResponseRequires2faDefault = false;
 export const oAuthTokenResponseIsNewUserDefault = false;
 export const oAuthTokenResponseIsNewConnectionDefault = false;
 export const oAuthTokenResponseRequires2faSetupDefault = false;
-export const OAuthTokenResponse = zod
-  .object({
-    requires_2fa: zod
-      .boolean()
-      .default(oAuthTokenResponseRequires2faDefault)
-      .describe("True if 2FA verification is required"),
-    session_id: zod.uuid().nullish().describe("2FA session ID (only when requires_2fa=True)"),
-    access: zod.string().nullish().describe("JWT access token (null when requires_2fa=True)"),
-    refresh: zod.string().nullish().describe("JWT refresh token (null when requires_2fa=True)"),
-    user: zod
-      .record(zod.string(), zod.unknown())
-      .nullish()
-      .describe("Authenticated user info (null when requires_2fa=True)"),
-    is_new_user: zod
-      .boolean()
-      .default(oAuthTokenResponseIsNewUserDefault)
-      .describe("True if a new user was created during this OAuth flow"),
-    is_new_connection: zod
-      .boolean()
-      .default(oAuthTokenResponseIsNewConnectionDefault)
-      .describe("True if a new OAuth connection was created"),
-    requires_2fa_setup: zod
-      .boolean()
-      .default(oAuthTokenResponseRequires2faSetupDefault)
-      .describe(
-        "The project requires a second factor and this account has none: set it up to finish the sign-in"
-      ),
-    setup_session_id: zod
-      .uuid()
-      .nullish()
-      .describe(
-        "Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then"
-      ),
-    should_prompt_2fa: zod
-      .boolean()
-      .optional()
-      .describe("True if user should be prompted to enable 2FA"),
-  })
-  .describe(
-    "Response with JWT tokens after OAuth authentication.\n\nWhen 2FA is required:\n- requires_2fa: True\n- session_id: UUID of 2FA verification session\n- access/refresh/user: null\n\nWhen 2FA is not required:\n- requires_2fa: False\n- session_id: null\n- access/refresh/user: populated"
-  );
+/**
+ * Response with JWT tokens after OAuth authentication.
+ *
+ * When 2FA is required:
+ * - requires_2fa: True
+ * - session_id: UUID of 2FA verification session
+ * - access/refresh/user: null
+ *
+ * When 2FA is not required:
+ * - requires_2fa: False
+ * - session_id: null
+ * - access/refresh/user: populated
+ */
+export const OAuthTokenResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** True if 2FA verification is required */
+    requires_2fa: zod.boolean().default(oAuthTokenResponseRequires2faDefault),
+    /** 2FA session ID (only when requires_2fa=True) */
+    session_id: zod.uuid().nullish(),
+    /** JWT access token (null when requires_2fa=True) */
+    access: zod.string().nullish(),
+    /** JWT refresh token (null when requires_2fa=True) */
+    refresh: zod.string().nullish(),
+    /** Authenticated user info (null when requires_2fa=True) */
+    user: zod.record(zod.string(), zod.unknown()).nullish(),
+    /** True if a new user was created during this OAuth flow */
+    is_new_user: zod.boolean().default(oAuthTokenResponseIsNewUserDefault),
+    /** True if a new OAuth connection was created */
+    is_new_connection: zod.boolean().default(oAuthTokenResponseIsNewConnectionDefault),
+    /** The project requires a second factor and this account has none: set it up to finish the sign-in */
+    requires_2fa_setup: zod.boolean().default(oAuthTokenResponseRequires2faSetupDefault),
+    /** Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then */
+    setup_session_id: zod.uuid().nullish(),
+    /** True if user should be prompted to enable 2FA */
+    should_prompt_2fa: zod.boolean().optional(),
+  }))();
 
+/**
+ * Response with JWT tokens after OAuth authentication.
+ *
+ * When 2FA is required:
+ * - requires_2fa: True
+ * - session_id: UUID of 2FA verification session
+ * - access/refresh/user: null
+ *
+ * When 2FA is not required:
+ * - requires_2fa: False
+ * - session_id: null
+ * - access/refresh/user: populated
+ */
 export type OAuthTokenResponse = zod.input<typeof OAuthTokenResponse>;
 export type OAuthTokenResponseOutput = zod.output<typeof OAuthTokenResponse>;

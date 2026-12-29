@@ -1,6 +1,6 @@
 'use client';
 
-import { readVisit } from '@djangocfg/layouts';
+import { EARLY_PRESS_SEND, readVisit } from '@djangocfg/layouts';
 import { Button, Input, Label, Textarea } from '@djangocfg/ui-core';
 
 import { useContactRequestsCreate } from '@/api/generated/endpoints/contact/contact';
@@ -36,7 +36,7 @@ export default function ContactPage() {
         {sending.isSuccess ? (
           <p role="status">{app('contact.sent')}</p>
         ) : (
-          <form className="flex flex-col gap-4" onSubmit={submit}>
+          <form {...EARLY_PRESS_SEND} className="flex flex-col gap-4" onSubmit={submit}>
             <div className="space-y-2">
               <Label htmlFor="contact-name">{app('contact.name')}</Label>
               <Input id="contact-name" name="name" autoComplete="name" maxLength={120} required />

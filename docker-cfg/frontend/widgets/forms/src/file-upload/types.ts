@@ -56,6 +56,9 @@ export interface FileUploadItemContextValue {
   messageId: string;
 }
 
+/** Why a file was not taken; the words for a person are the project's own. */
+export type FileRejectReason = 'too_large' | 'type' | 'too_many' | 'custom';
+
 export interface FileUploadProps
   extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange'> {
   value?: File[];
@@ -63,7 +66,8 @@ export interface FileUploadProps
   onValueChange?: (files: File[]) => void;
   onAccept?: (files: File[]) => void;
   onFileAccept?: (file: File) => void;
-  onFileReject?: (file: File, message: string) => void;
+  /** `message` is English, or what `onFileValidate` said (`custom`); translate by `reason`. A file may be refused for two reasons, one call each. */
+  onFileReject?: (file: File, message: string, reason: FileRejectReason) => void;
   onFileValidate?: (file: File) => string | null | undefined;
   onUpload?: (
     files: File[],

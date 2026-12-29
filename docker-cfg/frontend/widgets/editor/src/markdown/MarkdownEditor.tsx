@@ -20,6 +20,7 @@ import type { SlashCommandInfo } from './slash/types';
 import { SubmitOnEnter } from './submitOnEnter';
 import { ChipNode } from './chip/ChipNode';
 import { syncChips } from './chip/syncChips';
+import { isLetterLink, LETTER_KIT, LETTER_WORDS } from './letter';
 import type { MentionAttrs, MentionConfig } from './types';
 import './styles.css';
 
@@ -204,6 +205,13 @@ export interface MarkdownEditorProps {
    *  only when this handler is supplied — otherwise Cmd+S falls through.
    */
   onSave?: (markdown: string) => void;
+  /** The accessible name of the text box. Without a visible label tied to it, give one. */
+  label?: string;
+  /**
+   * `letter`: only what a mail program shows and the server's `letter_from_markdown` keeps (paragraphs, line breaks, bold, italic, lists, quotes,
+   * links to http, https and mailto), typed, by shortcut or pasted. No path or URL chips. Read once, on first render.
+   */
+  format?: 'letter';
 }
 
 /**
@@ -236,8 +244,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     unstyled = false,
     mentions,
     slashCommands,
-    filePathChips = true,
-    urlChips = true,
+    format,
+    label,
+    filePathChips = format !== 'letter',
+    urlChips = format !== 'letter',
     onMentionIdsChange,
     onSubmit,
     autoFocus = false,
@@ -273,6 +283,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   // in refs so the post-`setContent` `syncChips` pass reads the right flags.
   const filePathChipsOnMountRef = useRef<boolean>(filePathChips);
   const urlChipsOnMountRef = useRef<boolean>(urlChips);
+  const letterOnMountRef = useRef(format === 'letter');
   const slashWarnedRef = useRef(false);
   if (
     process.env.NODE_ENV !== 'production' &&
@@ -316,9 +327,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   }
 
   const extensions = useMemo(() => {
+    const letter = letterOnMountRef.current;
     const exts: AnyExtension[] = [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
+        ...(letter ? LETTER_KIT : {}),
         // Constrain the bundled Link extension's autolinker. The default
         // links bare dotted tokens (e.g. a file path's `manifest.md`)
         // and can over-capture pasted prose; we only auto-link real
@@ -334,10 +347,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           defaultProtocol: 'https',
           autolink: !urlChipsOnMountRef.current,
           shouldAutoLink: shouldAutoLinkUrl,
+          ...(letter ? { openOnClick: false, isAllowedUri: isLetterLink } : {}),
         },
       }),
       Placeholder.configure({ placeholder }),
-      Markdown,
+      // In a letter one line break is one: people press Enter once under "Dear Ana,".
+      letter ? Markdown.configure({ markedOptions: { breaks: true } }) : Markdown,
       // SubmitOnEnter — when the consumer wired an onSubmit, intercept
       // Enter at the keymap level (before StarterKit's HardBreak).
       // The extension calls through `onSubmitRef.current` so handler
@@ -351,6 +366,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         },
       }),
     ];
+
+    if (letter) exts.push(...LETTER_WORDS);
 
     // SlashCommandNode — TipTap atom that paints the `/verb` chip.
     // Registered whenever `slashCommands` was defined on first render
@@ -474,6 +491,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         // input read too small against the rest of the chat surface.
         class: 'markdown-editor-content focus:outline-none text-[15px]',
         style: `min-height: ${minHeight}px`,
+        ...(label ? { 'aria-label': label } : {}),
       },
       handleDOMEvents: {
         // FILE drops must NOT be consumed by ProseMirror. PM's built-in
@@ -647,6 +665,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
 
 interface ToolbarItem {
   icon: LucideIcon;
+  /** The mark or node it needs: `format="letter"` leaves some out. */
+  name: string;
   action: () => void;
   active: boolean;
   title: string;
@@ -654,19 +674,19 @@ interface ToolbarItem {
 
 function MarkdownToolbar({ editor }: { editor: Editor }) {
   const items = useMemo<(ToolbarItem | null)[]>(() => [
-    { icon: Bold, title: 'Bold', action: () => editor.chain().focus().toggleBold().run(), active: editor.isActive('bold') },
-    { icon: Italic, title: 'Italic', action: () => editor.chain().focus().toggleItalic().run(), active: editor.isActive('italic') },
-    { icon: Strikethrough, title: 'Strike', action: () => editor.chain().focus().toggleStrike().run(), active: editor.isActive('strike') },
-    { icon: Code, title: 'Code', action: () => editor.chain().focus().toggleCode().run(), active: editor.isActive('code') },
+    { icon: Bold, name: 'bold', title: 'Bold', action: () => editor.chain().focus().toggleBold().run(), active: editor.isActive('bold') },
+    { icon: Italic, name: 'italic', title: 'Italic', action: () => editor.chain().focus().toggleItalic().run(), active: editor.isActive('italic') },
+    { icon: Strikethrough, name: 'strike', title: 'Strike', action: () => editor.chain().focus().toggleStrike().run(), active: editor.isActive('strike') },
+    { icon: Code, name: 'code', title: 'Code', action: () => editor.chain().focus().toggleCode().run(), active: editor.isActive('code') },
     null,
-    { icon: Heading1, title: 'H1', action: () => editor.chain().focus().toggleHeading({ level: 1 }).run(), active: editor.isActive('heading', { level: 1 }) },
-    { icon: Heading2, title: 'H2', action: () => editor.chain().focus().toggleHeading({ level: 2 }).run(), active: editor.isActive('heading', { level: 2 }) },
-    { icon: Heading3, title: 'H3', action: () => editor.chain().focus().toggleHeading({ level: 3 }).run(), active: editor.isActive('heading', { level: 3 }) },
+    { icon: Heading1, name: 'heading', title: 'H1', action: () => editor.chain().focus().toggleHeading({ level: 1 }).run(), active: editor.isActive('heading', { level: 1 }) },
+    { icon: Heading2, name: 'heading', title: 'H2', action: () => editor.chain().focus().toggleHeading({ level: 2 }).run(), active: editor.isActive('heading', { level: 2 }) },
+    { icon: Heading3, name: 'heading', title: 'H3', action: () => editor.chain().focus().toggleHeading({ level: 3 }).run(), active: editor.isActive('heading', { level: 3 }) },
     null,
-    { icon: List, title: 'Bullet list', action: () => editor.chain().focus().toggleBulletList().run(), active: editor.isActive('bulletList') },
-    { icon: ListOrdered, title: 'Ordered list', action: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive('orderedList') },
-    { icon: Quote, title: 'Quote', action: () => editor.chain().focus().toggleBlockquote().run(), active: editor.isActive('blockquote') },
-    { icon: Minus, title: 'Divider', action: () => editor.chain().focus().setHorizontalRule().run(), active: false },
+    { icon: List, name: 'bulletList', title: 'Bullet list', action: () => editor.chain().focus().toggleBulletList().run(), active: editor.isActive('bulletList') },
+    { icon: ListOrdered, name: 'orderedList', title: 'Ordered list', action: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive('orderedList') },
+    { icon: Quote, name: 'blockquote', title: 'Quote', action: () => editor.chain().focus().toggleBlockquote().run(), active: editor.isActive('blockquote') },
+    { icon: Minus, name: 'horizontalRule', title: 'Divider', action: () => editor.chain().focus().setHorizontalRule().run(), active: false },
   ], [editor]);
 
   return (
@@ -676,6 +696,7 @@ function MarkdownToolbar({ editor }: { editor: Editor }) {
       aria-label="Text formatting"
     >
       {items.map((item, i) => {
+        if (item && !(item.name in editor.schema.marks || item.name in editor.schema.nodes)) return null;
         if (!item) {
           return <div key={i} className="w-px h-4 bg-border mx-1" aria-hidden="true" />;
         }

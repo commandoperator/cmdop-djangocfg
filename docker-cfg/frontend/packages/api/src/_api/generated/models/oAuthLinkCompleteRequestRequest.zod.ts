@@ -8,21 +8,16 @@ export const oAuthLinkCompleteRequestRequestCodeMax = 2048;
 
 export const oAuthLinkCompleteRequestRequestStateMax = 64;
 
-export const OAuthLinkCompleteRequestRequest = zod
-  .object({
-    code: zod
-      .string()
-      .min(1)
-      .max(oAuthLinkCompleteRequestRequestCodeMax)
-      .describe("Authorization code from the provider callback"),
-    state: zod
-      .string()
-      .min(1)
-      .max(oAuthLinkCompleteRequestRequestStateMax)
-      .describe("State from link start; single use, bound to this user"),
-  })
-  .describe("Finish an explicit link: the provider's code and the state from link start.");
+/** Finish an explicit link: the provider's code and the state from link start. */
+export const OAuthLinkCompleteRequestRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Authorization code from the provider callback */
+    code: zod.string().min(1).max(oAuthLinkCompleteRequestRequestCodeMax),
+    /** State from link start; single use, bound to this user */
+    state: zod.string().min(1).max(oAuthLinkCompleteRequestRequestStateMax),
+  }))();
 
+/** Finish an explicit link: the provider's code and the state from link start. */
 export type OAuthLinkCompleteRequestRequest = zod.input<typeof OAuthLinkCompleteRequestRequest>;
 export type OAuthLinkCompleteRequestRequestOutput = zod.output<
   typeof OAuthLinkCompleteRequestRequest

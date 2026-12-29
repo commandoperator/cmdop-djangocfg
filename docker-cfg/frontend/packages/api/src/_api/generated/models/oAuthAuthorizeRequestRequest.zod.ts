@@ -9,26 +9,21 @@ export const oAuthAuthorizeRequestRequestRedirectUriTwoMax = 0;
 export const oAuthAuthorizeRequestRequestSourceUrlTwoMax = 0;
 
 export const oAuthAuthorizeRequestRequestSelectAccountDefault = false;
-export const OAuthAuthorizeRequestRequest = zod
-  .object({
+/** Request to start OAuth flow. */
+export const OAuthAuthorizeRequestRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin. */
     redirect_uri: zod
       .union([zod.url(), zod.string().max(oAuthAuthorizeRequestRequestRedirectUriTwoMax)])
-      .optional()
-      .describe(
-        "Optional. Must be `<origin>/auth?provider=<id>` for an origin of the resolved site; anything else is rejected with `origin_not_allowed`. Omit it: the server derives it from the request Origin."
-      ),
+      .optional(),
+    /** Optional source URL for registration tracking */
     source_url: zod
       .union([zod.url(), zod.string().max(oAuthAuthorizeRequestRequestSourceUrlTwoMax)])
-      .optional()
-      .describe("Optional source URL for registration tracking"),
-    select_account: zod
-      .boolean()
-      .default(oAuthAuthorizeRequestRequestSelectAccountDefault)
-      .describe(
-        "Make the provider ask which account to use. Google always asks; GitHub only when this is true"
-      ),
-  })
-  .describe("Request to start OAuth flow.");
+      .optional(),
+    /** Make the provider ask which account to use. Google always asks; GitHub only when this is true */
+    select_account: zod.boolean().default(oAuthAuthorizeRequestRequestSelectAccountDefault),
+  }))();
 
+/** Request to start OAuth flow. */
 export type OAuthAuthorizeRequestRequest = zod.input<typeof OAuthAuthorizeRequestRequest>;
 export type OAuthAuthorizeRequestRequestOutput = zod.output<typeof OAuthAuthorizeRequestRequest>;

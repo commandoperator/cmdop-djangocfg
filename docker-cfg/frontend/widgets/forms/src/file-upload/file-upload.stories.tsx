@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { X } from 'lucide-react';
 import {
   FileUpload,
@@ -256,6 +256,34 @@ export const RejectionSafety: Story = {
     const zone = canvasElement.querySelector('[data-slot="file-upload-dropzone"]')!;
     await expect(zone).toHaveAttribute('data-invalid');
     await waitFor(() => expect(zone).not.toHaveAttribute('data-invalid'), { timeout: 3000 });
+  },
+};
+
+const refused = fn();
+
+/** Text pasted in the zone goes where it was pasted; a file is taken. Why a file was not taken comes as a word that a project can translate. */
+export const PasteAndReasons: Story = {
+  tags: ['contract'],
+  render: () => (
+    <FileUpload multiple accept="image/*" maxSize={100} maxFiles={1} onFileValidate={(file) => (file.name === 'odd.png' ? 'Odd' : null)} onFileReject={(file, message, reason) => refused(file.name, message, reason)}>
+      <FileUploadDropzone className="h-24">
+        <input aria-label="Reply" />
+      </FileUploadDropzone>
+    </FileUpload>
+  ),
+  play: async ({ canvasElement }) => {
+    refused.mockClear();
+    const field = within(canvasElement).getByRole('textbox', { name: 'Reply' });
+    const text = new DataTransfer();
+    text.setData('text/plain', 'Dear Ana');
+    // A real event (Testing Library's copy of a clipboard is empty); the answer is whether the browser may go on with its own paste.
+    const paste = (clipboardData: DataTransfer) => field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    await expect(paste(text)).toBe(true);
+
+    const files = new DataTransfer();
+    for (const file of [fileOf('ok.png', 'image/png'), fileOf('odd.png', 'image/png'), fileOf('doc.txt'), fileOf('big.png', 'image/png', 500), fileOf('extra.png', 'image/png')]) files.items.add(file);
+    await expect(paste(files)).toBe(false);
+    await waitFor(() => expect(refused.mock.calls.map(([name, , reason]) => [name, reason])).toEqual([['odd.png', 'custom'], ['doc.txt', 'type'], ['big.png', 'too_large'], ['extra.png', 'too_many']]));
   },
 };
 

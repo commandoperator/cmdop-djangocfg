@@ -4,34 +4,33 @@
  */
 import * as zod from "zod";
 
-export const DeviceListResponse = zod
-  .object({
+/** Response serializer for device list endpoint. */
+export const DeviceListResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Serializer for listing TOTP devices. */
     devices: zod.array(
-      zod
-        .object({
-          id: zod.uuid(),
-          name: zod.string().describe("Device name for identification"),
-          is_primary: zod.boolean().describe("Primary device used for verification"),
-          status: zod
-            .enum(["pending", "active", "disabled"])
-            .describe(
-              "* `pending` - Pending Confirmation\n* `active` - Active\n* `disabled` - Disabled"
-            ),
-          created_at: zod.iso.datetime({ offset: true }),
-          confirmed_at: zod.iso
-            .datetime({ offset: true })
-            .nullable()
-            .describe("When device setup was confirmed"),
-          last_used_at: zod.iso
-            .datetime({ offset: true })
-            .nullable()
-            .describe("Last successful verification"),
-        })
-        .describe("Serializer for listing TOTP devices.")
+      zod.object({
+        id: zod.uuid(),
+        /** Device name for identification */
+        name: zod.string(),
+        /** Primary device used for verification */
+        is_primary: zod.boolean(),
+        /**
+         * * `pending` - Pending Confirmation
+         * * `active` - Active
+         * * `disabled` - Disabled
+         */
+        status: zod.enum(["pending", "active", "disabled"]),
+        created_at: zod.iso.datetime({ offset: true }),
+        /** When device setup was confirmed */
+        confirmed_at: zod.iso.datetime({ offset: true }).nullable(),
+        /** Last successful verification */
+        last_used_at: zod.iso.datetime({ offset: true }).nullable(),
+      })
     ),
     has_2fa_enabled: zod.boolean(),
-  })
-  .describe("Response serializer for device list endpoint.");
+  }))();
 
+/** Response serializer for device list endpoint. */
 export type DeviceListResponse = zod.input<typeof DeviceListResponse>;
 export type DeviceListResponseOutput = zod.output<typeof DeviceListResponse>;

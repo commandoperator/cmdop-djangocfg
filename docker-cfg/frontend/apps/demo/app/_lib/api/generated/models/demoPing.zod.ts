@@ -4,12 +4,14 @@
  */
 import * as zod from "zod";
 
-export const DemoPing = zod.object({
-  id: zod.int(),
-  note: zod.string(),
-  signed_in: zod.boolean().describe("True when a signed-in user sent it"),
-  created_at: zod.iso.datetime({ offset: true }),
-});
+export const DemoPing = /* @__PURE__ */ (() =>
+  zod.object({
+    id: zod.int(),
+    note: zod.string(),
+    /** True when a signed-in user sent it */
+    signed_in: zod.boolean(),
+    created_at: zod.iso.datetime({ offset: true }),
+  }))();
 
 export type DemoPing = zod.input<typeof DemoPing>;
 export type DemoPingOutput = zod.output<typeof DemoPing>;

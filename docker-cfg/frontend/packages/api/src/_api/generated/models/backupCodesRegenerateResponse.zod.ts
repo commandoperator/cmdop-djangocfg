@@ -4,12 +4,15 @@
  */
 import * as zod from "zod";
 
-export const BackupCodesRegenerateResponse = zod
-  .object({
-    backup_codes: zod.array(zod.string()).describe("List of new backup codes (save these!)"),
-    warning: zod.string().describe("Warning about previous codes being invalidated"),
-  })
-  .describe("Response serializer for backup codes regeneration.");
+/** Response serializer for backup codes regeneration. */
+export const BackupCodesRegenerateResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** List of new backup codes (save these!) */
+    backup_codes: zod.array(zod.string()),
+    /** Warning about previous codes being invalidated */
+    warning: zod.string(),
+  }))();
 
+/** Response serializer for backup codes regeneration. */
 export type BackupCodesRegenerateResponse = zod.input<typeof BackupCodesRegenerateResponse>;
 export type BackupCodesRegenerateResponseOutput = zod.output<typeof BackupCodesRegenerateResponse>;

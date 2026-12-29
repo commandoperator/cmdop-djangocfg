@@ -8,6 +8,8 @@ export interface ClipboardPasteOptions {
   enabled?: boolean;
   /** Accept only these MIME type prefixes, e.g. ['image'] */
   acceptTypes?: string[];
+  /** The same as a question about one MIME type (empty when unknown); wins over `acceptTypes`. */
+  accepts?: (type: string) => boolean;
   /** Max file size in bytes (optional) */
   maxBytes?: number;
   /** Called with resolved File objects from clipboard */
@@ -16,85 +18,50 @@ export interface ClipboardPasteOptions {
   onNoMatch?: () => void;
 }
 
+/** What a paste holds for us: files that are there already, or an address to fetch. */
+type Pasted = { files: File[] } | { url: string };
+
 /**
- * Resolves clipboard data into File objects.
+ * Reads the clipboard at once: the browser takes `preventDefault()` only while the event runs, and empties the clipboard after it.
  *
- * Handles all real-world cases:
  *  1. Native file(s) copied from OS (e.g. Finder, Explorer)
  *  2. Screenshots (PrintScreen / Cmd+Shift+4) — come as image/png blob
  *  3. Images copied from browser ("Copy Image") — image/* blob
  *  4. Base64 data: URI in clipboard text  (data:image/png;base64,…)
- *  5. Remote image URL in clipboard text  (https://…/img.jpg)
+ *  5. Remote file URL in clipboard text  (https://…/img.jpg)
  *  6. HTML with <img src="…"> — extracts first src and treats as case 4/5
  */
-async function resolveClipboardFiles(
-  e: ClipboardEvent,
-  acceptTypes: string[],
-  maxBytes: number | undefined,
-): Promise<File[]> {
-  const cd = e.clipboardData;
-  if (!cd) return [];
+export function readPaste(cd: DataTransfer, accepts: (type: string) => boolean, maxBytes: number | undefined): Pasted | null {
+  const fits = (file: File) => {
+    if (!accepts(file.type)) return false;
+    if (!maxBytes || file.size <= maxBytes) return true;
+    logger.warn(`Clipboard file "${file.name}" exceeds size limit`);
+    return false;
+  };
 
-  // ── 1 & 2 & 3: native files / blobs ─────────────────────────────────────
-  const nativeFiles: File[] = [];
-  for (const item of Array.from(cd.items)) {
-    if (item.kind === 'file') {
-      const file = item.getAsFile();
-      if (!file) continue;
-      if (!matchesAccept(file.type, acceptTypes)) continue;
-      if (maxBytes && file.size > maxBytes) {
-        logger.warn(`Clipboard file "${file.name}" exceeds size limit`);
-        continue;
-      }
-      nativeFiles.push(file);
-    }
-  }
-  if (nativeFiles.length > 0) return nativeFiles;
+  const files = Array.from(cd.items)
+    .map((item) => (item.kind === 'file' ? item.getAsFile() : null))
+    .filter((file): file is File => file !== null && fits(file));
+  if (files.length > 0) return { files };
 
-  // ── 4 & 5 & 6: text-based payloads ──────────────────────────────────────
-  const text = cd.getData('text/plain').trim();
-  const html = cd.getData('text/html').trim();
-
-  // 6: extract src from HTML <img>
-  const imgSrc = extractImgSrc(html);
-  const source = imgSrc || text;
-
-  if (!source) return [];
-
-  // 4: base64 data URI
+  const source = extractImgSrc(cd.getData('text/html')) || cd.getData('text/plain').trim();
   if (source.startsWith('data:')) {
     const file = dataUriToFile(source);
-    if (!file) return [];
-    if (!matchesAccept(file.type, acceptTypes)) return [];
-    if (maxBytes && file.size > maxBytes) {
-      logger.warn('Pasted base64 image exceeds size limit');
-      return [];
-    }
-    return [file];
+    return file && fits(file) ? { files: [file] } : null;
   }
+  // Only an address that names a kind of file we take: any other link is a page, and nobody asked to fetch it.
+  const type = /^https?:\/\//i.test(source) ? guessMimeFromUrl(source) : undefined;
+  return type && accepts(type) ? { url: source } : null;
+}
 
-  // 5: remote URL
-  if (/^https?:\/\//i.test(source)) {
-    const mimeHint = guessMimeFromUrl(source);
-    if (!matchesAccept(mimeHint, acceptTypes)) return [];
-    try {
-      const file = await fetchUrlAsFile(source);
-      if (!file) return [];
-      if (!matchesAccept(file.type, acceptTypes)) return [];
-      if (maxBytes && file.size > maxBytes) {
-        logger.warn('Pasted URL image exceeds size limit');
-        return [];
-      }
-      return [file];
-    } catch (err) {
-      logger.warn('Failed to fetch pasted URL', {
-        error: err instanceof Error ? err.message : String(err),
-      });
-      return [];
-    }
+async function fetchPasted(url: string, accepts: (type: string) => boolean, maxBytes: number | undefined): Promise<File[]> {
+  try {
+    const file = await fetchUrlAsFile(url);
+    return file && accepts(file.type) && (!maxBytes || file.size <= maxBytes) ? [file] : [];
+  } catch (err) {
+    logger.warn('Failed to fetch pasted URL', { error: err instanceof Error ? err.message : String(err) });
+    return [];
   }
-
-  return [];
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -131,7 +98,7 @@ function dataUriToFile(dataUri: string): File | null {
   }
 }
 
-function guessMimeFromUrl(url: string): string {
+function guessMimeFromUrl(url: string): string | undefined {
   const ext = url.split('?')[0]?.split('.').pop()?.toLowerCase() ?? '';
   const map: Record<string, string> = {
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
@@ -139,7 +106,7 @@ function guessMimeFromUrl(url: string): string {
     avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm',
     mp3: 'audio/mpeg', wav: 'audio/wav', pdf: 'application/pdf',
   };
-  return map[ext] ?? 'application/octet-stream';
+  return map[ext];
 }
 
 async function fetchUrlAsFile(url: string): Promise<File | null> {
@@ -148,7 +115,7 @@ async function fetchUrlAsFile(url: string): Promise<File | null> {
   const blob = await resp.blob();
   const ext = url.split('?')[0]?.split('.').pop()?.toLowerCase() ?? 'bin';
   const name = url.split('/').pop()?.split('?')[0] ?? `paste.${ext}`;
-  return new File([blob], name, { type: blob.type || guessMimeFromUrl(url) });
+  return new File([blob], name, { type: blob.type || guessMimeFromUrl(url) || 'application/octet-stream' });
 }
 
 // ── hook ─────────────────────────────────────────────────────────────────────
@@ -166,6 +133,7 @@ export function useClipboardPaste(
   const {
     enabled = true,
     acceptTypes = ['image'],
+    accepts = (type) => matchesAccept(type, acceptTypes),
     maxBytes,
     onFiles,
     onNoMatch,
@@ -174,12 +142,16 @@ export function useClipboardPaste(
   // Keep stable refs so we don't re-bind the listener on every render
   const onFilesRef = useRef(onFiles);
   const onNoMatchRef = useRef(onNoMatch);
+  const acceptsRef = useRef(accepts);
+  acceptsRef.current = accepts;
   onFilesRef.current = onFiles;
   onNoMatchRef.current = onNoMatch;
 
   const handlePaste = useCallback(
     async (e: Event) => {
-      const clipEvent = e as ClipboardEvent;
+      if (e.defaultPrevented) return; // another place on the page took it
+      const cd = (e as ClipboardEvent).clipboardData;
+      if (!cd) return;
       const target = e.target as HTMLElement;
       const isTextTarget =
         target instanceof HTMLInputElement ||
@@ -190,8 +162,6 @@ export function useClipboardPaste(
       // file/blob but NO meaningful text — so we don't hijack mixed content
       // (e.g. Word copy which has both image and text in clipboard)
       if (isTextTarget) {
-        const cd = clipEvent.clipboardData;
-        if (!cd) return;
         const items = Array.from(cd.items);
         const hasFile = items.some((i) => i.kind === 'file');
         const hasText = cd.getData('text/plain').trim().length > 0;
@@ -199,16 +169,16 @@ export function useClipboardPaste(
         if (!hasFile || hasText) return;
       }
 
-      const files = await resolveClipboardFiles(clipEvent, acceptTypes, maxBytes);
+      const pasted = readPaste(cd, acceptsRef.current, maxBytes);
+      if (pasted) e.preventDefault();
+      const files = !pasted ? [] : 'files' in pasted ? pasted.files : await fetchPasted(pasted.url, acceptsRef.current, maxBytes);
       if (files.length > 0) {
-        e.preventDefault();
         onFilesRef.current(files);
       } else {
         onNoMatchRef.current?.();
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [acceptTypes.join(','), maxBytes],
+    [maxBytes],
   );
 
   useEffect(() => {

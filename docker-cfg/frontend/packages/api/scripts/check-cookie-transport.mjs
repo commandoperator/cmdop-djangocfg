@@ -9,13 +9,19 @@ import https from 'node:https';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(new URL('../../../apps/storybook/package.json', import.meta.url));
 const { chromium } = require('playwright');
+const tools = createRequire(createRequire(new URL('../package.json', import.meta.url)).resolve('tsup/package.json'));
 const sourceMode = process.argv.includes('--source');
 const script = sourceMode
   ? stripTypeScriptTypes(await readFile(new URL('../src/runtime/keys.ts', import.meta.url), 'utf8'))
-  : await readFile(new URL('../dist/storage.mjs', import.meta.url), 'utf8');
+  // One file for the test page: the entry imports its parts from dist/lib.
+  : (await tools('esbuild').build({
+      entryPoints: [fileURLToPath(new URL('../dist/storage.mjs', import.meta.url))],
+      bundle: true, write: false, format: 'esm', platform: 'browser', logLevel: 'error',
+    })).outputFiles[0].text;
 const dir = await mkdtemp(join(tmpdir(), 'cfg-cookie-transport-'));
 const certPath = join(dir, 'cert.pem');
 const keyPath = join(dir, 'key.pem');

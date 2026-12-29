@@ -4,26 +4,27 @@
  */
 import * as zod from "zod";
 
-export const OAuthProvidersResponse = zod
-  .object({
-    providers: zod
-      .array(
-        zod
-          .object({
-            id: zod
-              .enum(["github", "google"])
-              .describe("* `github` - GitHub\n* `google` - Google")
-              .describe("Provider id\n\n* `github` - GitHub\n* `google` - Google"),
-            name: zod.string().describe("Display name"),
-            icon: zod.string().describe("Icon key"),
-          })
-          .describe("One enabled sign-in provider.")
-      )
-      .describe(
-        "Providers that are configured, in display order. The login screen shows exactly these."
-      ),
-  })
-  .describe("Response with available OAuth providers.");
+/** Response with available OAuth providers. */
+export const OAuthProvidersResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Providers that are configured, in display order. The login screen shows exactly these. */
+    providers: zod.array(
+      zod.object({
+        /**
+         * Provider id
+         *
+         * * `github` - GitHub
+         * * `google` - Google
+         */
+        id: zod.enum(["github", "google"]),
+        /** Display name */
+        name: zod.string(),
+        /** Icon key */
+        icon: zod.string(),
+      })
+    ),
+  }))();
 
+/** Response with available OAuth providers. */
 export type OAuthProvidersResponse = zod.input<typeof OAuthProvidersResponse>;
 export type OAuthProvidersResponseOutput = zod.output<typeof OAuthProvidersResponse>;

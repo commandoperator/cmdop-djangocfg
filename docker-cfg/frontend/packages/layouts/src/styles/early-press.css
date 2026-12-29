@@ -1,0 +1,18 @@
+/* A press before the page is awake: the button shows that it was taken (components/EarlyPress). */
+html[data-early-press-held] form :is(button[type="submit"], button:not([type])) {
+  cursor: progress;
+  opacity: 0.5;
+  animation: djangocfg-early-press 1.2s ease-in-out infinite;
+}
+
+@keyframes djangocfg-early-press {
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-early-press-held] form :is(button[type="submit"], button:not([type])) {
+    animation: none;
+  }
+}

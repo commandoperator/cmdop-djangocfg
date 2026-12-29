@@ -4,9 +4,10 @@
  */
 import * as zod from "zod";
 
-export const CfgAccountsProfileAvatarCreateBody = zod.object({
-  avatar: zod.instanceof(Blob),
-});
+export const CfgAccountsProfileAvatarCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    avatar: zod.instanceof(Blob),
+  }))();
 
 export type CfgAccountsProfileAvatarCreateBody = zod.input<
   typeof CfgAccountsProfileAvatarCreateBody

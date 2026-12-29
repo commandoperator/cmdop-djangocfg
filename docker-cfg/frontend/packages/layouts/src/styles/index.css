@@ -19,5 +19,8 @@
 /* The two-factor code can be scanned by a browser extension */
 @import "./two-factor.css";
 
+/* A press before the page is awake */
+@import "./early-press.css";
+
 /* Public layout styles can be added here */
 /* @import "./public.css"; */

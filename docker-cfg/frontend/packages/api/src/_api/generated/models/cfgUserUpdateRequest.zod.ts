@@ -18,23 +18,19 @@ export const cfgUserUpdateRequestLanguageMax = 10;
 
 export const cfgUserUpdateRequestTimezoneMax = 64;
 
-export const CfgUserUpdateRequest = zod
-  .object({
+/** Serializer for updating user profile. */
+export const CfgUserUpdateRequest = /* @__PURE__ */ (() =>
+  zod.object({
     first_name: zod.string().max(cfgUserUpdateRequestFirstNameMax).optional(),
     last_name: zod.string().max(cfgUserUpdateRequestLastNameMax).optional(),
     company: zod.string().max(cfgUserUpdateRequestCompanyMax).optional(),
     phone: zod.string().max(cfgUserUpdateRequestPhoneMax).optional(),
     position: zod.string().max(cfgUserUpdateRequestPositionMax).optional(),
     language: zod.string().max(cfgUserUpdateRequestLanguageMax).optional(),
-    timezone: zod
-      .string()
-      .max(cfgUserUpdateRequestTimezoneMax)
-      .optional()
-      .describe(
-        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header."
-      ),
-  })
-  .describe("Serializer for updating user profile.");
+    /** IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header. */
+    timezone: zod.string().max(cfgUserUpdateRequestTimezoneMax).optional(),
+  }))();
 
+/** Serializer for updating user profile. */
 export type CfgUserUpdateRequest = zod.input<typeof CfgUserUpdateRequest>;
 export type CfgUserUpdateRequestOutput = zod.output<typeof CfgUserUpdateRequest>;

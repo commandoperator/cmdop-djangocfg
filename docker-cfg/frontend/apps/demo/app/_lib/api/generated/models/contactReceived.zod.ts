@@ -4,9 +4,10 @@
  */
 import * as zod from "zod";
 
-export const ContactReceived = zod.object({
-  received: zod.boolean(),
-});
+export const ContactReceived = /* @__PURE__ */ (() =>
+  zod.object({
+    received: zod.boolean(),
+  }))();
 
 export type ContactReceived = zod.input<typeof ContactReceived>;
 export type ContactReceivedOutput = zod.output<typeof ContactReceived>;

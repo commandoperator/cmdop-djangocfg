@@ -9,6 +9,12 @@ Utility scripts for the frontend monorepo. Run from `frontend/`.
 cannot, such as a source package missing from `DEFAULT_TRANSPILE_PACKAGES`. The npm release requires it green on
 Stage 2 (`devops/stage2/README.md`, "Consumer build").
 
+## What a public page takes (`page-weight.mjs`)
+
+`node scripts/page-weight.mjs` bundles `BaseApp` with a legal page and prints the gzipped weight by package and by file,
+in about two seconds (`packages/api` and `packages/i18n` must be built). `--why <word>` shows who imports a file,
+`--check` fails above the budgets in the script; a test of `packages/layouts` runs it. React and Next are not counted.
+
 ## Publisher (`publish/`)
 
 One publisher for synchronized core packages and independent widgets.

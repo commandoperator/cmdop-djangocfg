@@ -6,16 +6,17 @@ import * as zod from "zod";
 
 export const userInfoEmailTwoMax = 0;
 
-export const UserInfo = zod
-  .object({
+/** Stable nested wire shape for the profile's user summary. */
+export const UserInfo = /* @__PURE__ */ (() =>
+  zod.object({
     id: zod.int(),
     username: zod.string(),
     email: zod.union([zod.email(), zod.string().max(userInfoEmailTwoMax)]),
     full_name: zod.string(),
     first_name: zod.string(),
     last_name: zod.string(),
-  })
-  .describe("Stable nested wire shape for the profile's user summary.");
+  }))();
 
+/** Stable nested wire shape for the profile's user summary. */
 export type UserInfo = zod.input<typeof UserInfo>;
 export type UserInfoOutput = zod.output<typeof UserInfo>;

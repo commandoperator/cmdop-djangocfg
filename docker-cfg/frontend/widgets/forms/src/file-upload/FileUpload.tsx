@@ -544,8 +544,7 @@ export function FileUpload(props: FileUploadProps) {
           const validationMessage = propsRef.current.onFileValidate(file);
           if (validationMessage) {
             rejectionMessage = validationMessage;
-            propsRef.current.onFileReject?.(file, rejectionMessage);
-            rejected = true;
+            propsRef.current.onFileReject?.(file, rejectionMessage, 'custom');
             invalid = true;
             continue;
           }
@@ -565,7 +564,7 @@ export function FileUpload(props: FileUploadProps) {
             )
           ) {
             rejectionMessage = 'File type not accepted';
-            propsRef.current.onFileReject?.(file, rejectionMessage);
+            propsRef.current.onFileReject?.(file, rejectionMessage, 'type');
             rejected = true;
             invalid = true;
           }
@@ -573,7 +572,7 @@ export function FileUpload(props: FileUploadProps) {
 
         if (maxSize && file.size > maxSize) {
           rejectionMessage = 'File too large';
-          propsRef.current.onFileReject?.(file, rejectionMessage);
+          propsRef.current.onFileReject?.(file, rejectionMessage, 'too_large');
           rejected = true;
           invalid = true;
         }
@@ -591,7 +590,7 @@ export function FileUpload(props: FileUploadProps) {
         if (remainingSlotCount < acceptedFiles.length) {
           invalid = true;
           for (const file of acceptedFiles.splice(remainingSlotCount)) {
-            propsRef.current.onFileReject?.(file, `Maximum ${maxFiles} files allowed`);
+            propsRef.current.onFileReject?.(file, `Maximum ${maxFiles} files allowed`, 'too_many');
           }
         }
       }
@@ -975,7 +974,6 @@ export function FileUploadDropzone(
 
       if (event.defaultPrevented) return;
 
-      event.preventDefault();
       store.dispatch({ type: 'SET_DRAG_OVER', dragOver: false });
 
       const items = event.clipboardData?.items;
@@ -992,7 +990,9 @@ export function FileUploadDropzone(
         }
       }
 
+      // Text goes where it was pasted, into a field that stands in the zone.
       if (files.length === 0) return;
+      event.preventDefault();
 
       const inputElement = context.inputRef.current;
       if (!inputElement) return;

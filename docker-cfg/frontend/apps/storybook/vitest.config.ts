@@ -25,6 +25,8 @@ function storybookProject({
         'storybook/theming',
         // CJS package consumed with named imports by accessibility test setup.
         'aria-query',
+        // Draws a page as the server does, before React is started (EarlyPress).
+        'react-dom/server',
         // CJS default export consumed by Testing Library's role suggestions.
         'lz-string',
       ],

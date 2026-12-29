@@ -231,6 +231,16 @@ The pure detector / display helpers are exported too:
 `findFilePaths`, `splitPath`, `truncatePathLabel` (paths) and
 `findUrls`, `splitUrl`, `truncateUrlLabel`, `faviconUrl` (URLs).
 
+## A letter
+
+`format="letter"` keeps the text to what a mail program shows: paragraphs, line breaks, bold, italic, lists, quotes and links (`http`, `https`, `mailto`). Nothing else can be typed, reached by a shortcut or pasted; of a text that has more, the words stay. The server renders it with `django_cfg.modules.django_email.letters.letter_from_markdown`. `letter-cases.json` is the same list as the server's: change both.
+
+```tsx
+<MarkdownEditor format="letter" label="Reply" value={draft} onChange={setDraft} />
+```
+
+What is written is Markdown with its signs escaped (`\[`, `&amp;`): look for a mark of your own in the rendered text, not in the draft.
+
 ## Submit on Enter
 
 For chat composers you usually want **Enter = send**, **Shift+Enter = newline** — ChatGPT / Telegram / Slack behaviour. Pass an `onSubmit` and that's what you get:

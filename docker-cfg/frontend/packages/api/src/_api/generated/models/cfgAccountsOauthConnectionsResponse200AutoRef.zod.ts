@@ -8,42 +8,39 @@ export const cfgAccountsOauthConnectionsResponse200AutoRefItemProviderEmailTwoMa
 
 export const cfgAccountsOauthConnectionsResponse200AutoRefItemProviderAvatarUrlTwoMax = 0;
 
-export const CfgAccountsOauthConnectionsResponse200AutoRef = zod.array(
-  zod
-    .object({
+/** Serializer for OAuth connection info (user-facing). */
+export const CfgAccountsOauthConnectionsResponse200AutoRef = /* @__PURE__ */ (() =>
+  zod.array(
+    zod.object({
       id: zod.int(),
-      provider: zod
-        .enum(["github", "google"])
-        .describe("* `github` - GitHub\n* `google` - Google")
-        .describe(
-          "OAuth provider name (github, google, etc.)\n\n* `github` - GitHub\n* `google` - Google"
-        ),
+      /**
+       * OAuth provider name (github, google, etc.)
+       *
+       * * `github` - GitHub
+       * * `google` - Google
+       */
+      provider: zod.enum(["github", "google"]),
       provider_display: zod.string(),
-      provider_username: zod.string().describe("Username on the OAuth provider platform"),
-      provider_email: zod
-        .union([
-          zod.email(),
-          zod.string().max(cfgAccountsOauthConnectionsResponse200AutoRefItemProviderEmailTwoMax),
-        ])
-        .describe("Email from OAuth provider (may differ from user.email)"),
-      provider_avatar_url: zod
-        .union([
-          zod.url(),
-          zod
-            .string()
-            .max(cfgAccountsOauthConnectionsResponse200AutoRefItemProviderAvatarUrlTwoMax),
-        ])
-        .describe("Avatar URL from OAuth provider"),
-      connected_at: zod.iso
-        .datetime({ offset: true })
-        .describe("When this OAuth connection was created"),
-      last_login_at: zod.iso
-        .datetime({ offset: true })
-        .describe("Last time this OAuth connection was used for login"),
+      /** Username on the OAuth provider platform */
+      provider_username: zod.string(),
+      /** Email from OAuth provider (may differ from user.email) */
+      provider_email: zod.union([
+        zod.email(),
+        zod.string().max(cfgAccountsOauthConnectionsResponse200AutoRefItemProviderEmailTwoMax),
+      ]),
+      /** Avatar URL from OAuth provider */
+      provider_avatar_url: zod.union([
+        zod.url(),
+        zod.string().max(cfgAccountsOauthConnectionsResponse200AutoRefItemProviderAvatarUrlTwoMax),
+      ]),
+      /** When this OAuth connection was created */
+      connected_at: zod.iso.datetime({ offset: true }),
+      /** Last time this OAuth connection was used for login */
+      last_login_at: zod.iso.datetime({ offset: true }),
     })
-    .describe("Serializer for OAuth connection info (user-facing).")
-);
+  ))();
 
+/** Serializer for OAuth connection info (user-facing). */
 export type CfgAccountsOauthConnectionsResponse200AutoRef = zod.input<
   typeof CfgAccountsOauthConnectionsResponse200AutoRef
 >;

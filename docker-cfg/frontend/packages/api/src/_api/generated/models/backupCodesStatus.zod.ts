@@ -4,13 +4,17 @@
  */
 import * as zod from "zod";
 
-export const BackupCodesStatus = zod
-  .object({
-    remaining_count: zod.int().describe("Number of unused backup codes"),
-    total_generated: zod.int().describe("Total number of codes generated"),
-    warning: zod.string().nullish().describe("Warning if running low on codes"),
-  })
-  .describe("Serializer for backup codes status.");
+/** Serializer for backup codes status. */
+export const BackupCodesStatus = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Number of unused backup codes */
+    remaining_count: zod.int(),
+    /** Total number of codes generated */
+    total_generated: zod.int(),
+    /** Warning if running low on codes */
+    warning: zod.string().nullish(),
+  }))();
 
+/** Serializer for backup codes status. */
 export type BackupCodesStatus = zod.input<typeof BackupCodesStatus>;
 export type BackupCodesStatusOutput = zod.output<typeof BackupCodesStatus>;

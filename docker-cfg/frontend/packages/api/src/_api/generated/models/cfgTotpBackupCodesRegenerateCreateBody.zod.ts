@@ -7,16 +7,17 @@ import * as zod from "zod";
 export const cfgTotpBackupCodesRegenerateCreateBodyCodeMin = 6;
 export const cfgTotpBackupCodesRegenerateCreateBodyCodeMax = 6;
 
-export const CfgTotpBackupCodesRegenerateCreateBody = zod
-  .object({
+/** Serializer for regenerating backup codes. */
+export const CfgTotpBackupCodesRegenerateCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** TOTP code for verification */
     code: zod
       .string()
       .min(cfgTotpBackupCodesRegenerateCreateBodyCodeMin)
-      .max(cfgTotpBackupCodesRegenerateCreateBodyCodeMax)
-      .describe("TOTP code for verification"),
-  })
-  .describe("Serializer for regenerating backup codes.");
+      .max(cfgTotpBackupCodesRegenerateCreateBodyCodeMax),
+  }))();
 
+/** Serializer for regenerating backup codes. */
 export type CfgTotpBackupCodesRegenerateCreateBody = zod.input<
   typeof CfgTotpBackupCodesRegenerateCreateBody
 >;

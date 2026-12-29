@@ -11,34 +11,27 @@ export const cfgAccountsOauthGoogleCallbackCreateBodyStateMax = 64;
 export const cfgAccountsOauthGoogleCallbackCreateBodyRedirectUriTwoMax = 0;
 
 export const cfgAccountsOauthGoogleCallbackCreateBodyExistingOnlyDefault = false;
-export const CfgAccountsOauthGoogleCallbackCreateBody = zod
-  .object({
-    code: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGoogleCallbackCreateBodyCodeMax)
-      .describe("Authorization code from OAuth provider callback"),
-    state: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGoogleCallbackCreateBodyStateMax)
-      .describe("State token from the authorize response; single use"),
+/** Request to complete OAuth flow (callback handler). */
+export const CfgAccountsOauthGoogleCallbackCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Authorization code from OAuth provider callback */
+    code: zod.string().min(1).max(cfgAccountsOauthGoogleCallbackCreateBodyCodeMax),
+    /** State token from the authorize response; single use */
+    state: zod.string().min(1).max(cfgAccountsOauthGoogleCallbackCreateBodyStateMax),
+    /** Ignored. The server reuses the redirect URI stored with the state. */
     redirect_uri: zod
       .union([
         zod.url(),
         zod.string().max(cfgAccountsOauthGoogleCallbackCreateBodyRedirectUriTwoMax),
       ])
-      .optional()
-      .describe("Ignored. The server reuses the redirect URI stored with the state."),
+      .optional(),
+    /** Sign in only: a person without an account gets 403 `registration_closed` and no account */
     existing_only: zod
       .boolean()
-      .default(cfgAccountsOauthGoogleCallbackCreateBodyExistingOnlyDefault)
-      .describe(
-        "Sign in only: a person without an account gets 403 `registration_closed` and no account"
-      ),
-  })
-  .describe("Request to complete OAuth flow (callback handler).");
+      .default(cfgAccountsOauthGoogleCallbackCreateBodyExistingOnlyDefault),
+  }))();
 
+/** Request to complete OAuth flow (callback handler). */
 export type CfgAccountsOauthGoogleCallbackCreateBody = zod.input<
   typeof CfgAccountsOauthGoogleCallbackCreateBody
 >;

@@ -17,5 +17,7 @@ export * from './RedirectPage';
 export * from './errors/ErrorsTracker';
 // Locale hint (mounted by BaseApp)
 export * from './LocaleSuggestion';
+// A press before the page is awake (mounted by BaseApp)
+export * from './EarlyPress';
 // "Install the app" (mounted by BaseApp with `pwaInstall`)
 export * from './PwaInstall';

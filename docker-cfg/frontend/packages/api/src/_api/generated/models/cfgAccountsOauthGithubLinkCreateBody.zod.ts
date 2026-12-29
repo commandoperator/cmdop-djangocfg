@@ -8,24 +8,18 @@ export const cfgAccountsOauthGithubLinkCreateBodyCodeMax = 16;
 
 export const cfgAccountsOauthGithubLinkCreateBodyRedirectUriTwoMax = 0;
 
-export const CfgAccountsOauthGithubLinkCreateBody = zod
-  .object({
-    code: zod
-      .string()
-      .max(cfgAccountsOauthGithubLinkCreateBodyCodeMax)
-      .optional()
-      .describe(
-        "Current code from the user's authenticator app; required when the account has one"
-      ),
+/** Start an explicit link of a sign-in method to the signed-in account. */
+export const CfgAccountsOauthGithubLinkCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Current code from the user's authenticator app; required when the account has one */
+    code: zod.string().max(cfgAccountsOauthGithubLinkCreateBodyCodeMax).optional(),
+    /** As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin */
     redirect_uri: zod
       .union([zod.url(), zod.string().max(cfgAccountsOauthGithubLinkCreateBodyRedirectUriTwoMax)])
-      .optional()
-      .describe(
-        "As for authorize: `<origin>/auth?provider=<id>`; omit to derive it from the Origin"
-      ),
-  })
-  .describe("Start an explicit link of a sign-in method to the signed-in account.");
+      .optional(),
+  }))();
 
+/** Start an explicit link of a sign-in method to the signed-in account. */
 export type CfgAccountsOauthGithubLinkCreateBody = zod.input<
   typeof CfgAccountsOauthGithubLinkCreateBody
 >;

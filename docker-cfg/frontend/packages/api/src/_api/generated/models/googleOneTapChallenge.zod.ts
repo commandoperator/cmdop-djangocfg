@@ -4,12 +4,13 @@
  */
 import * as zod from "zod";
 
-export const GoogleOneTapChallenge = zod.object({
-  attempt_id: zod.string(),
-  client_id: zod.string(),
-  nonce: zod.string(),
-  expires_in: zod.int(),
-});
+export const GoogleOneTapChallenge = /* @__PURE__ */ (() =>
+  zod.object({
+    attempt_id: zod.string(),
+    client_id: zod.string(),
+    nonce: zod.string(),
+    expires_in: zod.int(),
+  }))();
 
 export type GoogleOneTapChallenge = zod.input<typeof GoogleOneTapChallenge>;
 export type GoogleOneTapChallengeOutput = zod.output<typeof GoogleOneTapChallenge>;

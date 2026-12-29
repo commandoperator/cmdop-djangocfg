@@ -4,8 +4,10 @@
  */
 import * as zod from "zod";
 
-export const CfgTotpDisableResponse200AutoRef = zod.unknown().describe("2FA disabled successfully");
+/** 2FA disabled successfully */
+export const CfgTotpDisableResponse200AutoRef = /* @__PURE__ */ (() => zod.unknown())();
 
+/** 2FA disabled successfully */
 export type CfgTotpDisableResponse200AutoRef = zod.input<typeof CfgTotpDisableResponse200AutoRef>;
 export type CfgTotpDisableResponse200AutoRefOutput = zod.output<
   typeof CfgTotpDisableResponse200AutoRef

@@ -4,63 +4,97 @@
  */
 import * as zod from "zod";
 
-export const WebmailLink = zod
-  .object({
-    provider: zod
-      .enum([
-        "gmail",
-        "outlook",
-        "yahoo",
-        "icloud",
-        "proton",
-        "zoho",
-        "aol",
-        "fastmail",
-        "gmx",
-        "mailcom",
-        "mail_ru",
-        "yandex",
-        "rambler",
-        "qq",
-        "netease",
-        "sina",
-        "aliyun",
-        "naver",
-        "daum",
-        "web_de",
-        "tonline",
-        "seznam",
-        "wp_pl",
-        "o2_pl",
-        "interia",
-        "libero",
-        "virgilio",
-        "orange",
-        "laposte",
-        "free_fr",
-        "sfr",
-      ])
-      .describe(
-        "* `gmail` - gmail\n* `outlook` - outlook\n* `yahoo` - yahoo\n* `icloud` - icloud\n* `proton` - proton\n* `zoho` - zoho\n* `aol` - aol\n* `fastmail` - fastmail\n* `gmx` - gmx\n* `mailcom` - mailcom\n* `mail_ru` - mail_ru\n* `yandex` - yandex\n* `rambler` - rambler\n* `qq` - qq\n* `netease` - netease\n* `sina` - sina\n* `aliyun` - aliyun\n* `naver` - naver\n* `daum` - daum\n* `web_de` - web_de\n* `tonline` - tonline\n* `seznam` - seznam\n* `wp_pl` - wp_pl\n* `o2_pl` - o2_pl\n* `interia` - interia\n* `libero` - libero\n* `virgilio` - virgilio\n* `orange` - orange\n* `laposte` - laposte\n* `free_fr` - free_fr\n* `sfr` - sfr"
-      )
-      .describe(
-        "Provider slug (e.g. 'gmail', 'outlook', 'mail_ru'). Also selects the brand icon on the frontend.\n\n* `gmail` - gmail\n* `outlook` - outlook\n* `yahoo` - yahoo\n* `icloud` - icloud\n* `proton` - proton\n* `zoho` - zoho\n* `aol` - aol\n* `fastmail` - fastmail\n* `gmx` - gmx\n* `mailcom` - mailcom\n* `mail_ru` - mail_ru\n* `yandex` - yandex\n* `rambler` - rambler\n* `qq` - qq\n* `netease` - netease\n* `sina` - sina\n* `aliyun` - aliyun\n* `naver` - naver\n* `daum` - daum\n* `web_de` - web_de\n* `tonline` - tonline\n* `seznam` - seznam\n* `wp_pl` - wp_pl\n* `o2_pl` - o2_pl\n* `interia` - interia\n* `libero` - libero\n* `virgilio` - virgilio\n* `orange` - orange\n* `laposte` - laposte\n* `free_fr` - free_fr\n* `sfr` - sfr"
-      ),
-    provider_name: zod.string().describe("Human-facing provider name, e.g. 'Gmail'."),
-    url: zod
-      .url()
-      .describe(
-        "Absolute URL to open in a new tab (a sender-filtered search, or the inbox as fallback)."
-      ),
-    is_search: zod
-      .boolean()
-      .describe(
-        "True if the URL opens a search filtered to our sender; False if it only opens the inbox."
-      ),
-  })
-  .describe(
-    "Deep-link that opens the user's webmail on a search for our login email.\n\nPresent only when the recipient's email domain maps to a known webmail\nprovider (Gmail, Outlook, Mail.ru, Yandex, iCloud, …). For unknown/corporate\ndomains this whole object is null and the frontend shows no button."
-  );
+/**
+ * Deep-link that opens the user's webmail on a search for our login email.
+ *
+ * Present only when the recipient's email domain maps to a known webmail
+ * provider (Gmail, Outlook, Mail.ru, Yandex, iCloud, …). For unknown/corporate
+ * domains this whole object is null and the frontend shows no button.
+ */
+export const WebmailLink = /* @__PURE__ */ (() =>
+  zod.object({
+    /**
+     * Provider slug (e.g. 'gmail', 'outlook', 'mail_ru'). Also selects the brand icon on the frontend.
+     *
+     * * `gmail` - gmail
+     * * `outlook` - outlook
+     * * `yahoo` - yahoo
+     * * `icloud` - icloud
+     * * `proton` - proton
+     * * `zoho` - zoho
+     * * `aol` - aol
+     * * `fastmail` - fastmail
+     * * `gmx` - gmx
+     * * `mailcom` - mailcom
+     * * `mail_ru` - mail_ru
+     * * `yandex` - yandex
+     * * `rambler` - rambler
+     * * `qq` - qq
+     * * `netease` - netease
+     * * `sina` - sina
+     * * `aliyun` - aliyun
+     * * `naver` - naver
+     * * `daum` - daum
+     * * `web_de` - web_de
+     * * `tonline` - tonline
+     * * `seznam` - seznam
+     * * `wp_pl` - wp_pl
+     * * `o2_pl` - o2_pl
+     * * `interia` - interia
+     * * `libero` - libero
+     * * `virgilio` - virgilio
+     * * `orange` - orange
+     * * `laposte` - laposte
+     * * `free_fr` - free_fr
+     * * `sfr` - sfr
+     */
+    provider: zod.enum([
+      "gmail",
+      "outlook",
+      "yahoo",
+      "icloud",
+      "proton",
+      "zoho",
+      "aol",
+      "fastmail",
+      "gmx",
+      "mailcom",
+      "mail_ru",
+      "yandex",
+      "rambler",
+      "qq",
+      "netease",
+      "sina",
+      "aliyun",
+      "naver",
+      "daum",
+      "web_de",
+      "tonline",
+      "seznam",
+      "wp_pl",
+      "o2_pl",
+      "interia",
+      "libero",
+      "virgilio",
+      "orange",
+      "laposte",
+      "free_fr",
+      "sfr",
+    ]),
+    /** Human-facing provider name, e.g. 'Gmail'. */
+    provider_name: zod.string(),
+    /** Absolute URL to open in a new tab (a sender-filtered search, or the inbox as fallback). */
+    url: zod.url(),
+    /** True if the URL opens a search filtered to our sender; False if it only opens the inbox. */
+    is_search: zod.boolean(),
+  }))();
 
+/**
+ * Deep-link that opens the user's webmail on a search for our login email.
+ *
+ * Present only when the recipient's email domain maps to a known webmail
+ * provider (Gmail, Outlook, Mail.ru, Yandex, iCloud, …). For unknown/corporate
+ * domains this whole object is null and the frontend shows no button.
+ */
 export type WebmailLink = zod.input<typeof WebmailLink>;
 export type WebmailLinkOutput = zod.output<typeof WebmailLink>;

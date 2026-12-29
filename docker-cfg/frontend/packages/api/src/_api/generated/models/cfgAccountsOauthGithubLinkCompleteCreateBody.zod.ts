@@ -8,21 +8,16 @@ export const cfgAccountsOauthGithubLinkCompleteCreateBodyCodeMax = 2048;
 
 export const cfgAccountsOauthGithubLinkCompleteCreateBodyStateMax = 64;
 
-export const CfgAccountsOauthGithubLinkCompleteCreateBody = zod
-  .object({
-    code: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGithubLinkCompleteCreateBodyCodeMax)
-      .describe("Authorization code from the provider callback"),
-    state: zod
-      .string()
-      .min(1)
-      .max(cfgAccountsOauthGithubLinkCompleteCreateBodyStateMax)
-      .describe("State from link start; single use, bound to this user"),
-  })
-  .describe("Finish an explicit link: the provider's code and the state from link start.");
+/** Finish an explicit link: the provider's code and the state from link start. */
+export const CfgAccountsOauthGithubLinkCompleteCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Authorization code from the provider callback */
+    code: zod.string().min(1).max(cfgAccountsOauthGithubLinkCompleteCreateBodyCodeMax),
+    /** State from link start; single use, bound to this user */
+    state: zod.string().min(1).max(cfgAccountsOauthGithubLinkCompleteCreateBodyStateMax),
+  }))();
 
+/** Finish an explicit link: the provider's code and the state from link start. */
 export type CfgAccountsOauthGithubLinkCompleteCreateBody = zod.input<
   typeof CfgAccountsOauthGithubLinkCompleteCreateBody
 >;

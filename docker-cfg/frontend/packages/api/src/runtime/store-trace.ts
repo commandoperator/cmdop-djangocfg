@@ -1,8 +1,8 @@
 /**
  * Store events for the auth trace (H1.7), read in the browser with `__cfgAuth.dump()`.
  *
- * The runtime does not import `auth/trace.ts` (the reader lives in the auth layer and is installed by the package
- * entry). It forwards through `globalThis.__cfgAuthTrace`, and queues in `__cfgAuthTraceQ` until the reader
+ * The store does not import `auth/trace.ts` (the reader lives in the auth layer; `djangoFetch` and the auth context
+ * load it). It forwards through `globalThis.__cfgAuthTrace`, and queues in `__cfgAuthTraceQ` until the reader
  * installs, the contract `installAuthTrace` drains. The reader drops keys that look sensitive; on top of that the
  * store passes decisions only: never a token, a cookie value or a query string.
  */

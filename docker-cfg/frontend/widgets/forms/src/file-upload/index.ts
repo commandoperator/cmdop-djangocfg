@@ -11,6 +11,7 @@ export {
   FileUploadClear,
 } from './FileUpload';
 export type {
+  FileRejectReason,
   FileUploadProps,
   FileUploadContextValue,
   FileUploadItemContextValue,

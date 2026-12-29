@@ -7,16 +7,15 @@ import * as zod from "zod";
 export const confirmSetupRequestCodeMin = 6;
 export const confirmSetupRequestCodeMax = 6;
 
-export const ConfirmSetupRequest = zod
-  .object({
-    device_id: zod.uuid().describe("Device ID from setup response"),
-    code: zod
-      .string()
-      .min(confirmSetupRequestCodeMin)
-      .max(confirmSetupRequestCodeMax)
-      .describe("6-digit TOTP code from authenticator app"),
-  })
-  .describe("Serializer for confirming 2FA setup with first code.");
+/** Serializer for confirming 2FA setup with first code. */
+export const ConfirmSetupRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device ID from setup response */
+    device_id: zod.uuid(),
+    /** 6-digit TOTP code from authenticator app */
+    code: zod.string().min(confirmSetupRequestCodeMin).max(confirmSetupRequestCodeMax),
+  }))();
 
+/** Serializer for confirming 2FA setup with first code. */
 export type ConfirmSetupRequest = zod.input<typeof ConfirmSetupRequest>;
 export type ConfirmSetupRequestOutput = zod.output<typeof ConfirmSetupRequest>;

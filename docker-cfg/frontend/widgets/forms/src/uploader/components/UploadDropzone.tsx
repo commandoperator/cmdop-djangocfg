@@ -10,15 +10,13 @@ import { useClipboardPaste } from '../hooks/useClipboardPaste';
 import type { AssetType, UploadDropzoneProps } from '../types';
 
 /** Returns true if a file's MIME type is allowed by the accepted asset types. */
-function isAcceptedType(file: File, accept: AssetType[]): boolean {
+function isAcceptedType(type: string, accept: AssetType[]): boolean {
   // image/audio/video are matched by prefix so unknown subtypes still pass.
-  if (file.type) {
-    if (file.type.startsWith('image/')) return accept.includes('image');
-    if (file.type.startsWith('audio/')) return accept.includes('audio');
-    if (file.type.startsWith('video/')) return accept.includes('video');
-  }
+  if (type.startsWith('image/')) return accept.includes('image');
+  if (type.startsWith('audio/')) return accept.includes('audio');
+  if (type.startsWith('video/')) return accept.includes('video');
   // No/other MIME type — fall back to asset detection (defaults to document).
-  return accept.includes(file.type ? getAssetTypeFromMime(file.type) : 'document');
+  return accept.includes(type ? getAssetTypeFromMime(type) : 'document');
 }
 
 function useOptionalUploady(uploadFn?: (files: File[]) => void) {
@@ -89,7 +87,7 @@ export function UploadDropzone({
         logger.warn(`File "${file.name}" exceeds max size of ${maxSizeMB}MB`);
         return false;
       }
-      if (!isAcceptedType(file, accept)) {
+      if (!isAcceptedType(file.type, accept)) {
         logger.warn(`File "${file.name}" (${file.type || 'unknown'}) is not an accepted type`);
         return false;
       }
@@ -109,15 +107,9 @@ export function UploadDropzone({
     }
   }, [upload, maxBytes, maxSizeMB, accept, multiple, onFilesSelected]);
 
-  // Build accept MIME types for clipboard paste (e.g. ['image', 'video'] → ['image', 'video'])
-  const pasteAcceptTypes = useMemo(
-    () => accept.map((assetType) => (assetType === 'document' ? '' : assetType)).filter(Boolean),
-    [accept],
-  );
-
   useClipboardPaste({
     enabled: pasteEnabled && !disabled,
-    acceptTypes: pasteAcceptTypes.length ? pasteAcceptTypes : undefined,
+    accepts: (type) => isAcceptedType(type, accept),
     maxBytes: maxBytes,
     onFiles: (files) => {
       const toUpload = multiple ? files : files.slice(0, 1);

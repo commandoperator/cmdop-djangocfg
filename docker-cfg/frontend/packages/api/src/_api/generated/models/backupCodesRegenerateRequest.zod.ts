@@ -7,15 +7,16 @@ import * as zod from "zod";
 export const backupCodesRegenerateRequestCodeMin = 6;
 export const backupCodesRegenerateRequestCodeMax = 6;
 
-export const BackupCodesRegenerateRequest = zod
-  .object({
+/** Serializer for regenerating backup codes. */
+export const BackupCodesRegenerateRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** TOTP code for verification */
     code: zod
       .string()
       .min(backupCodesRegenerateRequestCodeMin)
-      .max(backupCodesRegenerateRequestCodeMax)
-      .describe("TOTP code for verification"),
-  })
-  .describe("Serializer for regenerating backup codes.");
+      .max(backupCodesRegenerateRequestCodeMax),
+  }))();
 
+/** Serializer for regenerating backup codes. */
 export type BackupCodesRegenerateRequest = zod.input<typeof BackupCodesRegenerateRequest>;
 export type BackupCodesRegenerateRequestOutput = zod.output<typeof BackupCodesRegenerateRequest>;

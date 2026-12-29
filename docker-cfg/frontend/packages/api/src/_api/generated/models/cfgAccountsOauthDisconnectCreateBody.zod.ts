@@ -4,15 +4,19 @@
  */
 import * as zod from "zod";
 
-export const CfgAccountsOauthDisconnectCreateBody = zod
-  .object({
-    provider: zod
-      .enum(["github", "google"])
-      .describe("* `github` - GitHub\n* `google` - Google")
-      .describe("OAuth provider to disconnect\n\n* `github` - GitHub\n* `google` - Google"),
-  })
-  .describe("Request to disconnect OAuth provider.");
+/** Request to disconnect OAuth provider. */
+export const CfgAccountsOauthDisconnectCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /**
+     * OAuth provider to disconnect
+     *
+     * * `github` - GitHub
+     * * `google` - Google
+     */
+    provider: zod.enum(["github", "google"]),
+  }))();
 
+/** Request to disconnect OAuth provider. */
 export type CfgAccountsOauthDisconnectCreateBody = zod.input<
   typeof CfgAccountsOauthDisconnectCreateBody
 >;

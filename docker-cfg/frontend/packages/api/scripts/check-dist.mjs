@@ -17,6 +17,15 @@
  * Any file under dist/ the walk does not reach is reported, as is an export
  * target that does not exist. Either one exits 1.
  *
+ * It also holds the layout of the build (scripts/module-tree.ts):
+ *   - one copy: esbuild names the source above each piece of output
+ *     (`// src/...`), and a source may stand in one file per format. Until
+ *     2.1.811 every entry carried the whole generated client, and a page that
+ *     used two entries loaded it twice;
+ *   - "use client" stands on the client entries, and on no file that a
+ *     server-safe entry reaches;
+ *   - no `.describe(` in the generated client: a browser has no use for it.
+ *
  * Node built-ins only: it also runs as `prepublishOnly` inside the publish
  * stage, which has no node_modules.
  *
@@ -113,6 +122,44 @@ while (queue.length) {
   for (const n of next) if (n.startsWith(distDir + sep) && !reached.has(n)) queue.push(n);
 }
 
+/** Entries for client components only; every other one must work in a server component. */
+const CLIENT_ENTRIES = ['auth', 'clients', 'hooks'];
+const layout = [];
+const isClient = (code) => /^\s*(?:(['"])use strict\1;\s*)?(['"])use client\2/.test(code);
+
+const homes = new Map();
+for (const file of reached) {
+  if (!JS.test(file)) continue;
+  const code = readFileSync(file, 'utf8');
+  for (const [, source] of code.matchAll(/^\/\/ (src\/\S+)$/gm)) {
+    const key = `${source} (${file.match(JS)[1]})`;
+    homes.set(key, (homes.get(key) ?? new Set()).add(rel(file)));
+  }
+  if (/_api\/generated\/models\//.test(rel(file)) && code.includes('.describe(')) layout.push(`${rel(file)} still has .describe(): regenerate the client`);
+}
+for (const [source, files] of homes) if (files.size > 1) layout.push(`${source} is bundled ${files.size} times: ${[...files].join(', ')}`);
+
+for (const root of roots.filter((file) => JS.test(file) && isFile(file))) {
+  const client = CLIENT_ENTRIES.some((name) => rel(root).startsWith(`dist/${name}.`));
+  if (client) {
+    if (!isClient(readFileSync(root, 'utf8'))) layout.push(`${rel(root)} must start with "use client"`);
+    continue;
+  }
+  const seen = new Set();
+  const walk = [root];
+  while (walk.length) {
+    const file = walk.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const code = readFileSync(file, 'utf8');
+    if (isClient(code)) layout.push(`${rel(root)} is server-safe but reaches the client file ${rel(file)}`);
+    for (const [, , spec] of code.matchAll(JS_SPEC)) {
+      const hit = resolveJs(file, spec);
+      if (hit) walk.push(hit);
+    }
+  }
+}
+
 function listFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)],
@@ -124,7 +171,10 @@ const unreached = all.filter((f) => !reached.has(f)).sort();
 
 for (const d of dangling) console.warn(`check-dist: warning: relative import resolves to no file: ${d}`);
 
-if (missingRoots.length || unreached.length) {
+for (const line of layout.slice(0, 20)) console.error(`check-dist: ${line}`);
+if (layout.length > 20) console.error(`  ... and ${layout.length - 20} more`);
+
+if (missingRoots.length || unreached.length || layout.length) {
   for (const m of missingRoots) console.error(`check-dist: export target missing: ${rel(m)}`);
   if (unreached.length) {
     const shown = 20;

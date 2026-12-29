@@ -163,6 +163,17 @@ Pictures of another site are not fetched in any chat (npm 2.1.811, `@djangocfg/w
 
 On the server: wrap what strangers wrote with `untrusted(text)`, and give the model no tool that sends. Let it prepare, and let a person's press send, to an address that your server knows. To let no provider keep the words: `KindLimits(model_settings={"extra_body": {"provider": {"zdr": True, "data_collection": "deny"}}})`; it holds for every model of the chain and, from django-cfg 2.4.290, for the title a model writes. It does not reach the readers of attached files yet.
 
+## The language of the answer (`answer_language`)
+
+A chat with tools answers in the language the person writes, also when a tool returns a record in another one (django-cfg 2.4.295). The framework finds the language of their words without a model call and names it in the last line of the instructions. Where the words are too few to tell ("ok"), it gives the model a rule instead. A letter for somebody else keeps its reader's language.
+
+```python
+ChatKind(..., answer_language="en")    # always English
+ChatKind(..., answer_language=False)   # add nothing
+```
+
+`ChatConfig(answer_language=...)` does the same for the ready chat. A press on a starter button counts as the person's words, so write the buttons in the language of your page.
+
 ## Who the model talks to (`about_user`)
 
 On by default. At the end of the instructions stands a short block: first name, language, month of joining, and whether the account

@@ -4,18 +4,31 @@
  */
 import * as zod from "zod";
 
-export const PasswordLoginError = zod
-  .object({
-    error: zod.string().describe("Human-readable error message"),
-    error_code: zod.string().describe("Machine-readable error code"),
-    retry_after: zod
-      .int()
-      .nullish()
-      .describe("Seconds until the caller may retry (throttled responses only)"),
-  })
-  .describe(
-    "Typed error response for password login.\n\nerror_code values:\n  - invalid_credentials — wrong email/password, inactive or deleted account\n  - rate_limited        — IP rate limit hit\n  - locked_out          — too many failed attempts for this email"
-  );
+/**
+ * Typed error response for password login.
+ *
+ * error_code values:
+ *   - invalid_credentials — wrong email/password, inactive or deleted account
+ *   - rate_limited        — IP rate limit hit
+ *   - locked_out          — too many failed attempts for this email
+ */
+export const PasswordLoginError = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Human-readable error message */
+    error: zod.string(),
+    /** Machine-readable error code */
+    error_code: zod.string(),
+    /** Seconds until the caller may retry (throttled responses only) */
+    retry_after: zod.int().nullish(),
+  }))();
 
+/**
+ * Typed error response for password login.
+ *
+ * error_code values:
+ *   - invalid_credentials — wrong email/password, inactive or deleted account
+ *   - rate_limited        — IP rate limit hit
+ *   - locked_out          — too many failed attempts for this email
+ */
 export type PasswordLoginError = zod.input<typeof PasswordLoginError>;
 export type PasswordLoginErrorOutput = zod.output<typeof PasswordLoginError>;

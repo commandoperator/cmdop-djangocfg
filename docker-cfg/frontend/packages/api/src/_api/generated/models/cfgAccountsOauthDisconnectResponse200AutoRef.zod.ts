@@ -4,9 +4,10 @@
  */
 import * as zod from "zod";
 
-export const CfgAccountsOauthDisconnectResponse200AutoRef = zod.object({
-  message: zod.string().optional(),
-});
+export const CfgAccountsOauthDisconnectResponse200AutoRef = /* @__PURE__ */ (() =>
+  zod.object({
+    message: zod.string().optional(),
+  }))();
 
 export type CfgAccountsOauthDisconnectResponse200AutoRef = zod.input<
   typeof CfgAccountsOauthDisconnectResponse200AutoRef

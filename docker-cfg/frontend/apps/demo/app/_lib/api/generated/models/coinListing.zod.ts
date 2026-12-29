@@ -8,17 +8,20 @@ export const coinListingSymbolMax = 20;
 
 export const coinListingNameMax = 100;
 
-export const coinListingPriceRegExp = new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$");
-export const coinListingMarketCapRegExp = new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$");
+export const coinListingPriceRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
+export const coinListingMarketCapRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
 
-export const CoinListing = zod.object({
-  id: zod.int(),
-  symbol: zod.string().max(coinListingSymbolMax),
-  name: zod.string().max(coinListingNameMax),
-  price: zod.stringFormat("decimal", coinListingPriceRegExp).nullish(),
-  market_cap: zod.stringFormat("decimal", coinListingMarketCapRegExp).nullish(),
-  updated_at: zod.iso.datetime({ offset: true }),
-});
+export const CoinListing = /* @__PURE__ */ (() =>
+  zod.object({
+    id: zod.int(),
+    symbol: zod.string().max(coinListingSymbolMax),
+    name: zod.string().max(coinListingNameMax),
+    price: zod.stringFormat("decimal", coinListingPriceRegExp).nullish(),
+    market_cap: zod.stringFormat("decimal", coinListingMarketCapRegExp).nullish(),
+    updated_at: zod.iso.datetime({ offset: true }),
+  }))();
 
 export type CoinListing = zod.input<typeof CoinListing>;
 export type CoinListingOutput = zod.output<typeof CoinListing>;

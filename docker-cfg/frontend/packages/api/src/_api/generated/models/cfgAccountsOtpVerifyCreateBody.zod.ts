@@ -9,21 +9,23 @@ export const cfgAccountsOtpVerifyCreateBodyOtpMax = 6;
 
 export const cfgAccountsOtpVerifyCreateBodySourceUrlTwoMax = 0;
 
-export const CfgAccountsOtpVerifyCreateBody = zod
-  .object({
-    identifier: zod.string().min(1).describe("Email address used for OTP request"),
+/** Serializer for OTP verification. */
+export const CfgAccountsOtpVerifyCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Email address used for OTP request */
+    identifier: zod.string().min(1),
+    /** The code from the letter: 4 or 6 digits, see code_length */
     otp: zod
       .string()
       .min(cfgAccountsOtpVerifyCreateBodyOtpMin)
-      .max(cfgAccountsOtpVerifyCreateBodyOtpMax)
-      .describe("The code from the letter: 4 or 6 digits, see code_length"),
+      .max(cfgAccountsOtpVerifyCreateBodyOtpMax),
+    /** Source URL for tracking login (e.g., https://app.example.com) */
     source_url: zod
       .union([zod.url(), zod.string().max(cfgAccountsOtpVerifyCreateBodySourceUrlTwoMax)])
-      .optional()
-      .describe("Source URL for tracking login (e.g., https://app.example.com)"),
-  })
-  .describe("Serializer for OTP verification.");
+      .optional(),
+  }))();
 
+/** Serializer for OTP verification. */
 export type CfgAccountsOtpVerifyCreateBody = zod.input<typeof CfgAccountsOtpVerifyCreateBody>;
 export type CfgAccountsOtpVerifyCreateBodyOutput = zod.output<
   typeof CfgAccountsOtpVerifyCreateBody

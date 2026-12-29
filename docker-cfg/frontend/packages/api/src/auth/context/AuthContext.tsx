@@ -58,7 +58,7 @@ import {
   type SsoState,
 } from '../utils/sso';
 import { isPrivatePage } from '../hooks/usePrivatePage';
-import { authTrace } from '../trace';
+import { authTrace, registerAuthCopy } from '../trace';
 import { isDev, isBrowser } from '../utils/env';
 import { authLogger } from '../utils/logger';
 import { AccountsProvider, useAccountsContext } from './AccountsContext';
@@ -72,6 +72,9 @@ import type {
   PasswordLoginResult,
 } from '../types';
 import type { OTPRequestRequest } from '../../_api/models';
+
+// Here and not in the entry: this module holds the contexts that must be single, and a bundler may go past the entry.
+registerAuthCopy();
 
 // The ONLY place route conventions are declared. '/auth' is the sign-in page
 // convention and '/private' is the default landing page after sign-in

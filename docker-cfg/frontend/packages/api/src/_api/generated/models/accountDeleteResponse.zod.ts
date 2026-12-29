@@ -4,12 +4,15 @@
  */
 import * as zod from "zod";
 
-export const AccountDeleteResponse = zod
-  .object({
-    success: zod.boolean().describe("Whether the account was successfully deleted"),
-    message: zod.string().describe("Human-readable message about the deletion"),
-  })
-  .describe("Response serializer for account deletion.");
+/** Response serializer for account deletion. */
+export const AccountDeleteResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Whether the account was successfully deleted */
+    success: zod.boolean(),
+    /** Human-readable message about the deletion */
+    message: zod.string(),
+  }))();
 
+/** Response serializer for account deletion. */
 export type AccountDeleteResponse = zod.input<typeof AccountDeleteResponse>;
 export type AccountDeleteResponseOutput = zod.output<typeof AccountDeleteResponse>;

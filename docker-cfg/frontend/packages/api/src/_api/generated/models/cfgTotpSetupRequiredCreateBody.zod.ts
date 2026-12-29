@@ -7,18 +7,20 @@ import * as zod from "zod";
 export const cfgTotpSetupRequiredCreateBodyDeviceNameDefault = `Authenticator`;
 export const cfgTotpSetupRequiredCreateBodyDeviceNameMax = 100;
 
-export const CfgTotpSetupRequiredCreateBody = zod
-  .object({
+/** Start the setup that a sign-in is waiting for. */
+export const CfgTotpSetupRequiredCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device name for identification (e.g., 'My iPhone') */
     device_name: zod
       .string()
       .min(1)
       .max(cfgTotpSetupRequiredCreateBodyDeviceNameMax)
-      .default(cfgTotpSetupRequiredCreateBodyDeviceNameDefault)
-      .describe("Device name for identification (e.g., 'My iPhone')"),
-    setup_session_id: zod.uuid().describe("setup_session_id from the sign-in answer"),
-  })
-  .describe("Start the setup that a sign-in is waiting for.");
+      .default(cfgTotpSetupRequiredCreateBodyDeviceNameDefault),
+    /** setup_session_id from the sign-in answer */
+    setup_session_id: zod.uuid(),
+  }))();
 
+/** Start the setup that a sign-in is waiting for. */
 export type CfgTotpSetupRequiredCreateBody = zod.input<typeof CfgTotpSetupRequiredCreateBody>;
 export type CfgTotpSetupRequiredCreateBodyOutput = zod.output<
   typeof CfgTotpSetupRequiredCreateBody

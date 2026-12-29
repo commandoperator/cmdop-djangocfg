@@ -1,5 +1,6 @@
 import * as zod from 'zod';
 
+import '../auth/trace';
 import { resolveApiUrl, type ResolveApiOptions } from './api-origin';
 import { auth, getRealtimeCid, endRefusedSession, sessionAccepted } from './auth';
 import { APIConfigurationError, APIError, NetworkError, isTransientRefreshError } from './errors';

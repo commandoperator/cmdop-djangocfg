@@ -4,9 +4,16 @@
  */
 import * as zod from "zod";
 
-export const MarketingConsentDefaultEnum = zod
-  .enum(["checked", "unchecked"])
-  .describe("* `checked` - checked\n* `unchecked` - unchecked");
+/**
+ * * `checked` - checked
+ * * `unchecked` - unchecked
+ */
+export const MarketingConsentDefaultEnum = /* @__PURE__ */ (() =>
+  zod.enum(["checked", "unchecked"]))();
 
+/**
+ * * `checked` - checked
+ * * `unchecked` - unchecked
+ */
 export type MarketingConsentDefaultEnum = zod.input<typeof MarketingConsentDefaultEnum>;
 export type MarketingConsentDefaultEnumOutput = zod.output<typeof MarketingConsentDefaultEnum>;

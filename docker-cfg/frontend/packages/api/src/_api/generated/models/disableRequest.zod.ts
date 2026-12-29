@@ -7,15 +7,13 @@ import * as zod from "zod";
 export const disableRequestCodeMin = 6;
 export const disableRequestCodeMax = 6;
 
-export const DisableRequest = zod
-  .object({
-    code: zod
-      .string()
-      .min(disableRequestCodeMin)
-      .max(disableRequestCodeMax)
-      .describe("TOTP code for verification"),
-  })
-  .describe("Serializer for completely disabling 2FA.");
+/** Serializer for completely disabling 2FA. */
+export const DisableRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** TOTP code for verification */
+    code: zod.string().min(disableRequestCodeMin).max(disableRequestCodeMax),
+  }))();
 
+/** Serializer for completely disabling 2FA. */
 export type DisableRequest = zod.input<typeof DisableRequest>;
 export type DisableRequestOutput = zod.output<typeof DisableRequest>;

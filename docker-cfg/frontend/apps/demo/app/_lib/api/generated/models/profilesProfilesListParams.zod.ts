@@ -4,12 +4,13 @@
  */
 import * as zod from "zod";
 
-export const ProfilesProfilesListParams = zod.object({
-  ordering: zod.string().optional(),
-  page: zod.int().optional(),
-  page_size: zod.int().optional(),
-  search: zod.string().optional(),
-});
+export const ProfilesProfilesListParams = /* @__PURE__ */ (() =>
+  zod.object({
+    ordering: zod.string().optional(),
+    page: zod.int().optional(),
+    page_size: zod.int().optional(),
+    search: zod.string().optional(),
+  }))();
 
 export type ProfilesProfilesListParams = zod.input<typeof ProfilesProfilesListParams>;
 export type ProfilesProfilesListParamsOutput = zod.output<typeof ProfilesProfilesListParams>;

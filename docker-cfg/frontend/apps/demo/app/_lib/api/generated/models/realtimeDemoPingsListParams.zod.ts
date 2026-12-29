@@ -4,12 +4,13 @@
  */
 import * as zod from "zod";
 
-export const RealtimeDemoPingsListParams = zod.object({
-  ordering: zod.string().optional(),
-  page: zod.int().optional(),
-  page_size: zod.int().optional(),
-  search: zod.string().optional(),
-});
+export const RealtimeDemoPingsListParams = /* @__PURE__ */ (() =>
+  zod.object({
+    ordering: zod.string().optional(),
+    page: zod.int().optional(),
+    page_size: zod.int().optional(),
+    search: zod.string().optional(),
+  }))();
 
 export type RealtimeDemoPingsListParams = zod.input<typeof RealtimeDemoPingsListParams>;
 export type RealtimeDemoPingsListParamsOutput = zod.output<typeof RealtimeDemoPingsListParams>;

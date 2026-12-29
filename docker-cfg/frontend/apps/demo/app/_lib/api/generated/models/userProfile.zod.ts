@@ -20,20 +20,20 @@ export const userProfileCompanyMax = 100;
 
 export const userProfileJobTitleMax = 100;
 
-export const UserProfile = zod
-  .object({
+/** Serializer for user profiles. */
+export const UserProfile = /* @__PURE__ */ (() =>
+  zod.object({
     id: zod.int(),
     user: zod.int(),
-    user_info: zod
-      .object({
-        id: zod.int(),
-        username: zod.string(),
-        email: zod.union([zod.email(), zod.string().max(userProfileUserInfoOneEmailTwoMax)]),
-        full_name: zod.string(),
-        first_name: zod.string(),
-        last_name: zod.string(),
-      })
-      .describe("Stable nested wire shape for the profile's user summary."),
+    /** Stable nested wire shape for the profile's user summary. */
+    user_info: zod.object({
+      id: zod.int(),
+      username: zod.string(),
+      email: zod.union([zod.email(), zod.string().max(userProfileUserInfoOneEmailTwoMax)]),
+      full_name: zod.string(),
+      first_name: zod.string(),
+      last_name: zod.string(),
+    }),
     website: zod
       .union([zod.url().max(userProfileWebsiteOneMax), zod.string().max(userProfileWebsiteTwoMax)])
       .optional(),
@@ -47,8 +47,8 @@ export const UserProfile = zod
     orders_count: zod.int(),
     created_at: zod.iso.datetime({ offset: true }),
     updated_at: zod.iso.datetime({ offset: true }),
-  })
-  .describe("Serializer for user profiles.");
+  }))();
 
+/** Serializer for user profiles. */
 export type UserProfile = zod.input<typeof UserProfile>;
 export type UserProfileOutput = zod.output<typeof UserProfile>;

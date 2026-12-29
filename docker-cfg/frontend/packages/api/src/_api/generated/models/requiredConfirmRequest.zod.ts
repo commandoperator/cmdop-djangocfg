@@ -7,17 +7,17 @@ import * as zod from "zod";
 export const requiredConfirmRequestCodeMin = 6;
 export const requiredConfirmRequestCodeMax = 6;
 
-export const RequiredConfirmRequest = zod
-  .object({
-    device_id: zod.uuid().describe("Device ID from setup response"),
-    code: zod
-      .string()
-      .min(requiredConfirmRequestCodeMin)
-      .max(requiredConfirmRequestCodeMax)
-      .describe("6-digit TOTP code from authenticator app"),
-    setup_session_id: zod.uuid().describe("setup_session_id from the sign-in answer"),
-  })
-  .describe("The first code of the new device; finishes the sign-in.");
+/** The first code of the new device; finishes the sign-in. */
+export const RequiredConfirmRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device ID from setup response */
+    device_id: zod.uuid(),
+    /** 6-digit TOTP code from authenticator app */
+    code: zod.string().min(requiredConfirmRequestCodeMin).max(requiredConfirmRequestCodeMax),
+    /** setup_session_id from the sign-in answer */
+    setup_session_id: zod.uuid(),
+  }))();
 
+/** The first code of the new device; finishes the sign-in. */
 export type RequiredConfirmRequest = zod.input<typeof RequiredConfirmRequest>;
 export type RequiredConfirmRequestOutput = zod.output<typeof RequiredConfirmRequest>;

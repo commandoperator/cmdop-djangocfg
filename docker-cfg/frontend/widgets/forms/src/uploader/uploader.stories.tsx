@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { UploadDropzone } from '.';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { UploadDropzone, UploadPreviewItem } from '.';
 
 /**
  * `UploadDropzone` in standalone mode (`uploadFn`) — no `UploadProvider`,
@@ -70,4 +71,44 @@ export const Compact: Story = {
       />
     </div>
   ),
+};
+
+const taken = fn();
+const nothing = fn();
+
+/** A document is pasted like a picture, and the browser's own paste is stopped at once. An address of a page is not fetched. */
+export const PasteADocument: Story = {
+  tags: ['contract'],
+  render: () => <UploadDropzone accept={['document']} uploadFn={(files) => taken(files.map((file) => file.name))} onPasteNoMatch={nothing} />,
+  play: async ({ canvasElement }) => {
+    taken.mockClear();
+    nothing.mockClear();
+    const holding = (...files: File[]) => {
+      const data = new DataTransfer();
+      files.forEach((file) => data.items.add(file));
+      return data;
+    };
+    const paste = (clipboardData: DataTransfer) => canvasElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    await expect(paste(holding(new File(['x'], 'offer.pdf', { type: 'application/pdf' })))).toBe(false);
+    await waitFor(() => expect(taken).toHaveBeenCalledWith(['offer.pdf']));
+    await expect(paste(holding(new File(['x'], 'photo.png', { type: 'image/png' })))).toBe(true);
+    const page = new DataTransfer();
+    page.setData('text/plain', 'https://example.com/a-page');
+    await expect(paste(page)).toBe(true);
+    await expect(nothing).toHaveBeenCalledTimes(2);
+    await expect(taken).toHaveBeenCalledTimes(1);
+  },
+};
+
+const removed = fn();
+
+/** A file that is up already can be taken out again. */
+export const RemoveAFinishedFile: Story = {
+  tags: ['contract'],
+  render: () => <UploadPreviewItem item={{ id: 'a', file: new File(['x'], 'offer.pdf', { type: 'application/pdf' }), status: 'complete', progress: 100 }} onRemove={removed} />,
+  play: async ({ canvasElement }) => {
+    removed.mockClear();
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Remove' }));
+    await expect(removed).toHaveBeenCalledWith('a');
+  },
 };

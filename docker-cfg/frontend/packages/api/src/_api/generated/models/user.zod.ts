@@ -21,35 +21,37 @@ export const userLanguageMax = 10;
 export const userTimezoneMax = 64;
 
 export const userUnansweredMessagesCountDefault = 0;
-export const User = zod
-  .object({
+/** Serializer for user details. */
+export const User = /* @__PURE__ */ (() =>
+  zod.object({
     id: zod.int(),
     public_id: zod.uuid().nullish(),
     short_code: zod.string().max(userShortCodeMax).nullish(),
     email: zod.email(),
     first_name: zod.string().max(userFirstNameMax).nullish(),
     last_name: zod.string().max(userLastNameMax).nullish(),
-    full_name: zod
-      .string()
-      .describe("Get the profile name, falling back to a linked Google name and then email."),
-    initials: zod.string().describe("Get user's initials for avatar fallback."),
-    display_username: zod.string().describe("Get formatted username for display."),
+    /** Get the profile name, falling back to a linked Google name and then email. */
+    full_name: zod.string(),
+    /** Get user's initials for avatar fallback. */
+    initials: zod.string(),
+    /** Get formatted username for display. */
+    display_username: zod.string(),
     company: zod.string().max(userCompanyMax).nullish(),
     phone: zod.string().max(userPhoneMax).nullish(),
     position: zod.string().max(userPositionMax).nullish(),
     language: zod.string().max(userLanguageMax).nullish(),
     timezone: zod.string().max(userTimezoneMax).nullish(),
     avatar: zod.url().nullable(),
-    is_staff: zod.boolean().describe("Designates whether the user can log into this admin site."),
-    is_superuser: zod
-      .boolean()
-      .describe("Designates that this user has all permissions without explicitly assigning them."),
+    /** Designates whether the user can log into this admin site. */
+    is_staff: zod.boolean(),
+    /** Designates that this user has all permissions without explicitly assigning them. */
+    is_superuser: zod.boolean(),
     date_joined: zod.iso.datetime({ offset: true }),
     last_login: zod.iso.datetime({ offset: true }).nullable(),
     unanswered_messages_count: zod.int().default(userUnansweredMessagesCountDefault),
     api_key: zod.string().nullable(),
-  })
-  .describe("Serializer for user details.");
+  }))();
 
+/** Serializer for user details. */
 export type User = zod.input<typeof User>;
 export type UserOutput = zod.output<typeof User>;

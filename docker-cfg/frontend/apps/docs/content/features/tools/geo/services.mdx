@@ -245,6 +245,36 @@ check_many([(latitude, longitude, address, "DO"), ...])  # thousands at once
 
 ---
 
+## Places of your own
+
+For areas that no source knows, islands that are no province, and cities that the dataset has in the wrong place (django-cfg 2.4.295). The list is code of your project:
+
+```python
+# myproject/geo_places.py
+from django_cfg import OwnPlace
+
+PLACES = [
+    OwnPlace("gold-coast", "Gold Coast", kind="area", country="BB", state="Saint James", latitude=13.2, longitude=-59.64, radius_km=6, names=["Gold Cost"]),
+    OwnPlace("our-town", city=123456, latitude=13.1, longitude=-59.6),  # this City stands here
+]
+```
+
+```python
+geo = GeoConfig(own_places="myproject.geo_places.PLACES")
+```
+
+```bash
+python manage.py geo_populate --source own            # shows what would change, and which entries are no longer needed
+python manage.py geo_populate --source own --apply    # writes it
+```
+
+- An own place goes before every other row of its name, within what the address names.
+- `check` measures it by its circle and 5 km around it.
+- What leaves the list is switched off, never deleted.
+- The middle of an area is no point to draw a home at.
+
+---
+
 ## GeocodingService
 
 Geocoding and reverse geocoding with caching.

@@ -4,12 +4,14 @@
  */
 import * as zod from "zod";
 
-export const CfgAccountsApiKeyTestCreateBody = zod
-  .object({
-    key: zod.string().min(1).describe("API key to test"),
-  })
-  .describe("Serializer for testing an API key.");
+/** Serializer for testing an API key. */
+export const CfgAccountsApiKeyTestCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** API key to test */
+    key: zod.string().min(1),
+  }))();
 
+/** Serializer for testing an API key. */
 export type CfgAccountsApiKeyTestCreateBody = zod.input<typeof CfgAccountsApiKeyTestCreateBody>;
 export type CfgAccountsApiKeyTestCreateBodyOutput = zod.output<
   typeof CfgAccountsApiKeyTestCreateBody

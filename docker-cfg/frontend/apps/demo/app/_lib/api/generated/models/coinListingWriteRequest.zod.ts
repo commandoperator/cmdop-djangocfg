@@ -8,15 +8,18 @@ export const coinListingWriteRequestSymbolMax = 20;
 
 export const coinListingWriteRequestNameMax = 100;
 
-export const coinListingWriteRequestPriceRegExp = new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$");
-export const coinListingWriteRequestMarketCapRegExp = new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$");
+export const coinListingWriteRequestPriceRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
+export const coinListingWriteRequestMarketCapRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
 
-export const CoinListingWriteRequest = zod.object({
-  symbol: zod.string().min(1).max(coinListingWriteRequestSymbolMax),
-  name: zod.string().min(1).max(coinListingWriteRequestNameMax),
-  price: zod.stringFormat("decimal", coinListingWriteRequestPriceRegExp).nullish(),
-  market_cap: zod.stringFormat("decimal", coinListingWriteRequestMarketCapRegExp).nullish(),
-});
+export const CoinListingWriteRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    symbol: zod.string().min(1).max(coinListingWriteRequestSymbolMax),
+    name: zod.string().min(1).max(coinListingWriteRequestNameMax),
+    price: zod.stringFormat("decimal", coinListingWriteRequestPriceRegExp).nullish(),
+    market_cap: zod.stringFormat("decimal", coinListingWriteRequestMarketCapRegExp).nullish(),
+  }))();
 
 export type CoinListingWriteRequest = zod.input<typeof CoinListingWriteRequest>;
 export type CoinListingWriteRequestOutput = zod.output<typeof CoinListingWriteRequest>;

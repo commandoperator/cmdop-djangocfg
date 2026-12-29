@@ -7,18 +7,21 @@ import * as zod from "zod";
 export const cfgTotpSetupRequiredConfirmCreateBodyCodeMin = 6;
 export const cfgTotpSetupRequiredConfirmCreateBodyCodeMax = 6;
 
-export const CfgTotpSetupRequiredConfirmCreateBody = zod
-  .object({
-    device_id: zod.uuid().describe("Device ID from setup response"),
+/** The first code of the new device; finishes the sign-in. */
+export const CfgTotpSetupRequiredConfirmCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Device ID from setup response */
+    device_id: zod.uuid(),
+    /** 6-digit TOTP code from authenticator app */
     code: zod
       .string()
       .min(cfgTotpSetupRequiredConfirmCreateBodyCodeMin)
-      .max(cfgTotpSetupRequiredConfirmCreateBodyCodeMax)
-      .describe("6-digit TOTP code from authenticator app"),
-    setup_session_id: zod.uuid().describe("setup_session_id from the sign-in answer"),
-  })
-  .describe("The first code of the new device; finishes the sign-in.");
+      .max(cfgTotpSetupRequiredConfirmCreateBodyCodeMax),
+    /** setup_session_id from the sign-in answer */
+    setup_session_id: zod.uuid(),
+  }))();
 
+/** The first code of the new device; finishes the sign-in. */
 export type CfgTotpSetupRequiredConfirmCreateBody = zod.input<
   typeof CfgTotpSetupRequiredConfirmCreateBody
 >;

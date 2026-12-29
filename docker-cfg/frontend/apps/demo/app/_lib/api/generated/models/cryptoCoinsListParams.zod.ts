@@ -4,12 +4,13 @@
  */
 import * as zod from "zod";
 
-export const CryptoCoinsListParams = zod.object({
-  ordering: zod.string().optional(),
-  page: zod.int().optional(),
-  page_size: zod.int().optional(),
-  search: zod.string().optional(),
-});
+export const CryptoCoinsListParams = /* @__PURE__ */ (() =>
+  zod.object({
+    ordering: zod.string().optional(),
+    page: zod.int().optional(),
+    page_size: zod.int().optional(),
+    search: zod.string().optional(),
+  }))();
 
 export type CryptoCoinsListParams = zod.input<typeof CryptoCoinsListParams>;
 export type CryptoCoinsListParamsOutput = zod.output<typeof CryptoCoinsListParams>;

@@ -18,24 +18,20 @@ export const cfgAccountsProfilePartialUpdateBodyLanguageMax = 10;
 
 export const cfgAccountsProfilePartialUpdateBodyTimezoneMax = 64;
 
-export const CfgAccountsProfilePartialUpdateBody = zod
-  .object({
+/** Serializer for updating user profile. */
+export const CfgAccountsProfilePartialUpdateBody = /* @__PURE__ */ (() =>
+  zod.object({
     first_name: zod.string().max(cfgAccountsProfilePartialUpdateBodyFirstNameMax).optional(),
     last_name: zod.string().max(cfgAccountsProfilePartialUpdateBodyLastNameMax).optional(),
     company: zod.string().max(cfgAccountsProfilePartialUpdateBodyCompanyMax).optional(),
     phone: zod.string().max(cfgAccountsProfilePartialUpdateBodyPhoneMax).optional(),
     position: zod.string().max(cfgAccountsProfilePartialUpdateBodyPositionMax).optional(),
     language: zod.string().max(cfgAccountsProfilePartialUpdateBodyLanguageMax).optional(),
-    timezone: zod
-      .string()
-      .max(cfgAccountsProfilePartialUpdateBodyTimezoneMax)
-      .optional()
-      .describe(
-        "IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header."
-      ),
-  })
-  .describe("Serializer for updating user profile.");
+    /** IANA timezone name (e.g. 'Asia/Seoul'). Auto-detected from browser via X-Timezone header. */
+    timezone: zod.string().max(cfgAccountsProfilePartialUpdateBodyTimezoneMax).optional(),
+  }))();
 
+/** Serializer for updating user profile. */
 export type CfgAccountsProfilePartialUpdateBody = zod.input<
   typeof CfgAccountsProfilePartialUpdateBody
 >;

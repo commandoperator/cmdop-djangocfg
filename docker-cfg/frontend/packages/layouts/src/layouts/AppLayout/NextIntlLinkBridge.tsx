@@ -13,7 +13,8 @@
  *   keeps consumer apps from having to wire `createNavigation` themselves.
  */
 
-import { forwardRef, useMemo, type ReactNode } from 'react';
+import { forwardRef, useMemo, type ComponentType, type ReactNode, type RefAttributes } from 'react';
+import { useLocale } from 'next-intl';
 import { createNavigation } from 'next-intl/navigation';
 
 import {
@@ -23,6 +24,7 @@ import {
 } from '@djangocfg/ui-core/components';
 
 import type { NextIntlRouting } from '../types/layout.types';
+import { languageOfHref } from './languageOfHref';
 
 export interface NextIntlLinkBridgeProps {
   /** The `routing` object returned by `defineRouting()` from `next-intl/routing`. */
@@ -39,6 +41,7 @@ export function NextIntlLinkBridge({ routing, children }: NextIntlLinkBridgeProp
     const { Link: IntlLink } = createNavigation(
       routing as unknown as Parameters<typeof createNavigation>[0],
     );
+    const { locales = [] } = routing as { locales?: readonly string[] };
     return forwardRef<HTMLAnchorElement, LinkComponentProps>(
       function NextIntlLinkAdapter(
         { href, replace, scroll, prefetch, children: kids, ...rest },
@@ -46,10 +49,13 @@ export function NextIntlLinkBridge({ routing, children }: NextIntlLinkBridgeProp
       ) {
         // next-intl's Link accepts the same props we expose. The cast is safe
         // because LinkComponentProps is a structural subset.
-        const Link = IntlLink as unknown as LinkComponent;
+        const Link = IntlLink as unknown as ComponentType<LinkComponentProps & RefAttributes<HTMLAnchorElement> & { locale?: string }>;
+        const current = useLocale();
+        const { href: bare, locale } = languageOfHref(href, locales);
         return (
           <Link
-            href={href}
+            href={bare}
+            {...(locale && locale !== current ? { locale } : {})}
             replace={replace}
             scroll={scroll}
             prefetch={prefetch}

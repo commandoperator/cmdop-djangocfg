@@ -24,84 +24,87 @@ export const oTPVerifyResponseUserOneTimezoneMax = 64;
 export const oTPVerifyResponseUserOneUnansweredMessagesCountDefault = 0;
 export const oTPVerifyResponseRequires2faSetupDefault = false;
 export const oTPVerifyResponseIsNewUserDefault = false;
-export const OTPVerifyResponse = zod
-  .object({
-    requires_2fa: zod
-      .boolean()
-      .default(oTPVerifyResponseRequires2faDefault)
-      .describe("Whether 2FA verification is required"),
-    session_id: zod.uuid().nullish().describe("2FA session ID (if requires_2fa is True)"),
-    refresh: zod.string().nullish().describe("JWT refresh token (if requires_2fa is False)"),
-    access: zod.string().nullish().describe("JWT access token (if requires_2fa is False)"),
+/**
+ * OTP verification response.
+ *
+ * When 2FA is required:
+ * - requires_2fa: True
+ * - session_id: UUID of 2FA verification session
+ * - refresh/access/user: null
+ *
+ * When 2FA is not required:
+ * - requires_2fa: False
+ * - session_id: null
+ * - refresh/access/user: populated
+ */
+export const OTPVerifyResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Whether 2FA verification is required */
+    requires_2fa: zod.boolean().default(oTPVerifyResponseRequires2faDefault),
+    /** 2FA session ID (if requires_2fa is True) */
+    session_id: zod.uuid().nullish(),
+    /** JWT refresh token (if requires_2fa is False) */
+    refresh: zod.string().nullish(),
+    /** JWT access token (if requires_2fa is False) */
+    access: zod.string().nullish(),
+    /** User information (if requires_2fa is False) */
     user: zod
       .union([
-        zod
-          .object({
-            id: zod.int(),
-            public_id: zod.uuid().nullish(),
-            short_code: zod.string().max(oTPVerifyResponseUserOneShortCodeMax).nullish(),
-            email: zod.email(),
-            first_name: zod.string().max(oTPVerifyResponseUserOneFirstNameMax).nullish(),
-            last_name: zod.string().max(oTPVerifyResponseUserOneLastNameMax).nullish(),
-            full_name: zod
-              .string()
-              .describe(
-                "Get the profile name, falling back to a linked Google name and then email."
-              ),
-            initials: zod.string().describe("Get user's initials for avatar fallback."),
-            display_username: zod.string().describe("Get formatted username for display."),
-            company: zod.string().max(oTPVerifyResponseUserOneCompanyMax).nullish(),
-            phone: zod.string().max(oTPVerifyResponseUserOnePhoneMax).nullish(),
-            position: zod.string().max(oTPVerifyResponseUserOnePositionMax).nullish(),
-            language: zod.string().max(oTPVerifyResponseUserOneLanguageMax).nullish(),
-            timezone: zod.string().max(oTPVerifyResponseUserOneTimezoneMax).nullish(),
-            avatar: zod.url().nullable(),
-            is_staff: zod
-              .boolean()
-              .describe("Designates whether the user can log into this admin site."),
-            is_superuser: zod
-              .boolean()
-              .describe(
-                "Designates that this user has all permissions without explicitly assigning them."
-              ),
-            date_joined: zod.iso.datetime({ offset: true }),
-            last_login: zod.iso.datetime({ offset: true }).nullable(),
-            unanswered_messages_count: zod
-              .int()
-              .default(oTPVerifyResponseUserOneUnansweredMessagesCountDefault),
-            api_key: zod.string().nullable(),
-          })
-          .describe("Serializer for user details."),
+        zod.object({
+          id: zod.int(),
+          public_id: zod.uuid().nullish(),
+          short_code: zod.string().max(oTPVerifyResponseUserOneShortCodeMax).nullish(),
+          email: zod.email(),
+          first_name: zod.string().max(oTPVerifyResponseUserOneFirstNameMax).nullish(),
+          last_name: zod.string().max(oTPVerifyResponseUserOneLastNameMax).nullish(),
+          /** Get the profile name, falling back to a linked Google name and then email. */
+          full_name: zod.string(),
+          /** Get user's initials for avatar fallback. */
+          initials: zod.string(),
+          /** Get formatted username for display. */
+          display_username: zod.string(),
+          company: zod.string().max(oTPVerifyResponseUserOneCompanyMax).nullish(),
+          phone: zod.string().max(oTPVerifyResponseUserOnePhoneMax).nullish(),
+          position: zod.string().max(oTPVerifyResponseUserOnePositionMax).nullish(),
+          language: zod.string().max(oTPVerifyResponseUserOneLanguageMax).nullish(),
+          timezone: zod.string().max(oTPVerifyResponseUserOneTimezoneMax).nullish(),
+          avatar: zod.url().nullable(),
+          /** Designates whether the user can log into this admin site. */
+          is_staff: zod.boolean(),
+          /** Designates that this user has all permissions without explicitly assigning them. */
+          is_superuser: zod.boolean(),
+          date_joined: zod.iso.datetime({ offset: true }),
+          last_login: zod.iso.datetime({ offset: true }).nullable(),
+          unanswered_messages_count: zod
+            .int()
+            .default(oTPVerifyResponseUserOneUnansweredMessagesCountDefault),
+          api_key: zod.string().nullable(),
+        }),
         zod.null(),
       ])
-      .optional()
-      .describe("User information (if requires_2fa is False)"),
-    requires_2fa_setup: zod
-      .boolean()
-      .default(oTPVerifyResponseRequires2faSetupDefault)
-      .describe(
-        "The project requires a second factor and this account has none: set it up to finish the sign-in"
-      ),
-    setup_session_id: zod
-      .uuid()
-      .nullish()
-      .describe(
-        "Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then"
-      ),
-    should_prompt_2fa: zod
-      .boolean()
-      .optional()
-      .describe("Whether user should be prompted to enable 2FA"),
-    is_new_user: zod
-      .boolean()
-      .default(oTPVerifyResponseIsNewUserDefault)
-      .describe(
-        "The account was made in this sign-in; also true while a second factor is still to be set up"
-      ),
-  })
-  .describe(
-    "OTP verification response.\n\nWhen 2FA is required:\n- requires_2fa: True\n- session_id: UUID of 2FA verification session\n- refresh/access/user: null\n\nWhen 2FA is not required:\n- requires_2fa: False\n- session_id: null\n- refresh/access/user: populated"
-  );
+      .optional(),
+    /** The project requires a second factor and this account has none: set it up to finish the sign-in */
+    requires_2fa_setup: zod.boolean().default(oTPVerifyResponseRequires2faSetupDefault),
+    /** Session for /cfg/totp/setup/required/ (only when requires_2fa_setup=True); no tokens until then */
+    setup_session_id: zod.uuid().nullish(),
+    /** Whether user should be prompted to enable 2FA */
+    should_prompt_2fa: zod.boolean().optional(),
+    /** The account was made in this sign-in; also true while a second factor is still to be set up */
+    is_new_user: zod.boolean().default(oTPVerifyResponseIsNewUserDefault),
+  }))();
 
+/**
+ * OTP verification response.
+ *
+ * When 2FA is required:
+ * - requires_2fa: True
+ * - session_id: UUID of 2FA verification session
+ * - refresh/access/user: null
+ *
+ * When 2FA is not required:
+ * - requires_2fa: False
+ * - session_id: null
+ * - refresh/access/user: populated
+ */
 export type OTPVerifyResponse = zod.input<typeof OTPVerifyResponse>;
 export type OTPVerifyResponseOutput = zod.output<typeof OTPVerifyResponse>;

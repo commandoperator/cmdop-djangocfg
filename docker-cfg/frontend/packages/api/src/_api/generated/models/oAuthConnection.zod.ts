@@ -8,31 +8,33 @@ export const oAuthConnectionProviderEmailTwoMax = 0;
 
 export const oAuthConnectionProviderAvatarUrlTwoMax = 0;
 
-export const OAuthConnection = zod
-  .object({
+/** Serializer for OAuth connection info (user-facing). */
+export const OAuthConnection = /* @__PURE__ */ (() =>
+  zod.object({
     id: zod.int(),
-    provider: zod
-      .enum(["github", "google"])
-      .describe("* `github` - GitHub\n* `google` - Google")
-      .describe(
-        "OAuth provider name (github, google, etc.)\n\n* `github` - GitHub\n* `google` - Google"
-      ),
+    /**
+     * OAuth provider name (github, google, etc.)
+     *
+     * * `github` - GitHub
+     * * `google` - Google
+     */
+    provider: zod.enum(["github", "google"]),
     provider_display: zod.string(),
-    provider_username: zod.string().describe("Username on the OAuth provider platform"),
-    provider_email: zod
-      .union([zod.email(), zod.string().max(oAuthConnectionProviderEmailTwoMax)])
-      .describe("Email from OAuth provider (may differ from user.email)"),
-    provider_avatar_url: zod
-      .union([zod.url(), zod.string().max(oAuthConnectionProviderAvatarUrlTwoMax)])
-      .describe("Avatar URL from OAuth provider"),
-    connected_at: zod.iso
-      .datetime({ offset: true })
-      .describe("When this OAuth connection was created"),
-    last_login_at: zod.iso
-      .datetime({ offset: true })
-      .describe("Last time this OAuth connection was used for login"),
-  })
-  .describe("Serializer for OAuth connection info (user-facing).");
+    /** Username on the OAuth provider platform */
+    provider_username: zod.string(),
+    /** Email from OAuth provider (may differ from user.email) */
+    provider_email: zod.union([zod.email(), zod.string().max(oAuthConnectionProviderEmailTwoMax)]),
+    /** Avatar URL from OAuth provider */
+    provider_avatar_url: zod.union([
+      zod.url(),
+      zod.string().max(oAuthConnectionProviderAvatarUrlTwoMax),
+    ]),
+    /** When this OAuth connection was created */
+    connected_at: zod.iso.datetime({ offset: true }),
+    /** Last time this OAuth connection was used for login */
+    last_login_at: zod.iso.datetime({ offset: true }),
+  }))();
 
+/** Serializer for OAuth connection info (user-facing). */
 export type OAuthConnection = zod.input<typeof OAuthConnection>;
 export type OAuthConnectionOutput = zod.output<typeof OAuthConnection>;

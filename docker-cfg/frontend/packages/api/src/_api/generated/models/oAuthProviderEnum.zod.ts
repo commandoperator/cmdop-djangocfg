@@ -4,9 +4,15 @@
  */
 import * as zod from "zod";
 
-export const OAuthProviderEnum = zod
-  .enum(["github", "google"])
-  .describe("* `github` - GitHub\n* `google` - Google");
+/**
+ * * `github` - GitHub
+ * * `google` - Google
+ */
+export const OAuthProviderEnum = /* @__PURE__ */ (() => zod.enum(["github", "google"]))();
 
+/**
+ * * `github` - GitHub
+ * * `google` - Google
+ */
 export type OAuthProviderEnum = zod.input<typeof OAuthProviderEnum>;
 export type OAuthProviderEnumOutput = zod.output<typeof OAuthProviderEnum>;

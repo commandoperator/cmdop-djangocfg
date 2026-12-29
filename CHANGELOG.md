@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Breaking: no outside map is asked unless you name one.** To do when your project looks up addresses (`geocode`, `reverse_geocode`), or its admin has a `LocationField` whose suggestions should hold streets: read [the rules of the public Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and add one line, or **no map is asked any more**:
+
+```python
+geo = GeoConfig(map=PublicNominatim(contact="https://example.com/contact"))        # `contact` is a page of your site, not an e-mail address
+geo = GeoConfig(map=[PublicNominatim(contact=...), Photon(contact=...)])            # with suggestions while typing
+```
+
+It needs Redis (`redis_url`), and `django_rq` for the queue. Then `migrate`. Several projects on one server share its address: lower `per_minute` in each.
+
+### Security
+- Where the server requests an address that a caller named (the metadata document of an MCP client, `client_metadata_documents`, off by default), some inner addresses counted as public: IPv6 forms that carry an IPv4 address, the old site-local range, and one that a cloud answers on from inside. One check for all, `django_cfg.core.public_address.is_public_address`.
+
+### Added
+- **A letter written as Markdown**: `django_email.letters.letter_from_markdown(text)` gives `Letter(html, text)`, both parts from one source, with inline styles. Paragraphs, single line breaks, bold, italic, lists, quotes and links (`http`, `https`, `mailto`); a heading becomes a bold line, a picture its words, HTML in the text is shown and never obeyed. Where the words of a link are another address than the one it leads to, the real one is shown. Keep what was rendered: the same text may look otherwise after an update. What the editor writes for `&`, an empty line or `*` is read as such. `ValueError` for more than 50,000 characters or 200 opening brackets.
+- **Geo: `locate(address, country)` gives the point of an address and says how sure it is.** `status` tells apart what `geocode` calls `None`: `found`, `not_found`, `failed` (the map was down or refuses us), `later` (it waits in the queue), `off`. `precision` is `building`, `street` or `place` (the middle of a town, a province or an area, no point to draw a home at) by what the map found; a street that the address does not name, in an area that it does, is a `place`; `source`; `verdict`, `reason` and `km` of `check`. Our own tables answer first. A miss is asked again without the street, then not only in its country. `wanted="street"` takes nothing wider, `refresh=True` asks again.
+- **Geo: `locate_later([(key, address, country), ...])` and `answers(keys)`** for jobs: a queue that a scheduled task works off at the pace of the map. The same address again sends no request; `answers` says `unknown` for a key that was never put in.
+- `GeoConfig(map=...)` with `PublicNominatim`, `Nominatim(url=...)` for a server of your own, and `Photon`; `map_prune_days`; `manage.py geo_map`; the checks `cfg_geo.W003` (the code asks for addresses and no map is named), `W004` (no Redis) and `W005` (no `django_rq`); what was asked and answered in the admin, read only.
+- The switch `GEO_MAP_ENABLED` in the admin, Dashboard, Settings: it stops all requests to the map at once. A project with a map gets that page also without a `ConstanceConfig`.
+
+### Changed
+- **The generated TypeScript client is lighter in a browser.** A bundler now leaves out the Zod schemas that a page does not use; before, it had to keep all of them. The descriptions of fields are JSDoc comments, which an editor shows on the field and the type, and no longer `.describe("...")`, which every visitor downloaded. Types, `z.infer`, the checks of answers and all import paths stay the same. The command-line profile keeps `.describe()`.
+  - **To do:** generate your client again (`make gen`) and commit it; the diff touches every file in `models/`. Code that reads `schema.description` at run time gets `undefined`: keep such a text in your own code.
+- **Geo asks no outside map unless `GeoConfig(map=...)` names one.** Before, every project with geo asked the public Nominatim and Photon by itself.
+- **One pace for the whole project instead of one for each process**: one request a second at most and never two at once, jobs and commands 4 a minute. `geocode` in a job waits for its slot, some 15 seconds for each address; for many use `locate_later`.
+- 403 and 429 shut the map for an hour, then for a day, for all processes, with one letter to the admins. The User-Agent names your project and its page. Without Redis no map is asked (with `DEBUG` people are served).
+- Answers of the map are kept in a table and no longer in the cache, misses too: a miss is asked again after 30 days, then 90, then not by itself; a suspect answer after 30 days (was 7), one from another country too; one that fits never. What the cache holds is taken over without a request. The addresses are stored as readable text; rows that nobody needs go after `map_prune_days` (365).
+- `GeocodingService.geocode()`: a town of our own table always has `source="local"`, also the second time. Suggestions ask only a Photon that is named.
+- `geo_attribution()` names OpenStreetMap once a map has found something.
+
+### Migrations
+- `cfg_geo.0004_map_answers`: two new tables, empty without a map.
+
 ## [2.4.295] - 2026-12-29
 
 ### Added

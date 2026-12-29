@@ -4,18 +4,21 @@
  */
 import * as zod from "zod";
 
-export const cfgAccountsOauthGoogleOneTapExchangeCreateBodyAttemptIdRegExp = new RegExp(
-  "^[A-Za-z0-9_-]{43}$"
-);
+export const cfgAccountsOauthGoogleOneTapExchangeCreateBodyAttemptIdRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^[A-Za-z0-9_-]{43}$"))();
 export const cfgAccountsOauthGoogleOneTapExchangeCreateBodyCredentialMax = 16384;
 
-export const CfgAccountsOauthGoogleOneTapExchangeCreateBody = zod.object({
-  attempt_id: zod
-    .string()
-    .min(1)
-    .regex(cfgAccountsOauthGoogleOneTapExchangeCreateBodyAttemptIdRegExp),
-  credential: zod.string().min(1).max(cfgAccountsOauthGoogleOneTapExchangeCreateBodyCredentialMax),
-});
+export const CfgAccountsOauthGoogleOneTapExchangeCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    attempt_id: zod
+      .string()
+      .min(1)
+      .regex(cfgAccountsOauthGoogleOneTapExchangeCreateBodyAttemptIdRegExp),
+    credential: zod
+      .string()
+      .min(1)
+      .max(cfgAccountsOauthGoogleOneTapExchangeCreateBodyCredentialMax),
+  }))();
 
 export type CfgAccountsOauthGoogleOneTapExchangeCreateBody = zod.input<
   typeof CfgAccountsOauthGoogleOneTapExchangeCreateBody

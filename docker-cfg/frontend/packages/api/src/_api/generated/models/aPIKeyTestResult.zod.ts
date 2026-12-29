@@ -4,12 +4,15 @@
  */
 import * as zod from "zod";
 
-export const APIKeyTestResult = zod
-  .object({
-    valid: zod.boolean().describe("Whether the key is valid"),
-    user_id: zod.string().nullable().describe("User ID if valid, null otherwise"),
-  })
-  .describe("Serializer for API key test result.");
+/** Serializer for API key test result. */
+export const APIKeyTestResult = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Whether the key is valid */
+    valid: zod.boolean(),
+    /** User ID if valid, null otherwise */
+    user_id: zod.string().nullable(),
+  }))();
 
+/** Serializer for API key test result. */
 export type APIKeyTestResult = zod.input<typeof APIKeyTestResult>;
 export type APIKeyTestResultOutput = zod.output<typeof APIKeyTestResult>;

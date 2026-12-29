@@ -323,7 +323,7 @@ function MyCustomZone() {
 
   useClipboardPaste({
     enabled: true,
-    acceptTypes: ['image', 'video'],  // MIME prefixes
+    acceptTypes: ['image', 'video'],  // MIME prefixes; or `accepts: (type) => boolean`
     maxBytes: 10 * 1024 * 1024,       // 10 MB
     onFiles: (files) => upload(files),
     onNoMatch: () => console.log('nothing pasteable'),

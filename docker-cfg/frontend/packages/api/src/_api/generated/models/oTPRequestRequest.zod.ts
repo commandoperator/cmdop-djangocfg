@@ -9,32 +9,26 @@ export const oTPRequestRequestSourceUrlTwoMax = 0;
 export const oTPRequestRequestConsentDisclosureVersionMax = 64;
 
 export const oTPRequestRequestExistingOnlyDefault = false;
-export const OTPRequestRequest = zod
-  .object({
-    identifier: zod.string().min(1).describe("Email address for OTP delivery"),
+/** Serializer for OTP request. */
+export const OTPRequestRequest = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Email address for OTP delivery */
+    identifier: zod.string().min(1),
+    /** Source URL for tracking registration (e.g., https://app.example.com) */
     source_url: zod
       .union([zod.url(), zod.string().max(oTPRequestRequestSourceUrlTwoMax)])
-      .optional()
-      .describe("Source URL for tracking registration (e.g., https://app.example.com)"),
-    marketing_consent: zod
-      .boolean()
-      .nullish()
-      .describe(
-        "Marketing-consent choice made at signup (absent/null = not asked, false = declined)"
-      ),
+      .optional(),
+    /** Marketing-consent choice made at signup (absent/null = not asked, false = declined) */
+    marketing_consent: zod.boolean().nullish(),
+    /** Version of the consent disclosure text shown (e.g. product-updates-reg-v1) */
     consent_disclosure_version: zod
       .string()
       .max(oTPRequestRequestConsentDisclosureVersionMax)
-      .optional()
-      .describe("Version of the consent disclosure text shown (e.g. product-updates-reg-v1)"),
-    existing_only: zod
-      .boolean()
-      .default(oTPRequestRequestExistingOnlyDefault)
-      .describe(
-        "Sign in only: an address without an account gets no email and no account. The answer does not tell"
-      ),
-  })
-  .describe("Serializer for OTP request.");
+      .optional(),
+    /** Sign in only: an address without an account gets no email and no account. The answer does not tell */
+    existing_only: zod.boolean().default(oTPRequestRequestExistingOnlyDefault),
+  }))();
 
+/** Serializer for OTP request. */
 export type OTPRequestRequest = zod.input<typeof OTPRequestRequest>;
 export type OTPRequestRequestOutput = zod.output<typeof OTPRequestRequest>;

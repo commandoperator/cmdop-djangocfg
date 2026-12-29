@@ -4,18 +4,43 @@
  */
 import * as zod from "zod";
 
-export const OTPErrorResponse = zod
-  .object({
-    error: zod.string().describe("Human-readable error message"),
-    error_code: zod.string().nullish().describe("Machine-readable error code"),
-    retry_after: zod
-      .int()
-      .nullish()
-      .describe("Seconds until the client may retry (present only for rate-limit errors)"),
-  })
-  .describe(
-    "Typed error response for OTP operations.\n\nerror_code values:\n  - invalid_identifier   — malformed email\n  - cooldown             — too soon after last request (retry_after = seconds)\n  - hourly_limit         — hourly quota exceeded   (retry_after = seconds until reset)\n  - daily_limit          — daily quota exceeded    (retry_after = seconds until reset)\n  - rate_limited         — IP-level rate limit hit (no retry_after)\n  - user_creation_failed — internal error creating account\n  - send_failed          — transport error (email / SMS)\n  - internal_error       — unexpected server error\n  - sign_in_unavailable  — 503: the cache that counts wrong codes does not answer; try again in a minute"
-  );
+/**
+ * Typed error response for OTP operations.
+ *
+ * error_code values:
+ *   - invalid_identifier   — malformed email
+ *   - cooldown             — too soon after last request (retry_after = seconds)
+ *   - hourly_limit         — hourly quota exceeded   (retry_after = seconds until reset)
+ *   - daily_limit          — daily quota exceeded    (retry_after = seconds until reset)
+ *   - rate_limited         — IP-level rate limit hit (no retry_after)
+ *   - user_creation_failed — internal error creating account
+ *   - send_failed          — transport error (email / SMS)
+ *   - internal_error       — unexpected server error
+ *   - sign_in_unavailable  — 503: the cache that counts wrong codes does not answer; try again in a minute
+ */
+export const OTPErrorResponse = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Human-readable error message */
+    error: zod.string(),
+    /** Machine-readable error code */
+    error_code: zod.string().nullish(),
+    /** Seconds until the client may retry (present only for rate-limit errors) */
+    retry_after: zod.int().nullish(),
+  }))();
 
+/**
+ * Typed error response for OTP operations.
+ *
+ * error_code values:
+ *   - invalid_identifier   — malformed email
+ *   - cooldown             — too soon after last request (retry_after = seconds)
+ *   - hourly_limit         — hourly quota exceeded   (retry_after = seconds until reset)
+ *   - daily_limit          — daily quota exceeded    (retry_after = seconds until reset)
+ *   - rate_limited         — IP-level rate limit hit (no retry_after)
+ *   - user_creation_failed — internal error creating account
+ *   - send_failed          — transport error (email / SMS)
+ *   - internal_error       — unexpected server error
+ *   - sign_in_unavailable  — 503: the cache that counts wrong codes does not answer; try again in a minute
+ */
 export type OTPErrorResponse = zod.input<typeof OTPErrorResponse>;
 export type OTPErrorResponseOutput = zod.output<typeof OTPErrorResponse>;

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/api",
-  "version": "2.1.811",
+  "version": "2.1.812",
   "description": "Generated TypeScript API client with TanStack React Query, Zod validation, and MSW mocks for Django REST Framework backends",
   "keywords": [
     "django",
@@ -31,6 +31,9 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "./dist/lib/auth/trace.*"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",

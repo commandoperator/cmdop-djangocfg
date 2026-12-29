@@ -7,16 +7,18 @@ import * as zod from "zod";
 export const cfgTotpVerifyBackupCreateBodyBackupCodeMin = 8;
 export const cfgTotpVerifyBackupCreateBodyBackupCodeMax = 8;
 
-export const CfgTotpVerifyBackupCreateBody = zod
-  .object({
-    session_id: zod.uuid().describe("2FA session ID from login response"),
+/** Serializer for backup code verification during login. */
+export const CfgTotpVerifyBackupCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** 2FA session ID from login response */
+    session_id: zod.uuid(),
+    /** 8-character backup recovery code */
     backup_code: zod
       .string()
       .min(cfgTotpVerifyBackupCreateBodyBackupCodeMin)
-      .max(cfgTotpVerifyBackupCreateBodyBackupCodeMax)
-      .describe("8-character backup recovery code"),
-  })
-  .describe("Serializer for backup code verification during login.");
+      .max(cfgTotpVerifyBackupCreateBodyBackupCodeMax),
+  }))();
 
+/** Serializer for backup code verification during login. */
 export type CfgTotpVerifyBackupCreateBody = zod.input<typeof CfgTotpVerifyBackupCreateBody>;
 export type CfgTotpVerifyBackupCreateBodyOutput = zod.output<typeof CfgTotpVerifyBackupCreateBody>;

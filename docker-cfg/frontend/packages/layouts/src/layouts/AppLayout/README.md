@@ -91,6 +91,7 @@ interface BaseAppProps {
   i18n?: I18nLayoutConfig;     // locale + routing for the link bridge
   pwaMeta?: boolean;           // installed-app meta tags, on by default
   translatedPage?: boolean;    // survives the browser's translation, on by default
+  earlyPress?: boolean;        // a form pressed before React is there keeps its words, on by default
   progressBar?: boolean | RouteProgressOptions;
   debug?: boolean;             // the viewport diagnostic dot
 }

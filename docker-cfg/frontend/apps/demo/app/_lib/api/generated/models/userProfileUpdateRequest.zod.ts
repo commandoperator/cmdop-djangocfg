@@ -18,8 +18,9 @@ export const userProfileUpdateRequestCompanyMax = 100;
 
 export const userProfileUpdateRequestJobTitleMax = 100;
 
-export const UserProfileUpdateRequest = zod
-  .object({
+/** Serializer for updating user profiles. */
+export const UserProfileUpdateRequest = /* @__PURE__ */ (() =>
+  zod.object({
     website: zod
       .union([
         zod.url().max(userProfileUpdateRequestWebsiteOneMax),
@@ -31,8 +32,8 @@ export const UserProfileUpdateRequest = zod
     linkedin: zod.string().max(userProfileUpdateRequestLinkedinMax).optional(),
     company: zod.string().max(userProfileUpdateRequestCompanyMax).optional(),
     job_title: zod.string().max(userProfileUpdateRequestJobTitleMax).optional(),
-  })
-  .describe("Serializer for updating user profiles.");
+  }))();
 
+/** Serializer for updating user profiles. */
 export type UserProfileUpdateRequest = zod.input<typeof UserProfileUpdateRequest>;
 export type UserProfileUpdateRequestOutput = zod.output<typeof UserProfileUpdateRequest>;

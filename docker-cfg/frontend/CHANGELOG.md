@@ -4,6 +4,27 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.812] - 2026-12-29
+
+### Added
+- **A form that is filled in and pressed before the page is ready is no longer lost** (`BaseApp`, on by default, `earlyPress={false}` leaves it out). On a slow phone the page is drawn many seconds before React answers; a press then reloaded the page, the words were gone and no request went out. A small inline script keeps the words and gives them back. Passwords, one-time codes, card fields and files are never kept.
+  - **To do on a contact or lead form:** `<form {...EARLY_PRESS_SEND} onSubmit={…}>` (`@djangocfg/layouts`), and the press is sent too, once, as soon as the form is ready and its button is enabled. Other forms keep their words and wait for a new press: nothing is signed in, paid or deleted by a script.
+  - A form with an `action` of its own is left alone. A project that enforces a Content-Security-Policy without `'unsafe-inline'` has to allow this inline script, like the other ones of `BaseApp`.
+- **widget-editor 0.1.137: a letter.** `<MarkdownEditor format="letter" label="Reply">` holds only what a mail program shows: paragraphs, line breaks, bold, italic, lists, quotes, links. The server renders it with `letter_from_markdown` (django-cfg 2.4.296). `label` names the text box for a screen reader, in every format. The bar shows only buttons of what the editor can hold.
+- **widget-forms 0.1.46**: `onFileReject(file, message, reason)` with `too_large`, `type`, `too_many` or `custom`, so that a project can say it in its own words. Fixed: text pasted inside a `FileUploadDropzone` was swallowed; `UploadDropzone` did not take a pasted document and stopped the browser's own paste too late; a finished file had no remove button; a pasted address of a web page was fetched where documents were accepted.
+- `pnpm check:page-weight`: what a public page takes from our packages, with a budget that a test of `layouts` holds.
+
+### Changed
+- **Pages for visitors are much lighter.** A legal page of our demo app loads 435 KB of scripts instead of 681 (gzip, React and Next included). Nothing to do; import paths, types and checks stay the same.
+  - `@djangocfg/api` has one copy of the generated client for all its entries. Before, `@djangocfg/api`, `/auth`, `/clients` and `/hooks` each carried their own, and a page that used two of them loaded it twice. A page now gets the operations and schemas it uses.
+  - `@djangocfg/layouts` tells the bundler that its files can be left out one by one. Settings, the sidebar of the cabinet, phone numbers and the list of all icons no longer come with `BaseApp`.
+  - **To do for your own client:** generate it again with the next django-cfg, and its unused schemas and field descriptions stay out of the browser too.
+- `@djangocfg/api`: `schema.description` of a generated schema is empty; the texts are comments in the package's sources.
+- `window.__cfgAuth` is there once a page uses the auth context or sends a request with the client, no longer on a bare import of the package.
+
+### Fixed
+- A link to an address that names its language already (`auth.routes.auth: '/ru/auth'` with `i18n.routing`) got it twice: "Log in" led to `/ru/ru/auth`.
+
 ## [2.1.811] - 2026-12-29
 
 ### Fixed

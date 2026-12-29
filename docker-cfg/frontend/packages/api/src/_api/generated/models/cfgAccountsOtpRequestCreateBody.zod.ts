@@ -9,33 +9,27 @@ export const cfgAccountsOtpRequestCreateBodySourceUrlTwoMax = 0;
 export const cfgAccountsOtpRequestCreateBodyConsentDisclosureVersionMax = 64;
 
 export const cfgAccountsOtpRequestCreateBodyExistingOnlyDefault = false;
-export const CfgAccountsOtpRequestCreateBody = zod
-  .object({
-    identifier: zod.string().min(1).describe("Email address for OTP delivery"),
+/** Serializer for OTP request. */
+export const CfgAccountsOtpRequestCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Email address for OTP delivery */
+    identifier: zod.string().min(1),
+    /** Source URL for tracking registration (e.g., https://app.example.com) */
     source_url: zod
       .union([zod.url(), zod.string().max(cfgAccountsOtpRequestCreateBodySourceUrlTwoMax)])
-      .optional()
-      .describe("Source URL for tracking registration (e.g., https://app.example.com)"),
-    marketing_consent: zod
-      .boolean()
-      .nullish()
-      .describe(
-        "Marketing-consent choice made at signup (absent/null = not asked, false = declined)"
-      ),
+      .optional(),
+    /** Marketing-consent choice made at signup (absent/null = not asked, false = declined) */
+    marketing_consent: zod.boolean().nullish(),
+    /** Version of the consent disclosure text shown (e.g. product-updates-reg-v1) */
     consent_disclosure_version: zod
       .string()
       .max(cfgAccountsOtpRequestCreateBodyConsentDisclosureVersionMax)
-      .optional()
-      .describe("Version of the consent disclosure text shown (e.g. product-updates-reg-v1)"),
-    existing_only: zod
-      .boolean()
-      .default(cfgAccountsOtpRequestCreateBodyExistingOnlyDefault)
-      .describe(
-        "Sign in only: an address without an account gets no email and no account. The answer does not tell"
-      ),
-  })
-  .describe("Serializer for OTP request.");
+      .optional(),
+    /** Sign in only: an address without an account gets no email and no account. The answer does not tell */
+    existing_only: zod.boolean().default(cfgAccountsOtpRequestCreateBodyExistingOnlyDefault),
+  }))();
 
+/** Serializer for OTP request. */
 export type CfgAccountsOtpRequestCreateBody = zod.input<typeof CfgAccountsOtpRequestCreateBody>;
 export type CfgAccountsOtpRequestCreateBodyOutput = zod.output<
   typeof CfgAccountsOtpRequestCreateBody

@@ -7,15 +7,13 @@ import * as zod from "zod";
 export const cfgTotpDisableCreateBodyCodeMin = 6;
 export const cfgTotpDisableCreateBodyCodeMax = 6;
 
-export const CfgTotpDisableCreateBody = zod
-  .object({
-    code: zod
-      .string()
-      .min(cfgTotpDisableCreateBodyCodeMin)
-      .max(cfgTotpDisableCreateBodyCodeMax)
-      .describe("TOTP code for verification"),
-  })
-  .describe("Serializer for completely disabling 2FA.");
+/** Serializer for completely disabling 2FA. */
+export const CfgTotpDisableCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** TOTP code for verification */
+    code: zod.string().min(cfgTotpDisableCreateBodyCodeMin).max(cfgTotpDisableCreateBodyCodeMax),
+  }))();
 
+/** Serializer for completely disabling 2FA. */
 export type CfgTotpDisableCreateBody = zod.input<typeof CfgTotpDisableCreateBody>;
 export type CfgTotpDisableCreateBodyOutput = zod.output<typeof CfgTotpDisableCreateBody>;

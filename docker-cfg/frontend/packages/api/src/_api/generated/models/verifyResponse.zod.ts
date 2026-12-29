@@ -21,54 +21,51 @@ export const verifyResponseUserOneLanguageMax = 10;
 export const verifyResponseUserOneTimezoneMax = 64;
 
 export const verifyResponseUserOneUnansweredMessagesCountDefault = 0;
-export const VerifyResponse = zod
-  .object({
+/** Response serializer for successful 2FA verification. */
+export const VerifyResponse = /* @__PURE__ */ (() =>
+  zod.object({
     message: zod.string(),
-    access_token: zod.string().describe("JWT access token"),
-    refresh_token: zod.string().describe("JWT refresh token"),
-    user: zod
-      .object({
-        id: zod.int(),
-        public_id: zod.uuid().nullish(),
-        short_code: zod.string().max(verifyResponseUserOneShortCodeMax).nullish(),
-        email: zod.email(),
-        first_name: zod.string().max(verifyResponseUserOneFirstNameMax).nullish(),
-        last_name: zod.string().max(verifyResponseUserOneLastNameMax).nullish(),
-        full_name: zod
-          .string()
-          .describe("Get the profile name, falling back to a linked Google name and then email."),
-        initials: zod.string().describe("Get user's initials for avatar fallback."),
-        display_username: zod.string().describe("Get formatted username for display."),
-        company: zod.string().max(verifyResponseUserOneCompanyMax).nullish(),
-        phone: zod.string().max(verifyResponseUserOnePhoneMax).nullish(),
-        position: zod.string().max(verifyResponseUserOnePositionMax).nullish(),
-        language: zod.string().max(verifyResponseUserOneLanguageMax).nullish(),
-        timezone: zod.string().max(verifyResponseUserOneTimezoneMax).nullish(),
-        avatar: zod.url().nullable(),
-        is_staff: zod
-          .boolean()
-          .describe("Designates whether the user can log into this admin site."),
-        is_superuser: zod
-          .boolean()
-          .describe(
-            "Designates that this user has all permissions without explicitly assigning them."
-          ),
-        date_joined: zod.iso.datetime({ offset: true }),
-        last_login: zod.iso.datetime({ offset: true }).nullable(),
-        unanswered_messages_count: zod
-          .int()
-          .default(verifyResponseUserOneUnansweredMessagesCountDefault),
-        api_key: zod.string().nullable(),
-      })
-      .describe("User data returned after 2FA verification.")
-      .describe("User profile data"),
-    remaining_backup_codes: zod
-      .int()
-      .optional()
-      .describe("Number of remaining backup codes (if backup code was used)"),
-    warning: zod.string().optional().describe("Warning message (e.g., low backup codes)"),
-  })
-  .describe("Response serializer for successful 2FA verification.");
+    /** JWT access token */
+    access_token: zod.string(),
+    /** JWT refresh token */
+    refresh_token: zod.string(),
+    /** User profile data */
+    user: zod.object({
+      id: zod.int(),
+      public_id: zod.uuid().nullish(),
+      short_code: zod.string().max(verifyResponseUserOneShortCodeMax).nullish(),
+      email: zod.email(),
+      first_name: zod.string().max(verifyResponseUserOneFirstNameMax).nullish(),
+      last_name: zod.string().max(verifyResponseUserOneLastNameMax).nullish(),
+      /** Get the profile name, falling back to a linked Google name and then email. */
+      full_name: zod.string(),
+      /** Get user's initials for avatar fallback. */
+      initials: zod.string(),
+      /** Get formatted username for display. */
+      display_username: zod.string(),
+      company: zod.string().max(verifyResponseUserOneCompanyMax).nullish(),
+      phone: zod.string().max(verifyResponseUserOnePhoneMax).nullish(),
+      position: zod.string().max(verifyResponseUserOnePositionMax).nullish(),
+      language: zod.string().max(verifyResponseUserOneLanguageMax).nullish(),
+      timezone: zod.string().max(verifyResponseUserOneTimezoneMax).nullish(),
+      avatar: zod.url().nullable(),
+      /** Designates whether the user can log into this admin site. */
+      is_staff: zod.boolean(),
+      /** Designates that this user has all permissions without explicitly assigning them. */
+      is_superuser: zod.boolean(),
+      date_joined: zod.iso.datetime({ offset: true }),
+      last_login: zod.iso.datetime({ offset: true }).nullable(),
+      unanswered_messages_count: zod
+        .int()
+        .default(verifyResponseUserOneUnansweredMessagesCountDefault),
+      api_key: zod.string().nullable(),
+    }),
+    /** Number of remaining backup codes (if backup code was used) */
+    remaining_backup_codes: zod.int().optional(),
+    /** Warning message (e.g., low backup codes) */
+    warning: zod.string().optional(),
+  }))();
 
+/** Response serializer for successful 2FA verification. */
 export type VerifyResponse = zod.input<typeof VerifyResponse>;
 export type VerifyResponseOutput = zod.output<typeof VerifyResponse>;

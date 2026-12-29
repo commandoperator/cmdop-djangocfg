@@ -4,16 +4,17 @@
  */
 import * as zod from "zod";
 
-export const APIKeyReveal = zod
-  .object({
-    key: zod.string().describe("Full API key (current value, not rotated)"),
-    created_at: zod.iso.datetime({ offset: true }).describe("When the key was created"),
-    reissued_at: zod.iso
-      .datetime({ offset: true })
-      .nullable()
-      .describe("When the key was last regenerated"),
-  })
-  .describe("Serializer for revealing the current (unrotated) full API key.");
+/** Serializer for revealing the current (unrotated) full API key. */
+export const APIKeyReveal = /* @__PURE__ */ (() =>
+  zod.object({
+    /** Full API key (current value, not rotated) */
+    key: zod.string(),
+    /** When the key was created */
+    created_at: zod.iso.datetime({ offset: true }),
+    /** When the key was last regenerated */
+    reissued_at: zod.iso.datetime({ offset: true }).nullable(),
+  }))();
 
+/** Serializer for revealing the current (unrotated) full API key. */
 export type APIKeyReveal = zod.input<typeof APIKeyReveal>;
 export type APIKeyRevealOutput = zod.output<typeof APIKeyReveal>;

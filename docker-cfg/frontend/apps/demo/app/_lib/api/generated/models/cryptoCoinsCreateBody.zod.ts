@@ -8,15 +8,18 @@ export const cryptoCoinsCreateBodySymbolMax = 20;
 
 export const cryptoCoinsCreateBodyNameMax = 100;
 
-export const cryptoCoinsCreateBodyPriceRegExp = new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$");
-export const cryptoCoinsCreateBodyMarketCapRegExp = new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$");
+export const cryptoCoinsCreateBodyPriceRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
+export const cryptoCoinsCreateBodyMarketCapRegExp = /* @__PURE__ */ (() =>
+  new RegExp("^-?\\d{0,13}(?:\\.\\d{0,2})?$"))();
 
-export const CryptoCoinsCreateBody = zod.object({
-  symbol: zod.string().min(1).max(cryptoCoinsCreateBodySymbolMax),
-  name: zod.string().min(1).max(cryptoCoinsCreateBodyNameMax),
-  price: zod.stringFormat("decimal", cryptoCoinsCreateBodyPriceRegExp).nullish(),
-  market_cap: zod.stringFormat("decimal", cryptoCoinsCreateBodyMarketCapRegExp).nullish(),
-});
+export const CryptoCoinsCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    symbol: zod.string().min(1).max(cryptoCoinsCreateBodySymbolMax),
+    name: zod.string().min(1).max(cryptoCoinsCreateBodyNameMax),
+    price: zod.stringFormat("decimal", cryptoCoinsCreateBodyPriceRegExp).nullish(),
+    market_cap: zod.stringFormat("decimal", cryptoCoinsCreateBodyMarketCapRegExp).nullish(),
+  }))();
 
 export type CryptoCoinsCreateBody = zod.input<typeof CryptoCoinsCreateBody>;
 export type CryptoCoinsCreateBodyOutput = zod.output<typeof CryptoCoinsCreateBody>;

@@ -7,16 +7,15 @@ import * as zod from "zod";
 export const cfgTotpVerifyCreateBodyCodeMin = 6;
 export const cfgTotpVerifyCreateBodyCodeMax = 6;
 
-export const CfgTotpVerifyCreateBody = zod
-  .object({
-    session_id: zod.uuid().describe("2FA session ID from login response"),
-    code: zod
-      .string()
-      .min(cfgTotpVerifyCreateBodyCodeMin)
-      .max(cfgTotpVerifyCreateBodyCodeMax)
-      .describe("6-digit TOTP code from authenticator app"),
-  })
-  .describe("Serializer for TOTP code verification during login.");
+/** Serializer for TOTP code verification during login. */
+export const CfgTotpVerifyCreateBody = /* @__PURE__ */ (() =>
+  zod.object({
+    /** 2FA session ID from login response */
+    session_id: zod.uuid(),
+    /** 6-digit TOTP code from authenticator app */
+    code: zod.string().min(cfgTotpVerifyCreateBodyCodeMin).max(cfgTotpVerifyCreateBodyCodeMax),
+  }))();
 
+/** Serializer for TOTP code verification during login. */
 export type CfgTotpVerifyCreateBody = zod.input<typeof CfgTotpVerifyCreateBody>;
 export type CfgTotpVerifyCreateBodyOutput = zod.output<typeof CfgTotpVerifyCreateBody>;

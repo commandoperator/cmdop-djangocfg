@@ -4,12 +4,13 @@
  */
 import * as zod from "zod";
 
-export const SessionBoundRefresh = zod
-  .object({
+/** Preserve stock rotation/blacklist; reject a retired input credential. */
+export const SessionBoundRefresh = /* @__PURE__ */ (() =>
+  zod.object({
     refresh: zod.string(),
     access: zod.string(),
-  })
-  .describe("Preserve stock rotation/blacklist; reject a retired input credential.");
+  }))();
 
+/** Preserve stock rotation/blacklist; reject a retired input credential. */
 export type SessionBoundRefresh = zod.input<typeof SessionBoundRefresh>;
 export type SessionBoundRefreshOutput = zod.output<typeof SessionBoundRefresh>;
