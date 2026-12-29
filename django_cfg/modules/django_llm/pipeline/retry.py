@@ -79,7 +79,9 @@ def retry_call(
     attempt = 0
     while True:
         try:
-            return func()
+            answer = func()
+            money.works(model or "")
+            return answer
         except LLMBudgetError:
             raise  # a local pause/budget refusal is not a provider failure: never retried
         except Exception as exc:  # noqa: BLE001 — re-raised as classified LLMError

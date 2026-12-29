@@ -37,6 +37,12 @@ def clean_title(raw: str) -> str:
     return text
 
 
+def provider_preferences(kind: Any) -> dict:
+    """What the kind asks of the provider (no storing, no training) holds for the title too: it sends the same words."""
+    provider = ((kind.limits.model_settings or {}).get("extra_body") or {}).get("provider")
+    return {"extra_body": {"provider": provider}} if provider else {}
+
+
 def title_prompt(user_text: str, answer_text: str) -> str:
     return f"User message:\n{user_text[:EXCERPT_CHARS]}\n\nAssistant answer:\n{answer_text[:EXCERPT_CHARS]}"
 
@@ -64,14 +70,15 @@ def title_thread(thread_model: Any, thread_id: Any, models: tuple[str, ...], *, 
     if user is None or answer is None:
         return False
     try:
-        fallback = kinds.get(thread.kind).title_of(user.text)[:200]
+        kind = kinds.get(thread.kind)
+        fallback = kind.title_of(user.text)[:200]
     except kinds.UnknownKind:
         return False
     if thread.title != fallback:
         return False
     try:
         # Purpose: the scope `spawn` carried over (or the host's job set), else "chat" (bound on the model).
-        agent = Agent(model or build_model(models, purpose="chat"), instructions=INSTRUCTIONS, model_settings={"max_tokens": 40})
+        agent = Agent(model or build_model(models, purpose="chat"), instructions=INSTRUCTIONS, model_settings={**provider_preferences(kind), "max_tokens": 40})
         result = agent.run_sync(title_prompt(user.text, answer.text))
         return write_title(thread_model, thread_id, result.output, fallback=fallback)
     except Exception as err:  # noqa: BLE001 - the fallback title stays; the log names the error class, never the text

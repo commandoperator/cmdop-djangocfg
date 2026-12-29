@@ -176,6 +176,7 @@ class ChatConfig(BaseModel):
     )
 
     # The default kind
+    scope_threads_by_site: bool = Field(default=False, description="One account on several sites of this project: a chat belongs to the site it was begun on and is listed and opened there only. Chats from before name no site and stay visible on all")
     default_kind: str = Field(default="assistant", description="Kind name; a new chat that omits `kind` gets it")
     instructions: str = Field(default="You are a helpful, concise assistant.", description="System instructions of the default kind")
     about_user: Union[bool, List[Literal["first_name", "language", "member_since", "has_email", "has_phone"]]] = Field(default=True, description="Tell the model who it talks to. True = first name, language, month of joining and whether there is a phone; a list = only those; False = nothing. The facts go to the model's provider; the email and the phone themselves never do")

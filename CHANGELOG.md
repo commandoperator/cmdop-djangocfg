@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.290] - 2026-12-29
+
 ### Added
 - **`ChatConfig(scope_threads_by_site=True)`**: one account on several sites of a project. A chat of the ready app belongs to the site it was begun on and is listed and opened there only; chats from before name no site and stay visible on all. Off by default. **Migration `cfg_chat.0011`** adds the column `site` with a database default, so the version before goes on writing. A project that kept the site in the thread's context fills it once: `UPDATE cfg_chat_thread SET site = context->>'site' WHERE site = '' AND context ? 'site'`.
 - `thread_scope` takes a tuple: a new thread gets the first value, any of them is found.

@@ -211,6 +211,23 @@ def owners_thread(service: "ChatService", actor, thread_id: uuid.UUID):
     return service.thread_model.objects.for_actor(actor).filter(pk=thread_id).first()
 
 
+def _no_scope(actor: Any) -> dict:
+    return {}
+
+
+def _made_with(scope: dict) -> dict:
+    """What a new thread gets: of several values the first."""
+    return {name: value[0] if isinstance(value, tuple) else value for name, value in scope.items()}
+
+
+def _asked_for(scope: dict) -> dict:
+    return {f"{name}__in" if isinstance(value, tuple) else name: value for name, value in scope.items()}
+
+
+def _is_within(thread: Any, scope: dict) -> bool:
+    return all(getattr(thread, name) in (value if isinstance(value, tuple) else (value,)) for name, value in scope.items())
+
+
 class ChatService:
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -225,6 +242,7 @@ class ChatService:
         pricer: Pricer | None = None,
         lock: RunLock | None = None,
         resolve_thread: ResolveThread | None = None,
+        thread_scope: Callable[[Any], dict | None] | None = None,
         on_answer: OnAnswer | None = None,
         title_job: Callable[..., None] | None = None,
         on_ui_payload_accepted: OnUiPayloadAccepted | None = None,
@@ -232,7 +250,10 @@ class ChatService:
         cancel_signal: CancelSignal | None = None,
     ):
         """`policy` may be a `ChatPolicy` or a zero-argument callable returning one, read on every use (rates from settings,
-        swapped in tests). `resolve_thread(service, actor, id)` is the tenancy rule (default: the owner's thread); `on_answer`
+        swapped in tests). `resolve_thread(service, actor, id)` is the tenancy rule (default: the owner's thread). `thread_scope(actor)`
+        narrows it to one part of the host, for one person who works in several: the columns and values (`{"project_id": 7}`) that a new thread
+        gets and that listing, opening and claiming ask for. It receives what `actor_of(request)` returned. None: nothing is found or made. A tuple
+        (`{"site": ("north", "")}`): a new thread gets the first value, any of them is found. `on_answer`
         runs after each stored answer; `title_job(thread_model, thread_id, models)` runs the LLM title off the request (default:
         a daemon thread; a host may enqueue a job instead). `on_ui_payload_accepted(answer, index, part)` runs after `ack_part`
         stored a browser's verdict on a part (`{"applied": bool, "reason": str}` under `part["ack"]`). `trace_sink(store, message_id)`
@@ -246,6 +267,7 @@ class ChatService:
         self.pricer = pricer
         self.lock = lock
         self.resolve_thread = resolve_thread or owners_thread
+        self.thread_scope = thread_scope or _no_scope
         self.on_answer = on_answer
         self.title_job = title_job
         self.on_ui_payload_accepted = on_ui_payload_accepted
@@ -321,21 +343,26 @@ class ChatService:
             who = {"owner": None, "visitor": actor.visitor}
         else:
             raise NotFound("thread")
+        within = self.thread_scope(owner)
+        if within is None:
+            raise NotFound("thread")
         return self.thread_model.objects.create(
-            **{**(fields or {}), **who, "kind": chat_kind.name, "title": title[:200], "context": stored_context(chat_kind, parse_context(chat_kind, context or {}))}
+            **{**(fields or {}), **_made_with(within), **who, "kind": chat_kind.name, "title": title[:200], "context": stored_context(chat_kind, parse_context(chat_kind, context or {}))}
         )
 
     def get(self, owner, thread_id: uuid.UUID):
         """The actor's thread (`resolve_thread`; by default the owner's). A stranger's thread and a missing one raise the same `NotFound`."""
-        found = self.resolve_thread(self, hook_actor(owner), thread_id)
-        if found is None:
+        within = self.thread_scope(owner)
+        found = None if within is None else self.resolve_thread(self, hook_actor(owner), thread_id)
+        if found is None or not _is_within(found, within):
             raise NotFound(str(thread_id))
         return found
 
     def list_for(self, owner, *, kind: str | None = None, limit: int = 50, nonempty: bool = False, only_with_messages: bool = False) -> list:
         """The owner's threads, newest first. `nonempty` (alias `only_with_messages`) leaves out empty "new chat" rows and
         orders by last activity; it reads `message_count` / `last_message_at` from the thread row, with no join over messages."""
-        threads = self.thread_model.objects.for_actor(owner)
+        within = self.thread_scope(owner)
+        threads = self.thread_model.objects.none() if within is None else self.thread_model.objects.for_actor(owner).filter(**_asked_for(within))
         if nonempty or only_with_messages:
             qs = threads.nonempty()
             if kind:
@@ -353,10 +380,13 @@ class ChatService:
         owner, guest = as_actor(user), as_actor(visitor)
         if owner is None or not owner.is_user or guest is None or not guest.is_visitor or not supports_visitors(self.thread_model):
             raise NotFound(str(thread_id))
+        within = self.thread_scope(user)
+        if within is None:
+            raise NotFound(str(thread_id))
         now = timezone.now()
         stamp = {"claimed_at": now} if any(f.name == "claimed_at" for f in self.thread_model._meta.get_fields()) else {}
         with transaction.atomic():
-            moved = self.thread_model.objects.filter(pk=thread_id, owner__isnull=True, visitor=guest.visitor).update(
+            moved = self.thread_model.objects.filter(pk=thread_id, owner__isnull=True, visitor=guest.visitor, **_asked_for(within)).update(
                 owner=owner.user, visitor="", updated_at=now, **stamp
             )
         if moved != 1:
@@ -896,6 +926,7 @@ class ChatService:
             )
             if status is rules.Status.DONE:
                 answering.learn(chat_kind.name, bool(getattr(opened.thread, "visitor", "")), works=True)
+                money.works(state.model or "")
             elif status is rules.Status.ERROR and code == "unavailable" and not outcome.retryable:
                 answering.learn(chat_kind.name, bool(getattr(opened.thread, "visitor", "")), works=False)
             try:

@@ -19,6 +19,7 @@ class Thread(AbstractThread):
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="cfg_chat_threads")
     visitor = models.CharField(max_length=VISITOR_KEY_LENGTH, blank=True, default="", db_default="", help_text="HMAC of the visitor token (ChatActor.for_visitor); empty for a user's thread.")
+    site = models.CharField(max_length=64, blank=True, default="", db_default="", help_text="Key of the site it was begun on (ChatConfig.scope_threads_by_site); empty: none, shown on every site.")
     claimed_at = models.DateTimeField(null=True, blank=True, help_text="When a visitor's thread moved to its user; messages before it never count against the user's cap.")
 
     class Meta(AbstractThread.Meta):
