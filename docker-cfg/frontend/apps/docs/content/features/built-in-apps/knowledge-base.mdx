@@ -76,6 +76,9 @@ with `require_review=True` its text waits for a person.
 
 - `description` is one line, up to 500 characters: what the document answers. A model picks pages by the title and this line when there are too many to
   read them all. Left out, it comes from `description:` in the front matter, else from the first sentence. Another description is a new revision.
+- `title` goes by the same rules (from 2.4.286): left out, it comes from the front matter or the first heading. With both given the text needs no front matter.
+- `create_collection(key=, title=)` (from 2.4.286) needs `KnowledgeAccess(..., create=True)`. It is part of your transaction, so bind the new id to your own row in the
+  same one. A key that exists raises `KnowledgeConflict`: a key is no proof that the caller may use that collection. Making one opens none.
 - `approved_documents` returns `document_id`, `path`, `revision_id`, `number`, `title`, `description`, `text`, `language`, `source`, `token_estimate`,
   `approved_at`, `approved_by`, `checked_at`, `checked_by`. Hidden and withdrawn documents are left out.
 - `confirm_document(document_id=, expected_revision_id=)` says that the published text still holds: it stamps `checked_at` and `checked_by` and makes no

@@ -163,6 +163,17 @@ test('stored messages map to widget messages: text then payloads, whatever their
   assert.deepEqual(fromStored(stored({ status: 'error' }), 'It failed').status, { state: 'failed', message: 'It failed' });
 });
 
+test('a stored part stands where it stood: the text is cut at its place, and a place past the end is the end', () => {
+  const shown = (over: Partial<StoredMessage>) => fromStored(stored(over), 'f').parts.map((p) => (p.type === 'text' ? p.text : p.id));
+  const at = (text_offset?: number) => ({ kind: 'card', data: {}, ...(text_offset === undefined ? {} : { text_offset }) });
+  assert.deepEqual(shown({ text: 'one two', parts: [at(0), at(3), at(3), at(99)] }), ['m:w0', 'one', 'm:w1', 'm:w2', ' two', 'm:w3']);
+  assert.deepEqual(shown({ text: 'one two', parts: [at(3), at()] }), ['one', 'm:w0', ' two', 'm:w1']);
+  assert.deepEqual(shown({ text: 'one two', parts: [at(), at()] }), ['one two', 'm:w0', 'm:w1']);
+  assert.deepEqual(shown({ text: '', parts: [at(0)] }), ['m:w0']);
+  const ids = fromStored(stored({ text: 'one two', parts: [at(3)] }), 'f').parts.map((p) => p.id);
+  assert.equal(new Set(ids).size, 3);
+});
+
 test('reconcile: final statuses return at once; running is polled then times out; no answer is lost', async () => {
   const signal = new AbortController().signal;
   const never = async () => undefined;

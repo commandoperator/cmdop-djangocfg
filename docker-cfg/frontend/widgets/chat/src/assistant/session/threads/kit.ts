@@ -18,7 +18,7 @@ export interface ChatMessageShape {
   status: string;
   /** `''` when there is none. */
   error_code: string | null;
-  parts: ReadonlyArray<{ kind: string; data?: unknown }>;
+  parts: ReadonlyArray<{ kind: string; data?: unknown; text_offset?: number }>;
   /** Absent from a server built before attachments. */
   attachments?: ReadonlyArray<StoredAttachment>;
   created_at: string;
@@ -59,7 +59,7 @@ export function storedMessageOf(message: ChatMessageShape): StoredMessage {
     seq: message.seq,
     role: message.role === 'user' ? 'user' : 'assistant',
     text: message.text,
-    parts: message.parts.map((part) => ({ kind: part.kind, data: part.data })),
+    parts: message.parts.map((part) => ({ kind: part.kind, data: part.data, ...(part.text_offset === undefined ? {} : { text_offset: part.text_offset }) })),
     ...(message.attachments?.length ? { attachments: message.attachments.map((file) => ({ ...file })) } : {}),
     status: (STATUSES as readonly string[]).includes(message.status) ? (message.status as StoredStatus) : 'error',
     error_code: message.error_code ? message.error_code : null,

@@ -80,6 +80,19 @@ describe('the store goes on with a stored answer', () => {
     expect(wire.transport.open).not.toHaveBeenCalled();
   });
 
+  it('goes on behind a card that stood in the text, and in the last piece after it', async () => {
+    const at = (n: number, text_offset: number) => ({ kind: 'card', data: { n }, text_offset });
+    const behind = open([question, message({ parts: [at(0, 0), at(1, 'The villa has'.length)] })]);
+    await tick();
+    expect(behind.wire.asked[0]).toMatchObject({ textOffset: 'The villa has'.length });
+    await behind.wire.push(RUN, card(0), card(1), text(' three'), text(' bedrooms.'), card(2), text(' Call us.'), DONE);
+    expect(behind.words()).toBe('data|The villa has|data| three bedrooms.|data| Call us.');
+    const inside = open([question, message({ parts: [at(0, 3)] })]);
+    await tick();
+    await inside.wire.push(RUN, card(0), text(' three.'), DONE);
+    expect(inside.words()).toBe('The|data| villa has three.');
+  });
+
   it('a prompt written meanwhile waits for the end, instead of meeting 409', async () => {
     const { wire, store } = open([question, message({})]);
     await tick();

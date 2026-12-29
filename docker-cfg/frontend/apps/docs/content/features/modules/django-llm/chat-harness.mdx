@@ -37,6 +37,28 @@ Every tool call is wrapped: it has a time limit (`KindLimits.tool_timeout_s`, 30
 
 A tool returns `ToolReturn(return_value=..., metadata=UiPayload("note", {"text": "..."}))`. Any `kind` string and JSON data; kinds not declared in `payload_kinds` are dropped. Tools never get a scope from the model: `make_deps` builds it on the server.
 
+## Buttons under an answer
+
+From django-cfg 2.4.286 and `@djangocfg/widget-chat` 0.1.106. A tool can say where the reader goes from here: an order, a request, a page of the docs.
+
+```python
+from django_cfg.modules.django_llm.agent.chat.objects import OBJECT_KINDS, ActionLink, actions_payload
+
+kind = ChatKind(..., payload_kinds=frozenset({*OBJECT_KINDS}))
+
+def offer_order(ctx, order_id: int) -> ToolReturn:
+    return ToolReturn(
+        return_value="A button to the order stands under your answer. Do not write its address.",
+        metadata=actions_payload(ActionLink(href=f"/orders/{order_id}", label="Open the order"), note="You can still change it until Friday."),
+    )
+```
+
+- One to three buttons, the first one stands out; `note` is one line above them. They come when the answer is complete, wherever in it the tool ran, and stay with
+  the thread. When several tools send buttons, the last set of an answer is drawn.
+- The words are yours, never the model's: a button promises what its page does. Translate them in the tool.
+- `href` is a path of the site (it opens in place) or an `https` address (a new tab). On a phone the chat steps aside when the page opens.
+- For a choice that the assistant should answer to, send the kind `ask` instead.
+
 ## A button that asks about a thing on the page
 
 ```tsx

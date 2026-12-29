@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Knowledge base: `undo_confirmation(document_id=, expected_revision_id=, expected_checked_at=)` takes the last `confirm_document` back; the check before it, or the approval, stands again. Migration `cfg_knowledge.0008`: two columns, only with the knowledge app.
+- `KnowledgeConfig(admin=False)` leaves out the knowledge screens of the Django admin and their menu entry, for a project with screens of its own.
+
+### Fixed
+- **A card of a stored chat answer keeps its place in the text.** A part is stored with `text_offset`, how much of the text stood before it; the thread API, a followed answer and a replayed one go by it. Answers stored before stay as they were. Needs `@djangocfg/widget-chat` 0.1.107; an API with a serializer of its own passes `text_offset` on.
+
 ## [2.4.286] - 2026-12-29
 
 ### Added

@@ -12,14 +12,32 @@ import { storedTraceParts } from '../../wire/trace';
 export function fromStored(message: StoredMessage, failedText: string, follow = false): ChatMessage {
   // What the answer did comes first, as it did live (steps, then the words that followed).
   const parts: MessagePart[] = storedTraceParts(message.id, message.trace);
-  if (message.text) parts.push({ id: `${message.id}:t`, type: 'text', text: message.text });
+  // The text, cut where the parts stood; a part without a place follows it.
+  const following = follow && message.status === 'running';
+  const after: MessagePart[] = [];
+  let pos = 0;
+  let pieces = 0;
+  const say = (end: number) => {
+    if (end > pos) parts.push({ id: `${message.id}:t${pieces++ || ''}`, type: 'text', text: message.text.slice(pos, end) });
+    pos = Math.max(pos, end);
+  };
+  let placed = false;
+  message.parts.forEach((part, index) => {
+    const drawn: MessagePart = { id: `${message.id}:w${index}`, type: 'data', kind: part.kind, data: part.data };
+    placed = part.text_offset !== undefined;
+    if (part.text_offset !== undefined) say(Math.min(part.text_offset, message.text.length));
+    (placed ? parts : after).push(drawn);
+  });
+  // The stream goes on behind the last card, not in the text before it: an empty piece is where its words go.
+  if (following && placed && pos === message.text.length) parts.push({ id: `${message.id}:t${pieces || ''}`, type: 'text', text: '' });
+  say(message.text.length);
   for (const file of message.attachments ?? []) {
     const attachment: Attachment = { id: file.id, name: file.name, mime: file.mime, size: file.size, kind: file.kind as Attachment['kind'], url: file.url };
     parts.push({ id: `${message.id}:file:${file.id}`, type: 'attachment', attachment });
   }
-  message.parts.forEach((part, index) => parts.push({ id: `${message.id}:w${index}`, type: 'data', kind: part.kind, data: part.data }));
+  parts.push(...after);
   const status: ChatMessage['status'] =
-    follow && message.status === 'running' ? { state: 'streaming' } : message.status === 'done' ? { state: 'complete' } : message.status === 'error' ? { state: 'failed', message: failedText } : { state: 'interrupted' };
+    following ? { state: 'streaming' } : message.status === 'done' ? { state: 'complete' } : message.status === 'error' ? { state: 'failed', message: failedText } : { state: 'interrupted' };
   return { id: message.id, role: message.role, parts, status, createdAt: Date.parse(message.created_at) || 0 };
 }
 

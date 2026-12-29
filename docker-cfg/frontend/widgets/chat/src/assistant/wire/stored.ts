@@ -7,6 +7,8 @@ import type { StoredTrace } from './trace';
 export interface StoredPart {
   kind: string;
   data: unknown;
+  /** How much of `text` stood before the part (a `string.length`): it is drawn there again. Absent (an older server): the part follows the text. */
+  text_offset?: number;
 }
 
 /** A file on a user message. `url` is short-lived: a reload fetches the thread again for a fresh one. */

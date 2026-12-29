@@ -134,9 +134,10 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
 
     return new ReadableStream<StreamChunk>({
       async start(controller) {
-        const held = stored?.parts.find((part) => part.type === 'text');
+        // The text goes on in its last piece (`fromStored` cuts it where the cards stood).
+        const texts = (stored?.parts ?? []).filter((part) => part.type === 'text');
         let messageId = stored?.id ?? '';
-        let textPart: string | null = held?.id ?? null;
+        let textPart: string | null = texts.at(-1)?.id ?? null;
         /** The open reasoning part (optional `reasoning_delta` frames); sealed by `reasoning_end` or by the next part. */
         let thoughtPart: string | null = null;
         let parts = 0;
@@ -152,7 +153,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
         let terminal = false;
         /** Where a reconnect resumes: the last run position seen (SSE `id:`) and the answer text held (UTF-16 units). */
         let lastEventId = 0;
-        let textHeld = held?.type === 'text' ? held.text.length : 0;
+        let textHeld = texts.reduce((sum, part) => sum + part.text.length, 0);
         let threadId: string | undefined;
         const onEventId = (id: number) => {
           if (id > lastEventId) lastEventId = id;

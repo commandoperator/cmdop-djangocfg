@@ -143,6 +143,25 @@ export const ActionsUnderTheAnswer: Story = {
     await waitFor(() => expect(help.getBoundingClientRect().bottom).toBeLessThan(canvas.getByRole('textbox').getBoundingClientRect().top));
   },
 };
+/** After a reload a card stands where its tool ran, between the words before it and after it, not below them all. */
+export const CardsKeepTheirPlace: Story = {
+  tags: ['contract'],
+  args: { script: [run, done], thread: { id: 'c1', messages: [
+    stored({ id: 'm1', seq: 1, text: 'What does it cost?' }),
+    stored({ id: 'm2', seq: 2, role: 'assistant', text: 'Here is the order. Delivery takes three days.', parts: [
+      { kind: 'breakdown', data: { title: 'Order 1042', currency: 'USD', total: 725, lines: [{ label: 'Desk', amount: 640 }, { label: 'Delivery', amount: 85 }] }, text_offset: 18 },
+      { ...{ kind: 'actions', data: { links: [HELP] } }, text_offset: 18 },
+    ] }),
+  ] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const below = (a: Element, b: Element) => expect(a.getBoundingClientRect().bottom).toBeLessThanOrEqual(b.getBoundingClientRect().top);
+    const card = await canvas.findByText('Order 1042');
+    await below(canvas.getByText(/Here is the order/), card);
+    await below(card, canvas.getByText(/Delivery takes three days/));
+    await below(canvas.getByText(/Delivery takes three days/), canvas.getByRole('link', { name: HELP.label }));
+  },
+};
 /** The same after a reload, for each answer of the thread. A link that is no address draws no button. */
 export const ActionsOfAStoredThread: Story = {
   tags: ['contract'],
