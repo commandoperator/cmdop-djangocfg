@@ -32,6 +32,7 @@ Features:
 Management Commands:
     python manage.py geo_populate  # Load initial data
     python manage.py geo_populate --source geonames --check  # Places of GeoConfig(sources=[...]); --apply writes
+    python manage.py geo_populate --source own --check  # Places of GeoConfig(own_places="..."); --apply writes
 
 Configuration (in settings.py):
     DJANGO_CFG = {
@@ -41,6 +42,8 @@ Configuration (in settings.py):
         }
     }
 """
+
+from django_cfg.models.django.geo import OwnPlace
 
 from .apps import GeoAppConfig
 from .fields import CityField, CountryField, LocationField
@@ -117,6 +120,8 @@ __all__ = [
     "check",
     "check_many",
     "PointCheck",
+    # An entry of GeoConfig(own_places=...)
+    "OwnPlace",
     # Credit line of the sources
     "geo_attribution",
     # Database service

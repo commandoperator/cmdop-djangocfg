@@ -2,7 +2,7 @@
 Whether a point fits what its address names.
 
 `resolve` says what the address names, and the point is measured against it: against the place itself, or against the places in a province
-or an island, which can be hundreds of kilometres long, and never against their middle. That the two contradict each other does not say
+or an island, which can be hundreds of kilometres long, and never against their middle; a place of the project's own by the circle it has. That the two contradict each other does not say
 which of them is wrong; only the caller knows where the point comes from.
 """
 
@@ -12,7 +12,7 @@ from collections.abc import Collection, Iterable, Sequence
 from decimal import Decimal
 from typing import NamedTuple
 
-from .addresses import ISLAND_KM, Named, places_meant, read_many, wider_places
+from .addresses import ISLAND_KM, RIM_KM, Named, places_meant, read_many, wider_places
 from .place_names import TableNames
 from .schemas import PlaceDTO, PointCheck
 from .towns import Point, Towns
@@ -22,6 +22,8 @@ from .validation import DEFAULT_MAX_DISTANCE_KM, coordinates_in_domain, haversin
 LIMIT_KM = {"town": 50, "village": 50, "district": 50, "province": 50, "island": 50, "resort": 30, "marina": 30, "beach": 30, "bay": 30}
 #: From the middle of an island that is no province and of which we know no town. Together with the next one it says how wide a thing is, so `limit_km` does not replace them.
 ISLAND_MIDDLE_KM = ISLAND_KM
+#: From the rim of a place that has a circle, whatever its kind: the project knows how large it is, so `limit_km` does not replace this either.
+CIRCLE_KM = RIM_KM
 #: From the nearest town of the country, when the address names nothing narrower.
 COUNTRY_KM = DEFAULT_MAX_DISTANCE_KM
 
@@ -113,7 +115,9 @@ class _Ruler:
     def _measure(self, point: Point, place: PlaceDTO) -> _Measure | None:
         one = _itself(place)
         kind = self._kind(one)
-        if kind == "country":
+        if one.radius_km is not None:
+            km, limit = max(0.0, haversine_km(*point, one.latitude, one.longitude) - one.radius_km), CIRCLE_KM
+        elif kind == "country":
             km, limit = self._towns.km_to_country(point, one.id), COUNTRY_KM
         elif kind == "province":
             km, limit = self._towns.km_inside(point, one), self._limits[kind]
@@ -125,7 +129,9 @@ class _Ruler:
         return None if km is None else _Measure(place, kind, km, limit)
 
     def _wide(self, place: PlaceDTO) -> list[PlaceDTO]:
-        """What is measured by the places in it: a province, an island, and the province that an island is."""
+        """What is measured by the places in it: a province, an island, and the province that an island is. Not what has a circle."""
+        if place.radius_km is not None:
+            return []
         kind = self._kind(place)
         if kind == "island" and (province := self._names.province_of_island(place)):
             return [place, province]
@@ -136,8 +142,8 @@ class _Ruler:
 
 
 def _itself(place: PlaceDTO) -> PlaceDTO:
-    """What is measured for a place: of a district its town, the first of its parents."""
-    return place.parents[0] if place.kind == "district" else place
+    """What is measured for a place: of a district without a circle its town, the first of its parents."""
+    return place.parents[0] if place.kind == "district" and place.radius_km is None else place
 
 
 def _verdict(asked: _Asked, measured: Sequence[_Measure], wider: Sequence[_Measure], ruler: _Ruler) -> PointCheck:
@@ -171,4 +177,4 @@ def _closest(measured: Sequence[_Measure]) -> _Measure:
     return min(measured, key=lambda one: one.km)
 
 
-__all__ = ["check", "check_many", "LIMIT_KM", "ISLAND_MIDDLE_KM", "COUNTRY_KM"]
+__all__ = ["check", "check_many", "LIMIT_KM", "ISLAND_MIDDLE_KM", "CIRCLE_KM", "COUNTRY_KM"]

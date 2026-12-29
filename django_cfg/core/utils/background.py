@@ -42,7 +42,9 @@ def own_connections(work: Callable[..., Any]) -> Callable[..., Any]:
 
 
 def release_connections() -> None:
-    """Between two pieces of work of a thread that lives on. Leaves a connection inside a transaction alone."""
+    """Between two pieces of work of a thread that lives on, and before a view waits for a file, a remote address or a model.
+
+    With a pool every connection goes back at once: a pool requires CONN_MAX_AGE = 0. Leaves a connection inside a transaction alone."""
     from django.db import connections
 
     for connection in connections.all(initialized_only=True):

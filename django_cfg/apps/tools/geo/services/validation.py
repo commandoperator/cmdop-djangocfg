@@ -272,6 +272,8 @@ def _in_words(found: PointCheck) -> str:
     name = found.place.name
     nearest = {"province": "place", "country": "town"}.get(found.place.kind)
     measured_from = f"the nearest known {nearest} of {name}" if nearest else name
+    if found.place.radius_km is not None and found.km > 0:
+        measured_from = f"the rim of {name}"
     text = f"{found.km:.0f} km from {measured_from}, which the address names"
     return f"{text}, but near {found.near.name}, which it names too" if found.near else text
 
@@ -282,11 +284,13 @@ def _default_reference_loader(
 ) -> Sequence[tuple[float, float]]:
     """Load city coordinates from `cfg_geo_city` for a country, optionally narrowed to a state."""
     from ..models import City
+    from .own_rows import city_points
 
+    stands_at = city_points()
     qs = City.objects.filter(is_active=True, country__iso2=country_code.upper())
     if state_name:
         qs = qs.filter(state__name__iexact=state_name)
-    return list(qs.values_list("latitude", "longitude"))
+    return [stands_at(*row) for row in qs.values_list("id", "latitude", "longitude")]
 
 
 _validator: Optional[GeocodeValidator] = None

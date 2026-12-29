@@ -126,6 +126,6 @@ class ConfigBuilder:
         """
         default_models = {
             "openrouter": TEXT_MODEL,
-            "openai": "gpt-4o-mini",
+            "openai": TEXT_MODEL.removeprefix("openai/"),
         }
-        return default_models.get(provider, "gpt-4o-mini")
+        return default_models.get(provider, TEXT_MODEL)

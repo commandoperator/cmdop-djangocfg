@@ -1,0 +1,30 @@
+---
+title: "Release v2.4.295"
+description: "Geo: places of your own."
+---
+
+# Release v2.4.295
+
+29 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.295/).
+
+## Added
+- **Geo: places of your own.** `GeoConfig(own_places="myproject.geo_places.PLACES")` names a list of `OwnPlace(key, name, kind=, country=, state=, latitude=, longitude=, radius_km=, names=, parent=)` in your code: areas that the market named (`kind="area"`), islands that are no province, resorts. `manage.py geo_populate --source own` shows what would change and which entries have become needless, `--apply` writes. An own place goes before every other row of its name, within what the address names; `check` measures it by its circle and 5 km around it; what lies in the circle of an own island has it among its `parents`. `resolve` gives `radius_km`. GeoNames is not needed. The middle of an area is no point to draw a home at.
+- **Geo: a `City` that the dataset has in the wrong place is put right with `OwnPlace("our-town", city=123456, latitude=..., longitude=...)`.** `resolve`, `check`, `geocode`, `GeoDatabase`, the fields' coordinates and the API use the new point; the row stays as it is, so `City.latitude` in your own queries is still the old one.
+- `manage.py check` reads that list: `cfg_geo.E001`, and `cfg_geo.W002` with `--database`. Without a list nothing is read, loaded or answered otherwise.
+
+## Changed
+- **A chat with tools is told in which language to answer.** A model that had just read a record in another language often answered in that one. The last line of the instructions now names the language of the person's own words, found by code in 25 languages without a model call; where it is not clear, it gives the rule instead. A letter to somebody else keeps its reader's language, and a language that your instructions fix wins. `ChatKind(answer_language=...)` and `ChatConfig(answer_language=...)`: `True` is the default, `"en"` means always English, `False` adds nothing. About 75 tokens a request, paid chats (`spend`) included; no approval changes. A test of yours that compares the whole instructions of a chat with tools sees one line more.
+- Task `classify`: `openai/gpt-4o-mini` -> `openai/gpt-5.6-luna` with low thinking, 0.20 / 1.20 USD in / out per million tokens (was 0.15 / 0.60); fallback `google/gemini-2.5-flash-lite` -> `google/gemini-3.1-flash-lite`, 0.25 / 1.50 (was 0.10 / 0.40).
+- Task `translate`: `openai/gpt-4o-mini` -> `openai/gpt-5.6-luna` with thinking off, 0.20 / 1.20 (was 0.15 / 0.60); the fallback stays `google/gemini-2.5-flash-lite`, 0.10 / 0.40.
+- Task `extract`: `google/gemini-2.5-flash-lite`, 0.10 / 0.40, stays first; fallback `openai/gpt-4o-mini` -> `openai/gpt-5.6-luna` with thinking off, 0.20 / 1.20 (was 0.15 / 0.60). The preset `extract_chat_bulk` asks these two as well, no longer `gpt-4o-mini` alone.
+- Task `help_chat`: `openai/gpt-5.6-luna`, 0.20 / 1.20, stays first, its thinking now written down as `medium`, the router's default; fallback `meta-llama/llama-3.3-70b-instruct` -> `google/gemini-3.1-flash-lite`, 0.25 / 1.50 (was 0.59 / 0.79). Measured.
+- **`ChatConfig()` without `task` or `models`, and `LLMClient` without a model: `openai/gpt-4o-mini` -> `openai/gpt-5.6-luna`, 0.20 / 1.20 (was 0.15 / 0.60)**, for OpenAI ends the old one on 14 January 2027. The chat lets it think, `LLMClient` switches that off. With `spend` a chat that names no model runs on the model of `spend.rate`, so no approved budget changes.
+- **The task methods, `routing.presets` and `LLMRouter.for_role` send what a model needs in its task** (thinking off, low ...), each model of the chain its own. A chain of your own (`models=`, `extra_models=`) is sent as before.
+- With thinking switched off the floor of 2,000 on `max_tokens` is not applied and no advisory about a reasoning model is given.
+- A direct OpenAI connection: thinking off is sent as `reasoning_effort: none` to a model that takes it, and an agent with tools switches it off by itself where the model refuses tools with it (GPT-5.6 and GPT-6).
+- A strict schema with a `temperature` on an OpenAI reasoning model went to OpenRouter as a request that no endpoint takes. The temperature is left out now.
+- `LLMRouter.for_role` refuses the roles `REPLY_CHAT` and `HELP_CHAT`: it would have sent private text without the data rules. They are for `ChatKind(task=...)`.
+- `geo_populate --source`: when a country could not be loaded, the last line on stdout names it too. Before, only stderr and the exit code said so.
+
+## Migrations
+- `cfg_geo.0003_own_places`: the column `radius_km` on `Place`, empty, and the kind `area`.

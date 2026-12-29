@@ -234,7 +234,7 @@ class ChatConfig(BaseModel):
         from django_cfg import DjangoConfig, ChatConfig
 
         class MyConfig(DjangoConfig):
-            chat = ChatConfig(instructions="You help customers of Acme.", models=("openai/gpt-4o-mini",))
+            chat = ChatConfig(instructions="You help customers of Acme.", task="help_chat")
         ```
     """
 
@@ -256,8 +256,9 @@ class ChatConfig(BaseModel):
     instructions: str = Field(default="You are a helpful, concise assistant.", description="System instructions of the default kind")
     about_user: Union[bool, List[Literal["first_name", "language", "member_since", "has_email", "has_phone"]]] = Field(default=True, description="Tell the model who it talks to. True = first name, language, month of joining and whether there is a phone; a list = only those; False = nothing. The facts go to the model's provider; the email and the phone themselves never do")
     learn_user: Optional[bool] = Field(default=None, description="None = on, and off with about_user=False. What a signed-in person says about themselves in the chat (name, language, phone, company, job) is saved to their profile at once. The email is never touched, a phone only where there is none")
+    answer_language: Union[bool, str] = Field(default=True, description='In which language a chat with tools speaks to the person. True = the language of their own words, named by code in the last line of the instructions; "en" = always that language; False = nothing is added')
     task: Optional[str] = Field(default=None, description='A task of the LLM catalogue instead of `models`, e.g. "reply_chat": models, prices, data rules and model settings come with it (`manage.py llm_tasks` lists them). Not together with `models`, `fallback_prices` or `default_price`. With `spend` its first model alone answers, and the chat pauses when that model or a higher price is not what `spend.rate` approves')
-    models: List[str] = Field(default_factory=lambda: ["openai/gpt-4o-mini"], min_length=1, description="Model chain, primary first (OpenRouter slugs). Read only without `task`")
+    models: List[str] = Field(default_factory=lambda: ["openai/gpt-5.6-luna"], min_length=1, description="Model chain, primary first (OpenRouter slugs). Read only without `task`. With `spend` and nothing named: the model of `spend.rate`")
     provider: Optional[ChatProviderConfig] = Field(
         default=None, repr=False,
         description="Explicit server-side chat credential; None preserves global LLM key resolution. Never falls back to global keys.",
@@ -378,6 +379,8 @@ class ChatConfig(BaseModel):
         if self.spend is not None:
             if self.provider is None:
                 raise ValueError("Monetary admission requires an explicit provider.")
+            if self.task is None and "models" not in self.model_fields_set:
+                self.models = [self.spend.rate.model]  # a default of ours must not move a budget that was approved for one model
             if self.provider.name != self.spend.rate.provider or (self.task is None and self.models != [self.spend.rate.model]):
                 raise ValueError("Monetary admission requires the exact single reviewed provider/model.")
         if self.provider is None:

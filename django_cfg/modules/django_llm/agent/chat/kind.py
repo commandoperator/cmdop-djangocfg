@@ -152,6 +152,7 @@ class ChatKind:
     client_in_prompt: bool = True  # also tell the model the client context, as one data block after the instructions
     about_user: Any = True  # tell the model who it talks to (`chat.person`): True = first name, language, member since, has a phone; a tuple of fact names, a function(user) -> dict, or False
     learn_user: bool | None = None  # None = on, and off with `about_user=False`; what a signed-in person says about themselves (name, language, phone, company, job) is saved to their profile at once (`chat.profile`); not in paid chats
+    answer_language: bool | str = True  # the last line of the instructions of a kind with tools: the language of the person's own words, named by code (`chat.answer_language`). False = nothing is added, "en" = always that language
     attachments: "AttachmentPolicy | None" = None  # opt-in files on a message (default off: the routes answer 404 and history carries none); see chat.attachments
     detach: bool = False  # opt-in: the answer keeps running when the reader disconnects (a closed tab, a lost network) and is stored `done`; off, a disconnect cancels it (what was said is kept, `cancelled`). Needs an ASGI host and `timeout_s` bounds it; turn it on for tool-using kinds that mutate data
     knowledge: Any = None  # opt-in knowledge base (default off): True, a subfolder name, a Path, a KnowledgeBase, `Knowledge(...)`, or a callable of the deps; see chat.knowledge
@@ -198,9 +199,10 @@ class ChatKind:
             raise ValueError(f"chat kind {self.name!r} needs a task or at least one model")
         if not 0 <= self.trace_level <= 3:
             raise ValueError(f"chat kind {self.name!r}: trace_level must be 0, 1, 2 or 3, not {self.trace_level!r}")
-        from django_cfg.modules.django_llm.agent.chat import person
+        from django_cfg.modules.django_llm.agent.chat import answer_language, person
 
         person.check(self.about_user, self.name)
+        answer_language.check(self.answer_language, self.name)
         if not self.prompt_version:
             raise ValueError(f"chat kind {self.name!r} needs a prompt_version")
 

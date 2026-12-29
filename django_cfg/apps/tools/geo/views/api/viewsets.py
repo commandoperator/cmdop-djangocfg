@@ -18,6 +18,7 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from ...models import Country, State, City
 from ...services.database import get_geo_db
+from ...services.own_rows import city_points
 from ...services.geocoding import get_geocoding_service
 from ..serializers import (
     CountryListSerializer,
@@ -249,6 +250,12 @@ class CityViewSet(GeoLimits, ReadOnlyModelViewSet):
     def get_queryset(self):
         """Get active cities with related data."""
         return City.objects.filter(is_active=True).select_related('state', 'country')
+
+    def get_object(self):
+        """With the point that the project has put right, as the search and `nearby` give it."""
+        city = super().get_object()
+        city.latitude, city.longitude = city_points()(city.pk, city.latitude, city.longitude)
+        return city
 
     def get_serializer_class(self):
         """Use detailed serializer for retrieve action."""

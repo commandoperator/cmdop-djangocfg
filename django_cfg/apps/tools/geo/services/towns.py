@@ -12,6 +12,7 @@ from math import cos, degrees, floor, inf, radians, sin, sqrt
 
 from django.db.models import Q
 
+from .own_rows import SOURCE as OWN
 from .place_names import TableNames
 from .schemas import PlaceDTO
 from .validation import DEFAULT_MAX_DISTANCE_KM, EARTH_RADIUS_KM, coordinates_in_domain, haversine_km
@@ -119,7 +120,7 @@ class Towns:
     The towns of one call. Load first, ask then.
 
     `load_around` and `load_countries` are one query each, `load_of` one for provinces and one for islands; in a project that names
-    a source of places each of them is one more, for the places.
+    a source of places each of them is one more, for the places. The project's own places are in memory (`own_rows.py`).
     """
 
     def __init__(self, names: TableNames) -> None:
@@ -165,6 +166,9 @@ class Towns:
         provinces = {pk for table, pk in unread if table == "state"}
         self._names.load_extents(provinces)
         inside = {key: [(*town, place.id) for town in self._names.extent(place)] if key[0] == "state" else [] for key, place in unread.items()}
+        for own in self._names.own.places.values():
+            if own.state_id in provinces:
+                inside["state", own.state_id].append((own.latitude, own.longitude, own.state_id))
         if self._names.has_sources:
             self._load_places(inside, provinces)
             self._load_islanders(inside, [key for key in unread if key[0] != "state"])
@@ -187,13 +191,20 @@ class Towns:
                     inside[key].append((latitude, longitude, place_id))
 
     def _rows(self, where: Q) -> list[tuple[float, float, int]]:
-        """(latitude, longitude, country) of towns and villages; a place that is a city comes as the city only."""
+        """(latitude, longitude, country) of towns and villages; a place that is a city comes as the city only.
+
+        The own ones are all there, `where` or not: they are few, and a corrected city can be far from where its row stands.
+        """
         from ..models import City
 
-        tables = [City.objects.filter(is_active=True)]
+        own = self._names.own
+        columns = ("latitude", "longitude", "country_id")
+        cities = City.objects.filter(where, is_active=True).order_by().values_list(*columns, "id").iterator()
+        rows = [row for *row, pk in cities if pk not in own.cities]
         if self._names.has_sources:
-            tables.append(_places().filter(_A_TOWN, city=None))
-        rows = (row for table in tables for row in table.filter(where).order_by().values_list("latitude", "longitude", "country_id").iterator())
+            rows += _places().filter(_A_TOWN, where, city=None).values_list(*columns).iterator()
+        rows += [(city.latitude, city.longitude, city.country_id) for city in own.cities.values() if city.is_active]
+        rows += [(place.latitude, place.longitude, place.country_id) for place in own.places.values() if place.kind in ("town", "village")]
         return [row for row in rows if self._names.iso2(row[2])]
 
 
@@ -205,9 +216,10 @@ _ANY_KIND = ~Q(kind="division")
 
 
 def _places():
+    """Those of a source."""
     from ..models import Place
 
-    return Place.objects.filter(is_active=True).order_by()
+    return Place.objects.filter(is_active=True).exclude(source=OWN).order_by()
 
 
 def _boxes(points: Collection[Point]) -> Q:

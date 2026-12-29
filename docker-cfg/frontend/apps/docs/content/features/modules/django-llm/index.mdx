@@ -74,6 +74,35 @@ use the [explicit chat provider](/features/modules/django-llm/chat-harness#isola
 and qualify [monetary admission](/features/modules/django-llm/chat-monetary-admission)
 before a paid turn.
 
+### Name the task, not the model
+
+Models end, get cheaper and get better. A project that names a task gets the next model with an ordinary update; it writes no model, no price and no data rule of its own (django-cfg 2.4.294).
+
+```python
+from django_cfg import ChatConfig
+
+chat = ChatConfig(task="reply_chat")        # the ready chat; in a chat of your own: ChatKind(task="reply_chat", ...)
+```
+
+```bash
+python manage.py llm_tasks                  # every task: models, prices, data rules, when and why chosen, your overrides
+```
+
+| Task | For | Models, USD per million tokens in / out |
+|---|---|---|
+| `reply_chat` | a chat with tools that writes to a client from private text | `openai/gpt-6.1-terra` 1 / 5, then `openai/gpt-5.6-luna` 0.20 / 1.20 |
+| `help_chat` | short answers from the text it is given | `openai/gpt-5.6-luna` 0.20 / 1.20, then `meta-llama/llama-3.3-70b-instruct` 0.59 / 0.79 |
+| `chat`, `escalate`, `reply` | general and harder turns, letters | `openai/gpt-6.1-terra` 1 / 5, then `google/gemini-3.5-flash` 1.50 / 9 |
+
+- `reply_chat`, `help_chat` and `reply` ask only providers that keep nothing and train on nothing.
+- Only `reply_chat` is measured with these models; `llm_tasks` says for each task what its choice rests on.
+- A chain changes only with a release, and the changelog names the old model, the new one and the price.
+- Your own model for a task: `DJANGO_LLM_TASKS = {"reply_chat": [{"model": "vendor/model", "input": 0.3, "output": 1.2}]}`.
+- Without Django: `from django_cfg.modules.django_llm.catalog.tasks import task_policy`, then `task_policy("reply_chat").models`.
+- With an approved budget (`spend`) only the first model answers. When an update brings another model or a higher price, the chat pauses and the admins get a letter, until you approve it.
+
+**Models that end:** OpenAI ends `gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini` on 14 January 2027. django-cfg refuses `gpt-4.1-mini` from that day. Look for them in your settings.
+
 ### Vision & Image Generation (submodule imports)
 
 ```python

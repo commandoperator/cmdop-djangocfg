@@ -216,16 +216,11 @@ def extract_chat_bulk(
     bulk ingestion, offline normalization, batch processing. Do NOT use it on
     interactive paths where a user is waiting for a response.
 
-    RENAMED on 2026-08-15 off a retired provider's name, which it had already
-    stopped using: the function was repointed at ``openai/gpt-4o-mini`` while
-    still promising that provider in its name. The deprecated alias went on
-    2026-09-14 — the condition it waited on ("once callers are migrated") was
-    already met, with no caller of the old name anywhere in the project.
+    The same models as ``extract_chat``: since 2026-12-29 the cheapest model that is
+    good at this leads there, so bulk work has no model of its own any more.
     """
     with purpose_scope(purpose):
-        check_paused()  # before the client is built
-        router = LLMRouter(["openai/gpt-4o-mini"])
-        return router.parse(
+        return _router(ModelRole.EXTRACTION, None, None).parse(
             schema=schema,
             messages=messages,
             system=system,

@@ -215,6 +215,36 @@ python manage.py geo_populate --source geonames --apply    # writes it
 
 ---
 
+## check(latitude, longitude, address, country)
+
+Does a point fit its address? `check` (django-cfg 2.4.294) measures it against what `resolve` reads there.
+
+```python
+from django_cfg.apps.tools.geo.services import check, check_many
+
+found = check(18.6, -68.4, "Mill Lane 4, Sosúa, Puerto Plata", "DO")
+found.verdict        # "far"
+found.reason         # "far_from_place"
+found.km             # distance to found.place
+found.other_country  # ISO code when the nearest town lies in another country, else None
+
+check_many([(latitude, longitude, address, "DO"), ...])  # thousands at once
+```
+
+| `verdict` | What it means |
+|---|---|
+| `fits` | Near what the address names |
+| `near_wider` | Far from the narrowest place, near a wider one it names (`near`). Keep the point, doubt the name |
+| `far` | Point and address contradict each other |
+| `unknown` | Nothing to measure against |
+| `invalid` | No number, out of range, or 0/0 |
+
+- `far` does not say which one is wrong. Trust a point that a person stated.
+- Limits: 50 km for a town or village, 30 km for a resort, marina, beach or bay. A province is measured from its places. `limit_km=` sets your own.
+- `geocode()` uses it: an answer far from the address has `is_suspect` and a sentence in `validation_reason`. It is kept for 7 days, so asking again does not ask the map again.
+
+---
+
 ## GeocodingService
 
 Geocoding and reverse geocoding with caching.

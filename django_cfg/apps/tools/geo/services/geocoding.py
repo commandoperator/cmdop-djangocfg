@@ -22,6 +22,7 @@ from .schemas import (
     GeocodingResult,
     ReverseGeocodingResult,
 )
+from .own_rows import own_places_path
 from .validation import country_codes_conflict
 
 logger = logging.getLogger(__name__)
@@ -134,7 +135,9 @@ class GeocodingService:
             likeness = previous.validation_reason == "local reference row"
             # Until 2.4.293 a point was measured against its country only, and a street in the wrong town was valid: asked again once.
             by_country_only = previous.validation_reason not in (None, LOCAL_TOWN) and not cached.get(CHECKED_BY_ADDRESS)
-            if not likeness and not by_country_only and not country_codes_conflict(country_code, previous.address.country_code):
+            # The project can have put the point of a town right since; its table is asked again, not the map.
+            old_town = previous.validation_reason == LOCAL_TOWN and own_places_path()
+            if not likeness and not by_country_only and not old_town and not country_codes_conflict(country_code, previous.address.country_code):
                 logger.debug(f"Geocode cache hit: {address}")
                 return previous
             # Bypass the old answer. Deleting it could erase a concurrent correction.

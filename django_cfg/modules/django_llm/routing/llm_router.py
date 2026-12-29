@@ -23,7 +23,7 @@ caller — this module reads no host/project config of its own.
 
 Usage — structured output (Pydantic schema):
 
-    router = LLMRouter(model_chain=["openai/gpt-4o-mini", "google/gemini-2.5-flash-lite"])
+    router = LLMRouter(model_chain=["openai/gpt-5.6-luna", "google/gemini-2.5-flash-lite"])
     result, model_used, usage = router.parse(
         schema=MySchema,
         messages=[{"role": "user", "content": "..."}],
@@ -45,18 +45,20 @@ import contextvars
 import logging
 import threading
 import time
-from typing import Callable, TypeVar
+from collections.abc import Mapping
+from typing import Any, Callable, TypeVar
 
 from pydantic import BaseModel
 
 from ..client.client import LLMClient
 from ..providers import LLMProvider, min_max_tokens_for
+from ..providers.reasoning import thinking_off, with_needs
 from ..pipeline import ModelRouter, alert_wasted_call
 from ..core import AllProvidersFailedError
 from ..core.errors import LLMBudgetError, LLMTruncationError, LLMValidationError
 from ..governance import check_paused, purpose_scope
 from ..catalog import ModelRole, check, provider_for, recommend
-from ..catalog.tasks import task_chain_for_role
+from ..catalog.tasks import TASK_FOR_ROLE, get_task_spec, task_chain_for_role
 from ..catalog.lifecycle import ensure_active_models
 from ..structured import parse_into_schema
 from .providers import ProviderPolicy
@@ -138,6 +140,8 @@ class LLMRouter:
         race_size: DEPRECATED as a blanket setting — derived per model, and
             one leg when left ``None``, since nothing races today. An explicit
             value overrides that for every model in the chain.
+        extra_body: Request fields sent as they are with every model. They win over ``needs``.
+        needs: ``{slug: request fields}``: what one model of the chain needs in this task (``TaskSpec.needs``), sent to that model alone.
     """
 
     def __init__(
@@ -153,6 +157,7 @@ class LLMRouter:
         provider_prefs: ProviderPolicy | dict | None = None,
         extra_body: dict | None = None,
         role: ModelRole | None = None,
+        needs: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> None:
         if not model_chain:
             raise ValueError("LLMRouter requires a non-empty model_chain")
@@ -212,6 +217,7 @@ class LLMRouter:
                 "allow_fallbacks": False, "max_price": provided or ceiling,
             }
         self._extra_body = body or None
+        self._needs = dict(needs or {})
 
         # Built on first use and kept: circuit state lives in its breakers.
         self._model_router: ModelRouter | None = None
@@ -224,6 +230,10 @@ class LLMRouter:
         if self._provider_override:
             return self._provider_override
         return provider_for(model)
+
+    def _body_for(self, model: str) -> dict | None:
+        """The extra request fields for one model of the chain."""
+        return with_needs(self._needs.get(model), self._extra_body)
 
     def note_provider_failure(self, provider: str, exc: BaseException) -> None:
         """Hook called when a provider call fails. No-op: with the sdkrouter
@@ -274,6 +284,10 @@ class LLMRouter:
         ``extra_models`` were supplied — never silently invents a model.
         """
         chain = task_chain_for_role(role)
+        task = TASK_FOR_ROLE.get(role)
+        if task and role is not ModelRole.REPLY and get_task_spec(task).private:
+            raise ValueError(f"{task!r} works on private text and is a task for a chat: ChatKind(task={task!r}) sends its data rules, this router does not")
+        needs = {slug: body for slug, body in get_task_spec(task).needs.items() if slug in chain} if task else {}  # not for `extra_models`
         if extra_models:
             seen = set(chain)
             chain = [*chain, *(m for m in extra_models if not (m in seen or seen.add(m)))]
@@ -288,6 +302,7 @@ class LLMRouter:
             retry_delay_seconds=retry_delay_seconds,
             preferred_provider=preferred_provider,
             role=role,
+            needs=needs,
         )
 
     # ── Execution: cascade, racing per model ────────────────────────────────────
@@ -421,7 +436,8 @@ class LLMRouter:
         # Advisory (best-effort, deduped, never blocks) — flag any chain
         # model the catalog grades a poor fit for structured extraction.
         for chain_model in self._chain[: self._max_total_attempts]:
-            check(chain_model, role=self._role or ModelRole.EXTRACTION, response_format=schema)
+            check(chain_model, role=self._role or ModelRole.EXTRACTION, response_format=schema,
+                  thinking_off=thinking_off(chain_model, self._body_for(chain_model)))
 
         full_messages = self._build_messages(messages, system)
 
@@ -437,7 +453,8 @@ class LLMRouter:
             # a pass that never reaches `content`; under the floor it returns an
             # empty `content` with finish_reason=length. Applied here so no
             # caller has to know; other models pass through untouched.
-            attempt_max_tokens = min_max_tokens_for(model, max_tokens)
+            extra_body = self._body_for(model)
+            attempt_max_tokens = min_max_tokens_for(model, max_tokens, extra_body)
             did_bump = False
             did_reask = False
 
@@ -450,7 +467,7 @@ class LLMRouter:
                     # schema during generation. parse_into_schema is the backstop
                     # for any provider that falls through to plain json_object.
                     resp = self._client.chat_completion(
-                        extra_body=self._extra_body,
+                        extra_body=extra_body,
                         messages=attempt_messages,
                         model=model,
                         max_tokens=attempt_max_tokens,
@@ -610,13 +627,14 @@ class LLMRouter:
         full_messages = self._build_messages(messages, system)
 
         def call(model: str) -> tuple[str, str, dict]:
+            extra_body = self._body_for(model)
             resp = self._client.chat_completion(
-                extra_body=self._extra_body,
+                extra_body=extra_body,
                 messages=full_messages,
                 model=model,
                 # Same reasoning floor `parse` applies; `complete` has no repair
                 # ladder to notice an empty answer, so the floor matters MORE here.
-                max_tokens=min_max_tokens_for(model, max_tokens),
+                max_tokens=min_max_tokens_for(model, max_tokens, extra_body),
                 provider=self.provider_for_model(model),
             )
             logger.debug("LLMRouter.complete: success model=%s", model)

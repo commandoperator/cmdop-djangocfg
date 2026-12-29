@@ -151,7 +151,6 @@ class GeoDatabase:
         ).select_related("country").order_by("name")
         return [self._state_to_dto(s) for s in states]
 
-    @lru_cache(maxsize=5000)
     def get_city(self, city_id: int) -> Optional[CityDTO]:
         """
         Get city by ID (cached).
@@ -162,6 +161,14 @@ class GeoDatabase:
         Returns:
             CityDTO or None if not found
         """
+        from .own_rows import city_points
+
+        city = self._held_city(city_id)
+        return self._at_its_point(city, city_points()) if city else None
+
+    @lru_cache(maxsize=5000)
+    def _held_city(self, city_id: int) -> Optional[CityDTO]:
+        """As its row has it: this cache lives as long as the process, and the project can put a point right at any time."""
         from ..models import City
 
         try:
@@ -196,6 +203,7 @@ class GeoDatabase:
         from django.db.models import Case, IntegerField, Q, Value, When
 
         from ..models import City
+        from .own_rows import city_points
 
         term = term.strip()
         if not term:
@@ -259,7 +267,8 @@ class GeoDatabase:
         ).order_by("relevance", "name")
 
         qs = qs.select_related("state", "country")[:limit]
-        return [self._city_to_dto(c) for c in qs]
+        point = city_points()
+        return [self._at_its_point(self._city_to_dto(c), point) for c in qs]
 
     def get_nearby_cities(
         self,
@@ -282,7 +291,10 @@ class GeoDatabase:
         Returns:
             List of NearbyResult sorted by distance
         """
+        from django.db.models import Q
+
         from ..models import City
+        from .own_rows import city_points, own_rows
 
         try:
             from geopy.distance import geodesic
@@ -294,20 +306,22 @@ class GeoDatabase:
         # 1 degree ≈ 111 km at equator
         degree_radius = radius_km / 111.0
 
-        qs = City.objects.filter(
-            is_active=True,
+        near = Q(
             latitude__range=(latitude - degree_radius, latitude + degree_radius),
             longitude__range=(longitude - degree_radius, longitude + degree_radius),
-        ).select_related("state", "country")
+        )
+        own = own_rows()
+        if own.cities:
+            near |= Q(pk__in=own.cities)  # their rows stand elsewhere
+        qs = City.objects.filter(near, is_active=True).select_related("state", "country")
 
         results = []
-        point = (latitude, longitude)
+        point, stands_at = (latitude, longitude), city_points(own)
 
         for city in qs:
-            city_coords = (city.latitude, city.longitude)
-            distance = geodesic(point, city_coords).kilometers
+            city_dto = self._at_its_point(self._city_to_dto(city), stands_at)
+            distance = geodesic(point, city_dto.coordinates).kilometers
             if distance <= radius_km:
-                city_dto = self._city_to_dto(city)
                 results.append(NearbyResult(city=city_dto, distance_km=distance))
 
         results.sort(key=lambda x: x.distance_km)
@@ -352,7 +366,7 @@ class GeoDatabase:
         self.get_country.cache_clear()
         self.get_all_countries.cache_clear()
         self.get_state.cache_clear()
-        self.get_city.cache_clear()
+        self._held_city.cache_clear()
 
     # Private helpers
 
@@ -368,6 +382,14 @@ class GeoDatabase:
             longitude=state.longitude,
             country_iso2=state.country.iso2 if state.country else None,
         )
+
+    @staticmethod
+    def _at_its_point(city: CityDTO, stands_at) -> CityDTO:
+        """A City that the project has corrected stands where the project says (`city_points`)."""
+        latitude, longitude = stands_at(city.id, city.latitude, city.longitude)
+        if (latitude, longitude) == city.coordinates:
+            return city
+        return city.model_copy(update={"latitude": latitude, "longitude": longitude})
 
     def _city_to_dto(self, city) -> CityDTO:
         """Convert City model to CityDTO."""

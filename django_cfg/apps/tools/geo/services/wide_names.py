@@ -3,7 +3,7 @@ The names of countries and provinces, which every address is read with.
 
 They hardly ever change and were three queries and thousands of rows for each address, so a process keeps them for some minutes. Nothing
 that depends on an address is kept. A load throws them away in its own process; what is changed otherwise, in the admin or in another
-process, is seen after KEEP_SECONDS.
+process, is seen after KEEP_SECONDS. The project's own places (`own_rows.py`) are kept in the same way.
 """
 
 from __future__ import annotations
@@ -11,13 +11,18 @@ from __future__ import annotations
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable
+from typing import TypeVar
 
 from django.db import connections, router, transaction
 
 from .database import plain_name, without_the
+from .own_rows import OwnRows
 from .schemas import PlaceDTO
 
 KEEP_SECONDS = 300
+
+T = TypeVar("T")
 
 
 class WideNames:
@@ -82,28 +87,38 @@ class WideNames:
 
 
 _kept: dict[str, tuple[float, WideNames]] = {}  # by database alias, with the time of reading
+_kept_own: dict[str, tuple[float, OwnRows]] = {}
 _lock = threading.Lock()
 _loads = 0  # how often they were thrown away: what was read before that is not kept after it
 
 
 def wide_names(with_spellings: bool) -> WideNames:
     """Those of this process, read anew when they are old. Two threads may read them at once; both answers are right."""
+    return _keep(_kept, lambda using: WideNames(using, with_spellings), lambda names: names.with_spellings == with_spellings)
+
+
+def kept_own_rows() -> OwnRows:
+    """For `own_rows()`, which asks only when the project has a list."""
+    return _keep(_kept_own, OwnRows, lambda rows: True)
+
+
+def _keep(kept: dict[str, tuple[float, T]], read: Callable[[str], T], is_right: Callable[[T], bool]) -> T:
     from ..models import Country
 
     using = router.db_for_read(Country)
     if _in_a_test(using):
-        return WideNames(using, with_spellings)
+        return read(using)
     with _lock:
-        read_at, names = _kept.get(using, (0.0, None))
+        read_at, held = kept.get(using, (0.0, None))
         loads = _loads
     now = time.monotonic()
-    if names and names.with_spellings == with_spellings and now - read_at < KEEP_SECONDS:
-        return names
-    names = WideNames(using, with_spellings)
+    if held and is_right(held) and now - read_at < KEEP_SECONDS:
+        return held
+    fresh = read(using)
     with _lock:
         if loads == _loads:
-            _kept[using] = now, names
-    return names
+            kept[using] = now, fresh
+    return fresh
 
 
 def forget_wide_names(using: str | None = None) -> None:
@@ -111,6 +126,7 @@ def forget_wide_names(using: str | None = None) -> None:
     global _loads
     with _lock:
         _kept.clear()
+        _kept_own.clear()
         _loads += 1
     if using and connections[using].in_atomic_block:
         transaction.on_commit(forget_wide_names, using=using)
@@ -121,4 +137,4 @@ def _in_a_test(using: str) -> bool:
     return any(getattr(block, "_from_testcase", False) for block in connections[using].atomic_blocks)
 
 
-__all__ = ["wide_names", "forget_wide_names", "WideNames", "KEEP_SECONDS"]
+__all__ = ["wide_names", "kept_own_rows", "forget_wide_names", "WideNames", "KEEP_SECONDS"]

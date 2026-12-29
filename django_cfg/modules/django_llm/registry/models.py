@@ -1041,7 +1041,7 @@ async def example_models_cache():
             print(f"  - {model.name}: ${model.pricing.prompt_price}/1M tokens")
 
         # Estimate cost
-        model_id = "openai/gpt-4o-mini"
+        model_id = "openai/gpt-5.6-luna"
         cost = cache.get_model_cost_estimate(model_id, 1000, 500)
         print(f"Cost for {model_id} (1000 input + 500 output tokens): ${cost:.6f}")
 

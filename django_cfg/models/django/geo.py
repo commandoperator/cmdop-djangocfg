@@ -2,11 +2,13 @@
 Geo configuration model.
 """
 
-from typing import Dict, List, Literal, Self
+from typing import Dict, List, Literal, Optional, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 PlaceKind = Literal["island", "town", "village", "district", "resort", "marina", "beach", "bay"]
+#: "area" is a part of the land that people call so and no source knows. It answers by itself, a "district" only with its town.
+OwnPlaceKind = Literal[PlaceKind, "area"]
 
 
 def _country_codes(value: List[str], where: str) -> List[str]:
@@ -93,6 +95,70 @@ class GeoNames(BaseModel):
         return [*self.countries, *self.states]
 
 
+class OwnPlace(BaseModel):
+    """
+    A place that the project itself knows: an area that the market named, an island that is no province, a resort. Or, with ``city=``,
+    the right point of a ``City`` that the installed dataset has wrong.
+
+    Written in a list in the project's code, named by ``GeoConfig(own_places="myproject.geo_places.PLACES")`` and loaded by
+    ``manage.py geo_populate --source own --apply``. The first word is the key: the name may change, the row in the table stays.
+    The middle of an area is no point to draw a home at, like the middle of a province.
+
+    Example:
+        ```python
+        PLACES = [
+            OwnPlace("gold-coast", "Gold Coast", kind="area", country="BB", state="Saint James", latitude=13.2, longitude=-59.64, radius_km=6, names=["The Gold Coast"]),
+            OwnPlace("sandy-bay", "Sandy Bay", kind="resort", country="BB", state="Saint James", latitude=13.21, longitude=-59.64, parent="gold-coast"),
+            OwnPlace("our-town", city=123456, latitude=13.1, longitude=-59.6),  # this City stands here
+        ]
+        ```
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+
+    key: str = Field(max_length=40, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$", description="Names the row for ever. Letters, digits, '-', '_' and '.'.")
+    name: Optional[str] = Field(default=None, max_length=200, description="As people read it. Not with `city`, which has its name.")
+    kind: Optional[OwnPlaceKind] = Field(default=None, description="'area' and 'island' need `radius_km`. Not with `city`.")
+    country: Optional[str] = Field(default=None, description="ISO2 code. With `city` it may be left out; when it is there, the city must lie in it.")
+    state: Optional[str] = Field(default=None, description="The province, by any spelling. Without it, that of `parent`; without both, an address that names a province does not find the place.")
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    radius_km: Optional[float] = Field(default=None, gt=0, le=1000, description="The circle that holds all of it.")
+    names: List[str] = Field(default_factory=list, description="Other spellings, misspellings too. Each is compared with a whole part of an address.")
+    parent: Optional[str] = Field(default=None, description="The key of the place in this list that it lies in.")
+    city: Optional[int] = Field(default=None, description="The id of a `City`: it stands at this point.")
+
+    def __init__(self, key: str, name: Optional[str] = None, **fields) -> None:
+        try:
+            super().__init__(key=key, name=name, **fields)
+        except ValidationError as error:  # which of forty it is
+            raise ValidationError.from_exception_data(f"OwnPlace({key!r})", error.errors()) from None
+
+    @field_validator("country")
+    @classmethod
+    def _validate_country(cls, value: Optional[str]) -> Optional[str]:
+        return value if value is None else _country_codes([value], "OwnPlace.country")[0]
+
+    @model_validator(mode="after")
+    def _validate_fields(self) -> Self:
+        if self.latitude == self.longitude == 0:
+            raise ValueError("latitude and longitude are 0: that is a point nobody has set.")
+        if self.city is not None:
+            if given := [field for field in ("name", "kind", "state", "radius_km", "names", "parent") if getattr(self, field)]:
+                raise ValueError(f"`city` corrects the point of a City and nothing else: leave out {', '.join(given)}.")
+            return self
+        if missing := [field for field in ("name", "kind", "country") if not getattr(self, field)]:
+            raise ValueError(f"needs {', '.join(missing)} (or `city`, to correct the point of a City).")
+        if self.kind in ("area", "island") and self.radius_km is None:
+            raise ValueError(f"an {self.kind} needs `radius_km`: a point does not say how wide it is.")
+        for name in (self.name, *self.names):
+            if "," in name or not any(char.isalnum() for char in name):
+                raise ValueError(f"{name!r} is never found: a name is compared with one part of an address, between two commas.")
+            if len(name) > 200:
+                raise ValueError(f"a name is longer than 200 letters: {name[:40]!r}...")
+        return self
+
+
 class GeoConfig(BaseModel):
     """
     Geo app configuration for geographic data (countries, states, cities).
@@ -114,6 +180,9 @@ class GeoConfig(BaseModel):
 
             # Villages, islands, beaches and other spellings beside them.
             geo = GeoConfig(countries=["BB", "BS"], sources=[GeoNames(countries=["BB", "BS"])])
+
+            # The project's own places, a list of OwnPlace(...) in its code.
+            geo = GeoConfig(own_places="myproject.geo_places.PLACES")
         ```
     """
 
@@ -155,6 +224,15 @@ class GeoConfig(BaseModel):
         ),
     )
 
+    own_places: Optional[str] = Field(
+        default=None,
+        pattern=r"^[^\W\d]\w*(\.[^\W\d]\w*)+$",
+        description=(
+            "Dotted path of a list of OwnPlace(...) in the project's code. The list is read by `manage.py geo_populate --source own` and by "
+            "the system check, never when the settings are read; what `resolve` and `check` know is what that command has written."
+        ),
+    )
+
     auto_populate: bool = Field(
         default=True,
         description="Auto-populate geo data on startup if empty"
@@ -179,4 +257,4 @@ class GeoConfig(BaseModel):
     )
 
 
-__all__ = ["GeoConfig", "GeoNames"]
+__all__ = ["GeoConfig", "GeoNames", "OwnPlace"]

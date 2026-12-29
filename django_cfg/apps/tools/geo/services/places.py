@@ -44,6 +44,16 @@ _BATCH = 1000
 _FIELDS = ("name", "kind", "country_id", "state_id", "city_id", "latitude", "longitude", "population", "is_active")
 
 
+def shared_database() -> str:
+    """The alias that a load writes to."""
+    from ..models import City, Country, Place, PlaceName, State
+
+    using = router.db_for_write(Place)
+    if any(router.db_for_write(model) != using for model in (Country, State, City, PlaceName)):
+        raise ImproperlyConfigured("Geo countries, states, cities and places must share one writable database")
+    return using
+
+
 class _Held(NamedTuple):
     pk: int
     values: tuple  # as _FIELDS
@@ -75,13 +85,9 @@ class PlaceLoader:
     """Loads what `GeoNames(...)` of the config names."""
 
     def __init__(self, source: GeoNames, folder: Path | None = None) -> None:
-        from ..models import City, Country, Place, PlaceName, State
-
         self._source = source
         self._files = GeoNamesFiles(folder)
-        self._using = router.db_for_write(Place)
-        if any(router.db_for_write(model) != self._using for model in (Country, State, City, PlaceName)):
-            raise ImproperlyConfigured("Geo countries, states, cities and places must share one writable database")
+        self._using = shared_database()
 
     def run(self, code: str, write: bool = False) -> Report:
         """One country, in one transaction. Without `write` nothing is changed."""
@@ -367,4 +373,4 @@ class _CountryRun:
                 table.filter(pk__in=batch).update(is_active=False)
 
 
-__all__ = ["SOURCE", "PlaceLoader", "Report"]
+__all__ = ["SOURCE", "PlaceLoader", "Report", "shared_database"]

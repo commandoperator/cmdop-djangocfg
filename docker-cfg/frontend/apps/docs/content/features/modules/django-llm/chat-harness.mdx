@@ -151,7 +151,15 @@ A letter, a review or a web page that a tool reads can talk the model into writi
 <AssistantChat untrustedContent ... />
 ```
 
-A picture of another site is then a link, a labelled link says where it leads, and no link title is looked up. Pictures of your own origin stay. Off by default. From npm 2.1.808 (`@djangocfg/widget-chat` 0.1.109).
+A labelled link then says where it leads, and no link title is looked up. Off by default.
+
+Pictures of another site are not fetched in any chat (npm 2.1.811, `@djangocfg/widget-chat` 0.1.112): in the text such a picture is a link, a card leaves it out. If your cards show pictures from a CDN, name its origin:
+
+```tsx
+<AssistantChat pictureOrigins={['https://cdn.example.com']} ... />
+```
+
+`untrustedContent` is there from npm 2.1.808 (`@djangocfg/widget-chat` 0.1.109).
 
 On the server: wrap what strangers wrote with `untrusted(text)`, and give the model no tool that sends. Let it prepare, and let a person's press send, to an address that your server knows. To let no provider keep the words: `KindLimits(model_settings={"extra_body": {"provider": {"zdr": True, "data_collection": "deny"}}})`; it holds for every model of the chain and, from django-cfg 2.4.290, for the title a model writes. It does not reach the readers of attached files yet.
 

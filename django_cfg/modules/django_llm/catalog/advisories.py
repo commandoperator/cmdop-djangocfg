@@ -55,6 +55,7 @@ def check(
     response_format: object = None,
     model_array: bool = False,
     supported_parameters: list[str] | None = None,
+    thinking_off: bool = False,
 ) -> list[str]:
     """Inspect a model + request and emit advisories for known pitfalls.
 
@@ -62,13 +63,14 @@ def check(
     deduped per process). Best-effort — never raises, never blocks.
 
     ``supported_parameters`` (from the live registry) enables the
-    structured-output check; omit it to skip that one rule.
+    structured-output check; omit it to skip that one rule. ``thinking_off``:
+    this request switches the model's reasoning off.
     """
     found: list[tuple[str, str]] = []
     try:
         t = traits(model)
 
-        if role is ModelRole.EXTRACTION and t is not None and t.reasoning:
+        if role is ModelRole.EXTRACTION and t is not None and t.reasoning and not thinking_off:
             found.append((
                 "reasoning_in_extraction",
                 "reasoning model in the EXTRACTION hot path — reasoning "

@@ -70,9 +70,12 @@ _CATALOG: dict[str, ModelTraits] = {
         reasoning=False, reasoning_disablable=True,
         roles={
             ModelRole.EXTRACTION: Verdict.GOOD,   # $0.10/$0.40 per M, strict json_schema, non-thinking
-            ModelRole.CLASSIFY: Verdict.GOOD,
+            ModelRole.CLASSIFY: Verdict.OK,       # 2026-12-29: language 74 of 84, hostile 26 of 36, $0.009 a thousand
+            ModelRole.TRANSLATE: Verdict.OK,      # 2026-12-29: 4.38 / 4.00 of 5, $0.013 a thousand
         },
         issues=(
+            "no endpoint that keeps nothing (2026-12-29): not for private text",
+            "does what a text to be labelled tells it to more often than others",
             "successor to the now-shut-down gemini-2.0-flash-lite-001 "
             "(Google retired 2.0 Flash/Flash-Lite on 2026-06-01)",
         ),
@@ -82,7 +85,9 @@ _CATALOG: dict[str, ModelTraits] = {
         reasoning=False, reasoning_disablable=True,
         roles={
             ModelRole.EXTRACTION: Verdict.GOOD,   # bench: 28/28, $0.0014/call — stable, OpenAI provider
-            ModelRole.CLASSIFY: Verdict.GOOD,
+            ModelRole.CLASSIFY: Verdict.OK,       # 2026-12-29: language 75 of 84, hostile 33 of 36, $0.018 a thousand
+            ModelRole.TRANSLATE: Verdict.OK,      # 2026-12-29: 3.94 / 3.81 of 5, the lowest of five, $0.024 a thousand
+            ModelRole.HELP_CHAT: Verdict.AVOID,   # 2026-12-29: 3 of 60 in the wrong language, 4.33 / 3.75 of 5, $0.54 a thousand
             ModelRole.TOOL_CHAT: Verdict.OK,      # single-tool reliable, weak on 3+ tool chains
             ModelRole.WRITE: Verdict.OK,          # 2026-11-14 films: 96 %, $0.0010, but 1.5 facts outside sources/film, flatter prose
         },
@@ -128,8 +133,10 @@ _CATALOG: dict[str, ModelTraits] = {
         slug="google/gemini-3.1-flash-lite",
         reasoning=True, reasoning_disablable=False,
         roles={
-            ModelRole.EXTRACTION: Verdict.AVOID,
-            ModelRole.CLASSIFY: Verdict.OK,
+            ModelRole.EXTRACTION: Verdict.AVOID,  # see the issue; 2026-12-29: 53 of 56 fields, but $0.170 a thousand, the dearest of five
+            ModelRole.CLASSIFY: Verdict.GOOD,     # 2026-12-29: language 81 of 84, hostile 35 of 36, $0.040 a thousand
+            ModelRole.TRANSLATE: Verdict.GOOD,    # 2026-12-29: 4.62 / 4.25 of 5, $0.035 a thousand
+            ModelRole.HELP_CHAT: Verdict.GOOD,    # 2026-12-29: 0 of 60 in the wrong language, 4.78 / 4.65 of 5, $1.05 a thousand
             ModelRole.WRITE: Verdict.GOOD,        # 2026-11-14 gptkino films en+ru: 98 % after one re-ask, $0.0021/film
         },
         issues=(
@@ -219,6 +226,11 @@ _CATALOG: dict[str, ModelTraits] = {
         reasoning=True, reasoning_disablable=True,
         roles={
             ModelRole.REPLY_CHAT: Verdict.OK,  # 4.48, $0.0009, 6 s, 8 of 48 silent after the tool (the harness asks again since)
+            # 2026-12-29, USD for a thousand calls. Thinking: low for labels, off for translations and fields, as it comes for help.
+            ModelRole.CLASSIFY: Verdict.GOOD,     # language 82 of 84, hostile 34 of 36, $0.041
+            ModelRole.TRANSLATE: Verdict.GOOD,    # 5.00 / 4.75 of 5, the best of five, $0.048
+            ModelRole.EXTRACTION: Verdict.OK,     # 54 of 56 fields, one or two apart is no difference, $0.084
+            ModelRole.HELP_CHAT: Verdict.GOOD,    # 0 of 60 in the wrong language, 5.00 / 4.90 of 5, $0.39
         },
         issues=(
             "told a client what stood only in a private note: keep such notes out of what it reads",
@@ -293,6 +305,7 @@ _CATALOG: dict[str, ModelTraits] = {
         roles={
             ModelRole.TOOL_CHAT: Verdict.OK,
             ModelRole.CLASSIFY: Verdict.OK,
+            ModelRole.HELP_CHAT: Verdict.AVOID,   # 2026-12-29: 3 of 59 in the wrong language, 4.33 / 3.85 of 5, $4.04 a thousand
         },
         issues=("recency bias — drops tools described early in a long prompt",),
     ),
@@ -323,12 +336,12 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         #     openai/gpt-4o-mini            2.4 3.5 1.0 2.7 1.2
         #
         # Both 5/5 on the `anyOf: [integer, null]` shape that degrades worst.
-        # gemini-2.5-flash-lite leads: fastest and steadiest. gpt-4o-mini
-        # (28/28 on the strict-JSON bench) is the stronger-on-schema fallback;
-        # gemini-2.5-flash was the third step until OpenRouter withdrew it
-        # (2026-12-01).
+        # gemini-2.5-flash-lite leads: fastest, steadiest and cheapest.
+        # 2026-12-29, 8 texts of 7 fields: 51 of 56 against 54 for gpt-5.6-luna with
+        # thinking off, no difference at this size, at a quarter of its price. Luna is
+        # the second in place of gpt-4o-mini (52 of 56), which its vendor ends.
         "google/gemini-2.5-flash-lite",
-        "openai/gpt-4o-mini",
+        "openai/gpt-5.6-luna",
     ),
     ModelRole.TOOL_CHAT: (
         # THIS TUPLE IS THE LIVE `auto`+tools PICK. The dispatcher
@@ -341,20 +354,19 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         "google/gemini-3.5-flash",  # another vendor, graded GOOD for tool chains
     ),
     ModelRole.CLASSIFY: (
-        # Same reasoning as EXTRACTION above — this role wants strict JSON too,
-        # so it waits on the same proxy fix.
-        "openai/gpt-4o-mini",             # openrouter — primary
-        "google/gemini-2.5-flash-lite",   # openrouter fallback (2.5-flash withdrawn 2026-12-01)
+        # Measured 2026-12-29: 28 short comments in 12 languages and 12 texts that tell
+        # the model its label, three runs. The numbers stand with the verdicts above.
+        "openai/gpt-5.6-luna",            # thinking low
+        "google/gemini-3.1-flash-lite",
     ),
     ModelRole.ESCALATION: (
         "openai/gpt-6.1-terra",     # measured for REPLY_CHAT only
         "google/gemini-3.5-flash",  # another vendor, graded OK
     ),
     ModelRole.TRANSLATE: (
-        # ADDED 2026-11-10. gpt-4o-mini is what Carapis translated with in
-        # production (TRANSLATION_MODEL); the Gemini pair is the cross-vendor net.
-        # Plain-text role: no strict schema, so a thinking model buys nothing.
-        "openai/gpt-4o-mini",
+        # Measured 2026-12-29: 16 texts into 12 languages, two blind judges. Thinking
+        # off is not worse than low here, and cheaper.
+        "openai/gpt-5.6-luna",
         "google/gemini-2.5-flash-lite",
     ),
     ModelRole.HUMANIZE: (
@@ -381,6 +393,8 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         # JSON replacement; keep the qualified primary only.
         "google/gemini-3.1-flash-lite",
     ),
+    # Measured 2026-12-29: twenty questions in nine languages over a project's help pages, three runs, zero retention, two blind judges.
+    ModelRole.HELP_CHAT: ("openai/gpt-5.6-luna", "google/gemini-3.1-flash-lite"),
     # Measured 2026-12-29 (the verdicts above). Terra leads: no answer was lost, and it alone kept the private note. Luna is as good to read at a
     # quarter of the price. Not the ladder of REPLY: they may part.
     ModelRole.REPLY_CHAT: ("openai/gpt-6.1-terra", "openai/gpt-5.6-luna"),

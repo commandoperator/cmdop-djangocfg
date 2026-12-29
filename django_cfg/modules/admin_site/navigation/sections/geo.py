@@ -11,7 +11,7 @@ def build_geo_section() -> NavigationSection:
         NavBuilder.item("Cities", Icons.LOCATION_CITY, "cfg_geo", "city"),
     ]
     geo = getattr(get_current_config(), "geo", None)
-    if geo and geo.sources:
+    if geo and (geo.sources or getattr(geo, "own_places", None)):
         items.append(NavBuilder.item("Places", Icons.PLACE, "cfg_geo", "place"))
     return NavigationSection(
         title="Geo",

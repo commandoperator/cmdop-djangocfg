@@ -14,7 +14,11 @@ alias: ``openai/gpt-4o-mini`` on the same endpoint needs no floor. Extend
 
 from __future__ import annotations
 
-from typing import Final
+import copy
+from collections.abc import Mapping
+from typing import Any, Final
+
+from ..catalog.models import traits
 
 #: Floor for ``max_tokens`` on any model that reasons before answering.
 #:
@@ -36,12 +40,41 @@ def is_reasoning_model(model: str | None) -> bool:
     return any(marker in name for marker in _REASONING_MODEL_MARKERS)
 
 
-def min_max_tokens_for(model: str | None, requested: int) -> int:
-    """Raise ``requested`` to the floor when ``model`` reasons before answering.
+def thinking_off(model: str | None, body: Mapping[str, Any] | None) -> bool:
+    """Whether a request to ``model`` with these extra fields is answered without the hidden pass: it was switched off, and the model allows that."""
+    reasoning = (body or {}).get("reasoning")
+    if not isinstance(reasoning, Mapping) or not (reasoning.get("enabled") is False or reasoning.get("effort") == "none"):
+        return False
+    known = traits(model or "") or traits(f"openai/{model}")
+    return known is None or known.reasoning_disablable
+
+
+def openai_effort(model: str | None, body: Mapping[str, Any] | None) -> str | None:
+    """OpenRouter's ``reasoning`` as api.openai.com takes it (``reasoning_effort``); None: send nothing. ``none`` goes only to a model that is known
+    to accept it, others refuse the request."""
+    reasoning = (body or {}).get("reasoning")
+    if not isinstance(reasoning, Mapping):
+        return None
+    if reasoning.get("enabled") is False or reasoning.get("effort") == "none":
+        known = traits(model or "") or traits(f"openai/{model}")
+        return "none" if known is not None and known.reasoning and known.reasoning_disablable else None
+    return reasoning.get("effort") or None
+
+
+def with_needs(needs: Mapping[str, Any] | None, asked: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The request fields a model needs in a task, under those the caller asked for: the caller's win, whichever way they name the effort."""
+    if not needs:
+        return asked  # type: ignore[return-value]  # as it was given, None too
+    own = dict(asked or {})
+    return {**{name: copy.deepcopy(value) for name, value in needs.items() if not (name == "reasoning" and "reasoning_effort" in own)}, **own}
+
+
+def min_max_tokens_for(model: str | None, requested: int, body: Mapping[str, Any] | None = None) -> int:
+    """Raise ``requested`` to the floor when ``model`` reasons before answering; not when the request (``body``) switches that off.
 
     Unchanged for everything else -- inflating a ceiling that is doing its job
     only hides genuine over-long output.
     """
-    if is_reasoning_model(model):
+    if is_reasoning_model(model) and not thinking_off(model, body):
         return max(requested, REASONING_MIN_MAX_TOKENS)
     return requested

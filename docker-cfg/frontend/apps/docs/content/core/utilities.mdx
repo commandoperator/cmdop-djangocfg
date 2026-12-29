@@ -42,6 +42,20 @@ Pool size is read from `DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE` and `DB_POOL_TIMEO
 
 `SmartDefaults.configure_cache_backend()` and `configure_email_backend()` are thin: they return the config you pass, or a default `CacheConfig()` / `EmailConfig()` when you pass `None`. Security settings are built by `SecurityBuilder`, not by SmartDefaults.
 
+### A view that waits gives its connection back
+
+With a pool a view keeps its connection until the request ends, also while it reads a file, calls a remote address or waits for a model. A wave of such requests empties the pool, and ordinary pages wait with them. Give it back before the wait:
+
+```python
+from django_cfg.core.utils.background import release_connections
+
+photo = Photo.objects.get(pk=pk)
+release_connections()          # outside `atomic`, in the same thread
+data = storage.open(photo.name).read()
+```
+
+The next query takes a connection again by itself. A connection inside a transaction stays. Seen in production with a pool of 20 per process: a lookup of milliseconds, then a file read of 0.5 to 0.7 seconds with the connection in hand. A wave of picture requests emptied the pool and ordinary pages waited over 5 seconds; with the call before the read, none did.
+
 ### Cache and email backends
 
 Backend selection happens in the config models, not through a `backend="auto"` argument:

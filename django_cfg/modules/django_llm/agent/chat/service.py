@@ -39,6 +39,7 @@ from django_cfg.modules.django_llm.agent.bus.events import RunEvent, encode_sse
 from django_cfg.modules.django_llm.agent.chat import answering, contract, kind as kinds, profile
 from django_cfg.modules.django_llm.agent.chat.actor import as_actor, hook_actor, supports_visitors
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, SpendDenied, SpendTicket
+from django_cfg.modules.django_llm.agent.chat.answer_language import own_words
 from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, CancelSignal
 from django_cfg.modules.django_llm.agent.chat import turn as rules
 from django_cfg.modules.django_llm.agent.chat.errors import Forbidden, InvalidContext, InvalidKind, InvalidTurn, NotFound, QuotaExceeded, RateLimited, ServiceUnavailable, SignInRequired
@@ -1015,6 +1016,7 @@ class ChatService:
                 # counts, and whatever fails here ends in one `error` frame instead of a connection that just breaks.
                 model = paid_model if paid_model is not None else self.model_for(chat_kind)
                 prompt, history = turn.user.text, opened.history
+                words = own_words(history, prompt)  # before the files are read into both
                 if chat_kind.attachments is not None and self.attachment_store is not None and (opened.attachments or any(h.get("attachments") for h in history)):
                     from django_cfg.modules.django_llm.agent.chat.attachments.delivery import resolve
 
@@ -1022,7 +1024,7 @@ class ChatService:
                 events = kind_source(
                     chat_kind, opened.deps, history, prompt, model=model, out=out,
                     pricer=self.pricer or self.fallback_pricer(chat_kind), price_timeout_s=self.policy.price_timeout_s,
-                    trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, **({"paid_attempt": attempt} if attempt is not None else {}),
+                    trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, words=words, **({"paid_attempt": attempt} if attempt is not None else {}),
                 )
                 async with aclosing(events):
                     async for event in events:

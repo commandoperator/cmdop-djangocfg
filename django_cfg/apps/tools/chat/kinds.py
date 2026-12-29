@@ -75,6 +75,7 @@ def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
         history_chars=cfg.history_chars,
         about_user=cfg.about_user if isinstance(cfg.about_user, bool) else tuple(cfg.about_user),
         learn_user=cfg.learn_user,
+        answer_language=cfg.answer_language,
         knowledge=_knowledge(cfg),
         attachments=cfg.attachments.policy() if cfg.attachments is not None else None,
     )

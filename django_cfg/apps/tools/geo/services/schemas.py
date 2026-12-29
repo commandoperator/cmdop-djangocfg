@@ -109,7 +109,10 @@ class CityDTO(BaseModel):
 
 
 class PlaceDTO(BaseModel):
-    """A place that an address names."""
+    """A place that an address names.
+
+    The middle of a province, of an island and of an "area" (a place of the project's own) says where it is, and is no point to draw a home at.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -119,6 +122,7 @@ class PlaceDTO(BaseModel):
     kind: str  # "town", "province", "country", and of the table Place also "village", "island", "beach" and the rest of its kinds
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+    radius_km: Optional[float] = None  # the circle that holds all of it: only of the project's own places
     parents: tuple["PlaceDTO", ...] = ()  # from narrow to wide, the country last
 
 
@@ -156,7 +160,7 @@ class PointCheck(BaseModel):
         "nothing_named", "unknown_country", "no_town_known",  # unknown
         "no_number", "out_of_range", "null_island",  # invalid
     ]
-    km: Optional[float] = None  # from the point to `place`: of a country to its nearest town, of a province and of an island whose places are known to the nearest of them
+    km: Optional[float] = None  # from the point to `place`: of a country to its nearest town, of a province and of an island whose places are known to the nearest of them; of a place with a circle to its rim, 0 inside
     place: Optional[PlaceDTO] = None  # what the point was measured against
     near: Optional[PlaceDTO] = None  # only for "near_wider"
     other_country: Optional[str] = None  # ISO code, when the nearest town of all, at most 150 km off, lies in another country

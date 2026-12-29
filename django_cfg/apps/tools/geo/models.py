@@ -3,7 +3,7 @@ Geographic data models.
 
 Country, State, City models using PostgreSQL with Django ORM.
 Data sourced from dr5hn/countries-states-cities-database.
-Place and PlaceName stand beside them, empty until a project names a source in ``GeoConfig(sources=[...])``.
+Place and PlaceName stand beside them, empty until a project names a source in ``GeoConfig(sources=[...])`` or places of its own.
 """
 
 from django.db import models
@@ -155,6 +155,9 @@ class Place(models.Model):
     """
     A place that a source knows and City does not, or knows more about: an island, a village, a beach.
 
+    The project's own list is a source too (``source="own"``, `source_id` its key). There a row with a `city` holds the right point of
+    that city. The middle of an area is no point to draw a home at, like the middle of a province.
+
     The rows belong to the source. What it no longer has is switched off and never deleted, because a project may point at it,
     and a run switches it on again when the source has it again.
     """
@@ -168,6 +171,7 @@ class Place(models.Model):
         MARINA = "marina", "Marina"
         BEACH = "beach", "Beach"
         BAY = "bay", "Bay"
+        AREA = "area", "Area"  # only of the project's own: it answers by itself, a district with its town
         DIVISION = "division", "Division of a province"  # always loaded, and never an answer: see addresses.py
 
     name = models.CharField(max_length=200)
@@ -180,10 +184,11 @@ class Place(models.Model):
     )
     city = models.ForeignKey(
         City, on_delete=models.SET_NULL, related_name="places", null=True, blank=True,
-        help_text="The city that is the same place. It then answers instead of this row.",
+        help_text="The city that is the same place. It then answers instead of this row; of the project's own rows it answers with their point.",
     )
     latitude = models.FloatField()
     longitude = models.FloatField()
+    radius_km = models.FloatField(null=True, blank=True, help_text="The circle that holds all of it. Only the project's own places have one.")
     population = models.PositiveBigIntegerField(default=0)
     source = models.CharField(max_length=20)
     source_id = models.CharField(max_length=40)

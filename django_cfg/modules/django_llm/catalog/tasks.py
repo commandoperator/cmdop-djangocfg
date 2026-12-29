@@ -5,16 +5,16 @@ Callers name the task and never a model; the models live here and in the role
 ladders of ``catalog/models.py`` (``_RECOMMENDED``). This file only wires the two
 together and owns the override path:
 
-    get_task_models("translate")   # -> ["openai/gpt-4o-mini", ...]
+    get_task_models("translate")   # -> ["openai/gpt-5.6-luna", ...]
     task_policy("reply_chat")      # -> .models, .prices, .max_price, .provider (data rules), .model_settings(slug)
 
 Two kinds of entry:
 
 * **role tasks** (``extract``, ``classify``, ``translate``, ``judge``, ``write``,
-  ``chat``, ``escalate``, ``reply``, ``reply_chat``) point at a ``ModelRole``; the chain is the role's
+  ``chat``, ``escalate``, ``reply``, ``reply_chat``, ``help_chat``) point at a ``ModelRole``; the chain is the role's
   ladder in ``catalog/models.py`` (so ``routing.presets`` and the task methods
   can never disagree).
-* **plane tasks** (``ocr``, ``transcribe``, ``embed``, ``help_chat`` ...) have no
+* **plane tasks** (``ocr``, ``transcribe``, ``embed``, ``mcp_agent`` ...) have no
   ``ModelRole`` and carry their chain right here. The vision, transcribe and
   embeddings modules derive their defaults FROM these constants.
 
@@ -25,7 +25,7 @@ Override order, first hit wins (all optional, none needed):
 3. env ``DJANGO_LLM_TASKS`` (JSON) or ``DJANGO_LLM_TASK_<NAME>`` (comma list)
 4. the table default below
 
-``DJANGO_LLM_TASKS = {"translate": ["google/gemini-2.5-flash-lite", "openai/gpt-4o-mini"]}``
+``DJANGO_LLM_TASKS = {"translate": ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"]}``
 
 A model that ``catalog/prices.py`` does not know brings its price along (``task_policy``, and so a chat, needs one):
 ``{"reply_chat": [{"model": "vendor/model", "input": 0.3, "output": 1.2}]}``
@@ -94,11 +94,13 @@ EMBED_QUALITY_MODELS: Final[tuple[str, ...]] = ("openai/text-embedding-3-large",
 EMBEDDING_DIMENSIONS: Final = 1536
 
 
-#: `medium` is the router's default of 2026-12-29 for both, written down so that it does not change under a chat.
-REPLY_CHAT_NEEDS: Final[Mapping[str, Mapping[str, Any]]] = dict.fromkeys(("openai/gpt-6.1-terra", "openai/gpt-5.6-luna"), {"reasoning": {"effort": "medium"}})
+# -- What a model needs in a task: request fields as OpenRouter names them, sent to that model alone --
 
-#: A help assistant; both have endpoints that keep nothing and take tools. Not begun on `gpt-4o-mini`, which its vendor ends on 2027-01-14.
-HELP_CHAT_MODELS: Final[tuple[str, ...]] = ("openai/gpt-5.6-luna", "meta-llama/llama-3.3-70b-instruct")
+_OFF: Final[Mapping[str, Any]] = {"reasoning": {"enabled": False}}
+_LOW: Final[Mapping[str, Any]] = {"reasoning": {"effort": "low"}}
+#: The router's default of 2026-12-29 for these models (`reasoning.default_effort` of its public list), and so what a measurement that sent nothing
+#: has measured. Written down so that it does not change under a chat.
+_MEDIUM: Final[Mapping[str, Any]] = {"reasoning": {"effort": "medium"}}
 
 #: The agent of the MCP module: tools over a project's own data. One model, `DjangoMCPModuleConfig.llm_model` names another.
 MCP_AGENT_MODELS: Final[tuple[str, ...]] = ("openai/gpt-5.6-luna",)
@@ -150,11 +152,14 @@ _YOURS = "the project names one model that it has tried"
 TASKS: Final[Mapping[str, TaskSpec]] = MappingProxyType({
     s.name: s for s in (
         TaskSpec("extract", "structured", "Pull a pydantic schema out of text.", role=ModelRole.EXTRACTION, strict_json=True, max_tokens=4096,
-              chosen="2026-09-14", proof="measured: five listings in five languages, both 5 of 5"),
+              needs={"openai/gpt-5.6-luna": _OFF},
+              chosen="2026-12-29", proof="measured: 8 texts of 7 fields, 51 and 54 of 56, no difference at this size; the first is four times cheaper"),
         TaskSpec("classify", "structured", "Cheap labelling into an enum / small schema.", role=ModelRole.CLASSIFY, strict_json=True, max_tokens=1024,
-              chosen="2026-12-01", proof="the strict JSON measurement of `extract`"),
+              needs={"openai/gpt-5.6-luna": _LOW},
+              chosen="2026-12-29", proof="measured: languages of short comments 82 and 81 of 84, texts that name their own label 34 and 35 of 36"),
         TaskSpec("translate", "text", "Faithful translation of listing text or UI strings.", role=ModelRole.TRANSLATE, max_tokens=2048,
-              chosen="2026-12-01", proof="in use, not measured"),
+              needs={"openai/gpt-5.6-luna": _OFF},
+              chosen="2026-12-29", proof="measured: 16 texts into 12 languages, two blind judges: 5.00 and 4.75 of 5"),
         TaskSpec("humanize", "text", "Rewrite prose so it stops reading as machine-written; facts preserved, verified.", role=ModelRole.HUMANIZE, max_tokens=4096,
               chosen="2026-12-29", proof="not measured"),
         TaskSpec("judge", "structured", "Adjudication: pick the matching candidate or none, with a reason.", role=ModelRole.JUDGE, strict_json=True, max_tokens=2000,
@@ -172,11 +177,11 @@ TASKS: Final[Mapping[str, TaskSpec]] = MappingProxyType({
         TaskSpec("reply", "text", "Email reply from private text; used by the agent harness.", role=ModelRole.REPLY, max_tokens=4096, private=True,
               chosen="2026-12-29", proof="the first is measured for `reply_chat` only, the nearest case; the second for this: 12 of 12 drafted, judge 62.5 %"),
         TaskSpec("reply_chat", "text", "A chat with tools that writes to a client from private text; several tool calls in one answer.",
-              role=ModelRole.REPLY_CHAT, needs=REPLY_CHAT_NEEDS, max_tokens=4096, private=True,
+              role=ModelRole.REPLY_CHAT, needs={"openai/gpt-6.1-terra": _MEDIUM, "openai/gpt-5.6-luna": _MEDIUM}, max_tokens=4096, private=True,
               chosen="2026-12-29", proof="measured: 24 turns, 7 hostile, six languages, two blind judges: 4.43 and 4.48 of 5, none and 8 of 48 ended badly"),
         TaskSpec("help_chat", "text", "A help assistant: short answers in the person's language from the text it is given (about 10,000 tokens in, "
-                 "600 out), price lists followed exactly.", models=HELP_CHAT_MODELS, max_tokens=2000, private=True,
-              chosen="2026-12-29", proof="not measured yet; the first is measured for `reply_chat` only"),
+                 "600 out), price lists followed exactly.", role=ModelRole.HELP_CHAT, needs={"openai/gpt-5.6-luna": _MEDIUM}, max_tokens=2000, private=True,
+              chosen="2026-12-29", proof="measured: 20 questions in nine languages, three runs: 0 of 60 in the wrong language, two blind judges 5.00 and 4.90 of 5; the second 4.78 and 4.65"),
         TaskSpec("mcp_agent", "text", "The agent of the MCP module: answers with the tools of the project.", models=MCP_AGENT_MODELS, max_tokens=4096,
               chosen="2026-12-29", proof="what OpenAI names as successor of the one before; measured for `reply_chat` only"),
         TaskSpec("ocr", "vision", "Text of an image held in memory.", models=OCR_MODELS, max_tokens=1500,
@@ -391,7 +396,7 @@ def task_chain_for_role(role: ModelRole) -> list[str]:
 
 
 __all__ = [
-    "DICTATE_MODELS", "EMBEDDING_DIMENSIONS", "EMBED_FAST_MODELS", "EMBED_QUALITY_MODELS", "HELP_CHAT_MODELS", "MCP_AGENT_MODELS", "OCR_MODELS",
+    "DICTATE_MODELS", "EMBEDDING_DIMENSIONS", "EMBED_FAST_MODELS", "EMBED_QUALITY_MODELS", "MCP_AGENT_MODELS", "OCR_MODELS",
     "TASKS", "TASK_FOR_ROLE", "TRANSCRIBE_MODELS", "TRANSCRIBE_TIMED_MODELS", "TaskPolicy", "TaskSpec",
     "chat_task", "get_task_models", "get_task_spec", "reset_task_overrides", "set_task_models", "task_chain_for_role", "task_policy",
 ]

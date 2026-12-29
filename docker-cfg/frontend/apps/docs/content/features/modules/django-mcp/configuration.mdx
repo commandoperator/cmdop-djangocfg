@@ -28,7 +28,7 @@ When `enabled=False` (the default), the MCP endpoint exists but returns errors o
 |-------|------|---------|-------------|
 | `enabled` | `bool` | `False` | Master switch. Must be `True` for any MCP functionality. |
 | `endpoint_path` | `str` | `"/cfg/mcp/"` | URL path for the JSON-RPC endpoint. |
-| `llm_model` | `str` | `"openai/gpt-4.1-nano"` | Default model for the application agent (OpenRouter format). |
+| `llm_model` | `str \| None` | `None` | Model of the application agent (OpenRouter format). `None`: the task `mcp_agent`, today `openai/gpt-5.6-luna`. |
 | `access_key` | `str \| None` | `None` | Static key for `X-MCP-Access-Key` header auth. The implicit default profile requires a key or additional keys; explicit profiles may use a validator. Every tool and full discovery request requires an accepted credential. |
 | `service_username` | `str \| None` | `None` | Bind `access_key` to a real Django account. See [Service accounts](#service-accounts) below. |
 | `rate_limit` | `str` | `"100/minute"` | Format: `"N/period"`. Period is `second`, `minute`, `hour`, or `day`. |

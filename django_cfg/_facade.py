@@ -60,7 +60,7 @@ from .models.django.django_rq import DjangoRQConfig, RQQueueConfig, RQScheduleCo
 # ---------------------------------------------------------------------------
 from .models.django.environment import EnvironmentConfig
 from .models.django.extension import Extension, ExtensionRoute, ExtensionSecret
-from .models.django.geo import GeoConfig, GeoNames
+from .models.django.geo import GeoConfig, GeoNames, OwnPlace
 from .models.django.indexnow import IndexNowConfig, IndexNowSite
 from .models.django.openapi import OpenAPIClientConfig
 from .models.django.payments import PaymentsConfig, StripeConfig

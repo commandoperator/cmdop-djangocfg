@@ -12,7 +12,7 @@ from .constance import ConstanceConfig, ConstanceField
 from .currency import CurrencyConfig
 from .django_rq import DjangoRQConfig, RQQueueConfig
 from .environment import EnvironmentConfig
-from .geo import GeoConfig, GeoNames
+from .geo import GeoConfig, GeoNames, OwnPlace
 from .indexnow import IndexNowConfig, IndexNowSite
 from .openapi import OpenAPIClientConfig
 from .payments import PaymentsConfig
@@ -29,6 +29,7 @@ __all__ = [
     "QueueHealthThresholds",
     "GeoConfig",
     "GeoNames",
+    "OwnPlace",
     "IndexNowConfig", "IndexNowSite",
     "OpenAPIClientConfig",
     "PaymentsConfig",

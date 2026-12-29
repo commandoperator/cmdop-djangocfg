@@ -59,6 +59,7 @@ from django_cfg.modules.django_llm.agent.runtime.booking import book_request
 from django_cfg.modules.django_llm.agent.runtime.cost import PriceTable, note_reported
 from django_cfg.modules.django_llm.catalog.tasks import get_task_spec, task_policy
 from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
+from django_cfg.modules.django_llm.providers.reasoning import openai_effort, with_needs
 
 logger = logging.getLogger(__name__)
 
@@ -95,10 +96,13 @@ class PurposeGatedChatModel(OpenAIChatModel):
 
     ``reports_cost`` (an OpenRouter connection): what the provider says a request cost is kept on its usage, and counts for the message and for the
     day's budget before any price list.
+
+    ``direct`` (api.openai.com): thinking is asked for in OpenAI's own field, and is off where the model refuses tools with it.
     """
 
     def __init__(self, *args, llm_purpose: str | None = None, slug: str = "", prices: PriceTable | None = None, task: str | None = None,
-                 reports_cost: bool = False, **kwargs):
+                 reports_cost: bool = False, direct: bool = False, **kwargs):
+        self._direct = direct
         self._reports_cost = reports_cost
         self._llm_purpose = llm_purpose
         self._prices = prices
@@ -115,17 +119,28 @@ class PurposeGatedChatModel(OpenAIChatModel):
     def prepare_request(self, model_settings, model_request_parameters):
         if self._task:
             model_settings = self._with_task(model_settings)
+        if self._direct:
+            model_settings = self._for_openai(model_settings, model_request_parameters)
         return super().prepare_request(model_settings, model_request_parameters)
 
     def _with_task(self, given: Any) -> dict[str, Any]:
         """The settings of a run replace those of the model as a whole, ``extra_body`` too, and the data rules would go with it."""
         own, asked = (dict((settings or {}).get("extra_body") or {}) for settings in (self.settings, given))
-        needs = task_policy(self._task).model_settings(self._slug).get("extra_body", {})
-        body = {**needs, **own, **asked}
+        needs = {} if self._direct else task_policy(self._task).model_settings(self._slug).get("extra_body")
+        body = with_needs(needs, {**own, **asked}) or {}
         provider = {**(own.get("provider") or {}), **(asked.get("provider") or {}), **get_task_spec(self._task).provider}
         if provider:
             body["provider"] = provider
         return {**(given or {}), "extra_body": body} if body else dict(given or {})
+
+    def _for_openai(self, given: Any, parameters: Any) -> Any:
+        if any(name in settings for settings in (self.settings or {}, given or {}) for name in ("openai_reasoning_effort", "thinking")):
+            return given
+        if (parameters.function_tools or parameters.output_tools) and self.profile.get("openai_chat_function_tools_require_reasoning_off"):
+            effort: str | None = "none"
+        else:
+            effort = openai_effort(self._slug, get_task_spec(self._task).needs.get(self._slug)) if self._task else None
+        return {**(given or {}), "openai_reasoning_effort": effort} if effort else given
 
     def _book(self, purpose: str, usage) -> None:
         """One finished request in the spend ledger (the paid chat path settles in its own)."""
@@ -346,7 +361,7 @@ def build_chat_model(
     settings = {"extra_body": body} if body else None
     return PurposeGatedChatModel(resolved_name, provider=model_provider, settings=settings, llm_purpose=purpose, slug=model_name,
                                  prices=prices if prices is not None or not forwarded else PriceTable(), task=task,
-                                 reports_cost=provider_name == "openrouter")
+                                 reports_cost=provider_name == "openrouter", direct=provider_name == "openai")
 
 
 def parse_fallbacks(raw: str) -> tuple[str, ...]:

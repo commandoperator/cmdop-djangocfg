@@ -246,6 +246,7 @@ place_config = AdminConfig(
         "kind",
         "state",
         "country",
+        "radius_km",
         "source",
         "is_active",
     ],
@@ -256,6 +257,7 @@ place_config = AdminConfig(
         TextField(name="kind", title="Kind"),
         TextField(name="state", title="State"),
         TextField(name="country", title="Country"),
+        DecimalField(name="radius_km", title="Circle, km", decimal_places=1),
         TextField(name="source", title="Source"),
         BadgeField(
             name="is_active",
@@ -277,7 +279,7 @@ place_config = AdminConfig(
         ),
         FieldsetConfig(
             title="Geography",
-            fields=["latitude", "longitude", "population"],
+            fields=["latitude", "longitude", "radius_km", "population"],
         ),
         FieldsetConfig(
             title="Source",
@@ -289,7 +291,7 @@ place_config = AdminConfig(
 
 @admin.register(Place)
 class PlaceAdmin(PydanticAdmin):
-    """The places of a source, to look at: the next load would undo what is changed here."""
+    """The places of a source and the project's own, to look at: the next load would undo what is changed here."""
     config = place_config
 
     def has_add_permission(self, request):

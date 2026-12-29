@@ -34,6 +34,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
 from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closing_tool_names, closing_tools_capability
 from django_cfg.modules.django_llm.agent.capabilities.failed_actions import NOT_DONE, FailedActions, changing_tools
 from django_cfg.modules.django_llm.agent.capabilities import approval_tools, bad_arguments_capability, callable_here, lenient_json_args_capability, loop_capabilities, refuse_approvals_capability, ToolBudget, tool_guard_capability, usage_tally_capability
+from django_cfg.modules.django_llm.agent.chat.answer_language import language_line, own_words
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
 from django_cfg.modules.django_llm.agent.chat.turn import StoredMessage
@@ -118,12 +119,14 @@ async def kind_source(
     client: Any = None,
     person: dict | None = None,
     learner: Any = None,
+    words: Sequence[str] | None = None,
 ) -> AsyncIterator[SSEEvent]:
     """Events of one answer, ending in exactly one `DoneEvent` or `ErrorEvent`.
 
     `history` is `[{role, content, tool_calls?}]` (what `ChatService.history_for_model` returns). `out` is a
     `StreamRunResult` the caller keeps to read `out.tool_calls` afterwards. `trace` is the answer's `Recorder` (the service makes
-    one when `kind.trace_level > 0`): its capability sits outside the tool guard, so a timeout is a step too.
+    one when `kind.trace_level > 0`): its capability sits outside the tool guard, so a timeout is a step too. `words` are the person's own
+    messages, oldest first, without the text of their files: they choose the language of the answer (None: read from `history` and `prompt`).
     """
     from django_cfg.modules.django_llm.agent.runtime.history import convert_history
     from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult, stream_agent_run
@@ -190,10 +193,13 @@ async def kind_source(
 
             tail = "\n\n".join(b for b in (person_block(person), client_block(client), page_block(page)) if b)
             if tail:
-                instructions = f"{instructions}\n\n{tail}"  # last: the stable prefix above stays cacheable
+                instructions = f"{instructions}\n\n{tail}"  # after all that is stable: the prefix above stays cacheable
+        spoken = own_words(history, prompt) if words is None else words  # before the screen's line goes into the prompt
         if line := screen_line(page, _turn_note(kind, deps)):
             instructions = f"{instructions}\n\n{screen_block()}"
             prompt = with_screen(prompt, line)
+        if tools and (line := language_line(kind.answer_language, spoken)):
+            instructions = f"{instructions}\n\n{line}"  # the very last: a rule further up loses against a record in another language
         if limits.tool_calls_soft is not None and paid_attempt is not None:
             caps.append(PrepareTools(soft_cap(limits.tool_calls_soft)))
         keep = limits.keep_tool_results

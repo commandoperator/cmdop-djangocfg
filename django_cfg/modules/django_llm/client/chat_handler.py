@@ -11,7 +11,9 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 
 from ..core.types import ChatCompletionResponse
 from ..governance import admit
+from ..catalog.defaults import TEXT_NEEDS
 from ..providers import ConfigBuilder
+from ..providers.reasoning import is_reasoning_model, openai_effort, with_needs
 from ..structured.response_format import ResponseFormat, build_response_format
 
 if TYPE_CHECKING:
@@ -121,6 +123,8 @@ class ChatRequestHandler:
         # Use default model if needed
         if model is None:
             model = ConfigBuilder.get_default_model(provider)
+            # Nobody chose the model, so nobody left room for its thinking in `max_tokens`.
+            kwargs["extra_body"] = with_needs(TEXT_NEEDS, kwargs.get("extra_body"))
         ensure_active_models((model,))
 
         # An `openai/`-prefixed bypass used to sit here for a provider that
@@ -313,6 +317,9 @@ class ChatRequestHandler:
         )
         if provider == "openai":
             extra_body = _openai_direct_params(params, extra_body)
+        elif ((extra_body or {}).get("provider") or {}).get("require_parameters") and is_reasoning_model(model):
+            # No endpoint of these models lists `temperature`: with `require_parameters` the router would find none.
+            params.pop("temperature", None)
         if extra_body:
             params["extra_body"] = extra_body
 
@@ -381,9 +388,9 @@ def _openai_direct_params(params: dict, extra_body: "dict | None") -> "dict | No
     if not extra_body:
         return extra_body
     body = dict(extra_body)
-    reasoning = body.get("reasoning")
-    if isinstance(reasoning, dict) and reasoning.get("effort"):
-        params.setdefault("reasoning_effort", reasoning["effort"])
+    effort = openai_effort(model, body)
+    if effort:
+        params.setdefault("reasoning_effort", effort)
     for key in _OPENROUTER_ONLY:
         body.pop(key, None)
     return body or None
