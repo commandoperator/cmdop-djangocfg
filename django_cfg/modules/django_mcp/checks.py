@@ -46,3 +46,19 @@ def check_keys_are_secret(app_configs: Any, **kwargs: Any) -> list[checks.CheckM
                 f"A key of the MCP profile {name!r} has fewer than 16 characters.",
                 hint="Take a longer one, for example from `openssl rand -hex 32`.", id="django_cfg.W080"))
     return found
+
+
+@checks.register("django_cfg")
+def check_signing_key_is_its_own(app_configs: Any, **kwargs: Any) -> list[checks.CheckMessage]:
+    """django_cfg.E085: the MCP signing key is SECRET_KEY again, so it separates nothing."""
+    from django.conf import settings
+
+    from django_cfg.core.state.registry import get_current_config
+
+    mcp = getattr(get_current_config(), "mcp", None)
+    key = getattr(mcp, "signing_key", None)
+    if key is None or key.get_secret_value() not in {settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS}:
+        return []
+    return [checks.Error(
+        "The MCP signing key is the project's SECRET_KEY.",
+        hint="Give it a value of its own, for example from `openssl rand -hex 32`, the same in the web and the MCP process.", id="django_cfg.E085")]

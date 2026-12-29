@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.288] - 2026-12-29
+
+### Added
+- **An MCP server can sign with a key of its own**: `mcp.set_signing_key(key)`, or `signing_key` of the MCP config (50 characters or more). For a site whose MCP server is a process of its own on the internet: the web process and the MCP process share this key and each have their own `SECRET_KEY`, so the public one cannot sign the site's sessions. Without it nothing changes. Setting it ends the sign-ins made before. Check `django_cfg.E085` refuses a key equal to `SECRET_KEY`.
+- MCP client registration takes 60 calls in 10 minutes from one address, then 429 with `Retry-After`.
+
 ## [2.4.287] - 2026-12-29
 
 ### Added

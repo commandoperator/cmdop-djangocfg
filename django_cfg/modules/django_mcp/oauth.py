@@ -8,7 +8,7 @@ web ones can send a custom header. This is the smallest server they accept:
 - RFC 7591 dynamic registration, public clients, PKCE S256 only;
 - optional Client ID Metadata Documents (``cimd.py``, opt-in per profile);
 - signed credentials bound to current account generations (one cache entry per spent code): the client id, the consent request, the code and both tokens are
-  signed with ``SECRET_KEY`` (``django.core.signing``), and no token is stored;
+  signed (``signing_key`` of the MCP config, else ``SECRET_KEY``; ``django.core.signing``), and no token is stored;
 - one row per connection (``connections.py``): the tokens carry its id, so a person can end one program and keep the others.
 
 THE USER IS IDENTIFIED BY THE PROJECT'S FRONTEND, not here. ``authorize``
@@ -39,6 +39,7 @@ from django.http import HttpResponseRedirect, JsonResponse
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
+from pydantic import SecretStr
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -54,13 +55,22 @@ SALT = "django_cfg.mcp.oauth"
 REQUEST_TTL = 600
 CODE_TTL = 120
 MAX_REDIRECTS = 5
+#: Registrations from one address. A program on a computer registers once; a web assistant registers for many people from few addresses.
+REGISTER_PER_10_MIN = 60
 
 
 # ── signing ──────────────────────────────────────────────────────────────────
 
 
+def _own_key() -> Optional[str]:
+    from django_cfg.core.state import get_current_config
+
+    key = getattr(getattr(get_current_config(), "mcp", None), "signing_key", None)
+    return key.get_secret_value() if isinstance(key, SecretStr) else None
+
+
 def seal(payload: dict, compress: bool = True) -> str:
-    return signing.dumps(payload, salt=SALT, compress=compress)
+    return signing.dumps(payload, key=_own_key(), salt=SALT, compress=compress)
 
 
 def unseal(token: Optional[str], typ: str) -> Optional[dict]:
@@ -68,7 +78,9 @@ def unseal(token: Optional[str], typ: str) -> Optional[dict]:
     if not token:
         return None
     try:
-        payload = signing.loads(token, salt=SALT)
+        key = _own_key()
+        # With a key of its own nothing signed by SECRET_KEY opens, nor by an old one: Django would try SECRET_KEY_FALLBACKS by itself.
+        payload = signing.loads(token, key=key, salt=SALT, fallback_keys=None if key is None else [])
     except signing.BadSignature:
         return None
     if not isinstance(payload, dict) or payload.get("typ") != typ:
@@ -580,6 +592,18 @@ def _body(request) -> dict:
     return {k: v for k, v in request.POST.items()}
 
 
+def _registers_too_often(request) -> bool:
+    """The token route has no such limit: a guess costs the same one signature and cannot succeed, and many people share an assistant's address."""
+    from django_cfg.modules.django_mcp.distribution.setup_code import _bump
+
+    who = hashlib.sha256((get_client_ip(request) or "").encode()).hexdigest()[:24]
+    try:
+        return _bump(f"django_cfg.mcp.oauth.register.{who}", 600) > REGISTER_PER_10_MIN
+    except Exception:  # noqa: BLE001 - nothing is stored by a registration, so a cache that is down closes no door
+        logger.warning("MCP OAuth: registrations are not counted, the cache does not answer", exc_info=True)
+        return False
+
+
 @method_decorator(csrf_exempt, name="dispatch")
 class RegisterView(_ProfileView):
     """RFC 7591 for public clients. Nothing is stored: the id is signed."""
@@ -587,6 +611,10 @@ class RegisterView(_ProfileView):
     def post(self, request, *args, **kwargs):
         if self.get_profile() is None:
             return _error("not_found", "No OAuth-enabled MCP profile.", status=404)
+        if _registers_too_often(request):
+            response = _error("rate_limited", "Too many registrations from this address. Try again later.", status=429)
+            response["Retry-After"] = "600"
+            return response
         body = _body(request)
         uris = body.get("redirect_uris")
         if not isinstance(uris, list) or not uris or not all(isinstance(u, str) for u in uris):

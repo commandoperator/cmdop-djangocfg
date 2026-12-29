@@ -83,6 +83,8 @@ with `require_review=True` its text waits for a person.
   `approved_at`, `approved_by`, `checked_at`, `checked_by`. Hidden and withdrawn documents are left out.
 - `confirm_document(document_id=, expected_revision_id=)` says that the published text still holds: it stamps `checked_at` and `checked_by` and makes no
   revision. It takes the reviewer's right and is refused when another revision has been published since.
+- `undo_confirmation(document_id=, expected_revision_id=, expected_checked_at=)` (from 2.4.287) takes that back, and the check before it, or the approval, stands
+  again. Pass the `checked_at` that `confirm_document` returned: when somebody has checked since, the call is refused. One check back is kept, no history.
 
 ## Integration
 
@@ -124,6 +126,10 @@ For a genuinely tenant-scoped staff deployment, optionally configure
 Do not duplicate chat/MCP bindings just to enable normal staff
 administration. All actions use the existing service lifecycle and
 the normal private administrative access.
+
+A project with knowledge screens of its own leaves ours out with
+`KnowledgeConfig(admin=False)` (from 2.4.287): no screens, no menu entry; the
+service, the chat and MCP stay as they are.
 
 ## Import and index health
 

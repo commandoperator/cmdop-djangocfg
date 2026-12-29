@@ -3,7 +3,7 @@
 from typing import Dict, List, Optional
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, SecretStr
 
 from .policy.config import FIELD, READ_TOOLS, ScalarReadPolicy
 
@@ -269,7 +269,7 @@ class MCPOAuthConfig(BaseModel):
     """OAuth 2.1 for a profile: what lets Claude, ChatGPT, Claude Code, Codex,
     Cursor and VS Code connect with a sign-in instead of a pasted key.
 
-    Client ids, codes and tokens are signed with ``SECRET_KEY`` and not stored; each
+    Client ids, codes and tokens are signed (``signing_key``, else ``SECRET_KEY``) and not stored; each
     connection has one row that the person can end. The user is identified by the project's own frontend:
     ``authorize`` hands a signed request to ``consent_url``, the page signs the
     visitor in its usual way and posts it back to ``oauth/approve/`` with the
@@ -653,6 +653,14 @@ class DjangoMCPModuleConfig(BaseModel):
         default=None,
         description="Static access key for agents (passed via X-MCP-Access-Key header). Required.",
         repr=False,
+    )
+    signing_key: Optional[SecretStr] = Field(
+        default=None,
+        min_length=50,
+        description=(
+            "Key of its own for what the OAuth server signs (client ids, codes, tokens). For an MCP process apart from the web process: "
+            "both get this key and each its own SECRET_KEY, so the public one cannot sign the site's sessions. None: SECRET_KEY."
+        ),
     )
     service_username: Optional[str] = Field(
         default=None,
