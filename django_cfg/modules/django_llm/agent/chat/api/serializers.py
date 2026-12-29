@@ -10,6 +10,7 @@ from rest_framework import serializers
 from django_cfg.modules.django_llm.agent.chat import kind as kinds
 from django_cfg.modules.django_llm.agent.chat.models import choices
 from django_cfg.modules.django_llm.agent.chat.turn import ErrorCode, Role, Status
+from django_cfg.modules.django_llm.features.transcribe.languages import two_letters
 from django_cfg.modules.django_llm.agent.trace import DocStatus, Redaction, StepKind, StepStatus, ToolRole, TraceErrorCode, shape_doc
 
 
@@ -346,6 +347,29 @@ class RequestSentSerializer(serializers.Serializer):
     state = serializers.ChoiceField(choices=["sent", "refused"])
     reference = serializers.CharField(required=False, help_text="What the project calls the request.")
     reason = serializers.CharField(required=False, help_text="Why the project refused it, for the person.")
+
+
+class DictationUploadSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "ChatDictationUpload"
+
+    audio = serializers.FileField(allow_empty_file=True, help_text="One recording: `audio/webm`, `audio/mp4`, `audio/ogg` or `audio/wav`, at most 60 s and 10 MB.")
+    language = serializers.CharField(required=False, allow_blank=True, help_text="ISO 639-1: write it down in this language.")
+
+    def validate_language(self, value: str) -> str:
+        code = two_letters(value)
+        if value and not code:
+            raise serializers.ValidationError("Not an ISO 639-1 code.")
+        return code
+
+
+class DictationSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "ChatDictation"
+
+    text = serializers.CharField()
+    language = serializers.CharField(allow_null=True, help_text="ISO 639-1, lower case; null when the language was not recognised.")
+    sure = serializers.BooleanField(help_text="False: use the text, do not keep the language.")
 
 
 class VisitorAccessSerializer(serializers.Serializer):

@@ -55,6 +55,8 @@ from .services import (
     GeoSearchService,
     LocationDTO,
     NearbyResult,
+    PlaceDTO,
+    Resolution,
     StateDTO,
     coordinates_to_string,
     distance,
@@ -63,7 +65,9 @@ from .services import (
     get_geo_db,
     get_search_service,
     parse_coordinates,
+    resolve,
     resolve_location,
+    resolve_many,
     validate_coordinates,
 )
 from .widgets import CitySelectWidget, CountrySelectWidget, GeoAutocompleteWidget, LocationFieldWidget
@@ -97,6 +101,11 @@ __all__ = [
     "CityDTO",
     "LocationDTO",
     "NearbyResult",
+    "PlaceDTO",
+    "Resolution",
+    # Which place an address names
+    "resolve",
+    "resolve_many",
     # Database service
     "GeoDatabase",
     "get_geo_db",

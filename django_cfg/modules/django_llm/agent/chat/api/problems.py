@@ -27,6 +27,7 @@ from rest_framework.response import Response
 from django_cfg.modules.django_llm.agent.chat.errors import (
     Busy,
     ChatError,
+    DictationRefused,
     Forbidden,
     InvalidContext,
     InvalidKind,
@@ -43,6 +44,9 @@ PRIVATE = "private, no-store"
 
 #: The codes a client may read from a pre-stream refusal (`wire-contract.md`, "Errors before a stream").
 CODES = ("unauthorized", "busy", "invalid", "rate_limited", "unavailable", "not_found", "already_given", "too_large", "unsupported_type", "sign_in_required", "forbidden")
+
+#: And from `POST dictation`.
+DICTATION_CODES = ("no_speech", "too_long", "too_large", "unreadable", "unauthorized", "sign_in_required", "forbidden", "invalid", "rate_limited", "unavailable")
 
 
 @dataclass(frozen=True)
@@ -83,6 +87,15 @@ class ProblemSerializer(serializers.Serializer):
     field = serializers.CharField(required=False, help_text="The input an `invalid` is about.")
 
 
+class DictationProblemSerializer(ProblemSerializer):
+    """A refusal of the dictation route. Codes of its own: a host without dictation keeps its generated client as it is."""
+
+    class Meta:
+        ref_name = "ChatDictationProblem"
+
+    code = serializers.ChoiceField(choices=DICTATION_CODES, help_text="What a client branches on.")
+
+
 def seconds_until_next_utc_day(now: datetime | None = None) -> int:
     now = (now or timezone.now()).astimezone(dt_timezone.utc)
     tomorrow = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=dt_timezone.utc)
@@ -113,6 +126,8 @@ def problem_for(exc: BaseException) -> Problem | None:
         return Problem(exc.status, exc.code, "The message was refused by the chat's quota.", retry_after=exc.retry_after)
     if isinstance(exc, drf.Throttled):
         return Problem(429, "rate_limited", "Too many requests.", retry_after=math.ceil(exc.wait) if exc.wait else 1)
+    if isinstance(exc, DictationRefused):
+        return Problem(400, exc.code, "The recording cannot be written down.", field="audio")
     if isinstance(exc, ServiceUnavailable):
         return Problem(503, "unavailable", "The chat is not available right now.", retry_after=exc.retry_after)
     if isinstance(exc, InvalidKind):

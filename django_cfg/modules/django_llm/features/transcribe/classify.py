@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 from decimal import Decimal
-from typing import Any, Mapping
+from typing import Any, Mapping, Optional
 
 from ... import money
 from .errors import ContentBlocked, Fatal, ModelUnavailable, Transient
@@ -98,7 +98,17 @@ def parse_stt(model: str, resp: Any) -> Answer:
     if not isinstance(text, str):
         raise ModelUnavailable(f"{model}: no text in the answer")
     return Answer(_turns(resp.get("segments")) or text.strip(), _language(resp.get("language")), _cost(resp),
-                  utterances=_utterances(resp.get("segments"), resp.get("words")))
+                  utterances=_utterances(resp.get("segments"), resp.get("words")),
+                  confidence=_number(resp.get("language_confidence")), seconds=_seconds(resp))
+
+
+def _number(value: Any) -> Optional[float]:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _seconds(resp: Mapping[str, Any]) -> float:
+    usage = resp.get("usage")
+    return _number(resp.get("duration")) or _number(usage.get("seconds") if isinstance(usage, Mapping) else None) or 0.0
 
 
 def _utterances(segments: Any, words: Any) -> tuple[Utterance, ...]:

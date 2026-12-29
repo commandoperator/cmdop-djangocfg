@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.292] - 2026-12-29
+
 ### Added
 - **Dictation that finds the language by itself**: `ChatConfig(dictation=True)`, or `urls(..., dictation=True)` for a chat of your own, mounts `POST <chat mount>/dictation/`. It takes a recording of up to 60 seconds and answers `{"text", "language", "sure"}`. Off by default. It uses the project's OpenRouter key and only providers that keep nothing; the sound and the text are neither stored nor logged. Limits per day: 6 for a visitor, 40 for a signed-in person, 60 for an address (`ChatDictationConfig`). **Install `ffmpeg` on the server**: it refuses silence and long recordings before they are paid for; without it only the size is checked. The models are the task `dictate`.
 - `GET <chat mount>/status/` also answers `dictation`: true when dictation is on and can work now.

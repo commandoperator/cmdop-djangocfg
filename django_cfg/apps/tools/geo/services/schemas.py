@@ -4,7 +4,7 @@ Pydantic DTOs for geographic data.
 Data transfer objects for type-safe geographic data handling.
 """
 
-from typing import Any, List, Optional
+from typing import Any, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
@@ -106,6 +106,38 @@ class CityDTO(BaseModel):
     def coordinates(self) -> tuple[float, float]:
         """Return (latitude, longitude) tuple."""
         return (self.latitude, self.longitude)
+
+
+class PlaceDTO(BaseModel):
+    """A place that an address names."""
+
+    model_config = ConfigDict(frozen=True)
+
+    table: str  # "city", "state" or "country": together with `id` it says which row this is; `kind` is for people
+    id: int
+    name: str
+    kind: str  # "town", "province", "country"
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    parents: tuple["PlaceDTO", ...] = ()  # from narrow to wide, the country last
+
+
+class Resolution(BaseModel):
+    """What ``resolve`` read in an address.
+
+    When the place is a province although a town has its name too ("Unknown village, Puntarenas"), that town stands first in
+    ``candidates``, with ``status`` "exact" and ``reason`` "province_only". It is a town to name, not a point to draw a home
+    at: the home can be far from it. Neither is the point of the province, which is its middle.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    status: Literal["exact", "one_of_several", "none"]
+    reason: Literal["named", "province_only", "namesakes_far_apart", "several_names", "country_only", "nothing_named", "unknown_country"]
+    place: Optional[PlaceDTO] = None  # only when exact
+    candidates: tuple[PlaceDTO, ...] = ()  # when one of several, and for "province_only" as above
+    part: Optional[str] = None  # the words of the address that named it
+    rest: tuple[str, ...] = ()  # the parts that name neither the place nor what it lies in: a street, a village we do not know
 
 
 class LocationDTO(BaseModel):

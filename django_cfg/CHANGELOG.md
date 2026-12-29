@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.292] - 2026-12-29
+
+### Added
+- **Dictation that finds the language by itself**: `ChatConfig(dictation=True)`, or `urls(..., dictation=True)` for a chat of your own, mounts `POST <chat mount>/dictation/`. It takes a recording of up to 60 seconds and answers `{"text", "language", "sure"}`. Off by default. It uses the project's OpenRouter key and only providers that keep nothing; the sound and the text are neither stored nor logged. Limits per day: 6 for a visitor, 40 for a signed-in person, 60 for an address (`ChatDictationConfig`). **Install `ffmpeg` on the server**: it refuses silence and long recordings before they are paid for; without it only the size is checked. The models are the task `dictate`.
+- `GET <chat mount>/status/` also answers `dictation`: true when dictation is on and can work now.
+- **Geo: `resolve(address, country)` gives the narrowest place that an address names, or says that it cannot tell.** `status` is `exact`, `one_of_several` (with `candidates`) or `none`, `reason` a short code; `place` has the row (`table` and `id`), name, kind, point and parents, `rest` the parts that were not understood. A likeness is never an answer, a province that is named bounds the search, namesakes count only when close to each other (10 km, 30 within one province), an unknown village in "..., Puntarenas" gets the province (when it is wide) with the town of that name first in `candidates`, and the country or its capital is never handed out as the place. `resolve_many(rows)` reads thousands of addresses with four queries at most. On today's tables, nothing to migrate.
+
+### Changed
+- `GeocodingService.geocode()` asks `resolve` whether an address is a town and nothing more, before it goes to Nominatim.
+
 ## [2.4.291] - 2026-12-29
 
 ### Fixed

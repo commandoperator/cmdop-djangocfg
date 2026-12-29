@@ -70,6 +70,11 @@ TRANSCRIBE_TIMED_MODELS: Final[tuple[str, ...]] = (
     "microsoft/mai-transcribe-2",  # $0.10 per audio hour
     "elevenlabs/scribe-v3",        # another vendor, about twice the price
 )
+#: One dictated message in a language nobody named: the text and which language it was.
+DICTATE_MODELS: Final[tuple[str, ...]] = (
+    "elevenlabs/scribe-v3",        # says how sure it is of the language and takes several hints; not measured by us yet
+    "microsoft/mai-transcribe-2",  # another vendor
+)
 TRANSCRIBE_MODELS: Final[tuple[str, ...]] = (
     "microsoft/mai-transcribe-2",  # speech-to-text, labels the speakers; the rest are chat models without labels
     "qwen/qwen3.8-omni-flash",
@@ -138,6 +143,8 @@ TASKS: Final[Mapping[str, TaskSpec]] = MappingProxyType({
                  doc="Text of an image held in memory."),
         TaskSpec(name="transcribe_timed", kind="audio", models=TRANSCRIBE_TIMED_MODELS,
                  doc="Speech to text with the time of each sentence (features.transcribe.recording): speech models only."),
+        TaskSpec(name="dictate", kind="audio", models=DICTATE_MODELS,
+                 doc="One dictated message and the language it is in (agent.chat.dictation): speech models only."),
         TaskSpec(name="transcribe", kind="audio", models=TRANSCRIBE_MODELS,
                  doc="Speech to text: a diarizing STT model first, then chat models that accept input_audio."),
         TaskSpec(name="embed", kind="embedding", models=EMBED_FAST_MODELS,
@@ -264,7 +271,7 @@ def task_chain_for_role(role: ModelRole) -> list[str]:
 
 
 __all__ = [
-    "EMBEDDING_DIMENSIONS", "EMBED_FAST_MODELS", "EMBED_QUALITY_MODELS", "OCR_MODELS",
+    "DICTATE_MODELS", "EMBEDDING_DIMENSIONS", "EMBED_FAST_MODELS", "EMBED_QUALITY_MODELS", "OCR_MODELS",
     "TASKS", "TASK_FOR_ROLE", "TRANSCRIBE_MODELS", "TRANSCRIBE_TIMED_MODELS", "TaskSpec",
     "get_task_models", "get_task_spec", "reset_task_overrides", "set_task_models", "task_chain_for_role",
 ]

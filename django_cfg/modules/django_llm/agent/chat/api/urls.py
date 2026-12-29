@@ -17,6 +17,7 @@ Routes (trailing slash on by default; `trailing_slash=False` for hosts whose cli
     GET  search?q=          (only when `search=` is passed)
     POST visitor            POST threads/<uuid>/claim        (only when `visitors=` is passed: a public mount)
     POST threads/<uuid>/handoff     (only when `handoff=` is passed: the `request_human` card's contact form)
+    POST dictation (multipart)      (only when `dictation=` is passed: a recording in, its text and language out)
     POST threads/<uuid>/requests/<uuid>     (only when `requests=` is passed: Send on the `request_confirm` card)
 """
 
@@ -29,6 +30,7 @@ from django.urls import URLPattern, path
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from django_cfg.modules.django_llm.agent.chat.api import views
+from django_cfg.modules.django_llm.agent.chat.dictation import Dictation
 from django_cfg.modules.django_llm.agent.chat.service import ChatService
 
 
@@ -51,6 +53,7 @@ def urls(
     public_kinds: Sequence[str] | None = None,
     handoff: Any = None,
     requests: Any = None,
+    dictation: Any = None,
 ) -> list[URLPattern]:
     """URL patterns for the chat API over `service`.
 
@@ -66,6 +69,7 @@ def urls(
     allowance runs out; `POST threads/<id>/claim` moves a visitor's thread to the signed-in user. The default permission becomes
     `AllowAny` (an actor that is nobody reads 404 or `sign_in_required`). `ip_of(request)` gives the client address for per-IP counters.
     `handoff` (a `chat.handoff.HandoffDesk`) mounts `POST threads/<id>/handoff`, the `request_human` card's contact form.
+    `dictation` (True, or a `chat.dictation.Dictation` with numbers of your own) mounts `POST dictation`: a recording in, its text and language out.
     `requests` (a `chat.request.RequestDesk`) mounts `POST threads/<id>/requests/<request id>`, Send on the `request_confirm` card.
     """
     common: dict[str, Any] = {
@@ -87,8 +91,9 @@ def urls(
     reading = {**common, "throttle_classes": list(throttle_classes)}
     sending = {**common, "throttle_classes": list(throttle_classes if send_throttle_classes is None else send_throttle_classes)}
     end = "/" if trailing_slash else ""
+    desk = Dictation() if dictation is True else dictation or None
     routes = [
-        path(f"status{end}", views.StatusView.as_view(**reading), name="status"),
+        path(f"status{end}", views.StatusView.as_view(**reading, dictation=desk), name="status"),
         path(f"threads{end}", views.ThreadsView.as_view(**reading), name="threads"),
         path(f"threads/<uuid:thread_id>{end}", views.ThreadView.as_view(**reading), name="thread"),
         path(f"threads/<uuid:thread_id>/messages{end}", views.MessagesView.as_view(**sending), name="messages"),
@@ -112,6 +117,8 @@ def urls(
         routes.append(path(f"threads/<uuid:thread_id>/handoff{end}", views.HandoffView.as_view(**sending, desk=handoff), name="thread-handoff"))
     if requests is not None:
         routes.append(path(f"threads/<uuid:thread_id>/requests/<uuid:request_id>{end}", views.RequestView.as_view(**sending, desk=requests), name="thread-request"))
+    if desk is not None:
+        routes.append(path(f"dictation{end}", views.DictationView.as_view(**sending, dictation=desk), name="dictation"))
     if search is not None:
         routes.append(path(f"search{end}", views.SearchView.as_view(**reading, search=search), name="search"))
     return routes

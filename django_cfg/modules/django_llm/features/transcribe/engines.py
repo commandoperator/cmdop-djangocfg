@@ -4,7 +4,7 @@ returns the decoded JSON body, or raises an exception carrying ``.status`` (int)
 from __future__ import annotations
 
 import base64
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from .classify import parse_chat, parse_stt, status_to_error
 from .errors import TranscribeError
@@ -38,7 +38,7 @@ DIARIZATION: dict[str, dict] = {
 
 def make_ask(call: Call, *, audio_format: str = "mp3", instruction: str = INSTRUCTION,
              max_tokens: int = MAX_TOKENS, private: bool = False, language: str = "", names: Sequence[str] = (),
-             providers: Sequence[str] = ()) -> Ask:
+             providers: Sequence[str] = (), options: Mapping[str, Mapping[str, Any]] | None = None) -> Ask:
     """The default ``ask``: ``chat`` entries go to ``/chat/completions`` with an
     ``input_audio`` part; ``stt`` entries to ``/audio/transcriptions``.
 
@@ -49,6 +49,7 @@ def make_ask(call: Call, *, audio_format: str = "mp3", instruction: str = INSTRU
     ``private``: only endpoints that keep nothing and train on nothing are asked; a model without one is skipped.
     ``providers``: OpenRouter's names of the companies that may get the audio (``azure``); no other one is asked, also not as a fallback.
     ``language``: an ISO 639-1 code for ``stt`` entries, when it is known; leave it out for mixed talk.
+    ``options``: settings of single companies for ``stt`` entries, ``{"elevenlabs": {"secondary_language_codes": ["ru"]}}``; the router hands each only its own.
     ``names``: words to expect (people, products), for the models that take them. A provider may charge for them.
     """
     terms = list(dict.fromkeys(name.strip()[:100] for name in names if name.strip()))[:MAX_NAMES]
@@ -61,10 +62,12 @@ def make_ask(call: Call, *, audio_format: str = "mp3", instruction: str = INSTRU
         try:
             if entry.engine == "stt":
                 body: dict = {"model": entry.model, "input_audio": {"data": data, "format": audio_format}}
-                options = next((o for prefix, o in DIARIZATION.items() if entry.model.startswith(prefix)), None)
-                if entry.diarize and options:
+                labels = next((o for prefix, o in DIARIZATION.items() if entry.model.startswith(prefix)), None)
+                asked = {**(options or {}), **(labels if entry.diarize and labels else {})}
+                if asked:
+                    body["provider"] = {"options": asked}
+                if entry.detect or (entry.diarize and labels):
                     body["response_format"] = "verbose_json"
-                    body["provider"] = {"options": options}
                 if entry.timed:
                     body["response_format"] = "verbose_json"
                     body["timestamp_granularities"] = ["segment", "word"]

@@ -25,7 +25,7 @@ from django_cfg.modules.django_llm.agent.bus.events import SSE_HEADERS
 from django_cfg.modules.django_llm.agent.chat.actor import ChatActor, ip_key, request_actor
 from django_cfg.modules.django_llm.agent.chat.api import serializers as s
 from django_cfg.modules.django_llm.agent.chat.api.frames import FRAME
-from django_cfg.modules.django_llm.agent.chat.api.problems import Problem, ProblemMixin
+from django_cfg.modules.django_llm.agent.chat.api.problems import PROBLEM_MEDIA_TYPE, DictationProblemSerializer, Problem, ProblemMixin
 from django_cfg.modules.django_llm.agent.chat.api.schema import RETRY_AFTER, ChatSchema, Doc, problems
 from django_cfg.modules.django_llm.agent.chat.attachments.store import is_inline, policy_of
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidKind, NotFound, SignInRequired, QuotaExceeded
@@ -305,6 +305,28 @@ class AttachmentsView(ChatView):
         return Response(s.AttachmentSerializer(row, context=self.message_context(request, kind)).data, status=status.HTTP_201_CREATED)
 
 
+class DictationView(ChatView):
+    """One recording in, its text and language out. Nothing of it is stored. Mounted only with `urls(..., dictation=)`."""
+
+    parser_classes = [MultiPartParser]
+    dictation: Any = None  # `chat.dictation.Dictation`
+    docs = {
+        "POST": Doc(
+            "dictation_create", "Write down a recording and say which language it is in",
+            {200: s.DictationSerializer, **{(code, PROBLEM_MEDIA_TYPE): DictationProblemSerializer for code in (400, 401, 403, 429, 503)}},
+            request=s.DictationUploadSerializer, parameters=(RETRY_AFTER,),
+        )
+    }
+
+    def post(self, request):
+        self.dictation.check_length(request.META.get("CONTENT_LENGTH"))  # before the body is read
+        body = s.DictationUploadSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        given = body.validated_data
+        with given["audio"] as upload:
+            return Response(self.dictation.write_down(self.service, self.actor(request), upload, language=given.get("language", "")))
+
+
 class AttachmentView(ChatView):
     """Take a file you have not sent yet off the tray."""
 
@@ -317,16 +339,18 @@ class AttachmentView(ChatView):
 
 
 class StatusView(ChatView):
-    """`{"available": bool}`: can this chat answer the caller just now? Read by the widget when the chat opens; not in the schema, no client is
+    """`{"available": bool, "dictation": bool}`: can this chat answer the caller, and write down a recording, just now? Read by the widget when the chat opens; not in the schema, no client is
     generated for it. A 503 of the mount's `gate` says no as well."""
 
     schema = None
+    dictation: Any = None
 
     def get(self, request):
         actor = self.actor(request)
         visitor = not (actor.is_user if isinstance(actor, ChatActor) else getattr(actor, "is_authenticated", False))
         kind = request.query_params.get("kind") or (self.public_kinds[0] if visitor and self.public_kinds else self.default_kind) or ""
-        return Response({"available": self.service.can_answer(kind, visitor=visitor)}, headers={"Cache-Control": "no-store"})
+        dictation = self.dictation is not None and self.dictation.works(self.service, visitor=visitor)
+        return Response({"available": self.service.can_answer(kind, visitor=visitor), "dictation": dictation}, headers={"Cache-Control": "no-store"})
 
 
 class AttachmentLimitsView(ChatView):

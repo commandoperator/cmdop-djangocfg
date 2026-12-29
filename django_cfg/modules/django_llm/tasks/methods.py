@@ -328,15 +328,18 @@ async def _aocr_chain(read: Any, data: bytes, mime: str, mode: str, query: str |
 
 # -- audio ------------------------------------------------------------------------------
 
-def _openrouter_call(purpose: str | None = None) -> Callable[[str, dict], Any]:
+def _openrouter_call(purpose: str | None = None, *, timeout_s: float | None = None) -> Callable[[str, dict], Any]:
     """``call(path, payload)`` over the OpenRouter client; failures carry ``.status`` for the transcribe classifier.
 
     Admitted when built, before the client (and its key) is touched, and again before each request.
+    ``timeout_s``: somebody waits for the answer: one attempt, and no longer than this. None: the client's own patience, for jobs.
     """
     from ..client import LLMClient
 
     purpose = check_paused(purpose)
     client = LLMClient().provider_manager.get_client("openrouter")
+    if timeout_s is not None:
+        client = client.with_options(timeout=timeout_s, max_retries=0)
 
     def call(path: str, payload: dict) -> Any:
         admission = admit(purpose)

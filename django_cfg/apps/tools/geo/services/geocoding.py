@@ -342,10 +342,12 @@ class GeocodingService:
         country_code: Optional[str] = None,
     ) -> Optional[GeocodingResult]:
         """The local table, for an address that is a town and nothing more. Anything else is for Nominatim."""
+        from .addresses import resolve
         from .database import get_geo_db
 
-        db = get_geo_db()
-        city = db.find_town(address, country_code=country_code)
+        found = resolve(address, country_code)
+        is_a_town = found.status == "exact" and found.place.kind == "town" and not found.rest
+        city = get_geo_db().get_city(found.place.id) if is_a_town else None
 
         if city:
             return GeocodingResult(

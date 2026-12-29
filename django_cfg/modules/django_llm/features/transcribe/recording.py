@@ -23,6 +23,7 @@ import hashlib
 import json
 import re
 import subprocess
+import tempfile
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from pathlib import Path
@@ -166,6 +167,15 @@ class Line:
     text: str
 
 
+@dataclass(frozen=True)
+class Clip:
+    """A short recording that was held in memory. ``audio``: FLAC without the long silences; empty when nobody speaks or it is too long."""
+
+    duration_s: float
+    speech_s: float
+    audio: bytes = b""
+
+
 # -- planning: local, free ---------------------------------------------------------------
 
 def plan_recording(path: Union[str, Path], options: Options, *, piece_s: float = PIECE_S, timeout_s: float = 600) -> Recording:
@@ -176,6 +186,20 @@ def plan_recording(path: Union[str, Path], options: Options, *, piece_s: float =
     return Recording(duration, tuple(
         Piece(hashlib.sha256(f"{print_}{json.dumps(group)}".encode()).hexdigest(), tuple(group)) for group in _pack(spans, quiet, piece_s)
     ))
+
+
+def read_clip(data: bytes, *, max_s: float, timeout_s: float = 10) -> Clip:
+    """Listen to a short recording before it is paid for. Its length is measured: a browser's WebM does not name one.
+
+    Send ``audio`` and not ``data``: then the provider hears, and bills, what was measured here. The file on disk goes with the block.
+    """
+    with tempfile.NamedTemporaryFile(prefix="django_cfg_clip_") as file:
+        file.write(data)
+        file.flush()
+        duration, quiet = _listen(file.name, timeout_s)
+        speech = round(duration - sum(end - start for start, end in quiet), 2)
+        spans = _speech(duration, quiet)
+        return Clip(duration, speech, _cut(file.name, spans, timeout_s) if spans and duration <= max_s else b"")
 
 
 def _fingerprint(path: Union[str, Path], options: Options) -> str:

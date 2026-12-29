@@ -47,6 +47,7 @@ def build_urlpatterns(config: ChatConfig):
         actor_of=signed_in_actor,
         handoff=get_desk(),
         requests=get_request_desk(),
+        dictation=config.dictation if isinstance(config.dictation, bool) else config.dictation.policy(),
         **public_mount(config),
     )
 

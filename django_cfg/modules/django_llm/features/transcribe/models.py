@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, Optional
 
 Engine = Literal["chat", "stt"]
 GapReason = Literal["blocked", "failed"]
@@ -25,6 +25,8 @@ class ChainEntry:
     diarize: bool = False
     #: Ask an ``stt`` model when each sentence was said; ``Answer.utterances`` then holds them.
     timed: bool = False
+    #: Ask an ``stt`` model how sure it is of the language it heard; ``Answer.confidence`` then holds it.
+    detect: bool = False
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,10 @@ class Answer:
     truncated: bool = False
     #: On the clock of the audio that was sent.
     utterances: tuple[Utterance, ...] = ()
+    #: How sure the model is of ``language``, 0 to 1; None when it does not say.
+    confidence: Optional[float] = None
+    #: Length of the audio as the provider measured it; 0 when it does not say.
+    seconds: float = 0.0
 
 
 @dataclass(frozen=True)

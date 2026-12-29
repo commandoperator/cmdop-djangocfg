@@ -110,6 +110,26 @@ class AttachmentsConfig(BaseModel):
         )
 
 
+class ChatDictationConfig(BaseModel):
+    """Numbers of your own for `ChatConfig(dictation=...)`; `dictation=True` takes these defaults. Days are UTC days."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    models: List[str] = Field(default_factory=list, description="Speech models in order (OpenRouter slugs); empty = the library's task `dictate`")
+    max_seconds: int = Field(default=60, ge=5, le=60, description="Longest recording")
+    person_minute: int = Field(default=5, ge=1, description="Dictations per person or visitor per minute")
+    visitor_day: int = Field(default=6, ge=1, description="Dictations per visitor per day")
+    user_day: int = Field(default=40, ge=1, description="Dictations per signed-in person per day")
+    address_minute: int = Field(default=15, ge=1, description="Dictations per client address per minute")
+    address_day: int = Field(default=60, ge=1, description="Dictations per client address per day, everybody behind it together")
+
+    def policy(self):
+        """The `Dictation` this block stands for."""
+        from django_cfg.modules.django_llm.agent.chat.dictation import Dictation
+
+        return Dictation(**{**self.model_dump(), "models": tuple(self.models)})
+
+
 class ChatHandoffConfig(BaseModel):
     """`request_human` in the ready chat: the model may offer a contact form for a person from the team (lead capture).
 
@@ -202,6 +222,9 @@ class ChatConfig(BaseModel):
     # Attachments (off by default; see agent/chat/@docs/chat-attachments.md)
     attachments: Optional[AttachmentsConfig] = Field(default=None, description="Let users attach files to a message (images, text, PDF, audio). None = no files, the routes answer 404")
 
+    # Dictation (off by default)
+    dictation: Union[bool, ChatDictationConfig] = Field(default=False, description="POST /cfg/chat/dictation/: a recording in, its text and language out, for people whose language is not known yet. Uses the project's OpenRouter key; the sound is not stored. True, or `ChatDictationConfig` for numbers of your own")
+
     # Knowledge folder (off by default)
     knowledge: Union[bool, str, KnowledgeBindingConfig, None] = Field(default=None, description="True = file KB, string = subfolder, KnowledgeBindingConfig = optional database KB with server grants")
     knowledge_dir: Optional[str] = Field(default=None, description="Folder of markdown (absolute, or relative to BASE_DIR). Implies knowledge=True")
@@ -289,9 +312,9 @@ class ChatConfig(BaseModel):
             self.provider.model_name(model)
         # These auxiliary paid paths still use the legacy global connection.
         # Refuse the combination rather than silently charging another key.
-        if self.title_models or self.attachments is not None or self.vectors:
+        if self.title_models or self.attachments is not None or self.vectors or self.dictation:
             raise ValueError(
-                "Explicit chat providers require title_models=[], attachments=None and vectors=False; "
+                "Explicit chat providers require title_models=[], attachments=None, vectors=False and dictation=False; "
                 "auxiliary paid paths do not yet support isolated credentials."
             )
         return self
@@ -367,4 +390,4 @@ class ChatConfig(BaseModel):
         )
 
 
-__all__ = ["AttachmentsConfig", "ChatConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate"]
+__all__ = ["AttachmentsConfig", "ChatConfig", "ChatDictationConfig", "ChatProviderConfig", "ChatSpendConfig", "ChatSpendRate"]

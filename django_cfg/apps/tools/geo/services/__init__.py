@@ -4,12 +4,15 @@ Geo services module.
 Provides database access, DTOs, search, and utility functions for geographic data.
 """
 
+from .addresses import resolve, resolve_many
 from .database import GeoDatabase, get_geo_db
 from .schemas import (
     CityDTO,
     CountryDTO,
     LocationDTO,
     NearbyResult,
+    PlaceDTO,
+    Resolution,
     StateDTO,
     # Geocoding DTOs
     AddressComponents,
@@ -48,6 +51,11 @@ from .postgis import (
 )
 
 __all__ = [
+    # Addresses
+    "resolve",
+    "resolve_many",
+    "PlaceDTO",
+    "Resolution",
     # Database
     "GeoDatabase",
     "get_geo_db",

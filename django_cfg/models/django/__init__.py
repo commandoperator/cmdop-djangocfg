@@ -5,7 +5,7 @@ Django integrations and extensions.
 """
 
 from .analytics import AnalyticsConfig
-from .chat import AttachmentsConfig, ChatConfig, ChatHandoffConfig, ChatProviderConfig, ChatSpendConfig, ChatSpendRate, ChatVisitorSpendConfig
+from .chat import AttachmentsConfig, ChatConfig, ChatDictationConfig, ChatHandoffConfig, ChatProviderConfig, ChatSpendConfig, ChatSpendRate, ChatVisitorSpendConfig
 from .knowledge import KnowledgeBindingConfig, KnowledgeConfig, KnowledgeEmbeddingConfig
 from .axes import AxesConfig
 from .constance import ConstanceConfig, ConstanceField

@@ -58,6 +58,14 @@ class Forbidden(ChatError):
         super().__init__(detail or "forbidden")
 
 
+class DictationRefused(ChatError):
+    """Nothing to write down: 400 with `no_speech`, `too_long`, `too_large` or `unreadable`."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
 class ServiceUnavailable(ChatError):
     """The chat is switched off or out of budget (a kill switch, a spent token budget): nothing is read or stored. 503 `unavailable`."""
 
