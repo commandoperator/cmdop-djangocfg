@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.109] - 2026-12-29
+
+- **`<AssistantChat untrustedContent>`** for a chat whose tools read what strangers wrote (letters, reviews, web pages): a picture of another site in an answer is a link and is not fetched, a labelled link says where it leads, no link title is looked up. Off by default.
+- Buttons under an answer take words and addresses per language (`labels`, `hrefs`, `notes`; django-cfg 2.4.290) and show the page's.
+- `useSession` gives `conversationId`, the conversation on the server from the first send on. `thread.session` stays the one the transcript was loaded from. Drop a wrapper around `storage` that caught it.
+- The chip with the page's name comes back when Suspense hides the page and shows it again.
+
 ## [0.1.108] - 2026-12-29
 
 - **A chat that cannot answer says so when it opens**: sorry, and the button to the site's contact page (`AssistantChat contact`), before anybody writes a question. New notice `closed`, asked from the server (`GET <mount>/status/`, django-cfg 2.4.289; an older one reads as working). The field stays open: a question asked all the same is tried, and an answer takes the line away.

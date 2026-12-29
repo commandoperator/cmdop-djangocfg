@@ -6,6 +6,7 @@ import { getPageMap } from 'nextra/page-map';
 import 'nextra-theme-docs/style.css';
 import '@core/styles/index.css';
 
+import { menuOnly } from '@core/page-map';
 import { settings } from '@core/settings';
 import { SiteFooter } from '@components/layout/SiteFooter';
 import { OrganizationJsonLd, SoftwareApplicationJsonLd } from '@components/seo/json-ld';
@@ -33,7 +34,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const pageMap = await getPageMap();
+  const pageMap = menuOnly(await getPageMap());
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <Head backgroundColor={settings.theme.backgroundColor} />

@@ -157,16 +157,43 @@ export const ACTIONS_MAX = 3;
 
 /** Where the reader can go after the answer: buttons to pages. The words are the tool's, never the model's: a button says what its page does. */
 export interface ActionsPayload {
-  readonly links: readonly Required<ObjectsMore>[];
+  readonly links: readonly ActionLink[];
   /** One line above the buttons. */
   readonly note?: string;
+  readonly notes?: ByLanguage;
+}
+
+/** The same text per language (`{ en, de }`). The plain field beside it is for a language that is not there. */
+export type ByLanguage = Readonly<Record<string, string>>;
+
+export interface ActionLink extends Required<ObjectsMore> {
+  readonly hrefs?: ByLanguage;
+  readonly labels?: ByLanguage;
+}
+
+function readLanguages(raw: unknown, max: number, ok: (value: string) => boolean = () => true): ByLanguage | undefined {
+  if (!isRecord(raw)) return undefined;
+  const found = Object.entries(raw).flatMap(([language, value]) => {
+    const read = text(value, max);
+    return read && ok(read) ? [[language, read] as const] : [];
+  });
+  return found.length ? Object.fromEntries(found) : undefined;
+}
+
+function readAction(raw: unknown): ActionLink | null {
+  const link = readMore(raw);
+  if (link?.label === undefined || safeHref(link.href) === undefined || !isRecord(raw)) return null;
+  const hrefs = readLanguages(raw.hrefs, 2048, (href) => safeHref(href) !== undefined);
+  const labels = readLanguages(raw.labels, 60);
+  return { href: link.href, label: link.label, ...(hrefs ? { hrefs } : {}), ...(labels ? { labels } : {}) };
 }
 
 export function readActions(raw: unknown): ActionsPayload | null {
   if (!isRecord(raw)) return null;
-  const links = (Array.isArray(raw.links) ? raw.links : []).map(readMore).filter((link): link is Required<ObjectsMore> => link?.label !== undefined && safeHref(link.href) !== undefined).slice(0, ACTIONS_MAX);
+  const links = (Array.isArray(raw.links) ? raw.links : []).map(readAction).filter((link): link is ActionLink => link !== null).slice(0, ACTIONS_MAX);
+  const notes = readLanguages(raw.notes, 160);
   const note = text(raw.note, 160);
-  return links.length ? { links, ...(note ? { note } : {}) } : null;
+  return links.length ? { links, ...(note ? { note } : {}), ...(notes ? { notes } : {}) } : null;
 }
 
 /** `object` is one card; `objects` a list. Both also take `{ ids }`. `null`: nothing to draw. */

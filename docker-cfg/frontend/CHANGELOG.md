@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.808] - 2026-12-29
+
+### Added
+- widget-chat 0.1.109: buttons under an answer (`actions`) take words and addresses per language and show the page's; `useSession().conversationId` from the first send on; the page's chip comes back after Suspense.
+- widget-chat 0.1.109: **`<AssistantChat untrustedContent>`** for a chat whose tools read what strangers wrote (letters, reviews, web pages). A picture of another site in an answer is a link and is not fetched, a labelled link says where it leads, no link title is looked up. Off by default.
+
 ## [2.1.807] - 2026-12-29
 
 ### Added

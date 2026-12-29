@@ -377,7 +377,10 @@ layer reduces a different risk, so no single failure is catastrophic:
    are far less likely to run in the first place. Apps declare the third parties
    they use by name instead of hand-editing origins — see
    [Frontend CSP vendors](#frontend-csp-vendors) below.
-3. **Clean console for users, full logs for admins.** Verbose logs are gated by
+3. **https alone.** A production build of `createBaseNextConfig` sends `Strict-Transport-Security: max-age=86400` on https requests (npm 2.1.807),
+   for the host itself, never its subdomains. A browser keeps it and it cannot be taken back, so raise it when the site has run on it:
+   `hsts: { maxAge: 31536000 }`. `hsts: false` sends none; your own header in `headers` wins.
+4. **Clean console for users, full logs for admins.** Verbose logs are gated by
    role at runtime; errors always reach the monitoring backend regardless.
 
 ### Password sign-in is off by default

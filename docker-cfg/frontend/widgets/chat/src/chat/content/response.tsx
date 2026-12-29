@@ -5,10 +5,12 @@ import { harden } from "rehype-harden";
 import { Streamdown } from "streamdown";
 
 import { maskIncompleteMath } from "../core/conversation/incomplete-math";
-import { mentionScheme } from "../core/links";
+import { internalPath, mentionScheme } from "../core/links";
 import { safeImageUrl, ZoomableImage } from "./zoomable-image";
 import { ChatAnchor } from "./anchor";
 import { ChatCode } from "./code-block";
+import { ChatLink } from "./chat-link";
+import { useUntrustedContent } from "./untrusted";
 
 /**
  * The ONE place a model's markdown becomes DOM.
@@ -206,9 +208,11 @@ export interface ResponseProps {
  * once per `components` identity, because a new object here would re-parse the
  * message.
  */
-/** A markdown `![alt](src)`: the same click-to-enlarge picture as every other image in the chat; an unsafe address leaves the alt text. */
+/** A markdown `![alt](src)`: the same click-to-enlarge picture as every other image in the chat; an unsafe address leaves the alt text. With `untrustedContent` one of another site is a link: nothing is fetched before a press. */
 function ChatImage({ src, alt }: { src?: string | Blob; alt?: string }) {
+  const untrusted = useUntrustedContent();
   const safe = typeof src === "string" ? safeImageUrl(src) : null;
+  if (safe !== null && untrusted && /^https?:/i.test(safe) && internalPath(safe) === undefined) return <ChatLink href={safe}>{alt || undefined}</ChatLink>;
   return safe === null ? <span>{alt}</span> : <ZoomableImage src={safe} name={alt ?? ""} className="max-h-96 max-w-full rounded-md object-contain" />;
 }
 

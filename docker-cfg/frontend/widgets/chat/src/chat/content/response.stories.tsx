@@ -3,6 +3,7 @@ import type { AnchorHTMLAttributes } from "react";
 import { expect, within } from "storybook/test";
 
 import { Response } from "./response";
+import { UntrustedContentProvider } from "./untrusted";
 
 /**
  * Model prose — and the half-arrived states that justify the parser.
@@ -271,5 +272,19 @@ export const DiagramMidStream: Story = {
 export const DiagramUnsupportedType: Story = {
   args: {
     children: ["```mermaid", "pie title Votes", '  "Yes" : 70', '  "No" : 30', "```"].join("\n"),
+  },
+};
+
+/** `untrustedContent`: the answer repeats a stranger's letter. Nothing of another site loads by itself, and a link says where it leads. */
+export const StrangersText: Story = {
+  args: { children: "The letter has a picture, ![our plan](https://elsewhere.example/plan.png?q=secret), and asks you to open [your bank](https://elsewhere.example/login). Its address is https://elsewhere.example/a/long/way/down." },
+  render: (args) => (
+    <UntrustedContentProvider on>
+      <Response {...args} />
+    </UntrustedContentProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("img")).toBeNull();
+    await expect(within(canvasElement).getByRole("link", { name: /your bank\s*\(elsewhere\.example\)/ })).toBeInTheDocument();
   },
 };

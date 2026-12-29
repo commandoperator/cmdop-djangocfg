@@ -116,3 +116,11 @@ They are columns, so "sign-ins from GE" is a plain filter: `UserActivity.objects
 
 Rows written before this release hold whatever `X-Forwarded-For[0]` was. Behind Traefik and Cloudflare that was a Cloudflare edge address, not the user's; they age out with the retention.
 
+## The language of letters
+
+From django-cfg 2.4.289 every letter about an account is in the person's language, from the subject to the last line: this one, "sign-in codes are paused", "GitHub now signs in to your account", the changed address, the account switched on or off. 18 languages come with the package.
+
+- The order: `user.language`, then the site's `locale`, then English. The first sign-in stores the browser's language. The letter with the sign-in code follows the page that asked for it.
+- A person changes it in **Settings → Preferences → E-mail language** (npm 2.1.807), also on a site with one language.
+- Your own words win: a subject in your gettext catalogue, a stored `EmailContent` row, or a template of the same name in your project.
+

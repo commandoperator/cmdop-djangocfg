@@ -147,7 +147,7 @@ const onlyTexts = (raw: Record<string, unknown>): Record<string, string> =>
   Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== ""));
 
 /** The consent in the page's language: the exact one (`pt-BR`), its base (`pt`), another variant of it, else the default text (`language` is then absent). */
-export function pickConsent({ text, texts = {} }: RequestHumanPayload["consent"], language: string): { text: string; language?: string } {
+export function pickConsent({ text, texts = {} }: { readonly text: string; readonly version?: string; readonly texts?: Readonly<Record<string, string>> }, language: string): { text: string; language?: string } {
   const wanted = language.toLowerCase();
   const base = wanted.split("-")[0];
   const find = (match: (key: string) => boolean) => Object.keys(texts).find((key) => match(key.toLowerCase()));

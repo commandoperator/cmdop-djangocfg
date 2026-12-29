@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`ChatConfig(scope_threads_by_site=True)`**: one account on several sites of a project. A chat of the ready app belongs to the site it was begun on and is listed and opened there only; chats from before name no site and stay visible on all. Off by default. **Migration `cfg_chat.0011`** adds the column `site` with a database default, so the version before goes on writing. A project that kept the site in the thread's context fills it once: `UPDATE cfg_chat_thread SET site = context->>'site' WHERE site = '' AND context ? 'site'`.
+- `thread_scope` takes a tuple: a new thread gets the first value, any of them is found.
+- **`ChatService(thread_scope=)`**: one person in several parts of a host (projects, sites). `thread_scope(actor)` answers the columns, `{"project_id": 7}`, that a new thread gets and that listing, opening and claiming ask for; None finds nothing.
+- `ActionLink` and `actions_payload(note=)` take a text per language: `label={"en": "Prices", "de": "Preise"}`, `href` too (widget-chat 0.1.109).
+- **`manage.py db_rights`**: the database rights a role needs for our tables, for projects whose processes run under narrow roles. `cfg_knowledge.read`, `cfg_knowledge.write`, `django_cfg_mcp.calls`, `django_cfg_mcp.sign_in`; prints the GRANT statements, and `--check` says what a role lacks and ends with 1. An app of your own joins with a `rights.py`.
+
+### Changed
+- The letter about an empty AI account comes at the first refusal and then once a day, no longer every hour, and one more says "works again": when the model that was refused has answered and nothing was refused for an hour.
+
+### Fixed
+- A chat title written by a model keeps the provider preferences of the kind (`extra_body.provider`: `zdr`, `data_collection`). It sent the first exchange without them.
+
 ## [2.4.289] - 2026-12-29
 
 ### Added

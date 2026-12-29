@@ -1,97 +1,61 @@
 ---
 title: Drag & Drop
-description: "@dnd-kit sortable setup — DndContext, SortableContext, useSortable hook, and arrayMove utility."
+description: "Drag and drop with @dnd-kit/react: the ready board and tree, a sortable list, and what to watch for on phones and keyboards."
 ---
 
 # Drag & Drop
 
-Drag and drop uses `@dnd-kit` for sortable lists (timeline reordering, storyboard arrangement).
+We use `@dnd-kit/react`, the successor of `@dnd-kit/core` by the same author. It is still 0.x: pin the exact version and keep it behind one component.
 
-## Basic Sortable Setup
+## First look at what is ready
 
-```typescript
-import { DndContext, closestCenter } from '@dnd-kit/core';
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-  useSortable,
-  arrayMove,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+- **A board**: `Kanban` of `@djangocfg/widget-data/kanban` (0.1.42+). Mouse, finger, and a menu on each card for the keyboard.
+- **A file tree**: `FinderTree` of `@djangocfg/widget-data/tree`.
+
+```tsx
+import { Kanban } from '@djangocfg/widget-data/kanban';
+
+<Kanban
+  columns={columns}
+  onMoveCard={(cardId, from, to, index) => save(cardId, to, index)}
+  onReorderCard={(columnId, cardId, index) => reorder(columnId, cardId, index)}
+  canMoveCard={(card, from, to) => to !== 'archive'}
+  labels={{ move: 'Move card', up: 'Move up', down: 'Move down', moveTo: 'Move to' }}
+/>
 ```
 
-## Sortable List
+Your callback is called once, at the drop. Meanwhile a line shows where the card lands.
 
-```typescript
-function SortableList({ items, onReorder }) {
-  const handleDragEnd = useCallback((event) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
+## A sortable list
 
-    const oldIndex = items.findIndex(i => i.id === active.id);
-    const newIndex = items.findIndex(i => i.id === over.id);
-    onReorder(arrayMove(items, oldIndex, newIndex));
-  }, [items, onReorder]);
+```tsx
+import { DragDropProvider } from '@dnd-kit/react';
+import { isSortable, useSortable } from '@dnd-kit/react/sortable';
 
+function Row({ id, index, children }) {
+  const { ref } = useSortable({ id, index });
+  return <li ref={ref}>{children}</li>;
+}
+
+function List({ items, onReorder }) {
   return (
-    <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext
-        items={items.map(i => i.id)}
-        strategy={verticalListSortingStrategy}
-      >
-        {items.map(item => (
-          <SortableItem key={item.id} item={item} />
-        ))}
-      </SortableContext>
-    </DndContext>
+    <DragDropProvider
+      onDragEnd={({ canceled, operation: { source } }) => {
+        if (canceled || !isSortable(source) || source.initialIndex === source.index) return;
+        onReorder(source.id, source.index);
+      }}
+    >
+      <ul>{items.map((item, index) => <Row key={item.id} id={item.id} index={index}>{item.name}</Row>)}</ul>
+    </DragDropProvider>
   );
 }
 ```
 
-## Sortable Item
+## What to watch for
 
-```typescript
-function SortableItem({ item }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({ id: item.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
-  return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      {item.name}
-    </div>
-  );
-}
-```
-
-The `CSS.Transform.toString` utility converts the dnd-kit transform object into a CSS transform string.
-
-## Horizontal Sorting
-
-For horizontal lists (storyboard frames), use `horizontalListSortingStrategy`:
-
-```typescript
-<SortableContext
-  items={frames.map(f => f.id)}
-  strategy={horizontalListSortingStrategy}
->
-  {frames.map(frame => <SortableFrame key={frame.id} frame={frame} />)}
-</SortableContext>
-```
-
-## Rules
-
-1. Pass `items` as an array of IDs to `SortableContext`, not full objects
-2. Use `arrayMove` from `@dnd-kit/sortable` for reordering — never mutate the array directly
-3. Use `CSS.Transform.toString` for the style transform — do not construct CSS strings manually
-4. Choose the strategy that matches your layout: `verticalListSortingStrategy` or `horizontalListSortingStrategy`
-5. Guard `handleDragEnd` with `if (!over || active.id === over.id) return` to avoid no-op reorders
+1. **Tell the host once, at the drop**, never while the pointer moves.
+2. **A finger holds first.** A delay of about 450 ms on touch, or a swipe no longer scrolls the page.
+3. **The keyboard needs a way too.** A menu "Move to" is clearer than arrows. The library's Accessibility plugin gives each element a button's role; take it out when a
+   card holds a link or a button of its own.
+4. **Links and buttons inside.** Set `preventActivation` of the pointer sensor: a button keeps its press, a link may be dragged.
+5. The element that moves has `data-dnd-dragging`, the copy that keeps its place `data-dnd-placeholder`. Style by these.

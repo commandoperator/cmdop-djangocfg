@@ -87,6 +87,8 @@ export type { SessionNotice };
 
 export interface Session {
   thread: ThreadState;
+  /** The conversation on the server, known from the first send on (for `submitLead`, `sendRequest`). `thread.session` is the one the transcript was loaded from. */
+  conversationId: string | null;
   adapter: ChatAdapter;
   /** Live progress label while a run streams; null otherwise. */
   statusLabel: string | null;
@@ -140,12 +142,13 @@ export function useSession(given: SessionDeps): Session {
   const live = useRef<AbortController | null>(null);
   const lifetime = useRef<AbortController | null>(null);
   const getLifetimeSignal = useCallback(() => lifetime.current?.signal ?? AbortSignal.abort(), []);
-  /** The shown session's id; `null` before the first send. Written with the storage, in one place. */
+  /** The shown session's id; `null` before the first send. Written with the storage, in one place. The state is the same id for the host. */
   const current = useRef<string | null>(null);
-
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const remember = useCallback((id: string | null, signal: AbortSignal) => {
     if (signal.aborted) return;
     current.current = id;
+    setConversationId(id);
     ref.current.storage?.write(id);
   }, []);
 
@@ -159,12 +162,7 @@ export function useSession(given: SessionDeps): Session {
       const follow = running && Boolean(ref.current.transport.attach);
       const history = fromStoredThread(conversation.messages, ref.current.copy.failedText, follow);
       activity.current.empty = history.length === 0;
-      setThread({
-        kind: 'ready',
-        id: `${conversation.id ?? 'new'}:${revision.current}`,
-        session: conversation.id,
-        history,
-      });
+      setThread({ kind: 'ready', id: `${conversation.id ?? 'new'}:${revision.current}`, session: conversation.id, history });
       // A transport that cannot follow: read the thread until the answer is there.
       if (running && !follow) settle.current();
     },
@@ -209,7 +207,7 @@ export function useSession(given: SessionDeps): Session {
       () => {
         if (signal.aborted) return;
         // No dead end: an empty chat that works, and a line with Retry. The storage keeps the id, so the conversation is there at the next visit.
-        current.current = null;
+        current.current = null; setConversationId(null);
         activity.current.empty = true;
         setThread({ kind: 'ready', id: `new:${++revision.current}`, session: null, history: [] });
         setNotice('notLoaded');
@@ -396,5 +394,5 @@ export function useSession(given: SessionDeps): Session {
     [seed, remember, onActive, threadFor, getLifetimeSignal],
   );
 
-  return { thread, adapter, statusLabel: phase ? ref.current.copy.status[phase] : null, notice, reload: load, sessions, refreshSessions, busy, startNew, switchTo, sendFeedback };
+  return { thread, conversationId, adapter, statusLabel: phase ? ref.current.copy.status[phase] : null, notice, reload: load, sessions, refreshSessions, busy, startNew, switchTo, sendFeedback };
 }

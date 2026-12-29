@@ -1,7 +1,7 @@
 'use client';
 
 import { FileText, MessageCircleQuestion, X } from 'lucide-react';
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useState } from 'react';
 
 import { useLocationProperty } from '@djangocfg/ui-core/hooks';
 
@@ -26,6 +26,8 @@ export function PagePlaque({ adapter }: { adapter: ChatAdapter }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   useEffect(() => share?.subscribe(refresh), [share]);
+  // Suspense hides the page together with the chat and shows both again: the heading was out of sight when it was last read. Only layout effects run then.
+  useLayoutEffect(refresh, []);
   // A client-side navigation changes the path before the new page's title and heading are in: read again as they land.
   useEffect(() => {
     if (!share) return;

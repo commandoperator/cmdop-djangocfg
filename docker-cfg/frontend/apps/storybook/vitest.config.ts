@@ -50,9 +50,10 @@ function storybookProject({
         enabled: true,
         // Media stories start playback from a synthesized click, which is not a real user gesture; without this flag
         // Chromium refuses every play() with NotAllowedError (widgets/player element stories).
-        provider: playwright({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } }),
+        provider: playwright(process.env.STORIES_BROWSER === 'webkit' ? {} : { launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } }),
         headless: true,
-        instances: [{ browser: 'chromium' as const }],
+        // STORIES_BROWSER=webkit: the engine of Safari, by hand (`pnpm exec playwright install webkit` once).
+        instances: [{ browser: process.env.STORIES_BROWSER === 'webkit' ? ('webkit' as const) : ('chromium' as const) }],
       },
     },
   };

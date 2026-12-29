@@ -135,6 +135,7 @@ test('a first live turn keeps its transcript seed, then New chat creates one dis
   assert.ok(chunks.some(chunk => chunk.type === 'text-delta' && chunk.delta === 'Live answer'));
   assert.equal(ready(read()).id, before.id);
   assert.equal(ready(read()).history, before.history);
+  assert.equal(read().conversationId, 'thread-1'); // the host needs it for a card, before anything is loaded again
   assert.deepEqual(server.created, ['thread-1']);
   assert.equal(storage.value, 'thread-1');
   await act(async () => { assert.equal(await read().startNew(), true); });

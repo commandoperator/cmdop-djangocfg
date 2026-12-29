@@ -36,6 +36,19 @@ Monitor your LLM provider account balances automatically to avoid service interr
 - ✅ **API Error Alerts** - Automatic notifications for invalid keys, quota exceeded
 - ✅ **Management Command** - Easy testing and cron integration
 
+## Out of money: the letter that needs no set-up
+
+From django-cfg 2.4.289. When a provider refuses a call for want of credit, the admins get a letter at once: from the chat, `LLMClient`, embeddings, pictures, video or speech.
+
+- It goes to `admin_emails`, and to Telegram when that is configured.
+- **Once an hour at most** (from 2.4.290: at the first refusal, then once a day, and one letter when it works again), for all processes together (they share the Django cache). When nobody could be reached, it is tried again after five minutes.
+- It names the model, never the provider's answer or a prompt. The caller does not wait for the mail server.
+- Your own daily budget (`llm.daily_budget_usd`) has a letter of its own when it is spent, one a day.
+
+What people see meanwhile: [the chat says that it is unavailable](/features/modules/django-llm/chat-harness#when-the-chat-cannot-answer) and offers your contact page.
+
+The check below is the other half: it warns **before** the money ends, when you run it on a schedule.
+
 ## Quick Start
 
 ### 1. Configure API Keys

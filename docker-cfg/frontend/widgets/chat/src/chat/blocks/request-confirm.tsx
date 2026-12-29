@@ -3,7 +3,8 @@ import { useState, type ReactNode } from "react";
 
 import { Button, Input } from "@djangocfg/ui-core/components";
 
-import { useChatCopy, useChatLanguage } from "../../i18n";
+import { useChatCopy } from "../../i18n";
+import { usePageLanguage } from "./page-language";
 import type { PartRenderProps } from "../primitives";
 import { pickConsent, readRequestConfirm, type RequestConfirmPayload, type RequestSend } from "./payload";
 import { BLOCK_CARD } from "./style";
@@ -37,8 +38,7 @@ const troubleOf = (error: unknown): Trouble => {
  */
 export function RequestConfirmBlock({ data, onSend, pending = false }: RequestConfirmBlockProps) {
   const { human, request: copy } = useChatCopy().blocks;
-  const bundled = useChatLanguage();
-  const language = bundled === "en" && typeof document !== "undefined" ? document.documentElement.lang || bundled : bundled;
+  const language = usePageLanguage();
   const [result, setResult] = useState<RequestResult | null>(data.state ? { state: data.state, reference: data.reference, reason: data.reason } : null);
   const [typed, setTyped] = useState({ email: "", phone: "" });
   const [sending, setSending] = useState(false);

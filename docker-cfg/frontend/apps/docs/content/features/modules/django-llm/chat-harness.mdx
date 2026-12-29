@@ -59,6 +59,21 @@ def offer_order(ctx, order_id: int) -> ToolReturn:
 - `href` is a path of the site (it opens in place) or an `https` address (a new tab). On a phone the chat steps aside when the page opens.
 - For a choice that the assistant should answer to, send the kind `ask` instead.
 
+## When the chat cannot answer
+
+From django-cfg 2.4.289 and `@djangocfg/widget-chat` 0.1.108. No money at the provider, a spent budget, a paused chat: the person who opens the chat reads "Sorry, the chat is unavailable right now. If you have a question, write to us" with a button, before writing a question. Give it your page:
+
+```tsx
+<AssistantChat contact={{ href: '/contact' }} notice={session.notice} onRetry={session.reload} ... />
+```
+
+- The widget asks `GET <mount>/status/` when the chat opens. Without the route, or with an answer that is not clear, the chat reads as working.
+- **It cannot get stuck.** What the provider refused is remembered for ten minutes at most, and the first answer that works takes it back. The field stays open: a question asked meanwhile is tried.
+- We do not hide the button of the chat. Somebody who saw it yesterday looks for it, the earlier conversation stays readable, and the way to a person is there.
+- The admins get [a letter](/features/modules/django-llm/balance-monitoring#out-of-money-the-letter-that-needs-no-set-up).
+
+A conversation that cannot be read is no dead end either: the widget tries again by itself, then opens an empty chat with a line and Retry. A 404 opens the newest conversation or an empty chat. A project needs no mapping, no retry and no error screen of its own around `useSession`.
+
 ## A button that asks about a thing on the page
 
 ```tsx

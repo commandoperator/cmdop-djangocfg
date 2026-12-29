@@ -1,6 +1,8 @@
 import { buttonVariants } from "@djangocfg/ui-core/components";
 
-import { readActions, type ActionsPayload, type ChatMessage } from "../../core";
+import { readActions, type ActionsPayload, type ByLanguage, type ChatMessage } from "../../core";
+import { usePageLanguage } from "../page-language";
+import { pickConsent } from "../payload";
 import { useObjectLink } from "./object-row";
 
 /** The buttons of an answer: one set, the last that a tool sent. */
@@ -22,14 +24,16 @@ function Action({ href, label, first }: { href: string; label: string; first: bo
   ) : null;
 }
 
-/** `actions`: up to three buttons that lead to pages, the first one stands out. They wrap in a narrow panel, and a long label wraps inside its button. */
+/** `actions`: up to three buttons that lead to pages, the first one stands out. They wrap in a narrow panel, and a long label wraps inside its button. Words and address in the page's language, where the tool sent several. */
 export function ActionsBlock({ data }: { data: ActionsPayload }) {
+  const language = usePageLanguage();
+  const said = (text: string, texts?: ByLanguage) => pickConsent({ text, texts }, language).text;
   return (
     <div className="chat-actions" data-block="actions">
-      {data.note ? <p className="chat-actions-note">{data.note}</p> : null}
+      {data.note ? <p className="chat-actions-note">{said(data.note, data.notes)}</p> : null}
       <div className="chat-actions-row">
         {data.links.map((link, i) => (
-          <Action key={i} href={link.href} label={link.label} first={i === 0} />
+          <Action key={i} href={said(link.href, link.hrefs)} label={said(link.label, link.labels)} first={i === 0} />
         ))}
       </div>
     </div>

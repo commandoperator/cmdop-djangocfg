@@ -11,7 +11,7 @@ import { Chat, ChatTranscript, AttachmentRenderer, DataRenderer, ReasoningRender
 import { ChatProvider } from '../../../chat/store';
 import { PartRegistryProvider, type PartRegistry, type PartRenderProps } from '../../../chat/primitives';
 import { pageShareOf, type ChatAdapter, type ChatCapabilities, type ChatMessage } from '../../../chat/core';
-import { Response, SitePagesProvider } from '../../../chat/content';
+import { Response, SitePagesProvider, UntrustedContentProvider } from '../../../chat/content';
 
 import { useAssistantLocale, type SessionNotice } from '../../../i18n/assistant';
 import { bundledEarcons } from '../composer/dictation/earcons';
@@ -93,6 +93,8 @@ interface Props {
   focusWhen?: boolean;
   /** A keyboard device: after a send the caret goes back to the field (to the microphone when the send ended a dictation). */
   refocus?: boolean;
+  /** The answers may repeat a stranger's words (letters, reviews, pages a tool read): no picture or link title of another site is fetched by itself, and a link says where it leads. */
+  untrustedContent?: boolean;
   className?: string;
 }
 
@@ -105,7 +107,7 @@ const NO_SUGGESTIONS: NonNullable<Props['suggestions']> = [];
  * recall of sent prompts with the arrow keys, an unsent draft that survives a reload). The widget's packaged layout shows only a bare composer, so the layout
  * is composed here from its own primitives: every behaviour is the widget's, nothing is re-implemented.
  */
-export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, guestInvite = false, pagePlaque = true, focusWhen, refocus, className }: Props) {
+export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, guestInvite = false, pagePlaque = true, focusWhen, refocus, untrustedContent = false, className }: Props) {
   const renderers = useMemo<PartRegistry>(
     () => ({
       text: ({ part }: PartRenderProps) => (part.type === 'text' ? <Response>{part.text}</Response> : null),
@@ -163,9 +165,11 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
   const frame = `assistant-chat flex h-full min-h-0 flex-col ${className ?? ''}`;
   const body = (
     <>
+      <UntrustedContentProvider on={untrustedContent}>
       <SitePagesProvider pages={pageShareOf(adapter)?.sitePages?.()}>
         <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message}>{footer?.(message)}</MessageFooter>} />
       </SitePagesProvider>
+      </UntrustedContentProvider>
       {readOnly ?? (
         <>
           {guestInvite ? <GuestInvite {...(guestInvite === true ? {} : guestInvite)} /> : null}
