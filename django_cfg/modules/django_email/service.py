@@ -509,7 +509,7 @@ class DjangoEmailService(BaseCfgModule):
         sibling suffix (legacy)     ``emails/welcome.fr.html``
         ==========================  ==============================
 
-        The directory form is what a translated letter should use: at 17 locales
+        The directory form is what a translated letter should use: at 16 locales
         the suffix form buries a single letter under 34 sibling files, and the
         shared shell has no obvious home among them. The suffix form stays
         supported because it is the shape existing products already ship, and

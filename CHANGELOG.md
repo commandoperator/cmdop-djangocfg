@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.291] - 2026-12-29
+
 ### Fixed
 - **`GeocodingService.geocode()` could answer a full address with the centre of an unrelated town**, marked `valid` and cached for 30 days: the local table gave the town that shared a word with it, and Nominatim was never asked. Now the table answers only an address that is a town ("Nassau", "Nassau, Bahamas") and only when one such town exists; everything else goes to Nominatim. Cached answers of that kind are passed over (`validation_reason` "local reference row"; a town from the table now says "local town"). **Look up again what you stored since:** points that stand exactly on a town of the table.
 

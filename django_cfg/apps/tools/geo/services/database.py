@@ -4,10 +4,17 @@ Geographic database service.
 PostgreSQL-based geographic database with LRU caching and geodesic distance calculations.
 """
 
+import unicodedata
 from functools import lru_cache
 from typing import Optional, Sequence
 
 from .schemas import CityDTO, CountryDTO, NearbyResult, StateDTO
+
+
+def plain_name(text: str) -> str:
+    """For comparing names of places: "The Bahamas" is "bahamas", "México" is "mexico"."""
+    letters = (char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char))
+    return " ".join("".join(letters).casefold().split()).removeprefix("the ")
 
 
 class GeoDatabase:
@@ -145,6 +152,31 @@ class GeoDatabase:
             return self._city_to_dto(city)
         except City.DoesNotExist:
             return None
+
+    def find_town(self, address: str, country_code: Optional[str] = None) -> Optional[CityDTO]:
+        """The one town that ``address`` names and nothing else: "Nassau", "Nassau, Bahamas", "Ubud, Bali, Indonesia".
+
+        The first part is the town's name, letter for letter (case aside), each further part its state or country. A street, a
+        district, a part that belongs to no such place, or several towns of that name: None. ``search_cities`` is for people who type and
+        choose; its best likeness to a full address is some town that shares a word with it.
+        """
+        from ..models import City
+
+        town, *around = [part.strip() for part in address.split(",") if part.strip()] or [""]
+        if not town:
+            return None
+        rows = City.objects.filter(is_active=True).select_related("state", "country")
+        if country_code:
+            rows = rows.filter(country__iso2=country_code.upper())
+        found = []
+        for city in rows.filter(name__iexact=town):
+            country = city.country
+            wider = {plain_name(value) for value in (country.name, country.iso2, country.iso3, country.native) if value}
+            if city.state:
+                wider |= {plain_name(value) for value in (city.state.name, city.state.iso2) if value}
+            if all(plain_name(part) in wider for part in around):
+                found.append(city)
+        return self._city_to_dto(found[0]) if len(found) == 1 else None
 
     def search_cities(
         self,

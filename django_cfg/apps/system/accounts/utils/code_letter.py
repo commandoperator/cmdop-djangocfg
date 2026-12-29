@@ -156,16 +156,6 @@ WORDS: dict[str, CodeLetter] = {
         questions="Sorularınız mı var? {address} adresine yazın.",
         automatic="Bu otomatik bir mesajdır, lütfen yanıtlamayın.",
     ),
-    "ar": CodeLetter(
-        subject=": رمز تسجيل الدخول إلى {site}",
-        title="رمز تسجيل الدخول",
-        lead="أدخل هذا الرمز لتسجيل الدخول.",
-        valid="صالح لمدة {minutes} دقيقة",
-        no_account="إذا لم تكن أنت من طلبه، فلا تفعل شيئًا: لن يُنشأ أي حساب.",
-        known="إذا لم تحاول تسجيل الدخول، فيمكنك تجاهل هذه الرسالة.",
-        questions="لديك أسئلة؟ اكتب إلى {address}.",
-        automatic="هذه رسالة تلقائية، يُرجى عدم الرد عليها.",
-    ),
     "ja": CodeLetter(
         subject=": {site} のログインコード",
         title="ログインコード",

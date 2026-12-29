@@ -39,6 +39,8 @@ CACHE_TTL_GEOCODE = 86400 * 30  # 30 days
 CACHE_TTL_REVERSE = 86400 * 7   # 7 days
 CACHE_TTL_AUTOCOMPLETE = 3600   # 1 hour
 
+LOCAL_TOWN = "local town"  # `validation_reason` of an answer from our own table
+
 
 class RateLimiter:
     """
@@ -125,7 +127,9 @@ class GeocodingService:
         cached = cache.get(cache_key)
         if cached:
             previous = GeocodingResult(**cached, source="cache")
-            if not country_codes_conflict(country_code, previous.address.country_code):
+            # Until 2.4.290 a full address was answered with some town that shared a word with it, and kept for 30 days: not used again.
+            likeness = previous.validation_reason == "local reference row"
+            if not likeness and not country_codes_conflict(country_code, previous.address.country_code):
                 logger.debug(f"Geocode cache hit: {address}")
                 return previous
             # Bypass the old answer. Deleting it could erase a concurrent correction.
@@ -337,14 +341,13 @@ class GeocodingService:
         address: str,
         country_code: Optional[str] = None,
     ) -> Optional[GeocodingResult]:
-        """Try to geocode using local city database."""
+        """The local table, for an address that is a town and nothing more. Anything else is for Nominatim."""
         from .database import get_geo_db
 
         db = get_geo_db()
-        cities = db.search_cities(address, country_code=country_code, limit=1)
+        city = db.find_town(address, country_code=country_code)
 
-        if cities:
-            city = cities[0]
+        if city:
             return GeocodingResult(
                 latitude=city.latitude,
                 longitude=city.longitude,
@@ -358,7 +361,7 @@ class GeocodingService:
                 source="local",
                 # Coordinates come straight from the reference table.
                 validation_status="valid",
-                validation_reason="local reference row",
+                validation_reason=LOCAL_TOWN,
                 validation_distance_km=0.0,
             )
 
