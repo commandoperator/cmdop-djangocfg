@@ -17,11 +17,12 @@ from __future__ import annotations
 import hashlib
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Optional
 
 from django.utils import timezone
-from django.utils.translation import gettext_noop
+from django.utils.formats import date_format
+from django.utils.translation import gettext_noop, override
 
 from django_cfg.core.site import site_key
 from django_cfg.core.utils.background import run_detached
@@ -57,6 +58,7 @@ class LoginContext:
     location: str = ""  # "Tbilisi, Georgia" / "Georgia" / "" (request.geo)
     edge_trusted: bool = False  # request.edge.trusted (core/edge.py)
     geo: object = None  # django_visitor_geo.Geo
+    at: Optional[datetime] = None
 
 
 def _build_login_context(request: HttpRequest) -> LoginContext:
@@ -91,6 +93,7 @@ def _build_login_context(request: HttpRequest) -> LoginContext:
         login_time=login_time,
         fingerprint=fingerprint,
         geo=geo,
+        at=now,
     )
 
 
@@ -131,22 +134,25 @@ def _send_alert_email(user: CustomUser, ctx: LoginContext, site_key: Optional[st
     """
     from django_cfg.core.site import site_for
     from django_cfg.modules.django_email import DjangoEmailService
+    from django_cfg.modules.django_email.service import text_direction
 
+    from ..utils.letter_words import letter_words, subject_words
     from ..utils.notifications import _locale, _resolve_copy, _subject
 
     site = site_for(key=site_key, user=user)
     locale = _locale(user, site)
 
-    device_label = f"{ctx.browser} on {ctx.os}"
-    if ctx.device_type in ("mobile", "tablet"):
-        device_label = f"{ctx.browser} on {ctx.os} ({ctx.device_type})"
+    words = letter_words(locale)
+    device_label = f"{ctx.browser}, {ctx.os}"  # names alone: they read the same in every language
 
     subject = _subject(
         gettext_noop("New sign-in to your %(project_name)s account"),
         _resolve_copy("login_alert_email", locale),
         locale,
         site.as_context(),
+        ours=subject_words("seen_subject")(locale),
     )
+    support = site.as_context().get("support_email") or ""
     logger.info("Login alert email sending to user %s (%s)", user.pk, device_label)
 
     email_service = DjangoEmailService()
@@ -155,10 +161,16 @@ def _send_alert_email(user: CustomUser, ctx: LoginContext, site_key: Optional[st
         template_name="emails/login_alert_email",
         context={
             "user": user,
+            "subject": subject,
+            "text_dir": text_direction(locale),
             "device": device_label,
             "ip_address": ctx.ip_address,
             "location": ctx.location,
-            "login_time": ctx.login_time,
+            "login_time": _moment(ctx, locale),
+            "words": words,
+            "seen_lead": words.seen_lead.format(site=site.name),
+            "team": words.team.format(site=site.name),
+            "help": words.help_to.format(address=support) if support else words.help,
             "button_url": site.site_url,
         },
         recipient_list=[user.email],
@@ -166,6 +178,14 @@ def _send_alert_email(user: CustomUser, ctx: LoginContext, site_key: Optional[st
         site=site,
     )
     logger.info("Login alert email sent to %s", user.email)
+
+
+def _moment(ctx: LoginContext, locale: str) -> str:
+    """The time as the reader's language writes it, in UTC: the letter does not know where they are."""
+    if ctx.at is None:
+        return ctx.login_time
+    with override(locale):
+        return f"{date_format(ctx.at.astimezone(UTC), 'DATETIME_FORMAT', use_l10n=True)} UTC"
 
 
 def _log_activity(user: CustomUser, ctx: LoginContext) -> None:

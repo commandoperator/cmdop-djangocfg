@@ -12,6 +12,7 @@ from functools import lru_cache
 from decimal import Decimal
 from typing import Any, Mapping
 
+from ... import money
 from .errors import ContentBlocked, Fatal, ModelUnavailable, Transient
 from .models import Answer, Utterance, Word
 
@@ -27,6 +28,8 @@ _LANG_LINE = re.compile(r"^(none|[a-z]{2,3}(-[a-z]{2,4})?)$")
 def status_to_error(model: str, status: int, message: str) -> Exception:
     """A failed call by HTTP status. ``status`` 0 means the network or an unreadable body."""
     text = f"{model}: {message[:200]}"
+    if status == 402:
+        money.account_empty(model)
     if status in (401, 402):
         return Fatal(text, code="no_key" if status == 401 else "no_credit")
     if status == 404:

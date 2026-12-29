@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.289] - 2026-12-29
+
+### Added
+- **A letter to the admins when the AI account is out of money**, at the moment a provider refuses: chat, `LLMClient`, embeddings, pictures, video, speech. To `admin_emails`, and to Telegram when it is configured, once an hour at most for all processes together (they share the cache). A spent daily budget of your own has a letter of its own, one a day. Nothing to switch on.
+- `GET <chat mount>/status/` answers `{"available": bool}`: the widget (0.1.108) asks it when the chat opens. After a run that failed for good (no credit, a refused key, a retired model) it says no for ten minutes at most, and the first answer that works takes that back. It closes nothing: questions run as always.
+
+- **Letters about the account in the person's language**, 18 of them, from the subject to the last line: sign-in codes paused, a new way to sign in connected, a sign-in from a new device, the address changed, the account on or off. They follow `user.language`, then the site's locale. A subject, stored copy or template of your own stays; the English subjects are plainer than before ("Your Acme account is active").
+
+### Fixed
+- The letter about a sign-in from a new device had a style sheet as its plain text, and always an English subject.
+- OpenAI's "out of quota" (429 `insufficient_quota`) in an agent run counts as an empty account, not as a rate limit.
+
 ## [2.4.288] - 2026-12-29
 
 ### Added

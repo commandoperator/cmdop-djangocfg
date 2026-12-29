@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ locale|default:"en" }}" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="{{ locale|default:"en" }}"{% if text_dir %} dir="{{ text_dir }}"{% endif %} xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -133,7 +133,7 @@
 
           {% if email_title %}<h1 class="email-title">{{ email_title }}</h1>{% endif %}
           <p class="email-greeting">
-            {% if greeting %}{{ greeting }}{% else %}Hello{% endif %}
+            {% if greeting %}{{ greeting }}{% else %}{{ frame.hello|default:"Hello" }}{% endif %}
           </p>
 
           {% if main_text %}
@@ -166,16 +166,16 @@
           <hr class="divider" />
 
           <p class="email-signature">
-            {% if support_email %}Need help? Write to <a href="mailto:{{ support_email }}">{{ support_email }}</a>.{% else %}Need help? Reach out to our support team.{% endif %}<br />
-            <strong>The {{ site_name }} Team</strong>
+            {% if frame %}{{ frame.help|urlize }}{% elif support_email %}Need help? Write to <a href="mailto:{{ support_email }}">{{ support_email }}</a>.{% else %}Need help? Reach out to our support team.{% endif %}<br />
+            <strong>{% if frame %}{{ frame.team }}{% else %}The {{ site_name }} Team{% endif %}</strong>
           </p>
 
         </div>
 
         <div class="email-footer">
           {% if subscribe_url %}<p>P.S. Want {{ site_name }} product updates? <a href="{{ subscribe_url }}">One click — subscribe</a>.</p>{% endif %}
-          <p>&copy; {% now "Y" %} {{ site_name }}. All rights reserved.</p>
-          <p>You received this email because it relates to your account.</p>
+          <p>&copy; {% now "Y" %} {{ site_name }}</p>
+          <p>{{ frame.because|default:"You received this email because it relates to your account." }}</p>
           {% if site_url %}<p><a href="{{ site_url }}">{{ site_url }}</a></p>{% endif %}
         </div>
 

@@ -10,6 +10,7 @@ from django.utils.translation import gettext, override
 from django.utils.translation import gettext_noop as _
 
 from django_cfg.apps.system.accounts.utils.code_letter import after_code, code_letter
+from django_cfg.apps.system.accounts.utils.letter_words import letter_words, subject_words
 from django_cfg.apps.system.accounts.utils.notification_policy import staff_label
 from django_cfg.apps.system.mailer.services.copy_rendering import fill_placeholders
 from django_cfg.core.site import Site, site_for
@@ -18,6 +19,8 @@ from django_cfg.modules.django_email.service import text_direction
 from django_cfg.modules.django_telegram import DjangoTelegram
 
 logger = logging.getLogger(__name__)
+
+STOCK_REASON = "Account deactivated by administrator"
 
 
 def _site(site, user=None) -> Site:
@@ -125,12 +128,14 @@ class AccountNotifications:
         subject_prefix: str = "",
         subject_words=None,
         fallback_template_name: str | None = None,
+        words=None,
     ):
         """Private method for sending templated emails.
 
         ``subject`` is the English message id, with ``%(project_name)s`` and any
         ``subject_params`` placeholders; it is translated and filled in here, or
         replaced by the stored per-locale subject (see ``_subject``).
+        ``words``: ``LetterWords -> dict``, the texts of the letter in the reader's language, over the ones given.
         ``site`` is a ``Site``, a site key or None (the user's own site).
 
         ``copy_key`` names the *letter*; ``template_name`` names the *layout*.
@@ -152,8 +157,20 @@ class AccountNotifications:
         if subject_prefix:
             subject = after_code(subject_prefix, subject)
 
+        frame = letter_words(locale)
+        support = site.as_context().get("support_email") or ""
+        if words:
+            texts = {"main_html_content": "", **words(frame)}
+            main_text, main_html_content = texts["main_text"], texts["main_html_content"]
+            secondary_text = texts["secondary_text"]
+            button_text = texts.get("button_text", button_text)
+
         # Prepare context for template
         context = {
+            "frame": {
+                "hello": frame.hello, "help": frame.help_to.format(address=support) if support else frame.help,
+                "team": frame.team.format(site=site.name), "because": frame.because,
+            },
             "user": user,
             "subject": subject,
             "main_text": main_text,
@@ -265,6 +282,11 @@ class AccountNotifications:
                 secondary_text=f"Details: Your {email_text} has been updated. If this wasn't you, please contact support immediately.",
                 button_text="Review Account",
                 to_email=email_to,
+                # Our own letter, about the address. Another list of changes comes from a project, in its own words.
+                **(
+                    {"subject_words": subject_words("changed_subject"), "words": lambda w: {"main_text": w.changed, "secondary_text": w.changed_note}}
+                    if list(email_changes or changes) == ["email address"] else {}
+                ),
             )
             logger.info(f"Profile update notification sent to {user.email}")
 
@@ -294,8 +316,10 @@ class AccountNotifications:
                     main_text="Your account has been activated and is now ready to use!",
                     main_html_content='<p style="font-size: 1.5em; font-weight: bold; color: #28a745;">Account Activated!</p>',
                     secondary_text="You now have full access to all our services and features.",
-                    button_text="Access Private",
+                    button_text=site.name,
                     button_url=site.url("/private"),
+                    subject_words=subject_words("active_subject"),
+                    words=lambda w: {"main_text": w.active, "secondary_text": ""},
                 )
                 logger.info(f"Account activation email sent to {user.email}")
 
@@ -309,6 +333,10 @@ class AccountNotifications:
                     main_html_content='<p style="font-size: 1.5em; font-weight: bold; color: #dc3545;">Account Deactivated</p>',
                     secondary_text=f"Reason: {reason or 'Account deactivated by administrator'}\nIf you believe this is an error, please contact our support team.",
                     button_text="Contact Support",
+                    subject_words=subject_words("inactive_subject"),
+                    # A reason in somebody's own words is shown as they wrote it; the stock phrase says nothing new.
+                    words=lambda w: {"main_text": w.inactive, "main_html_content": "" if reason in (None, "", STOCK_REASON) else format_html("<p>{}</p>", reason),
+                                     "secondary_text": w.inactive_note},
                 )
                 logger.info(f"Account deactivation email sent to {user.email}")
 
@@ -478,6 +506,8 @@ class AccountNotifications:
                               "Other ways to sign in still work.</p>",
             secondary_text="If it was you, just wait. If not, you do not need to do anything. "
                            "Never give a sign-in code to anybody.",
+            subject_words=subject_words("paused_subject"),
+            words=lambda w: {"main_text": w.paused, "main_html_content": format_html("<p>{}</p>", w.paused_how), "secondary_text": w.paused_note},
         )
 
     @staticmethod
@@ -496,6 +526,8 @@ class AccountNotifications:
             main_html_content=format_html("<p>From now on {} can be used to sign in.</p>", who),
             secondary_text="If it was you, you do not need to do anything. If not, disconnect it in Settings, under Sign-in methods, "
                            "and sign out on all devices.",
+            subject_words=subject_words("linked_subject"),
+            words=lambda w: {"main_text": format_html(w.linked, who=who), "secondary_text": w.linked_note},
         )
 
     @staticmethod

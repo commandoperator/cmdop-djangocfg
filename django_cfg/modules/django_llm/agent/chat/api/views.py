@@ -316,6 +316,19 @@ class AttachmentView(ChatView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class StatusView(ChatView):
+    """`{"available": bool}`: can this chat answer the caller just now? Read by the widget when the chat opens; not in the schema, no client is
+    generated for it. A 503 of the mount's `gate` says no as well."""
+
+    schema = None
+
+    def get(self, request):
+        actor = self.actor(request)
+        visitor = not (actor.is_user if isinstance(actor, ChatActor) else getattr(actor, "is_authenticated", False))
+        kind = request.query_params.get("kind") or (self.public_kinds[0] if visitor and self.public_kinds else self.default_kind) or ""
+        return Response({"available": self.service.can_answer(kind, visitor=visitor)}, headers={"Cache-Control": "no-store"})
+
+
 class AttachmentLimitsView(ChatView):
     """What a chat kind accepts as files."""
 

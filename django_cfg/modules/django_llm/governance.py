@@ -241,6 +241,9 @@ def check_budget(purpose: str) -> None:
             _warn_budget_once(purpose, rule, f"LLM purpose {purpose!r} reached daily budget {rule!r} ({usd} USD, "
                                              f"spent {spent_usd}): refused before any network I/O until 00:00 UTC "
                                              f"(LLMPurposeBudgetSpent).")
+            from . import money
+
+            money.budget_spent("all AI calls" if rule == WILDCARD else rule, usd)
             raise LLMPurposeBudgetSpent(purpose, rule, str(usd), spent_usd)
 
 

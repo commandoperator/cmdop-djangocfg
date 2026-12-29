@@ -1,0 +1,18 @@
+{% autoescape off %}{{ words.seen_title }}
+
+{{ seen_lead }}
+
+{{ words.device }}: {{ device }}
+{% if location %}{{ words.location }}: {{ location }}
+{% endif %}{{ words.ip_address }}: {{ ip_address }}
+{{ words.time }}: {{ login_time }}
+
+{{ words.seen_note }}
+{% if button_url %}
+{{ words.review }}: {{ button_url }}
+{% endif %}
+---
+{{ help }}
+{{ team }}
+{{ words.because }}
+{% endautoescape %}

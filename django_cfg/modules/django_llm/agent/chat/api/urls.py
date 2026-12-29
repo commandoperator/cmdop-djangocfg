@@ -88,6 +88,7 @@ def urls(
     sending = {**common, "throttle_classes": list(throttle_classes if send_throttle_classes is None else send_throttle_classes)}
     end = "/" if trailing_slash else ""
     routes = [
+        path(f"status{end}", views.StatusView.as_view(**reading), name="status"),
         path(f"threads{end}", views.ThreadsView.as_view(**reading), name="threads"),
         path(f"threads/<uuid:thread_id>{end}", views.ThreadView.as_view(**reading), name="thread"),
         path(f"threads/<uuid:thread_id>/messages{end}", views.MessagesView.as_view(**sending), name="messages"),

@@ -16,6 +16,10 @@ from __future__ import annotations
 from typing import Any
 
 
+#: `code` of a 429 that means "no money", not "too fast".
+OUT_OF_CREDIT = ("insufficient_quota", "credit_balance_exhausted")
+
+
 class LLMError(Exception):
     """Base for every django_cfg.modules.django_llm failure.
 
@@ -270,7 +274,7 @@ def classify_exception(
     if status == 402 or ("402" in msg and ("credit" in low or "insufficient" in low)):
         return LLMCreditsError(msg, **ctx)
     # OpenAI says "out of money" with 429 (code insufficient_quota). It is not a rate limit: a retry cannot help.
-    if status == 429 and (_error_code_of(exc) in ("insufficient_quota", "credit_balance_exhausted") or "no credits remaining" in low
+    if status == 429 and (_error_code_of(exc) in OUT_OF_CREDIT or "no credits remaining" in low
                           or "exceeded your current quota" in low):
         return LLMCreditsError(msg, **ctx)
     if status == 429 or "rate limit" in low or "too many requests" in low:

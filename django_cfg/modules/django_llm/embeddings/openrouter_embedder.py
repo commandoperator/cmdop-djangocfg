@@ -19,6 +19,7 @@ import logging
 import time
 
 from ..core.errors import LLMAuthError, LLMBadRequestError, LLMCreditsError, classify_exception
+from .. import money
 from ..registry.pricing import calculate_embedding_cost
 from ..core.types import EmbeddingResponse
 
@@ -29,6 +30,7 @@ def _raise_if_permanent(exc: Exception, model: str) -> None:
     """A wrong key, no credit or a refused request answers the same every time: do not ask again."""
     error = classify_exception(exc, model=model)
     if isinstance(error, (LLMAuthError, LLMCreditsError, LLMBadRequestError)):
+        money.look_at(error)
         raise error from exc
 
 

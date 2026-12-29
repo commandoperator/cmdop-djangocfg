@@ -16,6 +16,7 @@ from ...governance import admit, purpose_scope
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
 from django_cfg.core import egress
+from django_cfg.modules.django_llm import money
 from ..image_edit.response_parser import extract_text
 from .errors import ImageGenerationError, NoImageGeneratedError
 from .models import (
@@ -119,6 +120,8 @@ class ImageGenClient(BaseCfgModule):
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as exc:
+                if response.status_code == 402:
+                    money.account_empty(model)
                 raise ImageGenerationError(
                     f"OpenRouter {response.status_code}: {(response.text or '')[:500]}"
                 ) from exc

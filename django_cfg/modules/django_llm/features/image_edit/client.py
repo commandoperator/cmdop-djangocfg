@@ -47,6 +47,7 @@ from ..._integration import BaseCfgModule, get_api_keys
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
 from django_cfg.core import egress
+from django_cfg.modules.django_llm import money
 from .errors import ImageEditError, NoImageReturnedError
 from .composite_models import CompositeImageEditRequest
 from .models import (
@@ -358,6 +359,8 @@ class ImageEditClient(BaseCfgModule):
             try:
                 r.raise_for_status()
             except httpx.HTTPStatusError as exc:
+                if r.status_code == 402:
+                    money.account_empty(str(payload.get("model") or ""))
                 detail = (r.text or "")[:500]
                 raise ImageEditError(
                     f"OpenRouter {r.status_code}: {detail}"

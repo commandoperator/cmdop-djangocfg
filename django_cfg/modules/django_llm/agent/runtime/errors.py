@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from django_cfg.modules.django_llm.core.errors import LLMBudgetError
+from django_cfg.modules.django_llm.core.errors import OUT_OF_CREDIT, LLMBudgetError, _error_code_of
 
 #: Default customer-facing sentence per code, English. A host overrides them (and
 #: translates them) by passing its own mapping to the driver.
@@ -70,7 +70,8 @@ def _classify_one(exc: BaseException) -> ErrorInfo:
         return ErrorInfo("failed")
     if isinstance(exc, ModelHTTPError):
         status = int(getattr(exc, "status_code", 0) or 0)
-        cause = provider_cause(status)
+        # OpenAI says "out of money" with 429 too; it is no rate limit.
+        cause = PROVIDER_CREDIT if status == 429 and _error_code_of(exc) in OUT_OF_CREDIT else provider_cause(status)
         if cause is None:
             return ErrorInfo("failed", status=status, model=exc.model_name)
         return ErrorInfo("unavailable", cause, cause in (PROVIDER_UNAVAILABLE, PROVIDER_RATE_LIMITED), status, exc.model_name)

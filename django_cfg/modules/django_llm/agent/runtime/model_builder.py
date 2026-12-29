@@ -49,6 +49,7 @@ from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
+from django_cfg.modules.django_llm import money
 from django_cfg.modules.django_llm.agent.runtime.errors import describe
 from django_cfg.modules.django_llm.agent.runtime.booking import book_request
 from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
@@ -125,6 +126,7 @@ def is_malformed_response(exc: Exception) -> bool:
         # upstream's default: 5xx, timeouts, connection resets. One WARNING per fall-over, naming the failed slug and
         # its status (never the body): a retired or unpaid primary is otherwise retried silently on every turn.
         logger.warning("[model_chain] model failed: %s", describe(exc))
+        money.look_at(exc)  # the chain may still answer by another provider: the empty account is told of all the same
         return True
     if type(exc) is UnexpectedModelBehavior and "Invalid response from" in str(exc):  # exactly this — not its subclasses
         logger.warning("[model_chain] model failed: malformed response")

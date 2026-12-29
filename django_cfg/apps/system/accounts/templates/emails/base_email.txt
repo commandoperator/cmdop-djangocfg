@@ -1,15 +1,18 @@
-{{ subject }}
+{% autoescape off %}{{ subject }}
 
-Hello {{ user.get_full_name|default:user.username }},
+{{ greeting|default:frame.hello|default:"Hello" }}
 
-{% if main_text %}{{ main_text }}{% endif %}
-
-{% if main_html_content %}{{ main_html_content|striptags }}{% endif %}
-
-{% if button_text and button_url %}{{ button_text }}: {{ button_url }}{% endif %}
-
-{% if secondary_text %}{{ secondary_text }}{% endif %}
-
+{% if main_text %}{{ main_text|striptags }}
+{% endif %}{% if main_html_content %}
+{{ main_html_content|striptags }}
+{% endif %}{% if button_text and button_url %}
+{{ button_text }}: {{ button_url }}
+{% endif %}{% if secondary_text %}
+{{ secondary_text|striptags }}
+{% endif %}
 ---
-This is an automated message from {{ site_name }}.
-Please do not reply to this email.
+{% if frame %}{{ frame.help }}
+{{ frame.team }}
+{{ frame.because }}{% else %}This is an automated message from {{ site_name }}.
+Please do not reply to this email.{% endif %}
+{% endautoescape %}

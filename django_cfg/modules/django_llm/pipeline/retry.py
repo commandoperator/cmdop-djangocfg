@@ -19,7 +19,8 @@ import random
 import time
 from typing import Callable, TypeVar
 
-from ..core.errors import LLMBudgetError, LLMError, LLMRateLimitError, classify_exception
+from .. import money
+from ..core.errors import LLMBudgetError, LLMCreditsError, LLMError, LLMRateLimitError, classify_exception
 
 T = TypeVar("T")
 
@@ -86,6 +87,8 @@ def retry_call(
                 exc, provider=provider, model=model, attempt=attempt + 1
             )
             attempt += 1
+            if isinstance(error, LLMCreditsError):
+                money.look_at(error)
 
             # Fatal, or budget exhausted — give up with the typed error.
             if not error.retryable or attempt >= max_attempts:

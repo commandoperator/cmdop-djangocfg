@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ locale|default:"en" }}" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="{{ locale|default:"en" }}"{% if text_dir %} dir="{{ text_dir }}"{% endif %} xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,7 +8,7 @@
       This title becomes the Subject: header — send_template overrides the
       caller's subject with it, so a localized letter states its own here.
     {% endcomment %}
-    <title>New sign-in detected — {{ site_name }}</title>
+    <title>{{ subject }}</title>
     <style type="text/css">
       * { box-sizing: border-box; }
       body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
@@ -91,37 +91,33 @@
 
       <div class="email-body">
 
-        <h1 class="email-title">New sign-in detected</h1>
-        <p class="email-text">
-          Hi {{ user.get_full_name|default:user.username }}, we noticed a new sign-in
-          to your {{ site_name }} account.
-        </p>
+        <h1 class="email-title">{{ words.seen_title }}</h1>
+        <p class="email-text">{{ seen_lead }}</p>
 
         <table border="0" cellspacing="0" cellpadding="0" width="100%"
                style="border-top: 1px solid #d2d2d7;">
           <tr>
-            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;" width="120">Device</td>
+            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;" width="120">{{ words.device }}</td>
             <td class="detail-value" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">{{ device }}</td>
           </tr>
           {% if location %}
           <tr>
-            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">Location</td>
+            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">{{ words.location }}</td>
             <td class="detail-value" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">{{ location }}</td>
           </tr>
           {% endif %}
           <tr>
-            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">IP address</td>
+            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">{{ words.ip_address }}</td>
             <td class="detail-value" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">{{ ip_address }}</td>
           </tr>
           <tr>
-            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">Time</td>
+            <td class="detail-label" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">{{ words.time }}</td>
             <td class="detail-value" style="padding: 14px 0; border-bottom: 1px solid #d2d2d7;">{{ login_time }}</td>
           </tr>
         </table>
 
         <p class="note">
-          If you recognise this sign-in, no action is required. If you didn't sign in,
-          secure your account now.
+          {{ words.seen_note }}
         </p>
 
         {% if button_url %}
@@ -131,7 +127,7 @@
               <td style="border-radius: 980px; background-color: #0071e3;">
                 <a href="{{ button_url }}"
                    style="display: inline-block; padding: 13px 28px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 500; color: #ffffff !important; text-decoration: none !important; border-radius: 980px; letter-spacing: -0.01em;">
-                  Review account activity
+                  {{ words.review }}
                 </a>
               </td>
             </tr>
@@ -142,15 +138,14 @@
         <hr class="divider" />
 
         <p class="email-signature">
-          <strong>The {{ site_name }} Security Team</strong>
+          <strong>{{ team }}</strong>
         </p>
 
       </div>
 
       <div class="email-footer">
-        <p>This is an automated security notification from {{ site_name }}.</p>
-        <p>You received this because a sign-in occurred on your account.</p>
-        {% if support_email %}<p>Not you? Write to <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>{% endif %}
+        <p>{{ words.because }}</p>
+        {% if help %}<p>{{ help|urlize }}</p>{% elif support_email %}<p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% endif %}
         {% if site_url %}<p><a href="{{ site_url }}">{{ site_url }}</a></p>{% endif %}
       </div>
 

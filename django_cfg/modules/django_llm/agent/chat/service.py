@@ -34,8 +34,9 @@ from django.utils import timezone
 from pydantic import BaseModel, ValidationError
 from pydantic_ai.models import Model
 
+from django_cfg.modules.django_llm import money
 from django_cfg.modules.django_llm.agent.bus.events import RunEvent, encode_sse
-from django_cfg.modules.django_llm.agent.chat import contract, kind as kinds, profile
+from django_cfg.modules.django_llm.agent.chat import answering, contract, kind as kinds, profile
 from django_cfg.modules.django_llm.agent.chat.actor import as_actor, hook_actor, supports_visitors
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, SpendDenied, SpendTicket
 from django_cfg.modules.django_llm.agent.chat.cancel import CacheCancelSignal, CancelSignal
@@ -495,6 +496,20 @@ class ChatService:
         except LLMBudgetError as err:  # paused, or a budget whose ledger cannot be read
             raise ServiceUnavailable() from err
 
+    def can_answer(self, kind: str, *, visitor: bool = False) -> bool:
+        """For the line that a chat shows when it is opened (see `answering`). Closes nothing."""
+        try:
+            self.ensure_available(VISITOR_PURPOSE if visitor else CHAT_PURPOSE)
+        except ServiceUnavailable:
+            return False
+        allocation = self.policy.visitor_spend if visitor and self.policy.visitor_spend is not None else self.policy.spend
+        try:
+            if allocation is not None and allocation.spent(timezone.now()):
+                return False
+        except Exception:  # noqa: BLE001 - the send stays the authority; a line must not say more than is known
+            log.warning("chat: the allocation could not be read", exc_info=True)
+        return not answering.cannot(kind, visitor)
+
     def reap_stale(self, now: datetime | None = None) -> int:
         """Close every answer left `running` past the window, in all threads (a periodic job; `begin` also reaps its own thread)."""
         cutoff = (now or timezone.now()) - timedelta(seconds=self.policy.stale_run_seconds)
@@ -664,6 +679,8 @@ class ChatService:
             # Accounting exceptions can contain DB parameters. Keep diagnostics
             # to sanitized classifications, never exception bodies/tracebacks.
             code = exc.code if isinstance(exc, SpendDenied) else "accounting_unavailable"
+            if code == "allocation_spent":
+                money.budget_spent("the chat's own allocation")
             log.warning("chat monetary admission refused code=%s", code)
             refused = ServiceUnavailable()
             refused.spend_code = code  # sanitized classification only (SpendDenied codes are a fixed vocabulary)
@@ -877,6 +894,10 @@ class ChatService:
                 tokens_in=state.tokens_in or 0, tokens_out=state.tokens_out or 0, cost_usd=state.cost_usd,
                 latency_ms=outcome.latency_ms, model=state.model or "", prompt_version=chat_kind.prompt_version,
             )
+            if status is rules.Status.DONE:
+                answering.learn(chat_kind.name, bool(getattr(opened.thread, "visitor", "")), works=True)
+            elif status is rules.Status.ERROR and code == "unavailable" and not outcome.retryable:
+                answering.learn(chat_kind.name, bool(getattr(opened.thread, "visitor", "")), works=False)
             try:
                 self.cancel_signal.clear(answer.id)
             except Exception:  # noqa: BLE001 - the flag expires on its own

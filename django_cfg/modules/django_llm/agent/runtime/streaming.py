@@ -69,6 +69,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     ToolResultEvent,
     UIPayloadEvent,
 )
+from django_cfg.modules.django_llm import money
 from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, aprice_run
 from django_cfg.modules.django_llm.agent.runtime.clamp import clamp_text
 from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES, describe, error_code_for, retry_can_help, is_provider_failure
@@ -92,6 +93,7 @@ def _log_failure(prefix: str, what: str, exc: BaseException) -> None:
     body, which can echo the prompt, and its traceback says nothing the line does not. Any other failure keeps its traceback."""
     if is_provider_failure(exc):
         logger.warning("[%s] %s: %s", prefix, what, describe(exc))
+        money.look_at(exc)
     else:
         logger.exception("[%s] %s: %s", prefix, what, type(exc).__name__)
 

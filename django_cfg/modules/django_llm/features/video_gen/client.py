@@ -17,6 +17,8 @@ from ...governance import admit
 from ...providers import PROVIDER_BASE_URLS
 from ...providers.config_builder import openrouter_identity
 from ._download import read_at_most
+from django_cfg.modules.django_llm import money
+
 from .errors import (
     VideoGenerationFailedError,
     VideoGenerationHTTPError,
@@ -123,6 +125,8 @@ class OpenRouterVideoGenClient(BaseCfgModule):
         # request without blind paid retries.  Keep the body bounded and on the
         # response side only; request headers/payloads may contain credentials
         # or private media URLs and are never included.
+        if response.status_code == 402:
+            money.account_empty()
         detail = " ".join(response.text.strip().split())[:1000] or None
         raise VideoGenerationHTTPError(
             operation=operation,
