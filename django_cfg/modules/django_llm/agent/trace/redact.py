@@ -2,7 +2,7 @@
 
 Levels (`ChatKind.trace_level`): 0 records nothing; 1 codes, labels and summaries; 2 adds purpose, query, and the arguments and
 result a tool DECLARED a view for (`ToolTrace`); 3 (admin only) adds generic detail for undeclared tools. Every level masks
-secrets by key name and by shape. `shape_step` runs when a step is recorded and again when a stored trace is read (with the
+secrets by key name and by shape; a `place` passes as it is, it was cut down when it was made. `shape_step` runs when a step is recorded and again when a stored trace is read (with the
 reader's own level, which can only lower the stored one), so the live frame and the stored document cannot disagree.
 
 If the redactor itself fails, the step is reduced to name, kind and status with `redaction="omitted"`: a bug costs detail, never a leak.
@@ -97,7 +97,7 @@ def _line(text: str | None, level: int) -> str | None:
 def omitted(step: TraceStep) -> TraceStep:
     """The fail-closed form: identity, timing and outcome only."""
     return step.model_copy(update={
-        "args": None, "args_size": None, "result": None, "purpose": None, "query": None, "refs": [],
+        "args": None, "args_size": None, "result": None, "purpose": None, "query": None, "refs": [], "place": None,
         "summary": "", "label": step.label if _safe_label(step.label) else "", "redaction": Redaction.OMITTED,
     })
 

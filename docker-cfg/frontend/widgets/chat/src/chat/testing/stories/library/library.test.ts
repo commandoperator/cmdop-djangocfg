@@ -43,7 +43,8 @@ describe("the scenario library", () => {
       return `${status}: ${counts.tools} tools, ${counts.failed} failed, ${counts.cancelled} stopped`;
     };
     expect(Object.fromEntries(["hidden-thought", "tool-run", "tool-error", "tool-timeout", "tool-cancelled", "parallel-batch", "retry-chain", "long-run", "privacy", "plain-answer"].map((id) => [id, read(id)]))).toEqual({
-      "hidden-thought": "ok: 0 tools, 0 failed, 0 stopped",
+      // A thought without words is bookkeeping: no line, as for a chat without tools.
+      "hidden-thought": null,
       "tool-run": "ok: 2 tools, 0 failed, 0 stopped",
       "tool-error": "error: 1 tools, 1 failed, 0 stopped",
       "tool-timeout": "error: 1 tools, 1 failed, 0 stopped",

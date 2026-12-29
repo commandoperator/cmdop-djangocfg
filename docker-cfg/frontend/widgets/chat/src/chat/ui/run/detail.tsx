@@ -1,5 +1,5 @@
 import { fill, useChatCopy } from "../../../i18n";
-import type { StepDetail } from "../../core/run/privacy";
+import type { StepDetail } from "../../core/run/detail";
 
 /** The second disclosure of a step: what the server let out, in the order a reader asks. Nothing here is computed from the raw input or output. */
 export function StepDetailView({ detail, duration }: { detail: StepDetail; duration?: string }) {

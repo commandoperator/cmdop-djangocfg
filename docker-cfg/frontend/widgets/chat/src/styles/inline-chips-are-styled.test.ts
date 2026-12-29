@@ -104,6 +104,6 @@ describe("inline chips", () => {
     // tune; what this asserts is that the chip has exactly one ceiling and that
     // it lives here.
     expect(sourceOf("link-chip.tsx")).not.toContain("max-w-[");
-    expect(ruleFor(".chat-surface .chat-link-chip")).toMatch(/max-width:\s*\d+(\.\d+)?rem/);
+    expect(ruleFor(".chat-surface .chat-link-chip")).toMatch(/max-width:\s*(min\()?\d+(\.\d+)?rem/);
   });
 });

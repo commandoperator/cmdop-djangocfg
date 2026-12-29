@@ -22,6 +22,15 @@ class Deps:
     user: Any = None
 
 
+def _web(cfg: ChatConfig) -> bool | None:
+    """What the project said; else the default of the ready chat, which never reaches one with a knowledge base."""
+    from django_cfg.modules.django_llm.agent.web import policy
+
+    if cfg.web is None and policy.ON_BY_DEFAULT and _knowledge(cfg) is None and cfg.spend is None:
+        return True
+    return cfg.web
+
+
 def _knowledge(cfg: ChatConfig):
     from django.conf import settings
 
@@ -32,13 +41,14 @@ def _knowledge(cfg: ChatConfig):
 
         return database_knowledge(cfg.knowledge, language=cfg.knowledge_language)
 
+    public = cfg.audience == "public" and cfg.default_kind in cfg.public_kinds  # any visitor may read it out already
     if cfg.knowledge_dir:
         path = Path(cfg.knowledge_dir)
         if not path.is_absolute():
             path = Path(str(getattr(settings, "BASE_DIR", "."))) / path
-        return Knowledge(source=path, language=cfg.knowledge_language)
+        return Knowledge(source=path, language=cfg.knowledge_language, public=public)
     if cfg.knowledge:
-        return Knowledge(source=cfg.knowledge, language=cfg.knowledge_language)
+        return Knowledge(source=cfg.knowledge, language=cfg.knowledge_language, public=public)
     return None
 
 
@@ -77,6 +87,8 @@ def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
         learn_user=cfg.learn_user,
         answer_language=cfg.answer_language,
         knowledge=_knowledge(cfg),
+        steps=cfg.steps,
+        web=_web(cfg),
         attachments=cfg.attachments.policy() if cfg.attachments is not None else None,
     )
 

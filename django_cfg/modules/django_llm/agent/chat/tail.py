@@ -6,7 +6,7 @@ string, so the client says how much of it it holds, `text_offset`, in UTF-16 cod
 are not positions in the run (`run`, `done`, `error`).
 
 Order: `run` (with `resume: true`), the steps and parts past `after` by their stamp with the text past the offset around them (a part
-stored with its `text_offset` keeps its place in the text; without one the text goes first), then the closing
+or a step stored with its `text_offset` keeps its place in the text; without one the text goes first), then the closing
 frame once the row is closed. A `cancelled` row ends with no closing frame, as the live stream does.
 
 `Tailer` is pure: give it the row as it stands, it returns the frames not yet sent. `follow` is the polling loop around it.
@@ -28,6 +28,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     TextDeltaEvent,
     TraceStepEvent,
     UIPayloadEvent,
+    UntrustedContentEvent,
     encode_sse,
 )
 from django_cfg.modules.django_llm.agent.chat.turn import Progress, Status
@@ -41,6 +42,7 @@ class Cursor:
 
     after: int = 0
     text_offset: int = 0  # UTF-16 code units, what JavaScript's `string.length` counts
+    steps: bool = False  # the reader draws the steps (`?steps=1`): a kind with `ChatKind.steps` sends them only then
 
 
 def utf16_len(text: str) -> int:
@@ -79,6 +81,20 @@ def in_order(text: str, parts: Iterable[dict]) -> list[str | dict]:
     return out + rest
 
 
+def _by_place(items: list[tuple[int, str, object]]) -> list[tuple[int, str, object]]:
+    """In the order of the stream. A step that nobody was sent has no stamp there: it goes before the first card that stood behind it."""
+    cards = sorted((stamp, _offset(body)) for stamp, key, body in items if key.startswith("part:") and stamp != UNSTAMPED and _offset(body) is not None)
+
+    def order(item: tuple[int, str, object]) -> tuple[int, int]:
+        stamp, key, body = item
+        if stamp != UNSTAMPED or not key.startswith("step:"):
+            return stamp, 1
+        said = _offset(body) or 0
+        return next((card for card, offset in cards if offset >= said), UNSTAMPED), 0
+
+    return sorted(items, key=order)
+
+
 class Tailer:
     def __init__(self, run: RunEvent, cursor: Cursor, level: int) -> None:
         self._run = run
@@ -86,6 +102,7 @@ class Tailer:
         self._after = cursor.after
         self._text_pos = cursor.text_offset
         self._run_sent = False
+        self._untrusted_sent = False
         self._unstamped: dict[str, str] = {}  # what was sent without an id, by step id or part index: not sent again unchanged
 
     def advance(self, row: Progress) -> tuple[list[str], bool]:
@@ -94,6 +111,10 @@ class Tailer:
         if not self._run_sent:
             self._run_sent = True
             out.append(encode_sse(RunEvent(thread_id=self._run.thread_id, message_id=self._run.message_id, client_id=self._run.client_id, seq=self._run.seq, resume=True), "widget") or "")
+
+        if row.untrusted and not self._untrusted_sent:  # before any text that this reader still lacks
+            self._untrusted_sent = True
+            out.append(encode_sse(UntrustedContentEvent(), "widget") or "")
 
         def text_to(end: int) -> None:
             if end > self._text_pos:
@@ -112,14 +133,15 @@ class Tailer:
                 items.append((UNSTAMPED, f"part:{index}", part))
             elif stamp > self._after:
                 items.append((stamp, f"part:{index}", part))
-        items.sort(key=lambda item: item[0])
+        items = _by_place(items)
         # What has no place of its own goes right before the next part that has one, else after the whole text.
         total = place = utf16_len(row.text)
         places: list[int] = []
         for _stamp, key, body in reversed(items):
             offset = _offset(body) if key.startswith("part:") else None
             place = place if offset is None else min(place, offset)
-            places.append(place)
+            step_at = _offset(body) if key.startswith("step:") else None
+            places.append(place if step_at is None else min(place, step_at))
         for (stamp, key, body), before in zip(items, reversed(places), strict=True):
             text_to(before)
             stamped = stamp != UNSTAMPED

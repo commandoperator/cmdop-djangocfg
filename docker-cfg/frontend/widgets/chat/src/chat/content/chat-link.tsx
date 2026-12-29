@@ -1,5 +1,5 @@
 import { Check, Copy, Globe } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 import { defaultAdapter, useRouterAdapter } from "@djangocfg/ui-core/hooks";
 
@@ -27,11 +27,8 @@ export interface ChatLinkProps extends Omit<ComponentProps<"a">, "href" | "child
  * - A labelled link keeps its label and gets the same behaviour.
  * - Web links open in a new tab with `noopener noreferrer`; a mail link does not.
  * - With `untrustedContent` a labelled link of another site says where it leads, and no title is looked up.
- * - The copy control sits beside the link, revealed on hover or focus and always
- *   present on touch (see `.chat-link-copy` in markdown.css).
- *
- * The wrapper is `inline-flex` with a width ceiling of its container, so a long
- * chip truncates inside the bubble instead of widening it.
+ * - The copy control comes over the text at the link's end on hover or focus, and
+ *   stands beside the link on touch (`.chat-link-copy` in markdown.css).
  */
 export function ChatLink({ href, children, className, target: givenTarget, rel: givenRel, ...rest }: ChatLinkProps) {
   const bare = children === undefined;
@@ -54,9 +51,10 @@ export function ChatLink({ href, children, className, target: givenTarget, rel: 
   const copy = useRoomCopy();
   const { ref, preview } = useLinkPreview(href, bare && !untrusted); // the title is fetched too, by the server
   const title = usableTitle(preview);
+  const reveal = useCopyReveal();
   const icon = preview ? safeIcon(preview.favicon) : undefined;
   return (
-    <span className="chat-link-wrap" ref={ref}>
+    <span className="chat-link-wrap" ref={ref} {...reveal}>
       <a
         {...rest}
         href={href}
@@ -93,6 +91,44 @@ export function ChatLink({ href, children, className, target: givenTarget, rel: 
       <CopyLinkButton href={href} />
     </span>
   );
+}
+
+const RTL_LETTER = /^[^\p{L}]*[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u;
+
+/**
+ * Shows the copy control while the link is wanted (`data-copy`, read by markdown.css) and puts it behind the link's last
+ * letter, or over the link's end where the bubble leaves no room. Measured: the place that CSS gives it goes wrong after a
+ * link that fills its line, and in a line of mixed directions. Written to the element: a hover must not render the answer again.
+ */
+function useCopyReveal() {
+  const show = (wrap: HTMLElement): void => {
+    const link = wrap.querySelector("a");
+    const button = wrap.querySelector<HTMLElement>(".chat-link-copy");
+    const end = link ? [...link.getClientRects()].at(-1) : undefined;
+    if (!link || !button || !end) return;
+    wrap.dataset.copy = "";
+    // A finger's control stands in the text.
+    if (getComputedStyle(button).position !== "absolute") return;
+    button.style.translate = "";
+    const box = button.getBoundingClientRect();
+    const bubble = (wrap.closest("[data-message-id] > * > *") ?? wrap.parentElement ?? wrap).getBoundingClientRect();
+    const left = RTL_LETTER.test(link.textContent ?? "") ? Math.max(end.left - box.width, bubble.left) : Math.min(end.right, bubble.right - box.width);
+    button.style.translate = `${left - box.left}px ${end.top + end.height / 2 - box.top - box.height / 2}px`;
+  };
+  return {
+    onPointerEnter: (event: PointerEvent<HTMLElement>) => show(event.currentTarget),
+    // Pointer and keyboard each let go of it only when the other does not hold it.
+    onPointerLeave: (event: PointerEvent<HTMLElement>) => {
+      if (!event.currentTarget.querySelector(":focus-visible")) delete event.currentTarget.dataset.copy;
+    },
+    onFocus: (event: FocusEvent<HTMLElement>) => {
+      if (event.target.matches(":focus-visible")) show(event.currentTarget);
+    },
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      const wrap = event.currentTarget;
+      if (!wrap.contains(event.relatedTarget) && !wrap.matches(":hover")) delete wrap.dataset.copy;
+    },
+  };
 }
 
 /** The site's own icon when the server sent a usable one; the globe when not, or when the image fails to decode. */

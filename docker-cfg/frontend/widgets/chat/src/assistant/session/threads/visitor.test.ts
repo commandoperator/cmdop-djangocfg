@@ -81,6 +81,7 @@ describe('visitor connection', () => {
     await expect(api.load('other', new AbortController().signal)).rejects.toBeInstanceOf(ThreadNotFoundError);
     expect(call).not.toHaveBeenCalled();
     await expect(api.load('th1', new AbortController().signal)).rejects.toBeInstanceOf(ThreadNotFoundError);
+    expect(call.mock.calls[0]![0]).toBe('https://api.test/cfg/chat/threads/th1/?steps=1'); // the stored steps come only when asked for
     expect(store.thread()).toBeNull();
   });
 });

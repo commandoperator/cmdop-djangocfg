@@ -51,6 +51,8 @@ export interface SendInput {
   attachments?: readonly Attachment[];
   /** The model id chosen in the composer (an alias such as `fast`). Absent when the host offers no choice. */
   model?: string;
+  /** The chat draws what the agent does (`AssistantChat steps`): ask the server for the steps. */
+  steps?: boolean;
   signal: AbortSignal;
   /** Hears each frame's run position (the SSE `id:`), so a lost stream can resume after the last one seen. */
   onEventId?: (id: number) => void;
@@ -64,6 +66,8 @@ export interface AttachInput {
   after: number;
   /** The answer text already held, in UTF-16 code units (a JavaScript `string.length`). */
   textOffset: number;
+  /** As in `SendInput`. */
+  steps?: boolean;
   signal: AbortSignal;
   onEventId?: (id: number) => void;
 }
@@ -105,6 +109,11 @@ export interface TransportConfig {
   dictationUrl?: string;
   /** Runs before a recording is sent (a visitor who has not written yet has no token). A rejection counts as a failed upload. */
   beforeDictation?: () => Promise<unknown>;
+  /**
+   * Ask for steps (`?steps=1`) on every send and follow. `AssistantChat` with its line asks by itself; set this for a chat of your own that
+   * registers a `run` renderer. A server that does not know the parameter ignores it.
+   */
+  steps?: boolean;
   /** The request body. Absent: `{text, client_id, context?, attachments?: [{id}], model?}`; files go by id only, the server knows the rest. */
   buildBody?: (input: SendInput) => unknown;
   /** The bearer token, read per request; the header only, never the query string. Signed-in hosts. */
@@ -161,6 +170,7 @@ const LEGACY_STREAM = '/apix/chat/v1/stream';
 export function createTransport(config: TransportConfig): ChatTransport {
   const call = config.streamFetch ?? config.fetch ?? fetch;
   const absolute = (target: string) => (/^https?:\/\//.test(target) ? target : `${config.baseUrl}${target}`);
+  const asking = (input: { steps?: boolean }) => config.steps ?? input.steps === true;
   const headersOf = (json: boolean) => {
     const headers = new Headers(json ? { 'content-type': 'application/json' } : {});
     const token = config.getToken?.();
@@ -199,7 +209,8 @@ export function createTransport(config: TransportConfig): ChatTransport {
     open(input) {
       const { text, clientId, context, signal } = input;
       const target = typeof config.streamUrl === 'function' ? config.streamUrl(input) : (config.streamUrl ?? LEGACY_STREAM);
-      return framesOf(() => call(absolute(target), {
+      const url = absolute(target);
+      return framesOf(() => call(asking(input) ? `${url}${url.includes('?') ? '&' : '?'}steps=1` : url, {
         method: 'POST',
         headers: headersOf(true),
         body: JSON.stringify(config.buildBody ? config.buildBody(input) : { text, client_id: clientId, ...(context ? { context } : {}), ...(input.attachments?.length ? { attachments: input.attachments.map((file) => ({ id: file.id })) } : {}), ...(input.model ? { model: input.model } : {}) }),
@@ -213,6 +224,7 @@ export function createTransport(config: TransportConfig): ChatTransport {
       const url = new URL(absolute(attachUrl(input)), 'http://relative.invalid');
       url.searchParams.set('after', String(input.after));
       url.searchParams.set('text_offset', String(input.textOffset));
+      if (asking(input)) url.searchParams.set('steps', '1');
       const target = url.origin === 'http://relative.invalid' ? `${url.pathname}${url.search}` : url.toString();
       const headers = headersOf(false);
       headers.set('Last-Event-ID', String(input.after));

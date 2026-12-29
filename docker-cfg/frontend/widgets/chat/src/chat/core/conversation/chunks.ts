@@ -53,6 +53,8 @@ export type StreamChunk =
    * row) and refuses a frame older than the one it holds.
    */
   | { readonly type: "step"; readonly part: ToolPart | ReasoningPart | DataPart }
+  /** The message may repeat what a stranger wrote: drawn so from now on, what stands in it already too. */
+  | { readonly type: "untrusted" }
   /**
    * Discard everything accumulated for the current message and start it over —
    * the agent is re-issuing the turn after a mid-stream cut.

@@ -13,6 +13,7 @@ import { useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import type { ChatCapabilities } from "../core/capabilities";
 import type { ChatEvents } from "../core/conversation/events";
 import type { ChatMessage } from "../core/conversation/parts";
+import { endsInStep, isVisiblePart } from "../core/run/view";
 import { ChatContext, type ChatContextValue } from "./context";
 import type { ChatState, ChatStore } from "./store";
 
@@ -28,9 +29,9 @@ import type { ChatState, ChatStore } from "./store";
  *
  * Both leave a measurable silent gap where the indicator is gone and the reply
  * has not appeared — the exact state it exists to prevent. So the question is
- * asked of the CONTENT: a text or reasoning part counts once it has characters,
- * and any other part counts as soon as it exists, because a tool call renders
- * its own header immediately.
+ * asked of the CONTENT (`isVisiblePart`): a text or reasoning part counts once it
+ * has characters, a model request or a usage line never, and any other part as soon
+ * as it exists, because a tool call renders its own header immediately.
  *
  * Returns a boolean rather than the message: `useSyncExternalStore` compares by
  * reference, and a selector minting an object per call re-renders forever.
@@ -38,10 +39,12 @@ import type { ChatState, ChatStore } from "./store";
 function hasRenderedPart(state: ChatState): boolean {
   const id = state.transcript.streamingId;
   if (id === null) return false;
-  const parts = state.transcript.byId[id]?.parts ?? [];
-  return parts.some((part) =>
-    part.type === "text" || part.type === "reasoning" ? part.text !== "" : true,
-  );
+  return (state.transcript.byId[id]?.parts ?? []).some(isVisiblePart);
+}
+
+function isOnSteps(state: ChatState): boolean {
+  const id = state.transcript.streamingId;
+  return id !== null && endsInStep(state.transcript.byId[id]?.parts ?? []);
 }
 
 function useChatContext(): ChatContextValue {
@@ -191,6 +194,8 @@ export interface TurnState {
    * during that time the transcript is otherwise silent.
    */
   readonly isPending: boolean;
+  /** The last thing the reply shows is a step (a tool call, a thought): the agent works, no words follow yet. */
+  readonly isOnSteps: boolean;
   readonly stop: () => void;
 }
 
@@ -204,12 +209,17 @@ export function useTurn(): TurnState {
     store.subscribe,
     useCallback(() => hasRenderedPart(store.getState()), [store]),
   );
+  const onSteps = useSyncExternalStore(
+    store.subscribe,
+    useCallback(() => isOnSteps(store.getState()), [store]),
+  );
   return useMemo(
     () => ({
       isStreaming: inFlight !== null,
       isPending: inFlight !== null && !rendered,
+      isOnSteps: inFlight !== null && onSteps,
       stop: store.stop,
     }),
-    [inFlight, rendered, store.stop],
+    [inFlight, rendered, onSteps, store.stop],
   );
 }

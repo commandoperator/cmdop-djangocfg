@@ -1,6 +1,7 @@
 import { auth } from '@djangocfg/api';
 import type { AttachmentKind, AttachmentsCapability } from '../../../chat/core';
 import type { StoredAttachment, StoredConversation, StoredMessage, StoredStatus, StoredThread } from '../../wire/stored';
+import type { StoredTrace } from '../../wire/trace';
 import { createTransport, statusOf, ThreadNotFoundError, type ChatTransport, type SendInput, type TransportConfig } from '../../wire/transport';
 import type { ThreadApi } from './sessions';
 import { sessionStreamFetch, streamFetchWithPageCookies } from './session-stream-fetch';
@@ -21,6 +22,10 @@ export interface ChatMessageShape {
   parts: ReadonlyArray<{ kind: string; data?: unknown; text_offset?: number }>;
   /** Absent from a server built before attachments. */
   attachments?: ReadonlyArray<StoredAttachment>;
+  /** What the answer did (`TraceDoc`), read by its own decoder; `null` or absent where nothing was recorded. */
+  trace?: object | null;
+  /** The answer may repeat a web page. Absent from an older server. */
+  untrusted_content?: boolean;
   created_at: string;
 }
 export interface ChatThreadShape {
@@ -47,7 +52,11 @@ export interface ChatCallResult<T> {
 export interface ChatThreadCalls {
   list: (options: { signal?: AbortSignal }) => Promise<ChatCallResult<readonly ChatThreadListItemShape[]>>;
   create: (options: { body?: { kind?: string; context?: Record<string, unknown> } }) => Promise<ChatCallResult<ChatThreadShape>>;
-  retrieve: (options: { path: { thread_id: string }; signal?: AbortSignal }) => Promise<ChatCallResult<ChatThreadDetailShape>>;
+  /**
+   * Pass `query` on to the route (`?steps=1`): without it a reload brings back no steps from a chat that records them quietly.
+   * A method, so that a function generated before the route had a query still fits.
+   */
+  retrieve(options: { path: { thread_id: string }; query?: { steps: 1 }; signal?: AbortSignal }): Promise<ChatCallResult<ChatThreadDetailShape>>;
 }
 
 const STATUSES: readonly StoredStatus[] = ['done', 'running', 'error', 'cancelled'];
@@ -61,6 +70,8 @@ export function storedMessageOf(message: ChatMessageShape): StoredMessage {
     text: message.text,
     parts: message.parts.map((part) => ({ kind: part.kind, data: part.data, ...(part.text_offset === undefined ? {} : { text_offset: part.text_offset }) })),
     ...(message.attachments?.length ? { attachments: message.attachments.map((file) => ({ ...file })) } : {}),
+    ...(message.trace ? { trace: message.trace as StoredTrace } : {}),
+    ...(message.untrusted_content === true ? { untrusted_content: true } : {}),
     status: (STATUSES as readonly string[]).includes(message.status) ? (message.status as StoredStatus) : 'error',
     error_code: message.error_code ? message.error_code : null,
     created_at: message.created_at,
@@ -73,7 +84,7 @@ export function storedThreadOf(row: ChatThreadShape & Partial<Pick<ChatThreadLis
 }
 
 export interface ChatTransportConfig
-  extends Pick<TransportConfig, 'getToken' | 'contextHeaders' | 'headers' | 'idleMs' | 'streamFetch' | 'buildBody'> {
+  extends Pick<TransportConfig, 'getToken' | 'contextHeaders' | 'headers' | 'idleMs' | 'streamFetch' | 'buildBody' | 'steps'> {
   /** The thread calls of the generated client. */
   client: ChatThreadCalls;
   /** API origin, no trailing slash (the stream is called directly, never through a rewrite). */
@@ -123,7 +134,7 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
     attachUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'stream'),
     cancelUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'cancel'),
     statusUrl: `${mount}/status${tail}`, dictationUrl: `${mount}/dictation${tail}`,
-    buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs,
+    buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs, steps: config.steps,
     streamFetch: config.streamFetch ?? (config.getToken ? streamFetchWithPageCookies : sessionStreamFetch()),
   });
   const api: ThreadApi = {
@@ -142,7 +153,8 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
       return storedThreadOf(res.data);
     },
     async load(id, signal): Promise<StoredConversation> {
-      const res = await client.retrieve({ path: { thread_id: id }, signal }).catch((error: unknown) => {
+      const asked = config.steps === false ? {} : { query: { steps: 1 as const } };
+      const res = await client.retrieve({ path: { thread_id: id }, signal, ...asked }).catch((error: unknown) => {
         // A generated client may throw the refusal instead of returning it.
         if (statusOf(error) === 404) throw new ThreadNotFoundError();
         throw error;

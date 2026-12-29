@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from django_cfg.models.django.chat import ChatProviderConfig
     from django_cfg.modules.django_llm.agent.runtime.bounded_model import BoundedAttempt
+    from django_cfg.modules.django_llm.agent.web.policy import WebTurn
 
 from asgiref.sync import sync_to_async
 from pydantic_ai import Agent
@@ -30,6 +31,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     SSEEvent,
     TextDeltaEvent,
     UIPayloadEvent,
+    UntrustedContentEvent,
 )
 from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closing_tool_names, closing_tools_capability
 from django_cfg.modules.django_llm.agent.capabilities.failed_actions import NOT_DONE, FailedActions, changing_tools
@@ -45,6 +47,12 @@ from django_cfg.modules.django_llm.agent.chat.tail import in_order
 from django_cfg.modules.django_llm.agent.runtime.streaming import coerce_payloads
 from django_cfg.modules.django_llm.agent.trace.capability import TraceCapability
 from django_cfg.modules.django_llm.agent.trace.recorder import Recorder
+from django_cfg.modules.django_llm.agent.web.addresses import written
+from django_cfg.modules.django_llm.agent.web.alone import WebAlone
+from django_cfg.modules.django_llm.agent.web.session import PersonsWords, WebSession, ids_in
+from django_cfg.modules.django_llm.agent.web.shelf import Shelf
+from django_cfg.modules.django_llm.agent.web.stored import read_a_page, without_pages
+from django_cfg.modules.django_llm.agent.web.tools import TRACE as WEB_TRACE, tools_of
 
 log = logging.getLogger(__name__)
 
@@ -120,13 +128,15 @@ async def kind_source(
     person: dict | None = None,
     learner: Any = None,
     words: Sequence[str] | None = None,
+    web: "WebTurn | None" = None,
 ) -> AsyncIterator[SSEEvent]:
     """Events of one answer, ending in exactly one `DoneEvent` or `ErrorEvent`.
 
     `history` is `[{role, content, tool_calls?}]` (what `ChatService.history_for_model` returns). `out` is a
     `StreamRunResult` the caller keeps to read `out.tool_calls` afterwards. `trace` is the answer's `Recorder` (the service makes
     one when `kind.trace_level > 0`): its capability sits outside the tool guard, so a timeout is a step too. `words` are the person's own
-    messages, oldest first, without the text of their files: they choose the language of the answer (None: read from `history` and `prompt`).
+    messages, oldest first, without the text of their files: they choose the language of the answer (None: read from `history` and `prompt`). `web`: what the stored thread says about opening web pages
+    (the service makes it for a kind with `web=True`); without it there are no web tools.
     """
     from django_cfg.modules.django_llm.agent.runtime.history import convert_history
     from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult, stream_agent_run
@@ -135,6 +145,7 @@ async def kind_source(
 
     out = out if out is not None else StreamRunResult()
     limits = kind.limits
+    reader, tainted = None, False
     try:
         from pydantic_ai.capabilities import PrepareTools, ProcessHistory
 
@@ -187,15 +198,27 @@ async def kind_source(
             paid_attempt.approve_tools(tools)
         if learner is not None and paid_attempt is None and _tool_name(learner) not in {_tool_name(t) for t in tools}:
             tools.append(learner)  # a paid chat runs only the tools of its allowlist
-        if page or client is not None or person is not None:
+        own_capabilities = list(kind.capabilities(deps)) if kind.capabilities is not None else []
+        spoken = own_words(history, prompt) if words is None else words  # before any line of ours goes into the prompt
+        tainted = web.read_before if web is not None else any(item.get("read_a_page") or read_a_page(item.get("tool_calls")) for item in history)
+        if web is not None:
+            reader, opened_earlier = await _web_reader(kind, web, tools, history, learner=learner, kb=kb, capabilities=own_capabilities, paid=paid_attempt is not None)
+        if reader is None:
+            history = without_pages(history)
+        else:
+            tools += tools_of(reader)
+            out.web_tools = True
+            prompt = with_screen(prompt, opened_earlier)
+        # What the person has open may be private: its title, address and facts do not stand beside a stranger's page. The site's own list of links may.
+        seen = page if reader is None else {"pages": page["pages"]} if page and "pages" in page else None
+        if seen or client is not None or person is not None:
             from django_cfg.modules.django_llm.agent.chat.page import client_block, page_block
             from django_cfg.modules.django_llm.agent.chat.person import person_block
 
-            tail = "\n\n".join(b for b in (person_block(person), client_block(client), page_block(page)) if b)
+            tail = "\n\n".join(b for b in (person_block(person), client_block(client), page_block(seen)) if b)
             if tail:
                 instructions = f"{instructions}\n\n{tail}"  # after all that is stable: the prefix above stays cacheable
-        spoken = own_words(history, prompt) if words is None else words  # before the screen's line goes into the prompt
-        if line := screen_line(page, _turn_note(kind, deps)):
+        if reader is None and (line := screen_line(page, _turn_note(kind, deps))):
             instructions = f"{instructions}\n\n{screen_block()}"
             prompt = with_screen(prompt, line)
         if tools and (line := language_line(kind.answer_language, spoken)):
@@ -212,7 +235,7 @@ async def kind_source(
         approvals = refuse_approvals_capability(refused)
         guard = tool_guard_capability(timeouts=tool_timeouts(tools), default_timeout_s=limits.tool_timeout_s)
         if trace is not None and trace.level > 0:
-            declared = {**(kb.trace_tools() if kb is not None else {}), **(kind.trace_tools or {})}
+            declared = {**(WEB_TRACE if reader is not None else {}), **(kb.trace_tools() if kb is not None else {}), **(kind.trace_tools or {})}
             if kb is not None and kb.session.precise_citations:
                 declared.update(kb.trace_tools())  # private database reads never log query/path/content
 
@@ -229,8 +252,9 @@ async def kind_source(
         caps.append(usage_tally_capability(out.usage))
         if closing := closing_tool_names(tools, _tool_name):
             caps.append(closing_tools_capability(closing))
-        if kind.capabilities is not None:
-            caps.extend(kind.capabilities(deps))
+        caps.extend(own_capabilities)
+        if reader is not None:
+            caps.append(WebAlone(reader, map(_tool_name, tools)))  # the last: it sees what the model is really offered
         extra["capabilities"] = caps
         # A silent model is asked once more (`capabilities.silence`), also with `retries=0`; a paid run keeps the budget it was reviewed with.
         extra["retries"] = {"tools": kind.retries, "output": kind.retries if paid_attempt else max(kind.retries, 1)}
@@ -283,8 +307,12 @@ async def kind_source(
         language=(page or {}).get("lang") or "",
     )
     said: list[str] = []
+    told = False
     async with aclosing(source):
         async for event in source:
+            if not told and (tainted or (reader is not None and reader.read_a_page)):
+                told = out.read_a_page = True  # before the next words, which may repeat the page
+                yield UntrustedContentEvent()
             if isinstance(event, TextDeltaEvent):
                 said.append(event.delta)
             elif isinstance(event, DoneEvent):
@@ -299,6 +327,25 @@ async def kind_source(
                     for closing in _closing(kind, deps, "".join(said)):
                         yield closing
             yield event
+
+
+async def _web_reader(kind: ChatKind, turn: "WebTurn", tools: Sequence[Any], history: list[dict], **facts: Any) -> "tuple[WebSession | None, str]":
+    """The session of the web tools and the line about pages opened earlier; None where this answer may not open any, with the reason in the log.
+    Nothing to open, neither an address of the person's nor a page from before: no tools either, so such an answer pays for none."""
+    from django_cfg.modules.django_llm.agent.web.policy import why_not
+
+    why = why_not(turn, tools, _tool_name, **facts)
+    addresses = {} if why else written(turn.words)
+    earlier = ""
+    session = None
+    if not why:
+        session = WebSession(
+            PersonsWords(addresses), Shelf(turn.thread), person=str(turn.user), result_chars=kind.limits.tool_result_chars, taken=ids_in(history),
+        )
+        earlier = await session.earlier()
+        why = "" if addresses or earlier else "the person has named no address"
+    log.info("chat:%s: web pages %s", kind.name, f"cannot be opened: {why}" if why else "can be opened")
+    return (None, "") if why else (session, earlier)
 
 
 def _turn_note(kind: ChatKind, deps: Any) -> str | None:

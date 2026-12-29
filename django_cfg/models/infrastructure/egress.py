@@ -46,6 +46,11 @@ class EgressConfig(BaseModel):
         default_factory=list,
         description="Hosts reached without the proxy besides the automatic internal ones (exact names or ``.suffix``)",
     )
+    blocks_private: bool = Field(
+        default=False,
+        description="The proxy itself refuses private, loopback, link-local and metadata addresses. Behind a proxy it alone sees where a name "
+                    "leads, so without this word nothing that opens an address chosen by somebody else (the agents' web reader) works",
+    )
 
     @field_validator("proxy_url")
     @classmethod

@@ -137,3 +137,22 @@ export function EditForm({ onSuccess }) {
 3. Use `Controller` for components that do not support `ref` forwarding (Select, Combobox, DatePicker). The native-engine `DateField` / `TimeField` / `DateTimeField` forward a ref to the underlying input and register directly.
 4. Set API errors on `root` with `form.setError('root', ...)` — display at the form level
 5. Separate dialog state from form logic — form component receives `onSuccess`, not `open`/`onOpenChange`
+
+## A press before the page is ready
+
+On a slow phone a page is drawn many seconds before React answers. A form filled in and pressed then used to reload the page: the words were gone, and no request went out. `BaseApp` keeps the words (npm 2.1.812, on by default).
+
+A contact or lead form can have the press sent as well:
+
+```tsx
+import { EARLY_PRESS_SEND } from '@djangocfg/layouts';
+
+<form {...EARLY_PRESS_SEND} onSubmit={submit}>
+```
+
+It is sent once, when the form is ready and its button is enabled, through your own `onSubmit`. Do not put it on a form that signs in, pays or deletes: there the person presses again.
+
+- Passwords, one-time codes, card fields and files are never kept; the rest stays in the page's memory.
+- A checkbox ticked before the page was ready may have to be ticked again.
+- A form with an `action` of its own is left alone.
+- Draw a public form on the server for everybody. A form that appears only once the account is known leaves a slow phone with nothing; fill what the account knows into empty fields afterwards.

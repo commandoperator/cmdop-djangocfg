@@ -1,0 +1,19 @@
+---
+title: "Release v2.4.297"
+description: "A chat's agent can read web pages, when you say so. The chat's line of steps: \"Reading Delivery…\"."
+---
+
+# Release v2.4.297
+
+29 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.297/).
+
+## Added
+- **A chat's agent can read web pages, when you say so.** `ChatKind(web=True)` or `ChatConfig(web=True)`: `web_open` opens an address that the person wrote and follows its links by number, `web_find` finds words in it. Only for signed-in people and only where nothing private can be drawn out: every tool of the answer says `ToolMeta(public=True)` and only reads, a knowledge base says `Knowledge(public=True)`, the thread holds no file and has called no private tool, no `spend`. Decided for each answer, the reason is in the log. 5 pages an answer; 100 a day for a person, 500 for a site, 3,000 for the project; nothing opens without the shared cache. **Off unless you say it.** `web_tools(hosts=[...])` gives the same tools to an agent without a chat. See `agent/web/@docs/chat-tools.md`.
+- **The chat's line of steps: "Reading Delivery…".** A step says where it goes (`place`: a search, a document's name, a site's host), and a place that did not open has the code `not_opened`. The ready chat records it and sends it only to a widget that asks with `?steps=1`, live and in the history. A kind of your own: `ChatKind(steps=True)`. `ChatConfig(steps=False)` turns it off. A tool that nobody declared stays unnamed. `ToolTrace(place=...)` and `trace.report_place` are for your own tools; `ToolTrace.label` may be left out. An explicit `trace_level` works as before; its steps carry `text_offset` as well.
+- `untrusted_content`, a frame of the stream and a field of a stored message: the answer may repeat a web page, so the widget looks up no titles for its links. In a generated client it is optional (`untrusted_content?: boolean`). **To do:** if you generate a client from the chat's API, generate it again.
+- `manage.py check`: `django_cfg.W083` to `W085` for a chat with `web=True` that cannot open pages, or not on every worker.
+- **The core of a web reader for agents** (`django_llm.agent.web`). `await fetch(address, listed_hosts=(), followed=...)` is one safe GET: ports 80 and 443, public addresses only and a connection to the very address that was checked, again at each of 3 redirects; 10 seconds and 2 MiB for the whole call; robots.txt for links that a model follows; one request a second for a host; your own hosts only when listed; nothing but the host in a log. `read(data, content_type, address)` makes text of a page, in parts of 7,400 characters with numbered links; what is left out is said with its size. See `agent/web/@docs/web-reader.md`.
+- `EgressConfig(blocks_private=True)`: you say that your proxy itself refuses inner addresses. Without it the web reader opens nothing behind a proxy. Everything else works as before.
+
+## Fixed
+- Sitemap: a request that waits for another one's build holds no database connection any more. With `ATOMIC_REQUESTS` each kept one for up to 45 seconds, and some crawlers after a restart could empty the pool.

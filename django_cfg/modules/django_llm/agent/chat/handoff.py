@@ -39,6 +39,7 @@ from django.utils import timezone
 from pydantic_ai import RunContext, ToolReturn
 
 from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closes_answer
+from django_cfg.modules.django_llm.agent.capabilities.press_cards import press_card
 from django_cfg.modules.django_llm.agent.chat.actor import VISITOR_KEY_LENGTH, as_actor
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidTurn, NotFound, QuotaExceeded
 from django_cfg.modules.django_llm.agent.runtime.ui_payloads import UiPayload
@@ -83,6 +84,7 @@ def request_human_tool(consent: Consent, *, fields: Sequence[str] = FIELDS) -> C
     """The tool a kind lists to offer a person from the team. It draws the card; it never sees or asks for contact."""
     shown = [f for f in fields if f in FIELDS]
 
+    @press_card
     @closes_answer
     async def request_human(ctx: RunContext[Any], summary: str) -> ToolReturn:
         """Show the visitor a form to leave their contact for a person from the team. Call it when they ask for a human, a call

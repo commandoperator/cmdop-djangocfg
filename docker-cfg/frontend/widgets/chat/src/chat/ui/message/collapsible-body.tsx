@@ -3,6 +3,7 @@ import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@djangocfg/ui-core/lib";
 
 import type { ChatMessage } from "../../core/conversation/parts";
+import { TRACE_KIND } from "../../core/run/trace";
 import { useChatCopy } from "../../../i18n";
 import { useOverflows } from "../../primitives/use-overflows";
 
@@ -183,10 +184,10 @@ export function CollapseTrigger({ collapse }: { readonly collapse: Collapse }) {
 /**
  * A turn that carries a widget (an approval, a media row, a table) or a picture or video is never folded: the card is the point of the turn, it can be
  * waiting for a click, and the fold's fixed height cut it in half. A picture is not "long text" either: the height budget exists for prose, and a
- * folded image under "Show more" hides what the person sent.
+ * folded image under "Show more" hides what the person sent. A step of the trace is no card: it draws nothing of its own.
  */
 export function carriesWidget(message: ChatMessage): boolean {
   return message.parts.some(
-    (part) => part.type === "data" || (part.type === "attachment" && (part.attachment.kind === "image" || part.attachment.kind === "video")),
+    (part) => (part.type === "data" && part.kind !== TRACE_KIND) || (part.type === "attachment" && (part.attachment.kind === "image" || part.attachment.kind === "video")),
   );
 }

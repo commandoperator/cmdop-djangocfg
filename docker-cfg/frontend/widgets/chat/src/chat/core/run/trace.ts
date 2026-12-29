@@ -12,6 +12,9 @@ import type { DataPart, MessagePart, StepMeta, StepStatus } from "../conversatio
 
 export const TRACE_KIND = "trace";
 
+/** The name of a tool step the server sent without one (it keeps an undeclared tool's name to itself). Never shown. */
+export const UNNAMED_TOOL = "tool";
+
 /** The payload of a `trace` data part. */
 export interface TraceData {
   /** `model`, `usage`, `error`, `approval`, `handoff`, `guardrail`, `source`, `note`; an unknown kind is drawn as a plain row. */

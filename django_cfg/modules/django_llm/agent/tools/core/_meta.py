@@ -88,6 +88,11 @@ class ToolMeta(BaseModel):
     model reads ``tool_timeout: ...`` as a failed result instead of the chat
     hanging. Outside the kit the ``@llm_tool`` decorator only logs a slow call."""
 
+    public: bool = False
+    """True if everything this tool can answer may be known to anybody: a price list, opening hours. Not said means private. Only beside
+    tools that say it, and that only read, may a chat with ``ChatKind(web=True)`` open web pages: a hostile page can draw out what the
+    agent has read, a little with each link that it follows."""
+
     requires_approval: bool = False
     """True if this tool must run through pydantic-ai's deferred-tool
     HITL flow. The agent runner registers it via

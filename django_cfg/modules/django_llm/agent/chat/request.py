@@ -34,6 +34,7 @@ from pydantic import BaseModel
 from pydantic_ai import ModelRetry, RunContext, ToolReturn
 
 from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closes_answer
+from django_cfg.modules.django_llm.agent.capabilities.press_cards import press_card
 from django_cfg.modules.django_llm.agent.chat.actor import as_actor
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidTurn, NotFound, QuotaExceeded
 from django_cfg.modules.django_llm.agent.chat.handoff import Consent, clean_contact, strip_contact
@@ -275,7 +276,7 @@ def offer_request_tool(desk: RequestDesk, user: Any) -> Callable[..., Any]:
         offer_request.__annotations__["about"] = desk.data_schema  # the project's own schema, seen by the model
         doc = doc.rstrip() + "\n            about: What the request is about.\n        "
     offer_request.__doc__ = doc
-    return closes_answer(offer_request)
+    return press_card(closes_answer(offer_request))
 
 
 def card_notes(parts: Any) -> str:

@@ -14,7 +14,8 @@
  */
 
 import type { DataPart, MessagePart, ReasoningPart, StepMeta, StepRedaction, StepRef, StepStatus, StepTokens, ToolPart } from '../../chat/core';
-import { traceDataPart, type TraceData } from '../../chat/core';
+import { traceDataPart, UNNAMED_TOOL, type TraceData } from '../../chat/core';
+import { placeOf } from './place';
 
 /** One decoded step. */
 export interface TraceStep {
@@ -22,6 +23,8 @@ export interface TraceStep {
   seq: number;
   kind: string;
   name?: string;
+  /** Stored steps: how much of the answer's text stood before the step (a `string.length`). */
+  textOffset?: number;
   meta: StepMeta;
 }
 
@@ -86,6 +89,7 @@ export function decodeStep(raw: unknown, eventSeq?: number): TraceStep | null {
   put('role', text(raw.role, 32));
   put('label', text(raw.label, 200));
   put('summary', text(raw.summary, 300));
+  put('place', placeOf(raw.place));
   put('startedMs', count(raw.started_ms));
   put('durationMs', count(raw.duration_ms));
   put('parentId', text(raw.parent_id, 64));
@@ -107,7 +111,8 @@ export function decodeStep(raw: unknown, eventSeq?: number): TraceStep | null {
     }
   }
   const name = text(raw.name, 120);
-  return { stepId, seq: count(raw.seq) ?? 0, kind, ...(name === undefined ? {} : { name }), meta };
+  const textOffset = count(raw.text_offset);
+  return { stepId, seq: count(raw.seq) ?? 0, kind, ...(name === undefined ? {} : { name }), ...(textOffset === undefined ? {} : { textOffset }), meta };
 }
 
 const CLOSED_AS_ERROR: readonly StepStatus[] = ['error', 'timeout', 'denied', 'cancelled'];
@@ -120,7 +125,7 @@ export function stepPart(messageId: string, step: TraceStep): ToolPart | Reasoni
 
   if (step.kind === 'tool') {
     const input = meta.argsView;
-    const toolName = step.name ?? meta.label ?? 'tool';
+    const toolName = step.name ?? meta.label ?? UNNAMED_TOOL;
     if (status === 'running' || status === 'pending') return { type: 'tool', id, toolName, toolState: { state: 'input-available', input }, meta };
     if (CLOSED_AS_ERROR.includes(status)) return { type: 'tool', id, toolName, toolState: { state: 'output-error', input, error: '' }, meta };
     return { type: 'tool', id, toolName, toolState: { state: 'output-available', input, output: meta.resultView }, meta };
@@ -153,24 +158,38 @@ export interface StoredTrace {
   steps?: unknown[];
 }
 
+/** A stored step as a part, with its place in the answer's text. */
+export interface PlacedStep {
+  readonly part: MessagePart;
+  readonly offset: number;
+}
+
 /**
- * The parts a stored trace restores, in the order the steps started, with every
- * step the document records closed: a stored snapshot is not running. A document
- * that dropped steps (its own cap) ends with a `note` saying how many.
+ * The parts a stored trace restores, in the order the steps started. A stored snapshot
+ * is not running, so an open step is closed, unless a stream goes on with it (`following`).
+ * A document that dropped steps (its own cap) ends with a `note` saying how many.
+ *
+ * `offset`: where the server kept no place, a step stands where the one before it stood,
+ * the first ones before all words.
  */
-export function storedTraceParts(messageId: string, trace: StoredTrace | null | undefined): MessagePart[] {
+export function storedTraceSteps(messageId: string, trace: StoredTrace | null | undefined, following = false): PlacedStep[] {
   if (!isRecord(trace) || !Array.isArray(trace.steps)) return [];
   const steps = trace.steps.flatMap((raw) => {
     const step = decodeStep(raw);
     return step === null ? [] : [step];
   });
   steps.sort((a, b) => a.seq - b.seq);
-  const parts: MessagePart[] = steps.map((step) =>
-    stepPart(messageId, step.meta.status === 'running' ? { ...step, meta: { ...step.meta, status: 'cancelled' } } : step),
-  );
+  let offset = 0;
+  const placed: PlacedStep[] = steps.map((step) => {
+    offset = Math.max(offset, step.textOffset ?? 0);
+    return { offset, part: stepPart(messageId, step.meta.status === 'running' && !following ? { ...step, meta: { ...step.meta, status: 'cancelled' } } : step) };
+  });
   const total = count(trace.steps_count);
   if (total !== undefined && total > steps.length) {
-    parts.push(traceDataPart(`${messageId}:trace-omitted`, { kind: 'note', name: 'truncated', omitted: total - steps.length, meta: { status: 'ok', redaction: 'omitted' } }));
+    placed.push({ offset, part: traceDataPart(`${messageId}:trace-omitted`, { kind: 'note', name: 'truncated', omitted: total - steps.length, meta: { status: 'ok', redaction: 'omitted' } }) });
   }
-  return parts;
+  return placed;
 }
+
+/** The same without places: all steps, in order. */
+export const storedTraceParts = (messageId: string, trace: StoredTrace | null | undefined): MessagePart[] => storedTraceSteps(messageId, trace).map(({ part }) => part);

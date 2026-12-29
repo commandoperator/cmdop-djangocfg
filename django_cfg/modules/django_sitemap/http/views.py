@@ -12,6 +12,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -56,6 +57,7 @@ def _json_default(value: Any) -> Any:
     cache_control(public=True, s_maxage=300, stale_while_revalidate=86400),
     name="dispatch",
 )
+@method_decorator(transaction.non_atomic_requests, name="dispatch")  # a request that waits for the builder holds no connection
 class SitemapIndexView(View):
     """`GET /cfg/sitemap/index/` — chunk catalog across all sources."""
 
@@ -78,6 +80,7 @@ class SitemapIndexView(View):
     cache_control(public=True, s_maxage=3600, stale_while_revalidate=86400),
     name="dispatch",
 )
+@method_decorator(transaction.non_atomic_requests, name="dispatch")  # a request that waits for the builder holds no connection
 class SitemapFeedView(View):
     """`GET /cfg/sitemap/feed/?source=...&cursor=...` — one chunk of entries."""
 
@@ -150,27 +153,29 @@ def _walk_chunks(source: SitemapSource) -> tuple[list[dict[str, Any]], int]:
     n_cursor = len(cursor_fields_orm)
     columns = cursor_fields_orm + ([source.lastmod_field.replace(".", "__")] if source.lastmod_field else [])
 
-    rows = qs.order_by(*order_args).values_list(*columns).iterator(
-        chunk_size=10_000,
-    )
-    for idx, full in enumerate(rows, start=1):
-        row = tuple(full[:n_cursor])
-        total += 1
-        last_in_chunk = row
-        if source.lastmod_field:
-            value = full[n_cursor]
-            if value is not None and (newest is None or value > newest):
-                newest = value
-        if idx % page_size == 0:
-            chunks.append(
-                {
-                    "id": f"{source.name}-{len(chunks) + 1}",
-                    "cursor_to": encode_cursor(row),
-                    "count_estimate": page_size,
-                    "lastmod": _iso(newest),
-                }
-            )
-            newest = None
+    # In a transaction of its own: outside one, PostgreSQL keeps the whole result of the cursor on disk first (WITH HOLD).
+    with transaction.atomic(using=qs.db):
+        rows = qs.order_by(*order_args).values_list(*columns).iterator(
+            chunk_size=10_000,
+        )
+        for idx, full in enumerate(rows, start=1):
+            row = tuple(full[:n_cursor])
+            total += 1
+            last_in_chunk = row
+            if source.lastmod_field:
+                value = full[n_cursor]
+                if value is not None and (newest is None or value > newest):
+                    newest = value
+            if idx % page_size == 0:
+                chunks.append(
+                    {
+                        "id": f"{source.name}-{len(chunks) + 1}",
+                        "cursor_to": encode_cursor(row),
+                        "count_estimate": page_size,
+                        "lastmod": _iso(newest),
+                    }
+                )
+                newest = None
 
     remainder = total - len(chunks) * page_size
     if remainder > 0 and last_in_chunk is not None:

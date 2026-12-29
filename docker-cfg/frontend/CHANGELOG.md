@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Added
+- **widget-chat 0.1.113: the chat shows in one line what the agent does and where it goes** ("Reading example.com…", then "Read example.com +2 · 8s"), and names a page that did not open. On by default in `AssistantChat` once the server sends steps; `steps={false}` switches it off. A chat with its own tool or thought renderer keeps it.
+  - An answer that may repeat a web page is drawn as with `untrustedContent`, when the server says so. Nothing to do.
+  - No gap behind a link in an answer any more ("Services      .").
+  - **To do, only if a chat kind of yours already has a `trace_level`:** the line takes the place of the tool cards there. `steps={false}` keeps the cards.
+
+### Changed
+- **widget-chat: the line of steps after a reload is asked for** (`GET threads/<id>/?steps=1`, django-cfg 2.4.297). **To do:** where you write the `retrieve` of `createChatTransport` yourself, pass its new `query` on to the route. Without it all works as before, only the steps are gone after a reload. The visitor's chat needs nothing.
+
 ## [2.1.812] - 2026-12-29
 
 ### Added
@@ -55,7 +64,7 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 - widget-chat 0.1.110: when the conversation does not load and the server says that the chat cannot answer, the line is the one with the way to a person.
 
 ### Removed
-- **Arabic, in every package and widget** (the owner's decision): `ar` is gone from `@djangocfg/i18n/locales`, `LOCALES`, `DEFAULT_LOCALES` and all dictionaries; 16 languages are left. An import of `ar` fails the build. An app that lists `ar` in its own routing shows our words in English there. Right-to-left layout stays, for a language of your own and for what people write.
+- **Arabic, in every package and widget** (the owner's decision): `ar` is gone from `@djangocfg/i18n/locales`, `LOCALES`, `DEFAULT_LOCALES` and all dictionaries; 16 languages are left. **To do:** a dictionary of your own typed `Dictionaries<T>` fails its type check on the key `ar`: take the key out. An import of `ar` fails the build. An app that lists `ar` in its own routing shows our words in English there. Right-to-left layout stays, for a language of your own and for what people write.
 
 ## [2.1.808] - 2026-12-29
 

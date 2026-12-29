@@ -70,7 +70,12 @@ async function listWorks(): Promise<void> {
 }
 
 // The developer is told once which origin was refused: that is the feature, so the console gate lets this one line through.
-const meta = { title: 'Widgets/Chat/Assistant/Foreign pictures', component: Room, tags: ['contract'], parameters: { layout: 'padded', consoleAllowed: [/pictures from https:\/\/evil\.example are not fetched/] } } satisfies Meta<typeof Room>;
+const meta = {
+  title: 'Widgets/Chat/Assistant/Foreign pictures',
+  component: Room,
+  tags: ['contract'],
+  parameters: { layout: 'padded', consoleAllowed: [/pictures from https:\/\/evil\.example are not fetched/] },
+} satisfies Meta<typeof Room>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

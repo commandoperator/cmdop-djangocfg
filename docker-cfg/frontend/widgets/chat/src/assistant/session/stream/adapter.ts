@@ -1,4 +1,4 @@
-import { attachServerDictation, isStoppedByUser, type ChatAdapter, type ChatMessage, type SendRequest, type StreamChunk } from '../../../chat/core';
+import { asksForSteps, attachServerDictation, isStoppedByUser, type ChatAdapter, type ChatMessage, type SendRequest, type StreamChunk } from '../../../chat/core';
 
 import { stepPart } from '../../wire/trace';
 import { NOT_DONE_KIND } from '../../../chat/core/conversation/not-done';
@@ -125,6 +125,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
     }
     const clientId = turn && unsent?.text === turn.text ? unsent.clientId : newId();
     if (turn) unsent = { text: turn.text, clientId };
+    const asked = asksForSteps(adapter) ? { steps: true } : {};
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const clearTimer = () => {
@@ -247,6 +248,9 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
               enqueue({ type: 'step', part });
               break;
             }
+            case 'untrusted_content':
+              if (messageId) enqueue({ type: 'untrusted' });
+              break;
             case 'ui_payload':
               if (!messageId) break;
               if (deps.payloadKinds && frame.kind !== NOT_DONE_KIND && !deps.payloadKinds.includes(frame.kind)) {
@@ -289,7 +293,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
             endThought();
             flush();
             try {
-              for await (const frame of attach.call(deps.transport, { threadId, messageId, after: lastEventId, textOffset: textHeld, signal, onEventId })) {
+              for await (const frame of attach.call(deps.transport, { threadId, messageId, after: lastEventId, textOffset: textHeld, ...asked, signal, onEventId })) {
                 if (signal.aborted) return false;
                 handle(frame);
                 if (terminal) return true;
@@ -313,7 +317,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
           signal.throwIfAborted();
           if (turn) try {
             const { text, attachments, model } = turn;
-            for await (const frame of openTurn({ threadId, text, clientId, ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), signal, onEventId })) {
+            for await (const frame of openTurn({ threadId, text, clientId, ...(attachments.length === 0 ? {} : { attachments }), ...(model === undefined ? {} : { model }), ...asked, signal, onEventId })) {
               if (signal.aborted) break;
               handle(frame);
               if (terminal) break;

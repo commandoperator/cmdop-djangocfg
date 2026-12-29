@@ -20,6 +20,8 @@ from django.contrib import admin, messages
 from django.db.models import Count, Sum
 from django.utils.html import format_html
 
+from django_cfg.modules.django_llm.agent.web.stored import THREAD_MARK
+
 
 def pretty(value: Any) -> str:
     return format_html("<pre style='white-space:pre-wrap;margin:0'>{}</pre>", json.dumps(value, ensure_ascii=False, indent=2, default=str))
@@ -99,7 +101,7 @@ class MessageAdminMixin(_ReadOnly):
 
     @admin.display(description="tools")
     def tools_used(self, obj) -> str:
-        return ", ".join(str(c.get("name", "?")) for c in (obj.tool_calls or []) if isinstance(c, dict))
+        return ", ".join(str(c.get("name", "?")) for c in (obj.tool_calls or []) if isinstance(c, dict) and c.get("name") != THREAD_MARK)
 
     @admin.display(description="parts")
     def parts_json(self, obj):

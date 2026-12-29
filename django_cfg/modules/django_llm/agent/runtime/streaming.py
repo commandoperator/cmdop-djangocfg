@@ -73,6 +73,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
 from django_cfg.modules.django_llm import money
 from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, aprice_run
 from django_cfg.modules.django_llm.agent.runtime.clamp import clamp_text
+from django_cfg.modules.django_llm.agent.web.stored import clamp_page
 from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES, describe, error_code_for, retry_can_help, is_provider_failure
 from django_cfg.modules.django_llm.agent.runtime.limits import RunLimits, resolve_run_limits
 from django_cfg.modules.django_llm.agent.runtime.tally import UsageTally
@@ -241,7 +242,7 @@ def coerce_payloads(items: Any) -> list[tuple[str, dict]]:
 def _clamp(content: Any, limit: int) -> str:
     """A tool output as stored text, cut to ``limit`` characters with a `[cut: kept N of M chars]` marker."""
     text = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False, default=str)
-    return clamp_text(text, limit)
+    return clamp_page(text, limit) or clamp_text(text, limit)
 
 
 def _make_tool_result_event(tool_name: str, result_repr: str) -> ToolResultEvent:
@@ -275,6 +276,9 @@ class StreamRunResult:
         self.tool_calls: list[dict] = []
         # Tokens of the model requests that finished (`capabilities.usage_tally`): what a run cut short still paid for.
         self.usage = UsageTally()
+        # Text of a web page reached the model, now or earlier in the thread; and the web tools were ours (`chat.runner` sets both).
+        self.read_a_page = False
+        self.web_tools = False
 
 
 async def stream_agent_run(

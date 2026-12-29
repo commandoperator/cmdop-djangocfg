@@ -11,6 +11,7 @@ from django_cfg.modules.django_llm.agent.chat import kind as kinds
 from django_cfg.modules.django_llm.agent.chat.models import choices
 from django_cfg.modules.django_llm.agent.chat.turn import ErrorCode, Role, Status
 from django_cfg.modules.django_llm.features.transcribe.languages import two_letters
+from django_cfg.modules.django_llm.agent.web.stored import read_a_page
 from django_cfg.modules.django_llm.agent.trace import DocStatus, Redaction, StepKind, StepStatus, ToolRole, TraceErrorCode, shape_doc
 
 
@@ -84,6 +85,17 @@ class StepRefSerializer(serializers.Serializer):
     title = serializers.CharField(required=False, allow_null=True)
 
 
+class StepPlaceSerializer(serializers.Serializer):
+    """Where a step goes. A site is its host and nothing more."""
+
+    class Meta:
+        ref_name = "ChatTraceStepPlace"
+
+    kind = serializers.CharField(help_text="`search`, `site`, `document`; draw a kind you do not know by the step's `role`.")
+    name = serializers.CharField(required=False)
+    partial = serializers.BooleanField(required=False, help_text="Present (true) when only a part of it was read.")
+
+
 class TraceStepSerializer(serializers.Serializer):
     """TraceStep v1 as sent: already redacted at the kind's `trace_level`. Optional keys are absent, never null."""
 
@@ -97,10 +109,12 @@ class TraceStepSerializer(serializers.Serializer):
     parent_id = serializers.CharField(required=False, help_text="A tool's model step; a reasoning step's model step.")
     kind = serializers.ChoiceField(choices=[k.value for k in StepKind])
     status = serializers.ChoiceField(choices=[k.value for k in StepStatus])
-    name = serializers.CharField(allow_blank=True, help_text="The tool name or the model slug.")
+    name = serializers.CharField(allow_blank=True, help_text="The tool name or the model slug; empty where the server keeps it to itself.")
     role = serializers.ChoiceField(choices=[k.value for k in ToolRole], required=False, help_text="Tool steps only.")
     label = serializers.CharField(allow_blank=True)
     summary = serializers.CharField(allow_blank=True)
+    place = StepPlaceSerializer(required=False)
+    text_offset = serializers.IntegerField(required=False, help_text="How much of the answer's text stood before the step, in UTF-16 code units (a JavaScript `string.length`).")
     started_ms = serializers.IntegerField(help_text="Milliseconds since the trace began.")
     duration_ms = serializers.IntegerField(required=False)
     args = serializers.JSONField(required=False, help_text="A redacted view of the arguments; present only when the tool declared one (level 2) or at level 3.")
@@ -192,7 +206,8 @@ class AttachmentLimitsSerializer(serializers.Serializer):
 
 
 class MessageSerializer(serializers.Serializer):
-    """Give the serializer `context={"kind": thread.kind}` so the trace is read at the kind's `trace_level`."""
+    """Give the serializer `context={"kind": thread.kind}` so the trace is read at the kind's `trace_level`; `"steps": True` when the client asked for
+    the steps of a kind that records them quietly."""
 
     class Meta:
         ref_name = "ChatMessage"
@@ -204,7 +219,8 @@ class MessageSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=choices(Status))
     error_code = serializers.ChoiceField(choices=choices(ErrorCode), allow_blank=True)
     parts = PartSerializer(many=True)
-    trace = serializers.SerializerMethodField(help_text="How the answer was reached (TraceDoc v1); null for a user message, a kind with `trace_level` 0, or an answer recorded without one.")
+    trace = serializers.SerializerMethodField(help_text="How the answer was reached (TraceDoc v1); null for a user message, a kind that records none, an answer recorded without one, or a chat that records quietly (`ChatKind.steps`) and was not asked with `?steps=1`.")
+    untrusted_content = serializers.BooleanField(default=False, help_text="True when a web page was read for this answer or an earlier one of the chat: show it as a stranger's words (no titles looked up for its links, a labelled link names its host).")
     attachments = serializers.SerializerMethodField(help_text="Files of a user message, with fresh short-lived urls; empty otherwise.")
     created_at = serializers.DateTimeField()
 
@@ -218,10 +234,18 @@ class MessageSerializer(serializers.Serializer):
         if obj.role != Role.ASSISTANT.value:
             return None
         try:
-            level = kinds.get(self.context.get("kind", "")).trace_level
+            kind = kinds.get(self.context.get("kind", ""))
         except kinds.UnknownKind:
             return None  # fail closed: a kind this process does not know shows no trace
-        return shape_doc(getattr(obj, "trace", None), level)
+        if kind.shows_steps and not self.context.get("steps"):
+            return None  # recorded quietly: only for a client that asked
+        doc = getattr(obj, "trace", None)
+        if kind.shows_steps and (doc or {}).get("guided_by"):
+            return None  # recorded while the kind had a level of its own: it names the tools
+        return shape_doc(doc, kind.recorded_level)
+
+    def to_representation(self, instance):
+        return {**super().to_representation(instance), "untrusted_content": instance.role == Role.ASSISTANT.value and read_a_page(instance.tool_calls)}
 
 
 class ThreadSerializer(serializers.Serializer):

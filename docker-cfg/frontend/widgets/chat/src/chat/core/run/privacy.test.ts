@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { step } from "../../ui/run/stories/steps";
-import { detailOf, hasDetail, resolvePrivacy, thoughtText } from "./privacy";
+import { detailOf, hasDetail, thoughtText } from "./detail";
+import { resolvePrivacy } from "./privacy";
 import { selectRun, type RunStep } from "./view";
 
 const open = (over: Record<string, unknown> = {}): RunStep =>
@@ -60,11 +61,15 @@ describe("fail closed", () => {
     expect(hasDetail(detailOf(plain, resolvePrivacy({ argsMode: "full", resultMode: "full" })))).toBe(false);
   });
 
-  it("says so when the server omitted a step's detail", () => {
+  it("knows when the server omitted a step's detail, and opens no disclosure for that alone", () => {
     const detail = detailOf(open({ redaction: "omitted" }), resolvePrivacy({ argsMode: "full", resultMode: "full" }));
     expect(detail).toMatchObject({ notShared: true });
     expect(detail.args).toBeUndefined();
-    expect(hasDetail(detail)).toBe(true);
+    expect(hasDetail(detail)).toBe(false);
+  });
+
+  it("a page that did not open is said in words, not as a code to open", () => {
+    expect(hasDetail(detailOf(open({ redaction: "omitted", status: "error", error: { code: "not_opened" } }), resolvePrivacy()))).toBe(false);
   });
 
   it("labelsOnly shows no detail at all, whatever the modes say", () => {

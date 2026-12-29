@@ -26,6 +26,7 @@ import {
   removeQueued,
   type QueueState,
 } from "../core/compose/queue";
+import { settleOpenParts } from "../core/conversation/settle";
 import {
   appendUserMessage,
   emptyTranscript,
@@ -187,7 +188,7 @@ export function createChatStore(options: StoreOptions): ChatStore {
             ...state,
             transcript: {
               ...state.transcript,
-              byId: { ...state.transcript.byId, [streaming]: { ...message, status } },
+              byId: { ...state.transcript.byId, [streaming]: { ...settleOpenParts(message), status } },
               streamingId: null,
             },
           },

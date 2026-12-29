@@ -14,7 +14,7 @@ Looking for the country of the visitor making a request? That is [`request.geo`]
 - **150k+ Cities** - Complete geographic database from dr5hn repository
 - **LocationField** - Smart field with auto-properties (country, state, coordinates)
 - **City Resolution** - Find nearest city from coordinates
-- **Geocoding** - Forward/reverse geocoding with Nominatim
+- **Geocoding** - The point of an address, from a map that [you name](/features/tools/geo/services#streets-the-outside-map)
 - **Search** - Multi-word city search with relevance ranking
 - **PostGIS Support** - Optional spatial queries for advanced use cases
 - **Admin Integration** - LocationFieldWidget with map and autocomplete
@@ -31,7 +31,7 @@ flowchart TB
 
     subgraph Services["Services Layer"]
         GeoDatabase["GeoDatabase<br/>LRU cached queries"]
-        Geocoding["GeocodingService<br/>Nominatim + Photon"]
+        Geocoding["GeocodingService<br/>the map you name"]
         Utils["Utilities<br/>resolve_city_from_coordinates()"]
     end
 

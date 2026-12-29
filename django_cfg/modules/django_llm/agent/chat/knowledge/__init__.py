@@ -53,6 +53,7 @@ class Knowledge:
     guard: bool = True  # append a note when the answer cites a file this answer never opened
     tool_prefix: str = "kb_"  # tool names are `<prefix>tree|search|outline|read`; set it when a host tool already uses `kb_search` ...
     precise_citations: bool = False  # database revisions require exact read spans, not just a path
+    public: bool = False  # these texts may be known to anybody. Only then may a kind with `web=True` open web pages beside them: a page can draw out what the agent has read
     original_query: str | None = None  # an already-prepared current question, never an embedding callback
 
 
@@ -66,13 +67,20 @@ class KnowledgeRuntime:
     tools: list[Callable[..., Any]]
     guard: bool
     prefix: str = "kb_"
+    public: bool = False
 
     def tool_names(self) -> list[str]:
         return [t.name for t in self.tools]
 
     def trace_tools(self) -> dict[str, Any]:
         """The trace declarations of the four tools: retriever steps whose paths and search text may be shown at level 2, never the text read."""
-        from django_cfg.modules.django_llm.agent.trace import StepRef, ToolRole, ToolTrace
+        from django_cfg.modules.django_llm.agent.trace import StepPlace, StepRef, ToolRole, ToolTrace
+
+        search, document = StepPlace(kind="search"), StepPlace(kind="document")
+
+        def named(args: dict, _result: str | None) -> StepPlace:
+            title = self.session.title_of(args.get("path"))  # only of a file that exists: the path is the model's word
+            return StepPlace(kind="document", name=title) if title else document
 
         def opened(args: dict, _result: str | None) -> list[StepRef]:
             path = args.get("path")
@@ -85,16 +93,16 @@ class KnowledgeRuntime:
             # outcomes only; never persist query or scoped document refs
             # as trace details. Existing file-KB trace contract unchanged.
             return {
-                f"{p}tree": ToolTrace("Browsing the library", **shared),
-                f"{p}search": ToolTrace("Searching the library", **shared),
-                f"{p}outline": ToolTrace("Reading an outline", **shared),
-                f"{p}read": ToolTrace("Reading a document", **shared),
+                f"{p}tree": ToolTrace("Browsing the library", place=search, **shared),
+                f"{p}search": ToolTrace("Searching the library", place=search, **shared),
+                f"{p}outline": ToolTrace("Reading an outline", place=document, **shared),
+                f"{p}read": ToolTrace("Reading a document", place=document, **shared),
             }
         return {
-            f"{p}tree": ToolTrace("Browsing the library", args=("path", "depth"), **shared),
-            f"{p}search": ToolTrace("Searching the library", args=("query", "path_prefix"), query_arg="query", **shared),
-            f"{p}outline": ToolTrace("Reading an outline", args=("path",), refs=opened, **shared),
-            f"{p}read": ToolTrace("Reading a document", args=("path", "section"), refs=opened, **shared),
+            f"{p}tree": ToolTrace("Browsing the library", args=("path", "depth"), place=search, **shared),
+            f"{p}search": ToolTrace("Searching the library", args=("query", "path_prefix"), query_arg="query", place=search, **shared),
+            f"{p}outline": ToolTrace("Reading an outline", args=("path",), refs=opened, place=named, **shared),
+            f"{p}read": ToolTrace("Reading a document", args=("path", "section"), refs=opened, place=named, **shared),
         }
 
     def note_for(self, answer: str) -> str:
@@ -174,7 +182,7 @@ def runtime(spec: Spec, deps: Any, *, question: str | None = None, tool_result_c
         return KnowledgeRuntime(
             session,
             prompt_block(base, language, knowledge.caps, prefix, precise=knowledge.precise_citations, semantic=original is not None),
-            make_tools(session), knowledge.guard, prefix,
+            make_tools(session), knowledge.guard, prefix, knowledge.public,
         )
     except Exception:  # noqa: BLE001 - a broken knowledge base must not stop the chat
         log.exception("chat: knowledge base unavailable, answering without it")

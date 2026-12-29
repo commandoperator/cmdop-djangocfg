@@ -252,6 +252,8 @@ function reduceIntoCurrent(
       return reduceToolFollowUp(state, current, chunk);
     case "data":
       return withMessage(state, upsertPart(current, chunk.part));
+    case "untrusted":
+      return current.untrusted === true ? state : withMessage(state, { ...current, untrusted: true });
     case "step":
       return reduceStep(state, current, chunk.part);
   }

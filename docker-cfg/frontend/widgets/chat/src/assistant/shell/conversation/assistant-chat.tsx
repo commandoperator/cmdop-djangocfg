@@ -6,7 +6,7 @@ import { isDev } from '@djangocfg/ui-core/lib';
 
 import type { AttachmentsCapability, ChatSoundsCapability, ModelsCapability, VoiceSoundsCapability } from '../../../chat/core';
 import type { ChatStore } from '../../../chat/store';
-import { Chat, ChatTranscript, AttachmentRenderer, DataRenderer, ReasoningRenderer, ToolRenderer } from '../../../chat/ui';
+import { Chat, ChatTranscript, AttachmentRenderer, DataRenderer, ReasoningRenderer, ToolRenderer, UnopenedNote } from '../../../chat/ui';
 import { ChatProvider } from '../../../chat/store';
 import { PartRegistryProvider, type PartRegistry, type PartRenderProps } from '../../../chat/primitives';
 import { pageShareOf, type ChatAdapter, type ChatCapabilities, type ChatMessage } from '../../../chat/core';
@@ -22,6 +22,7 @@ import { NOT_DONE_KIND } from '../../../chat/core/conversation/not-done';
 import { NotDone } from './not-done';
 import { NoticeLine, type AssistantContact } from './notice-line';
 import { PagePlaque } from './page-plaque';
+import { useSteps, type StepsOption } from './steps';
 
 /** Draws one `data` part of a known `kind`. Return `undefined` to hand the part to the widget's own renderer. */
 export type DataPartRenderer = (data: unknown, props: PartRenderProps) => ReactNode | undefined;
@@ -40,6 +41,12 @@ interface Props {
   capabilities?: Omit<ChatCapabilities, 'voice'> & { voice?: ChatCapabilities['voice'] | true };
   /** Part renderers added to the assistant's own (`text`, `data`, `attachment`, `reasoning`, `tool`), which they win over: a call draws a person's line with its `@` mentions picked out. */
   renderers?: PartRegistry;
+  /**
+   * The line that shows what the agent does and where it goes ("Reading example.com…"), then what it did, opening into a list. On by default
+   * where the server sends steps; `false`: none; an object: the same with options, such as words for your own tools
+   * (`steps={{ labels: { find_order: 'Looking up your order' } }}`). A host with its own `tool`, `reasoning` or `run` renderer keeps its drawing unless it sets this.
+   */
+  steps?: StepsOption;
   /** An extra row under each message, below the copy action and the time (a private-line note, a reply's progress, Retry). */
   footer?: (message: ChatMessage) => ReactNode;
   /** The composer's shape: `compact` is the phone-sized one (one row, no ring, Enter is a newline on touch); absent, the stacked field with its controls beneath. `placeholder`: the hint in the empty field, in the page's language ("Ask about this order"). */
@@ -104,7 +111,8 @@ const NO_SUGGESTIONS: NonNullable<Props['suggestions']> = [];
  * recall of sent prompts with the arrow keys, an unsent draft that survives a reload). The widget's packaged layout shows only a bare composer, so the layout
  * is composed here from its own primitives: every behaviour is the widget's, nothing is re-implemented.
  */
-export function AssistantChat({ adapter, pictureOrigins = NO_ORIGINS, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, guestInvite = false, pagePlaque = true, focusWhen, refocus, untrustedContent = false, className }: Props) {
+export function AssistantChat({ adapter, pictureOrigins = NO_ORIGINS, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, steps, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, guestInvite = false, pagePlaque = true, focusWhen, refocus, untrustedContent = false, className }: Props) {
+  const run = useSteps(adapter, steps, hostRenderers, dataRenderers);
   const renderers = useMemo<PartRegistry>(
     () => ({
       text: ({ part }: PartRenderProps) => (part.type === 'text' ? <Response>{part.text}</Response> : null),
@@ -122,8 +130,9 @@ export function AssistantChat({ adapter, pictureOrigins = NO_ORIGINS, suggestion
       reasoning: ReasoningRenderer,
       tool: ToolRenderer,
       ...hostRenderers,
+      ...(run ? { run } : {}),
     }),
-    [dataRenderers, hostRenderers],
+    [dataRenderers, hostRenderers, run],
   );
   const hostVoice = extra?.voice === true ? undefined : extra?.voice;
   const { dictation, voice, speech } = useDictation(adapter, given, useAssistantLocale(), hostVoice || undefined);
@@ -161,7 +170,7 @@ export function AssistantChat({ adapter, pictureOrigins = NO_ORIGINS, suggestion
       <PictureOriginsProvider origins={pictureOrigins}>
       <UntrustedContentProvider on={untrustedContent}>
       <SitePagesProvider pages={pageShareOf(adapter)?.sitePages?.()}>
-        <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message}>{footer?.(message)}</MessageFooter>} />
+        <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message} note={run ? <UnopenedNote message={message} /> : null}>{footer?.(message)}</MessageFooter>} />
       </SitePagesProvider>
       </UntrustedContentProvider>
       </PictureOriginsProvider>

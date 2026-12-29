@@ -4,6 +4,7 @@
  * Layer: `shell` imports `ui`, `composer`, `primitives`, `widgets`, `content`, `store`, `core`, `utils` and `i18n`; never `session` or `wire`.
  */
 export { AssistantChat, type DataPartRenderer } from './conversation/assistant-chat';
+export type { StepsOption } from './conversation/steps';
 export type { AssistantContact } from './conversation/notice-line';
 export type { GuestInviteOptions } from './access/guest-invite';
 export { DEFAULT_MODEL, useModelAliases } from './conversation/models';

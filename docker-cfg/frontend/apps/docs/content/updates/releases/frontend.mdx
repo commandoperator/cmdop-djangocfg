@@ -75,7 +75,7 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 
 **Removed**
 
-- **Arabic, in every package and widget** (the owner's decision): `ar` is gone from `@djangocfg/i18n/locales`, `LOCALES`, `DEFAULT_LOCALES` and all dictionaries; 16 languages are left. An import of `ar` fails the build. An app that lists `ar` in its own routing shows our words in English there. Right-to-left layout stays, for a language of your own and for what people write.
+- **Arabic, in every package and widget** (the owner's decision): `ar` is gone from `@djangocfg/i18n/locales`, `LOCALES`, `DEFAULT_LOCALES` and all dictionaries; 16 languages are left. **To do:** a dictionary of your own typed `Dictionaries<T>` fails its type check on the key `ar`: take the key out. An import of `ar` fails the build. An app that lists `ar` in its own routing shows our words in English there. Right-to-left layout stays, for a language of your own and for what people write.
 
 ## 2.1.808
 

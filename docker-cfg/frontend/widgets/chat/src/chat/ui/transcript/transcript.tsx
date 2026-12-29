@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import type { ChatMessage } from "../../core";
 import { fill, useChatCopy } from "../../../i18n";
-import { Transcript, useHasSuggestions } from "../../primitives";
+import { Transcript, useHasSuggestions, usePartRenderer } from "../../primitives";
 import { JumpToLatest } from "./jump-to-latest";
 import { ChatMessageView } from "../message/message";
 import { PendingIndicator } from "./pending";
@@ -59,6 +59,7 @@ export function ChatTranscript({
 }: ChatTranscriptProps) {
   const copy = useChatCopy().transcript;
   const hasSuggestions = useHasSuggestions();
+  const drawsRuns = usePartRenderer("run") !== undefined;
   // A FALLBACK, not a caption. Starter rows above the composer already say the
   // room is empty and name what to do, so the line only earns its place when
   // there are none — a room with no suggestion capability, or one whose filters
@@ -123,19 +124,19 @@ export function ChatTranscript({
       // It spans the WHOLE turn. While `waiting` it carries the label and the
       // elapsed counter, because nothing else is on screen to explain the pause;
       // once text is `working` the answer speaks for itself, so the row drops to
-      // the mark alone and trails the reply instead of captioning it.
+      // the mark alone and trails the reply instead of captioning it. While the
+      // reply ends in steps their own line is live and stands in this row's place,
+      // so a second mark under it would say the same twice.
       pending={(activity) =>
         activity === "waiting" ? (
           <PendingIndicator
-            // Body size, not `text-sm`. This line stands exactly where the reply
-            // will appear, so a smaller one announces the answer in a different
-            // voice from the answer — and Tailwind's fixed 14px ignores the chat
-            // scale entirely, so it drifted further the moment the body grew.
-            className="text-muted-foreground flex items-center gap-2 py-3 text-[length:var(--chat-text)]"
+            // The box of the Run line (`run.css`): "Thinking" becomes "Reading
+            // example.com" in one place, and nothing below it moves.
+            className="chat-line"
             label={copy.thinking}
             elapsed={(seconds) => fill(copy.thinkingElapsed, { seconds })}
           />
-        ) : (
+        ) : activity === "steps" && drawsRuns ? null : (
           <div className="text-muted-foreground py-1">
             <TurnMark state="working" />
           </div>

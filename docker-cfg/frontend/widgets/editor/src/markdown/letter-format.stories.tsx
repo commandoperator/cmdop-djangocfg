@@ -9,7 +9,13 @@ import { MarkdownEditor } from './MarkdownEditor';
  * `format="letter"`: only what a mail program shows. The server turns what is written here into HTML and plain text with
  * `django_email.letters.letter_from_markdown`.
  */
-const meta = { title: 'Widgets/Editor/Letter', tags: ['contract'], parameters: { a11y: { test: 'error' } } } satisfies Meta;
+const meta = {
+  title: 'Widgets/Editor/Letter',
+  component: MarkdownEditor,
+  tags: ['contract'],
+  args: { value: '', onChange: () => {} },
+  parameters: { a11y: { test: 'error' } },
+} satisfies Meta<typeof MarkdownEditor>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

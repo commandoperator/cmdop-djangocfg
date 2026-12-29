@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo } from "react";
 
 import { TurnMark } from "./turn-mark";
+import { ELAPSED_AFTER_MS, useElapsedSeconds } from "./use-elapsed";
 
 export interface PendingIndicatorProps {
   /**
@@ -22,8 +23,6 @@ export interface PendingIndicatorProps {
   readonly elapsedAfterMs?: number;
 }
 
-const DEFAULT_ELAPSED_AFTER_MS = 5_000;
-
 /**
  * The "your turn was sent, nothing has come back yet" row.
  *
@@ -40,13 +39,15 @@ function PendingIndicatorRaw({
   label,
   className,
   elapsed,
-  elapsedAfterMs = DEFAULT_ELAPSED_AFTER_MS,
+  elapsedAfterMs = ELAPSED_AFTER_MS,
 }: PendingIndicatorProps) {
   const seconds = useElapsedSeconds(elapsed !== undefined, elapsedAfterMs);
 
   return (
     <div className={className} aria-live="off">
-      <TurnMark state="waiting" />
+      <span className="chat-line-icon">
+        <TurnMark state="waiting" />
+      </span>
       {label === undefined ? null : <span>{label}</span>}
       {seconds === null || elapsed === undefined ? null : (
         <span className="tabular-nums">{elapsed(seconds)}</span>
@@ -56,30 +57,3 @@ function PendingIndicatorRaw({
 }
 
 export const PendingIndicator = memo(PendingIndicatorRaw);
-
-/**
- * Whole seconds since this row mounted, or `null` while under the threshold.
- *
- * Mount time is the start, and that is exact rather than approximate: the row
- * is rendered only while the turn is pending, so it mounts when the wait begins
- * and unmounts on the first part.
- *
- * The interval only runs when a counter was asked for — an unused indicator
- * must not tick once per second forever behind a background tab.
- */
-function useElapsedSeconds(enabled: boolean, afterMs: number): number | null {
-  const startedAt = useRef<number>(0);
-  const [seconds, setSeconds] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!enabled) return;
-    startedAt.current = Date.now();
-    const id = setInterval(() => {
-      const waited = Date.now() - startedAt.current;
-      setSeconds(waited < afterMs ? null : Math.floor(waited / 1_000));
-    }, 1_000);
-    return () => clearInterval(id);
-  }, [enabled, afterMs]);
-
-  return seconds;
-}

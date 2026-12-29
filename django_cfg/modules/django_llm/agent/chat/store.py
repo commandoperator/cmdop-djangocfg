@@ -13,6 +13,7 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from django_cfg.modules.django_llm.agent.web.stored import read_a_page
 from django_cfg.modules.django_llm.agent.chat.turn import Busy, ErrorCode, Progress, Role, Status, StoredMessage
 
 
@@ -92,7 +93,7 @@ class DjangoTurnStore:
         return Progress(
             id=m.pk, seq=m.seq, role=Role(m.role), status=Status(m.status), text=m.text, parts=tuple(m.parts or ()), trace=getattr(m, "trace", None) or None,
             error_code=m.error_code, tokens_in=m.tokens_in, tokens_out=m.tokens_out, cost_usd=float(m.cost_usd) if m.cost_usd is not None else None,
-            created_at=m.created_at,
+            created_at=m.created_at, untrusted=read_a_page(m.tool_calls),
         )
 
     def append(self, role: Role, now: datetime, *, text: str = "", status: Status = Status.DONE, client_id: uuid.UUID | None = None) -> StoredMessage:

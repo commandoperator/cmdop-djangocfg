@@ -241,7 +241,7 @@ check_many([(latitude, longitude, address, "DO"), ...])  # thousands at once
 
 - `far` does not say which one is wrong. Trust a point that a person stated.
 - Limits: 50 km for a town or village, 30 km for a resort, marina, beach or bay. A province is measured from its places. `limit_km=` sets your own.
-- `geocode()` uses it: an answer far from the address has `is_suspect` and a sentence in `validation_reason`. It is kept for 7 days, so asking again does not ask the map again.
+- `geocode()` uses it: an answer far from the address has `is_suspect` and a sentence in `validation_reason`. It is asked again after 30 days at the earliest.
 
 ---
 
@@ -275,9 +275,59 @@ python manage.py geo_populate --source own --apply    # writes it
 
 ---
 
+## Streets: the outside map
+
+Our tables know places, not streets. A map outside is asked only when you name one (2.4.296; before, every project asked the public one by itself):
+
+```python
+from django_cfg import GeoConfig, Nominatim, Photon, PublicNominatim
+
+geo = GeoConfig(map=PublicNominatim(contact="https://example.com/contact"))   # the public server of OpenStreetMap
+geo = GeoConfig(map=[PublicNominatim(contact="https://example.com/contact"), Photon(contact="https://example.com/contact")])  # with suggestions while typing
+geo = GeoConfig(map=Nominatim(url="http://nominatim:8080", per_minute=600))   # a server of your own
+```
+
+Read the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) first: naming the public server is your decision. It is for small amounts, one request a second for the whole project and 4 a minute for scripts, and nothing personal may be sent. django-cfg keeps the pace for all processes together, remembers answers and misses, never asks it for suggestions, and stops after a refusal. `GEO_MAP_ENABLED` in the admin's settings switches it off at once. It needs Redis, and `django_rq` for the queue. Show `geo_attribution()` where the results are shown.
+
+### locate(address, country)
+
+For a person who waits:
+
+```python
+from django_cfg.apps.tools.geo import locate
+
+found = locate("Lane 4, Port Alder", "BB")
+found.status      # "found", "not_found", "failed", "later", "off"
+found.latitude, found.longitude
+found.precision   # "building", "street", "place"
+found.verdict     # does the point fit the address, see check()
+```
+
+- Keep only `not_found` as a miss: `failed` means that the map was down, `later` that the address waits in the queue, `off` that nobody may ask.
+- `place` is the middle of a town or an area, never a home. A street that the address does not name counts as a `place`.
+- `wanted="street"` takes nothing wider; `refresh=True` asks again.
+
+### locate_later(rows) and answers(keys)
+
+For jobs. A scheduled task works the queue off at the pace of the map:
+
+```python
+from django_cfg.apps.tools.geo import answers, locate_later
+
+locate_later([(f"home:{home.id}", home.address, "BB") for home in homes], wanted="street")  # returns at once
+
+for key, found in answers(keys).items():  # on the next run of your job; asks nobody
+    if found.status == "found" and found.verdict != "far":
+        ...
+```
+
+The same address again sends no request. A miss is asked again after 30 days, then 90, then never by itself. Addresses are stored as readable text and shown in the admin; rows that nobody has needed for 365 days are deleted (`map_prune_days`). `manage.py geo_map` shows what waits.
+
+---
+
 ## GeocodingService
 
-Geocoding and reverse geocoding with caching.
+The older calls. They go through the same map, pace and memory: without `GeoConfig(map=...)` they answer from our tables only, and a street gives `None`.
 
 ```python
 from django_cfg.apps.tools.geo.services import get_geocoding_service
@@ -307,7 +357,7 @@ if result and not result.is_suspect:
     coordinates = result.coordinates
 ```
 
-A conflicting response stays out of the 30-day cache. A lookup encountering an older cached answer for the wrong country retries immediately. When the provider omits its country code, the service checks the point against the requested country’s reference cities. Without a country filter it uses the country reported by the provider. Sparse reference data can yield `unverified`.
+`geocode()` asks for the full address only. In a job it waits for its turn, some 15 seconds for each address; for many use `locate_later()`.
 
 ### reverse_geocode(lat, lng)
 
@@ -324,7 +374,7 @@ result = service.reverse_geocode(37.5665, 126.978)
 
 ### autocomplete(query, limit)
 
-Fast autocomplete using Photon API.
+Suggestions while somebody types. Streets come from a `Photon` in `GeoConfig(map=...)`, towns from our tables.
 
 ```python
 results = service.autocomplete("bali indo", limit=5)
@@ -403,12 +453,11 @@ LRU in-memory cache for fast repeated lookups:
 | States | 1000 | Session |
 | Cities | 5000 | Session |
 
-### Geocoding Cache
+### Answers of the map
 
-Django cache (Redis/Memcached) for API responses:
+They are kept in a table, not in the cache: see [the outside map](#streets-the-outside-map).
 
-| Operation | TTL |
-|-----------|-----|
+-----------|-----|
 | geocode | 30 days |
 | reverse_geocode | 7 days |
 | autocomplete | 1 hour |

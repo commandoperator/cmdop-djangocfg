@@ -13,6 +13,8 @@ from typing import Any, Callable
 
 from django.core.cache import cache
 
+from django_cfg.core.utils.background import release_connections
+
 from .config import get_sitemap_config
 
 
@@ -95,6 +97,7 @@ def get_or_build(
         if time.monotonic() >= deadline:
             logger.warning("sitemap build for %s still running after %.0fs; not waiting", key, wait_seconds)
             return None
+        release_connections()  # the middleware may have asked the database before us
         time.sleep(_POLL_SECONDS)
         cached = cache_get(key)
         if cached is not None:

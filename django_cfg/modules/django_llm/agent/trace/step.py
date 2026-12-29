@@ -12,6 +12,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from django_cfg.modules.django_llm.agent.trace.place import StepPlace
+
 SCHEMA_VERSION = 1
 
 
@@ -75,6 +77,7 @@ class TraceErrorCode(StrEnum):
     OUTPUT_TRUNCATED = "output_truncated"
     EMPTY_ANSWER = "empty_answer"
     ATTACHMENT_UNREADABLE = "attachment_unreadable"
+    NOT_OPENED = "not_opened"  # a place whose text did not come, whatever the cause: the reader needs no more, and a refused inner address must not say why
     CANCELLED = "cancelled"
     APPROVAL_UNSUPPORTED = "approval_unsupported"
 
@@ -127,6 +130,8 @@ class TraceStep(BaseModel):
     role: ToolRole | None = None  # tool steps only
     label: str = ""  # one readable line for the step ("Searching the knowledge base")
     summary: str = ""  # one readable line for the outcome ("5 documents")
+    place: StepPlace | None = None  # where the step goes: a search, a site (its host), a document
+    text_offset: int | None = None  # how much of the answer's text stood before it (UTF-16 units, a JS `string.length`); None in a trace from before 2.4.297
     started_ms: int = 0  # milliseconds since the trace began
     duration_ms: int | None = None
     args: dict[str, Any] | None = None  # a redacted view, never the raw arguments below level 3

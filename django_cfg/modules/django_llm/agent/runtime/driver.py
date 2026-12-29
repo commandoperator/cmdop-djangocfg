@@ -68,6 +68,7 @@ from django_cfg.modules.django_llm.agent.bus.events import (
     TextDeltaEvent,
     TraceStepEvent,
     UIPayloadEvent,
+    UntrustedContentEvent,
     encode_sse,
 )
 from django_cfg.modules.django_llm import money
@@ -107,6 +108,9 @@ class RunFeed(Protocol):
 
     The driver wakes on ``wake``, sends what ``drain()`` returns, and calls ``finish`` once when the run ends (before the
     last ``drain``), so a feed can add its closing frames. ``Recorder`` (``agent/trace``) is one.
+
+    Two attributes a feed may have: ``sends`` (default True; False: the client did not ask, its frames are stored and take no position in the
+    stream) and ``stores_at_once`` (default True; False: a change waits for the next ``on_flush`` instead of causing one).
     """
 
     wake: asyncio.Event
@@ -399,14 +403,19 @@ class DrivenRun:
                 event.event_seq = position  # stored with the step / part: a resume sends only what is past the id it holds
             return encode_sse(event, "widget", seq=position)
 
-        def feed_frames() -> list[str]:
+        feed_sends = getattr(feed, "sends", True)
+        feed_at_once = getattr(feed, "stores_at_once", True)
+
+        def feed_frames() -> tuple[list[str], bool]:
+            """The frames to send, and whether the feed has something new to store."""
             if feed is None:
-                return []
+                return [], False
             try:
-                return [frame(ev) or "" for ev in feed.drain()]
+                events = feed.drain()
+                return [frame(ev) or "" for ev in events] if feed_sends else [], bool(events)
             except Exception:  # noqa: BLE001 - a side channel must not kill the run
                 logger.exception("run driver: the feed failed")
-                return []
+                return [], False
 
         try:
             yield frame(self._run) or ""
@@ -423,8 +432,10 @@ class DrivenRun:
                     if await self._cancelled():
                         status = "cancelled"
                         break
-                chunks = feed_frames()
-                if chunks:  # a step changed: store it before it is sent, so a second reader finds what the first one saw
+                chunks, news = feed_frames()
+                if news and not feed_at_once:
+                    unsaved = True
+                elif news:  # a step changed: store it before it is sent, so a second reader finds what the first one saw
                     last_flush = now
                     unsaved = False
                     await self._flush(state)
@@ -489,7 +500,7 @@ class DrivenRun:
                     last_flush = last_sent
                     unsaved = False
                     await self._flush(state)
-                elif isinstance(event, (StatusEvent, ReasoningDeltaEvent, ReasoningEndEvent)):
+                elif isinstance(event, (StatusEvent, ReasoningDeltaEvent, ReasoningEndEvent, UntrustedContentEvent)):
                     last_sent = time.monotonic()
                     yield frame(event) or ""
                 elif isinstance(event, DoneEvent):
@@ -531,7 +542,7 @@ class DrivenRun:
                     feed.finish(status or "cancelled", code, tokens_in=state.tokens_in, tokens_out=state.tokens_out, cost_usd=state.cost_usd, model=state.model)
                 except Exception:  # noqa: BLE001
                     logger.exception("run driver: the feed could not close")
-            closing = feed_frames()  # positions are taken now, so the stored trace carries every step's id; they are sent after the finalize
+            closing, _ = feed_frames()  # positions are taken now, so the stored trace carries every step's id; they are sent after the finalize
             outcome = RunOutcome(
                 status=status or "cancelled",
                 state=state,

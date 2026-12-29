@@ -434,6 +434,22 @@ describe("terminal states", () => {
     expect(at(messages(store), 1).status).toEqual({ state: "interrupted" });
     expect(store.getState().inFlight).toBeNull();
   });
+
+  // MUTANT: only set the status -> the step the person stopped reads as running for as long as the transcript lives.
+  it("closes the steps that stop() left open", async () => {
+    const controlled = controlledAdapter();
+    const store = makeStore(controlled.adapter);
+    const turn = store.send({ text: "hi" });
+    await controlled.started;
+    controlled.push({ type: "message-start", messageId: "a1", createdAt: 1 });
+    controlled.push({ type: "tool-input-start", toolCallId: "c1", toolName: "read" });
+    await vi.waitFor(() => expect(at(messages(store), 1).parts).toHaveLength(1));
+    store.stop();
+    controlled.fail(new Error("The operation was aborted"));
+    await turn;
+
+    expect(at(messages(store), 1).parts[0]).toMatchObject({ meta: { status: "cancelled" } });
+  });
 });
 
 describe("subscriptions", () => {

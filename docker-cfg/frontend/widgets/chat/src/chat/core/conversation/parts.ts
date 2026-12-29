@@ -65,6 +65,19 @@ export interface StepRef {
 }
 
 /**
+ * Where a step goes: a site, a document, a search. The kind picks the icon and the verb, the name is
+ * the object of the sentence ("Reading example.com"). An open set: a kind this widget does not know is
+ * drawn by the step's own role.
+ */
+export interface StepPlace {
+  readonly kind: string;
+  /** A host, a title, a number. Absent where the server may not say it. */
+  readonly name?: string;
+  /** Only a part of it was read. */
+  readonly partial?: boolean;
+}
+
+/**
  * What a step carries beyond its part's own fields, all optional and additive:
  * a part from a producer that knows nothing of traces has none of it.
  *
@@ -79,6 +92,7 @@ export interface StepMeta {
   /** A readable title and a readable outcome, both written by the server. */
   readonly label?: string;
   readonly summary?: string;
+  readonly place?: StepPlace;
   /** Why the step ran, and what it searched for. Level 2 and above only. */
   readonly purpose?: string;
   readonly query?: string;
@@ -286,6 +300,8 @@ export interface ChatMessage {
   readonly private?: { readonly with: string };
   /** How the host wants the row marked: it names this seat (`mention`) or is a private line (`private`). Absent: not marked. */
   readonly highlight?: "mention" | "private";
+  /** The answer may repeat what a stranger wrote (a web page that was read for it): the whole message is drawn as with the host's `untrustedContent`. Never taken back. */
+  readonly untrusted?: true;
   /** How far the assistant is with this line, when it took it. Absent: it did not, or has not said. */
   readonly reply?: MessageReply;
 }

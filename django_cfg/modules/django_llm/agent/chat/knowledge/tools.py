@@ -198,6 +198,14 @@ class KbSession:
         self.opened.add(page.path)
         return wrap(f"{page.path}\n{text}\n{page.footer}")
 
+    def title_of(self, path: object) -> str:
+        """The title of a file of this base; `""` for a path that is none."""
+        try:
+            wanted = clean_doc_path(path) if isinstance(path, str) else ""
+        except PathRejected:
+            return ""
+        return next((e.title for e in self.base.entries() if e.path == wanted), "")
+
     def read_evidence(self) -> tuple[ReadSpan, ...]:
         """Current admitted spans actually opened by this session, for typed host evidence."""
         known = {e.path for e in self.base.entries()}

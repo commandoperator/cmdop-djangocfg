@@ -5,7 +5,8 @@
  * carry more than the screen did.
  */
 
-import { detailOf, type ResolvedPrivacy, type StepDetail } from "./privacy";
+import { detailOf, type StepDetail } from "./detail";
+import type { ResolvedPrivacy } from "./privacy";
 import type { RunStep, RunView } from "./view";
 
 export interface ExportWords {

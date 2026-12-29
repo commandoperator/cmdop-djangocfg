@@ -6,6 +6,7 @@ the schema as a `oneOf` of frame schemas, and every refusal before it is problem
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 from typing import Any
 
@@ -34,6 +35,14 @@ from django_cfg.modules.django_llm.agent.chat.service import ChatService
 from django_cfg.modules.django_llm.agent.chat.tail import Cursor
 
 STREAM_MEDIA_TYPE = "text/event-stream"
+STEPS = OpenApiParameter(
+    "steps", int, OpenApiParameter.QUERY, required=False, enum=[1],
+    description="`1`: this client draws what the agent does, so send the `trace_step` frames, or the stored `trace`, of a chat that records them quietly (`ChatKind.steps`). Without it such a chat sends none.",
+)
+
+
+def asks_for_steps(request) -> bool:
+    return request.query_params.get("steps") == "1"
 
 
 
@@ -160,11 +169,11 @@ class ThreadsView(ChatView):
 class ThreadView(ChatView):
     """One session with its messages (the newest page, oldest first)."""
 
-    docs = {"GET": Doc("threads_retrieve", "Load a chat", {200: s.ThreadDetailSerializer, **problems(401, 404)})}
+    docs = {"GET": Doc("threads_retrieve", "Load a chat", {200: s.ThreadDetailSerializer, **problems(401, 404)}, parameters=(STEPS,))}
 
     def get(self, request, thread_id):
         thread = self.thread_of(request, thread_id)
-        messages = s.MessageSerializer(self.service.page(thread), many=True, context=self.message_context(request, thread.kind))
+        messages = s.MessageSerializer(self.service.page(thread), many=True, context={**self.message_context(request, thread.kind), "steps": asks_for_steps(request)})
         return Response({**s.ThreadSerializer(thread).data, "messages": messages.data})
 
 
@@ -175,7 +184,7 @@ class MessagesView(ChatView):
         "POST": Doc(
             "messages_create", "Send a message, stream the answer",
             {(200, STREAM_MEDIA_TYPE): FRAME, **problems(400, 401, 403, 404, 409, 429, 503)},
-            request=s.SendSerializer, parameters=(RETRY_AFTER,),
+            request=s.SendSerializer, parameters=(RETRY_AFTER, STEPS),
         )
     }
 
@@ -189,6 +198,8 @@ class MessagesView(ChatView):
             self.actor(request), thread, data["text"], data.get("client_id"), data.get("context"),
             attachments=[a["id"] for a in data.get("attachments") or []],
         )
+        if asks_for_steps(request):
+            opened = dataclasses.replace(opened, steps=True)
         return StreamingHttpResponse(self.service.frames(opened), content_type=STREAM_MEDIA_TYPE, headers=SSE_HEADERS)  # a resend of a running answer streams it from storage
 
 
@@ -202,6 +213,7 @@ class MessageStreamView(ChatView):
             parameters=(
                 OpenApiParameter("after", int, OpenApiParameter.QUERY, required=False, description="The last frame `id:` the client holds; only later steps and parts are sent. The `Last-Event-ID` header is read when this is left out. Default 0."),
                 OpenApiParameter("text_offset", int, OpenApiParameter.QUERY, required=False, description="How much of the answer's text the client holds, in UTF-16 code units (a JavaScript `string.length`). Default 0."),
+                STEPS,
             ),
         )
     }
@@ -218,7 +230,7 @@ class MessageStreamView(ChatView):
             return Problem(400, "invalid", "after and text_offset must be whole numbers.").response()
         if after < 0 or offset < 0:
             return Problem(400, "invalid", "after and text_offset must not be negative.").response()
-        frames = self.service.attach(thread, message_id, Cursor(after=after, text_offset=offset))
+        frames = self.service.attach(thread, message_id, Cursor(after=after, text_offset=offset, steps=asks_for_steps(request)))
         return StreamingHttpResponse(frames, content_type=STREAM_MEDIA_TYPE, headers=SSE_HEADERS)
 
 

@@ -359,10 +359,15 @@ class ServiceConformance:
     def test_trace_frames_and_the_stored_trace_follow_the_kinds_level(self):
         for kind in self.kinds:
             level = self._kind(kind).trace_level
+            quiet = self._kind(kind).shows_steps
             _, message_id, body = self._answer(kind)
             frames, ids = parse_sse(body), sse_ids(body)
             steps = [f for f in frames if f["type"] == "trace_step"]
             stored = self.service.message_model.objects.get(pk=message_id).trace
+            if quiet:
+                assert not steps, f"[{kind}] steps are sent to a client that did not ask for them (?steps=1)"
+                assert stored and stored["status"] == "done", f"[{kind}] no trace stored on the answer row (missing `trace` column or sink?)"
+                continue
             if level == 0:
                 assert not steps and stored is None, f"[{kind}] trace_level 0 must send and store nothing"
                 continue

@@ -1,7 +1,7 @@
 /**
  * The assistant SSE vocabulary, one version of it: `run`, `status`, `text_delta`, `ui_payload`, `done`, `error`, each as `data: {json with type}\n\n`.
  * The only file that knows the frame shapes. A host's structured parts travel as `ui_payload` `{kind, data}` and are drawn by the host's renderer for that kind.
- * `reasoning_delta` / `reasoning_end` and `trace_step` are optional layers: a host that never emits them is unaffected.
+ * `reasoning_delta` / `reasoning_end` and `trace_step` and `untrusted_content` are optional layers: a host that never emits them is unaffected.
  * An unknown `type` is ignored and a malformed frame is dropped: the contract is forward compatible.
  */
 
@@ -20,6 +20,7 @@ export type Frame =
   | { type: 'reasoning_delta'; delta: string }
   | { type: 'reasoning_end'; elapsed_ms: number | null; tokens: number | null }
   | { type: 'trace_step'; event_seq: number | null; step: TraceStep }
+  | { type: 'untrusted_content' }
   | { type: 'ui_payload'; kind: string; data: unknown }
   | { type: 'done'; finish_reason: string | null; tokens_in: number | null; tokens_out: number | null; cost_usd: number | null; replayed: boolean }
   | { type: 'error'; code: StreamErrorCode; message: string; retryable: boolean };
@@ -52,6 +53,8 @@ export function decodeFrame(raw: unknown): Frame | null {
       const step = decodeStep(raw.step, eventSeq ?? undefined);
       return step === null ? null : { type: 'trace_step', event_seq: eventSeq, step };
     }
+    case 'untrusted_content':
+      return { type: 'untrusted_content' };
     case 'ui_payload':
       return str(raw.kind) && raw.kind !== '' && 'data' in raw ? { type: 'ui_payload', kind: raw.kind, data: raw.data } : null;
     case 'done':

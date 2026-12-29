@@ -12,9 +12,10 @@
  */
 
 import type { HumanCardCopy, RequestCardCopy } from "./types-cards";
+import type { RunCopy } from "./types-run";
 import type { PluralCopy } from "@djangocfg/i18n/copy";
 
-export type { PluralCopy };
+export type { PluralCopy, RunCopy };
 
 /** Copy for the transcript: the log, its empty state, and the wait. */
 export interface TranscriptCopy {
@@ -118,62 +119,6 @@ export interface ToolCopy {
   readonly cancelled: string;
   /** The counter settled successful calls fold into. `{{count}}`. */
   readonly used: PluralCopy;
-}
-
-/** The statuses a step can be in, as words. */
-export type RunStatusWord = "running" | "ok" | "error" | "timeout" | "skipped" | "cancelled" | "denied" | "pending";
-/** The kinds of step that have a generic word (a step with no title of its own is called by it). */
-export type RunKindWord = "model" | "reasoning" | "tool" | "approval" | "handoff" | "guardrail" | "source" | "error" | "usage" | "note";
-
-/** Copy for the Run block: what the answer did, as a summary line and a timeline. */
-export type RunVerbWord = "read" | "search" | "write" | "other" | "think";
-
-/** One verb phrase, settled and while it runs. */
-export interface RunVerbCopy {
-  readonly done: string;
-  readonly live: string;
-}
-
-export interface RunCopy {
-  /** Names the timeline for a screen reader. */
-  readonly label: string;
-  readonly working: string;
-  /** The settled header: "Worked for 10s". `{{time}}`. */
-  readonly worked: string;
-  /** The settled header when the server sent no timing. */
-  readonly done: string;
-  /** A step with no server wording: a phrase per kind of work. `{{object}}` is what it touched (a source's title, else the tool's name); `think` has none. */
-  readonly verb: Readonly<Record<RunVerbWord, RunVerbCopy>>;
-  /** The running counter beside the live step. `{{count}}`. */
-  readonly tools: PluralCopy;
-  /** A count of failed steps. `{{count}}`. */
-  readonly failed: string;
-  readonly show: string;
-  readonly hide: string;
-  readonly stepShow: string;
-  readonly stepHide: string;
-  readonly status: Readonly<Record<RunStatusWord, string>>;
-  readonly kind: Readonly<Record<RunKindWord, string>>;
-  readonly arguments: string;
-  readonly result: string;
-  readonly sources: string;
-  readonly purpose: string;
-  readonly query: string;
-  /** `{{input}}` and `{{output}}`. */
-  readonly tokens: string;
-  /** The server held this step's details back. */
-  readonly notShared: string;
-  readonly masked: string;
-  readonly truncated: string;
-  readonly retryable: string;
-  readonly copy: string;
-  readonly copied: string;
-  /** `{{count}}`. */
-  readonly more: string;
-  /** Settled steps folded past the cap. `{{count}}`. */
-  readonly earlier: string;
-  /** Steps the server dropped from the stored record. `{{count}}`. */
-  readonly omitted: string;
 }
 
 /** Copy for the strip of prompts waiting for the current turn to end. */

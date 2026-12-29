@@ -128,7 +128,7 @@ export function createVisitorChatTransport(config: VisitorConfig): { transport: 
     async load(id, signal): Promise<StoredConversation> {
       const token = store.token();
       if (!token || id !== store.thread()) throw new ThreadNotFoundError();
-      const response = await call(`${baseUrl}${mount}/threads/${encodeURIComponent(id)}${tail}`, { credentials: 'omit', headers: headers(token), signal });
+      const response = await call(`${baseUrl}${mount}/threads/${encodeURIComponent(id)}${tail}?steps=1`, { credentials: 'omit', headers: headers(token), signal });
       if (response.status === 404) {
         store.setThread(null);
         throw new ThreadNotFoundError();

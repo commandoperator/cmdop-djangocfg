@@ -137,7 +137,8 @@ class ChatKind:
     history_window: int = 20  # messages the model sees, newest last
     history_chars: int | None = 60_000  # and at most this many characters of them, tool calls included: over it the oldest are left out (`history.fit_history`); None = no limit
     trace_level: int = 0  # detail of the answer's trace, recorded, sent and stored: 0 none, 1 labels and codes (public chats), 2 + purpose and the views `trace_tools` declares (own-data chats), 3 admin only
-    trace_tools: "Mapping[str, ToolTrace] | None" = None  # {tool name: ToolTrace}: the label, role and the arguments/result a tool allows into the trace; an undeclared tool shows its label only
+    steps: bool | None = None  # the line "Reading example.com…" in the chat: record where the agent goes, and send it to a client that asks (`?steps=1`). None = on with `web=True`, else off; the ready chat has it on. Read only while `trace_level` is 0: a level says all by itself
+    trace_tools: "Mapping[str, ToolTrace] | None" = None  # {tool name: ToolTrace}: the place, label, role and the arguments/result a tool allows into the trace; an undeclared tool shows its label only, and with `steps` not even that
     phase_for_tool: Mapping[str, str] | Callable[[str], str] | None = None  # status phase per tool; default "searching"
     stream_reasoning: bool = False  # send the model's thinking as reasoning_* frames (a public chat opts in)
     empty_text_with: frozenset[str] = frozenset()  # a turn may carry empty text when its context holds one of these keys with a value (a hidden "system feedback" turn, e.g. `{"feedback"}`); declare them in `transient_context` too
@@ -156,6 +157,7 @@ class ChatKind:
     attachments: "AttachmentPolicy | None" = None  # opt-in files on a message (default off: the routes answer 404 and history carries none); see chat.attachments
     detach: bool = False  # opt-in: the answer keeps running when the reader disconnects (a closed tab, a lost network) and is stored `done`; off, a disconnect cancels it (what was said is kept, `cancelled`). Needs an ASGI host and `timeout_s` bounds it; turn it on for tool-using kinds that mutate data
     knowledge: Any = None  # opt-in knowledge base (default off): True, a subfolder name, a Path, a KnowledgeBase, `Knowledge(...)`, or a callable of the deps; see chat.knowledge
+    web: bool | None = None  # True: the agent may open web pages that the person names, and follow their links (`web_open`, `web_find`). Only where nothing private can be drawn out: every tool of the answer says `ToolMeta(public=True)` and only reads, a knowledge base is `Knowledge(public=True)`, no file in the thread, a signed-in person, no `spend`. Decided for each answer, the reason is in the log. None = False: a kind of your own says it. See `agent/web/@docs/chat-tools.md`
     turn_note: Callable[[Any], "str | None"] | None = None  # (deps) -> what is open on the person's screen now, in one line, with the id a tool needs; stands in front of the current message, for the model only. None: the page's own subject or title
     task: str | None = None  # instead of `models`: a task of the catalogue ("reply_chat"). Its models, prices, data rules and model settings come with it, `DJANGO_LLM_TASKS` applied
 
@@ -173,6 +175,16 @@ class ChatKind:
     def learns_user(self) -> bool:
         """`learn_user`, or when it is not set: a kind that tells the model nothing about the person keeps nothing from them either."""
         return self.about_user is not False if self.learn_user is None else self.learn_user
+
+    @property
+    def shows_steps(self) -> bool:
+        """The line of steps without a `trace_level`. A chat that opens web pages has it by itself: code, not the model, then says what did not open."""
+        return self.trace_level == 0 and (bool(self.web) if self.steps is None else self.steps)
+
+    @property
+    def recorded_level(self) -> int:
+        """The level at which an answer is recorded and its stored trace is read."""
+        return self.trace_level or int(self.shows_steps)
 
     def allows_empty_text(self, turn_context: Mapping[str, Any] | None) -> bool:
         """True when `turn_context` holds a value under one of `empty_text_with`: the turn then needs no words of its own."""
@@ -199,6 +211,9 @@ class ChatKind:
             raise ValueError(f"chat kind {self.name!r} needs a task or at least one model")
         if not 0 <= self.trace_level <= 3:
             raise ValueError(f"chat kind {self.name!r}: trace_level must be 0, 1, 2 or 3, not {self.trace_level!r}")
+        for name in ("steps", "web"):
+            if getattr(self, name) not in (None, True, False):
+                raise ValueError(f"chat kind {self.name!r}: {name} must be True, False or None, not {getattr(self, name)!r}")
         from django_cfg.modules.django_llm.agent.chat import answer_language, person
 
         person.check(self.about_user, self.name)

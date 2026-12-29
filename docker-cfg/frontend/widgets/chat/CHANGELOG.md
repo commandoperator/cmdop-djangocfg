@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.113] - 2026-12-29
+
+- **The chat shows what the agent does and where it goes**, in one line in the place of "Thinking": "Reading example.com…", then "Read example.com +2 · 8s", which opens into the list. On by default in `AssistantChat`; it needs a server that sends steps (django-cfg, coming), and without one the chat is as before.
+  - `steps={false}` switches it off, `steps={{ labels: { find_order: 'Looking up your order' } }}` gives your tools your words.
+  - A chat with its own `tool`, `reasoning` or `run` renderer keeps it and gets nothing new, unless it sets `steps`.
+  - "Read" stands only over a page whose text came. A page that did not open is named ("not read: shop.example"); if nothing opened, a sentence under the answer says so. A change that failed is named ("Not done: ...").
+  - The same line after a reload: the thread kit and the visitor's chat keep `trace`.
+- **Changed for a chat where the server already sends steps** (a `trace_level`): the line takes the place of the tool cards and of the words of a thought. `steps={{ showReasoningText: true }}` shows those words in the list, `steps={false}` brings the cards back.
+- Run block (`createRunRenderer`): the live line counts no tools; the list leaves out model requests and usage unless `usage: true`; a stopped run no longer opens itself; a verb is not guessed from a tool's name any more, so give the tool a `role` or a label.
+- A model request or a usage line no longer ends "Thinking" or opens an empty "Worked" block under the answer, and "Thinking" is in the reader's language.
+- **An answer that may repeat a web page is drawn as with `untrustedContent`**, by itself, when the server says so (the frame `untrusted_content`, live and after a reload, for visitors too): no titles are looked up for its links, a labelled link names its site. Only that answer; the prop still covers all of them.
+- **No gap behind a link any more** ("Services      ."): the copy button kept its room, 44 px in many projects, while it was invisible. It comes over the next words when the link is hovered or reached by Tab. A long labelled link now breaks over lines like the text around it. On touch the button stands beside the link, smaller.
+- Stop closes the step it stopped. It read as running for as long as the transcript lived.
+- "Thinking" stands a little higher and no longer moves down (by up to 44 px) when the answer opens.
+- New: `StepMeta.place`, `TransportConfig.steps`, `SendInput.steps`, `UnopenedNote`, `askForSteps`, `NOT_OPENED`, the token `--chat-warning`.
+
 ## [0.1.112] - 2026-12-29
 
 - **Pictures come from the page's own origin only, unless the host names others**: `<AssistantChat pictureOrigins={['https://cdn.example.com']}>`. This is the default now, for every chat, and one rule for pictures in the text, cards, comparisons, media blocks with their posters, and link previews.

@@ -21,7 +21,7 @@ import sys
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import aclosing
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timedelta, timezone as dt_timezone
 from itertools import zip_longest
 from typing import TYPE_CHECKING, Any
@@ -35,7 +35,7 @@ from pydantic import BaseModel, ValidationError
 from pydantic_ai.models import Model
 
 from django_cfg.modules.django_llm import money
-from django_cfg.modules.django_llm.agent.bus.events import RunEvent, encode_sse
+from django_cfg.modules.django_llm.agent.bus.events import RunEvent, TextDeltaEvent, encode_sse
 from django_cfg.modules.django_llm.agent.chat import answering, contract, kind as kinds, profile
 from django_cfg.modules.django_llm.agent.chat.actor import as_actor, hook_actor, supports_visitors
 from django_cfg.modules.django_llm.agent.chat.admission import MonetaryPolicy, SpendDenied, SpendTicket
@@ -57,6 +57,7 @@ from django_cfg.modules.django_llm.agent.runtime.detach import detached
 from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult
 from django_cfg.modules.django_llm.agent.runtime.tally import UsageTally
 from django_cfg.modules.django_llm.agent.trace import MessageJsonSink, Recorder, TraceSink
+from django_cfg.modules.django_llm.agent.web.stored import called_in, mark, read_a_page
 from django_cfg.modules.django_llm.catalog.prices import PRICES
 from django_cfg.modules.django_llm.catalog.tasks import task_policy
 from django_cfg.modules.django_llm.core.errors import LLMBudgetError, LLMPurposeBudgetSpent
@@ -97,6 +98,9 @@ async def under_purpose(source: AsyncIterator[Any], name: str) -> AsyncIterator[
         close = getattr(iterator, "aclose", None)
         if close is not None:
             await close()
+
+#: The newest messages of a person in which an address is looked for.
+WEB_WORDS_OF = 200
 
 #: Appended to an answer that did not finish when it is replayed to the model, so a cut-off text is not read as a complete one.
 INTERRUPTED_NOTE = "[interrupted: this answer was cut off before it was finished]"
@@ -200,6 +204,8 @@ class Opened:
     client: Any = None  # the kind's validated `_client` (`chat.page.take_client`), this turn only; never stored
     person: dict | None = None  # facts about the user for the prompt (`chat.person`), this turn only; never stored
     learner: Any = None  # the tool that puts this user's profile right (`chat.profile`); None for a visitor or a kind without it
+    web: Any = None  # what the thread allows of the web tools (`agent.web.policy.WebTurn`); None for a kind without `web=True`
+    steps: bool = False  # the client asked for the steps (`?steps=1`); a view sets it with `dataclasses.replace(opened, steps=True)`
 
 
 def day_start(now: datetime) -> datetime:
@@ -444,6 +450,8 @@ class ChatService:
                 calls = [c for c in (m.tool_calls or []) if isinstance(c, dict) and c.get("output") is not None]
                 if calls:
                     item["tool_calls"] = calls
+            if m.role == rules.Role.ASSISTANT and read_a_page(m.tool_calls):
+                item["read_a_page"] = True  # for the answer that follows; not for the model
             out.append(item)
         return fit_history(out, chat_kind.history_chars)
 
@@ -681,8 +689,6 @@ class ChatService:
         ticket = None
         # Capture the exact connection and chain accepted with the reservation.
         # A later policy reload cannot move this attempt to another provider.
-        from dataclasses import replace
-
         snapshot = replace(
             policy,
             spend=money,
@@ -722,7 +728,8 @@ class ChatService:
             if started.runs_model and chat_kind.learns_user and scope_user is not None and profile.takes_tools(chain_of(chat_kind, policy)):
                 spoken = "\n".join([str(h.get("content") or "") for h in prior if h.get("role") == "user"] + [started.user.text or ""])
                 learner = profile.tool_for(scope_user, spoken)
-            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client, person, learner)
+            web = self._web_turn(thread, scope_user) if started.runs_model and chat_kind.web else None
+            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client, person, learner, web)
         except BaseException:
             if ticket is not None and money is not None:
                 self._release_reserved(money, ticket)
@@ -734,6 +741,41 @@ class ChatService:
                 except Exception:
                     log.warning("chat: preparation closure failed answer=%s", started.assistant.id)
             raise
+
+    def _web_turn(self, thread, user) -> Any:
+        """Everything the web tools depend on that is stored: the person's own words, what this thread has called, whether it holds a file."""
+        from django_cfg.modules.django_llm.agent.web.policy import WebTurn
+
+        rows = self.message_model.objects.in_thread(thread)
+        called, read = self._called_before(rows.filter(role=rules.Role.ASSISTANT))
+        files = self.attachment_model
+        return WebTurn(
+            thread=f"{thread._meta.label_lower}:{thread.pk}",
+            user=None if user is None else user.pk,
+            words=tuple(rows.filter(role=rules.Role.USER).order_by("-seq").values_list("text", flat=True)[:WEB_WORDS_OF])[::-1],
+            called=called,
+            read_before=read,
+            files=files is not None and files.objects.filter(message__in=rows.values("pk")).exists(),
+            visitor=user is None or bool(getattr(thread, "visitor", "")),
+        )
+
+    @staticmethod
+    def _called_before(answers) -> tuple[frozenset[str], bool]:
+        """The tools that the thread's answers have called, and whether one read a web page. Newest first and only up to a row whose mark speaks for all
+        before it, as a rule the last one: a thread is read through once, when the web is switched on for a chat that has long been going."""
+        called: set[str] = set()
+        read, below = False, None
+        while True:
+            older = answers if below is None else answers.filter(seq__lt=below)
+            rows = list(older.order_by("-seq").values_list("seq", "tool_calls")[: 2 if below is None else 50])
+            for below, calls in rows:
+                names, whole = called_in(calls)
+                called |= names
+                read = read or read_a_page(calls)
+                if whole:
+                    return frozenset(called), read
+            if not rows:
+                return frozenset(called), read
 
     def _validate_spend_kind(self, chat_kind: ChatKind, policy: ChatPolicy) -> None:
         from django_cfg.modules.django_llm.agent.runtime.bounded_model import validate_paid_kind
@@ -860,8 +902,9 @@ class ChatService:
             store.reap(timezone.now() - timedelta(seconds=policy.stale_run_seconds))
             self._close_dead(self.message_model.objects.in_thread(thread))
 
+        level = chat_kind.trace_level or int(chat_kind.shows_steps and cursor.steps)
         return follow(
-            lambda: store.progress(message_id), Tailer(run, cursor, chat_kind.trace_level),
+            lambda: store.progress(message_id), Tailer(run, cursor, level),
             poll_s=policy.tail_poll_s, ping_s=policy.ping_s, is_stale=lambda row: self._stale(row, timezone.now()), reap=reap,
         )
 
@@ -877,7 +920,7 @@ class ChatService:
         client_id = turn.user.client_id
         run = RunEvent(thread_id=str(opened.thread.pk), message_id=str(answer.id), client_id=str(client_id) if client_id else None, seq=answer.seq)
         if turn.kind is rules.TurnKind.LIVE:
-            async for chunk in self._follow(opened.thread, opened.store, opened.kind, RunEvent(thread_id=run.thread_id, message_id=run.message_id, client_id=run.client_id, seq=run.seq, resume=True), answer.id, Cursor()):
+            async for chunk in self._follow(opened.thread, opened.store, opened.kind, RunEvent(thread_id=run.thread_id, message_id=run.message_id, client_id=run.client_id, seq=run.seq, resume=True), answer.id, Cursor(steps=opened.steps)):
                 yield chunk
             return
         if turn.kind is rules.TurnKind.REPLAY:
@@ -916,7 +959,7 @@ class ChatService:
                 if progress is None or progress.status is not rules.Status.RUNNING:
                     await sync_to_async(self._release_reserved)(spend, ticket)
                     if progress is not None:
-                        async for chunk in self._follow(opened.thread, opened.store, opened.kind, run, answer.id, Cursor()):
+                        async for chunk in self._follow(opened.thread, opened.store, opened.kind, run, answer.id, Cursor(steps=opened.steps)):
                             yield chunk
                     return
             except BaseException:
@@ -938,7 +981,7 @@ class ChatService:
                     await _close_unrun(opened.store, answer.id, opened.kind)
                 raise
             if not claimed:
-                async for chunk in self._follow(opened.thread, opened.store, opened.kind, run, answer.id, Cursor()):
+                async for chunk in self._follow(opened.thread, opened.store, opened.kind, run, answer.id, Cursor(steps=opened.steps)):
                     yield chunk
                 return
             try:
@@ -952,7 +995,8 @@ class ChatService:
         store, chat_kind = opened.store, opened.kind
         try:
             out = StreamRunResult()
-            recorder = Recorder(chat_kind.trace_level, guided_by=chat_kind.prompt_version) if chat_kind.trace_level > 0 else None
+            quiet = chat_kind.shows_steps
+            recorder = Recorder(chat_kind.recorded_level, guided_by=chat_kind.prompt_version, quiet=quiet, sends=opened.steps or not quiet) if chat_kind.recorded_level > 0 else None
             sink = (self.trace_sink or MessageJsonSink)(store, answer.id) if recorder is not None else None
         except BaseException:
             try:
@@ -962,27 +1006,38 @@ class ChatService:
                     await self._finish_spend(opened, attempt)
             raise
 
+        after_a_page = any(item.get("read_a_page") for item in opened.history) or (opened.web is not None and opened.web.read_before)
+
+        def calls_of() -> list[dict]:
+            """The run's calls, behind the mark of what the thread has done."""
+            if opened.web is None and not after_a_page:
+                return list(out.tool_calls)
+            return [mark(read=after_a_page or out.read_a_page, called=opened.web.called if opened.web is not None else None, ours=out.web_tools), *out.tool_calls]
+
         def parts_of(state: RunState) -> list[dict]:
             return [{"kind": p.kind, "data": p.data, "event_seq": p.event_seq, "text_offset": p.text_offset} for p in state.payloads]
 
         def on_flush(state: RunState) -> None:
-            rules.flush(store, answer.id, text=state.text, parts=parts_of(state), tool_calls=list(out.tool_calls))
-            if sink is not None and recorder is not None:
+            rules.flush(store, answer.id, text=state.text, parts=parts_of(state), tool_calls=calls_of())
+            if sink is not None and recorder is not None and (recorder.changed or not recorder.quiet):
                 sink.write(recorder.doc())
 
         def on_finish(outcome: RunOutcome) -> None:
             state = outcome.state
             status = {"done": rules.Status.DONE, "error": rules.Status.ERROR}.get(outcome.status, rules.Status.CANCELLED)
             code = (outcome.error_code if outcome.error_code in rules.ErrorCode._value2member_map_ else "failed") if status is rules.Status.ERROR else ""
-            if sink is not None and recorder is not None:
+            trace = {}
+            if type(sink) is MessageJsonSink and hasattr(self.message_model, "trace"):
+                trace = {"trace": recorder.doc()}  # with the write that closes the row
+            elif sink is not None and recorder is not None:
                 sink.flush(recorder.doc())  # before the row closes: a follower that sees the closed row finds the whole trace
             if status is rules.Status.DONE and self._answered_again(store, answer.id):
                 status = rules.Status.CANCELLED  # closed too early and asked again: one question has one answer
             rules.finish(
                 store, answer.id, status=status, text=state.text, error_code=code,
-                parts=parts_of(state), tool_calls=list(out.tool_calls),
+                parts=parts_of(state), tool_calls=calls_of(),
                 tokens_in=state.tokens_in or 0, tokens_out=state.tokens_out or 0, cost_usd=state.cost_usd,
-                latency_ms=outcome.latency_ms, model=state.model or "", prompt_version=chat_kind.prompt_version,
+                latency_ms=outcome.latency_ms, model=state.model or "", prompt_version=chat_kind.prompt_version, **trace,
             )
             if status is rules.Status.DONE:
                 answering.learn(chat_kind.name, bool(getattr(opened.thread, "visitor", "")), works=True)
@@ -1024,10 +1079,12 @@ class ChatService:
                 events = kind_source(
                     chat_kind, opened.deps, history, prompt, model=model, out=out,
                     pricer=self.pricer or self.fallback_pricer(chat_kind), price_timeout_s=self.policy.price_timeout_s,
-                    trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, words=words, **({"paid_attempt": attempt} if attempt is not None else {}),
+                    trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, words=words, web=opened.web, **({"paid_attempt": attempt} if attempt is not None else {}),
                 )
                 async with aclosing(events):
                     async for event in events:
+                        if recorder is not None and isinstance(event, TextDeltaEvent):
+                            recorder.heard(event.delta)  # a step stands behind the words before it
                         yield event
 
             source = answer_events()

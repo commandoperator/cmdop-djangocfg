@@ -24,6 +24,6 @@ export function chatCalls(freshToken: () => Promise<string | null>): ChatThreadC
   return {
     list: ({ signal }) => call('threads/', { signal }),
     create: ({ body }) => call('threads/', { method: 'POST', body: JSON.stringify(body ?? {}) }),
-    retrieve: ({ path, signal }) => call(`threads/${encodeURIComponent(path.thread_id)}/`, { signal }),
+    retrieve: ({ path, signal }) => call(`threads/${encodeURIComponent(path.thread_id)}/?steps=1`, { signal }),
   };
 }

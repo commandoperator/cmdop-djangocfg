@@ -88,6 +88,7 @@ class Progress:
     text: str = ""
     parts: tuple = ()
     trace: dict | None = None
+    untrusted: bool = False  # a web page was read for this answer or an earlier one of the thread
     error_code: str = ""
     tokens_in: int = 0
     tokens_out: int = 0

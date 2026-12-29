@@ -79,6 +79,20 @@ test('load maps messages: unknown status reads as error, empty error_code as nul
   assert.equal(conversation.messages[1]!.error_code, 'busy');
 });
 
+// Generated while the route had no query: it still fits the type.
+const older = async (options: { path: { thread_id: string }; query?: never; signal?: AbortSignal }) => ({ data: { ...ROW, id: options.path.thread_id, messages: [] } });
+
+test('load asks for the stored steps, unless the chat wants none', async () => {
+  const seen: unknown[] = [];
+  const client = calls({ retrieve: async (options) => (seen.push(options.query), { data: { ...ROW, messages: [] } }) });
+  const { signal } = new AbortController();
+  const connected = (steps?: boolean) => createChatTransport({ client, baseUrl: 'https://api.test', mount: '/apix/assistant', getToken: () => 'tok', steps }).api;
+  await connected().load('t1', signal);
+  await connected(false).load('t1', signal);
+  assert.deepEqual(seen, [{ steps: 1 }, undefined]);
+  assert.equal((await connect(calls({ retrieve: older })).api.load('t1', signal)).id, 't1');
+});
+
 test('a 404 is ThreadNotFoundError; any other failure is a plain error', async () => {
   const signal = new AbortController().signal;
   await assert.rejects(connect(calls({ retrieve: async () => ({ error: {}, response: { status: 404 } }) })).api.load('x', signal), ThreadNotFoundError);

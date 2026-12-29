@@ -4,6 +4,9 @@
 (`redact.shape_step`) and queues a snapshot for the wire (`drain`), so what is sent and what is stored are the same bytes.
 Raw detail (arguments, result text) lives only in the open step, in memory, until it settles.
 
+A `quiet` recorder is the one that nobody asked for by a level: it keeps where the agent went and how that ended, and no names of tools
+that did not declare themselves, no model, no sources, no tokens. `sends=False`: the client did not ask for steps; they are stored all the same.
+
 Caps: 60 steps, 20 refs per step, 24 KB per document. A cap sets `truncated` and drops the newest detail, never the header.
 `finish` is idempotent and settles whatever is still running.
 """
@@ -12,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 import time
 import uuid
 from collections.abc import Callable
@@ -19,6 +23,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from django_cfg.modules.django_llm.agent.bus.events import TraceStepEvent
+from django_cfg.modules.django_llm.agent.trace.place import StepPlace
 from django_cfg.modules.django_llm.agent.trace.redact import Redactor, shape_step
 from django_cfg.modules.django_llm.agent.trace.step import (
     SCHEMA_VERSION,
@@ -66,14 +71,24 @@ class Recorder:
         clock: Callable[[], float] = time.monotonic,
         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         trace_id: str | None = None,
+        quiet: bool = False,
+        sends: bool = True,
     ) -> None:
         self.level = max(0, min(int(level), 3))
         self.trace_id = trace_id or uuid.uuid4().hex[:16]
         self.wake = asyncio.Event()
+        self.quiet = quiet
+        self.sends = sends
+        self.stores_at_once = not quiet  # read by the driver: a quiet step waits for the next flush, at most a second
+        self.declared: frozenset[str] = frozenset()  # the tools that said something about themselves; only their names leave a quiet trace
+        self.changed = False  # since `doc()` was last read
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._lock = threading.RLock()  # a sync tool reports its place from a thread
+        self._said = 0  # UTF-16 units of the answer so far
         self._redactor = redactor
         self._clock = clock
         self._t0 = clock()
-        self._doc = TraceDoc(trace_id=self.trace_id, level=self.level, started_at=now().isoformat(), model=model, guided_by=guided_by)
+        self._doc = TraceDoc(trace_id=self.trace_id, level=self.level, started_at=now().isoformat(), model="" if quiet else model, guided_by=None if quiet else guided_by)
         self._open: dict[str, TraceStep] = {}  # raw, still running
         self._done: dict[str, TraceStep] = {}  # shaped
         self._order: list[str] = []
@@ -88,6 +103,10 @@ class Recorder:
     @property
     def closed(self) -> bool:
         return self._closed
+
+    def heard(self, delta: str) -> None:
+        """A piece of the answer's text went out: the steps that follow stand behind it."""
+        self._said += len(delta.encode("utf-16-le", "surrogatepass")) // 2
 
     def _ms(self) -> int:
         return int((self._clock() - self._t0) * 1000)
@@ -104,23 +123,35 @@ class Recorder:
         args_size: int | None = None,
         purpose: str | None = None,
         query: str | None = None,
+        place: StepPlace | None = None,
     ) -> str | None:
         """Open a step; returns its id, or None when nothing is recorded (level 0, closed, or a cap was reached)."""
         if self.level <= 0 or self._closed:
             return None
-        self._counter += 1
-        self._doc.steps_count = self._counter
-        if self._counter > MAX_STEPS:
-            self._doc.truncated = True
-            return None
-        step = TraceStep(
-            trace_id=self.trace_id, step_id=f"s{self._counter}", seq=self._counter, parent_id=parent_id, kind=kind,
-            name=name, role=role, label=label, started_ms=self._ms(), args=args, args_size=args_size, purpose=purpose, query=query,
-        )
-        self._open[step.step_id] = step
-        self._order.append(step.step_id)
-        self._publish(step)
+        if self.quiet and name not in self.declared:
+            name = ""  # a tool nobody declared, or the model
+        with self._lock:
+            self._counter += 1
+            self._doc.steps_count = self._counter
+            if self._counter > MAX_STEPS:
+                self._doc.truncated = True
+                return None
+            step = TraceStep(
+                trace_id=self.trace_id, step_id=f"s{self._counter}", seq=self._counter, parent_id=parent_id, kind=kind,
+                name=name, role=role, label=label, started_ms=self._ms(), args=args, args_size=args_size, purpose=purpose, query=query,
+                place=place, text_offset=self._said,
+            )
+            self._open[step.step_id] = step
+            self._order.append(step.step_id)
+            self._publish(step)
         return step.step_id
+
+    def at(self, step_id: str | None, place: StepPlace | None) -> None:
+        """The running step goes there. The same place again is no news."""
+        with self._lock:
+            step = self._open.get(step_id or "")
+            if step is not None and place is not None and step.place != place:
+                self._publish(step.model_copy(update={"place": place}))
 
     def end(
         self,
@@ -136,11 +167,13 @@ class Recorder:
         refs: list[StepRef] | None = None,
         args: dict | None = None,
         purpose: str | None = None,
+        place: StepPlace | None = None,
     ) -> None:
         """Settle an open step. `result_text` is the tool's raw text (only its size is kept); `preview` is its declared view."""
         if step_id is None:
             return
-        step = self._open.pop(step_id, None)
+        with self._lock:
+            step = self._open.pop(step_id, None)
         if step is None:
             return  # already settled, or never opened: ending twice is harmless
         update: dict[str, Any] = {"status": status, "duration_ms": max(0, self._ms() - step.started_ms)}
@@ -152,11 +185,13 @@ class Recorder:
             size = len(result_text) if result_text is not None else len(preview or "")
             shown = preview if preview is not None else ""
             update["result"] = StepResult(preview=shown, size=size, truncated=len(shown) < size and bool(shown))
-        if tokens is not None:
+        if place is not None:
+            update["place"] = place
+        if tokens is not None and not self.quiet:
             update["tokens"] = tokens
         if cost_usd is not None:
             update["cost_usd"] = cost_usd
-        if refs:
+        if refs and not self.quiet:
             kept = refs[:MAX_REFS]
             if len(refs) > MAX_REFS:
                 self._doc.truncated = True
@@ -165,7 +200,8 @@ class Recorder:
             update["args"] = args
         if purpose is not None:
             update["purpose"] = purpose
-        self._publish(step.model_copy(update=update), settled=True)
+        with self._lock:
+            self._publish(step.model_copy(update=update), settled=True)
 
     def add(self, kind: StepKind, status: StepStatus, **fields: Any) -> str | None:
         """An instant step (a guardrail trip, an error, the closing usage)."""
@@ -197,7 +233,22 @@ class Recorder:
         event = TraceStepEvent(step=step_wire(shaped))
         self._latest[shaped.step_id] = event
         self._outbox.append(event)
-        self.wake.set()
+        self.changed = True
+        self._wake_up()
+
+    def _wake_up(self) -> None:
+        try:
+            here = asyncio.get_running_loop()
+        except RuntimeError:  # a sync tool's thread, or no loop at all (a test)
+            here = None
+        self._loop = self._loop or here
+        if self._loop is None or self._loop is here:
+            self.wake.set()
+            return
+        try:
+            self._loop.call_soon_threadsafe(self.wake.set)
+        except RuntimeError:  # the run is over, its loop is closed
+            pass
 
     def _within_budget(self, step: TraceStep) -> TraceStep:
         """Keep the document under `MAX_BYTES`: past it a settled step loses its detail, and says so."""
@@ -210,8 +261,9 @@ class Recorder:
 
     def drain(self) -> list[TraceStepEvent]:
         """The frames queued since the last call, oldest first."""
-        out, self._outbox = self._outbox, []
-        self.wake.clear()
+        with self._lock:
+            out, self._outbox = self._outbox, []
+            self.wake.clear()
         return out
 
     # ── closing ─────────────────────────────────────────────────────────────────
@@ -237,11 +289,13 @@ class Recorder:
             cause = self._cause() or _USER_CODE.get(error_code)
             if cause is not None:
                 self.add(StepKind.ERROR, StepStatus.ERROR, name="run", label="The answer failed", error=error_of(cause))
-        if tokens_in is not None or tokens_out is not None or cost_usd is not None:
+        if self.quiet:
+            pass  # `done` tells the totals; a step for them would open a second list below the answer
+        elif tokens_in is not None or tokens_out is not None or cost_usd is not None:
             self.add(StepKind.USAGE, StepStatus.OK, name="usage", label="Usage", tokens=StepTokens(input=tokens_in, output=tokens_out), cost_usd=cost_usd)
         self._closed = True
         self._doc.status = {"done": DocStatus.DONE, "error": DocStatus.ERROR}.get(status, DocStatus.CANCELLED)
-        if model:
+        if model and not self.quiet:
             self._doc.model = model
 
     def _cause(self) -> TraceErrorCode | None:
@@ -256,6 +310,7 @@ class Recorder:
 
     def doc(self) -> dict[str, Any]:
         """The document as stored: header plus the steps that have settled (a running one is shown as it stands)."""
+        self.changed = False
         steps = [self._done.get(i) or self._shaped_open(i) for i in self._order]
         self._doc.steps = [s for s in steps if s is not None]
         self._doc.frames = {sid: ev.event_seq for sid, ev in self._latest.items() if ev.event_seq is not None}

@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
 
 import { ImageGrid } from "../../content/image-grid";
+import { UntrustedContentProvider, useUntrustedContent } from "../../content/untrusted";
 import { groupParts, planFold, type FoldItem } from "../../core/conversation/group-parts";
 import { groupMedia } from "../../core/media/groups";
 import type { ChatMessage, MessagePart, RunPart } from "../../core/conversation/parts";
@@ -59,7 +60,9 @@ export const MessageContent = memo(function MessageContent({
 }: MessageContentProps) {
   // A host that registered a `run` renderer gets its steps as runs; otherwise the fold below applies.
   const runs = usePartRenderer("run") !== undefined;
-  const parts = <>{drawn(message, runs)}</>;
+  // Always there, also when off: an answer learns in its middle that it repeats a web page, and what is drawn must stay mounted.
+  const untrusted = useUntrustedContent() || message.untrusted === true;
+  const parts = <UntrustedContentProvider on={untrusted}>{drawn(message, runs)}</UntrustedContentProvider>;
 
   if (children !== undefined) return <>{children(message, parts)}</>;
   return (

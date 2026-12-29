@@ -1,17 +1,36 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import type { ChatMessage, MessagePart, RunPart } from "../../core/conversation/parts";
+import { liveLine } from "../../core/run/line";
+import { stepPhrase } from "../../core/run/phrase";
 import { planRuns } from "../../core/run/segment";
+import { selectRun } from "../../core/run/view";
+import { CHAT_DICTIONARIES } from "../../../i18n";
 import { MessageContent, PartRegistryProvider } from "../../primitives";
-import { RunBlock } from "./block";
+import { loadRunList, RunBlock } from "./block";
+import { LineView } from "./line";
 import { createRunRenderer } from "./renderer";
 import { step } from "./stories/steps";
+import { lineText, lineWords } from "./summary";
+
+// MUTANT: open before the list is there -> a press shows an empty block, and the head drops the name of the page that was not read.
+it("until its list has loaded, a block that wants to be open is the closed line with all its words", () => {
+  const out = renderToStaticMarkup(<RunBlock run={{ type: "run", id: "run", parts: [step("s1", { status: "error" })] }} options={{ defaultOpen: true }} />);
+  expect(out).toContain('aria-expanded="false"');
+  expect(out).toContain("1 failed");
+});
 
 const run = (parts: MessagePart[]): RunPart => ({ type: "run", id: "run", parts });
 const html = (parts: MessagePart[], options = {}) => renderToStaticMarkup(<RunBlock run={run(parts)} options={options} />);
 
 const settled = [step("s1", { label: "Searching the knowledge base", duration_ms: 900 }), step("s2", { label: "Opening the policy", duration_ms: 400 })];
+
+describe("with its list loaded", () => {
+  beforeAll(async () => void (await loadRunList()));
+
+  it("is ready", () => expect(html([step("s1")], { defaultOpen: true })).toContain("chat-run-steps"));
+});
 
 describe("a settled run", () => {
   it("is one collapsed quiet line: no timeline, aria-expanded false, the summary as the name", () => {
@@ -23,8 +42,8 @@ describe("a settled run", () => {
   });
 
   it("an open list is one line per step: no status word, no duration, a server-named object as a chip", () => {
-    const out = html([step("s1", { name: "read_page", duration_ms: 2000, refs: [{ kind: "page", id: "p", title: "Sales" }] }), step("s2", { name: "kb_search", label: "Searching the knowledge base", duration_ms: 900 })], { defaultOpen: true });
-    expect(out).toContain('<span class="chat-run-object" data-named="true">Sales</span>');
+    const out = html([step("s1", { name: "read_page", role: "read", duration_ms: 2000, refs: [{ kind: "page", id: "p", title: "Sales" }] }), step("s2", { name: "kb_search", label: "Searching the knowledge base", duration_ms: 900 })], { defaultOpen: true });
+    expect(out).toContain('<bdi class="chat-run-object chat-run-cut" data-named="true">Sales</bdi>');
     expect(out).toContain("Read ");
     expect(out).toContain("Searching the knowledge base");
     for (const noise of ["Done", "2.0s", "900ms", "chat-run-status", "chat-run-time", "data-density"]) expect(out).not.toContain(noise);
@@ -72,6 +91,20 @@ describe("accessibility", () => {
   it("announces a settled run once through a polite status region, and stays silent while it works", () => {
     expect(html(settled)).toMatch(/role="status">Worked for 1s/);
     expect(html([step("s1", { status: "running" })])).toMatch(/role="status"><\/span>/);
+  });
+});
+
+describe("steps of which the server shares no detail (the default)", () => {
+  const sent = { name: "web_open", role: "read", label: "", summary: "", place: { kind: "site", name: "shop.example" }, text_offset: 0, started_ms: 28, duration_ms: 25, result: { preview: "", size: 238, truncated: false }, redaction: "omitted", refs: [] };
+
+  // MUTANT: count "not shared" as something to open -> every row of a public chat opens onto an empty box.
+  it("name their places, and offer nothing to open", () => {
+    const out = html([step("s1", sent), step("s2", { ...sent, place: { kind: "site", name: "docs.example" }, status: "error", error: { code: "not_opened", retryable: false } })], { defaultOpen: true });
+    expect(out).toContain("shop.example");
+    expect(out).toContain("Not read: ");
+    expect(out.match(/chat-run-step"/g)).toHaveLength(2);
+    expect(out).not.toContain("data-run-toggle");
+    expect(out).not.toMatch(/web_open|not_opened|not shared/);
   });
 });
 
@@ -163,5 +196,36 @@ describe("in a message", () => {
   it("draws nothing of the kind without a `run` renderer (the fold stays as it was)", () => {
     expect(render([step("s1"), step("s2")], false)).not.toContain("chat-run");
     expect(planRuns([step("s1")])).toHaveLength(1);
+  });
+});
+
+describe("the line's dots and the open list", () => {
+  const words = lineWords(CHAT_DICTIONARIES.en);
+  const site = step("s1", { name: undefined, role: "read", place: { kind: "site", name: "example.com" } });
+  const drawn = (settled: boolean) => renderToStaticMarkup(<LineView line={liveLine(selectRun([site]), { stepId: site.id, settled, since: Date.now() - 9000 }, words, (s) => stepPhrase(s, words, undefined, undefined))} since={Date.now() - 9000} toggles open={false} />);
+
+  // MUTANT: dots for every live line -> "Read example.com…" while the agent thinks on.
+  it("a phrase that is over carries no dots and no running seconds", () => {
+    expect(drawn(false)).toContain("…");
+    expect(drawn(false)).toContain("9s");
+    expect(drawn(true)).toContain("Read ");
+    expect(drawn(true)).not.toMatch(/…|9s/);
+  });
+
+  // MUTANT: count the pages read beside a refused one -> "Not read: shop.example +1" says that two were not read.
+  it("a page that did not open is said without a count of the ones that did", () => {
+    const refused = step("s2", { name: undefined, role: "read", status: "error", error: { code: "not_opened" }, place: { kind: "site", name: "shop.example" } });
+    const said = (settled: boolean) => lineText(liveLine(selectRun([site, refused]), { stepId: refused.id, settled, since: 0 }, words, (s) => stepPhrase(s, words, undefined, undefined)), CHAT_DICTIONARIES.en, "en");
+    expect(said(false)).toBe("Reading shop.example and 1 more");
+    expect(said(true)).toBe("Not read: shop.example");
+  });
+
+  it("the open list names what was not read, and the head no longer does", () => {
+    const parts = [site, step("s2", { name: undefined, role: "read", status: "error", error: { code: "not_opened" }, place: { kind: "site", name: "shop.example" } })];
+    const head = (out: string) => out.slice(0, out.indexOf("</button>"));
+    expect(head(html(parts))).toContain("shop.example");
+    const open = html(parts, { defaultOpen: true });
+    expect(head(open)).not.toContain("shop.example");
+    expect(open.slice(open.indexOf("chat-run-steps"))).toContain("shop.example");
   });
 });

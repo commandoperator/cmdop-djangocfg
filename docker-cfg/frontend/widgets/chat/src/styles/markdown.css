@@ -354,7 +354,9 @@
 /* A url label carries a domain AND a path, so the ceiling is generous; the
  * component still elides the middle, and this is only the backstop. */
 .chat-surface .chat-link-chip {
-  max-width: 20rem;
+  /* With its margins it still fits the line, and a full stop stands close behind it. */
+  max-width: min(20rem, 100% - 0.3em);
+  margin-inline-end: 0.1em;
 }
 /* With a preview the chip reads "title  host". The host gives way first and
  * vanishes before the title is cut, so no breakpoint is needed: the bubble's
@@ -400,50 +402,73 @@
   white-space: pre;
 }
 
-/* A link in a message: the anchor and its copy control travel together.
+/* A link in a message, with its copy control.
  *
- * The wrapper is the unit that must fit the bubble. `max-width: 100%` is what
- * lets a long chip truncate (`.truncate` on its label) instead of widening a
- * `w-fit` bubble; `min-width: 0` lets it shrink inside a flex row. */
-.chat-surface .chat-link-wrap {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.15em;
-  max-width: 100%;
-  min-width: 0;
-  vertical-align: baseline;
-}
-
-/* The copy control stays out of the reading until it is wanted: revealed by
- * hover or focus on the link or on itself, and always there on a device with no
- * hover, where there is no other way to reach it. */
+ * The control takes no room in the sentence: a transparent button kept its width, and the full stop stood a word behind
+ * the link. So where something hovers it is out of the flow and without width until `chat-link.tsx` says that it is wanted
+ * (`data-copy`) and puts it behind the last letter. It stays in the Tab order. A host's minimum button size is taken off, the invisible edge gives it back. */
 .chat-surface .chat-link-copy {
+  position: relative;
+  display: inline-flex;
   flex: none;
   align-self: center;
-  display: inline-flex;
   width: 1.25em;
   height: 1.25em;
+  min-width: 0;
+  min-height: 0;
   padding: 0.2em;
   border-radius: 0.375em;
   color: inherit;
-  opacity: 0;
   cursor: pointer;
 }
 .chat-surface .chat-link-copy > svg {
   width: 100%;
   height: 100%;
 }
-.chat-surface .chat-link-wrap:is(:hover, :focus-within) .chat-link-copy,
-.chat-surface .chat-link-copy:focus-visible {
-  opacity: 0.7;
-}
 .chat-surface .chat-link-copy:is(:hover, :focus-visible) {
-  opacity: 1;
-  background: color-mix(in oklab, currentColor 14%, transparent);
+  background-image: linear-gradient(color-mix(in oklab, currentColor 14%, transparent) 0 0);
 }
+
+@media (hover: hover) {
+  .chat-surface .chat-link-copy {
+    position: absolute;
+    z-index: 1;
+    width: 0;
+    height: 1.4em;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background-color: var(--popover, var(--background));
+    color: var(--popover-foreground, var(--foreground));
+  }
+  .chat-surface .chat-link-wrap[data-copy] > .chat-link-copy {
+    width: 1.4em;
+    padding: 0.25em;
+    opacity: 1;
+    pointer-events: auto;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+}
+
+/* No hover, no other way to reach it: it stands in the text, beside its link. */
 @media (hover: none) {
+  .chat-surface .chat-link-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.15em;
+    max-width: 100%;
+    min-width: 0;
+    vertical-align: baseline;
+  }
   .chat-surface .chat-link-copy {
     opacity: 0.6;
+  }
+  .chat-surface .chat-link-copy::after {
+    content: "";
+    position: absolute;
+    /* Within the line: more would read as content that is cut off, and the bubble would offer "Show more". */
+    inset: -0.15em -0.3em;
   }
 }
 

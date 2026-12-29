@@ -9,6 +9,7 @@
 
 import type { MessagePart, RunPart } from "../conversation/parts";
 import { stepOf } from "./view";
+import { isVisiblePart } from "./view";
 
 export type RunItem =
   | { readonly kind: "part"; readonly part: MessagePart }
@@ -32,21 +33,29 @@ function runOf(parts: readonly MessagePart[]): RunPart {
   return run;
 }
 
+/**
+ * A stretch of bookkeeping alone is no run: it would open an empty block. The usage line
+ * that closes a turn comes after the text, so it goes to the run before it.
+ */
 export function planRuns(parts: readonly MessagePart[]): RunItem[] {
-  const out: RunItem[] = [];
+  const out: (MessagePart | MessagePart[])[] = [];
+  let last: MessagePart[] | undefined;
   let open: MessagePart[] = [];
   const close = (): void => {
-    if (open.length > 0) out.push({ kind: "run", part: runOf(open) });
+    if (open.some(isVisiblePart)) {
+      last = open;
+      out.push(open);
+    } else last?.push(...open.filter((part) => stepOf(part)?.kind === "usage"));
     open = [];
   };
   for (const part of parts) {
-    if (stepOf(part) !== null) {
-      open.push(part);
-      continue;
+    if (stepOf(part) !== null) open.push(part);
+    // A text that has no words yet draws nothing, so it parts nothing.
+    else if (isVisiblePart(part)) {
+      close();
+      out.push(part);
     }
-    close();
-    out.push({ kind: "part", part });
   }
   close();
-  return out;
+  return out.map((item) => (Array.isArray(item) ? { kind: "run", part: runOf(item) } : { kind: "part", part: item }));
 }

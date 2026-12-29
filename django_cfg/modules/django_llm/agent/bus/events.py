@@ -12,7 +12,7 @@ Two dialects, one set of event objects
   ``src/assistant/wire/frames.ts``; the page is the widget's ``@docs/wire-contract.md``).
   ``event.to_wire()`` and ``encode_sse(event, wire="widget")`` produce it: ``run``
   (first, versioned), ``status`` (``thinking`` / ``searching`` / ``answering``),
-  ``text_delta``, optional ``reasoning_delta`` / ``reasoning_end`` / ``trace_step``, ``ui_payload``, ``done`` with ``tokens_in`` / ``tokens_out`` /
+  ``text_delta``, optional ``reasoning_delta`` / ``reasoning_end`` / ``trace_step`` / ``untrusted_content``, ``ui_payload``, ``done`` with ``tokens_in`` / ``tokens_out`` /
   ``cost_usd`` / ``finish_reason`` and ``error`` with ``code`` / ``message`` /
   ``retryable``. Events with no widget frame (``tool_call``, ``tool_result``,
   ``directive``, ``approval_required``) encode to ``None``: **a public chat must
@@ -342,6 +342,20 @@ class StatusEvent:
         return {"type": self.type, "phase": self.phase if self.phase in WIRE_PHASES else "thinking"}
 
 
+@dataclass
+class UntrustedContentEvent:
+    """Widget dialect: from here on the answer may repeat what a stranger wrote (a web page was read, now or earlier in this chat).
+    The widget treats the whole answer as with its `untrustedContent`. Sent before the first word that the page could have changed."""
+
+    type: str = field(default="untrusted_content", init=False)
+
+    def to_sse(self) -> str:
+        return encode_sse(self, "widget") or ""
+
+    def to_wire(self) -> dict[str, Any]:
+        return {"type": self.type}
+
+
 SSEEvent = (
     RunEvent
     | StatusEvent
@@ -351,6 +365,7 @@ SSEEvent = (
     | ToolCallEvent
     | ToolResultEvent
     | UIPayloadEvent
+    | UntrustedContentEvent
     | DirectiveEvent
     | DoneEvent
     | ErrorEvent
@@ -402,6 +417,8 @@ def event_from_wire(raw: Mapping[str, Any]) -> Any:
         return ReasoningEndEvent(elapsed_ms=raw.get("elapsed_ms"), tokens=raw.get("tokens"))
     if kind == "ui_payload":
         return UIPayloadEvent(kind=raw["kind"], data=raw["data"])
+    if kind == "untrusted_content":
+        return UntrustedContentEvent()
     if kind == "trace_step":
         return TraceStepEvent(step=raw["step"], event_seq=raw.get("event_seq"))
     if kind == "done":

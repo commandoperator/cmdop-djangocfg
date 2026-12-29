@@ -23,9 +23,10 @@ from django_cfg.modules.django_llm.agent.capabilities.bad_arguments import BAD_T
 from django_cfg.modules.django_llm.agent.capabilities.tool_budget import TOOL_LIMIT
 from django_cfg.modules.django_llm.agent.capabilities.tool_guard import TOOL_TIMEOUT
 from django_cfg.modules.django_llm.agent.runtime.errors import classify
+from django_cfg.modules.django_llm.agent.trace.live import LiveStep, running
 from django_cfg.modules.django_llm.agent.trace.recorder import Recorder, error_of
 from django_cfg.modules.django_llm.agent.trace.step import StepKind, StepStatus, StepTokens, TraceErrorCode
-from django_cfg.modules.django_llm.agent.trace.tooltrace import ToolTrace, generic_label, raw_args, role_for
+from django_cfg.modules.django_llm.agent.trace.tooltrace import ToolTrace, generic_label, raw_args, role_for, role_known
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ class TraceCapability(AbstractCapability[Any]):
         self.recorder = recorder
         self.tools = dict(tools or {})
         self.categories = dict(categories or {})
+        recorder.declared = frozenset(self.tools)
         self._model_step: str | None = None
         self._issuer: str | None = None  # the model step whose response asked for the tool calls now running
         self._said = ""  # the visible text of the newest response: the stated reason of the calls that follow it
@@ -120,9 +122,12 @@ class TraceCapability(AbstractCapability[Any]):
     async def wrap_tool_execute(self, ctx, *, call, tool_def, args, handler):
         name = call.tool_name
         raw = raw_args(args)
-        step = self._begin_tool(name, raw)
+        deps = getattr(ctx, "deps", None)
+        step = self._begin_tool(name, raw, deps)
+        live = LiveStep(self.recorder, step)
         try:
-            result = await handler(args)
+            with running(live):  # the tool says where it goes with `report_place`
+                result = await handler(args)
         except asyncio.CancelledError:
             self._end(step, StepStatus.CANCELLED, error_of(TraceErrorCode.CANCELLED))
             raise
@@ -154,16 +159,29 @@ class TraceCapability(AbstractCapability[Any]):
         except Exception:
             self._end(step, StepStatus.ERROR, error_of(TraceErrorCode.TOOL_ERROR))
             raise
-        self._settle(step, name, raw, result, getattr(ctx, "deps", None))
+        self._settle(step, name, raw, result, deps, live)
         return result
 
     # ── helpers ─────────────────────────────────────────────────────────────────
 
     def _label(self, name: str) -> str:
         declared = self.tools.get(name)
-        return declared.label if declared is not None else generic_label(name)
+        if declared is not None and declared.label:
+            return declared.label
+        return "" if self.recorder.quiet else generic_label(name)  # the readable name of an internal tool is its name
 
-    def _begin_tool(self, name: str, raw: dict) -> str | None:
+    def _role(self, name: str) -> Any:
+        return (role_known if self.recorder.quiet else role_for)(name, self.tools.get(name), self.categories)
+
+    def _place(self, name: str, raw: dict, text: str | None, deps: Any) -> Any:
+        declared = self.tools.get(name)
+        try:
+            return declared.view_place(raw, text, deps) if declared is not None else None
+        except Exception:  # noqa: BLE001 - a step without a place is still a step
+            log.exception("trace: the place of %s failed", name)
+            return None
+
+    def _begin_tool(self, name: str, raw: dict, deps: Any = None) -> str | None:
         try:
             declared = self.tools.get(name)
             level = self.recorder.level
@@ -178,8 +196,8 @@ class TraceCapability(AbstractCapability[Any]):
             why = raw.get("why")
             purpose = (why if isinstance(why, str) and why.strip() else self._said)[:PURPOSE_CHARS] or None
             return self.recorder.begin(
-                StepKind.TOOL, name=name, parent_id=self._issuer, role=role_for(name, declared, self.categories), label=self._label(name),
-                args=view, args_size=len(_text_of(raw)), purpose=purpose, query=query,
+                StepKind.TOOL, name=name, parent_id=self._issuer, role=self._role(name), label=self._label(name),
+                args=view, args_size=len(_text_of(raw)), purpose=purpose, query=query, place=self._place(name, raw, None, deps),
             )
         except Exception:  # noqa: BLE001
             log.exception("trace: could not open a tool step")
@@ -191,7 +209,7 @@ class TraceCapability(AbstractCapability[Any]):
         except Exception:  # noqa: BLE001
             log.exception("trace: could not settle a tool step")
 
-    def _settle(self, step: str | None, name: str, raw: dict, result: Any, deps: Any = None) -> None:
+    def _settle(self, step: str | None, name: str, raw: dict, result: Any, deps: Any = None, live: LiveStep | None = None) -> None:
         try:
             text = _text_of(result)
             declared = self.tools.get(name)
@@ -211,7 +229,9 @@ class TraceCapability(AbstractCapability[Any]):
                     status = StepStatus.OK
             elif self.recorder.level >= 3:
                 preview = text
-            self.recorder.end(step, status, error=error, summary=summary, result_text=text, preview=preview, refs=refs)
+            if live is not None and live.opened is False and status is StepStatus.OK:
+                status, error = StepStatus.ERROR, error_of(TraceErrorCode.NOT_OPENED)
+            self.recorder.end(step, status, error=error, summary=summary, result_text=text, preview=preview, refs=refs, place=self._place(name, raw, text, deps))
         except Exception:  # noqa: BLE001
             log.exception("trace: could not settle a tool step")
 

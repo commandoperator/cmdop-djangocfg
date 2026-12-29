@@ -61,9 +61,13 @@ DoneFrame = _frame(
 TraceStepFrame = _frame(
     "TraceStep", "trace_step",
     "Optional: one step of the answer's trace, sent at start (`status: running`) and again when it settles; upsert by `step.step_id`. "
-    "Only a kind with `trace_level` > 0 sends it. `event_seq` equals the frame's SSE `id:`.",
+    "Only a kind with `trace_level` > 0 sends it, and one with `steps` to a client that asked (`?steps=1`). `event_seq` equals the frame's SSE `id:`.",
     event_seq=serializers.IntegerField(required=False),
     step=TraceStepSerializer(),
+)
+UntrustedContentFrame = _frame(
+    "UntrustedContent", "untrusted_content",
+    "Optional, at most once: the answer may repeat a web page. Show the whole answer as a stranger's words; a stored one says it with `untrusted_content`.",
 )
 ErrorFrame = _frame(
     "Error", "error", "Terminal: the answer failed; partial text is kept.",
@@ -81,6 +85,7 @@ FRAMES: dict[str, type[serializers.Serializer]] = {
     "reasoning_end": ReasoningEndFrame,
     "ui_payload": UiPayloadFrame,
     "trace_step": TraceStepFrame,
+    "untrusted_content": UntrustedContentFrame,
     "done": DoneFrame,
     "error": ErrorFrame,
 }

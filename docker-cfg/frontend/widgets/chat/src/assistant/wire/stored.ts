@@ -33,6 +33,8 @@ export interface StoredMessage {
   attachments?: StoredAttachment[];
   /** What the answer did (TraceStep v1), read at the kind's trace level. `null` or absent: nothing was recorded (a user message, a kind with tracing off, an older server). */
   trace?: StoredTrace | null;
+  /** The answer may repeat a web page that was read for it (the live `untrusted_content` frame). */
+  untrusted_content?: boolean;
   status: StoredStatus;
   error_code: string | null;
   created_at: string;

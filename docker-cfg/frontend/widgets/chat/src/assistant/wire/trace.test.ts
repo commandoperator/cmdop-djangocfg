@@ -20,6 +20,19 @@ describe('the recorded trace fixture', () => {
   });
 });
 
+describe('a step of which the server shares no detail', () => {
+  const sent = { v: 1, trace_id: 't', step_id: 's2', seq: 2, parent_id: 's1', kind: 'tool', status: 'ok', name: 'web_open', role: 'read', label: '', summary: '', place: { kind: 'site', name: 'shop.example' }, text_offset: 0, started_ms: 28, duration_ms: 25, result: { preview: '', size: 238, truncated: false }, redaction: 'omitted', refs: [] };
+
+  // MUTANT: read `place` or the error only where detail is shared -> the default chat never says where it went, nor that a page did not open.
+  it('still says where it went and how that ended, and has no empty words', () => {
+    const ok = decodeStep(sent)!;
+    expect(ok).toMatchObject({ name: 'web_open', textOffset: 0, meta: { status: 'ok', place: { kind: 'site', name: 'shop.example' }, durationMs: 25 } });
+    for (const key of ['label', 'summary', 'resultView', 'sources']) expect(ok.meta).not.toHaveProperty(key);
+    const refused = decodeStep({ ...sent, status: 'error', error: { code: 'not_opened', retryable: false } })!;
+    expect(refused.meta).toMatchObject({ status: 'error', errorCode: 'not_opened', place: { kind: 'site', name: 'shop.example' } });
+  });
+});
+
 describe('decodeStep fails closed', () => {
   // MUTANT: read `args` / `result` whatever `redaction` says -> an omitted step leaks its detail.
   it('keeps no detail on an omitted step, even when the server sent some', () => {

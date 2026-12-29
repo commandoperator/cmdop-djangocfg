@@ -43,6 +43,15 @@ describe("selectRun", () => {
   });
 });
 
+describe("a model request", () => {
+  // MUTANT: count every closed step -> an answer whose last model step never settled reads "Stopped".
+  it("neither runs nor stops a run: only what the reader can see does", () => {
+    const model = (status: string) => step("s2", { kind: "model", name: "m", status });
+    expect(selectRun([step("s1"), model("cancelled")]).status).toBe("ok");
+    expect(selectRun([step("s1"), model("running")])).toMatchObject({ status: "ok", counts: { running: 0 } });
+  });
+});
+
 describe("stepTitle", () => {
   it("prefers the host's map, then the server's label, then the readable tool name, then the kind", () => {
     const s = selectRun([step("s1", { name: "mcp__srv__kb_search", label: "Searching" })]).steps[0]!;

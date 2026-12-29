@@ -4,7 +4,8 @@
  * Appearance only; the markup carries structure (`ui/run/`). No card, no border, no
  * coloured box: muted text, a thin rule beside the open list. Logical properties
  * throughout, so the block reads right-to-left with no second stylesheet, and
- * semantic tokens only. A failed step is the one thing that is red.
+ * semantic tokens only. A failed step is the one thing that is red; a page that did not
+ * open has the warning ink.
  */
 
 .chat-run {
@@ -12,58 +13,164 @@
   color: var(--muted-foreground);
 }
 
-.chat-run-head {
+/**
+ * The line: what the agent does now, and what it did. "Thinking" (the transcript's pending
+ * row) and the Run line share this box, so one turns into the other in one place and the
+ * answer's first line does not move when the line folds. The transcript's own text size:
+ * it stands where the answer will.
+ */
+.chat-line {
   display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding-block: 0.25rem;
+  font-size: var(--chat-text, 1rem);
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* One slot for the turning mark and every icon: the words do not shift when one replaces the other. */
+.chat-line-icon {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  inline-size: 1em;
+  block-size: 1.5em;
+}
+
+.chat-line .chat-run-icon {
+  inline-size: 1em;
+  block-size: 1em;
 }
 
 .chat-run-toggle {
-  display: inline-flex;
-  font: inherit;
-  line-height: 1.5;
-  min-inline-size: 0;
-  align-items: center;
-  gap: 0.25rem;
-  padding-block: 0.25rem;
+  position: relative;
+  max-inline-size: 100%;
+  font-family: inherit;
   text-align: start;
   cursor: pointer;
 }
 
-.chat-run-toggle:hover .chat-run-line[data-tone="ok"] { color: var(--foreground); }
+.chat-run-toggle:hover .chat-run-line:is([data-tone="ok"], [data-tone="muted"]) { color: var(--foreground); }
 
+/* What was not read stands beside what was, and takes a second row where the first is full. */
 .chat-run-line {
+  display: flex;
+  flex-wrap: wrap;
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  column-gap: 0.625rem;
 }
 
-.chat-run-line[data-tone="warn"] { color: var(--chat-error, color-mix(in oklab, var(--destructive) 70%, var(--foreground))); }
+.chat-run-say,
+.chat-run-refused {
+  display: inline-flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.chat-run-refused {
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.chat-run-line[data-tone="warn"],
+.chat-run-failures,
+.chat-line-icon[data-tone="warn"] { color: var(--chat-error, color-mix(in oklab, var(--destructive) 70%, var(--foreground))); }
+
+/* `--warning` is a fill, too light to be ink on a light surface: mixed as `--chat-error` is. */
+.chat-run-line[data-tone="refused"],
+.chat-line-icon[data-tone="refused"],
+.chat-run-refused,
+.chat-run-step[data-status="not-read"] { color: var(--chat-warning, color-mix(in oklab, var(--warning) 50%, var(--foreground))); }
+
+/* The sentence. Its words keep their spaces, and only its object gives way when the room is short. */
+.chat-run-phrase {
+  display: inline-flex;
+  min-inline-size: 0;
+  white-space: pre;
+}
+
+.chat-run-phrase > * { flex: none; }
+
+.chat-run-phrase > :is(.chat-run-cut, .chat-run-host, .chat-run-phrase) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.chat-run-cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The dots of a live line stand right behind the cut: one ellipsis is enough. */
+.chat-run-phrase:has(+ .chat-run-dots) > .chat-run-cut:last-child { text-overflow: clip; }
+
+.chat-run-host {
+  display: inline-flex;
+  direction: ltr;
+  overflow: hidden;
+}
+
+.chat-run-host[data-cut]::before {
+  content: "…";
+  flex: none;
+}
+
+/* Right to left only so that the cut falls on the beginning of a long host; the name inside runs left to right. */
+.chat-run-host-end {
+  min-inline-size: 0;
+  direction: rtl;
+  overflow: hidden;
+}
+
+/* "+2", the seconds, the time: never cut. */
+.chat-run-aside {
+  flex: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-run-say > .chat-run-aside { margin-inline-start: 0.3em; }
 
 .chat-run-chevron {
   inline-size: 0.875rem;
   block-size: 0.875rem;
   flex: none;
+  opacity: 0.7;
   transition: transform 120ms ease;
 }
+
+.chat-line > .chat-run-chevron { margin-block-start: calc((1.5em - 0.875rem) / 2); }
 
 [aria-expanded="true"] > .chat-run-chevron {
   transform: rotate(180deg);
 }
 
-/* While it works, a soft light travels over the words; the colour underneath is the muted one. */
-.chat-run-line[data-tone="live"],
+/* While it works, a soft light travels over the words: a mask, so what is cut stays cut (a clipped background paints the hidden part of
+   a long name too). At rest it reads as the muted ink. "Thinking" has its turning mark instead. */
+.chat-run-line[data-tone="live"]:not([data-thinking]),
 .chat-run-title[data-running] {
-  background: linear-gradient(90deg, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%) 100% 0 / 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--foreground);
+  -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / 0.7) 35%, #000 50%, rgb(0 0 0 / 0.7) 65%) 100% 0 / 300% 100%;
+  mask: linear-gradient(90deg, rgb(0 0 0 / 0.7) 35%, #000 50%, rgb(0 0 0 / 0.7) 65%) 100% 0 / 300% 100%;
   animation: chat-run-shimmer 2s linear infinite;
 }
 
 @keyframes chat-run-shimmer {
-  to { background-position: 0 0; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+/* An answer that has not drawn anything yet takes no row: its gap would push "Thinking" down for a moment. */
+.chat-column > :has(> [data-message-id][data-status="streaming"]:first-child > :first-child > :only-child:empty) { display: none; }
+
+/* Under an answer for which nothing opened. */
+.chat-run-unopened {
+  margin: 0;
+  font-size: var(--chat-text-small, 0.8125rem);
+  line-height: 1.5;
+  color: var(--chat-warning, color-mix(in oklab, var(--warning) 50%, var(--foreground)));
+  overflow-wrap: anywhere;
 }
 
 /* The copy button adds no height: 16px, absolutely placed at the trailing edge of the last row, with a larger invisible hit area. */
@@ -105,8 +212,9 @@
   position: relative;
   min-inline-size: 0;
   padding-inline-end: 1.75rem;
+  margin-block-end: 0.5rem;
   margin-inline-start: 0.5rem;
-  padding-inline-start: 1rem;
+  padding-inline-start: 0.875rem;
   border-inline-start: 1px solid var(--border);
 }
 
@@ -143,8 +251,7 @@ button.chat-run-step-head:hover .chat-run-title { color: var(--foreground); }
 
 .chat-run-step[data-status="error"] .chat-run-icon,
 .chat-run-step[data-status="timeout"] .chat-run-icon,
-.chat-run-step[data-status="denied"] .chat-run-icon,
-.chat-run-step[data-status="cancelled"] .chat-run-icon {
+.chat-run-step[data-status="denied"] .chat-run-icon {
   color: var(--destructive);
 }
 
@@ -155,10 +262,9 @@ button.chat-run-step-head:hover .chat-run-title { color: var(--foreground); }
   white-space: nowrap;
 }
 
-.chat-run-object { color: var(--foreground); }
-
-/* An object the server named reads like a link: underlined, not a box. */
+/* An object that a source names reads like a link: underlined, not a box. */
 .chat-run-object[data-named] {
+  color: var(--foreground);
   text-decoration: underline;
   text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
   text-underline-offset: 0.2em;
@@ -256,9 +362,13 @@ button.chat-run-step-head:hover .chat-run-title { color: var(--foreground); }
 .chat-run button { min-block-size: 0; min-inline-size: 0; }
 
 /* A touch target without layout height: the hit area overflows the row invisibly. */
-.chat-run-toggle,
 button.chat-run-step-head { position: relative; }
-.chat-run-toggle::after,
+.chat-run-toggle::after {
+  content: "";
+  position: absolute;
+  inset-block: -0.5rem;
+  inset-inline: 0;
+}
 button.chat-run-step-head::after {
   content: "";
   position: absolute;
@@ -272,9 +382,10 @@ button.chat-run-step-head::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-run-line[data-tone="live"],
+  .chat-run-line[data-tone="live"]:not([data-thinking]),
   .chat-run-title[data-running] {
-    background: none;
+    -webkit-mask: none;
+    mask: none;
     animation: none;
     color: var(--muted-foreground);
   }

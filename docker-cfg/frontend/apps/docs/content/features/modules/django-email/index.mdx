@@ -112,6 +112,26 @@ email.send_with_attachments(
 )
 ```
 
+### A Letter Written as Markdown
+
+A person, a chat and an agent can write the same draft: Markdown. The server renders it once, when somebody confirms it, as HTML and as plain text:
+
+```python
+from django.core.mail import EmailMultiAlternatives
+from django_cfg.modules.django_email.letters import letter_from_markdown
+
+letter = letter_from_markdown(draft.body)
+mail = EmailMultiAlternatives(subject, letter.text, to=[address])
+mail.attach_alternative(letter.html, "text/html")
+```
+
+- It keeps paragraphs, single line breaks, bold, italic, lists, quotes and links (`http`, `https`, `mailto`). A heading becomes a bold line, a picture its description. HTML in the text is shown as text.
+- Where the words of a link are another address than the one it leads to, the letter shows the real one.
+- Show `letter.html` before it is confirmed, in `<iframe sandbox="" srcdoc="…">`, and store both parts. The same draft may look otherwise after an update.
+- `ValueError`: more than 50,000 characters or 200 opening brackets.
+
+In the browser, `<MarkdownEditor format="letter" label="Reply">` of `@djangocfg/widget-editor/markdown` lets nobody type or paste more than that.
+
 ### Admin Notifications
 
 ```python

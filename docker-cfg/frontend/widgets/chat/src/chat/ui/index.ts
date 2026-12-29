@@ -62,5 +62,5 @@ export { ChatSheet } from "./chat/sheet";
 export type { ChatSheetProps } from "./chat/sheet";
 export { ChatPanelHeader, PanelCloseButton, PanelIconButton, PANEL_TITLE_CLASS } from "./chat/panel-header";
 export type { ChatPanelHeaderProps, PanelIconButtonProps } from "./chat/panel-header";
-export { RunBlock, createRunRenderer, runSummary } from "./run";
+export { RunBlock, createRunRenderer, runSummary, UnopenedNote } from "./run";
 export type { RunBlockProps, RunOptions, SummaryTone } from "./run";

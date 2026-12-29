@@ -1,7 +1,7 @@
 import type { Attachment, ChatMessage, MessagePart } from '../../../chat/core';
 
 import type { StoredMessage } from '../../wire/stored';
-import { storedTraceParts } from '../../wire/trace';
+import { storedTraceSteps } from '../../wire/trace';
 
 /**
  * A stored message as a widget message. A `running` or `cancelled` one reads as interrupted: the thread never shows a spinner without a stream behind it
@@ -10,10 +10,11 @@ import { storedTraceParts } from '../../wire/trace';
  * renderers draw the kinds they know, as for a live answer.
  */
 export function fromStored(message: StoredMessage, failedText: string, follow = false): ChatMessage {
-  // What the answer did comes first, as it did live (steps, then the words that followed).
-  const parts: MessagePart[] = storedTraceParts(message.id, message.trace);
-  // The text, cut where the parts stood; a part without a place follows it.
   const following = follow && message.status === 'running';
+  // What the answer did stands where it stood live: before the words that followed it, all of it first where the server kept no place.
+  const steps = storedTraceSteps(message.id, message.trace, following);
+  const parts: MessagePart[] = [];
+  // The text, cut where the steps and the parts stood; a part without a place follows it.
   const after: MessagePart[] = [];
   let pos = 0;
   let pieces = 0;
@@ -21,13 +22,26 @@ export function fromStored(message: StoredMessage, failedText: string, follow = 
     if (end > pos) parts.push({ id: `${message.id}:t${pieces++ || ''}`, type: 'text', text: message.text.slice(pos, end) });
     pos = Math.max(pos, end);
   };
+  const stepsUpTo = (end: number) => {
+    while (steps[0] !== undefined && steps[0].offset <= end) {
+      const { offset, part } = steps.shift()!;
+      say(Math.min(offset, message.text.length));
+      parts.push(part);
+    }
+  };
   let placed = false;
   message.parts.forEach((part, index) => {
     const drawn: MessagePart = { id: `${message.id}:w${index}`, type: 'data', kind: part.kind, data: part.data };
     placed = part.text_offset !== undefined;
-    if (part.text_offset !== undefined) say(Math.min(part.text_offset, message.text.length));
+    if (part.text_offset !== undefined) {
+      stepsUpTo(part.text_offset);
+      say(Math.min(part.text_offset, message.text.length));
+    }
     (placed ? parts : after).push(drawn);
   });
+  const cards = parts.length;
+  stepsUpTo(Infinity);
+  placed ||= parts.length > cards;
   // The stream goes on behind the last card, not in the text before it: an empty piece is where its words go.
   if (following && placed && pos === message.text.length) parts.push({ id: `${message.id}:t${pieces || ''}`, type: 'text', text: '' });
   say(message.text.length);
@@ -38,7 +52,7 @@ export function fromStored(message: StoredMessage, failedText: string, follow = 
   parts.push(...after);
   const status: ChatMessage['status'] =
     following ? { state: 'streaming' } : message.status === 'done' ? { state: 'complete' } : message.status === 'error' ? { state: 'failed', message: failedText } : { state: 'interrupted' };
-  return { id: message.id, role: message.role, parts, status, createdAt: Date.parse(message.created_at) || 0 };
+  return { id: message.id, role: message.role, parts, status, createdAt: Date.parse(message.created_at) || 0, ...(message.untrusted_content === true ? { untrusted: true } : {}) };
 }
 
 /** A hidden feedback turn is stored as a user row with no words (`sendFeedback`): it has no bubble, so it is left out. */

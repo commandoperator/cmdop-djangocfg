@@ -2,9 +2,10 @@ import { useTurn } from "../../store";
 
 /**
  * `waiting` — sent, nothing back yet. `working` — text is arriving.
+ * `steps` — a tool call or a thought is the last thing shown, and no words follow it yet.
  * `null` — no turn in flight, so nothing to mark.
  */
-export type TurnActivity = "waiting" | "working" | null;
+export type TurnActivity = "waiting" | "working" | "steps" | null;
 
 /**
  * The live turn's activity, in one place.
@@ -19,7 +20,7 @@ export type TurnActivity = "waiting" | "working" | null;
  * which is how a marker ends up stacked once per reply on a single screen.
  */
 export function useTurnActivity(): TurnActivity {
-  const { isStreaming, isPending } = useTurn();
+  const { isStreaming, isPending, isOnSteps } = useTurn();
   if (!isStreaming) return null;
-  return isPending ? "waiting" : "working";
+  return isPending ? "waiting" : isOnSteps ? "steps" : "working";
 }
