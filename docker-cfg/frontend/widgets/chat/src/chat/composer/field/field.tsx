@@ -21,6 +21,8 @@ export interface ComposerFieldProps {
   readonly wrapperClassName?: string;
   /** Sent prompts for ↑ recall, OLDEST first. Empty ⇒ the arrows never navigate. */
   readonly history: readonly string[];
+  /** The standing hint in the empty field, in the page's language. Absent: "Ask anything". What a picked tool needs, or a private line, still says so instead. */
+  readonly placeholder?: string;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface ComposerFieldProps {
  * what keeps the editor swappable without retesting the racy half in
  * `core/compose/recall`.
  */
-export function ComposerField({ className, wrapperClassName, history }: ComposerFieldProps) {
+export function ComposerField({ className, wrapperClassName, history, placeholder: hint }: ComposerFieldProps) {
   const composer = useComposer();
   const events = useChatEvents();
   const copy = useChatCopy().composer;
@@ -90,7 +92,7 @@ export function ComposerField({ className, wrapperClassName, history }: Composer
         ? copy.needsSkill
         : isPrivate(composer.recipient) && recipients !== undefined
           ? recipients.placeholderFor(composer.recipient)
-          : copy.placeholder;
+          : (hint ?? copy.placeholder);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // An open menu owns Enter, Tab, Escape and the arrows; recall and send never see them.

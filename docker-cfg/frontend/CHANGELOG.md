@@ -4,8 +4,13 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.811] - 2026-12-29
+
 ### Fixed
 - `createBaseNextConfig`: a project's own Content-Security-Policy for one address (`/connect/github`) no longer takes our watched policy off all other pages. A policy for the whole app (`/:path*`, `/(.*)`) still stands alone.
+- `@djangocfg/api`: the list of connected accounts failed as a whole when one of them had no picture or no e-mail (a sign-in with GitHub). An empty address is taken now.
+- **widget-chat 0.1.112: a chat shows pictures of the page's own origin only, unless the project names others.** To do: if cards or answers in your chat show pictures from a CDN, add `<AssistantChat pictureOrigins={['https://cdn.example.com']}>`, or they stay empty. A picture of another site in the text is a link.
+- widget-chat 0.1.112: `capabilities={{ voice: true }}` no longer switches the chat's own dictation off.
 
 ## [2.1.810] - 2026-12-29
 

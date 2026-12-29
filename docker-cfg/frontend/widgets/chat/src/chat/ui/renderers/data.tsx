@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { BlockRenderer, BreakdownBlock, CompareBlock, isBlockKind, ObjectsBlock } from "../../blocks";
 import { isMediaKind, isObjectKind, readBreakdown, readCompare, readMediaBlock, readObjects } from "../../core";
-import { renderMediaContent } from "../../content";
+import { renderMediaContent, usePictureOrigins } from "../../content";
 import type { PartRenderProps } from "../../primitives";
 import { useCapabilities } from "../../store";
 import { MediaWidget, type MediaRendererProps } from "../../media";
@@ -22,13 +22,14 @@ import { MediaWidget, type MediaRendererProps } from "../../media";
 export function DataRenderer({ part, message }: PartRenderProps) {
   const capabilities = useCapabilities();
   const media = capabilities.media;
+  const origins = usePictureOrigins();
   if (part.type !== "data") return null;
 
   // Questions, approvals and change cards are the package's own blocks; they need no capability.
   if (isBlockKind(part.kind)) return <BlockRenderer part={part} message={message} />;
 
   // Object rows need no capability: inline items draw as sent. `objects` resolves ids and formats prices when present;
-  // thumbnails pass the same source gate as media (https, or the media capability's same-origin prefixes).
+  // thumbnails pass the same source gate as media (the page's origin, the origins the host names, or the media capability's prefixes).
   // Drawn under the finished answer, wherever the tool ran (`ActionsBlock` in the message's footer).
   if (part.kind === "actions") return null;
   if (part.kind === "breakdown") {
@@ -37,11 +38,11 @@ export function DataRenderer({ part, message }: PartRenderProps) {
   }
   if (part.kind === "compare") {
     const data = readCompare(part.data);
-    return data ? <CompareBlock data={data} objects={capabilities.objects} sameOriginPrefixes={media?.sameOriginPrefixes} /> : null;
+    return data ? <CompareBlock data={data} objects={capabilities.objects} sameOriginPrefixes={media?.sameOriginPrefixes} pictureOrigins={origins} /> : null;
   }
   if (isObjectKind(part.kind)) {
     const data = readObjects(part.kind, part.data);
-    return data ? <ObjectsBlock kind={part.kind} data={data} objects={capabilities.objects} sameOriginPrefixes={media?.sameOriginPrefixes} /> : null;
+    return data ? <ObjectsBlock kind={part.kind} data={data} objects={capabilities.objects} sameOriginPrefixes={media?.sameOriginPrefixes} pictureOrigins={origins} /> : null;
   }
 
   // The eleven media kinds arrive under their OWN kind name, not a `media`
@@ -51,7 +52,7 @@ export function DataRenderer({ part, message }: PartRenderProps) {
     // and a host that cannot say which same-origin paths are its own has no way
     // to gate the request the browser would make.
     if (media === undefined) return null;
-    const block = readMediaBlock(part.data, media.sameOriginPrefixes);
+    const block = readMediaBlock(part.data, media.sameOriginPrefixes, origins);
     // Gated centrally, once: a rejected src leaves `readMediaBlock` as null
     // rather than reaching a renderer that would draw a broken element.
     if (block === null) return null;

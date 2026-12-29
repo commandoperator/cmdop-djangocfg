@@ -4,7 +4,7 @@
     "title": "Django CFG API",
     "version": "1.0.0",
     "description": "RESTful API with modern architecture",
-    "x-cfg-version": "2.4.272",
+    "x-cfg-version": "2.4.293",
     "x-cfg-contract": "2.3.415"
   },
   "paths": {
@@ -239,13 +239,10 @@
         ],
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -283,13 +280,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -488,13 +482,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -592,13 +583,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -837,13 +825,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -941,13 +926,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2018,13 +2000,10 @@
         ],
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2061,13 +2040,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2104,13 +2080,10 @@
         ],
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2148,13 +2121,10 @@
         ],
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2184,13 +2154,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2236,13 +2203,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2289,13 +2253,10 @@
         },
         "security": [
           {
-            "apiKeyAuth": []
-          },
-          {
             "jwtAuthWithLastLogin": []
           },
           {
-            "tokenAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -3124,16 +3085,32 @@
             "description": "Username on the OAuth provider platform"
           },
           "provider_email": {
-            "type": "string",
-            "format": "email",
             "readOnly": true,
-            "description": "Email from OAuth provider (may differ from user.email)"
+            "description": "Email from OAuth provider (may differ from user.email)",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "provider_avatar_url": {
-            "type": "string",
-            "format": "uri",
             "readOnly": true,
-            "description": "Avatar URL from OAuth provider"
+            "description": "Avatar URL from OAuth provider",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "connected_at": {
             "type": "string",

@@ -7,6 +7,17 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.811
+
+29 December 2026.
+
+**Fixed**
+
+- `createBaseNextConfig`: a project's own Content-Security-Policy for one address (`/connect/github`) no longer takes our watched policy off all other pages. A policy for the whole app (`/:path*`, `/(.*)`) still stands alone.
+- `@djangocfg/api`: the list of connected accounts failed as a whole when one of them had no picture or no e-mail (a sign-in with GitHub). An empty address is taken now.
+- **widget-chat 0.1.112: a chat shows pictures of the page's own origin only, unless the project names others.** To do: if cards or answers in your chat show pictures from a CDN, add `<AssistantChat pictureOrigins={['https://cdn.example.com']}>`, or they stay empty. A picture of another site in the text is a link.
+- widget-chat 0.1.112: `capabilities={{ voice: true }}` no longer switches the chat's own dictation off.
+
 ## 2.1.810
 
 29 December 2026.

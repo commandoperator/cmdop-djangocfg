@@ -1,3 +1,4 @@
+import { isDev } from "@djangocfg/ui-core/lib";
 import { math } from "@streamdown/math";
 import { DiagramSource, diagramPlugin } from "@djangocfg/widget-media/diagram";
 import { memo, useMemo, type ComponentProps } from "react";
@@ -5,12 +6,13 @@ import { harden } from "rehype-harden";
 import { Streamdown } from "streamdown";
 
 import { maskIncompleteMath } from "../core/conversation/incomplete-math";
-import { internalPath, mentionScheme } from "../core/links";
+import { mentionScheme } from "../core/links";
+import { isPictureAllowed, tellRefusedPicture } from "../core/media";
 import { safeImageUrl, ZoomableImage } from "./zoomable-image";
 import { ChatAnchor } from "./anchor";
 import { ChatCode } from "./code-block";
 import { ChatLink } from "./chat-link";
-import { useUntrustedContent } from "./untrusted";
+import { UntrustedContentProvider, usePictureOrigins } from "./untrusted";
 
 /**
  * The ONE place a model's markdown becomes DOM.
@@ -208,11 +210,14 @@ export interface ResponseProps {
  * once per `components` identity, because a new object here would re-parse the
  * message.
  */
-/** A markdown `![alt](src)`: the same click-to-enlarge picture as every other image in the chat; an unsafe address leaves the alt text. With `untrustedContent` one of another site is a link: nothing is fetched before a press. */
+/** A markdown `![alt](src)`: the same click-to-enlarge picture as every other image in the chat; an unsafe address leaves the alt text. One of another site, unless the host names its origin, is a link that says where it leads: nothing is fetched before a press. */
 function ChatImage({ src, alt }: { src?: string | Blob; alt?: string }) {
-  const untrusted = useUntrustedContent();
+  const origins = usePictureOrigins();
   const safe = typeof src === "string" ? safeImageUrl(src) : null;
-  if (safe !== null && untrusted && /^https?:/i.test(safe) && internalPath(safe) === undefined) return <ChatLink href={safe}>{alt || undefined}</ChatLink>;
+  if (safe !== null && !isPictureAllowed(safe, origins)) {
+    if (isDev) tellRefusedPicture(safe);
+    return <UntrustedContentProvider on><ChatLink href={safe}>{alt || undefined}</ChatLink></UntrustedContentProvider>;
+  }
   return safe === null ? <span>{alt}</span> : <ZoomableImage src={safe} name={alt ?? ""} className="max-h-96 max-w-full rounded-md object-contain" />;
 }
 

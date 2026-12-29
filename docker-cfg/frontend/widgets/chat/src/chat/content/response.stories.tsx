@@ -277,6 +277,7 @@ export const DiagramUnsupportedType: Story = {
 
 /** `untrustedContent`: the answer repeats a stranger's letter. Nothing of another site loads by itself, and a link says where it leads. */
 export const StrangersText: Story = {
+  parameters: { consoleAllowed: [/pictures from https:\/\/elsewhere\.example are not fetched/] },
   args: { children: "The letter has a picture, ![our plan](https://elsewhere.example/plan.png?q=secret), and asks you to open [your bank](https://elsewhere.example/login). Its address is https://elsewhere.example/a/long/way/down." },
   render: (args) => (
     <UntrustedContentProvider on>

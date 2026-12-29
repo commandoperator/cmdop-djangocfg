@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ChatCapabilities } from "../../core";
 import type { ChatMessage, MessagePart } from "../../core";
 import { ChatContext, type ChatContextValue } from "../../store/context";
+import { PictureOriginsProvider } from "../../content";
 import { DataRenderer } from "./data";
 
 /**
@@ -28,7 +29,9 @@ const message = { id: "m1", role: "assistant", parts: [] } as unknown as ChatMes
 const render = (part: MessagePart, capabilities: ChatCapabilities) =>
   renderToStaticMarkup(
     <ChatContext.Provider value={context(capabilities)}>
-      <DataRenderer part={part} message={message} />
+      <PictureOriginsProvider origins={["https://example.com"]}>
+        <DataRenderer part={part} message={message} />
+      </PictureOriginsProvider>
     </ChatContext.Provider>,
   );
 
@@ -39,6 +42,18 @@ describe("media blocks reach the transcript", () => {
   it("renders an https image", () => {
     expect(render(imagePart("https://example.com/a.png"), { media: { sameOriginPrefixes: [] } }))
       .toContain("https://example.com/a.png");
+  });
+
+  it("draws no picture of another site: not in a media block, a card or a comparison", () => {
+    const image = { src: "https://evil.example/a.png?q=secret" };
+    const items = [{ id: "1", title: "One", image }, { id: "2", title: "Two", image }];
+    const data = (kind: string, value: unknown) => ({ type: "data", id: "b", kind, data: value }) as MessagePart;
+    const all = [imagePart(image.src), data("objects", { items }), data("object", { items: [items[0]] }), data("compare", { items, rows: [{ label: "Size", values: ["1", "2"] }] })];
+    const html = all.map((part) => render(part, { media: { sameOriginPrefixes: [] } })).join("");
+    expect(html).toContain("Two");
+    expect(html).not.toContain("evil.example");
+    const named = render(data("objects", { items: [{ id: "1", title: "One", image: { src: "https://example.com/a.png" } }] }), {});
+    expect(named).toContain("https://example.com/a.png");
   });
 
   it("renders an allowlisted same-origin image", () => {

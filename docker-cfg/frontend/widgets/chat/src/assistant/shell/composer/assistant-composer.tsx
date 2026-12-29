@@ -19,11 +19,12 @@ interface Props {
   refocus?: boolean;
   /** The phone-sized composer (see `AssistantChat composer`). */
   compact?: boolean;
+  placeholder?: string;
 }
 
 /** The widget's composer with its recall fed from the live transcript and our behaviour mounted inside. Must sit inside the chat. */
-export function AssistantComposer({ speech, dictation, draftRoom, focusWhen, refocus, compact }: Props) {
+export function AssistantComposer({ speech, dictation, draftRoom, focusWhen, refocus, compact, placeholder }: Props) {
   const history = useSentPrompts();
   const { kind } = useDictationView(dictation);
-  return <ChatComposer above={dictation ? <DictationLine dictation={dictation} /> : undefined} listening={dictation && !compact && (kind === 'listening' || kind === 'writing') ? <DictationRow dictation={dictation} /> : undefined} history={history} speechLanguage={speech} draftRoom={draftRoom} stacked={!compact} compact={compact} suggestionIcon={suggestionIcon} toolbarEnd={<ComposerBehaviour dictation={dictation} focusWhen={focusWhen} refocus={refocus} />} />;
+  return <ChatComposer above={dictation ? <DictationLine dictation={dictation} /> : undefined} listening={dictation && !compact && (kind === 'listening' || kind === 'writing') ? <DictationRow dictation={dictation} /> : undefined} history={history} speechLanguage={speech} draftRoom={draftRoom} stacked={!compact} compact={compact} placeholder={placeholder} suggestionIcon={suggestionIcon} toolbarEnd={<ComposerBehaviour dictation={dictation} focusWhen={focusWhen} refocus={refocus} />} />;
 }

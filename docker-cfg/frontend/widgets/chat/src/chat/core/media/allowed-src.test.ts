@@ -10,7 +10,7 @@ import { cleanPath, isAllowedSrc } from "./allowed-src";
  */
 
 const PREFIXES = ["/api/admin/", "/media/"] as const;
-const allowed = (src: string) => isAllowedSrc(src, PREFIXES);
+const allowed = (src: string) => isAllowedSrc(src, PREFIXES, ["https://example.com"]);
 
 describe("schemes", () => {
   it("accepts the four the server accepts", () => {
@@ -41,6 +41,16 @@ describe("schemes", () => {
   it("rejects empty and whitespace-only", () => {
     expect(allowed("")).toBe(false);
     expect(allowed("   ")).toBe(false);
+  });
+});
+
+describe("https of another site", () => {
+  it("only where the host names the origin, whole", () => {
+    expect(isAllowedSrc("https://example.com/a.png", PREFIXES)).toBe(false);
+    expect(allowed("https://example.com.evil.example/a.png")).toBe(false);
+    expect(allowed("https://example.com@evil.example/a.png")).toBe(false);
+    expect(allowed("https://sub.example.com/a.png")).toBe(false);
+    expect(allowed("https://example.com:8443/a.png")).toBe(false);
   });
 });
 

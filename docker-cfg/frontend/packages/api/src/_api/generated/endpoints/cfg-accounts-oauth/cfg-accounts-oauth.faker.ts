@@ -20,8 +20,14 @@ export const getCfgAccountsOauthConnectionsListResponseMock =
       provider: faker.helpers.arrayElement(OAuthProviderEnum.options),
       provider_display: faker.string.alpha({ length: { min: 10, max: 20 } }),
       provider_username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      provider_email: faker.internet.email(),
-      provider_avatar_url: faker.internet.url(),
+      provider_email: faker.helpers.arrayElement([
+        faker.internet.email(),
+        faker.string.alpha({ length: { min: 0, max: 0 } }),
+      ]),
+      provider_avatar_url: faker.helpers.arrayElement([
+        faker.internet.url(),
+        faker.string.alpha({ length: { min: 0, max: 0 } }),
+      ]),
       connected_at: faker.date.past().toISOString().slice(0, 19) + "Z",
       last_login_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     }));
@@ -80,8 +86,14 @@ export const getCfgAccountsOauthGithubLinkCompleteCreateResponseMock = (
   provider: faker.helpers.arrayElement(OAuthProviderEnum.options),
   provider_display: faker.string.alpha({ length: { min: 10, max: 20 } }),
   provider_username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  provider_email: faker.internet.email(),
-  provider_avatar_url: faker.internet.url(),
+  provider_email: faker.helpers.arrayElement([
+    faker.internet.email(),
+    faker.string.alpha({ length: { min: 0, max: 0 } }),
+  ]),
+  provider_avatar_url: faker.helpers.arrayElement([
+    faker.internet.url(),
+    faker.string.alpha({ length: { min: 0, max: 0 } }),
+  ]),
   connected_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   last_login_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   ...overrideResponse,
@@ -131,8 +143,14 @@ export const getCfgAccountsOauthGoogleLinkCompleteCreateResponseMock = (
   provider: faker.helpers.arrayElement(OAuthProviderEnum.options),
   provider_display: faker.string.alpha({ length: { min: 10, max: 20 } }),
   provider_username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  provider_email: faker.internet.email(),
-  provider_avatar_url: faker.internet.url(),
+  provider_email: faker.helpers.arrayElement([
+    faker.internet.email(),
+    faker.string.alpha({ length: { min: 0, max: 0 } }),
+  ]),
+  provider_avatar_url: faker.helpers.arrayElement([
+    faker.internet.url(),
+    faker.string.alpha({ length: { min: 0, max: 0 } }),
+  ]),
   connected_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   last_login_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   ...overrideResponse,

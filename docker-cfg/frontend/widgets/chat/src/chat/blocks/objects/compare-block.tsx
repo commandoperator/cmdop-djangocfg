@@ -1,6 +1,7 @@
-import { bestColumns, isAllowedSrc, priceText, safeHref, internalPath, type ComparePayload, type ObjectCard, type ObjectsCapability } from "../../core";
+import { bestColumns, priceText, safeHref, internalPath, type ComparePayload, type ObjectCard, type ObjectsCapability, type PictureOrigins } from "../../core";
 import { defaultAdapter, useRouterAdapter } from "@djangocfg/ui-core/hooks";
 import { useChatCopy, useChatLanguage } from "../../../i18n";
+import { cardPicture } from "./card-picture";
 import { useObjectLink } from "./object-row";
 import { useObjectSlots, type ObjectSlot } from "./use-object-cards";
 
@@ -8,13 +9,15 @@ export interface CompareBlockProps {
   readonly data: ComparePayload;
   readonly objects?: ObjectsCapability;
   readonly sameOriginPrefixes?: readonly string[];
+  /** Origins beside the page's own that a picture may come from. */
+  readonly pictureOrigins?: PictureOrigins;
 }
 
-function CompareHead({ card, sameOriginPrefixes, formatPrice }: { card: ObjectCard; sameOriginPrefixes: readonly string[]; formatPrice?: ObjectsCapability["formatPrice"] }) {
+function CompareHead({ card, sameOriginPrefixes, pictureOrigins, formatPrice }: { card: ObjectCard; sameOriginPrefixes: readonly string[]; pictureOrigins?: PictureOrigins; formatPrice?: ObjectsCapability["formatPrice"] }) {
   const copy = useChatCopy().blocks;
   const locale = useChatLanguage();
   const link = useObjectLink(card.href);
-  const image = card.image && isAllowedSrc(card.image.src, sameOriginPrefixes) ? card.image : undefined;
+  const image = cardPicture(card, sameOriginPrefixes, pictureOrigins);
   const price = card.price ? priceText(card.price, locale, formatPrice) : undefined;
   const period = card.price?.period === "month" ? copy.perMonth : card.price?.period === "year" ? copy.perYear : undefined;
   const body = (
@@ -44,7 +47,7 @@ function CompareHead({ card, sameOriginPrefixes, formatPrice }: { card: ObjectCa
   );
 }
 
-function headCell(slot: ObjectSlot | undefined, loading: boolean, unavailable: string, props: { sameOriginPrefixes: readonly string[]; formatPrice?: ObjectsCapability["formatPrice"] }) {
+function headCell(slot: ObjectSlot | undefined, loading: boolean, unavailable: string, props: { sameOriginPrefixes: readonly string[]; pictureOrigins?: PictureOrigins; formatPrice?: ObjectsCapability["formatPrice"] }) {
   if (loading) return <span className="chat-compare-head chat-object-skeleton" aria-hidden="true" />;
   if (!slot?.card) return <span className="chat-compare-head chat-compare-gone" data-object-id={slot?.id}>{unavailable}</span>;
   return <CompareHead card={slot.card} {...props} />;
@@ -56,7 +59,7 @@ function headCell(slot: ObjectSlot | undefined, loading: boolean, unavailable: s
  * (`better` with `numbers`) is bold with a check mark and a hidden "best" for screen readers, so colour is never the only
  * sign. An object the host no longer returns keeps its column, muted, and never wins a row.
  */
-export function CompareBlock({ data, objects, sameOriginPrefixes = [] }: CompareBlockProps) {
+export function CompareBlock({ data, objects, sameOriginPrefixes = [], pictureOrigins }: CompareBlockProps) {
   const copy = useChatCopy().blocks;
   const router = useRouterAdapter();
   const resolved = useObjectSlots(data, "compare", objects?.resolve, objects?.cacheMs);
@@ -84,7 +87,7 @@ export function CompareBlock({ data, objects, sameOriginPrefixes = [] }: Compare
                 <td className="chat-compare-corner" />
                 {Array.from({ length: columns }, (_, i) => (
                   <th key={i} scope="col" data-gone={!shown[i] || undefined}>
-                    {headCell(slots[i], loading, copy.objectUnavailable, { sameOriginPrefixes, formatPrice: objects?.formatPrice })}
+                    {headCell(slots[i], loading, copy.objectUnavailable, { sameOriginPrefixes, pictureOrigins: "ids" in data ? "any" : pictureOrigins, formatPrice: objects?.formatPrice })}
                   </th>
                 ))}
               </tr>

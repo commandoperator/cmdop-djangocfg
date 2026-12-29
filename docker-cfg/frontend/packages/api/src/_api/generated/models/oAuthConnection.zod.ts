@@ -4,6 +4,10 @@
  */
 import * as zod from "zod";
 
+export const oAuthConnectionProviderEmailTwoMax = 0;
+
+export const oAuthConnectionProviderAvatarUrlTwoMax = 0;
+
 export const OAuthConnection = zod
   .object({
     id: zod.int(),
@@ -15,8 +19,12 @@ export const OAuthConnection = zod
       ),
     provider_display: zod.string(),
     provider_username: zod.string().describe("Username on the OAuth provider platform"),
-    provider_email: zod.email().describe("Email from OAuth provider (may differ from user.email)"),
-    provider_avatar_url: zod.url().describe("Avatar URL from OAuth provider"),
+    provider_email: zod
+      .union([zod.email(), zod.string().max(oAuthConnectionProviderEmailTwoMax)])
+      .describe("Email from OAuth provider (may differ from user.email)"),
+    provider_avatar_url: zod
+      .union([zod.url(), zod.string().max(oAuthConnectionProviderAvatarUrlTwoMax)])
+      .describe("Avatar URL from OAuth provider"),
     connected_at: zod.iso
       .datetime({ offset: true })
       .describe("When this OAuth connection was created"),

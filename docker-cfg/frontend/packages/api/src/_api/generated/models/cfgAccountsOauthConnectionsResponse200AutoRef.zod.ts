@@ -4,6 +4,10 @@
  */
 import * as zod from "zod";
 
+export const cfgAccountsOauthConnectionsResponse200AutoRefItemProviderEmailTwoMax = 0;
+
+export const cfgAccountsOauthConnectionsResponse200AutoRefItemProviderAvatarUrlTwoMax = 0;
+
 export const CfgAccountsOauthConnectionsResponse200AutoRef = zod.array(
   zod
     .object({
@@ -17,9 +21,19 @@ export const CfgAccountsOauthConnectionsResponse200AutoRef = zod.array(
       provider_display: zod.string(),
       provider_username: zod.string().describe("Username on the OAuth provider platform"),
       provider_email: zod
-        .email()
+        .union([
+          zod.email(),
+          zod.string().max(cfgAccountsOauthConnectionsResponse200AutoRefItemProviderEmailTwoMax),
+        ])
         .describe("Email from OAuth provider (may differ from user.email)"),
-      provider_avatar_url: zod.url().describe("Avatar URL from OAuth provider"),
+      provider_avatar_url: zod
+        .union([
+          zod.url(),
+          zod
+            .string()
+            .max(cfgAccountsOauthConnectionsResponse200AutoRefItemProviderAvatarUrlTwoMax),
+        ])
+        .describe("Avatar URL from OAuth provider"),
       connected_at: zod.iso
         .datetime({ offset: true })
         .describe("When this OAuth connection was created"),

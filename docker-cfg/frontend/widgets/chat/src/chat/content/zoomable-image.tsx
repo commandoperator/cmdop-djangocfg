@@ -8,7 +8,7 @@ import { useChatCopy } from "../../i18n";
 
 /** http(s), blob:, data:image and same-origin paths only: a `javascript:` URL in a stored or model-written message must not reach an `<img>` or the viewer. */
 export function safeImageUrl(url: string): string | null {
-  if (url.startsWith("/") && !url.startsWith("//")) return url;
+  if (/^\/(?![/\\\t\n\r])/.test(url)) return url;
   if (/^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(url)) return url;
   try {
     return ["http:", "https:", "blob:"].includes(new URL(url).protocol) ? url : null;

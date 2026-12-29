@@ -1,6 +1,6 @@
 import { defaultAdapter, useRouterAdapter } from "@djangocfg/ui-core/hooks";
 
-import { internalPath, OBJECTS_MAX_ROWS, safeHref, type ObjectKind, type ObjectsCapability, type ObjectsPayload } from "../../core";
+import { internalPath, OBJECTS_MAX_ROWS, safeHref, type ObjectKind, type ObjectsCapability, type ObjectsPayload, type PictureOrigins } from "../../core";
 import { useChatCopy } from "../../../i18n";
 import { ObjectRow } from "./object-row";
 import { useObjectSlots } from "./use-object-cards";
@@ -10,13 +10,15 @@ export interface ObjectsBlockProps {
   readonly data: ObjectsPayload;
   readonly objects?: ObjectsCapability;
   readonly sameOriginPrefixes?: readonly string[];
+  /** Origins beside the page's own that a picture may come from. */
+  readonly pictureOrigins?: PictureOrigins;
 }
 
 /**
  * `object` and `objects`: a vertical list of compact rows (at most five), the list's title above, "Show all" below when the
  * agent gave a link to the full search. An id the host no longer returns is one muted line; `ids` with no resolver draw nothing.
  */
-export function ObjectsBlock({ kind, data, objects, sameOriginPrefixes }: ObjectsBlockProps) {
+export function ObjectsBlock({ kind, data, objects, sameOriginPrefixes, pictureOrigins }: ObjectsBlockProps) {
   const copy = useChatCopy().blocks;
   const router = useRouterAdapter();
   const resolved = useObjectSlots(data, kind, objects?.resolve, objects?.cacheMs);
@@ -35,7 +37,7 @@ export function ObjectsBlock({ kind, data, objects, sameOriginPrefixes }: Object
             ? <p className="chat-objects-note" role="status">{copy.objectsFailed}</p>
             : resolved.slots.slice(0, OBJECTS_MAX_ROWS).map((row, i) =>
                 row.card ? (
-                  <ObjectRow key={`${i}:${row.id}`} card={row.card} sameOriginPrefixes={sameOriginPrefixes} formatPrice={objects?.formatPrice} />
+                  <ObjectRow key={`${i}:${row.id}`} card={row.card} sameOriginPrefixes={sameOriginPrefixes} pictureOrigins={"ids" in data ? "any" : pictureOrigins} formatPrice={objects?.formatPrice} />
                 ) : (
                   <div key={`${i}:${row.id}`} className="chat-object-row chat-object-gone" data-object-id={row.id}>
                     {copy.objectUnavailable}

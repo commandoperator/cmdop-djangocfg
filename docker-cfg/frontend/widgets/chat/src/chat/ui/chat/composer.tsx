@@ -52,6 +52,8 @@ export interface ChatComposerProps {
   readonly draftRoom?: string;
   /** Takes the place of the whole control row while somebody dictates; its last button stands exactly where Send does. The usual controls stay mounted and hidden, for the microphone's session lives in them. */
   readonly listening?: ReactNode;
+  /** The field's own hint (see `ComposerField`). */
+  readonly placeholder?: string;
   /** Extra controls, between the field and the mic. */
   readonly toolbarEnd?: ReactNode;
   /**
@@ -125,7 +127,7 @@ export function ChatComposer({
   confirmSendQueuedNow,
   askReplaceDraft,
   draftRoom,
-  listening,
+  listening, placeholder,
   toolbarEnd,
   above,
   suggestionIcon,
@@ -232,12 +234,10 @@ export function ChatComposer({
           total is unchanged so the field still matches the 32px buttons beside
           it. SF Pro's metrics are asymmetric — 10px ascent against 2px descent —
           and a line box centres on those, not on cap height, so symmetric
-          padding rendered 10px of air above the glyphs and 7px below. Measured
-          by scanning the rendered ink, which is the only thing that sees this:
-          every box in the row already measured identical and bottom-aligned.
+          padding rendered 10px of air above the glyphs and 7px below (measured).
         */
         className="w-full resize-none bg-transparent pt-[3px] pb-[5px] text-[length:var(--chat-text)] leading-[var(--chat-leading)] outline-none placeholder:text-muted-foreground"
-        history={history}
+        history={history} placeholder={placeholder}
       />
       {/* The trailing controls; `+` leads the row. `flex-1`, not `w-full`: this shares the line with it and keeps Send at the far edge. */}
       {/* A container has no width of its own, and at a basis of 0 it would not wrap below the field. */}

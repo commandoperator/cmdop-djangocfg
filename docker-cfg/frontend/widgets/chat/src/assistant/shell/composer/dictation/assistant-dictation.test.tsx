@@ -278,6 +278,20 @@ describe('the assistant’s dictation on the screen', () => {
     expect(button('Dictate')).toBeUndefined();
   });
 
+  it('the host may say what the empty field is for', async () => {
+    await show(undefined, { composer: { placeholder: 'Ask about this order' } });
+    expect(field().placeholder).toBe('Ask about this order');
+    await show(undefined);
+    expect(field().placeholder).toBe('Ask anything');
+  });
+
+  it('`voice: true` is the dictation that is there anyway, not an engine of the host\'s', async () => {
+    await show(mockServerDictation([RU]), { capabilities: { voice: true } });
+    await press('Dictate');
+    expect(names()).toEqual(['Cancel', 'Done']);
+    expect(mic.open()).toBe(1);
+  });
+
   it('`voice: false` and `speech` of the host keep their meaning', async () => {
     await show(mockServerDictation([RU]), { capabilities: { voice: false } });
     expect(button('Dictate')).toBeUndefined();

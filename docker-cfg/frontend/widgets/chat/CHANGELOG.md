@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.112] - 2026-12-29
+
+- **Pictures come from the page's own origin only, unless the host names others**: `<AssistantChat pictureOrigins={['https://cdn.example.com']}>`. This is the default now, for every chat, and one rule for pictures in the text, cards, comparisons, media blocks with their posters, and link previews.
+  - In the text a picture of another site is a link that says where it leads. A card or a media block leaves it out. In development the console names the origin that was refused.
+  - **To do: if your cards or answers show pictures from a CDN, name its origin**, or they stay empty. Cards that your own `objects.resolve` returns, and files that people attach, need nothing.
+  - `untrustedContent` stays the switch for a chat that reads what strangers wrote: it also shows where labelled links lead and looks up no link title.
+- New: `<AssistantChat composer={{ placeholder: 'Ask about this order' }}>`, the hint in the empty field.
+- A question block without a question no longer leaves a gap above its choices.
+- `capabilities={{ voice: true }}` on `AssistantChat` is the chat's own dictation, the same as leaving it out. Forced through the types it was taken for an engine of the host's own: the microphone did nothing, and the server's dictation was off.
+
 ## [0.1.111] - 2026-12-29
 
 - **Dictation finds the language by itself**, where the server writes recordings down (`status/` answers `dictation: true`, `ChatConfig(dictation=True)`). Nothing to do in a host that uses the thread kit or the visitor transport; without the server, or when it answers 404 or 503, the browser listens as before, in the new row (below).

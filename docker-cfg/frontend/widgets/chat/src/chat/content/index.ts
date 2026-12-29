@@ -19,5 +19,5 @@ export { safeImageUrl, ZoomableImage, type ZoomableImageProps } from "./zoomable
 export { ImageGrid } from "./image-grid";
 export { ChatLink, type ChatLinkProps } from "./chat-link";
 export { SitePagesProvider } from "./site-pages";
-export { UntrustedContentProvider } from "./untrusted";
+export { PictureOriginsProvider, UntrustedContentProvider, usePictureOrigins } from "./untrusted";
 export { LinkPreviewProvider, resetLinkPreviews, useLinkPreview } from "./link-preview";

@@ -19,7 +19,9 @@ PYTHON := .venv/bin/python
 DJANGO_CFG_LOCAL := $(HOME)/djangocfg
 # Generation must load the current local package, not a stale PyPI django-cfg
 # which may not contain the unified `gen` management command yet.
-GEN_RUN := PYTHONPATH="$(DJANGO_CFG_LOCAL)/src:$${PYTHONPATH:-}" $(PYTHON) manage.py gen
+# With the package's own environment too: an older drf-spectacular in ours wrote another document (2026-12-29).
+GEN_PYTHON := $(if $(wildcard $(DJANGO_CFG_LOCAL)/.venv/bin/python),$(DJANGO_CFG_LOCAL)/.venv/bin/python,$(PYTHON))
+GEN_RUN := PYTHONPATH="$(DJANGO_CFG_LOCAL)/src:$${PYTHONPATH:-}" $(GEN_PYTHON) manage.py gen
 # uvicorn flags for the realtime WebSocket endpoint (/ws): ws-max-size = RealtimeConfig.max_frame_bytes,
 # deflate off, a bounded graceful shutdown (every socket gets 1012). Same flags as the Docker image's CMD.
 UVICORN_WS_FLAGS := --ws-max-size 64000 --ws-per-message-deflate false --timeout-graceful-shutdown 25

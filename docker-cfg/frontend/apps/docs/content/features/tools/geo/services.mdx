@@ -191,6 +191,28 @@ Draw a home only at a town. The point of a province is its middle, and the town 
 - A province that is named bounds the search, so a village of the same name in another province is not taken.
 - The table holds one spelling of each name and few villages. "St. Lucia" is not known for "Saint Lucia".
 
+### More places, from GeoNames
+
+The tables hold cities. For islands, villages, beaches, bays, resorts and other spellings ("St. Croix", "San Felipe de Puerto Plata") name the countries you need (django-cfg 2.4.293):
+
+```python
+from django_cfg import GeoConfig, GeoNames
+
+geo = GeoConfig(sources=[GeoNames(countries=["DO", "VI"], states={"MX": ["Quintana Roo"]})])
+```
+
+```bash
+python manage.py migrate
+python manage.py geo_populate --source geonames            # shows what would change
+python manage.py geo_populate --source geonames --apply    # writes it
+```
+
+- Read the list of provinces before `--apply`. A province that the table lacks becomes a new row there; nothing that exists is changed or deleted.
+- For a large country name the provinces you need in `states`. About 80,000 places take 40 MB.
+- `resolve` then answers with `place.table == "place"` for what is no city, and still with the city where both know the place, so your foreign keys stay right.
+- GeoNames is CC BY 4.0. Show the line of `geo_attribution()` on a page that visitors can reach.
+- Without `sources` nothing is loaded and nothing changes.
+
 ---
 
 ## GeocodingService

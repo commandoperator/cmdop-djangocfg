@@ -2,13 +2,16 @@ import type { MouseEvent } from "react";
 
 import { defaultAdapter, useRouterAdapter } from "@djangocfg/ui-core/hooks";
 
-import { internalPath, isAllowedSrc, priceText, safeHref, usdText, type ObjectCard, type ObjectsCapability } from "../../core";
+import { internalPath, priceText, safeHref, usdText, type ObjectCard, type ObjectsCapability, type PictureOrigins } from "../../core";
 import { useChatCopy, useChatLanguage } from "../../../i18n";
+import { cardPicture } from "./card-picture";
 
 export interface ObjectRowProps {
   readonly card: ObjectCard;
-  /** Same-origin path prefixes a thumbnail may come from (the media capability's); https always passes. */
+  /** Same-origin path prefixes a thumbnail may come from (the media capability's). */
   readonly sameOriginPrefixes?: readonly string[];
+  /** Origins beside the page's own that a picture may come from. */
+  readonly pictureOrigins?: PictureOrigins;
   readonly formatPrice?: ObjectsCapability["formatPrice"];
 }
 
@@ -36,11 +39,11 @@ export function useObjectLink(rawHref: string | undefined) {
   return { href, onClick, ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}) };
 }
 
-export function ObjectRow({ card, sameOriginPrefixes = [], formatPrice }: ObjectRowProps) {
+export function ObjectRow({ card, sameOriginPrefixes = [], pictureOrigins, formatPrice }: ObjectRowProps) {
   const copy = useChatCopy().blocks;
   const locale = useChatLanguage();
   const link = useObjectLink(card.href);
-  const image = card.image && isAllowedSrc(card.image.src, sameOriginPrefixes) ? card.image : undefined;
+  const image = cardPicture(card, sameOriginPrefixes, pictureOrigins);
   const facts = (card.facts ?? []).slice(0, 3).map((fact) => fact.value).join(" · ");
   const price = card.price ? priceText(card.price, locale, formatPrice) : undefined;
   const usd = card.price ? usdText(card.price, locale, formatPrice) : undefined;

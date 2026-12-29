@@ -9,6 +9,8 @@
 
 export { attachmentIdOf, isAllowedSrc, cleanPath } from "./allowed-src";
 export type { SameOriginPrefixes } from "./allowed-src";
+export { isPictureAllowed, tellRefusedPicture } from "./picture-origins";
+export type { PictureOrigins } from "./picture-origins";
 
 export { MEDIA_KINDS, isMediaKind, TEXTUAL_KINDS, SRC_KINDS, URL_FIELDS } from "./kinds";
 export type { MediaKind } from "./kinds";

@@ -317,7 +317,6 @@ chat = ChatConfig(
         api_key=env.platform_ai.openrouter,  # your typed server environment
     ),
     models=["openai/gpt-4o-mini"],
-    title_models=[],
     attachments=None,
     vectors=False,
     knowledge="customer",
@@ -350,14 +349,35 @@ to this connection's provider endpoint. With `proxy_url=None` the connection
 inherits [`DjangoConfig.egress`](/configuration/egress) when one is set. Ambient
 `HTTP_PROXY`/`HTTPS_PROXY` variables are never read for an explicit connection.
 
+### A chat process that holds no key
+
+A chat that reads what strangers wrote is safer without your provider key. From django-cfg 2.4.293 it can ask a small forwarder of your own on an internal network, and the forwarder holds the key:
+
+```python
+chat = ChatConfig(
+    provider=ChatProviderConfig(
+        name="openrouter",
+        api_key=env.chat.door_word,                # the word the forwarder knows this process by
+        base_url="http://llm-door:8080/api/v1",
+    ),
+    default_price={"input": 3, "output": 15},      # USD per million tokens
+)
+```
+
+- The forwarder serves `POST /chat/completions` under that address, and `POST /audio/transcriptions` if you use dictation. It sets the real key and passes OpenRouter's answers through unchanged: the last frame of a stream with `usage.cost`, and errors with their status and JSON body.
+- Answers, fallback models, titles and dictation all go there. No proxy is used and no redirect is followed.
+- The address is `http(s)://host[:port]/path`, without credentials, query or fragment. It cannot be combined with `proxy_url`.
+- The process looks no price up. The `usage.cost` of each answer counts, otherwise `fallback_prices` or `default_price`; one of the two is required.
+- Keep global LLM keys out of this process, and give it no other way out of its network.
+
 Hosts with their own chat tables use the same connection through
 `ChatPolicy(provider=ChatProviderConfig(...))`. The normal model chain remains
 active; do not install a production `model_factory` to change credentials.
 
-LLM-generated titles, attachment inference and chat-history vectorization do
-not yet support this explicit connection. Combining them with an explicit
-ready-chat provider fails configuration; direct `ChatPolicy` also refuses LLM
-titles, and the service refuses attachment-enabled kinds. Reviewed Markdown
+From django-cfg 2.4.293 titles use this connection too, and so does dictation
+when the provider is OpenRouter. Attachment inference and chat-history
+vectorization do not support it yet: combining them with an explicit provider
+fails configuration, and the service refuses attachment-enabled kinds. Reviewed Markdown
 knowledge remains available: its built-in search uses local FTS, independently
 of chat-history vectors. These restrictions prevent auxiliary calls from
 silently using another workload's key.

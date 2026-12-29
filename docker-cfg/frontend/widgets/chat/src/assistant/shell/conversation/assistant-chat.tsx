@@ -10,7 +10,7 @@ import { Chat, ChatTranscript, AttachmentRenderer, DataRenderer, ReasoningRender
 import { ChatProvider } from '../../../chat/store';
 import { PartRegistryProvider, type PartRegistry, type PartRenderProps } from '../../../chat/primitives';
 import { pageShareOf, type ChatAdapter, type ChatCapabilities, type ChatMessage } from '../../../chat/core';
-import { Response, SitePagesProvider, UntrustedContentProvider } from '../../../chat/content';
+import { Response, SitePagesProvider, PictureOriginsProvider, UntrustedContentProvider } from '../../../chat/content';
 
 import { useAssistantLocale, type SessionNotice } from '../../../i18n/assistant';
 import { bundledEarcons } from '../composer/dictation/earcons';
@@ -35,14 +35,15 @@ interface Props {
    * store are the host's. Absent: the chat owns its store (the assistant's session).
    */
   store?: ChatStore;
-  /** Capabilities added to the assistant's own, which they win over: `mentions`, `recipients`, `authors`, or `voice: false` / `sounds: false` for a host with no dictation. */
-  capabilities?: ChatCapabilities;
+  /** Capabilities added to the assistant's own, which they win over: `mentions`, `recipients`, `authors`, or `voice: false` / `sounds: false` for a host with no dictation.
+   * Dictation needs nothing here: `voice: true` is the same as leaving it out, an object is an engine of the host's own. */
+  capabilities?: Omit<ChatCapabilities, 'voice'> & { voice?: ChatCapabilities['voice'] | true };
   /** Part renderers added to the assistant's own (`text`, `data`, `attachment`, `reasoning`, `tool`), which they win over: a call draws a person's line with its `@` mentions picked out. */
   renderers?: PartRegistry;
   /** An extra row under each message, below the copy action and the time (a private-line note, a reply's progress, Retry). */
   footer?: (message: ChatMessage) => ReactNode;
-  /** The composer's shape: `compact` is the phone-sized one (one row, no ring, Enter is a newline on touch); absent, the stacked field with its controls beneath. */
-  composer?: { compact?: boolean };
+  /** The composer's shape: `compact` is the phone-sized one (one row, no ring, Enter is a newline on touch); absent, the stacked field with its controls beneath. `placeholder`: the hint in the empty field, in the page's language ("Ask about this order"). */
+  composer?: { compact?: boolean; placeholder?: string };
   /** A viewer who cannot post: this replaces the composer. */
   readOnly?: ReactNode;
   /** What the empty room shows above the starter rows: `<AssistantGreeting title="…" mark={…} />`, or any node. Absent: the widget's plain empty line. */
@@ -86,13 +87,16 @@ interface Props {
   focusWhen?: boolean;
   /** A keyboard device: after a send the caret goes back to the field (to the microphone when the send ended a dictation). */
   refocus?: boolean;
-  /** The answers may repeat a stranger's words (letters, reviews, pages a tool read): no picture or link title of another site is fetched by itself, and a link says where it leads. */
+  /** The answers may repeat a stranger's words (letters, reviews, pages a tool read): no link title of another site is looked up, and a labelled link says where it leads. Foreign pictures are off without it too (`pictureOrigins`). */
   untrustedContent?: boolean;
+  /** Where pictures in answers may come from beside the page's own origin: `['https://cdn.example.com']`. A picture of any other site is a link in the text and is left out of a card. */
+  pictureOrigins?: readonly string[];
   className?: string;
 }
 
 const EMPTY_ROOM = { history: [] } as const;
 const NO_RENDERERS: Readonly<Record<string, DataPartRenderer>> = {};
+const NO_ORIGINS: readonly string[] = [];
 const NO_SUGGESTIONS: NonNullable<Props['suggestions']> = [];
 
 /**
@@ -100,7 +104,7 @@ const NO_SUGGESTIONS: NonNullable<Props['suggestions']> = [];
  * recall of sent prompts with the arrow keys, an unsent draft that survives a reload). The widget's packaged layout shows only a bare composer, so the layout
  * is composed here from its own primitives: every behaviour is the widget's, nothing is re-implemented.
  */
-export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, guestInvite = false, pagePlaque = true, focusWhen, refocus, untrustedContent = false, className }: Props) {
+export function AssistantChat({ adapter, pictureOrigins = NO_ORIGINS, suggestions = NO_SUGGESTIONS, store, capabilities: extra, renderers: hostRenderers, footer, composer: shape, readOnly, greeting, conversation = EMPTY_ROOM, draftRoom, dataRenderers = NO_RENDERERS, speech: given, attachments, models, sounds, messageSounds, notice, onRetry, contact, guestInvite = false, pagePlaque = true, focusWhen, refocus, untrustedContent = false, className }: Props) {
   const renderers = useMemo<PartRegistry>(
     () => ({
       text: ({ part }: PartRenderProps) => (part.type === 'text' ? <Response>{part.text}</Response> : null),
@@ -121,7 +125,7 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
     }),
     [dataRenderers, hostRenderers],
   );
-  const hostVoice = extra?.voice;
+  const hostVoice = extra?.voice === true ? undefined : extra?.voice;
   const { dictation, voice, speech } = useDictation(adapter, given, useAssistantLocale(), hostVoice || undefined);
   const capabilities = useMemo<ChatCapabilities>(
     () => ({
@@ -131,7 +135,7 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
       ...(attachments === undefined ? {} : { attachments }),
       ...(models === undefined ? {} : { models }),
       ...extra,
-      ...(hostVoice === false ? {} : { voice }),
+      voice: hostVoice === false ? false : voice,
     }),
     [suggestions, voice, hostVoice, sounds, messageSounds, attachments, models, extra],
   );
@@ -154,16 +158,18 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
   const frame = `assistant-chat flex h-full min-h-0 flex-col ${className ?? ''}`;
   const body = (
     <>
+      <PictureOriginsProvider origins={pictureOrigins}>
       <UntrustedContentProvider on={untrustedContent}>
       <SitePagesProvider pages={pageShareOf(adapter)?.sitePages?.()}>
         <ChatTranscript {...(greeting === undefined ? {} : { empty: greeting })} footer={(message) => <MessageFooter message={message}>{footer?.(message)}</MessageFooter>} />
       </SitePagesProvider>
       </UntrustedContentProvider>
+      </PictureOriginsProvider>
       {readOnly ?? (
         <>
           {guestInvite ? <GuestInvite {...(guestInvite === true ? {} : guestInvite)} /> : null}
           {pagePlaque ? <PagePlaque adapter={adapter} /> : null}
-          <AssistantComposer speech={speech} dictation={hostVoice === false ? undefined : dictation} draftRoom={draftRoom ?? conversation.id ?? 'assistant'} focusWhen={focusWhen} refocus={refocus} compact={shape?.compact} />
+          <AssistantComposer speech={speech} dictation={hostVoice === false ? undefined : dictation} draftRoom={draftRoom ?? conversation.id ?? 'assistant'} focusWhen={focusWhen} refocus={refocus} compact={shape?.compact} placeholder={shape?.placeholder} />
         </>
       )}
     </>

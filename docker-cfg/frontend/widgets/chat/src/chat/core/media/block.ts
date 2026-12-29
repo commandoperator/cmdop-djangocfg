@@ -1,4 +1,5 @@
 import { attachmentIdOf, isAllowedSrc, type SameOriginPrefixes } from "./allowed-src";
+import type { PictureOrigins } from "./picture-origins";
 import { isMediaKind, SRC_KINDS, type MediaKind } from "./kinds";
 
 /**
@@ -145,6 +146,7 @@ function readContent(row: Record<string, unknown>, kind: MediaKind): string | un
 export function readMediaBlock(
   data: unknown,
   prefixes: SameOriginPrefixes,
+  origins: PictureOrigins = [],
 ): MediaBlock | null {
   if (typeof data !== "object" || data === null) return null;
   const row = data as Record<string, unknown>;
@@ -154,7 +156,12 @@ export function readMediaBlock(
   const safe = (value: unknown): string | undefined => {
     const url = str(value);
     if (url === undefined) return undefined;
-    return isAllowedSrc(url, prefixes) ? url : undefined;
+    return isAllowedSrc(url, prefixes, origins) ? url : undefined;
+  };
+  /** An address that is only pressed, never fetched by itself. */
+  const link = (value: unknown): string | undefined => {
+    const url = str(value);
+    return url !== undefined && isAllowedSrc(url, prefixes, "any") ? url : undefined;
   };
 
   const block: MediaBlock = {
@@ -169,12 +176,12 @@ export function readMediaBlock(
     content: readContent(row, kind),
     language: str(row.language),
     items: readItems(row.items, safe),
-    url: safe(row.url),
+    url: link(row.url),
     link: readLink(row.link, safe),
     aspectRatio: typeof row.aspectRatio === "number" && row.aspectRatio > 0
       ? row.aspectRatio
       : undefined,
-    generation: readGeneration(row.generation, safe),
+    generation: readGeneration(row.generation, link),
     attachmentId: attachmentIdOf(safe(row.src), prefixes),
   };
 

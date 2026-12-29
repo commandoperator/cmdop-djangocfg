@@ -23,6 +23,7 @@
 // a second copy of the scheme is a second thing to change, and what it hides is
 // media that silently blanks after a host reconfigures it.
 import { mentionScheme } from "../links";
+import { isPictureAllowed, type PictureOrigins } from "./picture-origins";
 
 /**
  * Same-origin path prefixes a src may start with.
@@ -36,16 +37,16 @@ export type SameOriginPrefixes = readonly string[];
 /**
  * Is this `src` safe to put in front of a browser?
  *
- * Accepts `https:`, an allowlisted same-origin absolute path, the app's own
+ * Accepts `https:` of the page's own origin and of the origins the host names, an allowlisted same-origin absolute path, the app's own
  * mention scheme, and `data:image/`. Everything else is rejected — including
  * `javascript:`, non-image `data:`, plain `http:`, `file:` and `vbscript:`.
  */
-export function isAllowedSrc(src: string, sameOriginPrefixes: SameOriginPrefixes): boolean {
+export function isAllowedSrc(src: string, sameOriginPrefixes: SameOriginPrefixes, origins: PictureOrigins = []): boolean {
   const trimmed = src.trim();
   if (trimmed === "") return false;
 
   const low = trimmed.toLowerCase();
-  if (low.startsWith("https://")) return true;
+  if (low.startsWith("https://")) return isPictureAllowed(trimmed, origins);
   if (low.startsWith(`${mentionScheme()}://`)) return true;
   // `data:image/` only. A bare `data:` allows text/html, which is script.
   if (low.startsWith("data:image/")) return true;

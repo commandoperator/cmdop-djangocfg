@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readMediaBlock } from "./block";
 
 const PREFIXES = ["/api/admin/"] as const;
-const read = (data: unknown) => readMediaBlock(data, PREFIXES);
+/** The host names one origin beside its own. */
+const ORIGINS = ["https://example.com"];
+const read = (data: unknown) => readMediaBlock(data, PREFIXES, ORIGINS);
 
 /**
  * The gate runs ONCE, at dispatch — so this is where the allowlist has to be
@@ -67,6 +69,17 @@ describe("gating", () => {
 
   it("returns null for a gallery whose every item was rejected", () => {
     expect(read({ kind: "gallery", items: [{ src: "javascript:x" }] })).toBeNull();
+  });
+});
+
+describe("another site", () => {
+  it("nothing that is fetched by itself, whatever the field", () => {
+    const evil = "https://evil.example/x.png?q=secret";
+    for (const kind of ["image", "audio", "video"]) expect(read({ kind, src: evil })).toBeNull();
+    expect(read({ kind: "gallery", items: [{ src: evil }] })).toBeNull();
+    const block = read({ kind: "link", url: "https://evil.example/page", link: { title: "T", image: evil, favicon: evil } });
+    expect(block).toMatchObject({ url: "https://evil.example/page" });
+    expect(JSON.stringify(block)).not.toContain("secret");
   });
 });
 

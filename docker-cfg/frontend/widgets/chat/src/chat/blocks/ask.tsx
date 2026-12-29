@@ -31,7 +31,7 @@ export function AskBlock({ data, onAnswer, settled = false }: AskBlockProps) {
     <div className={BLOCK_CARD} data-block="ask" data-locked={locked ? "true" : "false"}>
       {data.question ? <p className="font-medium">{data.question}</p> : null}
       {data.options.length > 0 ? (
-        <div className="mt-2 flex flex-col gap-1.5" role="group" aria-label={data.question}>
+        <div className="flex flex-col gap-1.5 not-first:mt-2" role="group" aria-label={data.question}>
           {data.options.map((option) => (
             <Button
               key={option.label}
