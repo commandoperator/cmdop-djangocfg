@@ -323,4 +323,12 @@ test('a chat that cannot answer says so when it opens, and is not closed by it',
   const silent = await mount({ transport: answers, api: { ...api, available: async () => { throw new Error('x'); } }, getContext: () => undefined });
   await settled();
   assert.equal(silent().notice, null);
+  // The list fails too: the way to a person wins, whichever answer is first.
+  for (const wait of [0, 15]) {
+    const both = await mount({ transport: answers, loadRetryDelaysMs: [5], getContext: () => undefined, api: {
+      ...api, list: async () => { throw new Error('503'); }, available: async () => { await new Promise((done) => setTimeout(done, wait)); return false; },
+    } });
+    await act(async () => { await new Promise((done) => setTimeout(done, 40)); });
+    assert.equal(both().notice, 'closed');
+  }
 });

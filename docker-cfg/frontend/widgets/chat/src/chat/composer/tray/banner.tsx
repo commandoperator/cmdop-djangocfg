@@ -20,7 +20,7 @@
  * Copy is the HOST's: nothing here reads the dictionary, because a banner's
  * words are always about the host's own situation (an allowance, a plan, a
  * quota). `dismissLabel` is the exception and is required — an icon-only
- * control needs an accessible name in all 17 locales, and a hardcoded English
+ * control needs an accessible name in all 16 locales, and a hardcoded English
  * one is what this package exists to stop shipping.
  */
 

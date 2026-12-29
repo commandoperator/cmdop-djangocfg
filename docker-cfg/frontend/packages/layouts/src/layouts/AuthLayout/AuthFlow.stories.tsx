@@ -8,7 +8,7 @@ import type { ReadonlyURLSearchParams } from 'next/navigation';
 import type { OAuthProviderId } from '@djangocfg/api/auth';
 import { CFG_KEYS, cfgStorage } from '@djangocfg/api/storage';
 import { I18nProvider } from '@djangocfg/i18n';
-import { ar, de, en, ru } from '@djangocfg/i18n/locales';
+import { de, en, ru } from '@djangocfg/i18n/locales';
 import {
   AuthBrandPanel,
   AuthLayout,
@@ -82,10 +82,12 @@ function FlowFrame({
   step = 'identifier',
   appSidebar = true,
   locale,
+  dir,
   ...mockProps
 }: {
   /** Render the step in a longer-label locale (the buttons must stay one line). */
-  locale?: 'de' | 'ru' | 'ar';
+  locale?: 'de' | 'ru';
+  dir?: 'rtl';
   variant?: 'centered' | 'split' | 'fullsplit';
   mediaSide?: 'left' | 'right';
   /**
@@ -116,7 +118,7 @@ function FlowFrame({
   }
 
   const frame = (
-    <div className="h-[760px]" dir={locale === 'ar' ? 'rtl' : undefined}>
+    <div className="h-[760px]" dir={dir}>
       <MockAuthFormProvider step={step} {...mockProps}>
         {/* The same layout-level facts AuthLayout states in production, so the
             preview and the real screen agree about where the brand is. */}
@@ -145,7 +147,7 @@ function FlowFrame({
   );
 }
 
-const LOCALES = { de, ru, ar } as const;
+const LOCALES = { de, ru } as const;
 
 // ─── Meta ───────────────────────────────────────────────────────────────────
 
@@ -644,8 +646,8 @@ export const OAuthRussian: Story = {
 };
 
 /** Right-to-left: the icon sits at the start (right) edge through logical layout, no physical margins. */
-export const OAuthArabic: Story = {
-  args: { ...AUTH_IDENTIFIER, locale: 'ar' },
+export const OAuthRightToLeft: Story = {
+  args: { ...AUTH_IDENTIFIER, dir: 'rtl' },
   beforeEach: oauthApiMock({ providers: ['github', 'google'] }),
   play: async ({ canvasElement }) => {
     const buttons = await readyButtons(canvasElement, 2);
@@ -970,11 +972,11 @@ export const OAuthOfferAfterRefusal: StoryObj = {
 };
 
 /** The screens to look at, with no server behind them. */
-const offerView = (args: Partial<OAuthOfferViewProps>, locale: 'en' | 'ru' | 'ar' = 'en'): StoryObj => ({
+const offerView = (args: Partial<OAuthOfferViewProps>, locale: 'en' | 'ru' = 'en'): StoryObj => ({
   parameters: { layout: 'fullscreen' },
   render: () => (
-    <I18nProvider locale={locale} translations={{ en, ru, ar }[locale]}>
-      <div dir={locale === 'ar' ? 'rtl' : 'ltr'} className="mx-auto max-w-sm px-4 py-16">
+    <I18nProvider locale={locale} translations={{ en, ru }[locale]}>
+      <div className="mx-auto max-w-sm px-4 py-16">
         <OAuthOfferView provider="github" email="jane.cooper@example.com" onConnect={async () => false} onUndo={async () => true} onContinue={() => {}} {...args} />
       </div>
     </I18nProvider>
@@ -984,7 +986,6 @@ export const OAuthOfferScreen: StoryObj = offerView({});
 export const OAuthOfferScreenInRussian: StoryObj = offerView({}, 'ru');
 export const OAuthOfferScreenConnected: StoryObj = offerView(
   { end: { provider: 'github', connection: { id: 1, provider: 'github', provider_display: 'GitHub', provider_username: 'octo', provider_email: 'octo@example.com', provider_avatar_url: 'https://example.com/octo.png', connected_at: '2026-12-01T09:00:00Z', last_login_at: '2026-12-01T09:00:00Z' } } },
-  'ar',
 );
 
 /** "Not now" goes on at once, and the offer does not come back. */

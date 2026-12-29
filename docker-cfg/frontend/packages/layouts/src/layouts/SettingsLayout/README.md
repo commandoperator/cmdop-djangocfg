@@ -295,7 +295,7 @@ exported too; the row primitives come from `@djangocfg/ui-core/components`.
 ## Localization
 
 Built-in text (rail labels, Preferences, Security, API key) comes from the
-self-contained dictionaries in `i18n/` (17 locales, `useSettingsCopy`), following the
+self-contained dictionaries in `i18n/` (16 locales, `useSettingsCopy`), following the
 `@djangocfg/i18n` provider the host mounts, with English as the fallback. Widgets a host adds as sections
 follow the same provider. Text the host passes in (`sections`, `groups`, `generalRows`, titles) is the
 host's to translate; profile field labels still come from the central `layouts.profilePage.*`

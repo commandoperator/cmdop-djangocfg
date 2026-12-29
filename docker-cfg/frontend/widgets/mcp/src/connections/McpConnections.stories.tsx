@@ -69,6 +69,6 @@ export const NotEnded: Story = {
 };
 
 export const Russian: Story = { args: { locale: "ru" }, render: (args) => <Server rows={ROWS}><McpConnections {...args} /></Server> };
-export const RightToLeft: Story = { args: { locale: "ar" }, render: (args) => <div dir="rtl"><Server rows={ROWS}><McpConnections {...args} /></Server></div> };
+export const RightToLeft: Story = { render: (args) => <div dir="rtl"><Server rows={ROWS}><McpConnections {...args} /></Server></div> };
 export const Empty: Story = { render: (args) => <Server rows={[]}><McpConnections {...args} /></Server> };
 export const Failed: Story = { render: (args) => <Server rows={null}><McpConnections {...args} /></Server> };

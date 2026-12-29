@@ -3,7 +3,6 @@
  * interface has: a letter may be in a language that the pages are not.
  */
 export const LETTER_LANGUAGES = [
-  'ar',
   'da',
   'de',
   'en',

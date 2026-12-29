@@ -50,9 +50,8 @@ export const CardIpad: Story = { args: { variant: 'card', route: 'ios-steps' } }
 
 export const Russian: Story = { args: { copy: PWA_INSTALL_DICTIONARIES.ru, route: 'ios-steps' } };
 
-export const ArabicRtl: Story = {
-  args: { copy: PWA_INSTALL_DICTIONARIES.ar },
-  decorators: [(Story) => <div dir="rtl" lang="ar"><Story /></div>],
+export const RightToLeft: Story = {
+  decorators: [(Story) => <div dir="rtl"><Story /></div>],
 };
 
 /** The site has its own bottom bar: `offsetBottom` lifts the offer above it. */

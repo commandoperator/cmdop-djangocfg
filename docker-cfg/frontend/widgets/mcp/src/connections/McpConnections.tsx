@@ -65,7 +65,7 @@ function Row({ connection, about, onDisconnect, locale }: { connection: McpConne
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border px-3 py-2">
       <div className="flex min-w-0 flex-1 basis-56 flex-col">
-        {/* A gap and no margin: the host has a direction of its own, and its "start" is the other side in Arabic. */}
+        {/* A gap and no margin: the host has a direction of its own, and its "start" is the other side in a right-to-left one. */}
         <span className="flex min-w-0 flex-wrap gap-x-2 text-foreground">
           <bdi className="min-w-0 truncate font-medium">{client}</bdi>
           {connection.host ? (

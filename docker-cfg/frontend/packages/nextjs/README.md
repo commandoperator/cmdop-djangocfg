@@ -677,12 +677,12 @@ createBaseNextConfig({
 
 #### `DEFAULT_LOCALES` / `DEFAULT_LOCALE`
 
-All 17 supported locales and the default locale constant.
+All 16 supported locales and the default locale constant.
 
 ```tsx
 import { DEFAULT_LOCALES, DEFAULT_LOCALE } from '@djangocfg/nextjs/i18n/routing';
 
-DEFAULT_LOCALES  // ['en', 'ru', 'ko', 'ja', 'de', 'fr', 'zh', 'it', 'es', 'nl', 'ar', 'tr', 'pt-BR', 'pl', 'sv', 'no', 'da']
+DEFAULT_LOCALES  // ['en', 'ru', 'ko', 'ja', 'de', 'fr', 'zh', 'it', 'es', 'nl', 'tr', 'pt-BR', 'pl', 'sv', 'no', 'da']
 DEFAULT_LOCALE   // 'en'
 ```
 
@@ -696,7 +696,7 @@ export type { LocaleCode as AppLocale } from '@djangocfg/nextjs/i18n';
 
 #### `routing`
 
-Default routing configuration with all 17 locales and default locale `'en'`.
+Default routing configuration with all 16 locales and default locale `'en'`.
 
 ```tsx
 import { routing } from '@djangocfg/nextjs/i18n/routing';

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.53 - 2026-12-29
+
+- No Arabic any more: 16 languages. An `ar` page gets English words; the layout still mirrors with `dir="rtl"`.
+
 ## 0.4.52 - 2026-12-28
 
 - **`McpConnections`: the programs that a person connected, with Disconnect for each.** For a settings or security page. A program leaves the list only when the server has ended it. `describe` puts the project's words on a connection's `value`. Headless: `useMcpConnections`. Needs django-cfg 2.4.282.

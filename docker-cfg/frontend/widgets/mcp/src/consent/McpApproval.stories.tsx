@@ -59,12 +59,12 @@ export const Approved: Story = { args: { view: { kind: "approved" } } };
 /** Cancel went through; the assistant receives access_denied. */
 export const Denied: Story = { args: { view: { kind: "denied" } } };
 
-/** Right-to-left: the host stays left-to-right inside the Arabic sentence. */
-export const Arabic: Story = {
-  args: { locale: "ar", client: "Claude Code", host: "127.0.0.1:3118", loopback: true },
+/** Right-to-left: the host stays left-to-right inside the sentence. */
+export const RightToLeft: Story = {
+  args: { client: "Claude Code", host: "127.0.0.1:3118", loopback: true },
   decorators: [
     (Story) => (
-      <div dir="rtl" lang="ar">
+      <div dir="rtl">
         <Story />
       </div>
     ),

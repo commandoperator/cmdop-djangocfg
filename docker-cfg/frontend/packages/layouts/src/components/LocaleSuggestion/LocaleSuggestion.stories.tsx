@@ -26,9 +26,6 @@ export const German: Story = {};
 
 export const Japanese: Story = { args: { browserLanguage: 'ja', target: 'ja' } };
 
-/** An Arabic reader on an English page: the card is right-to-left, the page is not. */
-export const ArabicRtl: Story = { args: { browserLanguage: 'ar', target: 'ar' } };
-
 /** A language with no bundled copy falls back to English, still naming the target natively. */
 export const UnbundledLanguage: Story = { args: { browserLanguage: 'cs', target: 'cs' } };
 

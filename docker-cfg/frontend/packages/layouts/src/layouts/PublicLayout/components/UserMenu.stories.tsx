@@ -1,12 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Bell, Car, CreditCard, Code2, GitCompare, Heart, KeyRound, ShieldCheck, User, Users } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { AccountMenuButton, UserMenu, type UserMenuProps } from '@djangocfg/layouts';
 import { MockAuthProvider, buildMockUser } from '@djangocfg/layouts/testing';
-import { I18nProvider } from '@djangocfg/i18n';
-import { ar } from '@djangocfg/i18n/locales';
 import type { UserProfile } from '@djangocfg/api/auth';
 
 /**
@@ -56,7 +54,7 @@ interface FrameProps extends Omit<UserMenuProps, 'variant' | 'i18n'> {
   locales?: string[];
 }
 
-function NavbarFrame({ user, locale = 'en', locales = ['en', 'ru', 'ar'], ...menu }: FrameProps) {
+function NavbarFrame({ user, locale = 'en', locales = ['en', 'ru', 'de'], ...menu }: FrameProps) {
   const [current, setCurrent] = useState(locale);
   return (
     <MockAuthProvider user={buildMockUser(user)}>
@@ -65,14 +63,6 @@ function NavbarFrame({ user, locale = 'en', locales = ['en', 'ru', 'ar'], ...men
         <UserMenu {...menu} i18n={{ locale: current, locales, onLocaleChange: setCurrent }} />
       </header>
     </MockAuthProvider>
-  );
-}
-
-function ArabicI18n({ children }: { children: ReactNode }) {
-  return (
-    <I18nProvider locale="ar" translations={ar}>
-      <div dir="rtl">{children}</div>
-    </I18nProvider>
   );
 }
 
@@ -203,15 +193,15 @@ export const Initials: Story = {
 
 /** Right-to-left: the panel mirrors (avatar at the start edge on the right), and still fits. */
 export const RightToLeft: Story = {
-  args: { locale: 'ar', locales: ['ar', 'en'], user: { full_name: 'ليلى حداد', display_username: 'ليلى حداد', email: 'layla@example.com' } },
-  decorators: [(Story) => <ArabicI18n><Story /></ArabicI18n>],
+  args: { locale: 'he', locales: ['he', 'en'], user: { full_name: 'Noa Levi', display_username: 'Noa Levi', email: 'noa@example.com' } },
+  decorators: [(Story) => <div dir="rtl"><Story /></div>],
   play: async ({ canvasElement }) => {
     const { menu, trigger, view } = await openMenu(canvasElement);
     await expect(menu).toHaveAttribute('dir', 'rtl');
     await expectFitsAndSignOutReachable(menu, view);
     const header = menu.querySelector<HTMLElement>('[data-slot="account-header"]')!;
     const avatar = header.firstElementChild!.getBoundingClientRect();
-    const name = within(header).getByText('ليلى حداد').getBoundingClientRect();
+    const name = within(header).getByText('Noa Levi').getBoundingClientRect();
     await expect(avatar.left).toBeGreaterThan(name.left);
     await closeMenu(trigger);
   },

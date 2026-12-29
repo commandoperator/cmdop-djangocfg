@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.809] - 2026-12-29
+
+### Fixed
+- **An app with `headers()` of its own sent none of our security headers**: `createBaseNextConfig` put the project's function in place of its own. Now both are sent, and of one name the project's: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Strict-Transport-Security` of a day. **Look before you update:** a page that another site frames on purpose needs `allowIframeFrom: [...]`.
+- The Content-Security-Policy does not switch on by itself in such an app: it is `Content-Security-Policy-Report-Only`, and the browser's console names what it would block. Look through the pages (maps, analytics, Turnstile, pictures of other hosts, the chat), then set `csp: { enforce: true }`. An app that sends a policy of its own gets no second one. Without `headers()` nothing changes.
+- A project's `redirects()` and `webpack` replaced ours in the same way. Now ours for double slashes in a path run first, and `webpack` is called after our set-up, as the docs always said.
+- widget-chat 0.1.110: when the conversation does not load and the server says that the chat cannot answer, the line is the one with the way to a person.
+
+### Removed
+- **Arabic, in every package and widget** (the owner's decision): `ar` is gone from `@djangocfg/i18n/locales`, `LOCALES`, `DEFAULT_LOCALES` and all dictionaries; 16 languages are left. An import of `ar` fails the build. An app that lists `ar` in its own routing shows our words in English there. Right-to-left layout stays, for a language of your own and for what people write.
+
 ## [2.1.808] - 2026-12-29
 
 ### Added

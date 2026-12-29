@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 
 import { createCopy, type Locale } from '@djangocfg/i18n/copy';
 
-import { ar } from './locales/ar';
 import { da } from './locales/da';
 import { de } from './locales/de';
 import { en } from './locales/en';
@@ -28,7 +27,7 @@ export type { MediaCopy } from './types';
 
 /** Every bundled dictionary, typed complete over the shared `Locale` union. */
 export const MEDIA_DICTIONARIES: Readonly<Record<Locale, MediaCopy>> = {
-  en, ru, ko, ja, de, fr, zh, it, es, nl, ar, tr, pl, sv, no, da,
+  en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pl, sv, no, da,
   'pt-BR': ptBR,
 };
 

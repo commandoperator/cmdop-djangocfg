@@ -49,5 +49,5 @@ for your own look: `{ route, canInstall, install, pause }`.
 ## Files
 
 `decide.ts` the rules (pure), `store.ts` the browser's event and the answers (`cfg.ui.pwa_install`), `PwaInstall.tsx` when,
-`PwaInstallView.tsx` the looks, `i18n/` 17 languages. `PwaInstallCapture` is an inline script: the browser fires its event
+`PwaInstallView.tsx` the looks, `i18n/` 16 languages. `PwaInstallCapture` is an inline script: the browser fires its event
 once, often before React.

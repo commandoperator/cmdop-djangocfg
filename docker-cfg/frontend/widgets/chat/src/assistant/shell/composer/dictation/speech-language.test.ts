@@ -9,7 +9,7 @@ const LOCALES = Object.keys(ASSISTANT_DICTIONARIES);
 const KNOWN = new Set(WEB_SPEECH_LANGUAGES.flatMap((language) => language.dialects.map((d) => d.code)));
 
 test('the dictation list covers every bundled locale: each resolves to a tag the picker lists', () => {
-  assert.equal(LOCALES.length, 17);
+  assert.equal(LOCALES.length, 16);
   for (const locale of LOCALES) {
     const tag = toSpeechTag(locale);
     assert.ok(tag && KNOWN.has(tag), `${locale} -> ${tag}`);

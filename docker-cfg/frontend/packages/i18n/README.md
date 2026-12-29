@@ -10,7 +10,7 @@ Lightweight, type-safe i18n library for @djangocfg packages.
 
 ## Features
 
-- **17 languages** — en, ru, ko, ja, de, fr, zh, it, es, nl, ar, tr, pt-BR, pl, sv, no, da
+- **16 languages** — en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pt-BR, pl, sv, no, da
 - **Type-safe** — Full TypeScript support with autocomplete
 - **CLI included** — Manage locales from the terminal
 - **Works standalone** — Components work without provider

@@ -344,6 +344,27 @@ class MyConfig(DjangoConfig):
         )
     }
 ```
+## Rights for a narrow role
+
+From django-cfg 2.4.290. If your processes run under database roles of their own, with grants by table or column, ask django-cfg what a role needs instead of keeping the list by hand:
+
+```bash
+python manage.py db_rights                                       # the purposes there are
+python manage.py db_rights cfg_knowledge.write --role site_web   # prints GRANT statements, runs none
+python manage.py db_rights cfg_knowledge.write --role site_web --check
+```
+
+| Purpose | For a process that |
+|---|---|
+| `cfg_knowledge.read` | reads published documents |
+| `cfg_knowledge.write` | lets people write, publish, confirm, hide and withdraw them |
+| `django_cfg_mcp.calls` | answers the calls of AI programs that are connected already |
+| `django_cfg_mcp.sign_in` | connects such programs, lists the connections and ends them |
+
+- `--check` names what is missing and ends with 1. Run it in the deploy after the migrations, before the new code starts: a new version may write a column that your role may not.
+- Give several purposes at once when one role serves several.
+- Not covered: the accounts tables (both MCP purposes also read the person and their key), and search by meaning in the knowledge base.
+- Your own app joins with a `rights.py` beside its models: `RIGHTS = {"write": (Right("shop.Order", insert=True, update=("state",)),)}`, with `Right` from `django_cfg.core.utils.db_rights`.
 
 ## Validation
 

@@ -15,7 +15,7 @@ import type { I18nConfig, LocaleCode } from './types';
 // Default Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DEFAULT_LOCALES: LocaleCode[] = ['en', 'ru', 'ko', 'ja', 'de', 'fr', 'zh', 'it', 'es', 'nl', 'ar', 'tr', 'pt-BR', 'pl', 'sv', 'no', 'da'];
+export const DEFAULT_LOCALES: LocaleCode[] = ['en', 'ru', 'ko', 'ja', 'de', 'fr', 'zh', 'it', 'es', 'nl', 'tr', 'pt-BR', 'pl', 'sv', 'no', 'da'];
 export const DEFAULT_LOCALE: LocaleCode = 'en';
 
 /** Exact native next-intl routing knobs missing in our I18nConfig. */

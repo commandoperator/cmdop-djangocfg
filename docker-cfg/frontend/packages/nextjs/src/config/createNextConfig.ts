@@ -171,6 +171,12 @@ interface DjangoCfgNextOptions {
          * @default true
          */
         baseline?: boolean;
+        /**
+         * `false`: the policy is only watched (`Content-Security-Policy-Report-Only`): the browser's console names what it would block, and
+         * nothing is blocked. Default: enforced, except in an app with `headers()` of its own. Such an app got no policy at all before npm
+         * 2.1.809, so look through its pages first (maps, analytics, Turnstile, pictures of other hosts, the chat), then set `enforce: true`.
+         */
+        enforce?: boolean;
         /** Extra `frame-src` origins (iframes this app embeds). */
         frameSrc?: string[];
         /** Extra `script-src` origins (third-party SDK scripts). */
@@ -214,7 +220,7 @@ interface DjangoCfgNextOptions {
   env?: Record<string, string | undefined>;
   /** Additional redirects (merged with base URL normalization redirects) */
   redirects?: NextConfig['redirects'];
-  /** Additional headers (merged with base CORS/security headers) */
+  /** Additional headers, after ours: of one name yours is sent. With these the CSP is only watched until `csp: { enforce: true }`. */
   headers?: NextConfig['headers'];
   /** Additional rewrites */
   rewrites?: NextConfig['rewrites'];
@@ -383,6 +389,12 @@ export function createBaseNextConfig(
         ? `img-src 'self' data: blob: http: https:${extraImg}`
         : `img-src 'self' data: blob: https:${extraImg}`;
 
+      // They come last, and Next sends the last of one name.
+      const userHeaders = options.headers ? await options.headers() : [];
+      const ownCsp = userHeaders.some((rule) => rule.headers.some((h) => h.key.toLowerCase() === 'content-security-policy'));
+      const enforced = cspExtra?.enforce ?? !options.headers;
+      const watched = !enforced && !ownCsp; // a project's own policy needs no second one that only complains
+
       if (!cspDisabled) {
         const cspDirectives = [
           "default-src 'self'",
@@ -399,7 +411,7 @@ export function createBaseNextConfig(
           "object-src 'none'",
           "base-uri 'self'",
           "form-action 'self'",
-          `frame-ancestors ${frameAncestors}`,
+          ...(enforced ? [`frame-ancestors ${frameAncestors}`] : []), // means nothing in a policy that is only watched
         ];
 
         headers.push({
@@ -407,7 +419,10 @@ export function createBaseNextConfig(
           headers: [
             { key: 'X-Content-Type-Options', value: 'nosniff' },
             { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-            { key: 'Content-Security-Policy', value: cspDirectives.join('; ') },
+            ...(enforced ? [{ key: 'Content-Security-Policy', value: cspDirectives.join('; ') }] : []),
+            ...(watched ? [{ key: 'Content-Security-Policy-Report-Only', value: cspDirectives.join('; ') }] : []),
+            // `X-Frame-Options` cannot name origins; a browser that reads this line ignores that header.
+            ...(!enforced && hasIframeAllowlist ? [{ key: 'Content-Security-Policy', value: `frame-ancestors ${frameAncestors}` }] : []),
             // X-Frame-Options for older browsers. Omitted when a wildcard iframe
             // allowlist is set (browsers then rely on CSP frame-ancestors).
             ...(hasIframeAllowlist && options.allowIframeFrom!.includes('*')
@@ -437,8 +452,6 @@ export function createBaseNextConfig(
         });
       }
 
-      // Merge with user-provided headers: they come last, and Next takes the last of one name.
-      const userHeaders = options.headers ? await options.headers() : [];
       return [...headers, ...userHeaders];
     },
 
@@ -549,12 +562,17 @@ export function createBaseNextConfig(
 
   const { i18n: i18nOptions, pwa: pwaOptions } = options;
 
+  if (options.headers && options.csp !== false && (typeof options.csp !== 'object' || options.csp.enforce === undefined) && isNextBuild()) {
+    consola.info('[djangocfg] This app has headers() of its own: the Content-Security-Policy is only watched. Look at the console of its pages, then set csp: { enforce: true }.');
+  }
+
   // Keys already consumed above; they must not reach deepMerge, either because
   // Next.js does not understand them or because baseConfig already derived the
   // real value. `transpilePackages` is the load-bearing case: baseConfig merged
   // it with DEFAULT_TRANSPILE_PACKAGES, and leaving it here made deepMerge
   // REPLACE that merged array with the user's bare list (dropping the defaults,
-  // so every @djangocfg source package stopped transpiling).
+  // so every @djangocfg source package stopped transpiling). `headers`, `redirects` and `webpack` are functions that baseConfig calls itself:
+  // left here, a project's own one put all security headers, the redirects and the webpack set-up out of force (until npm 2.1.808).
   const DJANGOCFG_ONLY_KEYS = [
     'i18n',
     'pwa',
@@ -565,6 +583,10 @@ export function createBaseNextConfig(
     'forceCheckWorkspace',
     'checkPackages',
     'autoInstall',
+    'headers',
+    'redirects',
+    'webpack',
+    'hsts',
     'allowIframeFrom',
     'stripe',
     'csp',

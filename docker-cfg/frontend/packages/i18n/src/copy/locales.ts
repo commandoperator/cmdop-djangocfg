@@ -6,7 +6,7 @@
  */
 export const LOCALES = [
   'en', 'ru', 'ko', 'ja', 'de', 'fr', 'zh', 'it', 'es',
-  'nl', 'ar', 'tr', 'pl', 'sv', 'no', 'da', 'pt-BR',
+  'nl', 'tr', 'pl', 'sv', 'no', 'da', 'pt-BR',
 ] as const
 
 export type Locale = (typeof LOCALES)[number]

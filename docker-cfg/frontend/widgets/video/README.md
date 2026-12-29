@@ -42,7 +42,7 @@ Sound starts off and the choice stays across clips; the next clip is preloaded; 
 
 ## Languages
 
-The player's and the stories' own words come in 17 languages (`@djangocfg/widget-video/i18n`, schema `VideoCopy`):
+The player's and the stories' own words come in 16 languages (`@djangocfg/widget-video/i18n`, schema `VideoCopy`):
 the `locale` prop, else the `@djangocfg/i18n` provider, else English. `labels` overrides single words. The Video.js
 skin's control names (Play, Mute, Captions, Quality) follow the page language through Video.js's own packs.
 

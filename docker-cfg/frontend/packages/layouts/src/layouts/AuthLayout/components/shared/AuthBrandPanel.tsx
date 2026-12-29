@@ -47,7 +47,7 @@ export interface AuthBrandPanelProps {
 function AuthBrandPanelRaw({ logo, tagline, className = '' }: AuthBrandPanelProps) {
   /*
    * The label is read from the shared navigation catalogue rather than taken
-   * as a prop: it is the same word in all 17 locales, and a `logo` is an
+   * as a prop: it is the same word in all 16 locales, and a `logo` is an
    * opaque node this component cannot read a name out of — a brand that is a
    * bare SVG would otherwise announce as an unnamed link.
    */

@@ -99,7 +99,7 @@ const PaginationLink = ({
 }
 PaginationLink.displayName = "PaginationLink"
 
-/* `ui.pagination.*` has shipped translated in all seventeen locales since
+/* `ui.pagination.*` has shipped translated in all sixteen locales since
    this package gained an i18n layer; only these components never read it, so
    every app using them paginated in English. `useAppT` falls back to the
    English defaults when no provider is mounted, which is what makes this safe

@@ -1,6 +1,5 @@
 import { createCopy, type Locale } from "@djangocfg/i18n/copy";
 
-import { ar } from "./locales/ar";
 import { da } from "./locales/da";
 import { de } from "./locales/de";
 import { en } from "./locales/en";
@@ -36,7 +35,7 @@ export { roomMentionItems, type RoomMentionItem } from "./room";
 
 /** Every bundled dictionary, typed complete over the shared `Locale` union. */
 export const CHAT_DICTIONARIES: Readonly<Record<Locale, ChatCopy>> = {
-  en, ru, ko, ja, de, fr, zh, it, es, nl, ar, tr, pl, sv, no, da,
+  en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pl, sv, no, da,
   // The key is `pt-BR`, which is not a valid JS identifier, so the binding is `ptBR`.
   "pt-BR": ptBR,
 };

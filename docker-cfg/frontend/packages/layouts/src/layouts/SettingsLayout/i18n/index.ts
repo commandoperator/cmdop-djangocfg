@@ -2,7 +2,6 @@
 
 import { createCopy, type Locale } from '@djangocfg/i18n/copy';
 
-import { ar } from './locales/ar';
 import { da } from './locales/da';
 import { de } from './locales/de';
 import { en } from './locales/en';
@@ -27,7 +26,7 @@ export { fill } from '@djangocfg/i18n/copy';
 
 /** Every bundled dictionary, typed complete over the shared `Locale` union. */
 export const SETTINGS_DICTIONARIES: Readonly<Record<Locale, SettingsCopy>> = {
-  en, ru, ko, ja, de, fr, zh, it, es, nl, ar, tr, pl, sv, no, da,
+  en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pl, sv, no, da,
   'pt-BR': ptBR,
 };
 

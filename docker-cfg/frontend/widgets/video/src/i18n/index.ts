@@ -10,7 +10,6 @@ import { zh } from './locales/zh'
 import { it } from './locales/it'
 import { es } from './locales/es'
 import { nl } from './locales/nl'
-import { ar } from './locales/ar'
 import { tr } from './locales/tr'
 import { pl } from './locales/pl'
 import { sv } from './locales/sv'
@@ -23,7 +22,7 @@ export type { VideoCopy } from './types'
 
 /** Every bundled dictionary, typed complete over the shared `Locale` union. */
 export const VIDEO_DICTIONARIES: Readonly<Record<Locale, VideoCopy>> = {
-  en, ru, ko, ja, de, fr, zh, it, es, nl, ar, tr, pl, sv, no, da,
+  en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pl, sv, no, da,
   // The key is `pt-BR`, which is not a valid JS identifier, so the binding is `ptBR`.
   'pt-BR': ptBR,
 }

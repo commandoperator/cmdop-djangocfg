@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.110] - 2026-12-29
+
+- When the conversation does not load and `status/` says that the chat cannot answer, the notice is `closed` with the contact button, whichever comes first. It was `notLoaded`, with Retry and no way to a person.
+- No Arabic any more: 16 languages. An `ar` page gets English words; the layout still mirrors with `dir="rtl"`.
+
 ## [0.1.109] - 2026-12-29
 
 - **`<AssistantChat untrustedContent>`** for a chat whose tools read what strangers wrote (letters, reviews, web pages): a picture of another site in an answer is a link and is not fetched, a labelled link says where it leads, no link title is looked up. Off by default.

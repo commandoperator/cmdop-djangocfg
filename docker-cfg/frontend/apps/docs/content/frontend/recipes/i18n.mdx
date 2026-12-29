@@ -10,7 +10,7 @@ Two layers work together: `@djangocfg/i18n` provides core translations and tooli
 ## Architecture Overview
 
 ```
-@djangocfg/i18n              — Core: React context, hooks, 17 locales, LLM-powered CLI
+@djangocfg/i18n              — Core: React context, hooks, 16 locales, LLM-powered CLI
 @djangocfg/nextjs/i18n       — Bridge: wraps next-intl + @djangocfg/i18n into dual provider
 App i18n/                    — App-specific: translations under dedicated namespace
 ```
@@ -33,7 +33,6 @@ The dual `I18nProvider` wraps both `NextIntlClientProvider` (from next-intl) and
 | `it` | Italian | Fallback to en |
 | `es` | Spanish | Fallback to en |
 | `nl` | Dutch | Fallback to en |
-| `ar` | Arabic | Fallback to en |
 | `tr` | Turkish | Fallback to en |
 | `pt-BR` | Portuguese (Brazil) | Fallback to en |
 | `pl` | Polish | Fallback to en |
@@ -83,7 +82,7 @@ const locales = {
   // For locales without native base translations — fallback to baseEn
   ja: mergeTranslations<AppMessages>(baseEn, { app: appJa }),
   de: mergeTranslations<AppMessages>(baseEn, { app: appDe }),
-  // ... all 17 locales
+  // ... all 16 locales
 };
 
 export default getRequestConfig(async ({ requestLocale }) => {
@@ -113,7 +112,7 @@ export default async function LocaleLayout({ children, params }) {
   const messages = await getMessages();
 
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body>
         <I18nProvider locale={locale} messages={messages} locales={[...supportedLocales]}>
           {/* Your app's thin provider wrapper around `BaseApp` from
@@ -127,7 +126,7 @@ export default async function LocaleLayout({ children, params }) {
 }
 ```
 
-Set `dir="rtl"` for Arabic locale.
+For a right-to-left language of your own (Hebrew, Persian) set `dir="rtl"`.
 
 ## The languages of a site in one place
 
@@ -455,7 +454,7 @@ Extension translations are merged under their namespace key, isolated from base 
 3. Use `{placeholder}` syntax for interpolation — `'{count} of {total}'`, `'© {year} AppName'`
 4. Locales without native base translations fall back to `baseEn` in `i18n/request.ts`
 5. Run `pnpm i18n:check` before committing to catch missing translation keys
-6. Set `dir="rtl"` on `<html>` for the Arabic locale
+6. For a right-to-left language of your own set `dir="rtl"` on `<html>`
 
 ## A public site whose pages an edge keeps
 

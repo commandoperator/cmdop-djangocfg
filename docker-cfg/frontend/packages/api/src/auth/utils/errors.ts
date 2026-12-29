@@ -17,7 +17,7 @@ const TRANSPORT_FALLBACK = /^HTTP \d{1,3}:\s*/;
 /**
  * Translation keys for the copy this module can choose.
  *
- * Every one already exists, translated, in all 17 locales of `@djangocfg/i18n`
+ * Every one already exists, translated, in all 16 locales of `@djangocfg/i18n`
  * — `api.errors.*` for transport conditions and `ui.errors.*` for the ones a
  * person can act on. Nothing is added here: a second key saying "Server is
  * unavailable" in a namespace of its own would be a second owner of the same

@@ -210,10 +210,10 @@ export function useSession(given: SessionDeps): Session {
         current.current = null; setConversationId(null);
         activity.current.empty = true;
         setThread({ kind: 'ready', id: `new:${++revision.current}`, session: null, history: [] });
-        setNotice('notLoaded');
+        setNotice((shown) => (shown === 'closed' ? shown : 'notLoaded')); // both: the way to a person matters more
       },
     );
-    whenClosed(api, signal, () => activity.current.turn === turn && setNotice((shown) => shown ?? 'closed')); // asked meanwhile: the answer itself says it
+    whenClosed(api, signal, () => activity.current.turn === turn && setNotice((shown) => (shown === null || shown === 'notLoaded' ? 'closed' : shown))); // asked meanwhile: the answer itself says it
   }, [seed, remember, getLifetimeSignal]);
 
   useEffect(() => {

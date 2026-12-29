@@ -41,7 +41,7 @@ for pages whose language is fixed by meaning.
 
 ## Copy
 
-Self-contained, 17 locales in `i18n/locales/`, written in the **browser's** language (the card carries `lang` and `dir`)
+Self-contained, 16 locales in `i18n/locales/`, written in the **browser's** language (the card carries `lang` and `dir`)
 with the target named in its own (`getLocaleMeta(code).native`). A browser language without a bundled dictionary reads
 English. Add a string to `i18n/types.ts` and all 17 files; `dictionaries.test.ts` checks it.
 

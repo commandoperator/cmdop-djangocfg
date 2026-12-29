@@ -10,7 +10,6 @@ import { zh } from './locales/zh'
 import { it } from './locales/it'
 import { es } from './locales/es'
 import { nl } from './locales/nl'
-import { ar } from './locales/ar'
 import { tr } from './locales/tr'
 import { pl } from './locales/pl'
 import { sv } from './locales/sv'
@@ -19,6 +18,6 @@ import { da } from './locales/da'
 import { ptBR } from './locales/ptBR'
 
 export const DEVTOOLS_DICTIONARIES: Dictionaries<DevtoolsCopy> = {
-  en, ru, ko, ja, de, fr, zh, it, es, nl, ar, tr, pl, sv, no, da, 'pt-BR': ptBR,
+  en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pl, sv, no, da, 'pt-BR': ptBR,
 }
 export const devtoolsCopy = createCopy(DEVTOOLS_DICTIONARIES)

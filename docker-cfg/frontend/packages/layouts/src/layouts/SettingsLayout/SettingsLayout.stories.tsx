@@ -20,7 +20,7 @@ import { Button, SettingRow, SettingsBlock, Toaster } from '@djangocfg/ui-core/c
 
 import { auth } from '@djangocfg/api';
 import { I18nProvider } from '@djangocfg/i18n';
-import { ar, da, de, en, es, fr, it, ja, ko, nl, no, pl, ptBR, ru, sv, tr, zh } from '@djangocfg/i18n/locales';
+import { da, de, en, es, fr, it, ja, ko, nl, no, pl, ptBR, ru, sv, tr, zh } from '@djangocfg/i18n/locales';
 import { LayoutI18nProvider } from '../../shared/LayoutI18nProvider';
 
 // ─── Inline demo helpers ──────────────────────────────────────────────────────
@@ -304,7 +304,7 @@ const GENERAL_ROWS = (
 // providers on one locale: layout i18n drives the switcher, `@djangocfg/i18n` the copy
 // (dialog strings and widgets a host adds). `allTranslations` is the central catalogue a host
 // passes (profile labels etc.).
-const ALL_TRANSLATIONS = { en, ru, ko, ja, de, fr, zh, it, es, nl, ar, tr, pl, sv, no, da, 'pt-BR': ptBR };
+const ALL_TRANSLATIONS = { en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pl, sv, no, da, 'pt-BR': ptBR };
 
 function WithLocales({ children }: { children: React.ReactNode }) {
   const [locale, setLocale] = React.useState('en');

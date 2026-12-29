@@ -14,7 +14,7 @@ Connect an AI assistant to the project's application MCP server. The widget offe
 - **One decision per screen:** home is one tile per app; each tile opens that app's screen. `initialView` opens one directly;
   `locale` overrides the host's language.
 - **Signed-out visitors** see every option, but sign in before they connect.
-- **17 locales.** The widget follows the active `@djangocfg/i18n` locale.
+- **16 locales.** The widget follows the active `@djangocfg/i18n` locale.
 
 Source-shipped, no build step.
 

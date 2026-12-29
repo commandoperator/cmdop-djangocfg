@@ -2,7 +2,6 @@
 
 import { createCopy, type Locale } from '@djangocfg/i18n/copy';
 
-import { ar } from './ar';
 import { da } from './da';
 import { de } from './de';
 import { en } from './en';
@@ -24,7 +23,7 @@ import type { OAuthOfferCopy } from './types';
 export type { OAuthOfferCopy } from './types';
 
 export const OAUTH_OFFER_DICTIONARIES: Readonly<Record<Locale, OAuthOfferCopy>> = {
-  en, ru, de, fr, es, it, nl, pl, sv, no, da, tr, ar, ja, ko, zh,
+  en, ru, de, fr, es, it, nl, pl, sv, no, da, tr, ja, ko, zh,
   'pt-BR': ptBR,
 };
 

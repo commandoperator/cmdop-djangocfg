@@ -74,7 +74,7 @@ passed to the shell as `topBar`), so it does not depend on `logo` or `sidebar`.
 - The link is a real `<a href="/">` (`AUTH.HOME_URL`) with a visible label, the
   way an iOS back button names its destination. A bare arrow reads as browser
   Back, and Back has nowhere to go after a direct link. The label is
-  `layouts.navigation.home`, translated in all 17 locales.
+  `layouts.navigation.home`, translated in all 16 locales.
 - Both controls are at least 44px tall. The bar clears the notch with
   `env(safe-area-inset-top)`.
 - When the layout's own `AuthBrandPanel` is on the photo half (`fullsplit`, `logo`
@@ -316,7 +316,7 @@ The form never shows a raw transport string. `@djangocfg/api`'s
 1. **Text the server wrote** (`error` / `detail` / `message`) — it knows the
    specific reason a status code cannot express ("This code has expired").
 2. **Copy chosen from the status code**, translated, via keys that already
-   exist in all 17 locales (`api.errors.*`, `ui.errors.*`).
+   exist in all 16 locales (`api.errors.*`, `ui.errors.*`).
 3. A generic sentence.
 
 `HTTP <code>:` strings are rejected on the way through: that is `APIError`

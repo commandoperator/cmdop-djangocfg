@@ -138,7 +138,7 @@ describe('AccountMenu', () => {
 
   it('an RTL menu language mirrors the panel', async () => {
     currentUser = { email: 'a@b.c', display_username: 'Mark', avatar: null };
-    const i18n = { locale: 'ar', locales: ['ar', 'en'], onLocaleChange: () => {} };
+    const i18n = { locale: 'he', locales: ['he', 'en'], onLocaleChange: () => {} };
     await mount(<AccountMenu i18n={i18n}><AccountAvatarTrigger /></AccountMenu>);
     await openMenu();
     expect(menuEl()?.getAttribute('dir')).toBe('rtl');

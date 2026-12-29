@@ -72,8 +72,8 @@ export const PublicVisitor: Story = { args: { scenario: "privacy", privacy: "pub
 /** A signed-in admin: arguments and results in full, masked where the server masked, absent where it kept them back. */
 export const Admin: Story = { args: { scenario: "privacy", privacy: "admin", defaultOpen: true, autoplay: true, speed: Number.POSITIVE_INFINITY } };
 
-/** The reader's language and direction: the widget's own words and its mirrored layout. */
-export const Arabic: Story = { args: { scenario: "tool-error", locale: "ar", dir: "rtl", autoplay: true, speed: Number.POSITIVE_INFINITY } };
+/** The reader's direction: the mirrored layout. */
+export const RightToLeft: Story = { args: { scenario: "tool-error", dir: "rtl", autoplay: true, speed: Number.POSITIVE_INFINITY } };
 
 /** The stream is cut, then the stored answer is loaded from the server and replaces the partial one. */
 export const Reconnect: Story = {

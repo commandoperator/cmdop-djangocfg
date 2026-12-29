@@ -35,7 +35,7 @@ export const Dismissible: Story = { args: { onDismiss: () => {} } };
 
 export const Russian: Story = { args: { locale: "ru" } };
 
-export const Arabic: Story = { args: { locale: "ar" }, decorators: [(Story) => <div dir="rtl"><Story /></div>] };
+export const RightToLeft: Story = { decorators: [(Story) => <div dir="rtl"><Story /></div>] };
 
 /** A signed-in person, the server's answer to the request for a code, and a clipboard that always takes the text. */
 function SignedIn({ status, body, children }: { status: number; body: unknown; children: ReactNode }) {

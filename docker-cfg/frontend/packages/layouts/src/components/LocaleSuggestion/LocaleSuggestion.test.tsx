@@ -19,7 +19,7 @@ const setLanguages = (languages: string[]) =>
 async function mount(i18n: Partial<I18nLayoutConfig> = {}, delay = 1500) {
   const config: I18nLayoutConfig = {
     locale: 'en',
-    locales: ['en', 'de', 'ar'],
+    locales: ['en', 'de'],
     onLocaleChange: vi.fn(),
     ...i18n,
   };
@@ -70,12 +70,6 @@ describe('LocaleSuggestion', () => {
     expect(card()?.textContent).toContain('Diese Seite ist in Deutsch verfügbar');
     expect(card()?.getAttribute('lang')).toBe('de-DE');
     expect(card()?.getAttribute('dir')).toBe('ltr');
-  });
-
-  it('is right-to-left for an Arabic browser', async () => {
-    setLanguages(['ar']);
-    await mount();
-    expect(card()?.getAttribute('dir')).toBe('rtl');
   });
 
   it('switches on the primary button and does not remember it as a dismissal', async () => {
