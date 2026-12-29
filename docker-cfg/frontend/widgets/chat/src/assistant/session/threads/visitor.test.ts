@@ -62,6 +62,16 @@ describe('visitor connection', () => {
     expect(init.credentials).toBe('omit');
   });
 
+  it('a dictation before the first message takes a token first', async () => {
+    const store = createVisitorStore('k', memory());
+    const call = vi.fn<typeof globalThis.fetch>(async (url) => (String(url).endsWith('/visitor/') ? json(200, { token: 'signed' }) : json(200, { text: 'hi', language: 'en', sure: true })));
+    const { transport } = createVisitorChatTransport({ ...BASE, store, fetch: call });
+    expect(await transport.dictation!.write({ audio: new Blob(['x']), signal: new AbortController().signal })).toMatchObject({ ok: true, text: 'hi' });
+    const [url, init] = call.mock.calls[1]!;
+    expect(url).toBe('https://api.test/cfg/chat/dictation/');
+    expect((init!.headers as Headers).get('x-visitor-token')).toBe('signed');
+  });
+
   it('loads only the open thread; a 404 forgets it', async () => {
     const store = createVisitorStore('k', memory());
     store.setToken('signed');

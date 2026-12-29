@@ -380,7 +380,12 @@ layer reduces a different risk, so no single failure is catastrophic:
 3. **https alone.** A production build of `createBaseNextConfig` sends `Strict-Transport-Security: max-age=86400` on https requests (npm 2.1.807),
    for the host itself, never its subdomains. A browser keeps it and it cannot be taken back, so raise it when the site has run on it:
    `hsts: { maxAge: 31536000 }`. `hsts: false` sends none; your own header in `headers` wins.
-4. **Clean console for users, full logs for admins.** Verbose logs are gated by
+4. **Your own `headers()` stand beside ours** (from npm 2.1.809; before, they replaced all of ours). Of one name yours is sent. In such an app the
+   CSP is only watched, `Content-Security-Policy-Report-Only`: open the pages, read in the console what it would block, declare the vendors, then set
+   `csp: { enforce: true }`. A page that others frame on purpose needs `allowIframeFrom: ['https://app.example.com']`. Look at the live site and not
+   at the config: `curl -sI https://example.com/` must show `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
+   `Strict-Transport-Security`.
+5. **Clean console for users, full logs for admins.** Verbose logs are gated by
    role at runtime; errors always reach the monitoring backend regardless.
 
 ### Password sign-in is off by default

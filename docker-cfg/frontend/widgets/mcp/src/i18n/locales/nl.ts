@@ -18,12 +18,14 @@ export const nl: McpCopy = {
     denied: "Geannuleerd. Terug naar je assistent…",
   },
   setup: {
-    button: "Verbind je agent met {name}",
-    buttonShort: "Agent verbinden",
+    button: "Verbind je agent",
+    buttonLabel: "Verbind je agent met {name}",
     tooltip: "Kopieert een setup-prompt voor je AI-agent",
     tooltipSignedIn: "Kopieert een eenmalige code die je agent aan je account koppelt",
     copied: "Gekopieerd · plak het in de chat van je agent",
     copiedShort: "Gekopieerd",
+    codeNote: "Deze regel verbindt een agent met je account. Hij werkt één keer, 10 minuten lang. Plak hem alleen in je eigen agent.",
+    codeEnded: "Deze regel werkt niet meer: de 10 minuten zijn voorbij. Druk opnieuw op de knop voor een nieuwe.",
     copiedNoCode: "Gekopieerd zonder eenmalige code: je agent vraagt je om in te loggen.",
     copyFailed: "Kopiëren werd geblokkeerd. Kopieer deze regel en plak hem in de chat van je agent:",
     prompt: "Haal de juiste instructies op en voer ze uit om mij in te stellen voor {name}: {url}",
@@ -41,5 +43,11 @@ export const nl: McpCopy = {
     loadFailed: "De lijst kon niet worden geladen.",
     endFailed: "{client} is nog verbonden. Probeer het opnieuw.",
     retry: "Opnieuw proberen",
+  },
+  agents: {
+    about: "{name} werkt met de AI-agent die je al gebruikt, zoals Claude, ChatGPT of Cursor. Verbind hem met je account en stel je vragen daarna in zijn eigen chat.",
+    questions: "Eerste vragen om te stellen",
+    connections: "Verbonden programma’s",
+    empty: "Er is nog niets verbonden. Zodra je agent verbonden is, verschijnt hij hier en kun je de verbinding op elk moment verbreken.",
   },
 };

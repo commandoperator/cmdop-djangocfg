@@ -105,6 +105,8 @@ export function createVisitorChatTransport(config: VisitorConfig): { transport: 
     streamUrl: ({ threadId }: SendInput) => `${mount}/threads/${encodeURIComponent(threadId ?? '')}/messages${tail}`,
     visitorToken: store.token,
     statusUrl: `${mount}/status${tail}`,
+    dictationUrl: `${mount}/dictation${tail}`,
+    beforeDictation: () => ensureVisitorToken(config),
     contextHeaders: config.contextHeaders,
     streamFetch: (input, init) => call(input, { ...init, credentials: 'omit' }),
   });

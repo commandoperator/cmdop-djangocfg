@@ -91,4 +91,16 @@ export interface AssistantCopy {
   modelFastHint: string;
   modelSmart: string;
   modelSmartHint: string;
+  /** A dictation that the server writes down: waiting for the browser's permission, the open microphone, the wait for the text, and its two buttons. */
+  dictationAllow: string;
+  dictationListening: string;
+  dictationWriting: string;
+  dictationCancel: string;
+  dictationDone: string;
+  /** What went wrong with it: no microphone; silence; a failure that may pass (Retry stands beside it); a recording that is of no use; the share for now is used up. */
+  errMicrophone: string;
+  errNothingHeard: string;
+  errDictation: string;
+  errDictationAgain: string;
+  errDictationRate: string;
 }

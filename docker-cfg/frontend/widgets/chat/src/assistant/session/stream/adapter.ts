@@ -1,4 +1,4 @@
-import { isStoppedByUser, type ChatAdapter, type ChatMessage, type SendRequest, type StreamChunk } from '../../../chat/core';
+import { attachServerDictation, isStoppedByUser, type ChatAdapter, type ChatMessage, type SendRequest, type StreamChunk } from '../../../chat/core';
 
 import { stepPart } from '../../wire/trace';
 import { NOT_DONE_KIND } from '../../../chat/core/conversation/not-done';
@@ -366,8 +366,9 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
     });
   };
 
-  return {
+  const adapter: ChatAdapter = {
     sendMessage: async (request) => runOf(request.signal, request, null),
     ...(deps.transport.attach ? { followMessage: async ({ message, signal }) => runOf(signal, null, message) } : {}),
   };
+  return attachServerDictation(adapter, deps.transport.dictation);
 }

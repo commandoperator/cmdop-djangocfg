@@ -5,6 +5,9 @@ import type { McpServer } from '../install';
 /** Where django-cfg issues the one-time code, on the MCP server's own origin. */
 export const SETUP_CODE_PATH = '/agent-setup/code';
 
+/** How long a code connects an agent (django-cfg's own limit); `codeNote` says the same in words. */
+export const SETUP_CODE_LIVES_MS = 10 * 60 * 1000;
+
 export function setupCodeUrl(server: Pick<McpServer, 'url'>): string | null {
   try {
     return `${new URL(server.url).origin}${SETUP_CODE_PATH}`;

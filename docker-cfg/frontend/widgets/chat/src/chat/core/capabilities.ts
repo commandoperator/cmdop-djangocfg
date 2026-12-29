@@ -107,6 +107,20 @@ export interface VoiceCapability {
    * land in a draft that has already been cleared.
    */
   readonly stop: () => void;
+  /**
+   * The dictation last started is a recording: nothing is heard while it runs,
+   * and the engine puts its text into the draft itself, later, when the person
+   * may have typed on or sent something else. The microphone button then leaves
+   * the draft alone. Absent ⇒ words arrive through `onText`.
+   */
+  readonly recorded?: () => boolean;
+  /** The last recording is still being written down: a press on the microphone waits for it. */
+  readonly writing?: () => boolean;
+  /**
+   * Show the microphone on a touch device too. Absent ⇒ not there: the phone's
+   * keyboard dictates already, though only in the keyboard's own language.
+   */
+  readonly touch?: boolean;
 }
 
 /**

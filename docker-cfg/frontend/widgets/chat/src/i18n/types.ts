@@ -225,6 +225,11 @@ export interface VoiceCopy {
   readonly languageSearch: string;
   readonly languageEmpty: string;
   readonly languageBack: string;
+  /** The choice that finds the language by itself, and the same once `{{language}}` is known. */
+  readonly languageAuto: string;
+  readonly languageAutoIs: string;
+  /** After a dictation in a wrong language: find it anew. */
+  readonly languageAgain: string;
 }
 
 /** Copy for the composer's field, its tools menu, and the send control. */

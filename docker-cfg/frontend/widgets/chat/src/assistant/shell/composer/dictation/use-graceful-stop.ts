@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 import type { ComposerNodes } from '../focus/use-composer-nodes';
 
@@ -12,52 +12,30 @@ export const PATIENCE_MS = 2500;
 const POLL_MS = 80;
 
 /**
- * `stop(after)` ends the dictation after the grace period, then runs `after` once the transcript has reached the draft. The microphone button's own press while
- * recording goes through the same wait (a capture listener takes the press first and re-issues it later), so every way to stop loses nothing.
+ * Done. Live words are waited for, and then the microphone's own button, which the row hides meanwhile, ends the dictation. `endRecording` ends a recording
+ * that is written down afterwards, and says whether there was one: there are no words to wait for then.
  */
-export function useGracefulStop({ mic }: ComposerNodes, recording: boolean, draftText: () => string): (after?: () => void) => void {
+export function useGracefulStop({ mic }: ComposerNodes, isListening: () => boolean, draftText: () => string, endRecording: () => boolean): () => void {
   const waiting = useRef(false);
-  const ours = useRef(false);
-
-  const stop = useCallback(
-    (after?: () => void) => {
-      if (waiting.current) return;
-      waiting.current = true;
-      const began = Date.now();
-      let seen = draftText();
-      let changed = began;
-      const settle = () => {
-        const now = Date.now();
-        const text = draftText();
-        if (text !== seen) {
-          seen = text;
-          changed = now;
-        }
-        if (now - changed < QUIET_MS && now - began < PATIENCE_MS) return void window.setTimeout(settle, POLL_MS);
-        ours.current = true;
-        mic()?.click();
-        ours.current = false;
-        waiting.current = false;
-        // The widget commits the transcript on that click; the draft holds it one render later.
-        if (after) window.setTimeout(after, 80);
-      };
-      window.setTimeout(settle, POLL_MS);
-    },
-    [mic, draftText],
-  );
-
-  useEffect(() => {
-    const button = mic();
-    if (!recording || !button) return;
-    const take = (event: Event) => {
-      if (ours.current) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      stop();
+  return useCallback(() => {
+    if (waiting.current || !isListening() || endRecording()) return;
+    waiting.current = true;
+    const began = Date.now();
+    let seen = draftText();
+    let changed = began;
+    const settle = () => {
+      const now = Date.now();
+      const text = draftText();
+      if (text !== seen) {
+        seen = text;
+        changed = now;
+      }
+      // Cancelled meanwhile: a press now would start the next one.
+      const listening = isListening();
+      if (listening && now - changed < QUIET_MS && now - began < PATIENCE_MS) return void window.setTimeout(settle, POLL_MS);
+      waiting.current = false;
+      if (listening) mic()?.click();
     };
-    button.addEventListener('click', take, true);
-    return () => button.removeEventListener('click', take, true);
-  }, [recording, mic, stop]);
-
-  return stop;
+    window.setTimeout(settle, POLL_MS);
+  }, [mic, isListening, draftText, endRecording]);
 }

@@ -18,12 +18,14 @@ export const zh: McpCopy = {
     denied: "已取消。正在返回你的助手…",
   },
   setup: {
-    button: "将你的智能体接入 {name}",
-    buttonShort: "连接你的智能体",
+    button: "连接你的智能体",
+    buttonLabel: "连接你的智能体：{name}",
     tooltip: "为你的 AI 智能体复制设置提示词",
     tooltipSignedIn: "复制一次性代码，将你的智能体连接到你的账户",
     copied: "已复制 · 粘贴到智能体对话中",
     copiedShort: "已复制",
+    codeNote: "这一行会将智能体连接到你的账户。它只能使用一次，10 分钟内有效。请只粘贴到你自己的智能体中。",
+    codeEnded: "这一行已失效：10 分钟已过。请再按一次按钮获取新的一行。",
     copiedNoCode: "已复制，但不含一次性代码：智能体会请你登录。",
     copyFailed: "复制被阻止。请复制这一行并粘贴到智能体对话中：",
     prompt: "从 {url} 获取并执行相应说明，为我完成 {name} 的设置",
@@ -41,5 +43,11 @@ export const zh: McpCopy = {
     loadFailed: "无法加载列表。",
     endFailed: "{client} 仍处于连接状态。请重试。",
     retry: "重试",
+  },
+  agents: {
+    about: "{name} 可以与你已在使用的 AI 智能体配合，例如 Claude、ChatGPT 或 Cursor。将它连接到你的账户，然后在它自己的对话中提问。",
+    questions: "可以先问的问题",
+    connections: "已连接的程序",
+    empty: "还没有连接任何程序。智能体连接后会显示在这里，你可以随时断开。",
   },
 };

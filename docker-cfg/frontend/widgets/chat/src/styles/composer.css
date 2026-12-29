@@ -422,6 +422,28 @@
   }
 }
 
+/**
+ * The language button after two dictations were thrown away: lit once, quietly.
+ * The plate stays until the button goes back; only its arrival moves.
+ */
+.composer-language[data-attention] {
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+  animation: composer-language-lit 900ms ease-out 1;
+}
+
+@keyframes composer-language-lit {
+  from {
+    background-color: color-mix(in oklab, var(--primary) 40%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-language[data-attention] {
+    animation: none;
+  }
+}
+
 /* The tool sheet's rows.
  *
  * Keyboard and pointer converge on ONE cursor: arrow keys set `data-active`,

@@ -11,6 +11,10 @@ export interface LanguageMenuProps {
   readonly searchLabel: string;
   readonly emptyLabel: string;
   readonly className?: string;
+  /** "Auto" as the first row. Absent ⇒ no such row. It goes while the list is searched: the search is for a language. */
+  readonly auto?: { readonly on: boolean; readonly label: string; readonly onSelect: () => void } | undefined;
+  /** Tags that go before the rest, in this order, while nothing is searched. */
+  readonly first?: readonly string[] | undefined;
   /**
    * Rendered above the search box. Absent ⇒ no header at all.
    *
@@ -49,13 +53,24 @@ const ROWS: readonly Row[] = WEB_SPEECH_LANGUAGES.flatMap((language) =>
   })),
 );
 
+function inOrder(first: readonly string[] | undefined): readonly Row[] {
+  if (first === undefined || first.length === 0) return ROWS;
+  const ahead = first.flatMap((tag) => ROWS.filter((row) => row.tag === tag));
+  return [...ahead, ...ROWS.filter((row) => !ahead.includes(row))];
+}
+
 /** The display name for a tag, or the tag itself when it is not in the catalogue. */
 export function languageLabel(tag: string): string {
   const row = ROWS.find((candidate) => candidate.tag === tag);
   if (row !== undefined) return row.name;
-  // A host may pin a tag the catalogue does not carry. Showing it raw is honest;
-  // showing nothing would hide the value that decides whether dictation works.
-  return tag;
+  // A host may pin a tag the catalogue does not carry, and a server may hear one.
+  // The browser's name for it, or the raw tag: showing nothing would hide the
+  // value that decides whether dictation works.
+  try {
+    return new Intl.DisplayNames([tag], { type: "language" }).of(tag) ?? tag;
+  } catch {
+    return tag;
+  }
 }
 
 /**
@@ -74,13 +89,15 @@ export function LanguageMenu({
   searchLabel,
   emptyLabel,
   className,
+  auto,
+  first,
   header,
 }: LanguageMenuProps) {
   const [query, setQuery] = useState("");
 
   const rows = useMemo(
-    () => (query.trim() === "" ? ROWS : ROWS.filter((row) => matchesLanguageQuery(row.haystack, query))),
-    [query],
+    () => (query.trim() === "" ? inOrder(first) : ROWS.filter((row) => matchesLanguageQuery(row.haystack, query))),
+    [query, first],
   );
 
   const onQuery = (event: ChangeEvent<HTMLInputElement>): void => setQuery(event.target.value);
@@ -102,6 +119,19 @@ export function LanguageMenu({
         <p className="text-muted-foreground px-3 py-2 text-sm">{emptyLabel}</p>
       ) : (
         <ul role="listbox" aria-label={label} className="max-h-64 overflow-y-auto py-1">
+          {auto !== undefined && query.trim() === "" ? (
+            <li>
+              <button
+                type="button"
+                role="option"
+                aria-selected={auto.on}
+                onClick={auto.onSelect}
+                className="hover:bg-accent flex w-full items-baseline px-3 py-1.5 text-start text-sm aria-selected:font-medium"
+              >
+                <span className="min-w-0 truncate">{auto.label}</span>
+              </button>
+            </li>
+          ) : null}
           {rows.map((row) => (
             <li key={row.tag}>
               <button

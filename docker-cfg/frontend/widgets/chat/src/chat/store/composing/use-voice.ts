@@ -81,7 +81,8 @@ export function useVoice(
       // the host's CURRENT engine without rebuilding the session.
       capability: {
         start: (onText, signal) => latest.current!.start(onText, signal),
-        stop: () => latest.current!.stop(),
+        // The engine may have gone already: a server that takes its dictation back unmounts the session after that.
+        stop: () => latest.current?.stop(),
       },
       onChange: setSnapshot,
       // Through the ref, so a host that rebuilds the callback each render still

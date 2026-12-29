@@ -205,6 +205,9 @@ export const fr: ChatCopy = {
     languageSearch: "Rechercher une langue",
     languageEmpty: "Aucune langue trouvée",
     languageBack: "Retour",
+    languageAuto: "Auto",
+    languageAutoIs: "Auto : {{language}}",
+    languageAgain: "Détecter la langue à nouveau",
   },
   room: {
     mentionMenu: "Mentionner",

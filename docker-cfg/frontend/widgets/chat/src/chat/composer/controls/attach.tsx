@@ -9,6 +9,7 @@ export interface ComposerAttachProps {
   readonly className?: string;
   /** The glyph (a paperclip). Required for the same reason `ComposerSend`'s is: no glyph is an empty pill. */
   readonly children: ReactNode;
+  readonly disabled?: boolean;
 }
 
 /**
@@ -18,7 +19,7 @@ export interface ComposerAttachProps {
  * store a file shows no control that would fail. The accept list comes from the
  * capability's kinds, so the OS picker already filters what chat would refuse.
  */
-export function ComposerAttach({ className, children }: ComposerAttachProps) {
+export function ComposerAttach({ className, children, disabled }: ComposerAttachProps) {
   const { files } = useComposer();
   const copy = useChatCopy().composer;
   const input = useRef<HTMLInputElement>(null);
@@ -49,6 +50,7 @@ export function ComposerAttach({ className, children }: ComposerAttachProps) {
       <ComposerButton
         type="button"
         className={className}
+        disabled={disabled}
         aria-label={copy.attach}
         tooltip={copy.attach}
         onClick={() => input.current?.click()}

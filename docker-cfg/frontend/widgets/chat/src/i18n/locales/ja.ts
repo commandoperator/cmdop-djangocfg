@@ -194,6 +194,9 @@ export const ja: ChatCopy = {
     languageSearch: "言語を検索",
     languageEmpty: "言語が見つかりません",
     languageBack: "戻る",
+    languageAuto: "自動",
+    languageAutoIs: "自動: {{language}}",
+    languageAgain: "言語をもう一度判定",
   },
   room: {
     mentionMenu: "メンション",

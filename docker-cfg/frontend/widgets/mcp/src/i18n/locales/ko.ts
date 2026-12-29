@@ -18,12 +18,14 @@ export const ko: McpCopy = {
     denied: "취소했습니다. 어시스턴트로 돌아갑니다…",
   },
   setup: {
-    button: "에이전트를 {name}에 연결",
-    buttonShort: "에이전트 연결",
+    button: "에이전트 연결",
+    buttonLabel: "에이전트 연결: {name}",
     tooltip: "AI 에이전트용 설정 프롬프트를 복사합니다",
     tooltipSignedIn: "에이전트를 내 계정에 연결하는 일회용 코드를 복사합니다",
     copied: "복사됨 · 에이전트 채팅에 붙여 넣으세요",
     copiedShort: "복사됨",
+    codeNote: "이 줄은 에이전트를 내 계정에 연결합니다. 10분 동안 한 번만 사용할 수 있습니다. 본인의 에이전트에만 붙여 넣으세요.",
+    codeEnded: "이 줄은 더 이상 작동하지 않습니다. 10분이 지났습니다. 버튼을 다시 눌러 새 줄을 받으세요.",
     copiedNoCode: "일회용 코드 없이 복사했습니다. 에이전트가 로그인을 요청합니다.",
     copyFailed: "복사가 차단되었습니다. 이 줄을 복사해 에이전트 채팅에 붙여 넣으세요:",
     prompt: "{url}에서 알맞은 안내를 가져와 실행해 {name} 설정을 완료하세요",
@@ -41,5 +43,11 @@ export const ko: McpCopy = {
     loadFailed: "목록을 불러오지 못했습니다.",
     endFailed: "{client} 연결이 아직 유지되고 있습니다. 다시 시도하세요.",
     retry: "다시 시도",
+  },
+  agents: {
+    about: "{name}에서는 Claude, ChatGPT, Cursor 등 이미 사용 중인 AI 에이전트를 쓸 수 있습니다. 에이전트를 내 계정에 연결한 다음 에이전트의 채팅에서 질문하세요.",
+    questions: "처음 해 볼 질문",
+    connections: "연결된 프로그램",
+    empty: "아직 연결된 프로그램이 없습니다. 에이전트가 연결되면 여기에 표시되며 언제든지 연결을 해제할 수 있습니다.",
   },
 };

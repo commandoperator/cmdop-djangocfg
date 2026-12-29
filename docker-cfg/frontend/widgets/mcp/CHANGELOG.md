@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.54 - 2026-12-29
+
+- **`McpAgents`: all that a settings page needs around "Connect your agent".** A sentence with the product's name (or the host's own), the button, a slot for the host's own part, up to three first questions, and the connected programs. The questions get their copy buttons once a program is connected and no line of the last ten minutes waits in the clipboard, which a copy would destroy. With a program connected the list stands above the questions. A program that connects while the page is open appears in the list by itself: asked for again when the window gets the focus back, and every 15 seconds for the ten minutes after a press.
+- **`McpSetupButton` is one button.** "Connect your agent" at every width, with as many client marks as its own width takes (one in a menu 200 px wide, all four from 260 px). `size` is deprecated and does nothing. The accessible name is the visible words and then the product's name.
+- **The copied line is a key for ten minutes, and the button now says so.** As long as the code lives, the text under it says that the line connects an agent to the person's account, once, and goes only into their own agent. After the ten minutes it says that the line no longer works. `used` takes these words away once an agent has connected; `McpAgents` sets it. What a press came to stands under the button and not in it; the button itself says "Copied" for a moment.
+- `onLine` on `McpSetupButton`: a line is ready, copied or shown to copy by hand. The tooltip no longer runs out of the window. `useMcpConnections` has `refresh`, which asks again and keeps what is shown until there is an answer, and it no longer throws on a server that does not know the API's origin.
+- Changed for a host that reads the dictionaries: `setup.button` is the short label, `setup.buttonShort` is gone, `setup.buttonLabel` carries `{name}`. New: `setup.codeNote`, `setup.codeEnded`, `agents`. The German setup words say "Sie" throughout.
+
 ## 0.4.53 - 2026-12-29
 
 - No Arabic any more: 16 languages. An `ar` page gets English words; the layout still mirrors with `dir="rtl"`.

@@ -194,6 +194,9 @@ export const ko: ChatCopy = {
     languageSearch: "언어 검색",
     languageEmpty: "언어를 찾을 수 없습니다",
     languageBack: "뒤로",
+    languageAuto: "자동",
+    languageAutoIs: "자동: {{language}}",
+    languageAgain: "언어 다시 찾기",
   },
   room: {
     mentionMenu: "멘션",

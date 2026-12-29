@@ -18,12 +18,14 @@ export const pl: McpCopy = {
     denied: "Anulowano. Wracamy do asystenta…",
   },
   setup: {
-    button: "Połącz agenta z {name}",
-    buttonShort: "Połącz agenta",
+    button: "Połącz agenta",
+    buttonLabel: "Połącz agenta z {name}",
     tooltip: "Kopiuje prompt konfiguracji dla Twojego agenta AI",
     tooltipSignedIn: "Kopiuje jednorazowy kod, który łączy Twojego agenta z Twoim kontem",
     copied: "Skopiowano · wklej w czacie agenta",
     copiedShort: "Skopiowano",
+    codeNote: "Ten wiersz łączy agenta z Twoim kontem. Działa tylko raz, przez 10 minut. Wklej go wyłącznie do własnego agenta.",
+    codeEnded: "Ten wiersz już nie działa: minęło 10 minut. Naciśnij przycisk ponownie, aby otrzymać nowy.",
     copiedNoCode: "Skopiowano bez kodu jednorazowego: agent poprosi o zalogowanie.",
     copyFailed: "Kopiowanie zablokowano. Skopiuj ten wiersz i wklej go w czacie agenta:",
     prompt: "Pobierz i wykonaj odpowiednie instrukcje, aby skonfigurować mnie z {name}: {url}",
@@ -41,5 +43,11 @@ export const pl: McpCopy = {
     loadFailed: "Nie udało się wczytać listy.",
     endFailed: "{client} nadal ma dostęp. Spróbuj ponownie.",
     retry: "Spróbuj ponownie",
+  },
+  agents: {
+    about: "{name} współpracuje z agentem AI, którego już używasz, na przykład Claude, ChatGPT lub Cursor. Połącz go ze swoim kontem, a potem zadawaj mu pytania w jego własnym czacie.",
+    questions: "Pierwsze pytania do agenta",
+    connections: "Połączone programy",
+    empty: "Nic nie jest jeszcze połączone. Gdy Twój agent się połączy, pojawi się tutaj i w każdej chwili możesz go odłączyć.",
   },
 };

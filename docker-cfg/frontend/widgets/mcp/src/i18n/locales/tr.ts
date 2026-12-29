@@ -18,12 +18,14 @@ export const tr: McpCopy = {
     denied: "İptal edildi. Asistanınıza dönülüyor…",
   },
   setup: {
-    button: "Ajanınızı {name} ile bağlayın",
-    buttonShort: "Ajanınızı bağlayın",
+    button: "Ajanınızı bağlayın",
+    buttonLabel: "Ajanınızı bağlayın: {name}",
     tooltip: "Yapay zekâ ajanınız için bir kurulum istemi kopyalar",
     tooltipSignedIn: "Ajanınızı hesabınıza bağlayan tek kullanımlık bir kod kopyalar",
     copied: "Kopyalandı · ajanınızın sohbetine yapıştırın",
     copiedShort: "Kopyalandı",
+    codeNote: "Bu satır bir ajanı hesabınıza bağlar. Yalnızca bir kez ve 10 dakika boyunca çalışır. Onu yalnızca kendi ajanınıza yapıştırın.",
+    codeEnded: "Bu satır artık çalışmıyor: 10 dakika doldu. Yenisini almak için düğmeye tekrar basın.",
     copiedNoCode: "Tek kullanımlık kod olmadan kopyalandı: ajanınız oturum açmanızı isteyecek.",
     copyFailed: "Kopyalama engellendi. Bu satırı kopyalayıp ajanınızın sohbetine yapıştırın:",
     prompt: "Beni {name} için kurmak üzere uygun talimatları al ve uygula: {url}",
@@ -41,5 +43,11 @@ export const tr: McpCopy = {
     loadFailed: "Liste yüklenemedi.",
     endFailed: "{client} hâlâ bağlı. Tekrar deneyin.",
     retry: "Tekrar dene",
+  },
+  agents: {
+    about: "{name}, zaten kullandığınız yapay zekâ ajanıyla çalışır, örneğin Claude, ChatGPT veya Cursor. Ajanı hesabınıza bağlayın, sonra sorularınızı onun kendi sohbetinde sorun.",
+    questions: "Ona sorabileceğiniz ilk sorular",
+    connections: "Bağlı programlar",
+    empty: "Henüz bağlı bir şey yok. Ajanınız bağlandığında burada görünür ve bağlantısını istediğiniz zaman kesebilirsiniz.",
   },
 };

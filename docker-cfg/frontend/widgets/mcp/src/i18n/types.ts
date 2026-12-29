@@ -33,18 +33,22 @@ export interface McpConsentCopy {
 
 /** The setup pill (`McpSetupButton`). */
 export interface McpSetupCopy {
-  /** `{name}`: the pill's label, next to the clients' marks. */
+  /** The pill's words at every width, next to the clients' marks: three or so, no name. */
   button: string;
-  /** The same in a narrow menu: three words or so, no name. */
-  buttonShort: string;
+  /** `{name}`: the pill's accessible name. It begins with the words of `button`, so that what is seen can be spoken. */
+  buttonLabel: string;
   /** On hover: what the press does. */
   tooltip: string;
   /** On hover for a signed-in person: the press grants access (a one-time code that connects their agent to their account). */
   tooltipSignedIn: string;
-  /** In the pill for a few seconds after a successful copy. */
+  /** Under the pill for a few seconds after a guest's copy. */
   copied: string;
-  /** The same in a narrow menu. */
+  /** In the pill for a few seconds after a successful copy. */
   copiedShort: string;
+  /** Under the pill while the copied code lives: whose account, once, 10 minutes, only one's own agent. */
+  codeNote: string;
+  /** In its place once the ten minutes are over: the line is dead, press again. */
+  codeEnded: string;
   /** Signed in, and no code was to be had: the line is copied and works, with a sign-in. */
   copiedNoCode: string;
   /** Above the selectable line when the browser refused to copy. */
@@ -76,8 +80,21 @@ export interface McpConnectionsCopy {
   retry: string;
 }
 
+/** The block for a settings page (`McpAgents`). */
+export interface McpAgentsCopy {
+  /** `{name}`: what this is and whose. The host may give its own sentence. */
+  about: string;
+  /** Above the host's first questions. */
+  questions: string;
+  /** Above the list of connected programs. */
+  connections: string;
+  /** In place of the list: what happens after connecting. */
+  empty: string;
+}
+
 export interface McpCopy {
   consent: McpConsentCopy;
   setup: McpSetupCopy;
   connections: McpConnectionsCopy;
+  agents: McpAgentsCopy;
 }

@@ -18,12 +18,14 @@ export const da: McpCopy = {
     denied: "Annulleret. Tilbage til din assistent…",
   },
   setup: {
-    button: "Forbind din agent med {name}",
-    buttonShort: "Forbind din agent",
+    button: "Forbind din agent",
+    buttonLabel: "Forbind din agent med {name}",
     tooltip: "Kopierer en opsætningsprompt til din AI-agent",
     tooltipSignedIn: "Kopierer en engangskode, der forbinder din agent med din konto",
     copied: "Kopieret · indsæt i agentens chat",
     copiedShort: "Kopieret",
+    codeNote: "Denne linje forbinder en agent med din konto. Den virker én gang og kun i 10 minutter. Indsæt den kun i din egen agent.",
+    codeEnded: "Denne linje virker ikke længere: de 10 minutter er gået. Tryk på knappen igen for at få en ny.",
     copiedNoCode: "Kopieret uden engangskode: din agent beder dig om at logge ind.",
     copyFailed: "Kopiering blev blokeret. Kopiér linjen, og indsæt den i agentens chat:",
     prompt: "Hent og udfør de rette instruktioner for at sætte mig op med {name}: {url}",
@@ -41,5 +43,11 @@ export const da: McpCopy = {
     loadFailed: "Listen kunne ikke indlæses.",
     endFailed: "{client} er stadig forbundet. Prøv igen.",
     retry: "Prøv igen",
+  },
+  agents: {
+    about: "{name} fungerer med den AI-agent, du allerede bruger, for eksempel Claude, ChatGPT eller Cursor. Forbind den med din konto, og spørg den så i dens egen chat.",
+    questions: "Første spørgsmål til agenten",
+    connections: "Forbundne programmer",
+    empty: "Der er ikke forbundet noget endnu. Når din agent er forbundet, vises den her, og du kan afbryde den når som helst.",
   },
 };

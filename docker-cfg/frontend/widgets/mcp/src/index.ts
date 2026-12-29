@@ -1,3 +1,5 @@
+export { McpAgents } from './agents/McpAgents';
+export type { McpAgentsProps } from './agents/McpAgents';
 export { McpSetupButton } from './setup/McpSetupButton';
 export type { McpSetupButtonProps } from './setup/McpSetupButton';
 export { SETUP_PROMPT_PATH, setupPromptText, setupPromptUrl } from './setup/prompt';
@@ -13,7 +15,7 @@ export type { McpConnection, McpConnectionsState } from './connections/useMcpCon
 export { readConsentRequest } from './consent/consentHash';
 export { safeRedirect } from './consent/signedRequest';
 export { MCP_DICTIONARIES, useMcpCopy } from './i18n';
-export type { McpConnectionsCopy, McpConsentCopy, McpCopy, McpSetupCopy } from './i18n';
+export type { McpAgentsCopy, McpConnectionsCopy, McpConsentCopy, McpCopy, McpSetupCopy } from './i18n';
 export { ClaudeColorIcon, ClaudeIcon, CodexIcon, CursorIcon, OpenAIIcon, VSCodeIcon } from './marks';
 export { MCP_KEY_HEADER, normalizeMcpEndpoint } from './install';
 export type { McpServer } from './install';

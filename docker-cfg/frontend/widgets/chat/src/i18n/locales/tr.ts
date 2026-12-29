@@ -202,6 +202,9 @@ export const tr: ChatCopy = {
     languageSearch: "Dil ara",
     languageEmpty: "Dil bulunamadı",
     languageBack: "Geri",
+    languageAuto: "Otomatik",
+    languageAutoIs: "Otomatik: {{language}}",
+    languageAgain: "Dili yeniden bul",
   },
   room: {
     mentionMenu: "Anma",

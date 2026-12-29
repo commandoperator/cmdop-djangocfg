@@ -12,6 +12,8 @@ export { mockAdapter, tokenize } from "./mock-adapter";
 export type { MockOptions } from "./mock-adapter";
 export { mockVoice } from "./mock-voice";
 export type { MockVoiceOptions } from "./mock-voice";
+export { mockMicrophone, mockServerDictation } from "./mock-dictation";
+export type { MockServerDictation } from "./mock-dictation";
 export { MOCK_TOOL_CATALOGUE, MOCK_TOOL_CATALOGUE_NO_STT } from "./mock-tools";
 export { assertChatClient, chatClientProblems, ChatClientDriftError } from "./assert-chat-client";
 export type { ChatClientOptions, ChatClientProblem } from "./assert-chat-client";

@@ -205,6 +205,9 @@ export const ptBR: ChatCopy = {
     languageSearch: "Pesquisar idiomas",
     languageEmpty: "Nenhum idioma encontrado",
     languageBack: "Voltar",
+    languageAuto: "Automático",
+    languageAutoIs: "Automático: {{language}}",
+    languageAgain: "Detectar o idioma de novo",
   },
   room: {
     mentionMenu: "Mencionar",

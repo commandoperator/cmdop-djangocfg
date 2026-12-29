@@ -39,37 +39,67 @@ export function readConnections(body: unknown): McpConnection[] | null {
   });
 }
 
+/** Relative when the API's origin is not known, as while a page is drawn on the server: a bad address must not throw there. */
+function connectionsUrl(server?: Partial<McpServer>): string {
+  try {
+    return `${new URL(resolveMcpServer(server).url).origin}${CONNECTIONS_PATH}`;
+  } catch {
+    return CONNECTIONS_PATH;
+  }
+}
+
 /** The signed-in person's connected programs, and the end of one. A guest has none, and nothing is asked for. */
 export function useMcpConnections(server?: Partial<McpServer>) {
   const { isAuthenticated, isLoading, freshToken } = useAuth();
   const [state, setState] = useState<McpConnectionsState>({ kind: 'loading' });
-  const url = `${new URL(resolveMcpServer(server).url).origin}${CONNECTIONS_PATH}`;
+  const url = connectionsUrl(server);
   const token = useRef(freshToken);
   token.current = freshToken;
   /* Only the newest reading counts: an older answer must not bring an ended program back. */
   const reading = useRef(0);
+  /* An answer that was under way during a disconnect still names the program. */
+  const ended = useRef(new Set<string>());
+  const kind = useRef(state.kind);
+  kind.current = state.kind;
+  const refreshing = useRef(false);
 
   const call = useCallback(async (address: string, method: string) => {
     const bearer = await token.current();
     return fetch(address, { method, credentials: 'omit', headers: { Authorization: `Bearer ${bearer ?? ''}` } });
   }, []);
 
-  const reload = useCallback(async () => {
-    const mine = ++reading.current;
-    setState({ kind: 'loading' });
-    let next: McpConnectionsState = { kind: 'failed' };
+  const read = useCallback(async (): Promise<McpConnectionsState> => {
     try {
       const response = await call(url, 'GET');
       const connections = response.ok ? readConnections(await response.json()) : null;
-      if (connections) next = { kind: 'ready', connections };
+      if (connections) return { kind: 'ready', connections: connections.filter((one) => !ended.current.has(one.id)) };
     } catch {
       /* said by `failed` */
     }
-    if (mine === reading.current) setState(next);
+    return { kind: 'failed' };
   }, [call, url]);
+
+  const reload = useCallback(async () => {
+    const mine = ++reading.current;
+    setState({ kind: 'loading' });
+    const next = await read();
+    if (mine === reading.current) setState(next);
+  }, [read]);
+
+  /** Ask again without a word: what is shown stays until there is an answer, and stays when there is none. */
+  const refresh = useCallback(async () => {
+    if (refreshing.current || kind.current === 'loading') return;
+    refreshing.current = true;
+    const mine = ++reading.current;
+    const next = await read();
+    refreshing.current = false;
+    if (mine === reading.current && next.kind === 'ready') setState(next);
+  }, [read]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) void reload();
+    // Nobody is signed in: one person's programs must not wait here for the next.
+    else setState((now) => (now.kind === 'loading' ? now : { kind: 'loading' }));
     return () => {
       reading.current += 1;
     };
@@ -84,11 +114,12 @@ export function useMcpConnections(server?: Partial<McpServer>) {
       } catch {
         return false;
       }
+      ended.current.add(id);
       setState((now) => (now.kind === 'ready' ? { kind: 'ready', connections: now.connections.filter((one) => one.id !== id) } : now));
       return true;
     },
     [call, url],
   );
 
-  return { state, reload, disconnect };
+  return { state, reload, refresh, disconnect };
 }

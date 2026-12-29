@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 
 import { isDev } from '@djangocfg/ui-core/lib';
 
 import type { AttachmentsCapability, ChatSoundsCapability, ModelsCapability, VoiceSoundsCapability } from '../../../chat/core';
-import { useSpeechLanguage } from '@djangocfg/ui-core/lib/speech-language';
 import type { ChatStore } from '../../../chat/store';
 import { Chat, ChatTranscript, AttachmentRenderer, DataRenderer, ReasoningRenderer, ToolRenderer } from '../../../chat/ui';
 import { ChatProvider } from '../../../chat/store';
@@ -15,7 +14,7 @@ import { Response, SitePagesProvider, UntrustedContentProvider } from '../../../
 
 import { useAssistantLocale, type SessionNotice } from '../../../i18n/assistant';
 import { bundledEarcons } from '../composer/dictation/earcons';
-import { createWholeTranscriptSpeech } from '../composer/dictation/whole-transcript';
+import { useDictation, type SpeechLanguage } from '../composer/dictation/use-dictation';
 import { AssistantComposer } from '../composer/assistant-composer';
 import { MessageFooter } from './message-footer';
 import { GuestInvite, type GuestInviteOptions } from '../access/guest-invite';
@@ -26,12 +25,6 @@ import { PagePlaque } from './page-plaque';
 
 /** Draws one `data` part of a known `kind`. Return `undefined` to hand the part to the widget's own renderer. */
 export type DataPartRenderer = (data: unknown, props: PartRenderProps) => ReactNode | undefined;
-
-/** The dictation language the composer offers a picker for: a BCP-47 tag the host remembers. */
-export interface SpeechLanguage {
-  value: string;
-  onChange: (language: string) => void;
-}
 
 interface Props {
   adapter: ChatAdapter;
@@ -60,7 +53,7 @@ interface Props {
   draftRoom?: string;
   /** The host's drawing of structured parts, by `kind` (for example `citations`). Unknown kinds fall through to the widget. */
   dataRenderers?: Readonly<Record<string, DataPartRenderer>>;
-  /** Dictation language and its picker (the microphone menu). Absent: the assistant's own picker (the viewer's last pick, else the page and browser language), always shown. */
+  /** Dictation language and its picker (the microphone menu). Absent: the assistant's own picker (the viewer's last pick, else what the server found once, else the page and browser language), always shown. */
   speech?: SpeechLanguage;
   /** Attach files: which kinds, how large, how many, and the `upload` that stores them. Absent: no attach button (a host that cannot store files shows none). The same object as `capabilities.attachments`, which it is merged into. */
   attachments?: AttachmentsCapability;
@@ -128,23 +121,19 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
     }),
     [dataRenderers, hostRenderers],
   );
-  const own = useSpeechLanguage({ uiLocale: useAssistantLocale() });
-  const speech = given ?? { value: own.language, onChange: own.setLanguage };
-  // The language is read at each start, through a ref: the capability must not be rebuilt when the picker changes.
-  const language = useRef(speech?.value);
-  language.current = speech?.value;
-  const voice = useMemo(() => createWholeTranscriptSpeech(() => language.current ?? (typeof navigator === 'undefined' ? 'en-US' : navigator.language)), []);
+  const hostVoice = extra?.voice;
+  const { dictation, voice, speech } = useDictation(adapter, given, useAssistantLocale(), hostVoice || undefined);
   const capabilities = useMemo<ChatCapabilities>(
     () => ({
       ...(suggestions.length === 0 ? {} : { suggestions: { items: suggestions.map((row, index) => { const item = typeof row === 'string' ? { prompt: row } : row; return { id: `s${index}`, title: item.prompt, prompt: item.prompt, ...('icon' in item && item.icon ? { icon: item.icon } : {}) }; }) } }),
-      ...(voice ? { voice } : {}),
       ...(sounds === false ? {} : { voiceSounds: sounds ?? bundledEarcons }),
       ...(messageSounds === undefined ? {} : { sounds: messageSounds }),
       ...(attachments === undefined ? {} : { attachments }),
       ...(models === undefined ? {} : { models }),
       ...extra,
+      ...(hostVoice === false ? {} : { voice }),
     }),
-    [suggestions, voice, sounds, messageSounds, attachments, models, extra],
+    [suggestions, voice, hostVoice, sounds, messageSounds, attachments, models, extra],
   );
   const slots = useMemo(
     () => ({
@@ -174,7 +163,7 @@ export function AssistantChat({ adapter, suggestions = NO_SUGGESTIONS, store, ca
         <>
           {guestInvite ? <GuestInvite {...(guestInvite === true ? {} : guestInvite)} /> : null}
           {pagePlaque ? <PagePlaque adapter={adapter} /> : null}
-          <AssistantComposer speech={speech} draftRoom={draftRoom ?? conversation.id ?? 'assistant'} focusWhen={focusWhen} refocus={refocus} compact={shape?.compact} />
+          <AssistantComposer speech={speech} dictation={hostVoice === false ? undefined : dictation} draftRoom={draftRoom ?? conversation.id ?? 'assistant'} focusWhen={focusWhen} refocus={refocus} compact={shape?.compact} />
         </>
       )}
     </>

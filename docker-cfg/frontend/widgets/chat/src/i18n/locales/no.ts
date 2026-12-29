@@ -203,6 +203,9 @@ export const no: ChatCopy = {
     languageSearch: "Søk språk",
     languageEmpty: "Fant ingen språk",
     languageBack: "Tilbake",
+    languageAuto: "Automatisk",
+    languageAutoIs: "Automatisk: {{language}}",
+    languageAgain: "Finn språket på nytt",
   },
   room: {
     mentionMenu: "Nevn",

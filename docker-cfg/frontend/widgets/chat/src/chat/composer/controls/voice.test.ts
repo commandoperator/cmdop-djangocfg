@@ -23,6 +23,7 @@ const read = (name: string) =>
     .replace(/\/\/.*$/gm, "");
 
 const BUTTON = read("./voice.tsx");
+const PICKER = read("./language-picker.tsx");
 /**
  * The one assembly every surface mounts.
  *
@@ -110,7 +111,7 @@ describe("the button obeys the absent-not-stubbed rule", () => {
     // MUTANT: `setText(text)` → this dies. Without the anchor, dictating into a
     // half-written message replaces it.
     expect(BUTTON).toContain("anchor.current");
-    expect(BUTTON).toMatch(/setText\(anchor\.current === ""/);
+    expect(BUTTON).toMatch(/setText\(anchor\.current === "" \|\| text === ""/);
   });
 
   it("gates the write on an explicit arm, never on the text being non-empty", () => {
@@ -135,9 +136,9 @@ describe("the button obeys the absent-not-stubbed rule", () => {
     // own trigger could close it — clicking away left it open over the
     // transcript. Both refs are named because the trigger must count as inside;
     // see use-dismiss.test.ts for why.
-    expect(BUTTON).toMatch(/useDismiss\(\{[\s\S]*?refs: \[panelRef, triggerRef\]/);
-    expect(BUTTON).toContain("ref={panelRef}");
-    expect(BUTTON).toContain("ref={triggerRef}");
+    expect(PICKER).toMatch(/useDismiss\(\{[\s\S]*?refs: \[panelRef, triggerRef\]/);
+    expect(PICKER).toContain("ref={panelRef}");
+    expect(PICKER).toContain("ref={triggerRef}");
   });
 
   it("puts the options trigger LEFT of the mic", () => {
@@ -145,7 +146,7 @@ describe("the button obeys the absent-not-stubbed rule", () => {
     // for and the one that must stay adjacent to Send; an options button
     // between them makes the action bar read as two competing primary buttons.
     // Asserted by ORDER of appearance, which is what the eye reads.
-    const trigger = BUTTON.indexOf("aria-haspopup=\"dialog\"");
+    const trigger = BUTTON.indexOf("<LanguagePicker");
     const micLast = BUTTON.lastIndexOf("{mic}");
     expect(trigger).toBeGreaterThan(-1);
     expect(micLast).toBeGreaterThan(trigger);
@@ -155,15 +156,15 @@ describe("the button obeys the absent-not-stubbed rule", () => {
     // Nesting one floating surface inside another makes both fight over the
     // same outside-press, and a search box inside the inner one loses keys to
     // the outer. The reference this was ported from records the same finding.
-    expect(BUTTON).toMatch(/useState<"main" \| "language">/);
-    expect(BUTTON).toMatch(/view === "language"/);
+    expect(PICKER).toMatch(/useState<"main" \| "language">/);
+    expect(PICKER).toMatch(/view === "language"/);
   });
 
   it("shows the current language WITHOUT opening the list", () => {
     // The state that breaks dictation must be readable at the point where it
     // fails: a user whose transcript is nonsense has to see what it listened
     // for. `languageLabel` resolves the tag to a name on the main view.
-    expect(BUTTON).toContain("languageLabel(language.value)");
+    expect(PICKER).toContain("languageLabel(language.value)");
   });
 
   it("ends dictation when the draft is sent, through the DRAFT's seam", () => {

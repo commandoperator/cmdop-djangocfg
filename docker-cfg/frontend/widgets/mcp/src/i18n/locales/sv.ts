@@ -18,12 +18,14 @@ export const sv: McpCopy = {
     denied: "Avbrutet. Tillbaka till din assistent…",
   },
   setup: {
-    button: "Anslut din agent till {name}",
-    buttonShort: "Anslut din agent",
+    button: "Anslut din agent",
+    buttonLabel: "Anslut din agent till {name}",
     tooltip: "Kopierar en installationsprompt för din AI-agent",
     tooltipSignedIn: "Kopierar en engångskod som kopplar din agent till ditt konto",
     copied: "Kopierat · klistra in i agentens chatt",
     copiedShort: "Kopierat",
+    codeNote: "Den här raden ansluter en agent till ditt konto. Den fungerar en gång, i 10 minuter. Klistra bara in den i din egen agent.",
+    codeEnded: "Den här raden fungerar inte längre: de 10 minuterna har gått. Tryck på knappen igen för att få en ny.",
     copiedNoCode: "Kopierat utan engångskod: din agent ber dig att logga in.",
     copyFailed: "Kopieringen blockerades. Kopiera raden och klistra in den i agentens chatt:",
     prompt: "Hämta och kör rätt instruktioner för att konfigurera mig för {name}: {url}",
@@ -41,5 +43,11 @@ export const sv: McpCopy = {
     loadFailed: "Listan kunde inte läsas in.",
     endFailed: "{client} är fortfarande ansluten. Försök igen.",
     retry: "Försök igen",
+  },
+  agents: {
+    about: "{name} fungerar med den AI-agent du redan använder, till exempel Claude, ChatGPT eller Cursor. Anslut den till ditt konto och fråga den sedan i dess egen chatt.",
+    questions: "Första frågor att ställa",
+    connections: "Anslutna program",
+    empty: "Inget är anslutet än. När din agent har anslutit visas den här, och du kan koppla från den när du vill.",
   },
 };

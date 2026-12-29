@@ -15,6 +15,7 @@ import {
   ComposerVoice,
   useDraftPersistence,
   type AskReplace,
+  type ComposerVoiceProps,
 } from "../../composer";
 import { ChatRecipientChip } from "../chips/recipient-chip";
 import { ChatReplyChip } from "../chips/reply-chip";
@@ -24,10 +25,7 @@ export interface ChatComposerProps {
   /** Sent prompts for ↑ recall, OLDEST first. Empty ⇒ the arrows never navigate. */
   readonly history?: readonly string[];
   /** The dictation language, when the host offers a picker. */
-  readonly speechLanguage?: {
-    readonly value: string;
-    readonly onChange: (language: string) => void;
-  };
+  readonly speechLanguage?: ComposerVoiceProps["language"];
   /**
    * Asked before a queued prompt interrupts the running turn.
    *
@@ -52,6 +50,8 @@ export interface ChatComposerProps {
    * one string share a draft, which nothing here can detect.
    */
   readonly draftRoom?: string;
+  /** Takes the place of the whole control row while somebody dictates; its last button stands exactly where Send does. The usual controls stay mounted and hidden, for the microphone's session lives in them. */
+  readonly listening?: ReactNode;
   /** Extra controls, between the field and the mic. */
   readonly toolbarEnd?: ReactNode;
   /**
@@ -125,6 +125,7 @@ export function ChatComposer({
   confirmSendQueuedNow,
   askReplaceDraft,
   draftRoom,
+  listening,
   toolbarEnd,
   above,
   suggestionIcon,
@@ -134,6 +135,7 @@ export function ChatComposer({
   compact = false,
   className,
 }: ChatComposerProps) {
+  const busy = listening !== undefined;
   return (
     /*
       The reading column and the positioning context, both owned HERE.
@@ -193,7 +195,7 @@ export function ChatComposer({
       />
       {/* BEFORE the field. `composer-lead` (styles/composer.css) sends it down with the other controls on a wrapped draft. A `+`, not a wrench: an icon naming a tool names the wrong one. */}
       {compact ? null : (
-      <div className="composer-lead order-1 flex min-w-0 shrink-0 items-center gap-1">
+      <div hidden={busy} className={busy ? "hidden" : "composer-lead order-1 flex min-w-0 shrink-0 items-center gap-1"}>
         <ComposerTools icon={toolIcon} categoryLabel={toolCategoryLabel}>
           <Plus className="size-4" aria-hidden />
         </ComposerTools>
@@ -237,18 +239,16 @@ export function ChatComposer({
         className="w-full resize-none bg-transparent pt-[3px] pb-[5px] text-[length:var(--chat-text)] leading-[var(--chat-leading)] outline-none placeholder:text-muted-foreground"
         history={history}
       />
-      {/*
-        The trailing controls; `+` leads the row rather than sitting here.
-        `flex-1`, not `w-full`: this SHARES the line with `+` while claiming the
-        rest of it, which keeps the send button at the far edge in both states.
-      */}
-      <div className="composer-controls order-3 flex flex-1 items-center gap-1">
+      {/* The trailing controls; `+` leads the row. `flex-1`, not `w-full`: this shares the line with it and keeps Send at the far edge. */}
+      {/* A container has no width of its own, and at a basis of 0 it would not wrap below the field. */}
+      {busy ? <div className="composer-controls @container order-3 flex min-w-0 grow basis-1/2 items-center gap-1">{listening}</div> : null}
+      <div hidden={busy} className={busy ? "hidden" : "composer-controls order-3 flex min-w-0 flex-1 items-center gap-1"}>
         {/*
-          `ml-auto` rather than `justify-end` on the row: `+` holds the left
+          `ms-auto` rather than `justify-end` on the row: `+` holds the left
           edge, so the row cannot end-align as a whole — this group has to push
-          itself right against whatever leads it.
+          itself to the end, against whatever leads it.
         */}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ms-auto flex min-w-0 items-center gap-1">
           {/* Anything a host puts here MUST render `ComposerButton`, including a
               menu or popover trigger, which wraps it. These controls belong to
               three packages and that component is the one place they agree on
@@ -282,7 +282,7 @@ export function ChatComposer({
           {/* A GLYPH is required. Without children this renders an empty pill — a
               button with no affordance and no indication that a turn can be
               stopped. */}
-          <ComposerSend className={compact ? "composer-send" : undefined}>
+          <ComposerSend className={compact ? "composer-main composer-send" : "composer-main"}>
             {(streaming) =>
               streaming ? <StopGlyph /> : <CornerDownLeft className="size-4" aria-hidden />
             }

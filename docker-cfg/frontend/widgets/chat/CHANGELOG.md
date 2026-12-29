@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.111] - 2026-12-29
+
+- **Dictation finds the language by itself**, where the server writes recordings down (`status/` answers `dictation: true`, `ChatConfig(dictation=True)`). Nothing to do in a host that uses the thread kit or the visitor transport; without the server, or when it answers 404 or 503, the browser listens as before, in the new row (below).
+  - The server hears a person until the same language is confirmed three times: a sure answer is one confirmation, speech of 10 s or more two, what was typed in this chat one at most. From then on the browser listens in that language, with live words. Another sure language begins the count again.
+  - **One row for all of it.** While somebody dictates, also with live words, the composer's bottom row holds Cancel, the level and the time, and Done exactly where Send stands; then the same button waits while the text is written down. Only a failure takes a line above the field, with Retry (the recording is kept) and close.
+  - **Enter is Done and Escape is Cancel, and neither sends.** Before, Enter stopped a dictation and sent it, and Escape kept the text. For 400 ms after a dictation Send does not answer, so a double tap sends nothing unread.
+  - A recording is at most a minute. Its text goes to the caret.
+  - The language menu has "Auto" ("Auto: Русский" once known). After a dictation its button says the language, and opens on "Find the language again" and the likely ones: another language, and the recording is written down again. After two texts that were thrown away the button is lit.
+  - A `voice` of the host's own gets the same row.
+  - The microphone is there in a browser without speech recognition, and on a touch device, whose keyboard dictates only in its own language.
+- New: `ChatTransport.dictation`, `TransportConfig.dictationUrl` and `beforeDictation`, `VoiceCapability.recorded`, `writing` and `touch`, `ChatComposer listening`, `nextDictation` in `./core`, `mockMicrophone` and `mockServerDictation` in `./testing`.
+
 ## [0.1.110] - 2026-12-29
 
 - When the conversation does not load and `status/` says that the chat cannot answer, the notice is `closed` with the contact button, whichever comes first. It was `notLoaded`, with Retry and no way to a person.

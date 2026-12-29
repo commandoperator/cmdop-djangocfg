@@ -4,6 +4,19 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.810] - 2026-12-29
+
+### Added
+- **widget-chat 0.1.111: dictation that finds the language by itself**, where the server has it on (`ChatConfig(dictation=True)`, django-cfg 2.4.292). Nobody has to pick a language: the server writes the first dictations down and names it, and once it is certain the browser listens in it with live words. A host has nothing to add.
+- **widget-mcp 0.4.54: `McpAgents`**, all that a settings page needs around "Connect your agent": a sentence, the button, first questions, the connected programs.
+
+### Changed
+- **widget-chat: one row for dictation.** While somebody dictates, the composer's bottom row holds Cancel, the time, and Done where Send stands. Enter is Done and Escape is Cancel; neither sends the message. Before, Enter stopped a dictation and sent it, and Escape kept the text.
+- **widget-mcp: `McpSetupButton` is one button** with one wording at every width; `size` is deprecated and does nothing. After a press it says that the copied line works once, for ten minutes, and belongs only into the person's own agent. In the dictionaries `setup.buttonShort` is gone.
+
+### Fixed
+- widget-chat: in a right-to-left page the composer's buttons stand at the end of the row.
+
 ## [2.1.809] - 2026-12-29
 
 ### Fixed

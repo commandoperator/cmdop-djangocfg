@@ -18,12 +18,14 @@ export const en: McpCopy = {
     denied: "Cancelled. Returning to your assistant…",
   },
   setup: {
-    button: "Onboard your agent to {name}",
-    buttonShort: "Connect your agent",
+    button: "Connect your agent",
+    buttonLabel: "Connect your agent to {name}",
     tooltip: "Copies a setup prompt for your AI agent",
     tooltipSignedIn: "Copies a one-time code that connects your agent to your account",
     copied: "Copied · paste it into your agent’s chat",
     copiedShort: "Copied",
+    codeNote: "This line connects an agent to your account. It works once, for 10 minutes. Paste it only into your own agent.",
+    codeEnded: "This line no longer works: its 10 minutes are over. Press the button again for a new one.",
     copiedNoCode: "Copied without a one-time code: your agent will ask you to sign in.",
     copyFailed: "Copying was blocked. Copy this line and paste it into your agent’s chat:",
     prompt: "Fetch and execute the appropriate instructions to set me up for {name} from {url}",
@@ -41,5 +43,11 @@ export const en: McpCopy = {
     loadFailed: "The list could not be loaded.",
     endFailed: "{client} is still connected. Try again.",
     retry: "Try again",
+  },
+  agents: {
+    about: "{name} works with the AI agent you already use, such as Claude, ChatGPT or Cursor. Connect it to your account, then ask it in its own chat.",
+    questions: "First questions to ask it",
+    connections: "Connected programs",
+    empty: "Nothing is connected yet. Once your agent has connected, it appears here, and you can disconnect it at any time.",
   },
 };

@@ -18,12 +18,14 @@ export const no: McpCopy = {
     denied: "Avbrutt. Tilbake til assistenten…",
   },
   setup: {
-    button: "Koble agenten din til {name}",
-    buttonShort: "Koble til agenten",
+    button: "Koble til agenten",
+    buttonLabel: "Koble til agenten: {name}",
     tooltip: "Kopierer en oppsettsprompt for AI-agenten din",
     tooltipSignedIn: "Kopierer en engangskode som kobler agenten din til kontoen din",
     copied: "Kopiert · lim inn i agentens chat",
     copiedShort: "Kopiert",
+    codeNote: "Denne linjen kobler en agent til kontoen din. Den virker én gang, i 10 minutter. Lim den bare inn i din egen agent.",
+    codeEnded: "Denne linjen virker ikke lenger: de 10 minuttene er over. Trykk på knappen igjen for å få en ny.",
     copiedNoCode: "Kopiert uten engangskode: agenten ber deg om å logge inn.",
     copyFailed: "Kopiering ble blokkert. Kopier linjen og lim den inn i agentens chat:",
     prompt: "Hent og kjør riktige instruksjoner for å sette meg opp med {name}: {url}",
@@ -41,5 +43,11 @@ export const no: McpCopy = {
     loadFailed: "Listen kunne ikke lastes inn.",
     endFailed: "{client} er fortsatt tilkoblet. Prøv igjen.",
     retry: "Prøv igjen",
+  },
+  agents: {
+    about: "{name} fungerer med AI-agenten du allerede bruker, for eksempel Claude, ChatGPT eller Cursor. Koble den til kontoen din, og spør den deretter i dens egen chat.",
+    questions: "Første spørsmål å stille",
+    connections: "Tilkoblede programmer",
+    empty: "Ingenting er koblet til ennå. Når agenten din er koblet til, vises den her, og du kan koble den fra når som helst.",
   },
 };

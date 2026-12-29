@@ -122,7 +122,7 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
     // A lost stream resumes after the last frame seen; Stop asks the server to stop the answer (the kit's stream and cancel routes).
     attachUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'stream'),
     cancelUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'cancel'),
-    statusUrl: `${mount}/status${tail}`,
+    statusUrl: `${mount}/status${tail}`, dictationUrl: `${mount}/dictation${tail}`,
     buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs,
     streamFetch: config.streamFetch ?? (config.getToken ? streamFetchWithPageCookies : sessionStreamFetch()),
   });

@@ -194,6 +194,9 @@ export const zh: ChatCopy = {
     languageSearch: "搜索语言",
     languageEmpty: "未找到语言",
     languageBack: "返回",
+    languageAuto: "自动",
+    languageAutoIs: "自动：{{language}}",
+    languageAgain: "重新识别语言",
   },
   room: {
     mentionMenu: "提及",

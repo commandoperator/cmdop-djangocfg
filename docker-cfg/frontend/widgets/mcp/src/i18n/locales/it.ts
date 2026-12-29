@@ -18,12 +18,14 @@ export const it: McpCopy = {
     denied: "Annullato. Torno al tuo assistente…",
   },
   setup: {
-    button: "Collega il tuo agente a {name}",
-    buttonShort: "Collega il tuo agente",
+    button: "Collega il tuo agente",
+    buttonLabel: "Collega il tuo agente a {name}",
     tooltip: "Copia un prompt di configurazione per il tuo agente IA",
     tooltipSignedIn: "Copia un codice monouso che collega il tuo agente al tuo account",
     copied: "Copiato · incollalo nella chat del tuo agente",
     copiedShort: "Copiato",
+    codeNote: "Questa riga collega un agente al tuo account. Funziona una sola volta, per 10 minuti. Incollala solo nel tuo agente.",
+    codeEnded: "Questa riga non funziona più: i 10 minuti sono passati. Premi di nuovo il pulsante per averne una nuova.",
     copiedNoCode: "Copiato senza codice monouso: l’agente ti chiederà di accedere.",
     copyFailed: "La copia è stata bloccata. Copia questa riga e incollala nella chat del tuo agente:",
     prompt: "Recupera ed esegui le istruzioni adatte per configurarmi con {name}: {url}",
@@ -41,5 +43,11 @@ export const it: McpCopy = {
     loadFailed: "Impossibile caricare l’elenco.",
     endFailed: "{client} è ancora collegato. Riprova.",
     retry: "Riprova",
+  },
+  agents: {
+    about: "{name} funziona con l’agente IA che usi già, per esempio Claude, ChatGPT o Cursor. Collegalo al tuo account, poi fagli le domande nella sua chat.",
+    questions: "Prime domande da fargli",
+    connections: "Programmi collegati",
+    empty: "Non c’è ancora nulla di collegato. Quando il tuo agente si sarà collegato, comparirà qui e potrai scollegarlo in qualsiasi momento.",
   },
 };

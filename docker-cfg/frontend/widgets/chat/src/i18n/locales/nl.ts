@@ -203,6 +203,9 @@ export const nl: ChatCopy = {
     languageSearch: "Talen zoeken",
     languageEmpty: "Geen taal gevonden",
     languageBack: "Terug",
+    languageAuto: "Automatisch",
+    languageAutoIs: "Automatisch: {{language}}",
+    languageAgain: "Taal opnieuw herkennen",
   },
   room: {
     mentionMenu: "Vermelden",

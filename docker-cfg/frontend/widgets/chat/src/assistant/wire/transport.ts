@@ -1,4 +1,5 @@
-import type { Attachment } from '../../chat/core';
+import type { Attachment, ServerDictation } from '../../chat/core';
+import { createServerDictation } from './dictation';
 import { decodeFrame, IDLE_MS, type ChatContext, type Frame } from './frames';
 import { parseSSE, StreamLostError } from './parse-sse';
 
@@ -85,6 +86,8 @@ export interface ChatTransport {
   cancel?(input: CancelInput): Promise<void>;
   /** Can the chat answer just now (`GET <mount>/status/`)? `false` only when the server says so; no route, no network, anything unclear: `true`. Never throws. */
   available?(input: { kind?: string; signal?: AbortSignal }): Promise<boolean>;
+  /** The server writes a recorded dictation down and finds its language (`POST <mount>/dictation/`), when `status/` says so. Absent: only the browser dictates. */
+  dictation?: ServerDictation;
 }
 
 export interface TransportConfig {
@@ -98,6 +101,10 @@ export interface TransportConfig {
   cancelUrl?: (input: { threadId: string; messageId: string }) => string;
   /** Where the server says whether the chat can answer (`<mount>/status/`). Absent: no `available`. */
   statusUrl?: string;
+  /** Where a recorded dictation is written down (`<mount>/dictation/`). Needs `statusUrl`, which says whether it is there. Absent: no `dictation`. */
+  dictationUrl?: string;
+  /** Runs before a recording is sent (a visitor who has not written yet has no token). A rejection counts as a failed upload. */
+  beforeDictation?: () => Promise<unknown>;
   /** The request body. Absent: `{text, client_id, context?, attachments?: [{id}], model?}`; files go by id only, the server knows the rest. */
   buildBody?: (input: SendInput) => unknown;
   /** The bearer token, read per request; the header only, never the query string. Signed-in hosts. */
@@ -200,7 +207,7 @@ export function createTransport(config: TransportConfig): ChatTransport {
       }), signal, input.onEventId);
     },
   };
-  const { attachUrl, cancelUrl, statusUrl } = config;
+  const { attachUrl, cancelUrl, statusUrl, dictationUrl } = config;
   if (attachUrl) {
     transport.attach = (input) => {
       const url = new URL(absolute(attachUrl(input)), 'http://relative.invalid');
@@ -223,15 +230,28 @@ export function createTransport(config: TransportConfig): ChatTransport {
     };
   }
   if (statusUrl) {
+    const server = dictationUrl
+      ? createServerDictation({
+          async post(body, signal) {
+            await config.beforeDictation?.();
+            const headers = headersOf(false);
+            headers.set('accept', 'application/json');
+            return call(absolute(dictationUrl), { method: 'POST', headers, body, signal });
+          },
+          ask: () => void transport.available?.({}),
+        })
+      : undefined;
+    if (server) transport.dictation = server.dictation;
     transport.available = async ({ kind, signal }) => {
+      server?.asking();
       try {
         const query = kind ? `?kind=${encodeURIComponent(kind)}` : '';
         const headers = headersOf(false);
         headers.set('accept', 'application/json');
         const response = await call(`${absolute(statusUrl)}${query}`, { method: 'GET', headers, ...(signal ? { signal } : {}) });
-        if (response.status === 503) return false;
-        if (!response.ok) return true;
-        return ((await response.json()) as { available?: unknown } | null)?.available !== false;
+        const body = response.ok ? ((await response.json()) as { available?: unknown; dictation?: unknown } | null) : null;
+        server?.told(body?.dictation === true);
+        return response.status !== 503 && body?.available !== false;
       } catch {
         return true;
       }
