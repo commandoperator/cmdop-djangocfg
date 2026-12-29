@@ -17,6 +17,9 @@ class SitemapSource(BaseModel):
     The `queryset_factory` is a zero-arg callable that returns a fresh
     queryset on every call. Lazy by design — apps register sources at
     import time, but database access happens only when a request hits.
+
+    It may also be a class of your own that has ``order_by``, ``filter``, slices, iteration and
+    ``values_list(...).iterator(chunk_size=...)``; ``db``, the alias of its database, is optional.
     """
 
     name: str = Field(..., min_length=1, max_length=64)

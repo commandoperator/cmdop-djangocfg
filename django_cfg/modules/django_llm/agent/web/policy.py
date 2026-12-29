@@ -37,7 +37,7 @@ def why_not(
     turn: WebTurn, tools: Sequence[Any], name_of: Callable[[Any], str], *, learner: Any = None, kb: Any = None, capabilities: Iterable[Any] = (), paid: bool = False,
 ) -> str:
     """Why this answer gets no web tools; `""` when it does."""
-    from .fetch import can_go_out
+    from .fetch import why_closed
 
     if paid:
         return "the chat runs under an approved budget"
@@ -58,9 +58,7 @@ def why_not(
     known = {name_of(tool) for tool in own} | (set(kb.tool_names()) if kb is not None else set())
     if private := sorted(turn.called - known - _always_harmless()):
         return f"the thread has called {private[0]}, which may have read something private"
-    if not can_go_out():
-        return "the egress proxy is not said to refuse inner addresses (EgressConfig.blocks_private)"
-    return ""
+    return why_closed()
 
 
 def _always_harmless() -> set[str]:

@@ -17,17 +17,24 @@ _ISATAP = (b"\x00\x00\x5e\xfe", b"\x02\x00\x5e\xfe")
 _CLOUD = frozenset({ipaddress.ip_address("168.63.129.16")})  # Azure's own services, on a public address
 
 
-def is_public_address(address: str) -> bool:
-    """Raises ``ValueError`` for what is no numeric address. A name has to be resolved first, and every address of it asked."""
+def plain_address(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    """The address that is meant: the IPv4 one inside a mapped or a NAT64 address. Raises ``ValueError`` for what is no numeric address."""
     ip = ipaddress.ip_address(address.split("%", 1)[0])
     if isinstance(ip, ipaddress.IPv6Address):
         if ip.ipv4_mapped is not None:
-            ip = ip.ipv4_mapped
-        elif ip in _NAT64:
-            ip = ipaddress.IPv4Address(ip.packed[12:])
-        elif ip not in _INTERNET_V6 or any(ip in net for net in _NEVER_V6) or ip.sixtofour is not None or ip.teredo is not None or ip.packed[8:12] in _ISATAP:
+            return ip.ipv4_mapped
+        if ip in _NAT64:
+            return ipaddress.IPv4Address(ip.packed[12:])
+    return ip
+
+
+def is_public_address(address: str) -> bool:
+    """Raises ``ValueError`` for what is no numeric address. A name has to be resolved first, and every address of it asked."""
+    ip = plain_address(address)
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip not in _INTERNET_V6 or any(ip in net for net in _NEVER_V6) or ip.sixtofour is not None or ip.teredo is not None or ip.packed[8:12] in _ISATAP:
             return False
     return ip.is_global and not ip.is_multicast and ip not in _CLOUD and not any(ip in net for net in _NEVER_V4)
 
 
-__all__ = ["is_public_address"]
+__all__ = ["is_public_address", "plain_address"]

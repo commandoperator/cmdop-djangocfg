@@ -32,6 +32,7 @@ import httpcore
 import httpx
 
 from django_cfg.core import egress
+from django_cfg.core.own_address import HOW_TO_SAY_IT, is_own_address, own_addresses_missing
 from django_cfg.core.public_address import is_public_address
 from django_cfg.core.utils.background import own_connections
 from django_cfg.modules.django_llm.agent.chat.page import secret_path
@@ -162,6 +163,13 @@ def _own_hosts() -> set[str]:
     return {host.lower().strip("[]") for host in hosts if host != "*"}
 
 
+def why_closed() -> str:
+    """Why this process opens no page at all; ``""`` when it may."""
+    if own_addresses_missing():
+        return f"nobody has said which public addresses this server has: {HOW_TO_SAY_IT}"
+    return "" if can_go_out() else "the egress proxy is not said to refuse inner addresses (EgressConfig.blocks_private)"
+
+
 def can_go_out() -> bool:
     """False behind an egress proxy that is not said to refuse inner addresses: there the proxy looks the name up, and our check would be for show."""
     config = egress.config()
@@ -194,9 +202,10 @@ def _this_machine(address: str) -> bool:
             return False
 
 
-def _all_public(addresses: list[str]) -> bool:
+def _all_foreign(addresses: list[str]) -> bool:
+    """On the public internet, and none of the servers we run on: no ``listed`` lifts that."""
     try:
-        return bool(addresses) and all(is_public_address(address) for address in addresses)
+        return bool(addresses) and all(is_public_address(address) and not is_own_address(address) for address in addresses)
     except ValueError:
         return False
 
@@ -207,16 +216,16 @@ async def _addresses(host: str, *, listed: bool) -> list[str]:
         found = [host] if _literal(host) else await _in_thread(_lookup, host, pool=_LOOKUPS)
     except (OSError, UnicodeError):
         return []
-    return found if _all_public(found) and (listed or not any(map(_this_machine, found))) else []
+    return found if _all_foreign(found) and (listed or not any(map(_this_machine, found))) else []
 
 
 async def _behind_proxy(host: str) -> bool:
     """The proxy looks the name up and refuses inner addresses; what we can see ourselves we refuse before."""
     if _literal(host):
-        return _all_public([host])
+        return _all_foreign([host])
     try:
         async with asyncio.timeout(LOOKUP_BEHIND_PROXY_SECONDS):
-            return _all_public(await _in_thread(_lookup, host, pool=_LOOKUPS))
+            return _all_foreign(await _in_thread(_lookup, host, pool=_LOOKUPS))
     except (OSError, UnicodeError):  # a closed network resolves no outer name; TimeoutError is an OSError
         return True
 
@@ -495,11 +504,14 @@ async def fetch(address: str, *, listed_hosts: Iterable[str] = (), within: Itera
     """GET ``address`` within ten seconds, all told. Never raises for what the address or the server does.
 
     ``followed``: a link that a model chose, so robots.txt counts; an address that the person wrote is asked for as a browser would.
-    ``listed_hosts``: exact names the project vouches for. It lifts the ban on the project's own hosts and nothing else: they too must be public.
+    ``listed_hosts``: exact names the project vouches for. It lifts the ban on the project's own hosts and nothing else: they too must be public, and not on a server of ours.
     ``within``: exact names that no request may leave, redirects and robots.txt included; any other host is not even looked up. None: any public host.
     """
     url = _target(address, typed=not followed)
     if url is None:
+        return NOT_ALLOWED
+    if own_addresses_missing():
+        logger.warning("web reader: closed: %s", why_closed())
         return NOT_ALLOWED
     _silence_transport()
     quiet = _QUIET.set(True)
@@ -519,4 +531,4 @@ async def fetch(address: str, *, listed_hosts: Iterable[str] = (), within: Itera
     return outcome
 
 
-__all__ = ["Outcome", "can_go_out", "fetch"]
+__all__ = ["Outcome", "can_go_out", "fetch", "why_closed"]

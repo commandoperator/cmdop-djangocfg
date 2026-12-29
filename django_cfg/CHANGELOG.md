@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.298] - 2026-12-29
+
+### Security
+- **The web reader never opens an address of your own server.** In a container the machine's public address looks like any other, so a stranger's name that leads to it, or the number itself, was opened from inside. **To do before you use `web=True`, `web_tools` or `fetch` in production:** `edge = EdgeConfig(own_addresses=["<the server's IPv4>", "<its IPv6 network>/64"])` in your `DjangoConfig`, or `EDGE__OWN_ADDRESSES=<IPv4>,<IPv6 network>/64`. Until then no page opens there: the tools are not offered, the log and `manage.py check` (`django_cfg.W086`) name the line. Development needs nothing. Refused in every spelling, at every redirect, and for listed hosts too.
+
+### Added
+- `EdgeConfig.own_addresses`: the public addresses of the servers you run on, IPv4 and IPv6, single or as networks. `core.own_address.is_own_address` asks it.
+
+### Fixed
+- Sitemap: the index failed with 500 in 2.4.297 when a source is a class of the project's own and not a queryset (`'…' object has no attribute 'db'`). **To do** if you have such a source: skip 2.4.297, or give the class `db = "default"`.
+- Geo: `resolve` reads a town beside its postcode ("23000 Punta Cana", "Springfield 62701") where the address names no other town.
+
 ## [2.4.297] - 2026-12-29
 
 ### Added

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from typing import Any
 
@@ -154,7 +155,9 @@ def _walk_chunks(source: SitemapSource) -> tuple[list[dict[str, Any]], int]:
     columns = cursor_fields_orm + ([source.lastmod_field.replace(".", "__")] if source.lastmod_field else [])
 
     # In a transaction of its own: outside one, PostgreSQL keeps the whole result of the cursor on disk first (WITH HOLD).
-    with transaction.atomic(using=qs.db):
+    # A source may be a class of the project's own that only behaves like a queryset: it has no database, and needs none.
+    using = getattr(qs, "db", None)
+    with transaction.atomic(using=using) if using else nullcontext():
         rows = qs.order_by(*order_args).values_list(*columns).iterator(
             chunk_size=10_000,
         )

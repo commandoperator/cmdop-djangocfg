@@ -11,7 +11,9 @@
 - `trust="proxies"`: no Cloudflare; the client is the first hop that is not a trusted proxy.
 - `trust="none"`: the socket peer is the client; no header is believed.
 
-Env: `EDGE__TRUST`, `EDGE__TRUSTED_PROXIES` (comma-separated or JSON), `EDGE__SECRET`.
+`own_addresses` is the other side: the public addresses of the servers this project runs on (`core/own_address.py`).
+
+Env: `EDGE__TRUST`, `EDGE__TRUSTED_PROXIES` and `EDGE__OWN_ADDRESSES` (comma-separated or JSON), `EDGE__SECRET`.
 """
 
 from __future__ import annotations
@@ -32,6 +34,25 @@ DEFAULT_TRUSTED_PROXIES = [
 ]
 
 EdgeTrust = Literal["cloudflare", "secret", "proxies", "none"]
+
+
+# The widest network that is still "our servers": a mistake here would close half the internet to them.
+_WIDEST_OWN = {4: 24, 6: 48}
+
+
+def _own_network(item: str) -> ipaddress.IPv4Network | ipaddress.IPv6Network:
+    from django_cfg.core.public_address import is_public_address, plain_address
+
+    write = 'write the public address of the server, like "<IPv4>" or "<IPv6 network>/64"'
+    try:
+        network = ipaddress.ip_network(item if "/" in item else str(plain_address(item)), strict=False)
+    except ValueError:
+        raise ValueError(f"edge.own_addresses: {item!r} is no address and no network; {write}") from None
+    if network.prefixlen < _WIDEST_OWN[network.version]:
+        raise ValueError(f"edge.own_addresses: {item!r} is wider than any server's own (at most /{_WIDEST_OWN[network.version]}); {write}")
+    if not (is_public_address(str(network.network_address)) and is_public_address(str(network.broadcast_address))):
+        raise ValueError(f"edge.own_addresses: {item!r} is not on the public internet, and inner addresses are refused anyway; {write}")
+    return network
 
 
 class EdgeConfig(BaseSettings):
@@ -79,6 +100,15 @@ class EdgeConfig(BaseSettings):
         description="Explicit socket-peer CIDRs permitted to sign visitors; no default trust",
     )
 
+    own_addresses: Annotated[List[str], NoDecode] = Field(
+        default_factory=list,
+        description=(
+            "Public addresses of the servers this project runs on, IPv4 and IPv6, single or as networks (an IPv6 server mostly has a /64). A container cannot "
+            "know them. A URL that somebody else chose is never requested from them: a neighbour on the machine may trust it. In production the web "
+            "reader of agents opens nothing while this is empty"
+        ),
+    )
+
     @model_validator(mode="after")
     def _visitor_pair(self):
         if (self.visitor_secret is not None) != bool(self.visitor_sources):
@@ -89,7 +119,7 @@ class EdgeConfig(BaseSettings):
             raise ValueError("edge visitor sources must not trust every address")
         return self
 
-    @field_validator("trusted_proxies", "visitor_sources", mode="before")
+    @field_validator("trusted_proxies", "visitor_sources", "own_addresses", mode="before")
     @classmethod
     def _split(cls, value: Any) -> Any:
         if isinstance(value, str):
@@ -110,6 +140,11 @@ class EdgeConfig(BaseSettings):
             except ValueError as exc:
                 raise ValueError(f"edge proxy/visitor source is not a CIDR ({exc})") from exc
         return value
+
+    @field_validator("own_addresses")
+    @classmethod
+    def _own(cls, value: List[str]) -> List[str]:
+        return [str(_own_network(item)) for item in value]
 
     @field_validator("secret_header")
     @classmethod

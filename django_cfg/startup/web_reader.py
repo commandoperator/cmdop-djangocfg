@@ -1,4 +1,4 @@
-"""django_cfg.W083 to W085: chats that say `web=True` and cannot open a page, or not on every worker.
+"""django_cfg.W083 to W086: chats that say `web=True` and cannot open a page, or not on every worker.
 
 Only what is fixed at the start is here. Whether an answer opens pages is decided for each answer; the reason is in the log (`agent.web.policy`).
 """
@@ -20,7 +20,7 @@ def check_chats_that_open_pages(app_configs=None, **kwargs):
     if not reading:
         return []
     names = ", ".join(kind.name for kind in reading)
-    return [*_cache(names), *_way_out(names), *(found for kind in reading for found in _knowledge(kind))]
+    return [*_cache(names), *_way_out(names), *_own_addresses(names), *(found for kind in reading for found in _knowledge(kind))]
 
 
 def _cache(names: str) -> list[Warning]:
@@ -42,6 +42,16 @@ def _way_out(names: str) -> list[Warning]:
     return [Warning(
         f"Chats with web=True ({names}) open no page: all requests go through the egress proxy, and nobody has said that it refuses inner addresses.",
         hint="If it does, say so: EgressConfig(proxy_url=..., blocks_private=True).", id="django_cfg.W084")]
+
+
+def _own_addresses(names: str) -> list[Warning]:
+    from django_cfg.core.own_address import HOW_TO_SAY_IT, own_addresses_missing
+
+    if not own_addresses_missing():
+        return []
+    return [Warning(
+        f"Chats with web=True ({names}) open no page: nobody has said which public addresses this server has, and a stranger's name may lead to it.",
+        hint=f"In your DjangoConfig: {HOW_TO_SAY_IT}. Or EDGE__OWN_ADDRESSES=<IPv4>,<IPv6 network>/64 in the environment.", id="django_cfg.W086")]
 
 
 def _knowledge(kind) -> list[Warning]:

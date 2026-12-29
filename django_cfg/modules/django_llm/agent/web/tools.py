@@ -10,15 +10,19 @@ There the project vouches for the hosts: nothing keeps the agent's other data aw
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterable
 from typing import Any
 
 from django_cfg.modules.django_llm.agent.tools.core import ToolMeta, attach_meta
 from django_cfg.modules.django_llm.agent.trace import ToolRole, ToolTrace
 
+from .fetch import why_closed
 from .session import PAGES_AN_ANSWER, ListedHosts, WebSession
 from .shelf import Shelf
 from .stored import WEB_FIND, WEB_OPEN
+
+log = logging.getLogger(__name__)
 
 #: The tools say their places themselves while they run, so nothing is declared from the arguments: they are the model's word.
 #: The label is read only where there is no place: a call that named no page.
@@ -52,9 +56,13 @@ def tools_of(session: WebSession) -> list[Callable[..., Any]]:
 
 
 def web_tools(hosts: Iterable[str], *, pages: int = PAGES_AN_ANSWER) -> list[Callable[..., Any]]:
-    """The tools for an agent without a chat: any page of the listed hosts and no other. Make them anew for each run: `pages` counts for one list."""
+    """The tools for an agent without a chat: any page of the listed hosts and no other. Make them anew for each run: `pages` counts for one list.
+    An empty list, and a line in the log, where this server may open no page at all."""
     door = ListedHosts(hosts)
     both = [name for host in door.hosts for name in (host, f"www.{host}")]
+    if why := why_closed():
+        log.warning("web_tools: no tools: %s", why)
+        return []
     return tools_of(WebSession(door, Shelf(), pages=pages, listed=both))
 
 

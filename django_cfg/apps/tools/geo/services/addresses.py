@@ -44,6 +44,18 @@ _COUNTRY_PARTS = 3
 _BETWEEN_TWO_NAMES = re.compile(r"\s+(?:or|and|o|y|ou|et)\s+|\s*[/&]\s*", re.IGNORECASE)
 
 
+#: "23000 Punta Cana", "D-10115 Berlin", "PT-8000 Faro"; "Punta Cana 23000", "Springfield 62701-1234".
+_POSTCODE_BEFORE = re.compile(r"^(?:[A-Z]{1,3}-)?\d{4,6}(?:-\d{3,4})?\s+(?=\D{3})")
+_POSTCODE_BEHIND = re.compile(r"(?<=\D{3})\s+\d{5,6}(?:-\d{4})?$")
+
+
+def _without_postcodes(address: str) -> str:
+    """The names of towns beside their postcodes. What stands first is a street, and "1600 Georgia" there is a house number."""
+    texts = [_POSTCODE_BEHIND.sub("", text.strip()) for text in address.split(",")]
+    cut = ",".join([texts[0], *(_POSTCODE_BEFORE.sub("", text) for text in texts[1:])])
+    return address if cut == ",".join(text.strip() for text in address.split(",")) else cut
+
+
 class _Part(NamedTuple):
     text: str
     name: str  # the plain form
@@ -105,16 +117,35 @@ class Named(NamedTuple):
 
 def read_many(rows: Sequence[tuple[str, str | None]], names: TableNames) -> list[Named]:
     """`resolve_many`, and what it was read from. `names` then holds the towns that `places_meant` and `wider_places` ask for."""
-    readings = [_read(address, country, names) for address, country in rows]
+    written = [_read(address, country, names) for address, country in rows]
+    # Read anew without the postcodes, where there are any. Both readings are asked for at once, so that they cost no queries of their own.
+    bare = {at: _read(text, country, names) for at, (address, country) in enumerate(rows) if (text := _without_postcodes(address or "")) != address}
+    readings = [*written, *bare.values()]
     wanted = {name for reading in readings for part in reading.parts for name in (part.name, *_two_names(part)) if len(name) >= _MIN_LETTERS}
     countries = [reading.country_ids() for reading in readings if reading.parts]
     names.load_towns(wanted, None if None in countries else set().union(*countries))
     answers = [_answer(reading, names) for reading in readings]
     names.load_extents({province.id for answer in answers if isinstance(answer, _TownOrProvince) for province in answer.provinces})
-    return [
+    named = [
         Named(reading, _settle(answer, reading, names) if isinstance(answer, _TownOrProvince) else answer)
         for reading, answer in zip(readings, answers)
     ]
+    found = named[: len(written)]
+    for at, second in zip(bare, named[len(written) :]):
+        if _is_narrower(second.found, found[at].found):
+            found[at] = second
+    return found
+
+
+def _is_narrower(without: Resolution, written: Resolution) -> bool:
+    """A name read only because its postcode was cut off counts where the address as it stands names no place, or a province alone.
+
+    "Strawberry Hill, St. Croix 00820, Strawberry Hill, St. Croix": the village that stands there without a number goes before the island.
+    """
+    if written.status == "none":
+        return without.status != "none"
+    is_province = written.place is not None and written.place.kind == "province"
+    return is_province and without.place is not None and without.place.kind != "province"
 
 
 def _few_candidates(found: Resolution) -> Resolution:
