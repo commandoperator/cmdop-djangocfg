@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useRef } from 'react'
+import React, { useEffect } from 'react'
 import { useStore } from 'zustand'
 
 import { TooltipHint } from '@djangocfg/ui-core/components'
@@ -33,7 +33,7 @@ export interface DevtoolsButtonProps {
  * Visibility:
  * 1. `enabled === false` and no `?debug=1` → renders nothing
  * 2. dev or `?debug=1` → visible button + ⌘D shortcut
- * 3. prod without `?debug=1` → invisible click trap (5 clicks in 2s unlock)
+ * 3. prod without `?debug=1` → nothing: no element over the page, no shortcut taken
  */
 export function DevtoolsButton({ className, panel = {}, enabled }: DevtoolsButtonProps) {
   const copy = devtoolsCopy.useCopy()
@@ -49,14 +49,15 @@ export function DevtoolsButton({ className, panel = {}, enabled }: DevtoolsButto
     'meta+d',
     (e) => {
       e.preventDefault()
-      if (unlocked) togglePanel()
+      togglePanel()
     },
-    { preventDefault: true },
+    // A visitor's own ⌘D is "add a bookmark".
+    { preventDefault: true, enabled: unlocked },
   )
 
   // Hide the Next.js dev indicator while the panel is open — it overlaps.
   useEffect(() => {
-    if (typeof document === 'undefined') return
+    if (typeof document === 'undefined' || !unlocked) return
     const apply = () => {
       document.querySelectorAll<HTMLElement>('nextjs-portal').forEach((el) => {
         el.style.display = isOpen ? 'none' : ''
@@ -66,29 +67,9 @@ export function DevtoolsButton({ className, panel = {}, enabled }: DevtoolsButto
     const observer = new MutationObserver(apply)
     observer.observe(document.body, { childList: true })
     return () => observer.disconnect()
-  }, [isOpen])
+  }, [isOpen, unlocked])
 
-  // Easter egg: 5 clicks in 2s on the invisible trap opens the panel.
-  const clicks = useRef<number[]>([])
-  const handleTrapClick = useCallback(() => {
-    const now = Date.now()
-    clicks.current = [...clicks.current.filter((t) => now - t < 2000), now]
-    if (clicks.current.length >= 5) {
-      clicks.current = []
-      devtoolsStore.getState().openPanel()
-    }
-  }, [])
-
-  if (enabled === false && !isDebugMode) return null
-
-  if (!unlocked) {
-    return (
-      <div
-        className="fixed bottom-5 left-5 z-[99999] h-9 w-9 cursor-default opacity-0"
-        onClick={handleTrapClick}
-      />
-    )
-  }
+  if (!unlocked || (enabled === false && !isDebugMode)) return null
 
   return (
     <>

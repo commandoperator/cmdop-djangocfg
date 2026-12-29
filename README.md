@@ -59,7 +59,7 @@ and granted that client the access it needs, the agent can edit the checkout
 and run its tests on the development host. Review the change in the app or in
 Storybook from your laptop before it ships.
 
-For example, in a CarAPIS development workspace you might say: “Show the
+For example, in a project's development workspace you might say: “Show the
 listing source on the car card, add a Storybook story, and run the tests.”
 This is an example workflow. Voice comes from your AI client; CMDOP connects
 it to the workspace you approved.

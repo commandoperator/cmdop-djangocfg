@@ -50,7 +50,7 @@ python manage.py sitemap_inspect
 |---|---|
 | `name` | URL-safe and unique. Re-registering a name replaces the source. |
 | `url_template` | A **path**, `str.format` style. The frontend adds the host, so one backend can serve several sites. |
-| `queryset_factory` | Zero-argument callable, called on every build. Put your quality filter here. |
+| `queryset_factory` | Zero-argument callable, called on every build. Put your quality filter here. A class of your own does as well as a queryset, when it has `order_by`, `filter`, slices and `values_list(...).iterator(chunk_size=...)`. |
 | `fields` | `{template_arg: dotted_path}`, for example `{"brand_slug": "brand.slug"}`. |
 | `lastmod_field` | A field or an annotation. Omit it to emit no `<lastmod>`. |
 | `cursor_fields`, `order` | The keyset. They must match an index prefix on the table. |

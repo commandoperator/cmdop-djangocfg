@@ -1,0 +1,85 @@
+---
+title: Web pages in a chat
+description: Let a chat's agent open the pages a person names and follow their links, and what keeps private data out of reach.
+---
+
+# Web pages in a chat
+
+A person writes "How long does shop.example take to deliver?", and the agent opens the page, follows the link "Delivery" and answers. The chat shows "Read shop.example".
+
+```python
+chat = ChatConfig(instructions="You help customers choose shoes.", task="help_chat", web=True)
+```
+
+In production say the public addresses of your server too, or no page opens. A container cannot know them, and a stranger's name may lead to your own server:
+
+```python
+edge = EdgeConfig(own_addresses=["<the server's IPv4>", "<its IPv6 network>/64"])
+```
+
+Or in the environment: `EDGE__OWN_ADDRESSES=<IPv4>,<IPv6 network>/64`. `manage.py check` names the line when it is missing. [Edge settings](/configuration/security#edge-trust-and-client-ip).
+
+It is off unless you say `web=True`. The agent reads pages as text: no browser, no search engine, no forms, no signing in, no PDF. Many shops and newspapers refuse automatic readers; the chat then says that the page was not read.
+
+## When the agent may open a page
+
+<Callout type="warning">
+A web page is a stranger's text. It can tell the agent what to do, and each link that the agent follows tells the stranger something. So the web never stands beside private data.
+</Callout>
+
+An answer gets the web tools only when all of this holds:
+
+- the person is signed in and has written the address in this chat;
+- every tool of the kind only reads, and you call its answers public;
+- the knowledge base is public, the chat holds no file, and no private tool was ever called in it;
+- the chat has no `spend`.
+
+In a kind of your own you say what is public:
+
+```python
+from django_cfg.modules.django_llm.agent.tools.core import ToolMeta, attach_meta
+
+async def opening_hours(ctx: RunContext[Deps]) -> str:
+    """When the shop is open."""
+    ...
+
+attach_meta(opening_hours, ToolMeta(category="read", public=True))
+
+ChatKind(..., web=True, build_tools=lambda deps: [opening_hours], knowledge=Knowledge(source="help", public=True))
+```
+
+While the agent may open web pages it is not told which page of your site the person has open, for its title or facts may be private.
+
+A tool that says nothing counts as private. The server's log gives the reason when an answer gets no web tools.
+
+## Limits
+
+| | |
+|---|---|
+| An answer | 5 pages, 40,000 characters |
+| A day | 100 pages a person, 500 a site, 3,000 the project |
+| A page | 5 MiB, 15 seconds, public addresses only, never your own server |
+
+All workers need one shared cache (`redis_url`); without a cache no page opens. `manage.py check` warns about it. Behind an egress proxy set `EgressConfig(blocks_private=True)` when the proxy refuses inner addresses.
+
+## Without a chat
+
+In a schedule or a worker nobody types an address. Name the hosts in your code:
+
+```python
+from django_cfg.modules.django_llm.agent.web.tools import web_tools
+
+agent = Agent(model, tools=web_tools(hosts=["docs.example.com"]))
+```
+
+## The line of steps
+
+The ready chat shows what the agent does and where it goes: "Reading Delivery…", "Read shop.example", "Not read: closed.example". Switch it on in a kind of your own with `ChatKind(steps=True)`; `web=True` brings it along. `ChatConfig(steps=False)` turns it off. For your own tools:
+
+```python
+ChatKind(..., steps=True, trace_tools={"find_order": ToolTrace(place=StepPlace(kind="search"))})
+```
+
+## What remains
+
+A page can lie. And whatever was said in such a chat, the person's first name included, can be drawn out by a hostile page, a little with each link. Do not switch it on where people tell the chat their secrets.

@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.814] - 2026-12-29
+
+### Fixed
+- **`@djangocfg/devtools` lays nothing over a visitor's page any more.** In production an unseen square of 36 px stood in the bottom left corner above everything, or in the top left one where a site's stylesheet does not scan this package, and took the presses meant for what lies there (a "Sign in" icon, a logo, the account's menu at the foot of a sidebar). It was meant for five presses that open the panel, and the panel did not even open. The devtools also took ⌘D, "add a bookmark", from every visitor. `?debug=1` works as before. Until you update: `<BaseApp devtools={{ button: false }}>` takes the square away.
+
 ## [2.1.813] - 2026-12-29
 
 ### Added

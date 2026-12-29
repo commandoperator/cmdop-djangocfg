@@ -7,6 +7,14 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.814
+
+29 December 2026.
+
+**Fixed**
+
+- **`@djangocfg/devtools` lays nothing over a visitor's page any more.** In production an unseen square of 36 px stood in the bottom left corner above everything, or in the top left one where a site's stylesheet does not scan this package, and took the presses meant for what lies there (a "Sign in" icon, a logo, the account's menu at the foot of a sidebar). It was meant for five presses that open the panel, and the panel did not even open. The devtools also took ⌘D, "add a bookmark", from every visitor. `?debug=1` works as before. Until you update: `<BaseApp devtools={{ button: false }}>` takes the square away.
+
 ## 2.1.813
 
 29 December 2026.
@@ -603,11 +611,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Fixed**
 
 - `@djangocfg/api`: the runtime no longer sends `X-Client-Time` from the server. Next.js keys a cached fetch by its headers, so the new time on every call kept a generated call with `next: { revalidate }` from ever hitting the cache: each answer became a new cache file and Django got every request. Browsers send the header as before; on the server `request.client_time` is now `None` (it held the server's own clock). A header your own code changes per call still defeats the cache: see "Next.js cached server fetches" in the client runtime docs. Test `next-fetch-cache.server.test.ts` checks Next's real cache key.
-
-## 2.1.760
-
-21 December 2026.
-
-**Added**
-
-- `@djangocfg/widget-ogimage` 0.1.32 `createOgCards` takes `format: 'jpeg'` and `quality` (default 80); `contentType` follows the format. PNG stays the default, so existing hosts see no change. Choose JPEG where cards carry photographs: a photograph card drops from about 0.6-1.1 MB to 60-180 KB, under the 600 KB WhatsApp documents for a link preview. The encoder is `sharp` (now a dependency; Next.js already installs it); where it cannot load, the card goes out as PNG. Also exported: `toJpeg`. When switching a live site: (1) expire the old PNG answers, in a card cache on disk (clear it or key it by format), in your own cache headers and in a CDN; (2) after the deploy check one card's `content-type`: `image/png` means `sharp` did not load. A standalone Docker image needs the `sharp` binary for its own platform.

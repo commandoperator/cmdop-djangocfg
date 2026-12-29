@@ -528,6 +528,7 @@ class MyConfig(DjangoConfig):
     edge = EdgeConfig(
         trust="cloudflare",                # cloudflare | secret | proxies | none
         # trusted_proxies=[...],           # default: loopback, RFC 1918, 100.64/10, link-local, ULA
+        # own_addresses=["<IPv4>", "<IPv6 network>/64"],  # the public addresses of your servers, see below
     )
 ```
 
@@ -545,6 +546,10 @@ Env: `EDGE__TRUST`, `EDGE__TRUSTED_PROXIES` (comma-separated or JSON), `EDGE__SE
 - `manage.py cfg_edge_ranges --refresh` stores fresh Cloudflare ranges in the database (django-cfg also schedules it daily with django_rq); checks W040 and W041 warn about a missing secret and stale ranges.
 
 The hop walk, `request.edge`, `get_client_ip()` and the Cloudflare zone setup are on [Visitor Geo](/features/modules/django-visitor-geo#edge-trust).
+
+### The addresses of your own servers
+
+`EdgeConfig(own_addresses=[...])`, or `EDGE__OWN_ADDRESSES` in the environment, names the public IPv4 and IPv6 addresses of the machines you run on (2.4.298). A container sees only its inner number, so it cannot tell that a stranger's name leads back to its own server. What opens addresses for others, [web pages in a chat](/features/modules/django-llm/chat-web-pages), refuses them, and in production it stays closed while the list is empty. `core.own_address.is_own_address()` asks the list for code of your own.
 
 ### Signed metadata from a frontend server
 
