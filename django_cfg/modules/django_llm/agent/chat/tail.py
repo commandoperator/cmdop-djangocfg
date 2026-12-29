@@ -5,7 +5,8 @@ stamped), so a client resumes from the last id it saw whichever stream gave it. 
 string, so the client says how much of it it holds, `text_offset`, in UTF-16 code units as a JS `string.length`) and the frames that
 are not positions in the run (`run`, `done`, `error`).
 
-Order: `run` (with `resume: true`), the text past the offset, the steps and parts past `after` by their stamp, then the closing
+Order: `run` (with `resume: true`), the steps and parts past `after` by their stamp with the text past the offset around them (a part
+stored with its `text_offset` keeps its place in the text; without one the text goes first), then the closing
 frame once the row is closed. A `cancelled` row ends with no closing frame, as the live stream does.
 
 `Tailer` is pure: give it the row as it stands, it returns the frames not yet sent. `follow` is the polling loop around it.
@@ -16,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterable
 from dataclasses import dataclass
 
 from django_cfg.modules.django_llm.agent.bus.events import (
@@ -48,7 +49,34 @@ def utf16_len(text: str) -> int:
 
 def utf16_tail(text: str, offset: int) -> str:
     """`text` from UTF-16 code unit `offset` on. An offset inside a surrogate pair (a client that cut one) drops the broken half."""
-    return text.encode("utf-16-le")[2 * max(0, offset):].decode("utf-16-le", errors="ignore")
+    return utf16_piece(text, offset, None)
+
+
+def utf16_piece(text: str, start: int, end: int | None) -> str:
+    return text.encode("utf-16-le")[2 * max(0, start):None if end is None else 2 * end].decode("utf-16-le", errors="ignore")
+
+
+def _offset(part: object) -> int | None:
+    found = part.get("text_offset") if isinstance(part, dict) else None
+    return found if type(found) is int and found >= 0 else None
+
+
+def in_order(text: str, parts: Iterable[dict]) -> list[str | dict]:
+    """An answer as it was given: its text cut where the parts stood. A part without a place follows the text."""
+    out: list[str | dict] = []
+    pos, rest = 0, []
+    for part in parts:
+        offset = _offset(part)
+        if offset is None:
+            rest.append(part)
+            continue
+        if offset > pos and (piece := utf16_piece(text, pos, offset)):
+            out.append(piece)
+        pos = max(pos, offset)
+        out.append(part)
+    if tail := utf16_tail(text, pos):
+        out.append(tail)
+    return out + rest
 
 
 class Tailer:
@@ -66,10 +94,12 @@ class Tailer:
         if not self._run_sent:
             self._run_sent = True
             out.append(encode_sse(RunEvent(thread_id=self._run.thread_id, message_id=self._run.message_id, client_id=self._run.client_id, seq=self._run.seq, resume=True), "widget") or "")
-        new_text = utf16_tail(row.text, self._text_pos)
-        if new_text:
-            self._text_pos += utf16_len(new_text)
-            out.append(encode_sse(TextDeltaEvent(delta=new_text), "widget") or "")
+
+        def text_to(end: int) -> None:
+            if end > self._text_pos:
+                if piece := utf16_piece(row.text, self._text_pos, end):
+                    out.append(encode_sse(TextDeltaEvent(delta=piece), "widget") or "")
+                self._text_pos = end
 
         items: list[tuple[int, str, object]] = []
         for stamp, step in steps_after(row.trace, self._level, self._after):
@@ -83,7 +113,15 @@ class Tailer:
             elif stamp > self._after:
                 items.append((stamp, f"part:{index}", part))
         items.sort(key=lambda item: item[0])
-        for stamp, key, body in items:
+        # What has no place of its own goes right before the next part that has one, else after the whole text.
+        total = place = utf16_len(row.text)
+        places: list[int] = []
+        for _stamp, key, body in reversed(items):
+            offset = _offset(body) if key.startswith("part:") else None
+            place = place if offset is None else min(place, offset)
+            places.append(place)
+        for (stamp, key, body), before in zip(items, reversed(places), strict=True):
+            text_to(before)
             stamped = stamp != UNSTAMPED
             if not stamped:
                 signature = json.dumps(body, sort_keys=True, default=str)
@@ -99,6 +137,7 @@ class Tailer:
             if stamped:
                 self._after = max(self._after, stamp)
 
+        text_to(total)
         if row.status is Status.RUNNING:
             return out, False
         if row.status is Status.DONE:

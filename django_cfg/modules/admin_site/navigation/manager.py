@@ -69,7 +69,7 @@ class NavigationManager(BaseCfgModule):
             sections.append(build_analytics_section())
 
         knowledge = getattr(self.config, "knowledge_base", None)
-        if knowledge and knowledge.enabled:
+        if knowledge and knowledge.enabled and knowledge.admin:
             from django.apps import apps
             if apps.is_installed("django_cfg.apps.tools.knowledge"):
                 sections.append(build_knowledge_section())

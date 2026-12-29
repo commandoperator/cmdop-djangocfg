@@ -43,6 +43,7 @@ class PartSerializer(serializers.Serializer):
 
     kind = serializers.CharField()
     data = serializers.JSONField()
+    text_offset = serializers.IntegerField(required=False, help_text="How much of `text` stood before the part (a JS `string.length`). Absent: the part follows the text.")
     ack = AckSerializer(required=False, help_text="Present once the browser reported the part (`POST .../parts/<n>/ack`).")
 
 

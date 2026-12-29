@@ -75,6 +75,7 @@ class KnowledgeConfig(BaseModel):
 
     enabled: bool = Field(default=True, description="Install the optional knowledge app")
     require_review: bool = Field(default=False, description="Default save creates a candidate instead of publishing")
+    admin: bool = Field(default=True, description="The knowledge screens of the Django admin and their menu entry; False for a project with screens of its own")
     admin_binding: KnowledgeBindingConfig | None = Field(default=None, description="Optional narrower staff administration scope; ordinary staff model permissions apply to the whole library by default")
     mcp_access: Literal["disabled", "staff", "users"] = Field(default="disabled", description="Independent opt-in for direct MCP knowledge reads")
     mcp_binding: KnowledgeBindingConfig | None = Field(default=None, description="Explicit server-owned MCP collection scope; never inherited from chat")

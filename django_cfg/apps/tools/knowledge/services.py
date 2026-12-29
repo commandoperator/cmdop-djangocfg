@@ -225,18 +225,41 @@ def approved_documents(access: KnowledgeAccess, *, collection_id: UUID) -> list[
     ]
 
 
+def _published(alias: str, access: KnowledgeAccess, document_id: UUID, expected_revision_id: UUID) -> Revision:
+    doc = _document(alias, document_id, access.review)
+    row = Revision.objects.using(alias).filter(document_id=doc.pk, state=Revision.State.APPROVED).first()
+    if row is None:
+        raise KbNotFound("Knowledge document has no published revision.")
+    if row.pk != expected_revision_id:
+        raise KnowledgeConflict("Knowledge document changed since it was opened.")
+    return row
+
+
+_CHECKS = ["checked_by", "checked_at", "checked_before_by", "checked_before_at"]
+
+
 def confirm_document(access: KnowledgeAccess, *, document_id: UUID, expected_revision_id: UUID) -> Revision:
     """A reviewer has read the published text again and it still holds. No new revision; refused when another one is published by now."""
     alias = primary_alias()
     with transaction.atomic(using=alias):
-        doc = _document(alias, document_id, access.review)
-        row = Revision.objects.using(alias).filter(document_id=doc.pk, state=Revision.State.APPROVED).first()
-        if row is None:
-            raise KbNotFound("Knowledge document has no published revision.")
-        if row.pk != expected_revision_id:
-            raise KnowledgeConflict("Knowledge document changed since it was opened.")
+        row = _published(alias, access, document_id, expected_revision_id)
+        row.checked_before_by, row.checked_before_at = row.checked_by, row.checked_at
         row.checked_by, row.checked_at = access.principal, timezone.now()
-        row.save(using=alias, update_fields=["checked_by", "checked_at"])
+        row.save(using=alias, update_fields=_CHECKS)
+        return row
+
+
+def undo_confirmation(access: KnowledgeAccess, *, document_id: UUID, expected_revision_id: UUID, expected_checked_at: datetime) -> Revision:
+    """Take the last confirmation back: the check before it stands again, or the approval. ``expected_checked_at`` names the confirmation, so
+    nobody takes back a later one that they have not seen. One check back is kept, no history."""
+    alias = primary_alias()
+    with transaction.atomic(using=alias):
+        row = _published(alias, access, document_id, expected_revision_id)
+        if row.checked_at is None or row.checked_at != expected_checked_at:
+            raise KnowledgeConflict("This confirmation is not the last one.")
+        row.checked_by, row.checked_at = row.checked_before_by, row.checked_before_at
+        row.checked_before_by, row.checked_before_at = "", None
+        row.save(using=alias, update_fields=_CHECKS)
         return row
 
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.287] - 2026-12-29
+
 ### Added
 - Knowledge base: `undo_confirmation(document_id=, expected_revision_id=, expected_checked_at=)` takes the last `confirm_document` back; the check before it, or the approval, stands again. Migration `cfg_knowledge.0008`: two columns, only with the knowledge app.
 - `KnowledgeConfig(admin=False)` leaves out the knowledge screens of the Django admin and their menu entry, for a project with screens of its own.

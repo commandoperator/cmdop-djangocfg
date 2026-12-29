@@ -166,6 +166,8 @@ class UIPayloadEvent:
     data: Any  # any JSON value; the host that registered the kind knows its shape
     # Not on the wire body: the stream position (the SSE ``id:``) the driver stamps, stored with the part so a resume sends only the parts after it.
     event_seq: Optional[int] = None
+    # Not on the wire either: how much of the answer's text stood before it (UTF-16 units, a JS `string.length`), so a stored answer is drawn in its order.
+    text_offset: Optional[int] = None
     type: str = field(default="ui_payload", init=False)
 
     def to_sse(self) -> str:

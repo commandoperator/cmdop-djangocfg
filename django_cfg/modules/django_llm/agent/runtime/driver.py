@@ -481,6 +481,7 @@ class DrivenRun:
                     else:
                         unsaved = True
                 elif isinstance(event, UIPayloadEvent):
+                    event.text_offset = len(state.text.encode("utf-16-le", "surrogatepass")) // 2
                     state.payloads.append(event)
                     last_sent = time.monotonic()
                     yield frame(event) or ""

@@ -78,7 +78,6 @@ class _ScopedAdmin(admin.ModelAdmin):
         return False
 
 
-@admin.register(Collection)
 class CollectionAdmin(_ScopedAdmin):
     list_display = ("key", "title")
     search_fields = ("key", "title")
@@ -205,7 +204,6 @@ class DocumentEditor(forms.Form):
         return value
 
 
-@admin.register(Document)
 class DocumentAdmin(_ScopedAdmin):
     scope_field = "collection_id"
     list_display = ("path", "collection", "is_public", "current_revision", "index_status")
@@ -337,7 +335,6 @@ class DocumentAdmin(_ScopedAdmin):
         return self._fenced_view(request, self._editor, obj)
 
 
-@admin.register(Revision)
 class RevisionAdmin(_ScopedAdmin):
     scope_field = "document__collection_id"
     list_display = ("document_path", "number", "state", "index_state", "author", "created_at")
@@ -389,3 +386,13 @@ class RevisionAdmin(_ScopedAdmin):
     @admin.action(description="Request index rebuild for selected revision", permissions=["publish"])
     def reindex_selected(self, request, queryset):
         self._transition(request, queryset, "request_reindex")
+
+
+def register(site) -> None:
+    """The three screens, unless the project has its own (``KnowledgeConfig(admin=False)``)."""
+    if knowledge_config().admin:
+        for model, screen in ((Collection, CollectionAdmin), (Document, DocumentAdmin), (Revision, RevisionAdmin)):
+            site.register(model, screen)
+
+
+register(admin.site)

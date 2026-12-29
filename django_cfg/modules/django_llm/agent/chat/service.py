@@ -856,7 +856,7 @@ class ChatService:
             raise
 
         def parts_of(state: RunState) -> list[dict]:
-            return [{"kind": p.kind, "data": p.data, "event_seq": p.event_seq} for p in state.payloads]
+            return [{"kind": p.kind, "data": p.data, "event_seq": p.event_seq, "text_offset": p.text_offset} for p in state.payloads]
 
         def on_flush(state: RunState) -> None:
             rules.flush(store, answer.id, text=state.text, parts=parts_of(state), tool_calls=list(out.tool_calls))

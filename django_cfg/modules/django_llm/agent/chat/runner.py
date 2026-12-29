@@ -40,6 +40,7 @@ from django_cfg.modules.django_llm.agent.chat.turn import StoredMessage
 from django_cfg.modules.django_llm.agent.runtime.cost import Pricer
 from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES
 from django_cfg.modules.django_llm.agent.runtime.limits import RunLimits
+from django_cfg.modules.django_llm.agent.chat.tail import in_order
 from django_cfg.modules.django_llm.agent.runtime.streaming import coerce_payloads
 from django_cfg.modules.django_llm.agent.trace.capability import TraceCapability
 from django_cfg.modules.django_llm.agent.trace.recorder import Recorder
@@ -312,11 +313,11 @@ def _closing(kind: ChatKind, deps: Any, text: str) -> list[UIPayloadEvent]:
 
 
 def replay_events(answer: StoredMessage) -> list[SSEEvent]:
-    """The events that replay a stored `done` answer: its text, its payloads, then `done` with `replayed`."""
-    out: list[SSEEvent] = []
-    if answer.text:
-        out.append(TextDeltaEvent(delta=answer.text))
-    out.extend(UIPayloadEvent(kind=p["kind"], data=p["data"]) for p in answer.parts)
+    """The events that replay a stored `done` answer: its text and its payloads as they came, then `done` with `replayed`."""
+    out: list[SSEEvent] = [
+        TextDeltaEvent(delta=piece) if isinstance(piece, str) else UIPayloadEvent(kind=piece["kind"], data=piece["data"])
+        for piece in in_order(answer.text, answer.parts)
+    ]
     out.append(
         DoneEvent(
             tokens_input=answer.tokens_in,

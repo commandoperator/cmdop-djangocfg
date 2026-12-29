@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
+from datetime import datetime
 from uuid import UUID
 
 from django_cfg.modules.django_llm.agent.chat.knowledge import Caps, Knowledge, KbSession
@@ -21,7 +22,7 @@ from .access import KnowledgeAccess, group_access
 from .backend import DatabaseKnowledgeBase
 from .services import (
     ApprovedDocument, add_revision, approve_revision, approved_documents, confirm_document, create_collection, create_document, pending_candidates, request_reindex, save_document, set_visibility,
-    withdraw_revision,
+    undo_confirmation, withdraw_revision,
 )
 from .vectors import PreparedQuery
 
@@ -132,6 +133,12 @@ class KnowledgeService:
     def confirm_document(self, *, document_id: UUID, expected_revision_id: UUID):
         """Stamp who read the published text again and when. The reviewer's right: an author cannot vouch for their own words."""
         return confirm_document(self._grant(), document_id=document_id, expected_revision_id=expected_revision_id)
+
+    def undo_confirmation(self, *, document_id: UUID, expected_revision_id: UUID, expected_checked_at: datetime):
+        """Take back the confirmation of that moment (``checked_at`` of what ``confirm_document`` returned): the check before it stands again."""
+        return undo_confirmation(
+            self._grant(), document_id=document_id, expected_revision_id=expected_revision_id, expected_checked_at=expected_checked_at,
+        )
 
     def approve(self, *, document_id: UUID, revision_id: UUID):
         return approve_revision(self._grant(), document_id=document_id, revision_id=revision_id)

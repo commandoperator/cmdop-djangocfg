@@ -77,6 +77,9 @@ class Revision(models.Model):
     # The same text looked at again. Empty: not since the approval, which is the first check.
     checked_by = models.CharField(max_length=128, blank=True, default="", db_default="")
     checked_at = models.DateTimeField(null=True, blank=True)
+    # The check before that one, so that the last can be taken back.
+    checked_before_by = models.CharField(max_length=128, blank=True, default="", db_default="", editable=False)
+    checked_before_at = models.DateTimeField(null=True, blank=True, editable=False)
     withdrawn_by = models.CharField(max_length=128, blank=True)
     withdrawn_at = models.DateTimeField(null=True, blank=True)
     vector_profile = models.CharField(max_length=64, blank=True)
