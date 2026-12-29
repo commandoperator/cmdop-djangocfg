@@ -37,7 +37,7 @@ from django_cfg.modules.django_llm.agent.capabilities import approval_tools, bad
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
 from django_cfg.modules.django_llm.agent.chat.turn import StoredMessage
-from django_cfg.modules.django_llm.agent.runtime.cost import Pricer
+from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, PriceTable
 from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES
 from django_cfg.modules.django_llm.agent.runtime.limits import RunLimits
 from django_cfg.modules.django_llm.agent.chat.tail import in_order
@@ -88,6 +88,7 @@ def tool_categories(tools: Sequence[Any]) -> dict[str, str]:
 def build_model(
     chain: tuple[str, ...], *, provider: "ChatProviderConfig | None" = None,
     paid_attempt: "BoundedAttempt | None" = None, purpose: str | None = "chat",
+    prices: PriceTable | None = None,
 ) -> Model:
     """The real model for a chain of slugs: the first, with the rest as fall-over (API errors and malformed bodies).
 
@@ -97,7 +98,7 @@ def build_model(
     from django_cfg.modules.django_llm.agent.runtime.model_builder import build_fallback_model
 
     if paid_attempt is None:
-        return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, purpose=purpose)
+        return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, purpose=purpose, prices=prices)
     return build_fallback_model(chain[0], tuple(chain[1:]), provider=provider, paid_attempt=paid_attempt)
 
 

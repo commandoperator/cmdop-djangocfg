@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.293] - 2026-12-29
+
+### Added
+- **`ChatProviderConfig(base_url="http://llm-door:8080/api/v1")`: a chat process that holds no OpenRouter key.** It asks a forwarder of your own, which holds the key; `api_key` is the word the forwarder knows the process by. Answers, fallback models, titles, dictation and the paid path go there and nowhere else: no proxy, no `egress`, no redirects. No price is looked up: `usage.cost` counts, else `ChatConfig.fallback_prices` / `default_price` (new; one of them is required with `base_url`). Only for `name="openrouter"`, not together with `proxy_url`.
+- With an explicit `provider`, `title_models` works, and so does `dictation` when the provider is OpenRouter, on the same connection. A `title_job` of your own is then also given `provider=` and `prices=`.
+- **Geo: places from GeoNames, for the countries you name**: islands, villages, beaches, bays, resorts, marinas (districts on request) and other spellings of all of them, of provinces and of countries. `GeoConfig(sources=[GeoNames(countries=["DO", "VI"], states={"MX": ["Quintana Roo"]})])`, then `manage.py geo_populate --source geonames` shows what would change and `--apply` writes it; `--file DIR` reads files that are already there. Nothing is fetched when a server starts, a second run changes nothing, and what the source drops is switched off, never deleted. **Read the list of provinces it prints before `--apply`**: a province that our table lacks becomes a new `State` row. Without a source nothing is read, loaded or answered otherwise. **Migration `cfg_geo.0002`** adds two empty tables.
+- Geo: with such a source `resolve` knows "St. Croix" and "San Felipe de Puerto Plata", answers with `place.table == "place"` for what is no city, takes an island that is named as a bound, a beach only when no town or island is named, and a district only with its town. Among namesakes far apart a city or a large place wins over hamlets, and the name of a regency or a canton is not taken for a village of that name. Six queries at most, however many addresses. The admin lists the places, read only.
+- `geo_attribution()`: the credit line for the geographic data that is loaded (GeoNames is CC BY 4.0, the installed dataset ODbL).
+
+### Changed
+- `urls(..., dictation=True)` beside a `ChatPolicy.provider` uses that connection, no longer the project's key; with `name="openai"` or `spend` it is unavailable.
+- Geo: in `resolve` a town that is named after a place bounds the search too (30 km): "Old Mill, Lindow" is no Old Mill at the other end of the country. Of namesakes far apart a city wins over hamlets.
+
+### Fixed
+- A chat on an explicit `provider` without a proxy of its own read `HTTPS_PROXY` of the process and followed redirects, although the docs say that it never does. If such a chat reaches its provider only through a proxy, name it: `ChatProviderConfig(proxy_url=...)` or `DjangoConfig.egress`.
+
+### Migrations
+- `cfg_geo.0002_places`: two new tables, empty without a source.
+
 ## [2.4.292] - 2026-12-29
 
 ### Added

@@ -76,6 +76,25 @@ From django-cfg 2.4.289 and `@djangocfg/widget-chat` 0.1.108. No money at the pr
 
 A conversation that cannot be read is no dead end either: the widget tries again by itself, then opens an empty chat with a line and Retry. A 404 opens the newest conversation or an empty chat. A project needs no mapping, no retry and no error screen of its own around `useSession`.
 
+## Dictation without picking a language
+
+From django-cfg 2.4.292 and `@djangocfg/widget-chat` 0.1.111 the chat can find the language that a person speaks.
+
+```python
+chat = ChatConfig(dictation=True)          # the ready chat
+urls(service, ..., dictation=True)         # a chat of your own
+```
+
+The person speaks and presses Done, and the text stands in the field to be read and sent. The first dictations go to your server, which writes them down and names the language. Once the same language was confirmed three times, the browser listens in it by itself, with the words appearing as they are said. A language picked in the menu is always used. If the guess was wrong, the language beside the microphone changes it, and the recording is written down again.
+
+- **It is off by default and costs money**: your OpenRouter key pays, about $0.003 for a minute of speech. The limits per UTC day are 6 dictations for a visitor, 40 for a signed-in person and 60 for an address; `ChatDictationConfig` has your own. The chat's budget holds for it too.
+- **Install `ffmpeg` on the server.** It refuses silence and long recordings before they are paid for. Without it only the size is checked.
+- **Nothing is kept.** Neither the sound nor the text is stored or logged, and only providers that keep nothing are asked.
+- A recording is 60 seconds at most.
+- The widget needs no code: it reads `dictation` from `GET <chat mount>/status/`. Without it the browser's own dictation works as before, with the language from the menu.
+
+Enter is Done and Escape is Cancel. Neither sends the message.
+
 ## A button that asks about a thing on the page
 
 ```tsx

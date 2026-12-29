@@ -23,7 +23,7 @@ class UsageTallyCapability(AbstractCapability[Any]):
     async def after_model_request(self, ctx, *, request_context, response):
         try:
             usage = getattr(response, "usage", None)
-            self.tally.add(getattr(usage, "input_tokens", 0), getattr(usage, "output_tokens", 0), str(getattr(response, "model_name", "") or ""))
+            self.tally.add(getattr(usage, "input_tokens", 0), getattr(usage, "output_tokens", 0), str(getattr(response, "model_name", "") or ""), getattr(usage, "cost", None))
         except Exception:  # noqa: BLE001 - a count must not change a run
             log.exception("usage tally: could not count a request")
         return response

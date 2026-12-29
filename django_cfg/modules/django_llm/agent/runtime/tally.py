@@ -8,6 +8,7 @@ request, and the driver reads it when a run ends without usage. A request cut of
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass
@@ -15,11 +16,14 @@ class UsageTally:
     input_tokens: int = 0
     output_tokens: int = 0
     requests: int = 0
+    cost: float | None = None  # what the requests cost, as far as they said it
     model: str = ""  # the slug that served the newest request (through a fallback chain: the one that won)
 
-    def add(self, input_tokens: int | None, output_tokens: int | None, model: str = "") -> None:
+    def add(self, input_tokens: int | None, output_tokens: int | None, model: str = "", cost: Any = None) -> None:
         self.input_tokens += int(input_tokens or 0)
         self.output_tokens += int(output_tokens or 0)
         self.requests += 1
+        if cost is not None:
+            self.cost = (self.cost or 0.0) + float(cost)
         if model:
             self.model = model

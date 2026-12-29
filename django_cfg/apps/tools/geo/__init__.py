@@ -31,6 +31,7 @@ Features:
 
 Management Commands:
     python manage.py geo_populate  # Load initial data
+    python manage.py geo_populate --source geonames --check  # Places of GeoConfig(sources=[...]); --apply writes
 
 Configuration (in settings.py):
     DJANGO_CFG = {
@@ -62,6 +63,7 @@ from .services import (
     distance,
     find_nearby,
     format_location,
+    geo_attribution,
     get_geo_db,
     get_search_service,
     parse_coordinates,
@@ -75,7 +77,7 @@ from .widgets import CitySelectWidget, CountrySelectWidget, GeoAutocompleteWidge
 
 def __getattr__(name: str):
     """Lazy import for models to avoid AppRegistryNotReady."""
-    if name in ("Country", "State", "City"):
+    if name in ("Country", "State", "City", "Place", "PlaceName"):
         from . import models
         return getattr(models, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -87,6 +89,8 @@ __all__ = [
     "Country",
     "State",
     "City",
+    "Place",
+    "PlaceName",
     # Fields
     "CountryField",
     "CityField",
@@ -106,6 +110,8 @@ __all__ = [
     # Which place an address names
     "resolve",
     "resolve_many",
+    # Credit line of the sources
+    "geo_attribution",
     # Database service
     "GeoDatabase",
     "get_geo_db",

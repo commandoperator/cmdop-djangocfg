@@ -113,10 +113,10 @@ class PlaceDTO(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    table: str  # "city", "state" or "country": together with `id` it says which row this is; `kind` is for people
+    table: str  # "city", "state", "country" or "place": together with `id` it says which row this is; `kind` is for people
     id: int
     name: str
-    kind: str  # "town", "province", "country"
+    kind: str  # "town", "province", "country", and of the table Place also "village", "island", "beach" and the rest of its kinds
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     parents: tuple["PlaceDTO", ...] = ()  # from narrow to wide, the country last
@@ -137,7 +137,7 @@ class Resolution(BaseModel):
     place: Optional[PlaceDTO] = None  # only when exact
     candidates: tuple[PlaceDTO, ...] = ()  # when one of several, and for "province_only" as above
     part: Optional[str] = None  # the words of the address that named it
-    rest: tuple[str, ...] = ()  # the parts that name neither the place nor what it lies in: a street, a village we do not know
+    rest: tuple[str, ...] = ()  # the parts that name neither the place nor what it lies in: a street, a village or a regency that is no answer
 
 
 class LocationDTO(BaseModel):

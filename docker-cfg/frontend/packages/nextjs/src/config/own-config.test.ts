@@ -44,6 +44,17 @@ test('an app with a policy of its own gets no second one', async () => {
   assert.equal(sent['Content-Security-Policy-Report-Only'], undefined);
 });
 
+test('a policy of its own for one address leaves the other pages watched', async () => {
+  const headers = async () => [{ source: '/connect/github', headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'" }] }];
+  assert.match((await page({ headers }))['Content-Security-Policy-Report-Only']!, /object-src 'none'/);
+  const rules = await make({ headers, csp: { enforce: true } }).headers!();
+  assert.equal(rules.at(-1)!.source, '/connect/github'); // the last of one name is sent, so there the project's own holds
+  for (const source of ['/(.*)', '/:path*', '/((?!api).*)']) {
+    const all = async () => [{ source, headers: [{ key: 'content-security-policy', value: "default-src 'self'" }] }];
+    assert.equal((await page({ headers: all }))['Content-Security-Policy-Report-Only'], undefined, source);
+  }
+});
+
 test('who may frame the app is enforced also while the policy is watched', async () => {
   const sent = await page({ headers: rule('X-Robots-Tag', 'noai'), allowIframeFrom: ['https://app.example.com'] });
   assert.equal(sent['Content-Security-Policy'], "frame-ancestors 'self' https://app.example.com");

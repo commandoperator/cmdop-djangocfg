@@ -26,13 +26,13 @@ _pricing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm-pricing")
 _fetched_at = float("-inf")
 
 
-def _price(usage: Any, model: str) -> float | None:
+def _price(usage: Any, model: str, catalogue: bool) -> float | None:
     global _fetched_at
     known = getattr(usage, "cost", None)
     if known is not None:
         return float(known)
-    if not (getattr(usage, "input_tokens", 0) or getattr(usage, "output_tokens", 0)):
-        return None  # cut off before it reported anything
+    if not catalogue or not (getattr(usage, "input_tokens", 0) or getattr(usage, "output_tokens", 0)):
+        return None  # nobody may look, or it was cut off before it reported anything
     cost = price_run(usage, model, offline=True).cost_usd
     if cost is None and time.monotonic() - _fetched_at > FETCH_AGAIN_S:  # a cold catalogue: ask for it, but not on every request
         _fetched_at = time.monotonic()
@@ -40,15 +40,15 @@ def _price(usage: Any, model: str) -> float | None:
     return cost
 
 
-def book_request(purpose: str, model: str, usage: Any) -> None:
-    """Never raises and never waits."""
+def book_request(purpose: str, model: str, usage: Any, *, catalogue: bool = True) -> None:
+    """Never raises and never waits. ``catalogue=False``: only ``usage.cost`` counts, no price is looked up."""
     if not governance.records_spend():
         return
 
     def write() -> None:
         cost = None
         try:
-            cost = _price(usage, model)
+            cost = _price(usage, model, catalogue)
         except Exception:  # noqa: BLE001 - counted as a call of unknown cost
             log.exception("spend: could not price a request to %s", model)
         governance.record_spend(purpose, cost, "estimate", wait=False)

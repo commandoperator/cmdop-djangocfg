@@ -3,6 +3,8 @@ title: Geo Services
 description: GeoDatabase, geocoding services, and utility functions for geographic data in Django-CFG.
 ---
 
+import { Callout } from 'nextra/components';
+
 # Geo Services
 
 Service layer for geographic data access, geocoding, and coordinate-based city resolution.
@@ -154,6 +156,40 @@ def ingest_property(data):
 city_id = resolve_city_from_coordinates(-8.691, 115.168)
 # Still finds Denpasar/Seminyak area
 ```
+
+---
+
+## resolve(address, country)
+
+Which place does an address name? `resolve` (django-cfg 2.4.292) gives the narrowest one, or says that it cannot tell. It never answers with a likeness; for a person who types and chooses there is `search_cities`.
+
+```python
+from django_cfg.apps.tools.geo.services import resolve, resolve_many
+
+found = resolve("Block 4, Mill Lane, Sosúa, Puerto Plata, Dominican Republic")  # or resolve(address, "DO")
+found.status   # "exact"
+found.place    # PlaceDTO(table="city", id, name="Sosúa", kind="town", latitude, longitude, parents=(province, country))
+found.rest     # ("Block 4", "Mill Lane"): what was not understood
+
+resolve_many([(address, "DO"), (another, None)])  # thousands at once, four queries at most
+```
+
+| `status` | `reason` | What it means |
+|---|---|---|
+| `exact` | `named` | `place` is a town |
+| `exact` | `province_only` | Only the province is known, `place` is it. A town with the same name stands first in `candidates` |
+| `one_of_several` | `namesakes_far_apart`, `several_names` | Several places fit; at most five are in `candidates` |
+| `none` | `country_only`, `nothing_named`, `unknown_country` | No place is named that the table knows |
+
+<Callout type="warning">
+Draw a home only at a town. The point of a province is its middle, and the town in `candidates` is one to name: the home can be far from both.
+</Callout>
+
+- `table` and `id` together say which row it is (`city`, `state`, `country`). Keep both; `kind` is for people.
+- Separate the parts with commas, from narrow to wide. A part names a place only as a whole; case, accents and punctuation do not matter.
+- Pass the country when you know it. It is believed against the address.
+- A province that is named bounds the search, so a village of the same name in another province is not taken.
+- The table holds one spelling of each name and few villages. "St. Lucia" is not known for "Saint Lucia".
 
 ---
 

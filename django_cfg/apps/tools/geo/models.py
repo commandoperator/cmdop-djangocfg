@@ -3,6 +3,7 @@ Geographic data models.
 
 Country, State, City models using PostgreSQL with Django ORM.
 Data sourced from dr5hn/countries-states-cities-database.
+Place and PlaceName stand beside them, empty until a project names a source in ``GeoConfig(sources=[...])``.
 """
 
 from django.db import models
@@ -150,4 +151,83 @@ class City(models.Model):
         return (self.latitude, self.longitude)
 
 
-__all__ = ["Country", "State", "City"]
+class Place(models.Model):
+    """
+    A place that a source knows and City does not, or knows more about: an island, a village, a beach.
+
+    The rows belong to the source. What it no longer has is switched off and never deleted, because a project may point at it,
+    and a run switches it on again when the source has it again.
+    """
+
+    class Kind(models.TextChoices):
+        ISLAND = "island", "Island"
+        TOWN = "town", "Town"
+        VILLAGE = "village", "Village"
+        DISTRICT = "district", "District"
+        RESORT = "resort", "Resort"
+        MARINA = "marina", "Marina"
+        BEACH = "beach", "Beach"
+        BAY = "bay", "Bay"
+        DIVISION = "division", "Division of a province"  # always loaded, and never an answer: see addresses.py
+
+    name = models.CharField(max_length=200)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    country = models.ForeignKey(Country, on_delete=models.CASCADE, related_name="places")
+    state = models.ForeignKey(State, on_delete=models.SET_NULL, related_name="places", null=True, blank=True)
+    parent = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, related_name="children", null=True, blank=True,
+        help_text="The place it lies in, where somebody knows it: GeoNames says it of the seat of a division.",
+    )
+    city = models.ForeignKey(
+        City, on_delete=models.SET_NULL, related_name="places", null=True, blank=True,
+        help_text="The city that is the same place. It then answers instead of this row.",
+    )
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    population = models.PositiveBigIntegerField(default=0)
+    source = models.CharField(max_length=20)
+    source_id = models.CharField(max_length=40)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "cfg_geo_place"
+        verbose_name = "Place"
+        verbose_name_plural = "Places"
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["source", "source_id"], name="cfg_geo_place_source_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name}, {self.country.iso2}"
+
+
+class PlaceName(models.Model):
+    """
+    One spelling of a place, a province or a country, its own name included.
+
+    With neither `place` nor `state` it is a spelling of the country itself. A city has its spellings through the Place that is linked to it.
+    """
+
+    plain = models.CharField(max_length=200, help_text="The form that names are compared in: no case, accents or punctuation.")
+    name = models.CharField(max_length=200, help_text="As the source writes it.")
+    country = models.ForeignKey(Country, on_delete=models.CASCADE, related_name="spellings")
+    state = models.ForeignKey(State, on_delete=models.CASCADE, related_name="spellings", null=True, blank=True)
+    place = models.ForeignKey(Place, on_delete=models.CASCADE, related_name="spellings", null=True, blank=True)
+
+    class Meta:
+        db_table = "cfg_geo_place_name"
+        verbose_name = "Spelling"
+        verbose_name_plural = "Spellings"
+        indexes = [
+            models.Index(fields=["plain", "country"], name="cfg_geo_place_name_plain_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(state=None) | models.Q(place=None), name="cfg_geo_place_name_one_owner"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+__all__ = ["Country", "State", "City", "Place", "PlaceName"]

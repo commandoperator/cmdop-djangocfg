@@ -346,7 +346,7 @@ class GeocodingService:
         from .database import get_geo_db
 
         found = resolve(address, country_code)
-        is_a_town = found.status == "exact" and found.place.kind == "town" and not found.rest
+        is_a_town = found.status == "exact" and found.place.table == "city" and not found.rest
         city = get_geo_db().get_city(found.place.id) if is_a_town else None
 
         if city:

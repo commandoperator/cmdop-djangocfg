@@ -36,25 +36,42 @@ malformed-body case and nothing else.
 from __future__ import annotations
 
 import logging
+import math
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING
+from decimal import Decimal
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from openai import OpenAI
+
     from django_cfg.models.django.chat import ChatProviderConfig
     from django_cfg.modules.django_llm.agent.runtime.bounded_model import BoundedAttempt
 
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.models import Model
 from pydantic_ai.models.fallback import FallbackModel
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIStreamedResponse
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from django_cfg.modules.django_llm import money
 from django_cfg.modules.django_llm.agent.runtime.errors import describe
 from django_cfg.modules.django_llm.agent.runtime.booking import book_request
+from django_cfg.modules.django_llm.agent.runtime.cost import PriceTable
 from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
 
 logger = logging.getLogger(__name__)
+
+
+class _PricedStream(OpenAIStreamedResponse):
+    """A stream whose usage carries its cost. ``cost_of`` is set by the model that opened it."""
+
+    cost_of = None
+
+    def _map_usage(self, response):
+        usage = super()._map_usage(response)
+        if self.cost_of is not None and response.usage is not None:
+            usage.cost = self.cost_of(response.usage, usage)
+        return usage
 
 
 class PurposeGatedChatModel(OpenAIChatModel):
@@ -68,10 +85,14 @@ class PurposeGatedChatModel(OpenAIChatModel):
 
     Purpose: the innermost ``llm_purpose`` scope where the request runs, else the one bound here (``"chat"`` for chat
     turns, titles and attachment reads), else ``"default"``.
+
+    ``prices`` (a connection with ``base_url``): each request's ``usage.cost`` is what the provider reported, else this
+    table's estimate, and no price is ever looked up in the catalogue.
     """
 
-    def __init__(self, *args, llm_purpose: str | None = None, slug: str = "", **kwargs):
+    def __init__(self, *args, llm_purpose: str | None = None, slug: str = "", prices: PriceTable | None = None, **kwargs):
         self._llm_purpose = llm_purpose
+        self._prices = prices
         self._slug = slug  # as the catalogue names it: api.openai.com is asked for "gpt-4o-mini", the price stands under "openai/gpt-4o-mini"
         super().__init__(*args, **kwargs)
 
@@ -83,7 +104,24 @@ class PurposeGatedChatModel(OpenAIChatModel):
 
     def _book(self, purpose: str, usage) -> None:
         """One finished request in the spend ledger (the paid chat path settles in its own)."""
-        book_request(purpose, self._slug or self.model_name, usage)
+        book_request(purpose, self._slug or self.model_name, usage, catalogue=self._prices is None)
+
+    def _cost_of(self, raw: Any, usage: Any) -> Decimal | None:
+        said = getattr(raw, "cost", None)  # OpenRouter's own field, in USD
+        if type(said) in (int, float) and math.isfinite(said) and said >= 0:
+            return Decimal(str(said))
+        cost = self._prices.estimate(usage.input_tokens, usage.output_tokens, self._slug or self.model_name)
+        return None if cost is None else Decimal(str(cost))
+
+    def _map_usage(self, response):
+        usage = super()._map_usage(response)
+        if self._prices is not None and response.usage is not None:
+            usage.cost = self._cost_of(response.usage, usage)
+        return usage
+
+    @property
+    def streamed_response_cls(self):
+        return super().streamed_response_cls if self._prices is None else _PricedStream
 
     async def request(self, messages, model_settings, model_request_parameters):
         purpose = self._check_purpose()
@@ -103,6 +141,8 @@ class PurposeGatedChatModel(OpenAIChatModel):
         response = None
         try:
             async with super().request_stream(messages, model_settings, model_request_parameters, run_context=run_context) as response:
+                if self._prices is not None:
+                    response.cost_of = self._cost_of
                 yield response
         except ModelHTTPError:
             if response is not None:
@@ -137,7 +177,7 @@ def is_malformed_response(exc: Exception) -> bool:
 def resolve_provider(provider: "ChatProviderConfig | None" = None) -> tuple[str, str, str | None]:
     """Return ``(provider_name, api_key, base_url)`` from ``django_cfg.modules.django_llm``.
 
-    An explicit connection uses its key and fixed provider endpoint exclusively.
+    An explicit connection uses its key and its endpoint exclusively: the provider's own, or the connection's ``base_url``.
     Without one, preference matches ``ProviderManager._determine_primary_provider``:
     OpenRouter first, then OpenAI.
 
@@ -166,7 +206,7 @@ def resolve_provider(provider: "ChatProviderConfig | None" = None) -> tuple[str,
         # is rejected by the remote API. All model fallbacks use this object.
         # A supplied key must not follow the OpenAI SDK's OPENAI_BASE_URL
         # fallback: an ambient endpoint belongs to the legacy connection.
-        base_url = "https://api.openai.com/v1" if provider.name == "openai" else urls[provider.name]
+        base_url = provider.base_url or ("https://api.openai.com/v1" if provider.name == "openai" else urls[provider.name])
         return provider.name, provider.api_key.get_secret_value(), base_url
 
     keys = get_api_keys()
@@ -185,6 +225,16 @@ def resolve_provider(provider: "ChatProviderConfig | None" = None) -> tuple[str,
     return "openrouter", "api-key-not-set", urls["openrouter"]
 
 
+def connection_client(provider: "ChatProviderConfig") -> "OpenAI":
+    """A blocking SDK client on an explicit connection, for what is not a chat request (speech). The caller closes it."""
+    import httpx
+    from openai import OpenAI
+
+    _, key, base_url = resolve_provider(provider)
+    http = httpx.Client(proxy=provider.effective_proxy(), trust_env=False, follow_redirects=False)
+    return OpenAI(api_key=key, base_url=base_url, http_client=http)
+
+
 def build_chat_model(
     model_name: str,
     *,
@@ -193,6 +243,7 @@ def build_chat_model(
     extra_body: dict | None = None,
     paid_attempt: "BoundedAttempt | None" = None,
     purpose: str | None = None,
+    prices: PriceTable | None = None,
 ) -> OpenAIChatModel:
     """Build one chat model on an explicit connection or the legacy global provider.
 
@@ -204,6 +255,8 @@ def build_chat_model(
     deny``, ``zdr``) merged into ``extra_body``, sent on every request of every
     run. Without them an agent routes wherever OpenRouter likes, which is not
     acceptable for private text.
+
+    ``prices`` is read only on a connection with ``base_url``, where nobody looks prices up.
     """
     from django_cfg.modules.django_llm.catalog.lifecycle import ensure_active_models
 
@@ -233,14 +286,15 @@ def build_chat_model(
         from django_cfg.core import egress
 
         legacy_client = egress.openai_http_client(
-            "openrouter" if base_url and "openrouter" in base_url else "openai", asynchronous=True)
-    if proxy:
+            provider_name, asynchronous=True)
+    forwarded = provider is not None and provider.base_url is not None
+    if proxy or provider is not None:
         import httpx
         from openai import AsyncOpenAI
 
-        # The explicit proxy replaces the SDK's ambient HTTP(S)_PROXY lookup for this connection
-        # (the same client shape as the paid path in bounded_model.py).
-        client = httpx.AsyncClient(proxy=proxy, trust_env=False, timeout=httpx.Timeout(600.0, connect=10.0))
+        # An explicit connection goes through its own proxy or directly: this client replaces the SDK's ambient HTTP(S)_PROXY lookup for this
+        # connection (the same client shape as the paid path in bounded_model.py). The SDK's own client would follow a redirect.
+        client = httpx.AsyncClient(proxy=proxy, trust_env=False, follow_redirects=False, timeout=httpx.Timeout(600.0, connect=10.0))
         model_provider = OpenAIProvider(openai_client=AsyncOpenAI(api_key=api_key, base_url=base_url, http_client=client))
     elif legacy_client is not None:
         from openai import AsyncOpenAI
@@ -254,7 +308,8 @@ def build_chat_model(
         prefs = provider_prefs.to_dict() if isinstance(provider_prefs, ProviderPolicy) else dict(provider_prefs)
         body["provider"] = {**body.get("provider", {}), **prefs}
     settings = {"extra_body": body} if body else None
-    return PurposeGatedChatModel(resolved_name, provider=model_provider, settings=settings, llm_purpose=purpose, slug=model_name)
+    return PurposeGatedChatModel(resolved_name, provider=model_provider, settings=settings, llm_purpose=purpose, slug=model_name,
+                                 prices=(prices or PriceTable()) if forwarded else None)
 
 
 def parse_fallbacks(raw: str) -> tuple[str, ...]:
@@ -277,6 +332,7 @@ def build_fallback_model(
     extra_body: dict | None = None,
     paid_attempt: "BoundedAttempt | None" = None,
     purpose: str | None = None,
+    prices: PriceTable | None = None,
 ) -> Model:
     """Compose a ``FallbackModel`` (or a plain model if nothing distinct follows).
 
@@ -301,7 +357,7 @@ def build_fallback_model(
         for name in (primary_name, *fallback_names):
             if name:
                 provider.model_name(name)
-    kw = {"provider": provider, "provider_prefs": provider_prefs, "extra_body": extra_body, "purpose": purpose}
+    kw = {"provider": provider, "provider_prefs": provider_prefs, "extra_body": extra_body, "purpose": purpose, "prices": prices}
     primary = build_chat_model(primary_name, **kw)
     fallbacks = tuple(
         build_chat_model(name, **kw)

@@ -16,7 +16,7 @@ from django_cfg.modules.django_admin import (
 )
 from django_cfg.modules.django_admin.base import PydanticAdmin
 
-from ..models import City, Country, State
+from ..models import City, Country, Place, State
 
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║                              COUNTRY                                      ║
@@ -228,3 +228,75 @@ city_config = AdminConfig(
 class CityAdmin(PydanticAdmin):
     """Admin for City model."""
     config = city_config
+
+
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║                                PLACE                                      ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
+
+place_config = AdminConfig(
+    model=Place,
+
+    # ========== PERFORMANCE ==========
+    select_related=["country", "state"],
+
+    # ========== LIST VIEW ==========
+    list_display=[
+        "name",
+        "kind",
+        "state",
+        "country",
+        "source",
+        "is_active",
+    ],
+
+    # ========== DISPLAY FIELDS ==========
+    display_fields=[
+        TextField(name="name", title="Place", truncate=50),
+        TextField(name="kind", title="Kind"),
+        TextField(name="state", title="State"),
+        TextField(name="country", title="Country"),
+        TextField(name="source", title="Source"),
+        BadgeField(
+            name="is_active",
+            title="Active",
+            label_map={True: "success", False: "danger"},
+        ),
+    ],
+
+    # ========== LIST OPTIONS ==========
+    list_filter=["kind", ("country", admin.RelatedOnlyFieldListFilter), "source", "is_active"],
+    search_fields=["name"],
+    ordering=["name"],
+
+    # ========== FIELDSETS ==========
+    fieldsets=[
+        FieldsetConfig(
+            title="Basic Info",
+            fields=["name", "kind", "country", "state", "parent", "city"],
+        ),
+        FieldsetConfig(
+            title="Geography",
+            fields=["latitude", "longitude", "population"],
+        ),
+        FieldsetConfig(
+            title="Source",
+            fields=["source", "source_id", "is_active"],
+        ),
+    ],
+)
+
+
+@admin.register(Place)
+class PlaceAdmin(PydanticAdmin):
+    """The places of a source, to look at: the next load would undo what is changed here."""
+    config = place_config
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

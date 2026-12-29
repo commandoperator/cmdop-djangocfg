@@ -4,14 +4,15 @@
     chat = ChatConfig(dictation=True)                          # the ready chat
 
 The browser asks until the same language was confirmed a few times (`sure`), and listens by itself from then on. The provider is paid, so everything
-that can be refused is refused before it: the type, the size, the length, silence, the shares. The project's OpenRouter key is used, and only
-endpoints that keep nothing. Neither the sound nor the text is stored or logged. The models: the task `dictate` (`catalog/tasks.py`).
+that can be refused is refused before it: the type, the size, the length, silence, the shares. The chat's own connection is used (`ChatPolicy.provider`,
+OpenRouter only), without one the project's OpenRouter key, and only endpoints that keep nothing. Neither the sound nor the text is stored or logged. The models: the task `dictate` (`catalog/tasks.py`).
 """
 
 from __future__ import annotations
 
 import logging
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -24,6 +25,7 @@ from django_cfg.modules.django_llm.agent.chat.actor import ChatActor, as_actor, 
 from django_cfg.modules.django_llm.agent.chat.attachments.sniff import sniff
 from django_cfg.modules.django_llm.agent.chat.errors import DictationRefused, QuotaExceeded, ServiceUnavailable, SignInRequired
 from django_cfg.modules.django_llm.agent.chat.service import CHAT_PURPOSE, VISITOR_PURPOSE, ChatService
+from django_cfg.modules.django_llm.agent.runtime.model_builder import connection_client
 from django_cfg.modules.django_llm.catalog.tasks import get_task_models
 from django_cfg.modules.django_llm.core.errors import LLMBudgetError
 from django_cfg.modules.django_llm.features.transcribe.engines import make_ask
@@ -141,7 +143,7 @@ class Dictation:
         try:
             for share in others:
                 _counting(share.take)
-            answer = self._ask(purpose, visitor, data, fmt, language, measured=clip is not None)
+            answer = self._ask(service.policy.provider, purpose, visitor, data, fmt, language, measured=clip is not None)
             written = bool(answer.text)
         finally:
             # The day is counted for what was written down. The minute and the address stay counted, or noise could be sent, and paid for, without end.
@@ -173,7 +175,11 @@ class Dictation:
         """The purpose the call is booked to: below the chat's, so the chat's pause and daily budget hold for it too."""
         purpose = (VISITOR_PURPOSE if visitor else CHAT_PURPOSE) + ".dictation"
         service.ensure_available(purpose)
-        if not get_api_keys()["openrouter"]:
+        policy = service.policy
+        if policy.provider is None:
+            if not get_api_keys()["openrouter"]:
+                raise ServiceUnavailable()
+        elif policy.provider.name != "openrouter" or policy.spend is not None:  # no speech there; or money that this call would not be booked to
             raise ServiceUnavailable()
         return current_purpose(default=purpose)
 
@@ -194,7 +200,7 @@ class Dictation:
             raise DictationRefused("no_speech")
         return clip
 
-    def _ask(self, purpose: str, visitor: bool, audio: bytes, fmt: str, language: str, *, measured: bool) -> Answer:
+    def _ask(self, provider: Any, purpose: str, visitor: bool, audio: bytes, fmt: str, language: str, *, measured: bool) -> Answer:
         """The first model that answers. Logs the model and a code, never what was said nor the provider's words."""
         from django_cfg.modules.django_llm.tasks import methods
 
@@ -202,22 +208,23 @@ class Dictation:
         options = {"elevenlabs": {"tag_audio_events": False}}
         started, unreadable = time.monotonic(), False
         try:
-            ask = make_ask(methods._openrouter_call(purpose, timeout_s=TIMEOUT_S), audio_format=fmt, private=True, language=language, options=options)
-            for model in self.models or get_task_models("dictate"):
-                if time.monotonic() - started > PATIENCE_S:
-                    break
-                try:
-                    answer = ask(ChainEntry(model, "stt", detect=True), audio, "")
-                except Fatal:
-                    answering.learn(_NOTE, visitor, works=False)
-                    raise
-                except TranscribeError as err:
-                    logger.warning("chat: dictation: %s did not answer (%s)", model, err.code)
-                    unreadable = unreadable or getattr(err.__cause__, "status", 0) in (400, 415, 422)
-                    continue
-                answering.learn(_NOTE, visitor, works=True)
-                money.works(model)
-                return answer
+            with nullcontext() if provider is None else connection_client(provider) as client:
+                ask = make_ask(methods._openrouter_call(purpose, timeout_s=TIMEOUT_S, client=client), audio_format=fmt, private=True, language=language, options=options)
+                for model in self.models or get_task_models("dictate"):
+                    if time.monotonic() - started > PATIENCE_S:
+                        break
+                    try:
+                        answer = ask(ChainEntry(model, "stt", detect=True), audio, "")
+                    except Fatal:
+                        answering.learn(_NOTE, visitor, works=False)
+                        raise
+                    except TranscribeError as err:
+                        logger.warning("chat: dictation: %s did not answer (%s)", model, err.code)
+                        unreadable = unreadable or getattr(err.__cause__, "status", 0) in (400, 415, 422)
+                        continue
+                    answering.learn(_NOTE, visitor, works=True)
+                    money.works(model)
+                    return answer
         except (Fatal, LLMBudgetError, ValueError) as err:  # no key, no credit, a budget spent since the check, a chain that is not valid
             logger.warning("chat: dictation is not available (%s)", getattr(err, "code", type(err).__name__))
             raise ServiceUnavailable() from None

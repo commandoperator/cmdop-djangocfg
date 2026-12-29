@@ -129,6 +129,25 @@ The signed `request` is `base64url(json):timestamp:signature`; approve verifies 
 
 `site_url` must be the public origin of the frontend that mounts the page. When that frontend lives elsewhere, set `oauth_consent_url="https://app.example.com/connect/mcp/authorize"`; the flow is the same.
 
+## All of it in one block
+
+`McpAgents` (`@djangocfg/widget-mcp` 0.4.54) is what a settings page needs: a sentence that says whose it is, the "Connect your agent" button, first questions to ask, and the connected programs with Disconnect. The heading is yours.
+
+```tsx
+import { McpAgents } from '@djangocfg/widget-mcp';
+
+<McpAgents
+  questions={['What is due this week?', 'Write a short report on yesterday.']}
+  describe={({ value }) => projectName(value)}
+>
+  <YourOwnPart />
+</McpAgents>
+```
+
+The children stand under the button, for example a choice of projects that you pass on as `choice`. A program that connects while the page is open appears in the list by itself. The questions get their copy buttons only once a program is connected, because a copied question would take the setup line out of the clipboard.
+
+The parts below also work alone.
+
 ## Setup pill and setup code
 
 `McpSetupButton` from `@djangocfg/widget-mcp` is a one-press "connect your agent" pill. It copies one line that points the person's assistant at `/agent-setup/prompt.md`:
@@ -214,10 +233,10 @@ const [project, setProject] = useState('');
 Allow stays shut until something is chosen, Cancel does not. What your function refuses is quoted there, and the person can choose again. The setup button takes `choice` too:
 
 ```tsx
-<McpSetupButton size="compact" choice={{ project: project.id }} onCopied={({ code }) => setNext(code ? 'paste' : 'paste-and-sign-in')} />
+<McpSetupButton choice={{ project: project.id }} onCopied={({ code }) => setNext(code ? 'paste' : 'paste-and-sign-in')} />
 ```
 
-`compact` fits a menu from 200 px on. `code` is false when no one-time code was to be had: the line works, and the agent asks the person to sign in; the button says so.
+The button fits a menu from 200 px on by itself (0.4.54; `size` does nothing any more). After the press it says that the line works once, for ten minutes, and goes only into the person's own agent. `code` is false when no one-time code was to be had: the line works, and the agent asks the person to sign in; the button says so.
 
 In a tool:
 

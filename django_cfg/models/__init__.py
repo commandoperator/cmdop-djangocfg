@@ -55,7 +55,7 @@ from .django.django_rq import DjangoRQConfig, RQQueueConfig
 from .django.storage import FileCleanupConfig, StorageConfig
 from .django.storage_backend import S3StorageConfig
 from .django.environment import EnvironmentConfig
-from .django.geo import GeoConfig
+from .django.geo import GeoConfig, GeoNames
 from .django.indexnow import IndexNowConfig, IndexNowSite
 from .django.analytics import AnalyticsConfig
 from .django.chat import AttachmentsConfig, ChatConfig, ChatDictationConfig, ChatHandoffConfig, ChatProviderConfig, ChatSpendConfig, ChatSpendRate, ChatVisitorSpendConfig
@@ -113,6 +113,7 @@ __all__ = [
     "DjangoRQConfig",
     "RQQueueConfig",
     "GeoConfig",
+    "GeoNames",
     "IndexNowConfig", "IndexNowSite",
     "AnalyticsConfig",
     "AttachmentsConfig",

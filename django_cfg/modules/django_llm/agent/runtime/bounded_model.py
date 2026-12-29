@@ -22,6 +22,7 @@ import httpx
 from pydantic_ai.models.openai import OpenAIChatModel
 
 from django_cfg.models.django.chat_spend import ChatSpendConfig
+from django_cfg.modules.django_llm.agent.runtime.cost import PriceTable
 from django_cfg.modules.django_llm.agent.runtime.model_builder import PurposeGatedChatModel
 from django_cfg.modules.django_llm.governance import check_paused, scoped_purpose
 
@@ -235,7 +236,8 @@ class _BoundedChatModel(PurposeGatedChatModel):
     # again in `_GuardedTransport` before the dispatch count (a backstop: nothing is counted, nothing is sent).
     def __init__(self, *args, attempt: "BoundedAttempt", **kwargs):
         self._paid_attempt = attempt
-        super().__init__(*args, llm_purpose=attempt.purpose, **kwargs)
+        prices = PriceTable() if attempt.provider.base_url else None  # no catalogue behind a forwarder
+        super().__init__(*args, llm_purpose=attempt.purpose, prices=prices, **kwargs)
 
     async def request(self, messages, model_settings, model_request_parameters):
         _text_messages(messages, model_request_parameters)
@@ -379,10 +381,8 @@ class BoundedAttempt:
         # The LLM purpose of this paid turn when no `llm_purpose` scope is set where its requests run.
         self.purpose = purpose
         self._model_name = provider.model_name(config.rate.model)
-        self._endpoint = (
-            "https://openrouter.ai/api/v1/chat/completions"
-            if provider.name == "openrouter" else "https://api.openai.com/v1/chat/completions"
-        )
+        official = "https://openrouter.ai/api/v1" if provider.name == "openrouter" else "https://api.openai.com/v1"
+        self._endpoint = (provider.base_url or official) + "/chat/completions"
         self._fence = threading.Lock()
         self._dispatched_requests = 0
         self._receipts: list[_Receipt] = []

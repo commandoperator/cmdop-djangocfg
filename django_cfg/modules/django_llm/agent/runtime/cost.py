@@ -56,6 +56,29 @@ def estimate_cost(tokens_input: int, tokens_output: int, row: PriceRow) -> float
     return (tokens_input * row["input"] + tokens_output * row["output"]) / 1_000_000
 
 
+@dataclass(frozen=True)
+class PriceTable:
+    """The caller's own prices, for a process that must not look any up."""
+
+    fallback_prices: Mapping[str, PriceRow] | None = None
+    default_price: PriceRow | None = None
+
+    def estimate(self, tokens_input: int, tokens_output: int, model: str) -> float | None:
+        row = (self.fallback_prices or {}).get(model, self.default_price)
+        return None if row is None else estimate_cost(tokens_input, tokens_output, row)
+
+
+def price_reported(usage: Any, model: str, *, prices: PriceTable) -> RunCost:
+    """``price_run`` without the catalogue: what the provider said (``usage.cost``), else the caller's table."""
+    tokens_input = int(getattr(usage, "input_tokens", 0) or 0)
+    tokens_output = int(getattr(usage, "output_tokens", 0) or 0)
+    known = getattr(usage, "cost", None)
+    if known is not None:
+        return RunCost(tokens_input, tokens_output, float(known), model)
+    cost = prices.estimate(tokens_input, tokens_output, model)
+    return RunCost(tokens_input, tokens_output, cost, model, cost is not None)
+
+
 def price_run(
     usage: Any,
     model: str,

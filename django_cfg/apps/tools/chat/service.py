@@ -50,6 +50,8 @@ def policy() -> ChatPolicy:
         visitor_status=visitor_status if cfg.audience == "public" else None,
         max_text_chars=cfg.max_text_chars,
         title_models=tuple(cfg.title_models) or None,
+        fallback_prices=cfg.fallback_prices or None,
+        default_price=cfg.default_price,
         provider=cfg.provider,
         spend=spend,
         visitor_spend=visitor_spend,

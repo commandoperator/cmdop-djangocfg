@@ -391,9 +391,10 @@ export function createBaseNextConfig(
 
       // They come last, and Next sends the last of one name.
       const userHeaders = options.headers ? await options.headers() : [];
-      const ownCsp = userHeaders.some((rule) => rule.headers.some((h) => h.key.toLowerCase() === 'content-security-policy'));
+      // A policy for one address ("/connect/github") says nothing about the other pages; one that begins with a pattern ("/:path*", "/(.*)") is the app's.
+      const ownCsp = userHeaders.some((rule) => /^\/[:(]/.test(rule.source) && rule.headers.some((h) => h.key.toLowerCase() === 'content-security-policy'));
       const enforced = cspExtra?.enforce ?? !options.headers;
-      const watched = !enforced && !ownCsp; // a project's own policy needs no second one that only complains
+      const watched = !enforced && !ownCsp; // a project's own policy for all pages needs no second one that only complains
 
       if (!cspDisabled) {
         const cspDirectives = [

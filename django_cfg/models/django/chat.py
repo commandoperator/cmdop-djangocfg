@@ -5,15 +5,37 @@ One line turns it on (`chat = ChatConfig()`); everything else has a default. Exi
 chat tables never set it. See `modules/django_llm/agent/chat/@docs/chat-app.md`.
 """
 
-from typing import TYPE_CHECKING, Dict, List, Literal, Optional, Union
+import re
+from typing import TYPE_CHECKING, Annotated, Dict, List, Literal, Optional, Union
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
+from typing_extensions import TypedDict
 
 from .chat_spend import ChatSpendConfig, ChatSpendRate, ChatVisitorSpendConfig
 from .knowledge import KnowledgeBindingConfig
 
 if TYPE_CHECKING:
     from django_cfg.models.django.django_rq import RQScheduleConfig
+
+
+# A host name (a compose service may carry an underscore), an IPv4 address or an IPv6 one in brackets; then a port and a plain path.
+_BASE_URL = re.compile(r"(?i:https?)://(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9._-]+)(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)*/?")
+
+
+def _validate_base_url(value: str) -> str:
+    """The address without its trailing slash, scheme and host in small letters. The error never quotes it: it may hold a password."""
+    refused = "base_url must be http(s)://host[:port]/path, without credentials, query or fragment"
+    if not _BASE_URL.fullmatch(value):
+        raise ValueError(refused)
+    try:
+        parts = urlsplit(value)
+        port = parts.port
+    except ValueError:
+        raise ValueError(refused) from None
+    if port == 0 or {".", ".."} & set(parts.path.split("/")):
+        raise ValueError(refused)
+    return f"{parts.scheme}://{parts.netloc.lower()}{parts.path.rstrip('/')}"
 
 
 class ChatProviderConfig(BaseModel):
@@ -36,6 +58,28 @@ class ChatProviderConfig(BaseModel):
             "Scheme http or https, a host and a port; no credentials, path, query or fragment."
         ),
     )
+    base_url: Optional[str] = Field(
+        default=None,
+        description=(
+            "A forwarder of your own that speaks OpenRouter's API and holds its key, e.g. ``http://llm-door:8080/api/v1``; "
+            "``api_key`` is then only the word that the forwarder knows this process by. Asked directly: no proxy, no "
+            "``DjangoConfig.egress``, no redirects. Only for ``name=\"openrouter\"`` and not together with ``proxy_url``. "
+            "Prices are not looked up then: the chat needs ``fallback_prices`` or ``default_price``."
+        ),
+    )
+
+    @field_validator("base_url")
+    @classmethod
+    def plain_base_url(cls, value: Optional[str]) -> Optional[str]:
+        return None if value is None else _validate_base_url(value)
+
+    @model_validator(mode="after")
+    def one_way_out(self):
+        if self.base_url is not None and self.name != "openrouter":
+            raise ValueError('base_url is only for name="openrouter".')
+        if self.base_url is not None and self.proxy_url is not None:
+            raise ValueError("Choose base_url (a forwarder, asked directly) or proxy_url, not both.")
+        return self
 
     @field_validator("proxy_url")
     @classmethod
@@ -45,7 +89,9 @@ class ChatProviderConfig(BaseModel):
         return None if value is None else validate_proxy_url(value)
 
     def effective_proxy(self) -> Optional[str]:
-        """This connection's proxy: its own ``proxy_url``, else ``DjangoConfig.egress`` for the provider host."""
+        """This connection's proxy: its own ``proxy_url``, else ``DjangoConfig.egress`` for the provider host. None with ``base_url``."""
+        if self.base_url:
+            return None
         if self.proxy_url:
             return self.proxy_url
         from django_cfg.core import egress
@@ -70,6 +116,15 @@ class ChatProviderConfig(BaseModel):
                 raise ValueError("An explicit OpenAI chat provider only supports openai/model slugs.")
             return model
         return slug
+
+
+class _Price(TypedDict):
+    """USD per million tokens."""
+
+    __pydantic_config__ = ConfigDict(extra="forbid")
+
+    input: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    output: Annotated[float, Field(ge=0, allow_inf_nan=False)]
 
 
 class AttachmentsConfig(BaseModel):
@@ -207,6 +262,8 @@ class ChatConfig(BaseModel):
         description="Explicit server-side chat credential; None preserves global LLM key resolution. Never falls back to global keys.",
     )
     title_models: List[str] = Field(default_factory=list, description="Cheap chain that writes the thread title after the first answer; empty = trimmed first message")
+    fallback_prices: Dict[str, _Price] = Field(default_factory=dict, description='What a run costs when nobody else says it: {"vendor/model": {"input": 0.15, "output": 0.6}}, USD per million tokens')
+    default_price: Optional[_Price] = Field(default=None, description="The same for a model that is not in `fallback_prices`; take the dearest you use. One of the two is required with `provider.base_url`")
     history_window: int = Field(default=20, ge=1, description="Messages the model sees")
     history_chars: Optional[int] = Field(default=60_000, ge=1000, description="At most this many characters of them, tool calls included; over it the oldest are left out. None = no limit")
     max_tokens: int = Field(default=2000, ge=1, description="Answer length bound")
@@ -223,7 +280,7 @@ class ChatConfig(BaseModel):
     attachments: Optional[AttachmentsConfig] = Field(default=None, description="Let users attach files to a message (images, text, PDF, audio). None = no files, the routes answer 404")
 
     # Dictation (off by default)
-    dictation: Union[bool, ChatDictationConfig] = Field(default=False, description="POST /cfg/chat/dictation/: a recording in, its text and language out, for people whose language is not known yet. Uses the project's OpenRouter key; the sound is not stored. True, or `ChatDictationConfig` for numbers of your own")
+    dictation: Union[bool, ChatDictationConfig] = Field(default=False, description="POST /cfg/chat/dictation/: a recording in, its text and language out, for people whose language is not known yet. Uses `provider` (OpenRouter only), else the project's OpenRouter key; the sound is not stored. True, or `ChatDictationConfig` for numbers of your own")
 
     # Knowledge folder (off by default)
     knowledge: Union[bool, str, KnowledgeBindingConfig, None] = Field(default=None, description="True = file KB, string = subfolder, KnowledgeBindingConfig = optional database KB with server grants")
@@ -308,15 +365,24 @@ class ChatConfig(BaseModel):
                 raise ValueError("Monetary admission requires the exact single reviewed provider/model.")
         if self.provider is None:
             return self
-        for model in self.models:
+        for model in (*self.models, *self.title_models):
             self.provider.model_name(model)
+        if self.provider.base_url and not self.fallback_prices and self.default_price is None:
+            raise ValueError(
+                "provider.base_url needs fallback_prices or default_price: this process looks no price up. "
+                'Set default_price={"input": ..., "output": ...}, USD per million tokens.'
+            )
         # These auxiliary paid paths still use the legacy global connection.
         # Refuse the combination rather than silently charging another key.
-        if self.title_models or self.attachments is not None or self.vectors or self.dictation:
+        if self.attachments is not None or self.vectors:
             raise ValueError(
-                "Explicit chat providers require title_models=[], attachments=None, vectors=False and dictation=False; "
-                "auxiliary paid paths do not yet support isolated credentials."
+                "Explicit chat providers require attachments=None and vectors=False; "
+                "these auxiliary paid paths do not yet support isolated credentials."
             )
+        if self.dictation and self.provider.name != "openrouter":
+            raise ValueError('An explicit provider "openai" requires dictation=False: the speech models are OpenRouter\'s.')
+        if self.spend is not None and (self.title_models or self.dictation):
+            raise ValueError("spend requires title_models=[] and dictation=False: monetary admission does not cover them.")
         return self
 
     def get_rq_schedules(self) -> List["RQScheduleConfig"]:

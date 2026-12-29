@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- `createBaseNextConfig`: a project's own Content-Security-Policy for one address (`/connect/github`) no longer takes our watched policy off all other pages. A policy for the whole app (`/:path*`, `/(.*)`) still stands alone.
+
 ## [2.1.810] - 2026-12-29
 
 ### Added

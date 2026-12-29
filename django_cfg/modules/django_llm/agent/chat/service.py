@@ -50,7 +50,7 @@ from django_cfg.modules.django_llm.agent.chat.request import card_notes
 from django_cfg.modules.django_llm.agent.chat.runner import build_model, kind_source, replay_events
 from django_cfg.modules.django_llm.agent.chat.store import DjangoTurnStore
 from django_cfg.modules.django_llm.agent.chat.tail import Cursor, Tailer, follow
-from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, PriceRow, price_run
+from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, PriceRow, PriceTable, price_reported, price_run
 from django_cfg.modules.django_llm.agent.runtime.driver import DriverConfig, RunDriver, RunHooks, RunLock, RunOutcome, RunState
 from django_cfg.modules.django_llm.agent.runtime.detach import detached
 from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult
@@ -167,8 +167,17 @@ class ChatPolicy:
 
             if not isinstance(self.provider, ChatProviderConfig):
                 raise TypeError("provider must be ChatProviderConfig or None")
-            if parse_chain(self.title_models):
-                raise ValueError("Explicit chat providers do not yet support LLM titles; leave title_models unset.")
+            if self.provider.base_url and not self.fallback_prices and self.default_price is None:
+                raise ValueError(
+                    "provider.base_url needs fallback_prices or default_price: this process looks no price up. "
+                    'Set default_price={"input": ..., "output": ...}, USD per million tokens.'
+                )
+
+    def price_table(self) -> PriceTable | None:
+        """The prices of a chat behind a forwarder (`provider.base_url`), which asks no catalogue. None for every other one."""
+        if self.provider is None or not self.provider.base_url:
+            return None
+        return PriceTable(self.fallback_prices, self.default_price)
 
 
 @dataclass(frozen=True)
@@ -255,7 +264,7 @@ class ChatService:
         gets and that listing, opening and claiming ask for. It receives what `actor_of(request)` returned. None: nothing is found or made. A tuple
         (`{"site": ("north", "")}`): a new thread gets the first value, any of them is found. `on_answer`
         runs after each stored answer; `title_job(thread_model, thread_id, models)` runs the LLM title off the request (default:
-        a daemon thread; a host may enqueue a job instead). `on_ui_payload_accepted(answer, index, part)` runs after `ack_part`
+        a daemon thread; a host may enqueue a job instead); with an explicit `ChatPolicy.provider` it also gets `provider=` and `prices=`. `on_ui_payload_accepted(answer, index, part)` runs after `ack_part`
         stored a browser's verdict on a part (`{"applied": bool, "reason": str}` under `part["ack"]`). `trace_sink(store, message_id)`
         returns where a kind's trace goes (default: `MessageJsonSink`, the message row's `trace` column). `cancel_signal` carries a cancel
         request to the worker that streams the answer (default: a flag on Django's cache, so workers must share one)."""
@@ -576,7 +585,7 @@ class ChatService:
             raise ServiceUnavailable()
         if self.model_factory is not None:
             return self.model_factory(chat_kind)
-        return build_model(parse_chain(policy.models) or chat_kind.models, provider=policy.provider, purpose=CHAT_PURPOSE)
+        return build_model(parse_chain(policy.models) or chat_kind.models, provider=policy.provider, purpose=CHAT_PURPOSE, prices=policy.price_table())
 
     def begin(
         self, owner, thread, text: str, client_id: uuid.UUID | None, turn_context: dict | None = None, *, now: datetime | None = None,
@@ -730,6 +739,9 @@ class ChatService:
     def fallback_pricer(self) -> Pricer | None:
         """The registry pricer with the policy's tables behind it, so an unknown slug is estimated, not free. None without tables."""
         policy = self.policy
+        table = policy.price_table()
+        if table is not None:
+            return functools.partial(price_reported, prices=table)
         if policy.fallback_prices is None and policy.default_price is None:
             return None
         return functools.partial(price_run, fallback_prices=policy.fallback_prices, default_price=policy.default_price)
@@ -750,7 +762,10 @@ class ChatService:
             try:
                 from django_cfg.modules.django_llm.agent.chat import titles
 
-                (self.title_job or titles.spawn)(self.thread_model, opened.thread.pk, models)
+                # A job that takes no `provider` fails here and the fallback title stays: it would ask with the global key.
+                provider = completion_policy.provider
+                connection = {} if provider is None else {"provider": provider, "prices": completion_policy.price_table()}
+                (self.title_job or titles.spawn)(self.thread_model, opened.thread.pk, models, **connection)
             except Exception:  # noqa: BLE001 - the fallback title stays
                 log.exception("chat: could not start the title job")
 
@@ -807,7 +822,11 @@ class ChatService:
     def _price_tally(self, tally: UsageTally) -> float | None:
         """The cost of a run that ended without the source's usage. Offline: this runs while the run is closing and must not wait on a catalogue fetch."""
         policy = self.policy
-        pricer = self.pricer or functools.partial(price_run, offline=True, fallback_prices=policy.fallback_prices, default_price=policy.default_price)
+        table = policy.price_table()
+        pricer = self.pricer or (
+            functools.partial(price_run, offline=True, fallback_prices=policy.fallback_prices, default_price=policy.default_price)
+            if table is None else functools.partial(price_reported, prices=table)
+        )
         return pricer(tally, tally.model).cost_usd
 
     async def frames(self, opened: Opened, *, driver_config: DriverConfig | None = None) -> AsyncIterator[str]:

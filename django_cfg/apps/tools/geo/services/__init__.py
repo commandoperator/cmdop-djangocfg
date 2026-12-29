@@ -5,6 +5,7 @@ Provides database access, DTOs, search, and utility functions for geographic dat
 """
 
 from .addresses import resolve, resolve_many
+from .attribution import geo_attribution
 from .database import GeoDatabase, get_geo_db
 from .schemas import (
     CityDTO,
@@ -56,6 +57,8 @@ __all__ = [
     "resolve_many",
     "PlaceDTO",
     "Resolution",
+    # Credit line of the sources
+    "geo_attribution",
     # Database
     "GeoDatabase",
     "get_geo_db",
