@@ -4,6 +4,19 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.807] - 2026-12-29
+
+### Added
+- `createBaseNextConfig` sends `Strict-Transport-Security` in a production build, on an https request, for the host itself: one day. Raise it with `hsts: { maxAge }`, turn it off with `hsts: false`; your own header in `headers` wins.
+- **The board (`Kanban`, `@djangocfg/widget-data` 0.1.42) works by finger and by keyboard**: a menu "Move" on each card, a line where the card lands, columns that refuse a card (`canMoveCard`), links and buttons in cards that work.
+- The chat (`@djangocfg/widget-chat` 0.1.108) says at once when it cannot answer and offers the contact page; a conversation that does not load leaves an empty chat, not an error.
+
+- Settings: **"E-mail language"**, the language that letters come in, kept in the account and apart from the language of the page. For every signed-in person.
+
+### Changed
+- Drag and drop runs on `@dnd-kit/react` (tree and board); `@dnd-kit/core` is gone from `widget-data`. In the tree nothing changes for a host.
+- **`Kanban` calls `onMoveCard` / `onReorderCard` once, at the drop**, no longer at every card on the way. `useKanbanContext` has `placeCard` in place of `setDragState`, and `dragState.overIndex` in place of `overCardId`.
+
 ## [2.1.806] - 2026-12-29
 
 ### Fixed

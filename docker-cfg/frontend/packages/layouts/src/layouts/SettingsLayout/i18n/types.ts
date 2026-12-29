@@ -20,6 +20,8 @@ export interface SettingsCopy {
     general: string;
     other: string;
     language: string;
+    /** The language that e-mails come in, not the one of the page. */
+    letterLanguage: string;
     timeZone: string;
     theme: string;
   };

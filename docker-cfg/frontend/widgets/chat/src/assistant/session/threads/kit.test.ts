@@ -86,6 +86,26 @@ test('a 404 is ThreadNotFoundError; any other failure is a plain error', async (
   await assert.rejects(connect(calls({ list: async () => ({}) })).api.list(signal));
 });
 
+test('a client that throws a 404 says "gone" too, under any of the names; another refusal stays what it is', async () => {
+  const signal = new AbortController().signal;
+  const load = (error: unknown) => connect(calls({ retrieve: async () => { throw error; } })).api.load('x', signal);
+  for (const gone of [{ statusCode: 404 }, { status: 404 }, { response: { status: 404 } }]) await assert.rejects(load(gone), ThreadNotFoundError);
+  for (const other of [{ statusCode: 500 }, new Error('network'), null]) await assert.rejects(load(other), (e) => !(e instanceof ThreadNotFoundError));
+});
+
+test('only a clear no of the server means that the chat cannot answer', async () => {
+  const asked: string[] = [];
+  const says = async (answer: () => Response | Promise<Response>) => {
+    const { api } = createChatTransport({ client: calls({}), baseUrl: 'https://api.example.com', mount: '/cfg/chat', kind: 'support', getToken: () => 't', streamFetch: (async (url: string) => { asked.push(url); return answer(); }) as unknown as typeof fetch });
+    return api.available!(new AbortController().signal);
+  };
+  assert.equal(await says(() => Response.json({ available: false })), false);
+  assert.equal(asked[0], 'https://api.example.com/cfg/chat/status/?kind=support');
+  assert.equal(await says(() => new Response('', { status: 503 })), false);
+  assert.equal(await says(() => Response.json({ available: true })), true);
+  for (const unclear of [() => new Response('', { status: 404 }), () => new Response('', { status: 401 }), () => new Response('<html>'), () => Response.json(null), () => { throw new TypeError('offline'); }]) assert.equal(await says(unclear), true);
+});
+
 test('the stream goes to <mount>/threads/<id>/messages/ with the bearer', async () => {
   const seen: Array<{ url: string; auth: string | null }> = [];
   const fetchStub = (async (url: string, init: RequestInit) => {

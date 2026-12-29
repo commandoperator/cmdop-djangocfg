@@ -47,7 +47,7 @@ authenticated streaming, exact gateway routes and isolated release-candidate
 checks must pass before turning on a public OAuth resource in a consuming project.
 </Callout>
 
-Client ids, consent requests, codes and tokens are signed with `SECRET_KEY`, and no token is stored. Rotating `SECRET_KEY` signs everyone out. From 2.4.283 no way in reads the `password` column of the accounts, so an MCP process with a database role of its own needs no right to it. From django-cfg 2.4.282 each connection has [a row of its own](#connected-programs).
+Client ids, consent requests, codes and tokens are signed with `SECRET_KEY` (or [a key of its own](#an-mcp-process-of-its-own-24288)), and no token is stored. Rotating `SECRET_KEY` signs everyone out. From 2.4.283 no way in reads the `password` column of the accounts, so an MCP process with a database role of its own needs no right to it. From django-cfg 2.4.282 each connection has [a row of its own](#connected-programs).
 
 What the server then serves:
 
@@ -63,6 +63,21 @@ What the server then serves:
 | `/agent-setup/code`, `/agent-setup/exchange` | One-time setup code for a signed-in person, and its exchange |
 
 Redirects are accepted only for the clients' own callbacks (claude.ai, chatgpt.com, platform.openai.com, `cursor://anysphere.cursor-mcp`, vscode.dev, and the exact Notion and Perplexity callbacks listed below) and for loopback addresses (Claude Code, Codex, Gemini CLI, Goose, VS Code desktop). Anything else is refused at registration.
+
+### An MCP process of its own (2.4.288+)
+
+When the MCP server runs apart from the site, open to the internet, give it a signing key and a `SECRET_KEY` of its own. Whoever breaks into it then holds no key that signs the site's sessions.
+
+```python
+mcp.set_signing_key(env.mcp_signing_key)  # 50 characters or more, for example `openssl rand -hex 32`
+```
+
+- The web process, which approves, and the MCP process get **the same** signing key and **different** `SECRET_KEY`s. Both use the same cache.
+- With the key set, nothing signed by `SECRET_KEY` or `SECRET_KEY_FALLBACKS` opens. Setting or changing it signs every assistant out once.
+- A config built by hand takes it as `signing_key`. The check `django_cfg.E085` refuses a key equal to `SECRET_KEY`.
+- The site's own JWT sessions are not known to a process with another `SECRET_KEY`: people reach it by OAuth or by their personal key.
+
+Registration takes 60 calls in 10 minutes from one address, then answers 429 with `Retry-After`.
 
 ### Client ID Metadata Documents (opt-in, 2.4.185+)
 

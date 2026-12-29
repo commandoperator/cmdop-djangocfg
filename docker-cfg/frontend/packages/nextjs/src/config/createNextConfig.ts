@@ -78,6 +78,14 @@ interface DjangoCfgNextOptions {
    */
   allowIframeFrom?: string[];
   /**
+   * `Strict-Transport-Security`: the browser opens this host over https alone, for `maxAge` seconds after each visit.
+   *
+   * Sent by a production build on an https request, for the host itself: never its subdomains, never the preload list. A browser keeps
+   * it and nothing reaches it to take it back, so the default is one day; raise it (`{ maxAge: 31536000 }`) once the site has run on it.
+   * A `Strict-Transport-Security` in `headers` takes its place. `false`: none, for a host that must stay open over http.
+   */
+  hsts?: false | { maxAge: number };
+  /**
    * Loosen the baseline CSP just enough for Stripe.js / Stripe Checkout &
    * Elements to work. When true, the required Stripe origins are added to
    * `script-src` (js.stripe.com — loads the SDK), `frame-src`
@@ -301,7 +309,7 @@ export function createBaseNextConfig(
 
     // CORS headers for static files and iframe embedding
     async headers() {
-      const headers: { source: string; headers: { key: string; value: string }[] }[] = [
+      const headers: { source: string; has?: { type: 'header'; key: string; value: string }[]; headers: { key: string; value: string }[] }[] = [
         {
           source: '/static/:path*',
           headers: [
@@ -421,7 +429,15 @@ export function createBaseNextConfig(
         });
       }
 
-      // Merge with user-provided headers
+      if (!isDev && options.hsts !== false) {
+        headers.push({
+          source: '/:path*',
+          has: [{ type: 'header', key: 'x-forwarded-proto', value: 'https' }],
+          headers: [{ key: 'Strict-Transport-Security', value: `max-age=${options.hsts?.maxAge ?? 86_400}` }],
+        });
+      }
+
+      // Merge with user-provided headers: they come last, and Next takes the last of one name.
       const userHeaders = options.headers ? await options.headers() : [];
       return [...headers, ...userHeaders];
     },

@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useDroppable } from '@dnd-kit/core';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -17,7 +16,6 @@ import {
   buildDefaultMenuItems,
   type BuiltinActionContext,
 } from '../context/menu';
-import { TREE_ROOT_DROP_ID } from '../data/dnd';
 import type { TreeContextMenuItem } from '../types';
 
 export interface TreeEmptyAreaProps {
@@ -52,14 +50,8 @@ export function TreeEmptyArea({ className }: TreeEmptyAreaProps) {
     dnd,
   } = ctx;
 
-  // Root drop target — receives drops that miss every row. The shared
-  // `TreeDndProvider.onDragMove` detects when `e.over.id === ROOT_DROP_ID`
-  // and pushes `{ id: null, position: 'inside' }` into `dnd.dropTarget`,
-  // so this component doesn't need an `onPointerMove` of its own.
-  const { setNodeRef: setDroppableRef, isOver } = useDroppable({
-    id: TREE_ROOT_DROP_ID,
-    disabled: !dnd.active,
-  });
+  // The root's drop place: `TreeDndProvider` finds this element under the pointer.
+  const isOver = dnd.dropTarget !== null && dnd.dropTarget.id === null;
 
   // Resolve menu items every render — they depend on clipboard state
   // (paste shows/hides) and on whether the adapter exposes
@@ -95,7 +87,6 @@ export function TreeEmptyArea({ className }: TreeEmptyAreaProps) {
 
   const surface = (
     <div
-      ref={dnd.active ? setDroppableRef : undefined}
       data-tree-empty-area=""
       data-drop-active={dnd.active && isOver ? 'true' : undefined}
       className={cn(

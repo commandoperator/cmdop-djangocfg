@@ -5,7 +5,7 @@ import { cn } from '@djangocfg/ui-core/lib';
 import { ScrollArea } from '@djangocfg/ui-core/components';
 
 import type { KanbanProps } from '../types';
-import { KanbanProvider } from '../context/KanbanContext';
+import { KanbanProvider, useKanbanContext } from '../context/KanbanContext';
 import { KanbanColumn } from './KanbanColumn';
 
 export function Kanban(props: KanbanProps) {
@@ -15,6 +15,8 @@ export function Kanban(props: KanbanProps) {
     onReorderCard,
     renderCard,
     renderColumnHeader,
+    canMoveCard,
+    labels,
     loading,
     emptyColumnMessage,
     className,
@@ -28,6 +30,8 @@ export function Kanban(props: KanbanProps) {
       onReorderCard={onReorderCard}
       renderCard={renderCard}
       renderColumnHeader={renderColumnHeader}
+      canMoveCard={canMoveCard}
+      labels={labels}
       loading={loading}
       emptyColumnMessage={emptyColumnMessage}
     >
@@ -72,6 +76,3 @@ function KanbanShell({ className, style }: { className?: string; style?: React.C
     </ScrollArea>
   );
 }
-
-// Ambient import for JSX usage
-import { useKanbanContext } from '../context/KanbanContext';

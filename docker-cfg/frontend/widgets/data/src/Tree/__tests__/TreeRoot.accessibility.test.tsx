@@ -43,14 +43,10 @@ describe('TreeRow keeps its tree semantics while drag is enabled', () => {
   });
 
   /**
-   * `useDraggable().attributes` carries `role: 'button'`, `tabIndex: 0` and
-   * `aria-disabled` alongside the descriptive aria. Spread whole onto the row
-   * — which is what it was — it overwrites the row's own `role="treeitem"` and
-   * the roving tabindex, so the tree announces as a list of buttons and every
-   * row becomes a tab stop.
-   *
-   * tsc reported it as three duplicate props and nothing else did: the symptom
-   * is only audible. This is that report made into a test.
+   * The library's Accessibility plugin writes a button's role and a tab stop onto
+   * each draggable element. On a row that overwrites `role="treeitem"` and the
+   * roving tabindex: the tree announces as a list of buttons and every row becomes
+   * a tab stop. `dragOptions` leaves the plugin out; the symptom is only audible.
    */
   it('does not let dnd-kit overwrite role or tabindex', () => {
     const container = document.createElement('div');
@@ -72,7 +68,7 @@ describe('TreeRow keeps its tree semantics while drag is enabled', () => {
     expect(row).not.toBeNull();
     expect(row?.getAttribute('role')).toBe('treeitem');
     expect(row?.getAttribute('tabindex')).toBe('-1');
-    // The descriptive half must still arrive, or drag loses its announcement.
-    expect(row?.getAttribute('aria-roledescription')).toBe('draggable');
+    // Nor does it promise a way by keyboard that is not there: a node moves by cut and paste.
+    expect(row?.hasAttribute('aria-roledescription')).toBe(false);
   });
 });

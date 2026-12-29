@@ -14,6 +14,7 @@ export const ptBR: SettingsCopy = {
     general: "Geral",
     other: "Outros",
     language: "Idioma",
+    letterLanguage: "Idioma dos e-mails",
     timeZone: "Fuso horário",
     theme: "Tema",
   },

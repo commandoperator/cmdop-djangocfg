@@ -14,6 +14,7 @@ export const ar: SettingsCopy = {
     general: "عام",
     other: "أخرى",
     language: "اللغة",
+    letterLanguage: "لغة الرسائل",
     timeZone: "المنطقة الزمنية",
     theme: "المظهر",
   },

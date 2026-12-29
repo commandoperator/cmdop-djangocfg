@@ -14,6 +14,7 @@ export const no: SettingsCopy = {
     general: "Generelt",
     other: "Annet",
     language: "Språk",
+    letterLanguage: "Språk i e-poster",
     timeZone: "Tidssone",
     theme: "Tema",
   },

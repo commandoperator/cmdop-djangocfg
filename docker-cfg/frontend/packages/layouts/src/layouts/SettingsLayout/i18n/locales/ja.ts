@@ -14,6 +14,7 @@ export const ja: SettingsCopy = {
     general: "一般",
     other: "その他",
     language: "言語",
+    letterLanguage: "メールの言語",
     timeZone: "タイムゾーン",
     theme: "テーマ",
   },

@@ -14,6 +14,7 @@ export const ru: SettingsCopy = {
     general: "Общие",
     other: "Прочее",
     language: "Язык",
+    letterLanguage: "Язык писем",
     timeZone: "Часовой пояс",
     theme: "Тема",
   },

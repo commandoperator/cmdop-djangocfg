@@ -1,7 +1,7 @@
 import { auth } from '@djangocfg/api';
 import type { AttachmentKind, AttachmentsCapability } from '../../../chat/core';
 import type { StoredAttachment, StoredConversation, StoredMessage, StoredStatus, StoredThread } from '../../wire/stored';
-import { createTransport, ThreadNotFoundError, type ChatTransport, type SendInput, type TransportConfig } from '../../wire/transport';
+import { createTransport, statusOf, ThreadNotFoundError, type ChatTransport, type SendInput, type TransportConfig } from '../../wire/transport';
 import type { ThreadApi } from './sessions';
 import { sessionStreamFetch, streamFetchWithPageCookies } from './session-stream-fetch';
 
@@ -122,10 +122,12 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
     // A lost stream resumes after the last frame seen; Stop asks the server to stop the answer (the kit's stream and cancel routes).
     attachUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'stream'),
     cancelUrl: ({ threadId, messageId }) => messageUrl(threadId, messageId, 'cancel'),
+    statusUrl: `${mount}/status${tail}`,
     buildBody: config.buildBody, headers: config.headers, idleMs: config.idleMs,
     streamFetch: config.streamFetch ?? (config.getToken ? streamFetchWithPageCookies : sessionStreamFetch()),
   });
   const api: ThreadApi = {
+    available: (signal) => transport.available?.({ kind, signal }) ?? Promise.resolve(true),
     async list(signal) {
       const res = await client.list({ signal });
       if (res.error || !res.data) throw new Error('chat threads');
@@ -140,7 +142,11 @@ export function createChatTransport(config: ChatTransportConfig): ChatConnection
       return storedThreadOf(res.data);
     },
     async load(id, signal): Promise<StoredConversation> {
-      const res = await client.retrieve({ path: { thread_id: id }, signal });
+      const res = await client.retrieve({ path: { thread_id: id }, signal }).catch((error: unknown) => {
+        // A generated client may throw the refusal instead of returning it.
+        if (statusOf(error) === 404) throw new ThreadNotFoundError();
+        throw error;
+      });
       if (res.response?.status === 404) throw new ThreadNotFoundError();
       if (res.error || !res.data) throw new Error('chat thread');
       return { id: res.data.id, messages: res.data.messages.map(storedMessageOf) };

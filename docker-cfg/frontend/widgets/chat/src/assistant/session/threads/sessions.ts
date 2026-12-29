@@ -9,6 +9,8 @@ export interface ThreadApi {
   create: () => Promise<StoredThread>;
   /** One session with its last messages. */
   load: (id: string, signal: AbortSignal) => Promise<StoredConversation>;
+  /** Can the chat answer just now? Asked when it opens; `false` shows a line with the site's contact and closes nothing. Absent: yes. */
+  available?: (signal: AbortSignal) => Promise<boolean>;
 }
 
 /** Where the last used session id is kept (the host picks the key). Reads and writes must never throw. */

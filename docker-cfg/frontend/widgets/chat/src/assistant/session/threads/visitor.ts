@@ -104,10 +104,12 @@ export function createVisitorChatTransport(config: VisitorConfig): { transport: 
     baseUrl,
     streamUrl: ({ threadId }: SendInput) => `${mount}/threads/${encodeURIComponent(threadId ?? '')}/messages${tail}`,
     visitorToken: store.token,
+    statusUrl: `${mount}/status${tail}`,
     contextHeaders: config.contextHeaders,
     streamFetch: (input, init) => call(input, { ...init, credentials: 'omit' }),
   });
   const api: ThreadApi = {
+    available: (signal) => transport.available?.({ kind, signal }) ?? Promise.resolve(true),
     async list(): Promise<StoredThread[]> {
       return [];
     },

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-data",
-  "version": "0.1.41",
+  "version": "0.1.42",
   "description": "Data surfaces: file tree, JSON viewer, data grid and table, kanban, listbox, masonry and timeline",
   "keywords": [
     "tree",
@@ -94,7 +94,8 @@
   },
   "dependencies": {
     "@djangocfg/widget-kit": "workspace:*",
-    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/dom": "0.5.4",
+    "@dnd-kit/react": "0.5.4",
     "@radix-ui/react-direction": "^1.2.0",
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1"

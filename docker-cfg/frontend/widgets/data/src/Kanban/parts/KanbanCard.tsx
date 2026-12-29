@@ -1,75 +1,46 @@
 'use client';
 
-import * as React from 'react';
+import { useDraggable } from '@dnd-kit/react';
 import { cn } from '@djangocfg/ui-core/lib';
 
 import type { KanbanCard as KanbanCardType, KanbanColumnId } from '../types';
 import { useKanbanContext } from '../context/KanbanContext';
+import { KanbanCardBody } from './KanbanCardBody';
+import { KanbanCardMenu } from './KanbanCardMenu';
 
 interface KanbanCardProps {
   card: KanbanCardType;
   columnId: KanbanColumnId;
   index: number;
+  /** The dragged card lands before or after this one: a line shows it. */
+  drop?: 'before' | 'after';
 }
 
-export function KanbanCard({ card, columnId, index }: KanbanCardProps) {
-  const { renderCard, dragState, setDragState, moveCard, reorderCard } = useKanbanContext();
-  const isActive = dragState.activeCardId === card.id;
-  const isOver = dragState.overCardId === card.id && dragState.activeCardId !== card.id;
-
-  const handlePointerDown = React.useCallback(
-    (e: React.PointerEvent) => {
-      e.preventDefault();
-      setDragState({
-        activeCardId: card.id,
-        activeColumnId: columnId,
-        overColumnId: null,
-        overCardId: null,
-      });
-    },
-    [card.id, columnId, setDragState],
-  );
-
-  const handlePointerEnter = React.useCallback(() => {
-    if (!dragState.activeCardId || dragState.activeCardId === card.id) return;
-
-    setDragState((prev) => ({ ...prev, overCardId: card.id, overColumnId: columnId }));
-
-    if (dragState.activeColumnId === columnId) {
-      reorderCard(columnId, dragState.activeCardId, index);
-    } else if (dragState.activeColumnId) {
-      moveCard(dragState.activeCardId, dragState.activeColumnId, columnId, index);
-      setDragState((prev) => ({ ...prev, activeColumnId: columnId }));
-    }
-  }, [card.id, columnId, index, dragState, setDragState, reorderCard, moveCard]);
+export function KanbanCard({ card, columnId, index, drop }: KanbanCardProps) {
+  const { dragState } = useKanbanContext();
+  const { ref } = useDraggable({ id: card.id });
 
   return (
     <div
+      ref={ref}
       data-slot="kanban-card"
       data-id={card.id}
       data-column-id={columnId}
-      data-active={isActive ? '' : undefined}
-      data-over={isOver ? '' : undefined}
-      onPointerDown={handlePointerDown}
-      onPointerEnter={handlePointerEnter}
+      data-active={dragState.activeCardId === card.id ? '' : undefined}
+      data-drop={drop}
+      // The browser's own drag of a link or a picture would take over ours.
+      onDragStart={(event) => event.preventDefault()}
       className={cn(
-        'cursor-grab select-none rounded-sm border border-border bg-background p-3 shadow-sm',
-        'transition-all',
-        'hover:border-primary/50',
-        isActive && 'z-50 scale-[1.02] opacity-80 shadow-lg',
-        isOver && 'border-dashed border-primary'
+        'group/card relative cursor-grab select-none rounded-sm border border-border bg-background p-3 shadow-sm',
+        'transition-colors hover:border-primary/50',
+        'data-[dnd-dragging]:cursor-grabbing data-[dnd-dragging]:shadow-lg data-[dnd-placeholder]:opacity-40',
+        // In the middle of the gap between two cards.
+        "data-[drop]:before:absolute data-[drop]:before:inset-x-0 data-[drop]:before:h-0.5 data-[drop]:before:rounded-full data-[drop]:before:bg-primary data-[drop]:before:content-['']",
+        'data-[drop=before]:before:-top-[6px] data-[drop=after]:before:-bottom-[6px]'
       )}
     >
-      {renderCard ? (
-        renderCard(card, columnId)
-      ) : (
-        <>
-          <h4 className="text-sm font-medium text-foreground">{card.title}</h4>
-          {card.description && (
-            <p className="mt-1 text-xs text-muted-foreground">{card.description}</p>
-          )}
-        </>
-      )}
+      <KanbanCardBody card={card} columnId={columnId} />
+      <KanbanCardMenu card={card} columnId={columnId} index={index} />
     </div>
   );
 }

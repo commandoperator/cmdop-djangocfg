@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Badge } from '@djangocfg/ui-core/components';
 import {
@@ -7,6 +8,8 @@ import {
   type KanbanCardId,
   type KanbanColumnId,
 } from '../Kanban';
+
+import { pick, spot } from './_fixtures/drag';
 
 const BOARD: KanbanColumnType[] = [
   {
@@ -160,4 +163,128 @@ export const States: Story = {
       </div>
     </div>
   ),
+};
+
+const card = (root: HTMLElement, id: string) => root.querySelector(`[data-slot="kanban-card"][data-id="${id}"]:not([data-dnd-placeholder])`)!;
+const ids = (root: HTMLElement, column: string) =>
+  [...root.querySelectorAll<HTMLElement>(`[data-slot="kanban-column"][data-column-id="${column}"] [data-slot="kanban-card"]:not([data-dnd-placeholder])`)].map((el) => el.dataset.id);
+
+/** The host hears of a move once, at the drop. Meanwhile a line shows the place and nothing else moves. */
+export const DragToAnotherColumn: Story = {
+  tags: ['contract'],
+  args: { onMoveCard: fn(), onReorderCard: fn() },
+  play: async ({ canvasElement, args }) => {
+    const drag = await pick(card(canvasElement, 't-1'));
+    await drag.to(spot(card(canvasElement, 't-4'), 0.8));
+    await drag.to(spot(card(canvasElement, 't-5'), 0.2));
+    await expect(card(canvasElement, 't-5')).toHaveAttribute('data-drop', 'before');
+    await expect(args.onMoveCard).not.toHaveBeenCalled();
+    await drag.drop();
+    await expect(args.onMoveCard).toHaveBeenCalledTimes(1);
+    await expect(args.onMoveCard).toHaveBeenCalledWith('t-1', 'backlog', 'in-progress', 1);
+    await expect(args.onReorderCard).not.toHaveBeenCalled();
+    await waitFor(() => expect(ids(canvasElement, 'in-progress')).toEqual(['t-4', 't-1', 't-5']));
+    await expect(ids(canvasElement, 'backlog')).toEqual(['t-2', 't-3']);
+    await expect(canvasElement.querySelector('[data-dnd-placeholder], [data-drop]')).toBeNull();
+  },
+};
+
+/** Within a column; the same place and Escape are no move. */
+export const DragWithinAColumn: Story = {
+  tags: ['contract'],
+  args: { onMoveCard: fn(), onReorderCard: fn() },
+  play: async ({ canvasElement, args }) => {
+    const back = await pick(card(canvasElement, 't-1'));
+    await back.to(spot(card(canvasElement, 't-2'), 0.2));
+    await back.drop();
+    await expect(args.onReorderCard).not.toHaveBeenCalled();
+    const given = await pick(card(canvasElement, 't-1'));
+    await given.to(card(canvasElement, 't-6'));
+    await given.cancel();
+    await given.drop();
+    await expect(args.onMoveCard).not.toHaveBeenCalled();
+    const drag = await pick(card(canvasElement, 't-1'));
+    await drag.to(spot(card(canvasElement, 't-3'), 0.9));
+    await drag.drop();
+    await expect(args.onReorderCard).toHaveBeenCalledTimes(1);
+    await expect(args.onReorderCard).toHaveBeenCalledWith('backlog', 't-1', 2);
+    await waitFor(() => expect(ids(canvasElement, 'backlog')).toEqual(['t-2', 't-3', 't-1']));
+  },
+};
+
+/** A finger holds first: a swipe scrolls and moves nothing. */
+export const Touch: Story = {
+  tags: ['contract'],
+  args: { onMoveCard: fn() },
+  play: async ({ canvasElement, args }) => {
+    const swipe = await pick(card(canvasElement, 't-1'), 'touch');
+    await swipe.to(card(canvasElement, 't-4'));
+    await swipe.drop();
+    await expect(args.onMoveCard).not.toHaveBeenCalled();
+    const held = await pick(card(canvasElement, 't-1'), 'touch');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await held.to(card(canvasElement, 't-6'));
+    await held.drop();
+    await expect(args.onMoveCard).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** Without a pointer: the menu of a card. A column that refuses a card is not in it. */
+export const KeyboardMenu: Story = {
+  tags: ['contract'],
+  args: { onMoveCard: fn(), onReorderCard: fn(), canMoveCard: (_card, _from, to) => to !== 'done', labels: { moveTo: 'Send to' } },
+  play: async ({ canvasElement, args }) => {
+    const open = async (id: string) => {
+      within(card(canvasElement, id) as HTMLElement).getByRole('button', { name: 'Move card' }).focus();
+      await userEvent.keyboard('{Enter}');
+      return within(await screen.findByRole('menu'));
+    };
+    const menu = await open('t-2');
+    await waitFor(() => expect(menu.getByText('Send to')).toBeVisible());
+    await expect(menu.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Move up', 'Move down', 'In progress']);
+    await userEvent.click(menu.getByRole('menuitem', { name: 'Move up' }));
+    await expect(args.onReorderCard).toHaveBeenCalledWith('backlog', 't-2', 0);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await userEvent.click((await open('t-2')).getByRole('menuitem', { name: 'In progress' }));
+    await expect(args.onMoveCard).toHaveBeenCalledWith('t-2', 'backlog', 'in-progress', 2);
+    // Nor by pointer.
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    const refused = await pick(card(canvasElement, 't-1'));
+    await refused.to(card(canvasElement, 't-6'));
+    await refused.drop();
+    await expect(args.onMoveCard).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** A link in a card opens on a click and drags with the card; a button keeps its press. */
+const pressed = fn();
+const followed = fn();
+export const ControlsInACard: Story = {
+  tags: ['contract'],
+  args: {
+    onMoveCard: fn(),
+    renderCard: (item) => (
+      <div className="space-y-2">
+        <a href="#card" className="text-sm font-medium underline" onClick={(event) => { event.preventDefault(); followed(); }}>{item.title}</a>
+        <button type="button" className="block text-xs underline" onClick={pressed}>Assign {item.id}</button>
+      </div>
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    pressed.mockClear();
+    followed.mockClear();
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('link', { name: 'Audit auth flow' }));
+    await expect(followed).toHaveBeenCalledTimes(1);
+    await userEvent.click(canvas.getByRole('button', { name: 'Assign t-1' }));
+    await expect(pressed).toHaveBeenCalledTimes(1);
+    const button = await pick(canvas.getByRole('button', { name: 'Assign t-1' }));
+    await button.to(card(canvasElement, 't-6'));
+    await button.drop();
+    await expect(args.onMoveCard).not.toHaveBeenCalled();
+    const link = await pick(canvas.getByRole('link', { name: 'Audit auth flow' }));
+    await link.to(card(canvasElement, 't-6'));
+    await link.drop();
+    await expect(args.onMoveCard).toHaveBeenCalledTimes(1);
+  },
 };

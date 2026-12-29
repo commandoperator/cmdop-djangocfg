@@ -1,5 +1,6 @@
-/** The line above the composer when the connection dropped or an answer stalled; each value is the copy key it reads (`reconnecting`, `stalled`). */
-export type SessionNotice = Extract<keyof AssistantCopy, 'reconnecting' | 'stalled'> | 'unavailable';
+/** The line above the composer when the connection dropped or an answer stalled; each value is the copy key it reads (`reconnecting`, `stalled`, `notLoaded`).
+ * `closed`: found out when the chat was opened, before anybody asked; `unavailable`: a question was refused, and the transcript says so. */
+export type SessionNotice = Extract<keyof AssistantCopy, 'reconnecting' | 'stalled' | 'notLoaded'> | 'closed' | 'unavailable';
 
 /** Every string the assistant draws itself, in one language. The dictionaries are bundled (`locales/`), so a host passes a language and nothing else. `{{name}}` marks a value to fill. */
 export interface AssistantCopy {
@@ -40,11 +41,15 @@ export interface AssistantCopy {
   /** `{{seconds}}`: how long to wait. */
   errRate: string;
   errUnavailable: string;
+  /** Before the link to the contact page, while the assistant cannot answer. */
+  unavailableHint: string;
   /** An answer that could not be had: the stream failed, or a refusal without words of its own. */
   failed: string;
   /** The line above the composer when the connection drops or an answer stalls, and its action. */
   reconnecting: string;
   stalled: string;
+  /** The conversation from before could not be read: the chat is empty and works, the action reads it again. */
+  notLoaded: string;
   retry: string;
   /** The link to the site's contact page while the assistant cannot answer. */
   contactUs: string;

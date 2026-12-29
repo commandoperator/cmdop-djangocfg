@@ -296,7 +296,7 @@ CSS hook for custom row styling: `[data-tree-row][data-clipboard="cut"]`.
 
 ## Drag and drop
 
-Set `enableDnD` (requires `adapter.move`). Powered by `@dnd-kit/core` with pointer + keyboard sensors.
+Set `enableDnD` (requires `adapter.move`). Mouse, pen and finger (a finger holds first), on `@dnd-kit/react`. From the keyboard a node moves by cut and paste.
 
 | Gesture | Behaviour |
 | --- | --- |
@@ -535,7 +535,7 @@ The icon SVGs are vendored statically from `material-file-icons` (MIT) — no ru
 | Inline rename (F2, auto-select base) | ✅ |
 | Finder hotkeys (⌘⌫ F2 ⌘D ⌘N ⌘⇧N ⌘C ⌘X ⌘V) | ✅ |
 | Clipboard (cut / copy / paste, dimmed cut state) | ✅ |
-| Drag-and-drop (`@dnd-kit/core`) | ✅ |
+| Drag-and-drop (`@dnd-kit/react`) | ✅ |
 | Empty-area context menu (`new file / new folder / paste` on background) | ✅ |
 | Undo / Redo | n/a (host's job — implement in your adapter / Wails-Go layer) |
 | Virtualization | out of scope (wrap with `@tanstack/react-virtual`) |

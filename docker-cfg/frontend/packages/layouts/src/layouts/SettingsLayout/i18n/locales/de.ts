@@ -14,6 +14,7 @@ export const de: SettingsCopy = {
     general: "Allgemein",
     other: "Sonstiges",
     language: "Sprache",
+    letterLanguage: "Sprache der E-Mails",
     timeZone: "Zeitzone",
     theme: "Design",
   },

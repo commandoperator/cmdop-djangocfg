@@ -80,7 +80,7 @@ export interface TreeRootProps<T> {
   enableFinderHotkeys?: boolean;
   /**
    * Enable drag-and-drop reorder + move-into-folder. Requires
-   * `adapter.move`. Powered by `@dnd-kit/core` — pointer + keyboard
+   * `adapter.move`. Powered by `@dnd-kit/react` — pointer + keyboard
    * sensors, accessible.
    * Default: false.
    */

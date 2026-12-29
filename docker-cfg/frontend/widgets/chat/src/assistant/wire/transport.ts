@@ -83,6 +83,8 @@ export interface ChatTransport {
   attach?(input: AttachInput): AsyncGenerator<Frame>;
   /** Ask the server to stop an answer (`POST .../messages/<id>/cancel/`): the user pressed Stop. Best effort, never throws. */
   cancel?(input: CancelInput): Promise<void>;
+  /** Can the chat answer just now (`GET <mount>/status/`)? `false` only when the server says so; no route, no network, anything unclear: `true`. Never throws. */
+  available?(input: { kind?: string; signal?: AbortSignal }): Promise<boolean>;
 }
 
 export interface TransportConfig {
@@ -94,6 +96,8 @@ export interface TransportConfig {
   attachUrl?: (input: { threadId: string; messageId: string }) => string;
   /** Where an answer is stopped (`.../messages/<id>/cancel/`). Absent: no `cancel`; Stop only closes the connection. */
   cancelUrl?: (input: { threadId: string; messageId: string }) => string;
+  /** Where the server says whether the chat can answer (`<mount>/status/`). Absent: no `available`. */
+  statusUrl?: string;
   /** The request body. Absent: `{text, client_id, context?, attachments?: [{id}], model?}`; files go by id only, the server knows the rest. */
   buildBody?: (input: SendInput) => unknown;
   /** The bearer token, read per request; the header only, never the query string. Signed-in hosts. */
@@ -120,6 +124,13 @@ function problemOf(body: unknown): { field?: string; detail?: string } {
   if (typeof body !== 'object' || body === null) return {};
   const { field, detail } = body as { field?: unknown; detail?: unknown };
   return { ...(typeof field === 'string' ? { field } : {}), ...(typeof detail === 'string' ? { detail } : {}) };
+}
+
+/** The HTTP status that a client's error carries, whatever the client calls it. */
+export function statusOf(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const { statusCode, status, response } = error as { statusCode?: unknown; status?: unknown; response?: { status?: unknown } };
+  return [statusCode, status, response?.status].find((value): value is number => typeof value === 'number');
 }
 
 function rejectCode(status: number, body: unknown): RejectCode {
@@ -189,7 +200,7 @@ export function createTransport(config: TransportConfig): ChatTransport {
       }), signal, input.onEventId);
     },
   };
-  const { attachUrl, cancelUrl } = config;
+  const { attachUrl, cancelUrl, statusUrl } = config;
   if (attachUrl) {
     transport.attach = (input) => {
       const url = new URL(absolute(attachUrl(input)), 'http://relative.invalid');
@@ -208,6 +219,21 @@ export function createTransport(config: TransportConfig): ChatTransport {
         await call(absolute(cancelUrl(input)), { method: 'POST', headers: headersOf(true), body: '{}', keepalive: true });
       } catch {
         // Best effort: the connection is already closed, and the stored answer says what happened.
+      }
+    };
+  }
+  if (statusUrl) {
+    transport.available = async ({ kind, signal }) => {
+      try {
+        const query = kind ? `?kind=${encodeURIComponent(kind)}` : '';
+        const headers = headersOf(false);
+        headers.set('accept', 'application/json');
+        const response = await call(`${absolute(statusUrl)}${query}`, { method: 'GET', headers, ...(signal ? { signal } : {}) });
+        if (response.status === 503) return false;
+        if (!response.ok) return true;
+        return ((await response.json()) as { available?: unknown } | null)?.available !== false;
+      } catch {
+        return true;
       }
     };
   }

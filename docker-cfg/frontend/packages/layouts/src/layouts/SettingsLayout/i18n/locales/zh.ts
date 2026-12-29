@@ -14,6 +14,7 @@ export const zh: SettingsCopy = {
     general: "常规",
     other: "其他",
     language: "语言",
+    letterLanguage: "邮件语言",
     timeZone: "时区",
     theme: "主题",
   },

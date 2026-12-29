@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, test, vi } from 'vitest';
 import type { SendRequest, StreamChunk } from '../../../chat/core';
 import type { Frame } from '../../wire/frames';
 import type { StoredConversation, StoredMessage, StoredThread } from '../../wire/stored';
-import type { ChatTransport } from '../../wire/transport';
+import { ThreadNotFoundError, type ChatTransport } from '../../wire/transport';
 import type { SessionStorage, ThreadApi } from '../threads/sessions';
 import { useSession, type Session, type SessionDeps } from './use-session';
 
@@ -271,4 +271,55 @@ test('the site hears of a conversation once, at its first message, and not when 
   } finally {
     delete page.analytics;
   }
+});
+
+const answers: ChatTransport = { async *open() { yield { type: 'done' } as unknown as Frame; } };
+const settled = (ms = 30) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+
+test('a conversation that does not load is read again quietly', async () => {
+  let times = 0;
+  const { api } = fakeApi(async (id) => { times += 1; if (times < 3) throw new Error('down'); return { id, messages: [message('old')] }; });
+  const session = await mount({ transport: answers, api, storage: memory('kept'), getContext: () => undefined, loadRetryDelaysMs: [1, 1] });
+  await settled();
+  assert.equal(times, 3);
+  assert.equal(ready(session()).session, 'kept');
+  assert.equal(session().notice, null);
+});
+
+test('it never ends in an error: an empty chat with a line, the id is kept, and Retry finds the conversation', async () => {
+  let up = false;
+  const { api } = fakeApi(async (id) => { if (!up) throw new Error('down'); return { id, messages: [message('old')] }; });
+  const storage = memory('kept');
+  const session = await mount({ transport: answers, api, storage, getContext: () => undefined, loadRetryDelaysMs: [1] });
+  await settled();
+  assert.deepEqual([ready(session()).session, ready(session()).history.length, session().notice], [null, 0, 'notLoaded']);
+  assert.equal(storage.value, 'kept');
+  up = true;
+  await act(async () => { session().reload(); });
+  await settled();
+  assert.deepEqual([ready(session()).session, session().notice], ['kept', null]);
+});
+
+test('a refusal is not asked again; a conversation that is gone opens an empty chat with no line', async () => {
+  const refused = fakeApi(async () => { throw Object.assign(new Error('no'), { statusCode: 403 }); });
+  const first = await mount({ transport: answers, api: refused.api, storage: memory('kept'), getContext: () => undefined, loadRetryDelaysMs: [1, 1] });
+  await settled();
+  assert.equal(refused.loads.length, 1);
+  assert.equal(first().notice, 'notLoaded');
+  const gone = fakeApi(async () => { throw new ThreadNotFoundError(); });
+  const storage = memory('of-another-account');
+  const second = await mount({ transport: answers, api: gone.api, storage, getContext: () => undefined });
+  await settled();
+  assert.deepEqual([ready(second()).session, second().notice, storage.value], [null, null, null]);
+});
+
+test('a chat that cannot answer says so when it opens, and is not closed by it', async () => {
+  const { api } = fakeApi();
+  const session = await mount({ transport: answers, api: { ...api, available: async () => false }, getContext: () => undefined });
+  await settled();
+  assert.equal(session().notice, 'closed');
+  assert.equal(ready(session()).kind, 'ready');
+  const silent = await mount({ transport: answers, api: { ...api, available: async () => { throw new Error('x'); } }, getContext: () => undefined });
+  await settled();
+  assert.equal(silent().notice, null);
 });

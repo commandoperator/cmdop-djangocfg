@@ -5,7 +5,7 @@ import type { TreeItemId, TreeMovePosition, TreeNode } from '../types';
 // =====================================================================
 // Drag-and-drop primitives — pure, framework-agnostic.
 //
-// @dnd-kit handles the pointer/keyboard sensors and overlay rendering;
+// @dnd-kit/react handles the pointer;
 // these helpers only translate pointer geometry into a domain-level
 // drop position (`before` / `inside` / `after`) and validate whether
 // a given drag/drop combo is allowed.
@@ -110,14 +110,3 @@ function isDescendant<T>(root: TreeNode<T>, id: TreeItemId): boolean {
 // =====================================================================
 
 export const TREE_DND_MIME = 'application/x-djangocfg-tree';
-
-/**
- * Sentinel droppable id used by `<TreeEmptyArea>` to claim the
- * "root drop target" slot. `<TreeDndProvider>` recognises this id and
- * maps it to `{ id: null, position: 'inside' }` in `dnd.dropTarget`.
- *
- * Lives in `data/` (not in the component) so both producer and
- * consumer reference one constant instead of duplicating the magic
- * string.
- */
-export const TREE_ROOT_DROP_ID = '__tree_root_drop__';

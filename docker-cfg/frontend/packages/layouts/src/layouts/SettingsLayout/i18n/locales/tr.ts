@@ -14,6 +14,7 @@ export const tr: SettingsCopy = {
     general: "Genel",
     other: "Diğer",
     language: "Dil",
+    letterLanguage: "E-posta dili",
     timeZone: "Saat dilimi",
     theme: "Tema",
   },

@@ -41,7 +41,7 @@ all nine trees; an app that wants a tree should ask for the tree.
 
 One package rather than nine, because these share a shape rather than a
 library: none of them carries a heavy dependency the others would pay for. The
-whole external surface is `@dnd-kit/core` (Tree only), three small Radix and
+whole external surface is `@dnd-kit/react` (Tree and Kanban, an exact version while it is 0.x), three small Radix and
 `cva` utilities, and `lucide-react`.
 
 `FileIcon` lives here rather than with the visual widgets because it is a Tree

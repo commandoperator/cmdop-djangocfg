@@ -7,6 +7,23 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.807
+
+29 December 2026.
+
+**Added**
+
+- `createBaseNextConfig` sends `Strict-Transport-Security` in a production build, on an https request, for the host itself: one day. Raise it with `hsts: { maxAge }`, turn it off with `hsts: false`; your own header in `headers` wins.
+- **The board (`Kanban`, `@djangocfg/widget-data` 0.1.42) works by finger and by keyboard**: a menu "Move" on each card, a line where the card lands, columns that refuse a card (`canMoveCard`), links and buttons in cards that work.
+- The chat (`@djangocfg/widget-chat` 0.1.108) says at once when it cannot answer and offers the contact page; a conversation that does not load leaves an empty chat, not an error.
+
+- Settings: **"E-mail language"**, the language that letters come in, kept in the account and apart from the language of the page. For every signed-in person.
+
+**Changed**
+
+- Drag and drop runs on `@dnd-kit/react` (tree and board); `@dnd-kit/core` is gone from `widget-data`. In the tree nothing changes for a host.
+- **`Kanban` calls `onMoveCard` / `onReorderCard` once, at the drop**, no longer at every card on the way. `useKanbanContext` has `placeCard` in place of `setDragState`, and `dragState.overIndex` in place of `overCardId`.
+
 ## 2.1.806
 
 29 December 2026.
@@ -548,15 +565,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 - `@djangocfg/widget-code` 0.1.32 `Editor`: a value set through the `value` prop is no longer reported back through `onChange` as the visitor's edit (a form saw a reset as a user change); unmount no longer throws (the editor is disposed before its model). `DiffEditor` unmount no longer throws "TextModel got disposed before DiffEditorWidget model got reset" (same order fix). Stories `ControlledSafety` (one change per keystroke, cursor kept on echo, one Monaco instance across parent re-renders) and `DiffUnmountSafety`, mutation-checked.
 - `@djangocfg/widget-data` 0.1.40 `Masonry`: a shorter list shrinks the grid (24 tiles filtered to 3 left it as tall as the 24); a negative or fractional `columnCount`, or a zero column width with no gap, no longer throws `RangeError`. Stories `ShrinkAndReRenderSafety`, `BadInputSafety`, `UnmountSafety` and a server test, mutation-checked.
 - `@djangocfg/widget-forms` 0.1.41 `FileUpload`: a controlled parent heard every pick twice through `onValueChange`; now once. `defaultValue` is the starting list only: a cleared list no longer refills when the parent re-renders with an inline array. A file picked in the same task as the uploader unmounts no longer starts uploading afterwards (pending frames are cancelled). `maxFiles` counts valid files only, so a wrong-type file no longer takes the slot of a good one. The first render (server too) shows the starting list. The hidden input has a real `<label>` and the list drops `aria-orientation` (both axe errors). Safety stories `ControlledSafety`, `DefaultValueSafety`, `RejectionSafety`, `UnmountSafety`, `KeyboardSafety` and a server render test, each fix mutation-checked.
-
-## 2.1.755
-
-17 December 2026.
-
-**Added**
-
-- Source gate `scripts/check-effect-defaults.mjs` (in `make check-source`, `pnpm lint` and the publish gates): fails on an effect keyed on a destructuring default that is new every render (`= []`, `= {}`, an arrow function) and that sets state, the render loop behind the 2026-12-16 `MultiSelectPro` freeze. Catches that component's pre-fix source; the current tree is clean.
-
-**Fixed**
-
-- `@djangocfg/ui-core` `useNotificationSounds` without `sounds`: one frozen empty map instead of a fresh `{}` default, so the hook no longer re-sends the map to its sound bus on every render. Test added.

@@ -59,9 +59,13 @@ interface HarnessProps {
   sitePages?: readonly string[];
   /** What the server still sends for an answer that was being written when the page opened (`transport.attach`). */
   rest?: ScriptStep[];
+  /** What the server says at the door (`GET status/`). */
+  available?: boolean;
+  /** The conversation cannot be read. */
+  lost?: boolean;
 }
 
-function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest, contact, guestInvite, sitePages }: HarnessProps) {
+function Harness({ script, thread = { id: null, messages: [] }, reconciled, loadDelay = 300, rest, contact, guestInvite, sitePages, available = true, lost = false }: HarnessProps) {
   const transport = useMemo<ChatTransport>(
     () => ({ ...scriptedTransport(script), ...(rest ? { attach: (input) => scriptedTransport(rest).open({ text: '', clientId: '', signal: input.signal }) } : {}) }),
     [script, rest],
@@ -71,10 +75,11 @@ function Harness({ script, thread = { id: null, messages: [] }, reconciled, load
     return {
       list: async () => (thread.id ? [{ id: thread.id, title: 'Earlier', last_message_at: '2026-10-24T10:00:00Z', message_count: thread.messages.length }] : []),
       create: async () => ({ id: 'new-session', title: '', last_message_at: '2026-10-24T10:00:00Z', message_count: 0 }),
-      load: () => new Promise((resolve) => setTimeout(() => resolve(calls++ > 0 && reconciled ? reconciled : thread), loadDelay)),
+      available: async () => available,
+      load: () => lost ? Promise.reject(new Error('down')) : new Promise((resolve) => setTimeout(() => resolve(calls++ > 0 && reconciled ? reconciled : thread), loadDelay)),
     };
-  }, [thread, reconciled, loadDelay]);
-  const session = useSession({ transport, api, getContext: () => undefined, copy, sitePages });
+  }, [thread, reconciled, loadDelay, available, lost]);
+  const session = useSession({ transport, api, getContext: () => undefined, copy, sitePages, loadRetryDelaysMs: [50] });
   if (session.thread.kind !== 'ready') return <p className="p-4 text-sm text-muted-foreground">{session.thread.kind === 'error' ? 'Could not load the conversation.' : 'Loading…'}</p>;
   return (
     <div className="mx-auto flex h-[640px] max-w-md flex-col rounded-xl border">
@@ -109,6 +114,34 @@ export const UnavailableWithContact: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: /refund policy/i }));
     await expect(await canvas.findByRole('link', { name: 'Contact us' }, { timeout: 5000 })).toHaveAttribute('href', '#contact');
+  },
+};
+/** No money at the provider, known before anybody asks: the line stands there when the chat opens. The field stays open, and an answer takes the line away. */
+export const ClosedAtTheDoor: Story = {
+  tags: ['contract'],
+  args: { script: [run, ...words('We are back. '), done], available: false, contact: { href: '/contact' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole('link', { name: 'Contact us' }, { timeout: 5000 })).toHaveAttribute('href', '/contact');
+    await expect(canvas.getByText(/Sorry, the chat is unavailable right now/)).toBeVisible();
+    await userEvent.type(canvas.getByRole('textbox'), 'Anybody there?{Enter}');
+    await canvas.findByText(/We are back/, undefined, { timeout: 5000 });
+    await expect(canvas.queryByRole('link', { name: 'Contact us' })).toBeNull();
+  },
+};
+/** The same on a site without a contact page. */
+export const ClosedWithoutContact: Story = { tags: ['contract'], args: { script: [run, done], available: false }, play: async ({ canvasElement }) => { await expect(await within(canvasElement).findByText(/technical reasons/, undefined, { timeout: 5000 })).toBeVisible(); } };
+/** The conversation from before cannot be read: an empty chat that works, never a dead end. */
+export const NotLoaded: Story = {
+  tags: ['contract'],
+  args: { script: [run, ...words('Sure. '), done], thread: HISTORY, lost: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('The earlier conversation did not load.', undefined, { timeout: 5000 })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await userEvent.type(canvas.getByRole('textbox'), 'Hello{Enter}');
+    await canvas.findByText(/Sure\./, undefined, { timeout: 5000 });
+    await expect(canvas.queryByText('The earlier conversation did not load.')).toBeNull();
   },
 };
 /** The same without a contact page: only the sentence. A failure that may pass offers no page either. */

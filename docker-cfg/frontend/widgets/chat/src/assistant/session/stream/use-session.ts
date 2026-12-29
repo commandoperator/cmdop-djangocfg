@@ -14,12 +14,13 @@ import { sessionCopyFor } from './session-copy';
 
 import type { ChatContext, Phase } from '../../wire/frames';
 import type { StoredConversation, StoredThread } from '../../wire/stored';
-import { ThreadNotFoundError, type ChatHttpError, type ChatTransport } from '../../wire/transport';
+import { type ChatHttpError, type ChatTransport } from '../../wire/transport';
 import { createStreamAdapter, type AdapterDeps } from './adapter';
 import { sendFeedbackTurn } from './feedback';
 import { fromStoredThread } from './from-stored';
+import { readOnOpening, whenClosed } from './opening';
 import { reconcile } from './reconcile';
-import { NO_SESSION, restoreSession, type SessionStorage, type ThreadApi } from '../threads/sessions';
+import { NO_SESSION, type SessionStorage, type ThreadApi } from '../threads/sessions';
 
 /** The kinds a live payload may have: the host's explicit list, else the keys of its renderers plus the package's own blocks, else no filter (`undefined`). */
 export function payloadKindsOf({ payloadKinds, dataRenderers }: Pick<SessionDeps, 'payloadKinds' | 'dataRenderers'>): readonly string[] | undefined {
@@ -70,14 +71,17 @@ export interface SessionDeps {
   copy?: SessionCopy;
   onRejected?: (error: ChatHttpError) => void;
   onNetworkFailure?: () => void;
+  /** The waits before a conversation that did not load is read again, in ms. Default: 1 s, then 3 s. */
+  loadRetryDelaysMs?: readonly number[];
 }
 
-/** `id` is the transcript's identity (the session plus a revision: a new one reseeds the widget); `session` is the session itself, `null` before the first send. */
+/** `id` is the transcript's identity (the session plus a revision: a new one reseeds the widget); `session` is the session itself, `null` before the first send.
+ * `error` is not given any more (0.1.108): a conversation that does not load leaves an empty chat and the notice `notLoaded`. */
 export type ThreadState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; id: string; session: string | null; history: ChatMessage[] };
 
 /**
  * `reconnecting`: the stream was lost and the server is being asked; `stalled`: the answer is still running after the budget (offer Retry);
- * `unavailable`: it cannot answer for now, so the chat offers the site's contact page (`AssistantChat contact`).
+ * `unavailable`, `closed`, `notLoaded`: see `SessionNotice`.
  */
 export type { SessionNotice };
 
@@ -125,7 +129,7 @@ export function useSession(given: SessionDeps): Session {
   const onActive = useCallback((active: boolean) => {
     activity.current.busy = active;
     if (active) {
-      setNotice((shown) => (shown === 'unavailable' ? null : shown)); // asked again: perhaps it can now
+      setNotice((shown) => (shown === 'unavailable' || shown === 'closed' || shown === 'notLoaded' ? null : shown)); // asked all the same: perhaps it can now
       if (activity.current.empty) tellAnalytics('assistant_started');
       activity.current.empty = false;
       activity.current.turn += 1;
@@ -199,19 +203,19 @@ export function useSession(given: SessionDeps): Session {
     setNotice(null);
     const { api, storage } = ref.current;
     if (!api) return seed(NO_SESSION, signal);
-    const restore = () => restoreSession({ api, storage, signal });
-    const read = current.current
-      ? api.load(current.current, signal).catch((error: unknown) => {
-          signal.throwIfAborted();
-          if (!(error instanceof ThreadNotFoundError)) throw error;
-          remember(null, signal); // the shown session is gone: fall back to the newest
-          return restore();
-        })
-      : restore();
-    read.then(
+    const turn = activity.current.turn;
+    readOnOpening({ api, storage, signal, shown: current.current, forget: () => remember(null, signal), delays: ref.current.loadRetryDelaysMs }).then(
       (conversation) => seed(conversation, signal),
-      () => !signal.aborted && setThread({ kind: 'error' }),
+      () => {
+        if (signal.aborted) return;
+        // No dead end: an empty chat that works, and a line with Retry. The storage keeps the id, so the conversation is there at the next visit.
+        current.current = null;
+        activity.current.empty = true;
+        setThread({ kind: 'ready', id: `new:${++revision.current}`, session: null, history: [] });
+        setNotice('notLoaded');
+      },
     );
+    whenClosed(api, signal, () => activity.current.turn === turn && setNotice((shown) => shown ?? 'closed')); // asked meanwhile: the answer itself says it
   }, [seed, remember, getLifetimeSignal]);
 
   useEffect(() => {

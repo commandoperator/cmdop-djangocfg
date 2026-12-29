@@ -1,8 +1,8 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
-import { memo, useCallback } from 'react';
-import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { memo } from 'react';
+import { useDraggable } from '@dnd-kit/react';
 import { cn } from '@djangocfg/ui-core/lib';
 
 import { useTreeContext } from '../context/TreeContext';
@@ -87,38 +87,14 @@ function TreeRowRaw<T>({ row, className }: TreeRowProps<T>) {
 
   // ─── DnD wiring ──────────────────────────────────────────────────
   // Hooks are called unconditionally so we don't violate rules-of-
-  // hooks; the `disabled` flag short-circuits @dnd-kit when DnD is off
+  // hooks; the `disabled` flag short-circuits the library when DnD is off
   // or the row is in inline rename.
   //
-  // Drop-zone resolution (before/inside/after) is centralised in
-  // `<TreeDndProvider>` via `onDragMove` — rows don't need a
-  // `onPointerMove` of their own. Saves a listener × N rows.
+  // The drop place (row, before/inside/after) is found centrally in
+  // `<TreeDndProvider>` — rows carry no listener for it.
   const dndDisabled = !dnd.active || isRenaming || node.disabled;
-  const draggable = useDraggable({ id: node.id, disabled: dndDisabled });
-  /**
-   * dnd-kit's DESCRIPTIVE aria only.
-   *
-   * `draggable.attributes` also carries `role: 'button'`, `tabIndex: 0` and
-   * `aria-disabled`, and it was spread AFTER this row's own attributes — so
-   * while drag was enabled the row stopped being a `treeitem` (a tree of
-   * buttons announces as a list of buttons) and every row became tab-stoppable,
-   * defeating the roving tabindex the keyboard navigation depends on. tsc
-   * reported it as three duplicate props; the symptom was only audible.
-   */
-  const dragAria = {
-    'aria-roledescription': draggable.attributes['aria-roledescription'],
-    'aria-describedby': draggable.attributes['aria-describedby'],
-    'aria-pressed': draggable.attributes['aria-pressed'],
-  };
-  const droppable = useDroppable({ id: node.id, disabled: dndDisabled });
-
-  const setRowEl = useCallback(
-    (el: HTMLDivElement | null) => {
-      draggable.setNodeRef(el);
-      droppable.setNodeRef(el);
-    },
-    [draggable, droppable],
-  );
+  // The ref only: the row keeps its own role and its roving tabindex (`dragOptions` leaves the library's Accessibility plugin out).
+  const { ref: dragRef } = useDraggable({ id: node.id, disabled: dndDisabled });
 
   const isAllowedDrop =
     dropPosition && !isDragging
@@ -169,7 +145,7 @@ function TreeRowRaw<T>({ row, className }: TreeRowProps<T>) {
 
   const trigger = (
     <div
-      ref={dnd.active ? setRowEl : undefined}
+      ref={dnd.active ? dragRef : undefined}
       id={treeRowDomId(node.id)}
       role="treeitem"
       aria-level={level + 1}
@@ -202,8 +178,6 @@ function TreeRowRaw<T>({ row, className }: TreeRowProps<T>) {
           : { height: 'var(--tree-row-height)' }),
         gap: 'var(--tree-gap)',
       }}
-      {...(dnd.active ? draggable.listeners : {})}
-      {...(dnd.active ? dragAria : {})}
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
       onContextMenu={handleContextMenu}

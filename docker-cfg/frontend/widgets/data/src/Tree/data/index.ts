@@ -24,7 +24,6 @@ export {
   resolveDropZone,
   defaultCanDrop,
   TREE_DND_MIME,
-  TREE_ROOT_DROP_ID,
 } from './dnd';
 export type { DropZoneInput, CanDropInput } from './dnd';
 export {

@@ -9,9 +9,10 @@ import { ThemeSegmented } from '@djangocfg/ui-core/theme';
 import { LocaleSwitcherDropdown } from '../../_components/locale-switcher';
 import { useSettingsCopy } from '../i18n';
 import { useLayoutI18nOptional } from '../../../shared/LayoutI18nProvider';
+import { LetterLanguageRow } from './LetterLanguageRow';
 
 /**
- * Preferences as native SettingRows (Language + Time zone + Theme), so they share the exact
+ * Preferences as native SettingRows (Language + Language of e-mails + Time zone + Theme), so they share the exact
  * row/divider/spacing of the rest of the settings panel. Mirrors the controls
  * from ProfileLayout's PreferencesSection but in the lighter Claude-style row
  * layout. Language only renders when there is more than one.
@@ -41,6 +42,7 @@ export const PreferencesRows: React.FC = () => {
           }
         />
       )}
+      <LetterLanguageRow />
       <SettingRow
         label={copy.prefs.timeZone}
         action={<TimezoneSelect value={preference} onChange={setTimezone} className="w-72" />}

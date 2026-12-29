@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.108] - 2026-12-29
+
+- **A chat that cannot answer says so when it opens**: sorry, and the button to the site's contact page (`AssistantChat contact`), before anybody writes a question. New notice `closed`, asked from the server (`GET <mount>/status/`, django-cfg 2.4.289; an older one reads as working). The field stays open: a question asked all the same is tried, and an answer takes the line away.
+- Plainer words when the chat is unavailable, in 17 languages, with "write to us" beside the contact button.
+- **A conversation that does not load is no dead end.** It is read again quietly, twice; then the chat opens empty with a line and Retry (notice `notLoaded`). `thread.kind: 'error'` is not given any more. The remembered conversation is kept for the next visit.
+- A 404 that a generated client throws (`statusCode`, `status`, `response.status`) means "gone", like a returned one. Drop your own mapping around `load`.
+
 ## [0.1.107] - 2026-12-29
 
 - **A card stays where it stood after a reload.** `StoredPart.text_offset` (django-cfg 2.4.287) says how much of the text came before the card, and `fromStored` cuts the text there. Without it the cards follow the text, as before. A host with its own history mapping passes `text_offset` on.

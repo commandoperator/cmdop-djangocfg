@@ -624,6 +624,29 @@ export const SignOutOtherDevices: Story = {
   },
 };
 
+/** Settings > Preferences: the language that e-mails come in is a thing of the account, on a site with one language too. */
+export const LanguageOfEmails: Story = {
+  tags: ['contract'],
+  args: { withAppSections: false },
+  beforeEach: withSession(),
+  render: (args) => (
+    <>
+      <SettingsInlineFrame {...args} />
+      <Toaster />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await within(canvasElement).findByRole('tab', { name: 'Preferences' }));
+    const choice = await within(canvasElement).findByRole('combobox', { name: 'E-mail language' });
+    choice.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await page.findByRole('option', { name: 'Deutsch' }));
+    await page.findByText(/updated/i);
+    await waitFor(() => expect(within(canvasElement).getByRole('combobox', { name: 'E-mail language' })).toHaveTextContent('Deutsch'));
+  },
+};
+
 /** A site without API keys (`builtins.apiKeys: false`) does not speak of one. */
 export const SignOutOtherDevicesWithoutKeys: Story = {
   tags: ['contract'],

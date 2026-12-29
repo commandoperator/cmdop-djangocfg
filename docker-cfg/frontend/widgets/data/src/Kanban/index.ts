@@ -21,6 +21,7 @@ export type {
   KanbanCard as KanbanCardType,
   KanbanColumn as KanbanColumnType,
   KanbanDragState,
+  KanbanLabels,
   KanbanCardId,
   KanbanColumnId,
 } from './types';

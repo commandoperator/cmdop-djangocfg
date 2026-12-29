@@ -14,6 +14,7 @@ export const ko: SettingsCopy = {
     general: "일반",
     other: "기타",
     language: "언어",
+    letterLanguage: "이메일 언어",
     timeZone: "시간대",
     theme: "테마",
   },

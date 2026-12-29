@@ -14,6 +14,7 @@ export const sv: SettingsCopy = {
     general: "Allmänt",
     other: "Övrigt",
     language: "Språk",
+    letterLanguage: "Språk i mejl",
     timeZone: "Tidszon",
     theme: "Tema",
   },

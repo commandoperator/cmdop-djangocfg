@@ -17,7 +17,7 @@ export interface ReconcileDeps {
   budgetMs?: number;
 }
 
-const wait = (ms: number, signal: AbortSignal) =>
+export const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
     const finish = () => {
       clearTimeout(timer);

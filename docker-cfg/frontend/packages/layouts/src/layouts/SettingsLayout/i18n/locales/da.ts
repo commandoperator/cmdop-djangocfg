@@ -14,6 +14,7 @@ export const da: SettingsCopy = {
     general: "Generelt",
     other: "Andet",
     language: "Sprog",
+    letterLanguage: "Sprog i e-mails",
     timeZone: "Tidszone",
     theme: "Tema",
   },

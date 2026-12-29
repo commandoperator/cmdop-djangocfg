@@ -14,6 +14,7 @@ export const nl: SettingsCopy = {
     general: "Algemeen",
     other: "Overig",
     language: "Taal",
+    letterLanguage: "Taal van e-mails",
     timeZone: "Tijdzone",
     theme: "Thema",
   },
