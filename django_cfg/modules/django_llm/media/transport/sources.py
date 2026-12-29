@@ -5,11 +5,12 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
-import ipaddress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, TypeAlias
 from urllib.parse import unquote, urlsplit
+
+from django_cfg.core.public_address import is_public_address
 
 from ...core.image_io import FieldFileLike
 from .errors import MediaSourceError
@@ -43,10 +44,10 @@ def validate_public_url(value: str) -> str:
     if hostname == "localhost" or hostname.endswith(".local"):
         raise MediaSourceError("public media URL must not target a local host")
     try:
-        address = ipaddress.ip_address(hostname)
+        public = is_public_address(hostname)
     except ValueError:
         return value
-    if not address.is_global:
+    if not public:
         raise MediaSourceError("public media URL must not target a private address")
     return value
 

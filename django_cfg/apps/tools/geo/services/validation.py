@@ -26,7 +26,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Optional, Sequence
 
 if TYPE_CHECKING:
-    from .schemas import PointCheck
+    from .schemas import GeocodingResult, PointCheck
 
 logger = logging.getLogger(__name__)
 
@@ -304,11 +304,34 @@ def get_geocode_validator() -> GeocodeValidator:
     return _validator
 
 
+def with_verdict(result: GeocodingResult, country_code: Optional[str] = None, address: Optional[str] = None) -> GeocodingResult:
+    """The result with a verdict on its point for the `address` that was asked. Never raises; on error the result passes through."""
+    try:
+        verdict = get_geocode_validator().validate(
+            result.latitude,
+            result.longitude,
+            country_code=result.address.country_code,
+            state_name=result.address.state,
+            requested_country_code=country_code,
+            address=address,
+        )
+    except Exception as e:  # validation must never break geocoding
+        logger.warning(f"Geocode validation error: {e}")
+        return result
+
+    return result.model_copy(update={
+        "validation_status": verdict.status.value,
+        "validation_reason": verdict.reason or None,
+        "validation_distance_km": verdict.distance_km,
+    })
+
+
 __all__ = [
     "ValidationStatus",
     "GeocodeValidation",
     "GeocodeValidator",
     "get_geocode_validator",
+    "with_verdict",
     "coordinates_in_domain",
     "is_null_island",
     "is_finite_number",

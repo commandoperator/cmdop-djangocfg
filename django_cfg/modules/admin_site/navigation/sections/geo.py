@@ -13,6 +13,9 @@ def build_geo_section() -> NavigationSection:
     geo = getattr(get_current_config(), "geo", None)
     if geo and (geo.sources or getattr(geo, "own_places", None)):
         items.append(NavBuilder.item("Places", Icons.PLACE, "cfg_geo", "place"))
+    if geo and getattr(geo, "map", None):
+        items.append(NavBuilder.item("Map answers", Icons.PIN_DROP, "cfg_geo", "mapanswer"))
+        items.append(NavBuilder.item("Map queue", Icons.PENDING_ACTIONS, "cfg_geo", "maprequest"))
     return NavigationSection(
         title="Geo",
         separator=True,

@@ -5,7 +5,7 @@ Provides admin displays and utilities for geographic data.
 """
 
 from .displays import CoordinatesDisplay, CountryDisplay, GeoLocationDisplay
-from .model_admins import CityAdmin, CountryAdmin, PlaceAdmin, StateAdmin
+from .model_admins import CityAdmin, CountryAdmin, MapAnswerAdmin, MapRequestAdmin, PlaceAdmin, StateAdmin
 
 __all__ = [
     # Displays
@@ -17,4 +17,6 @@ __all__ = [
     "StateAdmin",
     "CityAdmin",
     "PlaceAdmin",
+    "MapAnswerAdmin",
+    "MapRequestAdmin",
 ]

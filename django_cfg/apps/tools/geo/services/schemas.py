@@ -166,6 +166,34 @@ class PointCheck(BaseModel):
     other_country: Optional[str] = None  # ISO code, when the nearest town of all, at most 150 km off, lies in another country
 
 
+class Located(BaseModel):
+    """What ``locate`` and ``answers`` say of an address.
+
+    ``failed``, ``later`` and ``off`` say nothing about the address: whoever keeps misses keeps only ``not_found``. Look at ``precision``
+    and ``verdict`` before a point is used: a ``place`` is the middle of a town, a province or an area and no point to draw a home at, and
+    ``far`` says that the point contradicts the address.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    status: Literal[
+        "found",
+        "not_found",  # the map was asked and knows nothing; of a `wanted` precision: nothing so narrow
+        "failed",  # the map was down or shut us out; the queue asks again by itself
+        "later",  # it waits in the queue
+        "off",  # nobody asks: no map in GeoConfig, switched off in the admin, or no cache that all processes share
+        "unknown",  # only from `answers`: nobody has put this key into the queue
+    ]
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    precision: Optional[Literal["building", "street", "place"]] = None  # what the map found, not what was asked
+    source: Optional[str] = None  # "local", "nominatim", "photon"
+    display_name: Optional[str] = None
+    verdict: Optional[Literal["fits", "near_wider", "far", "unknown", "invalid"]] = None  # as in PointCheck, with its reason and km
+    reason: Optional[str] = None
+    km: Optional[float] = None
+
+
 class LocationDTO(BaseModel):
     """Composite location with all resolved data."""
 
@@ -296,6 +324,7 @@ __all__ = [
     "CityDTO",
     "LocationDTO",
     "NearbyResult",
+    "Located",
     # Geocoding
     "AddressComponents",
     "GeocodingResult",

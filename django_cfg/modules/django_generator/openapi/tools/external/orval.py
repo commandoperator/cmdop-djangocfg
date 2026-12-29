@@ -78,6 +78,8 @@ _DIRECT_MODEL_IMPORTS_TIMEOUT_S = 120
 _DIRECT_MODEL_IMPORTS_SCRIPT = Path(__file__).with_name("direct_model_imports.cjs")
 _FAKER_ZOD_ENUMS_TIMEOUT_S = 120
 _FAKER_ZOD_ENUMS_SCRIPT = Path(__file__).with_name("faker_zod_enums.cjs")
+_LIGHT_SCHEMAS_TIMEOUT_S = 120
+_LIGHT_SCHEMAS_SCRIPT = Path(__file__).with_name("light_schemas.cjs")
 
 
 @dataclass(slots=True)
@@ -457,6 +459,33 @@ def valid_faker_zod_enum_options(tree: Path, *, cwd: Path) -> dict[str, int]:
     return report
 
 
+def light_schemas(tree: Path, *, cwd: Path) -> dict[str, int]:
+    """Field descriptions as JSDoc instead of ``.describe()``, and schemas a bundler may drop.
+
+    A web page downloads neither the texts nor a schema that nothing on it uses. Types and checks stay as Orval wrote
+    them. The command-line profile keeps ``.describe()``: a program may print it.
+    """
+    node = shutil.which("node")
+    if node is None or not _LIGHT_SCHEMAS_SCRIPT.is_file():
+        raise ToolNotInstalledError("node or the bundled light schemas transformer is missing")
+    try:
+        proc = subprocess.run(  # noqa: S603 -- fixed bundled script, pinned workspace toolchain, no shell
+            [node, str(_LIGHT_SCHEMAS_SCRIPT), str(Path(cwd).resolve()), str(Path(tree).resolve())],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=_LIGHT_SCHEMAS_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ToolExecutionError("light schemas rewrite timed out") from exc
+    if proc.returncode:
+        raise ToolExecutionError(f"light schemas rewrite failed: {(proc.stderr or proc.stdout).strip()[-2000:]}")
+    try:
+        return json.loads(proc.stdout)
+    except ValueError as exc:
+        raise ToolExecutionError("light schemas rewrite produced no JSON report") from exc
+
+
 def generate(
     spec_path: Path,
     out_dir: Path,
@@ -623,6 +652,8 @@ def generate(
         direct_runtime_model_imports(out_dir, cwd=cwd)
         if mock:
             valid_faker_zod_enum_options(out_dir, cwd=cwd)
+        # Last: the step above reads the plain `zod.enum([...])` declarations.
+        light_schemas(out_dir, cwd=cwd)
 
     # Orval intentionally ignores vendor extensions such as ``x-realtime``.
     # Render WebSocket topic builders as a separate protocol adapter beside
@@ -656,6 +687,7 @@ __all__ = [
     "format_tree",
     "generate",
     "installed_version",
+    "light_schemas",
     "node_version",
     "render_cfg_ts",
     "render_config",

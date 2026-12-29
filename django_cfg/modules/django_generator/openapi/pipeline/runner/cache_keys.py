@@ -51,7 +51,7 @@ def generator_signature() -> str:
 
     h = hashlib.sha256(str(CFG_VERSION).encode())
     files = sorted(
-        p for p in _GENERATOR_ROOT.rglob("*.py")
+        p for pattern in ("*.py", "*.cjs") for p in _GENERATOR_ROOT.rglob(pattern)
         if "__pycache__" not in p.parts and "tests" not in p.parts and ".archive" not in p.parts
     )
     for path in [*files, _CONTRACT]:

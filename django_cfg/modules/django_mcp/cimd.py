@@ -32,7 +32,6 @@ Code declares ``http://localhost/callback`` and listens on a random port.
 from __future__ import annotations
 
 import hashlib
-import ipaddress
 import json
 import logging
 import re
@@ -41,6 +40,8 @@ import threading
 import time
 from typing import Callable, Optional
 from urllib.parse import urlparse
+
+from django_cfg.core.public_address import is_public_address
 
 logger = logging.getLogger(__name__)
 
@@ -84,13 +85,6 @@ def is_metadata_url(client_id: object) -> bool:
     )
 
 
-def _public(address: str) -> bool:
-    ip = ipaddress.ip_address(address.split("%", 1)[0])
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
-    return ip.is_global and not ip.is_multicast
-
-
 def _resolve(host: str, port: int) -> list[str]:
     return [info[4][0] for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
 
@@ -102,7 +96,7 @@ def host_is_public(host: str, port: int = 443, resolve: Optional[Callable[[str, 
     except (OSError, UnicodeError):
         return False
     try:
-        return bool(addresses) and all(_public(a) for a in addresses)
+        return bool(addresses) and all(is_public_address(a) for a in addresses)
     except ValueError:
         return False
 

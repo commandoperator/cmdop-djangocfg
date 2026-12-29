@@ -17,7 +17,8 @@ from django.db.models.functions import Lower
 from django_cfg.core.state import get_current_config
 
 from .database import plain_name, without_the
-from .own_rows import NO_ROWS, SOURCE as OWN, OwnRow, own_rows
+from .own_rows import NO_ROWS, OwnRow, own_rows
+from .own_rows import SOURCE as OWN
 from .schemas import PlaceDTO
 from .validation import haversine_km
 from .wide_names import wide_names
@@ -32,6 +33,13 @@ _NOT_SIMPLE = r"[^a-zA-Z0-9 ]|  |^ | $"
 def _has_sources() -> bool:
     geo = getattr(get_current_config(), "geo", None)
     return bool(geo and geo.sources)
+
+
+def _words_of_a_country(plain: str) -> list[str]:
+    """Letters that stand alone are one abbreviation: "u s virgin islands"."""
+    words = plain.split()
+    letters = "".join(word for word in words if len(word) == 1)
+    return sorted([*(word for word in words if len(word) > 1 and word not in ("the", "of")), *([letters] if letters else [])])
 
 
 class _ByName:
@@ -89,6 +97,11 @@ class TableNames:
 
     def country_named(self, name: str) -> PlaceDTO | None:
         return self._wide.country_names.get(without_the(name))
+
+    def is_country_in_other_words(self, name: str, country: PlaceDTO) -> bool:
+        """ "US Virgin Islands" for Virgin Islands (US): the words of one of its names in another order, "U.S." being one of them."""
+        wanted = _words_of_a_country(name)
+        return any(one.id == country.id and _words_of_a_country(known) == wanted for known, one in self._wide.country_names.items())
 
     def country_coded(self, code: str) -> PlaceDTO | None:
         return self._wide.country_codes.get(code)

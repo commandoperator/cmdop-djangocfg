@@ -1,0 +1,129 @@
+{
+  "about": "What a letter may hold, for both sides. The server's letter_from_markdown makes `text` of `markdown`. The editor's format=\"letter\" opens `markdown` and writes `editor` (or the same), and the server makes the same `text` of that, blank lines aside.",
+  "cases": [
+    {
+      "name": "a line break stays",
+      "markdown": "Dear Ana,\nthank you.",
+      "text": "Dear Ana,\nthank you.",
+      "editor": "Dear Ana,  \nthank you."
+    },
+    {
+      "name": "paragraphs",
+      "markdown": "One.\n\nTwo.",
+      "text": "One.\n\nTwo."
+    },
+    {
+      "name": "bold and italic",
+      "markdown": "It is **free** in *May*.",
+      "text": "It is free in May."
+    },
+    {
+      "name": "a list",
+      "markdown": "- one\n- two",
+      "text": "- one\n- two",
+      "editor": "- one\n- two"
+    },
+    {
+      "name": "a numbered list",
+      "markdown": "1. one\n2. two",
+      "text": "1. one\n2. two"
+    },
+    {
+      "name": "a quote",
+      "markdown": "> You wrote\n\nYes.",
+      "text": "> You wrote\n\nYes."
+    },
+    {
+      "name": "a link",
+      "markdown": "See [the plan](https://example.com/plan).",
+      "text": "See the plan (https://example.com/plan)."
+    },
+    {
+      "name": "a mail address",
+      "markdown": "Write to [us](mailto:office@example.com).",
+      "text": "Write to us (office@example.com)."
+    },
+    {
+      "name": "a mark in brackets is no link",
+      "markdown": "The price is [MISSING: the price of May].",
+      "text": "The price is [MISSING: the price of May].",
+      "editor": "The price is \\[MISSING: the price of May\\]."
+    },
+    {
+      "name": "a mark before a parenthesis",
+      "markdown": "[MISSING: price] (per month)",
+      "text": "[MISSING: price] (per month)",
+      "editor": "\\[MISSING: price\\] (per month)"
+    },
+    {
+      "name": "a sum is no emphasis",
+      "markdown": "5 * 3 * 2 = 30",
+      "text": "5 * 3 * 2 = 30",
+      "editor": "5 \\* 3 \\* 2 = 30"
+    },
+    {
+      "name": "a signature is no heading",
+      "markdown": "Best\n---\nMira",
+      "text": "Best\n---\nMira",
+      "editor": "Best  \n---\n\nMira"
+    },
+    {
+      "name": "names with underscores",
+      "markdown": "file_name_one",
+      "text": "file_name_one",
+      "editor": "file\\_name\\_one"
+    },
+    {
+      "name": "signs of HTML are words",
+      "markdown": "R&D &copy",
+      "text": "R&D &copy",
+      "editor": "R&amp;D &amp;copy"
+    },
+    {
+      "name": "an entity is its sign",
+      "markdown": "a &lt; b &amp; c",
+      "text": "a < b & c"
+    },
+    {
+      "name": "a heading is a bold line",
+      "markdown": "# Offer\n\nText.",
+      "text": "Offer\n\nText.",
+      "editor": "**Offer**\n\nText."
+    },
+    {
+      "name": "a line is a line",
+      "markdown": "One.\n\n---\n\nTwo.",
+      "text": "One.\n\n---\n\nTwo."
+    },
+    {
+      "name": "code is as written",
+      "markdown": "Run `x` now.",
+      "text": "Run `x` now.",
+      "editor": "Run \\`x\\` now."
+    },
+    {
+      "name": "struck out is as written",
+      "markdown": "~~old~~ new",
+      "text": "~~old~~ new",
+      "editor": "\\~\\~old\\~\\~ new"
+    },
+    {
+      "name": "a picture is its words",
+      "markdown": "![our house](https://example.com/a.png)",
+      "text": "our house",
+      "editor": "our house"
+    },
+    {
+      "name": "a block of code",
+      "markdown": "```\nx\n```",
+      "text": "```\nx\n```",
+      "editor": "\\`\\`\\`  \nx  \n\\`\\`\\`"
+    },
+    {
+      "name": "an empty line left by Enter",
+      "markdown": "One.\n\n&nbsp;\n\nTwo.",
+      "text": "One.\n\nTwo.",
+      "editor": "One.\n\n\n\nTwo."
+    }
+  ]
+}

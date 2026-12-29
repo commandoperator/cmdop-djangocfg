@@ -235,4 +235,79 @@ class PlaceName(models.Model):
         return self.name
 
 
-__all__ = ["Country", "State", "City", "Place", "PlaceName"]
+class MapAnswer(models.Model):
+    """
+    What an outside map said to one question, also that it knows nothing. Written by `services/map_memory.py`.
+
+    A table and not the cache: a cleared cache would ask everything anew. The question is kept as it was sent, for a person has to see what
+    went out, and an address can be personal: rows may be deleted, in the admin or by age, and are then asked for again when somebody needs them.
+    """
+
+    class Kind(models.TextChoices):
+        ADDRESS = "address", "Address"
+        ANYWHERE = "anywhere", "Address, not only in its country"
+        POINT = "point", "Point"
+
+    class Status(models.TextChoices):
+        FOUND = "found", "Found"
+        NOT_FOUND = "not_found", "Not found"
+        FAILED = "failed", "The map failed"
+        ASKING = "asking", "Not all maps asked yet"
+
+    key = models.CharField(max_length=64, unique=True, help_text="Hash of the question: kind, text without case, country.")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    text = models.TextField(help_text="The question as it was sent.")
+    country = models.CharField(max_length=2, blank=True, help_text="ISO code of the country that the address lies in.")
+    status = models.CharField(max_length=10, choices=Status.choices)
+    source = models.CharField(max_length=20, blank=True, help_text="The map that answered.")
+    precision = models.CharField(max_length=10, blank=True, help_text="What the map found: a building, a street, or the middle of a place.")
+    verdict = models.CharField(max_length=12, blank=True, help_text="Whether the point fits what the address names.")
+    reason = models.CharField(max_length=40, blank=True)
+    km = models.FloatField(null=True, blank=True, help_text="From what the address names.")
+    answer = models.JSONField(default=dict, blank=True)
+    missed_by = models.JSONField(default=list, blank=True, help_text="The maps that knew nothing, while others are still to be asked.")
+    misses = models.PositiveSmallIntegerField(default=0)
+    failures = models.PositiveSmallIntegerField(default=0)
+    asked_at = models.DateTimeField()
+    ask_at = models.DateTimeField(null=True, blank=True, help_text="From when on it may be asked again, if somebody needs it. Empty: never by itself.")
+    used_at = models.DateTimeField(db_index=True, help_text="When somebody last needed it, to the day. Deletion by age goes by this.")
+
+    class Meta:
+        db_table = "cfg_geo_map_answer"
+        verbose_name = "Answer of the map"
+        verbose_name_plural = "Answers of the map"
+        ordering = ["-asked_at"]
+
+    def __str__(self) -> str:
+        return self.text
+
+
+class MapRequest(models.Model):
+    """
+    An address that somebody wants looked up, under the key of who wants it. While it is open, the scheduled task works on it.
+
+    Beside MapAnswer, for several keys can have one address, and one address can take several questions.
+    """
+
+    key = models.CharField(max_length=200, unique=True)
+    address = models.TextField()
+    country = models.CharField(max_length=100, blank=True)
+    wanted = models.CharField(max_length=10, blank=True)
+    is_open = models.BooleanField(default=True)
+    next_at = models.DateTimeField()
+    used_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        db_table = "cfg_geo_map_request"
+        verbose_name = "Address for the map"
+        verbose_name_plural = "Addresses for the map"
+        ordering = ["next_at", "id"]
+        indexes = [
+            models.Index(fields=["next_at", "id"], condition=models.Q(is_open=True), name="cfg_geo_map_request_open_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return self.address
+
+
+__all__ = ["Country", "State", "City", "Place", "PlaceName", "MapAnswer", "MapRequest"]

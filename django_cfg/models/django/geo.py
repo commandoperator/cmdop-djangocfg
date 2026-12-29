@@ -2,9 +2,18 @@
 Geo configuration model.
 """
 
-from typing import Dict, List, Literal, Optional, Self
+from typing import TYPE_CHECKING, Dict, List, Literal, Optional, Self, Union
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from .geo_map import Nominatim, Photon, PublicNominatim
+
+if TYPE_CHECKING:
+    from django_cfg.models.django.django_rq import RQScheduleConfig
+
+OutsideMap = Union[PublicNominatim, Nominatim, Photon]
+#: How often the queue to the map is looked at: one request of the public pace, 4 a minute.
+MAP_QUEUE_EVERY_S = 15
 
 PlaceKind = Literal["island", "town", "village", "district", "resort", "marina", "beach", "bay"]
 #: "area" is a part of the land that people call so and no source knows. It answers by itself, a "district" only with its town.
@@ -183,6 +192,9 @@ class GeoConfig(BaseModel):
 
             # The project's own places, a list of OwnPlace(...) in its code.
             geo = GeoConfig(own_places="myproject.geo_places.PLACES")
+
+            # Ask an outside map for the point of an address. Read the rules in the docstring of PublicNominatim first.
+            geo = GeoConfig(map=PublicNominatim(contact="https://example.com/contact"))
         ```
     """
 
@@ -233,10 +245,38 @@ class GeoConfig(BaseModel):
         ),
     )
 
+    map: Union[OutsideMap, List[OutsideMap], None] = Field(
+        default=None,
+        description=(
+            "The outside map that is asked for the point of an address: PublicNominatim(contact=...), Nominatim(url=...), Photon(contact=...), or a list; "
+            "a second map is asked for what the first one missed, and suggestions while typing come from a Photon only. "
+            "None: nobody outside is asked, by nobody, and the tables of the project answer alone."
+        ),
+    )
+
+    map_prune_days: Optional[int] = Field(
+        default=365,
+        ge=1,
+        description="Delete answers of the map that nobody has used for so many days (nightly); None = keep. An answer that is gone is asked for again.",
+    )
+
     auto_populate: bool = Field(
         default=True,
         description="Auto-populate geo data on startup if empty"
     )
+
+    @property
+    def maps(self) -> List[OutsideMap]:
+        """`map` as a list, in the order they are asked."""
+        return [] if self.map is None else self.map if isinstance(self.map, list) else [self.map]
+
+    @field_validator("map")
+    @classmethod
+    def _validate_map(cls, value):
+        hosts = [one.host for one in value] if isinstance(value, list) else []
+        if len(hosts) != len(set(hosts)):
+            raise ValueError("GeoConfig.map names one server twice.")
+        return value
 
     @field_validator("countries")
     @classmethod
@@ -251,10 +291,28 @@ class GeoConfig(BaseModel):
                 raise ValueError(f"GeoConfig.sources names {', '.join(missing)}, which GeoConfig.countries leaves out. Add it there too.")
         return self
 
+    def get_rq_schedules(self) -> List["RQScheduleConfig"]:
+        """The queue to the map, and the deletion of answers that nobody uses."""
+        if not self.enabled or not self.maps:
+            return []
+
+        from django_cfg.models.django.django_rq import RQScheduleConfig
+
+        schedules = [RQScheduleConfig(
+            func="django_cfg.apps.tools.geo.tasks.ask_the_map", interval=MAP_QUEUE_EVERY_S, timeout=120,
+            description="Look up the next addresses that wait for the map",
+        )]
+        if self.map_prune_days:
+            schedules.append(RQScheduleConfig(
+                func="django_cfg.apps.tools.geo.tasks.prune_map_answers", cron="47 3 * * *", days=self.map_prune_days,
+                description=f"Delete answers of the map that nobody used for {self.map_prune_days} days",
+            ))
+        return schedules
+
     use_postgis: bool = Field(
         default=False,
         description="Use PostGIS for spatial queries (requires PostGIS extension)"
     )
 
 
-__all__ = ["GeoConfig", "GeoNames", "OwnPlace"]
+__all__ = ["GeoConfig", "GeoNames", "Nominatim", "OwnPlace", "Photon", "PublicNominatim"]

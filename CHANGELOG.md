@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.296] - 2026-12-29
+
 **Breaking: no outside map is asked unless you name one.** To do when your project looks up addresses (`geocode`, `reverse_geocode`), or its admin has a `LocationField` whose suggestions should hold streets: read [the rules of the public Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and add one line, or **no map is asked any more**:
 
 ```python

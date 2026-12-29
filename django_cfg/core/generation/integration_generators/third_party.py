@@ -105,13 +105,18 @@ class ThirdPartyIntegrationsGenerator:
         Returns:
             Dictionary with Constance configuration
         """
-        if not hasattr(self.config, "constance") or not self.config.constance:
+        constance = getattr(self.config, "constance", None)
+        if not constance and getattr(getattr(self.config, "geo", None), "maps", None):
+            from django_cfg.models.django.constance import ConstanceConfig
+
+            constance = ConstanceConfig()  # an outside map must have its switch, also in a project without settings of its own
+        if not constance:
             return {}
 
         # Set config reference for app fields detection
-        self.config.constance.set_config(self.config)
+        constance.set_config(self.config)
 
-        constance_settings = self.config.constance.to_django_settings()
+        constance_settings = constance.to_django_settings()
         self.integrations.append("constance")
 
         return constance_settings

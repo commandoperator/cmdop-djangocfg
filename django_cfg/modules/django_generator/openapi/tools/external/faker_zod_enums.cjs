@@ -76,6 +76,13 @@ function main(workspace, treeArg) {
           const name = decl.name.text;
           exports.add(name);
           let init = decl.initializer;
+          // The pure wrapper of light_schemas.cjs, on a tree that is already finished: (() => zod.enum([...]))()
+          if (init && ts.isCallExpression(init) && !init.arguments.length &&
+              ts.isParenthesizedExpression(init.expression) && ts.isArrowFunction(init.expression.expression) &&
+              !ts.isBlock(init.expression.expression.body)) {
+            init = init.expression.expression.body;
+            while (ts.isParenthesizedExpression(init)) init = init.expression;
+          }
           // describe()/meta() leave ZodEnum intact; optional/default/nullable
           // wrappers do NOT guarantee .options and are not silently guessed.
           while (init && ts.isCallExpression(init) &&

@@ -10,6 +10,7 @@ from .database import GeoDatabase, get_geo_db
 from .schemas import (
     CityDTO,
     CountryDTO,
+    Located,
     LocationDTO,
     NearbyResult,
     PlaceDTO,
@@ -23,6 +24,7 @@ from .schemas import (
     AutocompleteResult,
 )
 from .geocoding import GeocodingService, get_geocoding_service
+from .locating import answers, locate, locate_later
 from .points import check, check_many
 from .validation import (
     GeocodeValidation,
@@ -59,6 +61,11 @@ __all__ = [
     "resolve_many",
     "PlaceDTO",
     "Resolution",
+    # The point of an address, from the tables or the outside map
+    "locate",
+    "locate_later",
+    "answers",
+    "Located",
     # Whether a point fits its address
     "check",
     "check_many",

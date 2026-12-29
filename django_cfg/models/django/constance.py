@@ -90,6 +90,13 @@ class ConstanceField(BaseModel):
         return field_mapping.get(self.field_type, field_mapping["str"])
 
 
+#: Read before every request to an outside map (apps/tools/geo/services/map_pace.py). It is here when `GeoConfig(map=...)` names one.
+GEO_MAP_SWITCH = ConstanceField(
+    name="GEO_MAP_ENABLED", default=True, field_type="bool", group="Geo",
+    help_text="Ask the outside map for the points of addresses. Off stops it at once, for people and jobs; what is known is still answered.",
+)
+
+
 class ConstanceConfig(BaseModel, BaseCfgAutoModule):
     """
     Django Constance configuration.
@@ -144,6 +151,8 @@ class ConstanceConfig(BaseModel, BaseCfgAutoModule):
 
         app_fields = []
         config = self.get_config()
+        if getattr(getattr(config, "geo", None), "maps", None):
+            app_fields.append(GEO_MAP_SWITCH)
 
         # Note: Tasks constance fields removed - ReArq doesn't use dynamic config
         # Task configuration is managed via TaskConfig model

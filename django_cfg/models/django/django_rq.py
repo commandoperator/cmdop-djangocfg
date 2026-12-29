@@ -593,6 +593,10 @@ class DjangoRQConfig(BaseModel):
             except Exception:
                 pass
 
+        # Addresses that wait for the outside map, when the project names one
+        if getattr(config, 'geo', None):
+            schedules.extend(config.geo.get_rq_schedules())
+
         if getattr(config, 'form_checks', None):
             schedules.extend(config.form_checks[0].get_rq_schedules())  # one job looks at all of them
 

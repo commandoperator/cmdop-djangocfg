@@ -35,7 +35,7 @@ from ..serializers import (
 #: Every city in the radius is measured, so a stranger may not ask for the whole world.
 MAX_RADIUS_KM = 500.0
 MAX_NEARBY = 50
-#: A minute, for one address. The second is for calls that ask a service outside, one a second for the whole process.
+#: A minute, for one address. The second is for calls that can ask a map outside, which has one turn a second for the whole project.
 REQUESTS_PER_MIN = 120
 OUTSIDE_PER_MIN = 20
 OUTSIDE_ACTIONS = frozenset({"geocode", "reverse_geocode", "autocomplete"})
