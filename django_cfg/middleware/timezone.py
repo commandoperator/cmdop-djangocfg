@@ -39,7 +39,21 @@ _PERSIST_MAX = 2000
 patch_drf_datetime_utc()
 
 
+# One line for a process, not one for each person: where the role may only read, it is the same for all of them.
+_refusal_told = False
+
+
+def _remember(uid, tz: str) -> None:
+    _PERSISTED[uid] = tz
+    if len(_PERSISTED) > _PERSIST_MAX:  # the oldest half goes
+        keep = dict(list(_PERSISTED.items())[_PERSIST_MAX // 2:])
+        _PERSISTED.clear()
+        _PERSISTED.update(keep)
+
+
 class TimezoneMiddleware:
+    persist = True
+
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -68,7 +82,7 @@ class TimezoneMiddleware:
         response = self.get_response(request)
 
         # Persist after response so it never delays the request.
-        if tz_header:
+        if tz_header and self.persist:
             self._maybe_persist(request, tz_header)
 
         dj_timezone.deactivate()
@@ -103,13 +117,21 @@ class TimezoneMiddleware:
 
             # Update in-process cache regardless (avoids the getattr
             # check on every subsequent request in this worker).
-            _PERSISTED[uid] = tz
+            _remember(uid, tz)
 
-            # Evict oldest half when cap reached.
-            if len(_PERSISTED) > _PERSIST_MAX:
-                keep = dict(list(_PERSISTED.items())[_PERSIST_MAX // 2:])
-                _PERSISTED.clear()
-                _PERSISTED.update(keep)
+        except Exception as error:
+            # Remembered like a success, or every request of this person tries again.
+            _remember(uid, tz)
+            global _refusal_told
+            if not _refusal_told:
+                _refusal_told = True
+                logger.warning(
+                    "the time zone of accounts cannot be saved here (%s: %s); said once. Where that is meant, set save_user_timezone=False",
+                    type(error).__name__, str(error).split("\n")[0],
+                )
 
-        except Exception:
-            logger.warning("timezone persist failed user=%s tz=%s", uid, tz, exc_info=True)
+
+class RequestTimezoneMiddleware(TimezoneMiddleware):
+    """The zone holds for the request and is not saved to the account (``DjangoConfig.save_user_timezone=False``)."""
+
+    persist = False

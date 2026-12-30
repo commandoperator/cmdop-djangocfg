@@ -107,7 +107,7 @@ class Command(BaseCommand):
             help="Show what would be generated without writing files",
         )
         parser.add_argument(
-            "--verbose", "-v",
+            "--verbose",
             action="store_true",
             help="Verbose output",
         )

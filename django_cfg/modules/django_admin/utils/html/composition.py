@@ -123,8 +123,8 @@ class CompositionElements:
         Join a list of items with a separator.
         
         Args:
-            items: List of items to join
-            separator: Separator between items
+            items: List of items to join; what runs is taken out of plain strings
+            separator: Separator between items, taken as HTML: never a value from the data
             size: small, medium, large
             css_class: Additional CSS classes
         """
@@ -136,17 +136,12 @@ class CompositionElements:
 
         classes = C.join(C.SMALL if size == 'small' else '', css_class)
 
-        # Convert items to strings, keeping SafeString as-is
-        from django.utils.safestring import SafeString, mark_safe
-        processed_items = []
-        for item in filtered_items:
-            if isinstance(item, (SafeString, str)):
-                processed_items.append(item)
-            else:
-                processed_items.append(escape(str(item)))
+        from django.utils.safestring import mark_safe
 
-        # Join with separator - str() doesn't lose SafeString when joined then mark_safe'd
-        joined = mark_safe(separator.join(str(item) for item in processed_items))
+        from ..clean import clean_html
+
+        # A plain string may hold what a visitor typed: its markup stays, what runs goes. A SafeString passes as it is.
+        joined = mark_safe(separator.join(clean_html(item) for item in filtered_items))
 
         if classes:
             return format_html('<span class="{}">{}</span>', classes, joined)

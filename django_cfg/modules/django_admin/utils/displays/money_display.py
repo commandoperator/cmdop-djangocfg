@@ -47,7 +47,8 @@ class MoneyDisplay:
                 decimal_places = 8
 
         symbols = {'USD': '$', 'EUR': '€', 'GBP': '£', 'JPY': '¥', 'BTC': '₿', 'ETH': 'Ξ'}
-        symbol = symbols.get(config.currency, config.currency) if config.show_currency_symbol else ""
+        # A code stands apart from the number: "KRW 5,000".
+        symbol = symbols.get(config.currency, f"{config.currency}\u00a0") if config.show_currency_symbol else ""
 
         if config.thousand_separator:
             formatted_amount = f"{amount:,.{decimal_places}f}" if decimal_places else f"{amount:,.0f}"
@@ -69,6 +70,22 @@ class MoneyDisplay:
 
         sign = "+" if config.show_sign and amount > 0 else ""
         return format_html('<span class="{}">{}{}{}</span>', C.join(C.MONO, color_class), sign, symbol, formatted_amount)
+
+    @classmethod
+    def of_object(cls, obj, field: str, config: Optional[dict] = None) -> SafeString:
+        """The amount of a row in the row's own currency (``currency_field``), and a second amount under it (``secondary_field``)."""
+        options = dict(config or {})
+        currency_field, secondary_field = options.pop("currency_field", None), options.pop("secondary_field", None)
+        secondary_currency = options.pop("secondary_currency", None) or "USD"
+        own = str(getattr(obj, currency_field, None) or "").strip().upper() if currency_field else ""
+        if own:
+            options["currency"] = own
+        main = cls.amount(getattr(obj, field), MoneyDisplayConfig(**options))
+        second = getattr(obj, secondary_field, None) if secondary_field else None
+        if second is None:
+            return main
+        below = cls.amount(second, MoneyDisplayConfig(**{**options, "currency": secondary_currency}))
+        return format_html('<div class="cfg-stack">{}<div class="{}">{}</div></div>', main, C.join(C.SMALL, C.MUTED), below)
 
     @classmethod
     def with_breakdown(

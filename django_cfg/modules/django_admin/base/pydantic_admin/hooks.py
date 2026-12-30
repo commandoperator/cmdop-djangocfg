@@ -141,6 +141,9 @@ class CfgActionsMixin:
                     return HttpResponseNotAllowed(["POST"])
                 if not self._cfg_action_allowed(request, view, kwargs.get("object_id") if detail else None):
                     raise PermissionDenied
+                # An action that names no permission is for everybody who may see the list, not for all staff who know the address.
+                if not getattr(view, "allowed_permissions", None) and not self.has_view_or_change_permission(request):
+                    raise PermissionDenied
                 return view(request, *args, **kwargs)
 
             wrapper = update_wrapper(wrapper, view)
@@ -162,21 +165,34 @@ class CfgActionsMixin:
 
     # ------------------------------------------------------------ permissions
 
+    def _cfg_has_action_permission(self, request, permission: str, object_id=None) -> bool:
+        if "." in permission:
+            return request.user.has_perm(permission)
+        check = getattr(self, f"has_{permission}_permission", None)
+        if check is None:
+            raise ImproperlyConfigured(
+                f"{type(self).__name__}: action permission {permission!r} needs a "
+                f"has_{permission}_permission() method"
+            )
+        return bool(check(request, object_id) if object_id is not None else check(request))
+
     def _cfg_action_allowed(self, request, method, object_id=None) -> bool:
-        for permission in getattr(method, "allowed_permissions", None) or ():
-            if "." in permission:
-                if not request.user.has_perm(permission):
-                    return False
-                continue
-            check = getattr(self, f"has_{permission}_permission", None)
-            if check is None:
-                raise ImproperlyConfigured(
-                    f"{type(self).__name__}: action permission {permission!r} needs a "
-                    f"has_{permission}_permission() method"
-                )
-            if not (check(request, object_id) if object_id is not None else check(request)):
-                return False
-        return True
+        needed = getattr(method, "allowed_permissions", None) or ()
+        return all(self._cfg_has_action_permission(request, permission, object_id) for permission in needed)
+
+    def _filter_actions_by_permissions(self, request, actions):
+        """
+        Django's own, which knows no ``app.codename`` and fails the whole list on one. An ``ActionConfig`` needs all of its
+        ``permissions``, as a button does; a plain ``@admin.action`` needs any of them, as Django says.
+        """
+        allowed = []
+        for entry in actions:
+            func = getattr(entry, "func", None) or entry[0]  # a tuple before Django 6.1
+            needed = getattr(func, "allowed_permissions", None)
+            enough = all if getattr(func, "cfg_needs_all_permissions", False) else any
+            if needed is None or enough(self._cfg_has_action_permission(request, permission) for permission in needed):
+                allowed.append(entry)
+        return allowed
 
     # ------------------------------------------------------------------ media
 

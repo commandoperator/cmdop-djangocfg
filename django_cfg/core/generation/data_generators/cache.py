@@ -80,10 +80,6 @@ class CacheSettingsGenerator:
                 "sessions"
             )
 
-            # Configure Django to use cache for sessions
-            settings["SESSION_ENGINE"] = "django.contrib.sessions.backends.cache"
-            settings["SESSION_CACHE_ALIAS"] = "sessions"
-
         # Auto-discover additional cache backends
         additional_caches = self._discover_additional_caches()
         caches.update(additional_caches)

@@ -461,6 +461,15 @@ class ChatConfig(BaseModel):
                     description=f"Delete chat threads idle for {self.prune_days} days",
                 )
             )
+        if self.spend is not None:
+            out.append(
+                RQScheduleConfig(
+                    func="django_cfg.apps.tools.chat.tasks.watch_spend",
+                    cron="47 6 * * *",
+                    queue="default",
+                    description="Say in time that the chat's money ends or is nearly spent",
+                )
+            )
         if self.vectors and self.vector_interval:
             out.append(
                 RQScheduleConfig(

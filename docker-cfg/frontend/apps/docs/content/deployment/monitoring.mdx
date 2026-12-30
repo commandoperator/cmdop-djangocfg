@@ -103,7 +103,8 @@ says `healthy` with 200, and only `checks.databases.status` is `error`. So let y
 
 **Docker's health check asks `/healthz/live`.** A proxy such as Traefik leaves out a container that Docker calls unhealthy. If that check asked for the database, one or two
 minutes without it would take every container away, and people would get a 404 on all pages. Readiness is for the moment of a switch: the script asks for
-it before it sends traffic to the new container.
+it before it sends traffic to the new container. Before you move an existing check, see that whatever takes a container out of the proxy on purpose (a mark
+file, a middleware) works on `/healthz/live` too.
 
 ```python
 # api/urls.py

@@ -53,7 +53,7 @@ class ActionConfig(BaseModel):
     permissions: Optional[List[str]] = Field(
         None,
         description=(
-            "Required permissions: 'change', 'delete' (the admin's own has_<name>_permission) or 'app.codename'. Left out: the "
+            "Required permissions: 'change', 'delete' (the admin's own has_<name>_permission) or 'app.codename'; all of them. Left out: the "
             "user's change permission for the model, also where the admin itself is read-only. []: everybody who may see the list"
         ),
     )

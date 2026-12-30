@@ -405,7 +405,7 @@ class DjangoConfig(BaseModel):
 
     cache_sessions: Optional[CacheConfig] = Field(
         default=None,
-        description="Sessions cache backend",
+        description="Cache that sessions are read from; they stay in the database too. None = the database alone",
     )
 
     cache_dir: Optional[str] = Field(
@@ -559,6 +559,14 @@ class DjangoConfig(BaseModel):
     admin_timezone: Optional[str] = Field(
         default=None,
         description="Admin timezone (e.g., 'Asia/Seoul'). None = auto-detect",
+    )
+
+    save_user_timezone: bool = Field(
+        default=True,
+        description=(
+            "Save the browser's time zone (X-Timezone) to the account when it changes. False: it holds for the request only, "
+            "for a process whose database role may not write accounts"
+        ),
     )
 
     # ╔══════════════════════════════════════════════════════════════════════════╗

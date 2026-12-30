@@ -14,7 +14,7 @@ Two kinds of entry:
   ``chat``, ``escalate``, ``reply``, ``reply_chat``, ``help_chat``) point at a ``ModelRole``; the chain is the role's
   ladder in ``catalog/models.py`` (so ``routing.presets`` and the task methods
   can never disagree).
-* **plane tasks** (``ocr``, ``transcribe``, ``embed``, ``mcp_agent`` ...) have no
+* **plane tasks** (``ocr``, ``transcribe``, ``embed``, ``mcp_agent``, ``site_chat`` ...) have no
   ``ModelRole`` and carry their chain right here. The vision, transcribe and
   embeddings modules derive their defaults FROM these constants.
 
@@ -105,6 +105,9 @@ _MEDIUM: Final[Mapping[str, Any]] = {"reasoning": {"effort": "medium"}}
 #: The agent of the MCP module: tools over a project's own data. One model, `DjangoMCPModuleConfig.llm_model` names another.
 MCP_AGENT_MODELS: Final[tuple[str, ...]] = ("openai/gpt-5.6-luna",)
 
+#: The assistant of a site: visitors ask, tools look into the site's catalogue.
+SITE_CHAT_MODELS: Final[tuple[str, ...]] = ("openai/gpt-5.6-luna", "google/gemini-3.1-flash-lite")
+
 #: Only providers that keep nothing and train on nothing (OpenRouter's `provider` object).
 PRIVATE: Final[Mapping[str, Any]] = MappingProxyType({"zdr": True, "data_collection": "deny"})
 
@@ -182,6 +185,9 @@ TASKS: Final[Mapping[str, TaskSpec]] = MappingProxyType({
         TaskSpec("help_chat", "text", "A help assistant: short answers in the person's language from the text it is given (about 10,000 tokens in, "
                  "600 out), price lists followed exactly.", role=ModelRole.HELP_CHAT, needs={"openai/gpt-5.6-luna": _MEDIUM}, max_tokens=2000, private=True,
               chosen="2026-12-29", proof="measured: 20 questions in nine languages, three runs: 0 of 60 in the wrong language, two blind judges 5.00 and 4.90 of 5; the second 4.78 and 4.65"),
+        TaskSpec("site_chat", "text", "The assistant of a public site: finds things in its catalogue with tools and answers in the visitor's language.",
+              models=SITE_CHAT_MODELS, needs={"openai/gpt-5.6-luna": _MEDIUM}, max_tokens=4096, private=True,
+              chosen="2026-12-30", proof="measured by two projects with their own tools: 42 questions in four languages, two runs, 0 of 84 in the wrong language, prices from tools 83 of 84; the second model is not measured with tools"),
         TaskSpec("mcp_agent", "text", "The agent of the MCP module: answers with the tools of the project.", models=MCP_AGENT_MODELS, max_tokens=4096,
               chosen="2026-12-29", proof="what OpenAI names as successor of the one before; measured for `reply_chat` only"),
         TaskSpec("ocr", "vision", "Text of an image held in memory.", models=OCR_MODELS, max_tokens=1500,

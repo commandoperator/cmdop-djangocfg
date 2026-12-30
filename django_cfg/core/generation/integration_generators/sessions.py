@@ -56,8 +56,10 @@ class SessionSettingsGenerator:
             "SESSION_SAVE_EVERY_REQUEST": True,
         }
 
-        # Note: If cache_sessions is configured, CacheSettingsGenerator will override
-        # SESSION_ENGINE to use cache backend
+        if self.config.cache_sessions:
+            # Read from the cache, kept in the database too: an evicted key signs nobody out, and "sign out everywhere" finds the rows.
+            settings["SESSION_ENGINE"] = "django.contrib.sessions.backends.cached_db"
+            settings["SESSION_CACHE_ALIAS"] = "sessions"
 
         return settings
 

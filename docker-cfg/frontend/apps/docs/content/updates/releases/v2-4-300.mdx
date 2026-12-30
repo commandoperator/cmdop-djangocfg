@@ -1,0 +1,30 @@
+---
+title: "Release v2.4.300"
+description: "The admin cleans the text that its helpers html.join, html.inline and html.breakdown are given."
+---
+
+# Release v2.4.300
+
+30 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.300/).
+
+## Security
+- The admin cleans the text that its helpers `html.join`, `html.inline` and `html.breakdown` are given. Simple markup in a plain string stays; finished HTML comes from `format_html`, as before.
+- Admin buttons (`actions_list`, `actions_detail`, a changelist `ActionConfig`) that name no permission ask for the right to see the list.
+
+## Added
+- **A chat with `spend` says in time that its money ends.** Such a chat answers nobody once its allocation has ended or is spent, and nothing said so before. A daily job writes an error to the log, which the monitor carries on, 30 and 7 days before `expires_at` and at 80 % spent, once each, for the rows that the settings name (`spend` and `visitor_spend`). A disabled row and one that is no longer named are quiet. `check --deploy` says the same (`cfg_chat.W003`). Needs `django_rq` with its schedules for the daily look.
+- Task `site_chat` for the assistant of a public site that looks things up with tools: `openai/gpt-5.6-luna` (0.20 / 1.20 USD per million tokens), then `google/gemini-3.1-flash-lite` (0.25 / 1.50), on providers that keep nothing. `ChatConfig(task="site_chat")`. A successor for assistants on `openai/gpt-4.1-mini` or `gpt-4o-mini`, which end on 14 January 2027; ask it your own questions once before you switch. A chat with `spend` still names its one model itself.
+- `DjangoConfig.save_user_timezone` (default `True`). `False` keeps the browser's time zone for the request and does not write it to the account: for a process whose database role may only read accounts.
+
+## Changed
+- **A bulk action from `ActionConfig` needs all of its `permissions`**, as a button always did. Of several names any one was enough. A plain `@admin.action(permissions=[...])` stays as Django has it, any of them.
+- **`cache_sessions` works.** It made a cache that nothing used: sessions stayed in the database alone. They are now read from that cache and kept in the database too (`cached_db`), so an evicted key signs nobody out, "sign out everywhere" still finds them, and nobody is signed out by the update. If you set `SESSION_ENGINE` yourself after the generated settings, that stays as it is.
+
+## Fixed
+- Admin: a bulk `ActionConfig(permissions=["app.codename"])` broke the whole list page with an `AttributeError`, for everybody. It works now.
+- Admin: `CurrencyField` shows the row's own currency (`currency_field`) and the second amount (`secondary_field`, `secondary_currency`). Both were taken and ignored, so 5,000 won stood there as `$5,000.00`. Codes that are not three letters (`USDT`) no longer fail, and a code without a sign of its own stands apart from the number: `KRW 5,000.00`.
+- `FastTestRunner` really runs on SQLite in memory. It said so and stayed on the configured engine. **To do** if you use it: tests or migrations that need PostgreSQL now fail there; run those with `SmartTestRunner`.
+- Where the database refuses to save the browser's time zone to the account, each request of each person tried again and wrote a traceback to the log. A refusal is remembered, and said once in one line.
+- The map: "St. Mary's" for the parish Saint Mary depended on the other addresses of the same call, and on whether a source spells the parish "St." too. `answers()` with many keys could say `later` for ever where the same key alone was answered. Since 2.4.299.
+- `manage.py generate_fastapi` starts again: its `-v` was Django's own.
+- The web reader (`web=True`): a code that looks like a year and stands before its word ("2027 is my pin") is seen too, so the links of pages are not followed in such a chat.

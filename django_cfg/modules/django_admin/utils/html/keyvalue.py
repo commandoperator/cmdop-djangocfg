@@ -116,8 +116,10 @@ class KeyValueElements:
         Returns:
             SafeString with combined breakdown HTML
         """
+        from ..clean import clean_html
+
         # Filter out None values
-        filtered = [str(item) for item in items if item is not None]
+        filtered = [clean_html(item) for item in items if item is not None]
 
         return format_html('<div class="{}">{}</div>', C.STACK, mark_safe(''.join(filtered)))
 

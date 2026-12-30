@@ -134,7 +134,7 @@ class MiddlewareBuilder:
         # Timezone middleware — activates request timezone from X-Timezone header
         # and persists it to CustomUser.timezone when it changes.
         # Must run early so all downstream code sees the correct timezone.
-        middleware.append("django_cfg.middleware.TimezoneMiddleware")
+        middleware.append(f"django_cfg.middleware.{'' if self.config.save_user_timezone else 'Request'}TimezoneMiddleware")
 
         # request.client_id from the X-Client-Id header the TS SDK sends (None when absent).
         middleware.append("django_cfg.middleware.ClientIdMiddleware")

@@ -35,6 +35,7 @@ _CODE = (r"(?:codes?|pin|otp|2fa|cvv2?|cvc2?|tokens?|keys?|secrets?|код[а-я
          r"chave|kode?|kodu|klucz|anahtar|mã|รหัส|验证码|驗證碼|代码|コード|暗証番号|인증번호|코드)")
 _WORD_BEFORE, _WORD_AFTER = r"(?<![^\W\d_])", r"(?![^\W\d_])"
 _NEAR = re.compile(rf"{_WORD_BEFORE}{_CODE}{_WORD_AFTER}(?P<near>.{{0,40}})", re.IGNORECASE | re.DOTALL)
+_YEAR_BEFORE = re.compile(rf"{_FREE}\d{{4}}{_END}[\W_]{{1,3}}(?:(?:is|was|=|это|мой|моя|es|est|ist|my|the|your|mi|mon|mein)[\W_]{{1,3}}){{0,3}}{_CODE}{_WORD_AFTER}", re.IGNORECASE)  # "2027 is my pin"
 _NEAR_SMALL = re.compile(rf"{_WORD_BEFORE}(?:pin|cvv2?|cvc2?|пин|geheimzahl){_WORD_AFTER}\D{{0,20}}\d{{3}}", re.IGNORECASE)
 _WITH_DIGITS = re.compile(r"(?:\d[ -]?){4,}|(?=[^\s]*\d[^\s]*\d)(?=[^\s]*[^\W\d_])[^\W_]{4,}|(?=[^\s]*\d)(?=[^\s]*[^\W\d_])\S{8,}")
 _ATTACHED = re.compile(rf"{_WORD_BEFORE}(?:pin|otp|код|пин|code)\d{{3,}}", re.IGNORECASE)
@@ -48,7 +49,7 @@ def holds_a_code(text: str) -> bool:
         text = text.replace(address, " ")
     return (
         any(_is_code(text, found) for found in _NUMBER.finditer(text))
-        or any(found.search(text) for found in (_SPACED, _LOGIN, _NEAR_SMALL, _ATTACHED))
+        or any(found.search(text) for found in (_SPACED, _LOGIN, _NEAR_SMALL, _YEAR_BEFORE, _ATTACHED))
         or _has_a_key(text)
         or any(without_secrets(piece) != piece for piece in (text[at : at + READ] for at in range(0, len(text), READ)))
         or any(map(_is_mixed, _TOKEN.findall(text)))

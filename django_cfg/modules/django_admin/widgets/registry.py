@@ -118,10 +118,7 @@ WidgetRegistry.register(
 # Money widgets
 WidgetRegistry.register(
     "currency",
-    lambda obj, field, cfg: MoneyDisplay.amount(
-        getattr(obj, field),
-        MoneyDisplayConfig(**_filter_internal_keys(cfg)) if cfg else None
-    )
+    lambda obj, field, cfg: MoneyDisplay.of_object(obj, field, _filter_internal_keys(cfg) if cfg else None)
 )
 
 WidgetRegistry.register(

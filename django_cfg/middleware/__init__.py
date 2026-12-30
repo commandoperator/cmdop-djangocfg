@@ -5,7 +5,7 @@ Provides middleware components for Django CFG applications.
 """
 
 from .user_activity import UserActivityMiddleware
-from .timezone import TimezoneMiddleware
+from .timezone import RequestTimezoneMiddleware, TimezoneMiddleware
 from .client_id import ClientIdMiddleware
 
 # Import admin_notifications to register signal handlers
@@ -16,6 +16,7 @@ from . import admin_notifications  # noqa: F401
 __all__ = [
     'UserActivityMiddleware',
     'TimezoneMiddleware',
+    'RequestTimezoneMiddleware',
     'ClientIdMiddleware',
     'admin_notifications',
 ]

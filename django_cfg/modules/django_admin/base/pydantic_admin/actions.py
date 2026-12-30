@@ -44,6 +44,8 @@ def register_actions(cls, config: 'AdminConfig'):
             method=action_config.method,
         )(handler)
 
+        decorated_handler.cfg_needs_all_permissions = True
+
         action_name = action_config.name
         setattr(cls, action_name, decorated_handler)
 

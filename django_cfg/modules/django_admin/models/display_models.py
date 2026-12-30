@@ -16,7 +16,7 @@ class UserDisplayConfig(BaseConfig):
 
 class MoneyDisplayConfig(BaseConfig):
     """Money display configuration."""
-    currency: str = Field(default="USD", min_length=3, max_length=3)
+    currency: str = Field(default="USD", min_length=2, max_length=10)  # also USDT, USDC and the like
     show_sign: bool = Field(default=True)
     decimal_places: int = Field(default=2, ge=0, le=8)
     thousand_separator: bool = Field(default=True)

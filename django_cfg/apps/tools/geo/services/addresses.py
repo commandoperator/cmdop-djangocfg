@@ -41,6 +41,7 @@ _WATERS = ("beach", "bay")
 _MIN_LETTERS = 3
 #: "Bonaire, Sint Eustatius and Saba": the name of a country can hold commas itself.
 _COUNTRY_PARTS = 3
+_SAINT = ("st", "saint")
 _BETWEEN_TWO_NAMES = re.compile(r"\s+(?:or|and|o|y|ou|et)\s+|\s*[/&]\s*", re.IGNORECASE)
 
 
@@ -243,11 +244,12 @@ def _two_names(part: _Part) -> list[str]:
     return pieces if len(pieces) > 1 else []
 
 
-def _of_a_saint(name: str, names: TableNames) -> Sequence[PlaceDTO]:
-    """ "St. Mary's" for the parish Saint Mary, unless a town is called so: St. John's is the town, Saint John the parish around it."""
-    if name.split(" ")[0] not in ("st", "saint") or not name.endswith("s") or names.towns_named(name):
+def _of_a_saint(name: str, reading: _Reading, names: TableNames) -> Sequence[PlaceDTO]:
+    """ "St. Mary's" for the parish Saint Mary, unless a town of this country is called so: St. John's is the town, Saint John the parish around it."""
+    first, _, rest = name.partition(" ")
+    if first not in _SAINT or not rest.endswith("s") or _covered_towns(name, reading, names):
         return ()
-    return names.provinces_named(name[:-1])
+    return next((found for word in _SAINT if (found := names.provinces_named(f"{word} {rest[:-1]}"))), ())
 
 
 # --- Answering ---------------------------------------------------------------
@@ -339,7 +341,7 @@ def _named_provinces(reading: _Reading, names: TableNames) -> list[list[PlaceDTO
 
 
 def _provinces(part: _Part, is_last: bool, reading: _Reading, names: TableNames) -> list[PlaceDTO]:
-    found = names.provinces_named(part.name) or _of_a_saint(part.name, names) or (names.provinces_coded(part.text) if is_last and part.is_code else ())
+    found = names.provinces_named(part.name) or _of_a_saint(part.name, reading, names) or (names.provinces_coded(part.text) if is_last and part.is_code else ())
     return [province for province in found if reading.covers(province)]
 
 

@@ -49,6 +49,7 @@ class CurrencyField(FieldConfig):
         config['decimal_places'] = self.precision
         config['show_sign'] = self.show_sign
         config['thousand_separator'] = self.thousand_separator
-        # Note: currency_field, secondary_field, secondary_currency are stored
-        # but not yet used in MoneyDisplay - for future dynamic currency support
+        config['currency_field'] = self.currency_field
+        config['secondary_field'] = self.secondary_field
+        config['secondary_currency'] = self.secondary_currency
         return config

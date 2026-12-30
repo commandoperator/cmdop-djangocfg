@@ -39,6 +39,14 @@ def prune_handoffs(days: int = 180) -> dict[str, Any]:
     return {"handoffs": deleted}
 
 
+def watch_spend() -> dict[str, Any]:
+    """Say in the log, once each, that the money of a chat with `spend` ends in thirty or seven days, or is 80 % spent. Counts only."""
+    from django_cfg.apps.tools.chat.settings import chat_config
+    from django_cfg.apps.tools.chat.spend_watch import ring
+
+    return {"told": ring(chat_config())}
+
+
 def vectorise(limit: int = 200) -> dict[str, Any]:
     """Embed the chunks of threads with new messages (one batched call). Does nothing while `ChatConfig.vectors` is off. Counts only."""
     from django_cfg.apps.tools.chat.vectors import sync
