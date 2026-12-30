@@ -165,6 +165,8 @@ telegram.send_message("New order", on_result=delivered)
 
 - `on_result` runs in the queue's thread, once per message. It is not called for a repeat that was dropped or for a call that was refused. Database connections it opens are returned for you.
 - `send_now` is not deduped. After a timeout the message may still arrive.
+- When Telegram cannot be reached at all, a CRITICAL or HIGH message is tried again after 5, 15 and 40 seconds and a NORMAL one once after 5; a LOW one is not. `on_result` comes after the last try. A message that may have arrived (a timeout, a connection cut in the middle) is never sent twice. `send_message(..., try_again=False)` answers after the first try, as `send_now` does.
+- A message that waited more than two minutes says when it was written. The queue lives in the process: what waits in it is lost when the process ends.
 - A text over 4096 characters or a caption over 1024 would be refused by Telegram. The middle is cut out and it goes out without
   markup. `send_message(..., long_as_file=True)` sends the whole text as `message.txt` instead.
 - From the shell, `python manage.py telegram_bot test` prints Telegram's own answer and exits with 1 when it refused.

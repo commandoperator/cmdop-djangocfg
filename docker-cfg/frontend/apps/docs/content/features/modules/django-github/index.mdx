@@ -28,6 +28,7 @@ with GitHubClient(token=settings.GITHUB_TOKEN) as github:
 | `readme(owner, name)` | `File` with `content` (bytes) and `text` |
 | `file(owner, name, path, ref=None)` | `File` as it is now, up to 1 MB. The raw host may be minutes behind |
 | `latest_release(owner, name)` | `Release`; drafts and pre-releases do not count |
+| `releases(owner, name, limit=30)` | a tuple of `Release`, newest first, 1 to 100, with `draft` and `prerelease`; empty when there is none |
 | `search_repositories(query, sort=None, per_page=30, page=1)` | `SearchPage`; `incomplete` means GitHub ran out of time |
 | `rate_limit()` | what is left in each bucket; asking is free |
 

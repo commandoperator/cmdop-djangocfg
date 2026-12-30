@@ -44,6 +44,7 @@ export const AuthFormProvider: React.FC<AuthLayoutProps> = ({
     () => ({
       providers: resolveOAuthProviders(serverProviders.map((p) => p.id), oauthProviders),
       isReady: oauthReady,
+      expected: oauthProviders ? new Set(oauthProviders).size : undefined,
     }),
     [serverProviders, oauthProviders, oauthReady],
   );

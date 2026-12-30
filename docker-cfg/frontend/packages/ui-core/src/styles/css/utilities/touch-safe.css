@@ -149,6 +149,7 @@
   button:not([role="checkbox"], [role="switch"], [role="radio"], [role="combobox"], [role="tab"]),
   [role="button"],
   a[onClick],
+  a[data-button], /* a link drawn by Button: as high as the button beside it; not the variant "link", which stands in a text */
   input[type="submit"],
   input[type="button"],
   input[type="reset"] {

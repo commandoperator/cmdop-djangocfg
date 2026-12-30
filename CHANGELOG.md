@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Task `site_chat` for the assistant of a public site that looks things up with tools: `openai/gpt-5.6-luna` (0.20 / 1.20 USD per million tokens), then `google/gemini-3.1-flash-lite` (0.25 / 1.50), on providers that keep nothing. `ChatConfig(task="site_chat")`. A successor for assistants on `openai/gpt-4.1-mini` or `gpt-4o-mini`, which end on 14 January 2027; ask it your own questions once before you switch. A chat with `spend` still names its one model itself.
+
+### Fixed
+- The web reader (`web=True`): a code that looks like a year and stands before its word ("2027 is my pin") is seen too, so the links of pages are not followed in such a chat.
+
 ## [2.4.299] - 2026-12-30
 
 ### Security

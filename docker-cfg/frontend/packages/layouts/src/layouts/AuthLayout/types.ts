@@ -63,6 +63,10 @@ export interface AuthLayoutConfig {
    * Narrow or reorder the provider buttons. Leave it out: the sign-in page
    * shows every provider the server has configured, in the server's order.
    * Ids the server did not list are never shown.
+   *
+   * While the server's list loads, the page keeps room for as many buttons as
+   * are named here, else for two. Name yours when it is one, `['google']`, and
+   * the form does not move when the button arrives.
    */
   oauthProviders?: OAuthProviderId[];
   /** @deprecated The server decides which providers appear. Remove the prop; it has no effect and goes in the next minor. */
@@ -92,6 +96,8 @@ export interface AuthFormContextType
     providers: OAuthProviderId[];
     /** False only while the server's list is first loading. */
     isReady: boolean;
+    /** How many buttons the app named; room is kept for them while the list loads. Absent when it named none. */
+    expected?: number;
   };
   /** The failed provider round trip the form should explain, until the visitor dismisses it. */
   oauthNotice: OAuthFailure | null;

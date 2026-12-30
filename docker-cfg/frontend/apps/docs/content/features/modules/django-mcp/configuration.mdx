@@ -38,6 +38,10 @@ When `enabled=False` (the default), the MCP endpoint exists but returns errors o
 | `enable_streaming` | `bool` | `False` | Reserved for future protocol-level streaming. Does not affect application SSE agent responses. |
 | `enable_audit_log` | `bool` | `True` | Write every MCP operation to `MCPAuditLog`. |
 | `install_targets` | `Dict[str, MCPTargetConfig]` | `{}` | Deployments `manage.py mcp_install --<name>` can register. See [`mcp_install`](/cli/commands/mcp-commands#mcp_install). |
+
+Besides `rate_limit`, 30 refused keys in a minute from one address give 429 to keys from there that have not worked in the last hour; a key in use and a signed-in
+person go on. The address is the visitor's, as [`edge`](/configuration/security) finds it. Behind a proxy that `edge` does not know nothing is counted.
+
 | `profiles` | `Dict[str, MCPProfile]` | `{}` | MCP surfaces this process serves, keyed by profile name. Empty means the flat fields above describe one implicit surface. See [Profiles](#profiles) below. |
 
 ### Service accounts

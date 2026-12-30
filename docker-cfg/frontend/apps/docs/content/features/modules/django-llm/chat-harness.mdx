@@ -190,6 +190,34 @@ ChatKind(..., about_user=False)                                          # nothi
 `ChatConfig(about_user=...)` sets the ready chat's own kind: `True`, `False` or a list of names. `has_email` can be named too;
 it is no default, because people sign in by email.
 
+## What day it is (`right_now`)
+
+On by default for every kind, because a model takes the year of its training for the current one: asked for new films, it searches from there. At
+the end of the instructions stands the date with its weekday, and the rule to count "new", "latest" and "this year" from it, also for a tool that filters by year.
+
+The day is the person's. The first of these that is a real IANA zone counts: `timezone` in the kind's client context (`_client`), the
+`X-Timezone` header (the generated client sends it), the zone kept on the account, `request.geo.timezone` where your edge vouches for it
+and `visitor_geo.level` is `region` or finer. Without any it is UTC, and the block says that the person's day may differ by one.
+
+Two more facts where there are any: the country the connection comes from (`request.geo`, trusted only; never the region, the city or the IP), with the
+words that this is neither their home nor their language; and when they last wrote in this chat before today, from one day on.
+
+```python
+ChatKind(..., right_now=("date",))                                      # the date alone
+ChatKind(..., right_now=("date", "country", "last_visit", "time"))      # and the clock
+ChatKind(..., right_now=lambda deps: {"season": "high", "open": True})  # your own facts beside the default ones (ORM allowed)
+ChatKind(..., right_now=False)                                          # nothing
+```
+
+`ChatConfig(right_now=...)` sets the ready chat's own kind: `True`, `False` or a list of names. Your own facts are quoted, cut to 80 characters, 12
+at most, and declared as data; a function that fails costs its facts, not the answer. Name only what the model needs: its provider reads all of it.
+
+The block changes once a day, so the provider's prompt cache holds. `time` changes it every minute. Where the agent may open web pages, only the date
+and the last visit stay: the country, the name of the zone and your own facts are left out. Nothing is stored on the thread or in the trace. A paid run
+(`spend`) has the block too: up to about 700 bytes a request without facts of your own, which count towards `max_request_bytes`.
+
+In tests, fix the day: `service.begin(..., now=...)`, or `Conversation(kind, model, now=...)` from `agent.chat.testing`.
+
 ## The chat puts the profile right (`learn_user`)
 
 On by default, for signed-in people. When somebody says "I'm Masha" or writes in another language than their profile says, the agent

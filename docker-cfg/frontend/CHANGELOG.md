@@ -4,6 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.817] - 2026-12-30
+
+### Added
+- `@djangocfg/analytics`: `visitorChatHeaders()`. Sent with a form beside `visit: readVisit()`, it lets django-cfg 2.4.299 tell the receiver of a lead what a visitor without an account did in the site's chat (`visit.chats`). **To do**, if you have a public chat and a lead form: `contactRequestsCreate(body, { headers: visitorChatHeaders() })`. Only to your own API. Signed-in people need nothing.
+
+### Fixed
+- **The sign-in form is seen with the first paint**, on our reference site on a slow phone about a quarter of a second earlier. Its words were in the HTML, but the step entered with an animation that begins transparent. The step that comes with the page now stands still; the next step, and a sign-in page opened from within the app, enter as before.
+- The sign-in form no longer jumps when the provider buttons arrive. Room is kept for exactly the buttons and the line under them, and on a phone the buttons are as high as that room: for two, or for as many as `oauthProviders` names. **To do**, if you offer one provider: `<AuthLayout oauthProviders={['google']}>`.
+- **A page no longer answers 500 because its Django was just replaced.** `djangoFetch` asks once more when the server closed the connection under a `GET` or `HEAD`, on the server only and after a tenth of a second. A site keeps connections open between requests, and one that is in use when the old process stops ends with `ECONNRESET` although the new one serves. A write is never sent twice, and nothing is repeated once an answer has begun. It is one half: a repeat that is quick enough can meet the same server that is going, so let that one answer `Connection: close` before it stops, where you can. Nothing to do; a second attempt of your own can go.
+- On a phone a link drawn as a button (`<Button asChild><a>`, `ButtonLink`) is as high as the button beside it, 44 px and not 36. `variant="link"` stays as it is. A `max-md:min-h-11` of your own can go.
+
 ## [2.1.816] - 2026-12-30
 
 ### Changed

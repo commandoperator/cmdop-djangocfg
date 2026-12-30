@@ -4,6 +4,7 @@ import '../auth/trace';
 import { resolveApiUrl, type ResolveApiOptions } from './api-origin';
 import { auth, getRealtimeCid, endRefusedSession, sessionAccepted } from './auth';
 import { APIConfigurationError, APIError, NetworkError, isTransientRefreshError } from './errors';
+import { mayAskAgain, ownSignal, shortPause } from './dropped-connection';
 import { storeTrace, tracePath } from './store-trace';
 import { dispatchValidationError } from './validation-events';
 import { recordResponseShape, reportRequestFailure } from './request-diagnostics';
@@ -129,14 +130,15 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     }
   }
 
-  const perform = async (): Promise<{ response: Response; body: unknown; json: boolean; text: string }> => {
+  const perform = async (again = false): Promise<{ response: Response; body: unknown; json: boolean; text: string }> => {
     // An awaited refresh must never dispatch this payload under a replacement account.
     assertSessionOwner();
     requestInit.signal?.throwIfAborted();
-    let response: Response;
+    let response: Response | undefined;
     try {
       response = await fetch(requestUrl, {
         ...requestInit,
+        ...(again ? { signal: ownSignal(requestInit.signal) } : {}),
         headers,
         credentials: auth.getRequestCredentials(requestInit.credentials ?? (explicitHeaders ? 'omit' : undefined)),
       });
@@ -146,6 +148,10 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
       // Body-stream failures matter too. Preserve the caller's original
       // abort reason, including an explicit AbortSignal.timeout().
       if (requestInit.signal?.aborted || isAbortError(error)) throw error;
+      if (!again && !response && mayAskAgain(method, error)) { // no answer has begun
+        await shortPause();
+        return perform(true);
+      }
       throw new NetworkError('Network request failed', { cause: error }, requestUrl);
     }
   };

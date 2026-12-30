@@ -94,8 +94,11 @@ hand_over(Lead(..., visit=visit))
 | `first`, `last` | the first way in of 90 days and the one of this visit: channel, referrer's host, utm, click id | the browser, the channel is worked out here |
 | `visits`, `first_seen_at` | visits in 90 days, the first one | the browser |
 | `active_seconds`, `page_count`, `pages` | this visit: active time, views, the first 10 and last 40 pages with title and time | the browser |
+| `chats` | up to 10 conversations with the [ready chat](/features/modules/django-llm/chat-harness), 90 days back: when, title, number of messages, the newest five questions, what the assistant did, whether they asked for a person and whether anybody answered | the server; nothing is read from the browser |
 
 - **A form never fails for it.** A wrong field is left out, and a visit that is wrong altogether is `None`. The field in your serializer takes any JSON for the same reason.
+- **Conversations are the sender's own.** The server finds them by the account, or for a visitor by the chat's token in the header `X-Visitor-Token`, which your form has to send. Conversations of the staff are left out. Names of tools, their
+  arguments and results never leave, and what looks like a password, a code, a card or a key becomes `•••` (a filter, no proof). The title and the questions are a stranger's words: show them as text.
 - **What the browser says is a visitor's claim.** Escape it, and decide nothing by it.
 - The IP address, the user agent, coordinates and a visitor id are never in it. Addresses that open something (reset, invitation, unsubscribe, sign-in callback) are left out in the browser and here; add your
   own in both places: `analytics={{ visit: { private: [/^\/shared\//] } }}` and `visit_of(..., private=[r"^/shared/"])`.

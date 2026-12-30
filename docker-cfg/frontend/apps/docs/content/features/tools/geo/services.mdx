@@ -235,6 +235,7 @@ check_many([(latitude, longitude, address, "DO"), ...])  # thousands at once
 |---|---|
 | `fits` | Near what the address names |
 | `near_wider` | Far from the narrowest place, near a wider one it names (`near`). Keep the point, doubt the name |
+| `unknown`, reason `one_of_many_streets` | Only from the map: the address names no town, and its province or island has several streets of that name. Do not draw a home there |
 | `far` | Point and address contradict each other |
 | `unknown` | Nothing to measure against |
 | `invalid` | No number, out of range, or 0/0 |

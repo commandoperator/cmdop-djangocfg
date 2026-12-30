@@ -191,3 +191,25 @@ export const LinkStates: Story = {
     </div>
   ),
 };
+
+/** On a phone a button is 44 px high for the finger; a link drawn as one beside it is as high. A link in a text (`variant="link"`) is not. */
+export const LinkBesideAButton: Story = {
+  tags: ['contract'],
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+  render: () => (
+    <div className="flex items-start gap-2">
+      <Button>Save</Button>
+      <Button asChild><a href="#plans">Plans</a></Button>
+      <ButtonLink href="#help">Help</ButtonLink>
+      <p className="text-sm">Read <Button asChild variant="link" className="h-auto p-0"><a href="#terms">the terms</a></Button>.</p>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    const height = (role: string, name: string) => page.getByRole(role, { name }).getBoundingClientRect().height;
+    await expect(height('button', 'Save')).toBe(44);
+    await expect(height('link', 'Plans')).toBe(height('button', 'Save'));
+    await expect(height('link', 'Help')).toBe(height('button', 'Save'));
+    await expect(height('link', 'the terms')).toBeLessThan(30);
+  },
+};

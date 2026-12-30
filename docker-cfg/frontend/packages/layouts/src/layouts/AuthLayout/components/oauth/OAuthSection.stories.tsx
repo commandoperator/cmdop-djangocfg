@@ -42,6 +42,40 @@ export const Loading: Story = {
   },
 };
 
+/** The room that is kept is the room that is taken: nothing below moves when the buttons arrive. */
+export const RoomKept: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-8">
+      {([1, 2] as const).flatMap((count) => {
+        const providers = (['google', 'github'] as const).slice(0, count);
+        return [true, false].map((loading) => (
+          <div key={`${count}-${loading}`} className="auth-container" data-testid={`${count}-${loading ? 'loading' : 'ready'}`}>
+            <MockAuthFormProvider oauthProviders={loading ? [] : [...providers]} oauthPending={loading} oauthExpected={count}>
+              <OAuthSection {...args} />
+            </MockAuthFormProvider>
+          </div>
+        ));
+      })}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const height = (id: string) => {
+      const box = within(canvasElement).getByTestId(id);
+      const [first, last] = [box.firstElementChild!, box.lastElementChild!];
+      return last.getBoundingClientRect().bottom - first.getBoundingClientRect().top;
+    };
+    for (const count of [1, 2]) {
+      await expect(Math.abs(height(`${count}-loading`) - height(`${count}-ready`))).toBeLessThanOrEqual(1);
+    }
+  },
+};
+
+/** The same on a phone, where buttons follow a rule of their own. */
+export const RoomKeptOnAPhone: Story = {
+  ...RoomKept,
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+};
+
 /** No provider is enabled: the section is empty and the email form stands alone. */
 export const NoProviders: Story = {
   decorators: [provide({ oauthProviders: [] })],

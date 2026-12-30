@@ -103,6 +103,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         <TooltipHint tooltip={tooltip}>
         <Slot
           className={cn(buttonVariants({ variant, size, elevated, className }))}
+          data-button={variant === 'link' ? undefined : ''}
           ref={ref}
           onClick={onClick}
           {...props}
@@ -191,6 +192,7 @@ const ButtonLink = React.forwardRef<HTMLAnchorElement, ButtonLinkProps>(
           buttonVariants({ variant, size, elevated, className }),
           inert && 'pointer-events-none opacity-50',
         )}
+        data-button={variant === 'link' ? undefined : ''}
         ref={ref}
         onClick={handleClick}
         aria-disabled={inert || undefined}

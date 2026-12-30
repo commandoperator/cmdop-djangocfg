@@ -17,17 +17,13 @@
   gap: var(--auth-oauth-gap);
 }
 
-/* Holds the room of two buttons, the gap and the divider while the server's
-   provider list loads, so the email field does not jump when it arrives. */
-.auth-oauth-reserve {
-  display: flex;
-  flex-direction: column;
-  gap: var(--auth-oauth-gap);
-  /* Two buttons plus the divider's room below them. */
-  padding-bottom: calc(var(--auth-gap) + 1rem);
+/* On a phone `touch-safe.css` gives every button 44px; this one keeps its own height, or it is lower than the room kept for it. */
+.auth-oauth .auth-oauth-button {
+  min-height: var(--auth-oauth-height);
 }
 
-/* A quiet placeholder of one provider button, so the held room reads as "loading", not as a hole. */
+/* While the server's provider list loads: as many of these as buttons are expected, in the column of the buttons.
+   A quiet placeholder of one provider button, so the held room reads as "loading", not as a hole. */
 .auth-oauth-skeleton {
   display: block;
   height: var(--auth-oauth-height);

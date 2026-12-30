@@ -156,7 +156,11 @@
   height: 44px;
   max-width: 100%;
   margin-bottom: 0.75rem;
-  animation: authLogoIn 0.5s var(--spring-bounce) both;
+}
+
+/* With the step it came in, never with the page itself (see AuthContainer). */
+.auth-container[data-entering="true"] .auth-logo {
+  animation: authLogoIn 0.4s var(--spring-bounce) both;
 }
 
 .auth-logo > * {

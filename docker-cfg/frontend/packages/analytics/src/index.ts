@@ -31,6 +31,7 @@ export type { Ga4TransportOptions, Ga4PrivacyOptions, Ga4Page } from './transpor
 
 export { clearVisit, readVisit, visitMemory } from './visit/memory'
 export type { VisitOptions, VisitPage, VisitSaid, VisitTouch } from './visit/memory'
+export { visitorChatHeaders } from './visit/chat'
 export { clearTrail, readTrail } from './visit/trail'
 export type { TrailStep } from './visit/trail'
 

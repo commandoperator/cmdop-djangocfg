@@ -7,6 +7,21 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.817
+
+30 December 2026.
+
+**Added**
+
+- `@djangocfg/analytics`: `visitorChatHeaders()`. Sent with a form beside `visit: readVisit()`, it lets django-cfg 2.4.299 tell the receiver of a lead what a visitor without an account did in the site's chat (`visit.chats`). **To do**, if you have a public chat and a lead form: `contactRequestsCreate(body, { headers: visitorChatHeaders() })`. Only to your own API. Signed-in people need nothing.
+
+**Fixed**
+
+- **The sign-in form is seen with the first paint**, on our reference site on a slow phone about a quarter of a second earlier. Its words were in the HTML, but the step entered with an animation that begins transparent. The step that comes with the page now stands still; the next step, and a sign-in page opened from within the app, enter as before.
+- The sign-in form no longer jumps when the provider buttons arrive. Room is kept for exactly the buttons and the line under them, and on a phone the buttons are as high as that room: for two, or for as many as `oauthProviders` names. **To do**, if you offer one provider: `<AuthLayout oauthProviders={['google']}>`.
+- **A page no longer answers 500 because its Django was just replaced.** `djangoFetch` asks once more when the server closed the connection under a `GET` or `HEAD`, on the server only and after a tenth of a second. A site keeps connections open between requests, and one that is in use when the old process stops ends with `ECONNRESET` although the new one serves. A write is never sent twice, and nothing is repeated once an answer has begun. It is one half: a repeat that is quick enough can meet the same server that is going, so let that one answer `Connection: close` before it stops, where you can. Nothing to do; a second attempt of your own can go.
+- On a phone a link drawn as a button (`<Button asChild><a>`, `ButtonLink`) is as high as the button beside it, 44 px and not 36. `variant="link"` stays as it is. A `max-md:min-h-11` of your own can go.
+
 ## 2.1.816
 
 30 December 2026.
@@ -577,45 +592,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 - **api:** the profile has `public_id` and `short_code`. Both may be missing or null: a server before django-cfg 2.4.233 does not send them.
 - **layouts: no English left in the shells.** The loading lines of a guarded page, the language picker, the theme buttons, "More", "Actions", "Home", the sidebar's names for a screen reader, the avatar messages, "attempts left" and the staff-only page speak the page's language (17 languages). Texts a host passes itself still win. A test scans the sources, so a new English word fails.
 - **layouts: the error message a visitor sees** (server error, no connection, no access) is translated too; the number for support stays. In English the title "Invalid data received" / "Invalid server response" is now "The server sent an unexpected answer".
-
-## 2.1.766
-
-22 December 2026.
-
-**Fixed**
-
-- Two-factor setup, the second-factor prompt, "turn off" and "connect a provider": after a refused code the field is empty and has the focus again. The old digits stayed and typing did nothing until a click.
-- `@djangocfg/widget-visual` 0.2.7: the zoom, download, share and close icons of the gallery lightbox sat left of centre on a phone, where buttons grow to 44px. The same in `@djangocfg/widget-media` 0.1.58 (`ImageViewer` arrows) and `@djangocfg/widget-forms` 0.1.42 (cron help). The dots under the gallery's carousel and compact card grew to large circles there; they are dots again, with a larger touch area.
-- `@djangocfg/widget-visual` 0.2.7: the next picture of the lightbox slides in from its side instead of jumping; not with reduced motion. Coming from before 2.1.745 (2026-12-16), remove your own dark overrides of the lightbox: it is always dark, and an override turns its icons dark on black.
-- Settings: the avatar button and the dialog's description for screen readers were English in every language.
-- A site with one language no longer shows a language switcher (sign-in page, navbar, footer, Preferences).
-
-## 2.1.765
-
-22 December 2026.
-
-**Added**
-
-- `<BaseApp pwaInstall>`: offers to install the site as an app. A bar at the bottom edge on a phone, a card on a computer; the browser's own dialog where there is one, the three steps on an iPhone. From the second visit, quiet after a "no", 17 languages, no API. Off by default. **Not tried on a real iPhone or Android phone yet: try it on one before a project switches it on.** Also `PwaInstallButton`, `usePwaInstall()`, `pausePwaInstall()`.
-- Toasts and the assistant's button (`@djangocfg/widget-chat` 0.1.89) move up while the bar is there.
-
-**Fixed**
-
-- `@djangocfg/ui-core`: on phones a radio, checkbox or switch with `absolute inset-0` (the whole card is the target) fell back into the flow and pushed its label away. Any position utility wins now. The invisible hit area ends at 44px and no longer reaches from a large control into its neighbour. A cover of your own for this can go.
-
-## 2.1.764
-
-22 December 2026.
-
-**Added**
-
-- Sign-in: when the server requires a second factor and the account has none, the challenge dialog sets one up (17 languages). `secondFactorSession(answer)` and `TwoFactorSetup setupSessionId` for own forms.
-- The code form shows as many cells as the server says (`otpLength`, 4 or 6). For django-cfg 2.4.231.
-
-## 2.1.763
-
-22 December 2026.
-
-**Fixed**
-
-- `@djangocfg/widget-chat` 0.1.88: with `tablet="sheet"` the full-screen assistant no longer reopens by itself after a reload; no `restoreFrom` needed.

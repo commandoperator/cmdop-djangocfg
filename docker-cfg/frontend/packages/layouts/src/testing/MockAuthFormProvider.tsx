@@ -36,6 +36,8 @@ export interface MockAuthFormProviderProps extends Partial<AuthLayoutConfig> {
 
   /** Simulates the server's list still loading: the provider block shows its reserved space. */
   oauthPending?: boolean;
+  /** For how many buttons room is kept while the list loads; absent: the usual two. */
+  oauthExpected?: number;
 
   /**
    * Read the provider list through the real `useOAuthProviders` (`GET /oauth/providers/`),
@@ -97,6 +99,7 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
   otpLength: initialOtpLength = 4,
   webmail: initialWebmail = null,
   oauthPending = false,
+  oauthExpected,
 }) => {
   const [step, setStep] = useState<AuthStep>(initialStep);
   const [identifier, setIdentifier] = useState(initialIdentifier);
@@ -113,8 +116,8 @@ const MockAuthFormProviderBase: React.FC<MockAuthFormProviderProps> = ({
   const [webmail, setWebmail] = useState<WebmailLink | null>(initialWebmail);
 
   const oauth = useMemo(
-    () => ({ providers: oauthProviders, isReady: !oauthPending }),
-    [oauthProviders, oauthPending],
+    () => ({ providers: oauthProviders, isReady: !oauthPending, expected: oauthExpected }),
+    [oauthProviders, oauthPending, oauthExpected],
   );
 
   const isAutoSubmittingFromUrl = useRef(false);

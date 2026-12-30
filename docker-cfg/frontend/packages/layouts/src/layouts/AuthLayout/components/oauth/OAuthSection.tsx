@@ -20,6 +20,9 @@ export interface OAuthSectionProps {
   onFocusEmail: () => void;
 }
 
+/** Room is kept for this many buttons when the app does not name its providers. */
+const USUAL_PROVIDERS = 2;
+
 /**
  * Everything provider sign-in puts above the email form, in order: the failure
  * notice (if the last round trip failed), the buttons, the "or" divider.
@@ -30,6 +33,8 @@ export interface OAuthSectionProps {
  */
 function OAuthSectionRaw({ sourceUrl, disabled, onError, onFocusEmail }: OAuthSectionProps) {
   const { oauth, oauthNotice, setOAuthNotice } = useAuthFormContext();
+
+  const expected = oauth.expected ?? USUAL_PROVIDERS;
 
   const dismissNotice = useCallback(() => setOAuthNotice(null), [setOAuthNotice]);
 
@@ -52,11 +57,13 @@ function OAuthSectionRaw({ sourceUrl, disabled, onError, onFocusEmail }: OAuthSe
           <AuthDivider />
         </>
       )}
-      {!oauth.isReady && (
-        <div className="auth-oauth-reserve" aria-hidden="true">
-          <span className="auth-oauth-skeleton" />
-          <span className="auth-oauth-skeleton" />
-        </div>
+      {!oauth.isReady && expected > 0 && (
+        <>
+          <div className="auth-oauth auth-oauth-reserve" aria-hidden="true">
+            {Array.from({ length: expected }, (_, index) => <span key={index} className="auth-oauth-skeleton" />)}
+          </div>
+          <div className="invisible" aria-hidden="true"><AuthDivider /></div>
+        </>
       )}
     </>
   );

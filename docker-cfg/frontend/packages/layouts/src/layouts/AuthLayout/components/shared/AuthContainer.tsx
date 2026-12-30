@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { AUTH } from '../../constants';
 import type { AuthStep } from '../../types';
@@ -11,8 +11,17 @@ export interface AuthContainerProps {
   className?: string;
 }
 
+const never = () => () => {};
+
+/** True while React takes over HTML that the server drew. */
+const useServerDrawn = () => useSyncExternalStore(never, () => false, () => true);
+
 /**
  * AuthContainer - Apple-style minimal container with step animations.
+ *
+ * The step that came with the page does not animate: the entrance begins
+ * transparent, so the words of the form, though in the HTML, were seen only
+ * after it. A step that follows, or a page opened from within the app, does.
  *
  * Memoised: re-renders only when `step`, `className` or `children`
  * reference change. Internal animation state is isolated and does
@@ -23,7 +32,8 @@ function AuthContainerRaw({
   step,
   className = '',
 }: AuthContainerProps) {
-  const [isEntering, setIsEntering] = useState(true);
+  const serverDrawn = useServerDrawn();
+  const [isEntering, setIsEntering] = useState(!serverDrawn);
   const [currentStep, setCurrentStep] = useState(step);
 
   // Trigger animation on step change

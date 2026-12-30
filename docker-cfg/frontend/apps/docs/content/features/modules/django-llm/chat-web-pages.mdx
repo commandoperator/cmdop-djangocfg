@@ -48,7 +48,9 @@ attach_meta(opening_hours, ToolMeta(category="read", public=True))
 ChatKind(..., web=True, build_tools=lambda deps: [opening_hours], knowledge=Knowledge(source="help", public=True))
 ```
 
-While the agent may open web pages it is not told which page of your site the person has open, for its title or facts may be private.
+While the agent may open web pages it is not told who the person is (`about_user`), what their browser says (`_client`; your tools still get it) and which page of your site they have open. Nor can it change their profile there.
+
+When the chat holds something like a code, a password, a card or a key, pages open as text and the agent follows no links: which of a thousand links it chose could tell a page's owner the code. Any number of four digits that is no year and no price counts, an order number too. The person can write the address of the next page themselves.
 
 A tool that says nothing counts as private. The server's log gives the reason when an answer gets no web tools.
 
@@ -82,4 +84,4 @@ ChatKind(..., steps=True, trace_tools={"find_order": ToolTrace(place=StepPlace(k
 
 ## What remains
 
-A page can lie. And whatever was said in such a chat, the person's first name included, can be drawn out by a hostile page, a little with each link. Do not switch it on where people tell the chat their secrets.
+A page can lie. And what was said in such a chat can still be drawn out by a hostile page, a little with each link, where it does not look like a code. Do not switch it on where people tell the chat their secrets.
