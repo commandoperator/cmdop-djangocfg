@@ -8,7 +8,7 @@
 The token is `django.core.signing` over a random value, so a forged or edited one fails `verify`. Rows hold only
 `visitor_key(token)` (an HMAC). A revoked key is remembered in Django's cache for the token's lifetime, so workers must share
 one cache, as they already do for cancel signals. A cookie alone never identifies a visitor for a send: the API reads the
-header (GitPromo lesson: a cross-site form cannot spend the budget); the HttpOnly cookie only lets `POST visitor/` hand the same
+header (a project's lesson: a cross-site form cannot spend the budget); the HttpOnly cookie only lets `POST visitor/` hand the same
 token back to a reloaded page.
 """
 

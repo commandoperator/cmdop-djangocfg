@@ -136,6 +136,14 @@ def gate(chat_id: object, text: str, window: int, summary: Summary) -> Tuple[boo
         return True, 0
 
 
+def reopen(chat_id: object, text: str) -> None:
+    """The first message of a window never left: the next one with the same text is sent, not counted as its repeat."""
+    try:
+        _cache().delete(f"tgdedupe:seen:{fingerprint(chat_id, text)}")
+    except Exception:
+        logger.debug("telegram dedupe cache unavailable", exc_info=True)
+
+
 def _ensure_timer() -> None:
     """Under ``_lock``."""
     global _timer

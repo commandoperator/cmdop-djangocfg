@@ -3,14 +3,15 @@ Telegram Message Queue with Rate Limiting.
 
 Singleton priority queue for rate-limited Telegram message delivery.
 """
-import logging
-
+import errno
+import heapq
 import itertools
+import logging
 import os
 import queue
+import socket
 import threading
 import time
-
 
 from django_cfg.core.utils.background import release_connections
 
@@ -47,6 +48,23 @@ def _retry_after(exc: BaseException) -> float | None:
         return None
 
 
+def never_left(exc: BaseException | None) -> bool:
+    """True only when the message surely did not reach Telegram: no connection was made, or no file was left to open one.
+
+    A timeout of the answer and a connection cut in the middle are False: the message may have arrived.
+    """
+    exc = getattr(exc, "original", None) or exc
+    if not isinstance(exc, OSError):
+        return False
+    if exc.errno in (errno.EMFILE, errno.ENFILE) or isinstance(exc, (ConnectionRefusedError, socket.gaierror)):
+        return True
+    try:
+        from aiohttp import ClientConnectorError, ConnectionTimeoutError
+    except ImportError:
+        return False
+    return isinstance(exc, (ClientConnectorError, ConnectionTimeoutError))
+
+
 class MessagePriority:
     """Message priority levels for Telegram queue."""
 
@@ -54,6 +72,16 @@ class MessagePriority:
     HIGH = 2      # Errors, important warnings
     NORMAL = 3    # Info, success messages
     LOW = 4       # Debug, non-urgent notifications
+
+
+#: Seconds before each new try of a message that never left, by priority. LOW is not tried again.
+TRY_AGAIN_S = {
+    MessagePriority.CRITICAL: (5.0, 15.0, 40.0),
+    MessagePriority.HIGH: (5.0, 15.0, 40.0),
+    MessagePriority.NORMAL: (5.0,),
+}
+#: In a forked child the caller waits for the send, so there is one new try and soon.
+TRY_AGAIN_IN_CHILD_S = 2.0
 
 
 class TelegramMessageQueue:
@@ -96,6 +124,7 @@ class TelegramMessageQueue:
         self._initialized = True
         self._queue = queue.PriorityQueue()  # Priority queue for message ordering
         self._counter = itertools.count()  # Tie-breaker for same-priority items
+        self._later: list = []  # heap of messages that wait for a new try; only the worker changes it
         self._dropped_count = 0  # Track dropped messages
         self._last_cleanup_warning = 0  # Timestamp of last warning
         # Skip the background worker thread in a forked child — enqueue()
@@ -120,14 +149,25 @@ class TelegramMessageQueue:
         """Worker thread that processes queued messages with rate limiting."""
         while True:
             try:
+                self._bring_back(time.monotonic())
                 # PriorityQueue returns (priority, count, item)
-                priority, _count, (func, args, kwargs, on_result) = self._queue.get(timeout=1)
+                priority, count, item = self._queue.get(timeout=1)
+                func, args, kwargs, on_result, waits = item
 
+                waiting = False
                 try:
-                    self._run(func, args, kwargs, on_result)
+                    error = self._attempt(func, args, kwargs)
+                    if waits and never_left(error):
+                        logger.warning(f"Telegram was not reached, trying again in {waits[0]:.0f}s: {error}")
+                        again = (priority, count, (func, args, kwargs, on_result, waits[1:]))
+                        heapq.heappush(self._later, (time.monotonic() + waits[0], count, again))
+                        waiting = True  # not done: `flush` still counts it
+                    else:
+                        self._finish(on_result, error)
                     logger.debug(f"Processed telegram message with priority {priority}")
                 finally:
-                    self._queue.task_done()
+                    if not waiting:
+                        self._queue.task_done()
                     release_connections()  # an `on_result` may have used the database in this thread
                     # Rate limit: 20 messages per second (0.05s delay)
                     time.sleep(0.05)
@@ -139,16 +179,37 @@ class TelegramMessageQueue:
                 logger.error(f"Telegram queue worker error: {e}")
                 time.sleep(1)  # Back off on errors
 
+    def _bring_back(self, now: float) -> None:
+        """Put the messages whose time has come into the queue again, each at its old place."""
+        while self._later and self._later[0][0] <= now:
+            _due, _count, entry = heapq.heappop(self._later)
+            self._queue.put(entry)
+            self._queue.task_done()  # `put` counted it a second time
+
     @classmethod
-    def _run(cls, func, args, kwargs, on_result):
-        """Deliver one message, log a failure and report the outcome."""
-        error = None
+    def _attempt(cls, func, args, kwargs) -> Exception | None:
+        """Send once and return the error, or None."""
         try:
             cls._deliver(func, args, kwargs)
         except Exception as e:
-            error = e
-            logger.error(f"Telegram message was not sent (pid={os.getpid()}): {e}")
+            return e
+        return None
+
+    @classmethod
+    def _finish(cls, on_result, error) -> None:
+        """Log a failure and report the outcome."""
+        if error is not None:
+            logger.error(f"Telegram message was not sent (pid={os.getpid()}): {error}")
         cls._report(on_result, error)
+
+    @classmethod
+    def _run(cls, func, args, kwargs, on_result, waits=(), sleep=time.sleep):
+        """Send in place, for a forked child: one new try at most."""
+        error = cls._attempt(func, args, kwargs)
+        if waits and never_left(error):
+            sleep(TRY_AGAIN_IN_CHILD_S)
+            error = cls._attempt(func, args, kwargs)
+        cls._finish(on_result, error)
 
     @staticmethod
     def _report(on_result, error):
@@ -178,7 +239,7 @@ class TelegramMessageQueue:
             sleep(wait)
             return func(*args, **kwargs)
 
-    def enqueue(self, func, priority=MessagePriority.NORMAL, *args, on_result=None, **kwargs):
+    def enqueue(self, func, priority=MessagePriority.NORMAL, *args, on_result=None, try_again=True, **kwargs):
         """
         Add a message to the queue with priority and smart cleanup.
 
@@ -187,9 +248,13 @@ class TelegramMessageQueue:
             priority: Message priority (1=CRITICAL, 2=HIGH, 3=NORMAL, 4=LOW)
             on_result: Called once with None after Telegram accepted the message, or with the exception after the last
                 attempt failed or the full queue dropped the message. It runs in the worker thread.
+            try_again: Try again after some seconds when Telegram was never reached (``TRY_AGAIN_S``). False for a caller
+                that waits for the answer and has another way.
             *args: Positional arguments for func
             **kwargs: Keyword arguments for func
         """
+        waits = TRY_AGAIN_S.get(priority, ()) if try_again else ()
+
         # We're in a forked child (RQ job runner, gunicorn pre-fork worker,
         # multiprocessing). The singleton's worker thread runs only in the
         # parent — fork() copies just the calling thread, so a child enqueue
@@ -197,10 +262,10 @@ class TelegramMessageQueue:
         # one extra blocking HTTP call inside a worker job is the right
         # trade for guaranteed delivery.
         if _in_forked_child:
-            self._run(func, args, kwargs, on_result)
+            self._run(func, args, kwargs, on_result, waits)
             return
 
-        current_size = self._queue.qsize()
+        current_size = self.size()
 
         # Check if we need to drop this message
         if current_size >= self.MAX_QUEUE_SIZE:
@@ -247,15 +312,15 @@ class TelegramMessageQueue:
 
         # Queue the message with counter for tie-breaking (avoids comparing functions)
         count = next(self._counter)
-        self._queue.put((priority, count, (func, args, kwargs, on_result)))
+        self._queue.put((priority, count, (func, args, kwargs, on_result, waits)))
         logger.debug(
             f"Telegram message queued with priority {priority} "
             f"(size: {current_size + 1}/{self.MAX_QUEUE_SIZE})"
         )
 
     def size(self) -> int:
-        """Get current queue size."""
-        return self._queue.qsize()
+        """How many messages wait, those that wait for a new try among them."""
+        return self._queue.qsize() + len(self._later)
 
     def flush(self, timeout: float = 10.0) -> bool:
         """
@@ -288,7 +353,7 @@ class TelegramMessageQueue:
 
     def get_stats(self) -> dict:
         """Get queue statistics."""
-        current_size = self._queue.qsize()
+        current_size = self.size()
         return {
             "queue_size": current_size,
             "max_size": self.MAX_QUEUE_SIZE,
@@ -312,5 +377,6 @@ telegram_queue = TelegramMessageQueue()
 __all__ = [
     "MessagePriority",
     "TelegramMessageQueue",
+    "never_left",
     "telegram_queue",
 ]

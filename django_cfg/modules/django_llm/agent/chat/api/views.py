@@ -33,6 +33,7 @@ from django_cfg.modules.django_llm.agent.chat.errors import InvalidKind, NotFoun
 from django_cfg.modules.django_llm.agent.chat import visitors as visitor_tokens
 from django_cfg.modules.django_llm.agent.chat.service import ChatService
 from django_cfg.modules.django_llm.agent.chat.tail import Cursor
+from django_cfg.modules.django_visitor_geo import get_geo
 
 STREAM_MEDIA_TYPE = "text/event-stream"
 STEPS = OpenApiParameter(
@@ -198,6 +199,8 @@ class MessagesView(ChatView):
             self.actor(request), thread, data["text"], data.get("client_id"), data.get("context"),
             attachments=[a["id"] for a in data.get("attachments") or []],
         )
+        if opened.moment is not None:
+            opened = dataclasses.replace(opened, moment=opened.moment.with_request(timezone=request.META.get("HTTP_X_TIMEZONE", "").strip(), geo=get_geo(request)))
         if asks_for_steps(request):
             opened = dataclasses.replace(opened, steps=True)
         return StreamingHttpResponse(self.service.frames(opened), content_type=STREAM_MEDIA_TYPE, headers=SSE_HEADERS)  # a resend of a running answer streams it from storage

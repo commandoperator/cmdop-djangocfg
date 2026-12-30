@@ -1,6 +1,6 @@
 """Does a question reach the file that answers it? The eval behind the "do we need embeddings" decision (plan K4).
 
-Adapted from Carapis `crm/knowledge/retrieval.py`. A case is `{"q": ..., "lang": "ru", "query": "<English search terms>", "gold": ["a/b.md"]}`;
+Adapted from a project's `crm/knowledge/retrieval.py`. A case is `{"q": ..., "lang": "ru", "query": "<English search terms>", "gold": ["a/b.md"]}`;
 a gold path may be a list (any of them counts). Two modes, same report:
 
 * `run_index(kb, cases)`: `kb.search(case["query"])`, deterministic, no model, runs in CI. `query` is what a good model would search
@@ -17,6 +17,7 @@ import json
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -127,17 +128,21 @@ def openrouter_model(name: str, api_key: str) -> Any:
     return OpenRouterModel(name, provider=OpenRouterProvider(api_key=api_key))
 
 
-async def run_agent(kind: Any, cases: list[dict], model: Any, *, deps: Any = None, k: int = K) -> Report:
-    """Agent mode: each question is one fresh answer through `kind_source` (the kind must have `knowledge=` set)."""
+async def run_agent(kind: Any, cases: list[dict], model: Any, *, deps: Any = None, k: int = K, now: datetime | None = None) -> Report:
+    """Agent mode: each question is one fresh answer through `kind_source` (the kind must have `knowledge=` set). `now` fixes the day the model is told."""
+    from asgiref.sync import sync_to_async
+
+    from django_cfg.modules.django_llm.agent.chat.right_now import moment_of
     from django_cfg.modules.django_llm.agent.chat.runner import kind_source
     from django_cfg.modules.django_llm.agent.chat.testing import free_pricer
     from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult
 
     rep = Report("agent", k)
+    moment = await sync_to_async(moment_of)(kind.right_now, deps, now) if now is not None else None
     for c in cases:
         out = StreamRunResult()
         err = ""
-        async for ev in kind_source(kind, deps, [], c["q"], model=model, out=out, pricer=free_pricer):
+        async for ev in kind_source(kind, deps, [], c["q"], model=model, out=out, pricer=free_pricer, moment=moment):
             if ev.type == "error":
                 err = str(getattr(ev, "message", "") or getattr(ev, "code", "error"))
         if err:

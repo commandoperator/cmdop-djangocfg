@@ -3,7 +3,7 @@
 The one place that reads `X-Forwarded-For`, `CF-Connecting-IP` and the socket peer. Every other reader (rate limits,
 Axes through `REMOTE_ADDR`, login records, analytics, `request.geo`) asks here. Trust rules: `models/django/edge.py`.
 
-Measured on hel2 (2026-11-19): Django's socket peer is Traefik on a docker network and `X-Forwarded-For` ends with a
+Measured on a server of ours (2026-11-19): Django's socket peer is Traefik on a docker network and `X-Forwarded-For` ends with a
 Cloudflare edge address. Code that took `X-Forwarded-For[0]` recorded the edge, not the visitor (every login row in
 cmdop and mls for 90 days was a Cloudflare address).
 """

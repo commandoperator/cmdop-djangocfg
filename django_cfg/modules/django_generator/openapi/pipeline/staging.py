@@ -3,7 +3,7 @@
 Every generator in this package cleans its output folder before it writes
 (``rmtree(out_dir)``, ``Cleaned N items``). Done in place, a failure halfway
 leaves the folder empty or half written, and whatever was in it is gone. On
-2026-11-18 the ORM target of carapis emptied ``_shared/orm`` and then failed
+2026-11-18 the ORM target of a project emptied ``_shared/orm`` and then failed
 on an app that no longer existed; seven uncommitted files went with it.
 
 So a generator never writes to its output folder directly:

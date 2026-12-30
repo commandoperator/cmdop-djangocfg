@@ -137,7 +137,7 @@ _CATALOG: dict[str, ModelTraits] = {
             ModelRole.CLASSIFY: Verdict.GOOD,     # 2026-12-29: language 81 of 84, hostile 35 of 36, $0.040 a thousand
             ModelRole.TRANSLATE: Verdict.GOOD,    # 2026-12-29: 4.62 / 4.25 of 5, $0.035 a thousand
             ModelRole.HELP_CHAT: Verdict.GOOD,    # 2026-12-29: 0 of 60 in the wrong language, 4.78 / 4.65 of 5, $1.05 a thousand
-            ModelRole.WRITE: Verdict.GOOD,        # 2026-11-14 gptkino films en+ru: 98 % after one re-ask, $0.0021/film
+            ModelRole.WRITE: Verdict.GOOD,        # 2026-11-14 a project's films en+ru: 98 % after one re-ask, $0.0021/film
         },
         issues=(
             "thinking cannot be disabled (Gemini 3.x) — truncates strict JSON ~14%",
@@ -189,7 +189,7 @@ _CATALOG: dict[str, ModelTraits] = {
         slug="openai/gpt-5-mini",
         reasoning=True, reasoning_disablable=False,
         roles={
-            ModelRole.WRITE: Verdict.GOOD,       # 2026-11-14 gptkino films en+ru: 98 % after one re-ask, $0.0036/film, 17 s
+            ModelRole.WRITE: Verdict.GOOD,       # 2026-11-14 a project's films en+ru: 98 % after one re-ask, $0.0036/film, 17 s
             ModelRole.REPLY: Verdict.GOOD,       # 31/40 drafted, judge 15/31; 2026-09-29 archive 24/24, judge 58 %, ~$0.016
         },
         issues=(
@@ -383,7 +383,7 @@ _RECOMMENDED: dict[ModelRole, tuple[str, ...]] = {
         "google/gemini-2.5-flash-lite",
     ),
     ModelRole.WRITE: (
-        # ADDED 2026-11-14 from the gptkino film-description bench (R2): 50 films,
+        # ADDED 2026-11-14 from a project's film-description bench (R2): 50 films,
         # en+ru in one strict schema, the writer's own checks, one re-ask, blind
         # judge openai/gpt-5 on 30. gemini-3.1-flash-lite: 92 % first try, 98 %
         # after the re-ask, $0.0021 a film, 3.8 s; gpt-5-mini (reasoning low):

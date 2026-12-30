@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.298"
+__version__ = "2.4.299"
 __license__ = "MIT"
 
 __author__ = "django-cfg"

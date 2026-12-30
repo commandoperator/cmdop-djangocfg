@@ -44,7 +44,7 @@ def get_conversion_rates(
         # path, callers inside an outer atomic() on another DB pinned the
         # default-DB backend conn and exhausted pgbouncer's transaction
         # pool — observed as PoolTimeout / query_wait_timeout in
-        # production at carapis.
+        # production at one project.
         #
         # get_cached_rate() negative-caches missing rates (returns None
         # for TTL seconds), so falling back to 1:1 is cheap and the rate

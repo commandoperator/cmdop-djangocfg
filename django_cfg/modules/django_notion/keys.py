@@ -4,7 +4,7 @@ The key is attribution, so the server sets it, never the visitor: ``NotionConfig
 key (``DjangoConfig.sites``, resolved from the request by ``site_for``) to a project key. One backend may serve several
 sites and so several keys. A key is a lowercase slug (``my-project``, ``brand-a``).
 
-``normalize`` is the matching rule the Hub uses (``projectKey()`` in reforms-hub ``packages/projects``): lowercase, keep
+``normalize`` is the matching rule the Hub uses (``projectKey()`` in the hub's ``packages/projects``): lowercase, keep
 ``[a-z0-9]`` only. ``brand-a``, ``Brand A`` and ``BrandA`` are the same project. The Notion ``Brand`` option of a lead is
 the live option whose normalized name equals the key's, so the human name Notion shows is kept and no option is invented.
 """

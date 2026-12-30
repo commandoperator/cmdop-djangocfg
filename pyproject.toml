@@ -11,7 +11,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.298"
+version = "2.4.299"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -141,7 +141,7 @@ dependencies = [
     "httpx>=0.28.1,<1.0",
     "anyio>=4.14.2,<5.0",  # Shared async runtime security floor.
     # No import in django_cfg itself, kept on purpose: cmdop_django (apps/torrents/semantic/source_text.py)
-    # and reforms (modules/utils/text.py) import bs4 and parse with "lxml" without declaring either.
+    # and a project (modules/utils/text.py) import bs4 and parse with "lxml" without declaring either.
     "beautifulsoup4>=4.13.0,<5.0",
     "soupsieve>=4.1.4,<5.0",  # Security floor for Beautiful Soup selector DoS advisories
     "lxml>=6.1.0,<7.0",  # 6.1.0 fixes XXE CVE-2026-41066
@@ -328,8 +328,8 @@ dev = [
 
 # What a production image installs. Dev tooling (black, isort, flake8, mypy, pre-commit,
 # build, twine, tomlkit, mkdocs*, pytest-cov, pytest-xdist, factory-boy) is NOT here: it is
-# in the `dev` and `test` extras. The three pytest packages below stay because cmdop, gptkino,
-# reforms and mls run their suites on the pytest that `full` used to bring and declare none
+# in the `dev` and `test` extras. The three pytest packages below stay because several projects,
+# several projects run their suites on the pytest that `full` used to bring and declare none
 # of it themselves (cmdop also uses the `mocker` fixture); django_cfg also ships pytest
 # helpers (apps/payments/testing, django_llm/agent/chat/pytest_plugin.py).
 full = [

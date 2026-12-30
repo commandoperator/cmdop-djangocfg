@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import json
 import time
+from collections.abc import Sequence
 from typing import Any
 
 import httpx
@@ -28,14 +29,15 @@ class FakeGitHub:
         self.requests: list[httpx.Request] = []
         self._repositories: dict[int, dict[str, Any]] = {}
         self._files: dict[int, dict[str, str]] = {}
-        self._releases: dict[int, dict[str, Any]] = {}
+        self._releases: dict[int, list[dict[str, Any]]] = {}
         self._moved: dict[str, int] = {}
 
     def client(self, token: Any = "test-token", **kwargs: Any) -> GitHubClient:
         return GitHubClient(token, transport=httpx.MockTransport(self._answer), **{"retries": 0, "search_interval": 0, **kwargs})
 
-    def add(self, owner: str, name: str, *, id: int, owner_id: int | None = None, files: dict[str, str] | None = None, release: str | None = None, **fields: Any) -> None:
-        """``fields``: any field of GitHub's own REST answer, such as ``stargazers_count`` or ``private``."""
+    def add(self, owner: str, name: str, *, id: int, owner_id: int | None = None, files: dict[str, str] | None = None, release: str | None = None, releases: Sequence[dict[str, Any]] = (), **fields: Any) -> None:
+        """``fields``: any field of GitHub's own REST answer, such as ``stargazers_count`` or ``private``.
+        ``releases``: newest first, GitHub's own fields, ``tag_name`` at least; ``release`` is short for one full release."""
         self._repositories[id] = {
             "id": id, "node_id": f"R_{id}", "name": name, "owner": {"login": owner, "id": 1000 + id if owner_id is None else owner_id}, "description": None, "homepage": None,
             "html_url": f"https://github.com/{owner}/{name}", "default_branch": "main", "language": None, "license": None, "topics": [],
@@ -43,8 +45,10 @@ class FakeGitHub:
             "created_at": "2026-01-01T00:00:00Z", "pushed_at": "2026-01-02T00:00:00Z", **fields,
         }
         self._files[id] = dict(files or {})
-        if release:
-            self._releases[id] = {"id": id, "tag_name": release, "name": release, "body": "", "html_url": f"https://github.com/{owner}/{name}/releases/tag/{release}", "published_at": "2026-01-03T00:00:00Z"}
+        self._releases[id] = [
+            {"id": id * 1000 + n, "name": row["tag_name"], "body": "", "html_url": f"https://github.com/{owner}/{name}/releases/tag/{row['tag_name']}", "published_at": None if row.get("draft") else "2026-01-03T00:00:00Z", "draft": False, "prerelease": False, **row}
+            for n, row in enumerate(releases or ([{"id": id, "tag_name": release}] if release else []))
+        ]
 
     def remove(self, id: int) -> None:
         self._repositories.pop(id)
@@ -96,8 +100,12 @@ class FakeGitHub:
         files = self._files[repository["id"]]
         if not tail:
             return httpx.Response(200, json=repository)
-        if tail == "releases/latest" and repository["id"] in self._releases:
-            return httpx.Response(200, json=self._releases[repository["id"]])
+        releases = self._releases[repository["id"]]
+        if tail == "releases":
+            return httpx.Response(200, json=releases)
+        full = [row for row in releases if not row["draft"] and not row["prerelease"]]
+        if tail == "releases/latest" and full:
+            return httpx.Response(200, json=full[0])
         wanted = next((f for f in files if f.lower().startswith("readme")), "") if tail == "readme" else tail.removeprefix("contents/")
         if wanted not in files:
             return missing
@@ -120,7 +128,7 @@ class FakeGitHub:
                 "createdAt": r["created_at"], "pushedAt": r["pushed_at"], "owner": {"login": r["owner"]["login"], "databaseId": r["owner"]["id"]},
                 "defaultBranchRef": {"name": r["default_branch"]}, "primaryLanguage": {"name": r["language"]} if r["language"] else None,
                 "licenseInfo": {"spdxId": r["license"]["spdx_id"], "name": r["license"].get("name", "")} if r["license"] else None,
-                "issues": {"totalCount": r["open_issues_count"]}, "pullRequests": {"totalCount": 0}, **({"releases": {"totalCount": int(r["id"] in self._releases)}} if count_releases else {}),
+                "issues": {"totalCount": r["open_issues_count"]}, "pullRequests": {"totalCount": 0}, **({"releases": {"totalCount": len(self._releases[r["id"]])}} if count_releases else {}),
                 "repositoryTopics": {"nodes": [{"topic": {"name": topic}} for topic in r["topics"]]},
             })
         return httpx.Response(200, json={"data": {"nodes": nodes}, **({"errors": errors} if errors else {})})

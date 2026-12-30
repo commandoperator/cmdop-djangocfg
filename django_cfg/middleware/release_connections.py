@@ -13,6 +13,7 @@ from __future__ import annotations
 from django.core.handlers.asgi import ASGIRequest
 
 from django_cfg.core.utils.background import release_connections
+from django_cfg.utils.open_files import raise_limit
 from django_cfg.utils.pool_watch import watch_pools
 from django_cfg.utils.url_table import build_url_table_once
 
@@ -20,6 +21,7 @@ from django_cfg.utils.url_table import build_url_table_once
 class ReleaseConnectionsMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
+        raise_limit()  # built once, when a server loads its application: before the first request, and not in a command
 
     def __call__(self, request):
         build_url_table_once()  # the outermost place: whoever asks for a URL first, further in, finds the table

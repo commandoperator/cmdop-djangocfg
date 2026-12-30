@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from django_cfg.modules.django_mcp.connections import introduced
 from django_cfg.modules.django_mcp.auth import authenticate, challenge, presented_credential
-from django_cfg.modules.django_mcp.throttling import MCPRateThrottle
+from django_cfg.modules.django_mcp.throttling import MCPRateThrottle, note_outcome
 
 from django_cfg.modules.django_mcp.exceptions import (
     MCPError,
@@ -106,6 +106,7 @@ class MCPView(APIView):
         # Step 2: Authenticate. Mandatory on every profile: there is no
         # anonymous surface, so no credential (or a wrong one) is always a 401.
         user = self._authenticate(request)
+        note_outcome(request, user is not None)
         if user is None:
             response = self._create_error_response(
                 error_code=INVALID_REQUEST,
@@ -213,6 +214,9 @@ class MCPView(APIView):
             return root_profile(self._get_mcp_config())
         except Exception:
             return None
+
+    # Projects override `_authenticate`, `_route_method`, `_create_success_response` and `_create_error_response` to narrow
+    # what they serve. A rename would undo that without a sound: `tests/test_kept_methods.py` holds names and arguments.
 
     def _authenticate(self, request) -> Any:
         """The caller for this request's profile, or ``None`` to refuse.

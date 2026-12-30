@@ -6,8 +6,8 @@ hashes replaced), so ten thousand "Fetched 3 rows for <uuid>" lines read as one 
 prints counts and a masked sample only; it never prints the raw line, so no ids or personal
 data leave through it. Use it to decide what to collapse, quiet or fix at the call site.
 
-    docker logs carapis-rq-worker --since 1h 2>&1 | python manage.py log_noise --stdin
-    docker logs carapis-django 2>&1 | python manage.py log_noise --stdin -n 30
+    docker logs shop-rq-worker --since 1h 2>&1 | python manage.py log_noise --stdin
+    docker logs shop-django 2>&1 | python manage.py log_noise --stdin -n 30
 
 JSON lines (django-cfg's format) group by logger + level + message; uvicorn access lines by
 method + path; other lines by their text. ``--stdin`` is explicit: without it nothing is read.

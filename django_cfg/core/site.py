@@ -244,7 +244,7 @@ class Site:
 
     def subdomain_roots(self) -> frozenset[Tuple[str, str, Optional[int]]]:
         """``(scheme, registrable domain, port)`` of each web origin: what the subdomain rule opens.
-        Declaring ``carapis.com`` or ``my.carapis.com`` gives the same root, so both directions work."""
+        Declaring ``example.com`` or ``my.example.com`` gives the same root, so both directions work."""
         if not self.accept_subdomains:
             return frozenset()
         roots = set()
@@ -389,7 +389,7 @@ _IPV4 = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 
 
 def registrable_domain(host: str) -> Optional[str]:
-    """The domain a person registers for ``host``: ``my.carapis.com`` -> ``carapis.com``,
+    """The domain a person registers for ``host``: ``my.example.com`` -> ``example.com``,
     ``a.example.co.uk`` -> ``example.co.uk``, ``foo.vercel.app`` -> ``foo.vercel.app``.
 
     ``None`` for an IP address, a single label (``localhost``, a Docker service name) and a bare

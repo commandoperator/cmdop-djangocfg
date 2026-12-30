@@ -1,7 +1,7 @@
 """The signature contract of `ChatService`'s protected methods, checked when a subclass is defined.
 
 The kit's views call `service.begin(...)`, `frames`, `attach`, `cancel` and the service calls `after_answer`. A host
-override that drops a parameter of the base method fails at the first request (the gptkino `begin` without `attachments`
+override that drops a parameter of the base method fails at the first request (a project's `begin` without `attachments`
 was a 500 on every send). `check_override` runs from `ChatService.__init_subclass__`, so the same mistake fails at import.
 """
 

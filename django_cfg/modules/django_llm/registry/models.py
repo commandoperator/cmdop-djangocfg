@@ -159,7 +159,7 @@ class ModelsCache:
     # A request path never waits longer than this for a cold catalogue; the fetch goes on in the background.
     SYNC_WAIT_S = 3.0
     # One catalogue fetch, start to last byte. A per-read socket timeout alone lets a trickling body run for minutes
-    # (seen on hel2, 2026-12-08: the 1 MB list stalled after 500 KB).
+    # (seen on a server of ours, 2026-12-08: the 1 MB list stalled after 500 KB).
     FETCH_DEADLINE_S = 30.0
     # After a failed or stale fetch, wait this long before the next attempt in this process.
     RETRY_INTERVAL_S = 600.0

@@ -279,6 +279,7 @@ class StreamRunResult:
         # Text of a web page reached the model, now or earlier in the thread; and the web tools were ours (`chat.runner` sets both).
         self.read_a_page = False
         self.web_tools = False
+        self.holds_a_code = False  # the thread does, of a chat that may open web pages
 
 
 async def stream_agent_run(

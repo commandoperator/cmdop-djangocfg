@@ -48,7 +48,7 @@ class TimezoneMiddleware:
         if tz_header:
             try:
                 dj_timezone.activate(zoneinfo.ZoneInfo(tz_header))
-            except (zoneinfo.ZoneInfoNotFoundError, KeyError):
+            except (KeyError, ValueError, OSError):  # not found (a KeyError), not a name (`../x`), a folder (`America`): anybody can send it
                 tz_header = ""
                 dj_timezone.deactivate()
         else:

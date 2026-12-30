@@ -86,7 +86,7 @@ def urls(
     if authentication_classes is not None:
         common["authentication_classes"] = list(authentication_classes)
     # A chat thread is its owner's data: closed unless the host says otherwise. The project's DRF default is often AllowAny
-    # (Docman and GPT-Kino both let anonymous callers in until they passed this by hand).
+    # (several projects both let anonymous callers in until they passed this by hand).
     common["permission_classes"] = list(permission_classes) if permission_classes is not None else ([AllowAny] if visitors is not None else [IsAuthenticated])
     reading = {**common, "throttle_classes": list(throttle_classes)}
     sending = {**common, "throttle_classes": list(throttle_classes if send_throttle_classes is None else send_throttle_classes)}

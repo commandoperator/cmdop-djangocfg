@@ -41,11 +41,16 @@ _BARE_NUMBER = re.compile(r"\[?#?\s*(\d{1,6})(?:\s*→[^\]]*)?\s*\]?")
 _NUMBER = re.compile(r"(?<![\w\])])\[(\d{1,6})(?: → ([^\]\s]{1,253}))?\] ?")  # ours, "[5]" or "[5 → other.example]": what a page writes like it is defused in `text`
 _MARK = re.compile(r"(?<![\w\])])\[(?:\d{1,6}(?: → [^\]\s]{1,253})?|→ [^\]\s]{1,253})\] ?")  # the same, and "[→ other.example]" of a link without a number
 
-STOP = "Say so; do not answer as if you had read it."
-TOO_MUCH = "Page limit for this answer reached ({limit}). Answer from what you read, and name what you did not open."
+NOT_FROM_MEMORY = "Do not tell or quote what it says: you have not read it. What you know from elsewhere is not from this page; say so if you add it."
+STOP = f"Say so. {NOT_FROM_MEMORY}"
+TOO_MUCH = "Page limit for this answer reached ({limit}). Nothing more was read. Answer from what you read, and begin with what you did not get to. " + NOT_FROM_MEMORY
+#: In front of a message that names a page. Without it a cheap model answers from memory where it thinks that it knows the page (5 of 60 answers; with it 0 of 60).
+OPEN_FIRST = "[The message below names a web page. Open it with web_open before you say what it holds, also when you think you know. This site adds the line, the person did not write it.]"
 TOO_MUCH_TODAY = "No more pages can be opened today. Nothing was read. " + STOP
 LETTER = ("The links of this page cannot be opened, because its address came from a long message. If the person wants one of them, "
           "they can write its address themselves.")
+CODE = ("The links of web pages cannot be followed in this chat, because it holds something like a code or a key. If the person wants one of them, "
+        "they can write its address themselves.")
 
 
 class Door(Protocol):
@@ -107,10 +112,12 @@ class Refused(Exception):
 
 class WebSession:
     def __init__(self, door: Door, shelf: Shelf, *, person: str = "", result_chars: int | None = None, taken: Iterable[str] = (),
-                 pages: int = PAGES_AN_ANSWER, listed: Iterable[str] | None = None) -> None:
-        """`taken`: ids that the model can still see in the history, not to be given out again. `listed`: the only hosts that may be asked, by exact name; None: any public host."""
+                 pages: int = PAGES_AN_ANSWER, listed: Iterable[str] | None = None, links: bool = True) -> None:
+        """`taken`: ids that the model can still see in the history, not to be given out again. `listed`: the only hosts that may be asked, by exact name; None: any public host.
+        `links`: False where the thread holds something like a code: the pages are shown, their links have no numbers and lead nowhere, old numbers too."""
         self.door = door
         self.shelf = shelf
+        self._links = links
         self.read_a_page = False  # text of a page has reached the model in this answer
         self._person = person
         self._limit = min(result_chars or RESULT_CHARS, RESULT_CHARS)
@@ -151,7 +158,9 @@ class WebSession:
             book = (await self.shelf.books())[name]
             report_place(StepPlace(kind="search", name=book.host), opened=True)
             lines = [f'{_count(hits.count, "line")} with "{words}"' if hits.count else f'"{words}" is nowhere on this page{f", in none of its {len(found.parts)} parts" if len(found.parts) > 1 else ""}.']
-            lines += [f"part {place.part}: {place.line if book.numbered else _without_numbers(place.line)}" for place in hits.places]
+            if cut := next((words for part in found.parts for words in part.left_out if "characters after the first" in words), ""):
+                lines.append(f"Not searched, because the page is too long: {cut}.")
+            lines += [f"part {place.part}: {place.line if book.numbered and self._links else _without_numbers(place.line)}" for place in hits.places]
             if hits.count > len(hits.places):
                 lines.append(f"({hits.count - len(hits.places)} more; use longer words)")
             return self._framed(name, "\n".join(lines), "")
@@ -216,6 +225,8 @@ class WebSession:
         return await self._visit(book.address, numbered=book.numbered, followed=book.followed)
 
     async def _follow(self, name: str, link: int) -> tuple[str, Page]:
+        if not self._links:
+            raise Refused(CODE)
         books = await self.shelf.books()
         if not books[name].numbered:
             raise Refused(LETTER)
@@ -292,10 +303,11 @@ class WebSession:
     async def _show(self, name: str, page: Page, part: int) -> str:
         book = (await self.shelf.books())[name]
         body = page.show(part).removesuffix(f"\nNext: part {part + 1}.")
-        if not book.numbered:
+        numbered = book.numbered and self._links
+        if not numbered:
             body = _without_numbers(body)
         hints = [f"Next: {_call(name, part=part + 1)}"] if part < len(page.parts) else []
-        if book.numbered and (first := _NUMBER.search(body)):
+        if numbered and (first := _NUMBER.search(body)):
             number = int(first[1])
             hints.append(f"Link [{number}] is {_call(name, link=number)}")
         read = self._parts_read.setdefault(name, set())

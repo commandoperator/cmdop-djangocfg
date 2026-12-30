@@ -2,7 +2,7 @@
 
 pydantic-ai sends a validation error back to the model as a retry while the tool has retries left. On the last one it raises
 ``UnexpectedModelBehavior`` ("exceeded max retries count"), and the whole answer dies. With ``retries=0`` that happens on
-the first extra key or a wrong-case enum. The user then sees "Couldn't get an answer" and nothing else (CarAPIS, 2026-12-08).
+the first extra key or a wrong-case enum. The user then sees "Couldn't get an answer" and nothing else (a project, 2026-12-08).
 
 This capability takes over only that last failure. ``on_tool_validate_error`` remembers what was wrong for the call.
 ``before_tool_execute`` then raises ``ToolFailed("bad_tool_args: ...")`` instead of running the tool. The model reads a

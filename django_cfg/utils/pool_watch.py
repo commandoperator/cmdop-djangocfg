@@ -1,4 +1,4 @@
-"""Say it aloud when a process has no database connection left to give.
+"""Say it aloud when a process has no database connection left to give, or soon no open file.
 
 Requests that wait for the pool look like a slow site, and the process still counts as running. One thread per process
 looks at its pools each second; it opens nothing and asks the database nothing.
@@ -13,11 +13,15 @@ import time
 
 from django.db import connections
 
+from django_cfg.utils.open_files import FilesWatch
+
 logger = logging.getLogger("django_cfg.db.pool")
 
 EVERY_S = 1.0
 #: Requests wait and nothing is free for this long: not a peak any more.
 EMPTY_S = 5.0
+#: Open files are counted at every fifth look.
+FILES_EVERY = 5
 
 _lock = threading.Lock()
 _pid: int | None = None
@@ -69,8 +73,15 @@ class PoolWatch:
                     logger.warning("Pool %r in process %s has free database connections again", alias, os.getpid())
 
     def run(self) -> None:
+        files, looks = FilesWatch(), 0
         while True:
             time.sleep(EVERY_S)
+            looks += 1
+            if looks % FILES_EVERY == 0:
+                try:
+                    files.look_now()
+                except Exception as exc:  # noqa: BLE001 - as below
+                    logger.debug("files watch: %s", type(exc).__name__)
             try:
                 self.look(_pools(), time.monotonic())
             except Exception as exc:  # noqa: BLE001 - watching must never hurt the site

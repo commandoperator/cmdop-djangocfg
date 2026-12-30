@@ -107,13 +107,15 @@ class Release:
     name: str
     body: str
     url: str
-    published_at: datetime | None
+    published_at: datetime | None  #: ``None`` for a draft
+    draft: bool = False
+    prerelease: bool = False
 
     @classmethod
     def from_rest(cls, data: dict) -> Release:
         return cls(
             id=data["id"], tag=data["tag_name"], name=data.get("name") or "", body=data.get("body") or "", url=data["html_url"],
-            published_at=_time(data.get("published_at")),
+            published_at=_time(data.get("published_at")), draft=bool(data.get("draft")), prerelease=bool(data.get("prerelease")),
         )
 
 

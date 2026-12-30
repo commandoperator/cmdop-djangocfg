@@ -84,6 +84,7 @@ def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
         history_window=cfg.history_window,
         history_chars=cfg.history_chars,
         about_user=cfg.about_user if isinstance(cfg.about_user, bool) else tuple(cfg.about_user),
+        right_now=cfg.right_now if isinstance(cfg.right_now, bool) else tuple(cfg.right_now),
         learn_user=cfg.learn_user,
         answer_language=cfg.answer_language,
         knowledge=_knowledge(cfg),

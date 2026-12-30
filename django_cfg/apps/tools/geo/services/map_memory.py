@@ -5,6 +5,7 @@ What the outside maps were asked and what they said (`MapAnswer`), and how one q
 |---|---|
 | found it, and it fits | never by itself |
 | found it far from what the address names | after 30 days |
+| found a street before 2.4.299, for an address without a town | once: whether there are more of its name was not kept |
 | found nothing | after 30 days, then 90, then never by itself |
 | failed | after an hour, after the third time in a row after a day; never counted as a miss |
 
@@ -25,7 +26,7 @@ from django.utils import timezone
 from . import map_pace, maps, old_answers
 from .schemas import GeocodingResult, Located, ReverseGeocodingResult
 from .street_names import names_the_street
-from .validation import with_verdict
+from .validation import haversine_km, with_verdict
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,11 @@ MISS_AGAIN = (timedelta(days=30), timedelta(days=90))
 FAILED_AGAIN = (timedelta(hours=1), timedelta(hours=1), timedelta(days=1))
 #: `used_at` is good to the day: reading an answer is no reason to write each time.
 USED_AT_LEAST_EVERY = timedelta(days=1)
+#: Two pieces of one street lie nearer to each other than this; two streets of one name in a province mostly do not.
+SAME_STREET_KM = 5
+#: What `check` says where the address names nothing narrower than a province, an island or a country.
+_NO_TOWN = ("in_province", "on_island", "in_country")
+_NAMESAKES = "namesakes"  # in MapAnswer.answer: how many other streets of the name there are
 
 ADDRESS, ANYWHERE, POINT = "address", "anywhere", "point"  # MapAnswer.Kind
 
@@ -72,9 +78,14 @@ def remembered(questions: Collection[Question]) -> dict[str, object]:
     return rows
 
 
+def is_unsure(row) -> bool:
+    """An answer from before the other streets of its name were counted, where that matters."""
+    return row.status == "found" and row.kind != POINT and row.reason in _NO_TOWN and row.precision in (maps.STREET, maps.BUILDING) and _NAMESAKES not in row.answer
+
+
 def is_open(row) -> bool:
     """Whether the map may be asked: never asked, not yet by all maps, or its time has come again."""
-    return row is None or row.status == "asking" or (row.ask_at is not None and row.ask_at <= timezone.now())
+    return row is None or is_unsure(row) or row.status == "asking" or (row.ask_at is not None and row.ask_at <= timezone.now())
 
 
 def ask_again_now(questions: Collection[Question]) -> None:
@@ -118,8 +129,12 @@ def ask_one_map(question: Question, *, job: bool, until: float) -> GeocodingResu
         _keep_miss(question, None if len(waiting) == 1 else [*missed, one.host])
         return None if point is None else _result(one.source, question, point)
     result = _result(one.source, question, point)
-    _keep_found(question, result, point.precision)
+    _keep_found(question, result, point.precision, _other_streets(point))
     return result
+
+
+def _other_streets(point: maps.MapPoint) -> int:
+    return sum(haversine_km(point.latitude, point.longitude, *other) > SAME_STREET_KM for other in point.namesakes)
 
 
 def _missed(row) -> list[str]:
@@ -148,11 +163,15 @@ def _result(source: str, question: Question, point: maps.MapPoint) -> GeocodingR
     return with_verdict(result, question.country or None, question.text) if question.kind == ADDRESS else result
 
 
-def _keep_found(question: Question, result: GeocodingResult | ReverseGeocodingResult, precision: str) -> None:
+def _keep_found(question: Question, result: GeocodingResult | ReverseGeocodingResult, precision: str, namesakes: int | None = None) -> None:
     told = {"source": result.source, "answer": result.model_dump(exclude={"source"}, exclude_computed_fields=True)}
     is_suspect = False
     if question.kind != POINT:
         told |= {"precision": _worth(question, result, precision), **_checked(question, result)}
+        if namesakes is not None:  # not said by an answer that was kept elsewhere: the map is asked once more where it matters
+            told["answer"][_NAMESAKES] = namesakes
+        if namesakes and told["precision"] != maps.PLACE and told["reason"] in _NO_TOWN:
+            told |= {"verdict": "unknown", "reason": "one_of_many_streets", "km": None}
         is_suspect = result.is_suspect or told["verdict"] == "far"
     _keep(question, status="found", ask_at=timezone.now() + SUSPECT_AGAIN if is_suspect else None, misses=0, failures=0, missed_by=[], **told)
 
@@ -221,5 +240,5 @@ def located(row) -> Located:
 
 
 __all__ = [
-    "ADDRESS", "ANYWHERE", "POINT", "Question", "address_question", "ask_again_now", "ask_one_map", "is_open", "located", "point_question", "remembered",
+    "ADDRESS", "ANYWHERE", "POINT", "Question", "address_question", "ask_again_now", "ask_one_map", "is_open", "is_unsure", "located", "point_question", "remembered",
 ]

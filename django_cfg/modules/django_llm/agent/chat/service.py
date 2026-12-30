@@ -46,6 +46,7 @@ from django_cfg.modules.django_llm.agent.chat.errors import Forbidden, InvalidCo
 from django_cfg.modules.django_llm.agent.chat.history import fit_history
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind, KindScope
 from django_cfg.modules.django_llm.agent.chat.person import facts_of
+from django_cfg.modules.django_llm.agent.chat.right_now import VISITS_OF, moment_of
 from django_cfg.modules.django_llm.agent.chat.pulse import Pulse
 from django_cfg.modules.django_llm.agent.chat.request import card_notes
 from django_cfg.modules.django_llm.agent.chat.runner import build_model, kind_source, replay_events
@@ -57,7 +58,7 @@ from django_cfg.modules.django_llm.agent.runtime.detach import detached
 from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult
 from django_cfg.modules.django_llm.agent.runtime.tally import UsageTally
 from django_cfg.modules.django_llm.agent.trace import MessageJsonSink, Recorder, TraceSink
-from django_cfg.modules.django_llm.agent.web.stored import called_in, mark, read_a_page
+from django_cfg.modules.django_llm.agent.web.stored import called_in, mark, marked, read_a_page
 from django_cfg.modules.django_llm.catalog.prices import PRICES
 from django_cfg.modules.django_llm.catalog.tasks import task_policy
 from django_cfg.modules.django_llm.core.errors import LLMBudgetError, LLMPurposeBudgetSpent
@@ -206,6 +207,7 @@ class Opened:
     learner: Any = None  # the tool that puts this user's profile right (`chat.profile`); None for a visitor or a kind without it
     web: Any = None  # what the thread allows of the web tools (`agent.web.policy.WebTurn`); None for a kind without `web=True`
     steps: bool = False  # the client asked for the steps (`?steps=1`); a view sets it with `dataclasses.replace(opened, steps=True)`
+    moment: Any = None  # the clock of this turn (`chat.right_now.Moment`); a view adds the request's time zone and country (`moment.with_request`); never stored
 
 
 def day_start(now: datetime) -> datetime:
@@ -452,6 +454,8 @@ class ChatService:
                     item["tool_calls"] = calls
             if m.role == rules.Role.ASSISTANT and read_a_page(m.tool_calls):
                 item["read_a_page"] = True  # for the answer that follows; not for the model
+            if m.role == rules.Role.ASSISTANT and marked(m.tool_calls, "ours"):
+                item["beside_the_web"] = True  # the same
             out.append(item)
         return fit_history(out, chat_kind.history_chars)
 
@@ -729,7 +733,10 @@ class ChatService:
                 spoken = "\n".join([str(h.get("content") or "") for h in prior if h.get("role") == "user"] + [started.user.text or ""])
                 learner = profile.tool_for(scope_user, spoken)
             web = self._web_turn(thread, scope_user) if started.runs_model and chat_kind.web else None
-            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client, person, learner, web)
+            moment = moment_of(
+                chat_kind.right_now, deps, now, client=client, user=scope_user, visits=self._visits(thread, chat_kind, started.user.seq),
+            ) if started.runs_model else None
+            return Opened(thread, chat_kind, started, deps, prior, store, bound, snapshot, ticket, page, client, person, learner, web, moment=moment)
         except BaseException:
             if ticket is not None and money is not None:
                 self._release_reserved(money, ticket)
@@ -742,12 +749,20 @@ class ChatService:
                     log.warning("chat: preparation closure failed answer=%s", started.assistant.id)
             raise
 
+    def _visits(self, thread, chat_kind: ChatKind, before_seq: int) -> list[datetime]:
+        """When the person wrote in this thread before this message; nothing is read for a kind that does not tell the last visit."""
+        told = chat_kind.right_now
+        if told is False or (isinstance(told, (tuple, list)) and "last_visit" not in told):
+            return []
+        rows = self.message_model.objects.in_thread(thread).filter(role=rules.Role.USER, seq__lt=before_seq)
+        return list(rows.order_by("-seq").values_list("created_at", flat=True)[:VISITS_OF])
+
     def _web_turn(self, thread, user) -> Any:
         """Everything the web tools depend on that is stored: the person's own words, what this thread has called, whether it holds a file."""
         from django_cfg.modules.django_llm.agent.web.policy import WebTurn
 
         rows = self.message_model.objects.in_thread(thread)
-        called, read = self._called_before(rows.filter(role=rules.Role.ASSISTANT))
+        called, read, code = self._called_before(rows.filter(role=rules.Role.ASSISTANT))
         files = self.attachment_model
         return WebTurn(
             thread=f"{thread._meta.label_lower}:{thread.pk}",
@@ -755,16 +770,17 @@ class ChatService:
             words=tuple(rows.filter(role=rules.Role.USER).order_by("-seq").values_list("text", flat=True)[:WEB_WORDS_OF])[::-1],
             called=called,
             read_before=read,
+            code=code,
             files=files is not None and files.objects.filter(message__in=rows.values("pk")).exists(),
             visitor=user is None or bool(getattr(thread, "visitor", "")),
         )
 
     @staticmethod
-    def _called_before(answers) -> tuple[frozenset[str], bool]:
-        """The tools that the thread's answers have called, and whether one read a web page. Newest first and only up to a row whose mark speaks for all
+    def _called_before(answers) -> tuple[frozenset[str], bool, bool]:
+        """The tools that the thread's answers have called, whether one read a web page, and whether one found something like a code. Newest first and only up to a row whose mark speaks for all
         before it, as a rule the last one: a thread is read through once, when the web is switched on for a chat that has long been going."""
         called: set[str] = set()
-        read, below = False, None
+        read, code, below = False, False, None
         while True:
             older = answers if below is None else answers.filter(seq__lt=below)
             rows = list(older.order_by("-seq").values_list("seq", "tool_calls")[: 2 if below is None else 50])
@@ -772,10 +788,11 @@ class ChatService:
                 names, whole = called_in(calls)
                 called |= names
                 read = read or read_a_page(calls)
+                code = code or marked(calls, "code")
                 if whole:
-                    return frozenset(called), read
+                    return frozenset(called), read, code
             if not rows:
-                return frozenset(called), read
+                return frozenset(called), read, code
 
     def _validate_spend_kind(self, chat_kind: ChatKind, policy: ChatPolicy) -> None:
         from django_cfg.modules.django_llm.agent.runtime.bounded_model import validate_paid_kind
@@ -1012,7 +1029,7 @@ class ChatService:
             """The run's calls, behind the mark of what the thread has done."""
             if opened.web is None and not after_a_page:
                 return list(out.tool_calls)
-            return [mark(read=after_a_page or out.read_a_page, called=opened.web.called if opened.web is not None else None, ours=out.web_tools), *out.tool_calls]
+            return [mark(read=after_a_page or out.read_a_page, called=opened.web.called if opened.web is not None else None, ours=out.web_tools, code=out.holds_a_code), *out.tool_calls]
 
         def parts_of(state: RunState) -> list[dict]:
             return [{"kind": p.kind, "data": p.data, "event_seq": p.event_seq, "text_offset": p.text_offset} for p in state.payloads]
@@ -1079,7 +1096,7 @@ class ChatService:
                 events = kind_source(
                     chat_kind, opened.deps, history, prompt, model=model, out=out,
                     pricer=self.pricer or self.fallback_pricer(chat_kind), price_timeout_s=self.policy.price_timeout_s,
-                    trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, learner=opened.learner, words=words, web=opened.web, **({"paid_attempt": attempt} if attempt is not None else {}),
+                    trace=recorder, page=opened.page, client=opened.client if chat_kind.client_in_prompt else None, person=opened.person, moment=opened.moment, learner=opened.learner, words=words, web=opened.web, **({"paid_attempt": attempt} if attempt is not None else {}),
                 )
                 async with aclosing(events):
                     async for event in events:

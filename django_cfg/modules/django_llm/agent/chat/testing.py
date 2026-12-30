@@ -16,15 +16,18 @@ import os
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import aclosing, contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from asgiref.sync import sync_to_async
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
 from django_cfg.modules.django_llm.agent.bus.events import DoneEvent, ErrorEvent, TextDeltaEvent, UIPayloadEvent
 from django_cfg.modules.django_llm.agent.chat import kind as kinds
+from django_cfg.modules.django_llm.agent.chat.right_now import moment_of
 from django_cfg.modules.django_llm.agent.chat.runner import kind_source
 from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, RunCost
 from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult
@@ -256,8 +259,9 @@ class Answer:
 class Conversation:
     """A chat across turns without a database: keeps the history in the shape the service stores (as an app does)."""
 
-    def __init__(self, chat_kind: kinds.ChatKind, model: Model, pricer: Pricer | None = free_pricer):
+    def __init__(self, chat_kind: kinds.ChatKind, model: Model, pricer: Pricer | None = free_pricer, *, now: datetime | None = None):
         self.kind, self.model, self.pricer = chat_kind, model, pricer
+        self.now = now  # the day the model is told (`chat.right_now`); None = the real one. Fix it, or an answer about "this year" changes with the calendar
         self._turns: list[tuple[str, str, list[dict]]] = []  # (prompt, answer text, tool calls)
 
     def _history(self) -> list[dict]:
@@ -282,7 +286,8 @@ class Conversation:
 
         out = StreamRunResult()
         t0 = time.monotonic()
-        source = kind_source(self.kind, deps, self._history(), text, model=self.model, out=out, pricer=self.pricer)
+        moment = await sync_to_async(moment_of)(self.kind.right_now, deps, self.now) if self.now is not None else None
+        source = kind_source(self.kind, deps, self._history(), text, model=self.model, out=out, pricer=self.pricer, moment=moment)
         said: list[str] = []
         payloads: list[dict] = []
         done: DoneEvent | None = None

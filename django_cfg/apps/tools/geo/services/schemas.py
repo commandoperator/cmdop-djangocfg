@@ -158,6 +158,7 @@ class PointCheck(BaseModel):
         "near_place", "in_province", "on_island", "in_country",  # fits
         "far_from_place", "far_from_province", "off_island", "far_from_country",  # far, and near_wider
         "nothing_named", "unknown_country", "no_town_known",  # unknown
+        "one_of_many_streets",  # unknown, only from the map: the address names no town, and several streets there are called so
         "no_number", "out_of_range", "null_island",  # invalid
     ]
     km: Optional[float] = None  # from the point to `place`: of a country to its nearest town, of a province and of an island whose places are known to the nearest of them; of a place with a circle to its rim, 0 inside
@@ -171,7 +172,7 @@ class Located(BaseModel):
 
     ``failed``, ``later`` and ``off`` say nothing about the address: whoever keeps misses keeps only ``not_found``. Look at ``precision``
     and ``verdict`` before a point is used: a ``place`` is the middle of a town, a province or an area and no point to draw a home at, and
-    ``far`` says that the point contradicts the address.
+    ``far`` says that the point contradicts the address, and ``unknown`` with ``one_of_many_streets`` that it is one street of several.
     """
 
     model_config = ConfigDict(frozen=True)

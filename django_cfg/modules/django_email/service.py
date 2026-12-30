@@ -329,7 +329,7 @@ class DjangoEmailService(BaseCfgModule):
                 at all**: measured on production, all 112 rows carry a key, i.e.
                 every one came through `send_html`, and nothing sent from here or
                 from the attachments family was recorded anywhere.
-            headers: Extra message headers (``{"X-Project-Key": "carapis"}``).
+            headers: Extra message headers (``{"X-Project-Key": "shop"}``).
                 ``send_mail`` cannot carry headers, so with headers the letter is
                 an ``EmailMessage``; the gateway backend passes them through.
 

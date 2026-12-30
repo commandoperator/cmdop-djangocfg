@@ -7,7 +7,7 @@ future SDK, django) read ``DEFAULT_PRESETS`` from here and may OVERRIDE locally
 when they need a runtime/per-fleet customization.
 
 Each preset is a cost tier: a panel of proposers + a frontier synthesizer. Slugs
-are concrete OpenRouter ids (verified live). The synthesizer is ALWAYS a frontier
+are concrete OpenRouter ids (verified live). The synthesizer is ALWAYS a strong
 model — a cheap evaluator fails (style bias, picks the longest answer, can't
 resolve contradictions). Source: cmdop fusion research (OpenRouter DRACO bench).
 
@@ -24,9 +24,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-#: The frontier synthesizer shared by every preset — one constant so the price
-#: ceiling (<= Opus-4.8-class) lives in one place.
-_OPUS = "openrouter/anthropic/claude-opus-4.8"
+#: The synthesizer shared by every preset — one constant so the price lives in
+#: one place: 1.00 / 5.00 USD per million tokens. No Claude in a default (the
+#: owner, 2026-12-29: too dear). Before 2026-12-30 this was Opus 4.8, 5 / 25.
+_SYNTH = "openrouter/openai/gpt-6.1-terra"
 
 DEFAULT_PRESET = "budget"
 
@@ -59,18 +60,18 @@ class FusionCombo:
     panel_provider: dict[str, Any] = field(default_factory=lambda: dict(_PANEL_FAST))
 
 
-#: The research-backed lineup. Edit THIS to retune the council.
+#: The lineup. Edit THIS to retune the council. The published benchmark was of
+#: panels with Claude; these combos are not measured.
 DEFAULT_PRESETS: dict[str, FusionCombo] = {
-    # 64.7% on DRACO at ~half a frontier model's cost — the default.
     "budget": FusionCombo(
         panel=(
             "openrouter/google/gemini-3-flash-preview",
             "openrouter/moonshotai/kimi-k2.6",
             "openrouter/deepseek/deepseek-v4-pro",
         ),
-        synth=_OPUS,
+        synth=_SYNTH,
         label="Council · Budget",
-        hint="3-model panel → Opus synthesis. Best value (~½ frontier cost).",
+        hint="3-model panel → GPT-6.1 Terra synthesis. Best value.",
         order=10,
     ),
     # Cross-family fallback when baselines are comparable.
@@ -80,38 +81,35 @@ DEFAULT_PRESETS: dict[str, FusionCombo] = {
             "openrouter/qwen/qwen3.6-flash",
             "openrouter/meta-llama/llama-3.3-70b-instruct",
         ),
-        synth=_OPUS,
+        synth=_SYNTH,
         label="Council · Balanced",
-        hint="Cross-family panel (Gemini/Qwen/Llama) → Opus synthesis.",
+        hint="Cross-family panel (Gemini/Qwen/Llama) → GPT-6.1 Terra synthesis.",
         order=20,
     ),
-    # Frontier panel, synthesized by Opus 4.8.
     "premium": FusionCombo(
         panel=(
-            _OPUS,
+            _SYNTH,
             "openrouter/openai/gpt-5.5",
             "openrouter/google/gemini-3.1-pro-preview",
         ),
-        synth=_OPUS,
+        synth=_SYNTH,
         label="Council · Premium",
-        hint="Frontier panel (Opus/GPT-5.5/Gemini-Pro) → Opus synthesis.",
+        hint="Stronger panel (Terra/GPT-5.5/Gemini-Pro) → GPT-6.1 Terra synthesis.",
         order=30,
     ),
-    # Top DRACO score (69.0%): Fable 5 + GPT-5.5 -> Opus 4.8.
     "frontier": FusionCombo(
-        panel=("openrouter/anthropic/claude-fable-5", "openrouter/openai/gpt-5.5"),
-        synth=_OPUS,
+        panel=("openrouter/openai/gpt-5.5", "openrouter/google/gemini-3.1-pro-preview"),
+        synth=_SYNTH,
         label="Council · Frontier",
-        hint="Highest quality (Fable-5 + GPT-5.5 → Opus). Top benchmark score.",
+        hint="Two strong models (GPT-5.5 + Gemini-Pro) → GPT-6.1 Terra synthesis.",
         order=40,
     ),
-    # Self-fusion: one strong model with itself (58.8%->65.5%) — the synthesis
-    # phase itself, not just family diversity, drives the gain.
+    # One model with itself: the synthesis phase, not only the difference of families, brings a gain.
     "self": FusionCombo(
-        panel=(_OPUS, _OPUS),
-        synth=_OPUS,
+        panel=(_SYNTH, _SYNTH),
+        synth=_SYNTH,
         label="Council · Self",
-        hint="Opus debating itself → Opus synthesis. Single-vendor.",
+        hint="GPT-6.1 Terra debating itself → its own synthesis. Single-vendor.",
         order=50,
     ),
 }

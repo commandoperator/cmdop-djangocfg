@@ -18,7 +18,7 @@ from typing import Any, Iterable, Literal, Optional, Union
 from urllib.parse import urlsplit
 from zoneinfo import available_timezones
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 from pydantic.alias_generators import to_camel
 
 logger = logging.getLogger("django_cfg.modules.django_leads")
@@ -26,6 +26,8 @@ logger = logging.getLogger("django_cfg.modules.django_leads")
 SAID_LIMIT = 64 * 1024   # characters read of the browser's part
 WIRE_LIMIT = 16 * 1024   # what a receiver takes of the whole
 FIRST_PAGES, LAST_PAGES = 10, 40
+CHATS, QUESTIONS, DONE = 10, 5, 8
+CHATS_LIMIT = 4 * 1024   # of the 16 KB, what all conversations take together
 OLDEST, AHEAD = timedelta(days=90), timedelta(minutes=5)
 CLICK_IDS = ("gclid", "gbraid", "wbraid", "fbclid", "msclkid", "ttclid", "li_fat_id", "twclid")
 
@@ -81,6 +83,30 @@ class Page(_Part):
     views: int = 1
 
 
+class Chat(_Part):
+    """One conversation with the site's assistant. The texts are a stranger's, the title too: a model made it from their words."""
+
+    id: str = Field(max_length=64, description="Random, made for this; not the number the site knows it by.")
+    started_at: AwareDatetime
+    last_at: AwareDatetime = Field(description="The person's last message.")
+    title: str = ""
+    messages: int = Field(ge=1, le=9999, description="The person's own.")
+    questions: tuple[str, ...] = Field(default=(), description="Their newest words, oldest first.")
+    done: tuple[str, ...] = Field(default=(), description="What the assistant did, in the words the person saw.")
+    human: Literal["none", "asked", "answered"] = "none"
+    unanswered: bool = False
+
+    @field_validator("title", "questions", "done", mode="before")
+    @classmethod
+    def _cut(cls, value: Any, info: ValidationInfo) -> Any:
+        from django_cfg.core.utils.secrets_in_text import without_secrets
+
+        size, most = {"title": (160, 1), "questions": (200, QUESTIONS), "done": (80, DONE)}[info.field_name]
+        # Before the cut: half a card number is not known as one.
+        kept = lambda one: _text(without_secrets(one), size) if isinstance(one, str) else ""  # noqa: E731
+        return kept(value) if isinstance(value, str) else tuple(text for one in value[-most:] if (text := kept(one)))
+
+
 class Visit(_Part):
     v: Literal[1] = 1
     place: Optional[Place] = None
@@ -93,20 +119,42 @@ class Visit(_Part):
     active_seconds: Optional[int] = Field(default=None, description="This visit; the page visible and somebody active.")
     page_count: Optional[int] = Field(default=None, description="Views of this visit, also of pages cut from the list.")
     pages: tuple[Page, ...] = ()
+    chats: tuple[Chat, ...] = Field(default=(), description="Conversations with the assistant, oldest first; from the server, never from the browser.")
 
     def wire(self, limit: int = WIRE_LIMIT) -> dict[str, Any]:
-        """Without empty fields, and the list of pages shortened in its middle until the whole fits."""
-        pages = list(self.pages)
+        """Without empty fields. Conversations give way first, to their own limit and to the whole; then the pages, from their middle."""
+        pages, chats = list(self.pages), _fitting(list(self.chats), CHATS_LIMIT)
         while True:
-            row = _full(self.model_copy(update={"pages": tuple(pages)}).model_dump(mode="json", by_alias=True))
-            if not pages or len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode()) <= limit:
+            row = _full(self.model_copy(update={"pages": tuple(pages), "chats": tuple(chats)}).model_dump(mode="json", by_alias=True))
+            if not (pages or chats) or _size(row) <= limit:
                 return row
-            del pages[min(FIRST_PAGES, len(pages) // 2)]
+            if chats:
+                chats = _smaller(chats)
+            else:
+                del pages[min(FIRST_PAGES, len(pages) // 2)]
+
+
+def _size(row: Any) -> int:
+    return len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def _fitting(chats: list[Chat], limit: int) -> list[Chat]:
+    while chats and _size([_full(one.model_dump(mode="json", by_alias=True)) for one in chats]) > limit:
+        chats = _smaller(chats)
+    return chats
+
+
+def _smaller(chats: list[Chat]) -> list[Chat]:
+    """The questions of the oldest go first, one conversation after another, then the oldest conversations."""
+    for at, one in enumerate(chats):
+        if one.questions:
+            return [*chats[:at], one.model_copy(update={"questions": ()}), *chats[at + 1:]]
+    return chats[1:]
 
 
 def _full(value: Any) -> Any:
     if isinstance(value, dict):
-        return {name: kept for name, item in value.items() if (kept := _full(item)) not in (None, "", {}, [])}
+        return {name: kept for name, item in value.items() if (kept := _full(item)) not in (None, "", {}, []) and kept is not False}
     return [_full(item) for item in value] if isinstance(value, list) else value
 
 
@@ -194,6 +242,24 @@ def _device(request: Any) -> Optional[Device]:
     return Device(type=kind, os=system, browser=browser) if kind in ("desktop", "mobile", "tablet") else None
 
 
+def _chats(request: Any, now: datetime) -> tuple[Chat, ...]:
+    """What the same person did in the ready chat of this site. A fault there costs the conversations, not the visit."""
+    from django.apps import apps
+
+    if not apps.is_installed("django_cfg.apps.tools.chat"):
+        return ()
+    try:
+        from django.db import transaction
+
+        from django_cfg.apps.tools.chat.visit_facts import chats_of
+
+        with transaction.atomic():  # a failed query must not spoil the transaction in which the form is stored
+            return chats_of(request, now)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("the conversations of a form's visitor were left out (%s)", type(exc).__name__)
+        return ()
+
+
 def visit_of(request: Any, said: Any = None, *, private: Iterable[Union[str, re.Pattern]] = (), airport: Optional[Airport] = None,
              now: Optional[datetime] = None) -> Optional[Visit]:
     """The visit of whoever sends this form, or None. Never raises: the lead is worth more than what we know about its visitor.
@@ -225,5 +291,6 @@ def _visit(request: Any, said: Any, private: Iterable[Union[str, re.Pattern]], a
         first=_touch(said.get("first"), latest, patterns, host), last=_touch(said.get("last"), latest, patterns, host),
         visits=_number(said.get("visits"), 1, 999), first_seen_at=_time(said.get("firstSeenAt"), latest),
         active_seconds=_number(said.get("activeSeconds"), 0, 86_400), page_count=_number(said.get("pageCount"), 0, 9_999), pages=pages,
+        chats=_chats(request, now),
     )
     return visit if visit != Visit() else None

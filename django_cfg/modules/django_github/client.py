@@ -143,6 +143,14 @@ class GitHubClient:
         """The newest full release; ``GitHubNotFound`` when there is none (drafts and pre-releases do not count)."""
         return self._parse(Release.from_rest, self._get(f"{self._path(owner, name)}/releases/latest"))
 
+    def releases(self, owner: str, name: str, *, limit: int = 30) -> tuple[Release, ...]:
+        """Up to ``limit`` (1 to 100) in GitHub's order, newest first, in one call; empty when there is none. Pre-releases are among them,
+        drafts too where the token may write to the repository: look at ``draft`` and ``prerelease``."""
+        if not 1 <= limit <= 100:
+            raise ValueError(f"limit is 1 to 100, not {limit}")
+        body = self._get(f"{self._path(owner, name)}/releases", {"per_page": limit})
+        return self._parse(lambda data: tuple(Release.from_rest(row) for row in data[:limit]), body)
+
     def search_repositories(self, query: str, *, sort: str | None = None, per_page: int = 30, page: int = 1) -> SearchPage:
         """``sort``: ``stars``, ``forks``, ``updated``; best match without it. Calls are held apart, so this may wait a few seconds."""
         interval = self._search_interval

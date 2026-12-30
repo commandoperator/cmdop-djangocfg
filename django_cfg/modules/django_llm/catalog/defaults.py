@@ -19,7 +19,7 @@ MCP_AGENT_MODEL: Final = MCP_AGENT_MODELS[0]
 #: Looking at a picture. `None` in the presets means the cheapest of the live catalogue.
 VISION_MODEL: Final = "google/gemini-2.5-flash-lite"
 VISION_BALANCED_MODEL: Final = "google/gemini-3.5-flash"  # 2.5-flash withdrawn from OpenRouter 2026-12-01
-VISION_BEST_MODEL: Final = "openai/gpt-4o"
+VISION_BEST_MODEL: Final = "openai/gpt-6.1-terra"  # 1.00 / 5.00; gpt-4o (2.50 / 10.00) ends on 14 January 2027. Not measured on pictures by us
 #: Chat models that take a sound file as it is.
 AUDIO_INPUT_MODELS: Final[tuple[str, ...]] = ("qwen/qwen3.8-omni-flash", "google/gemini-3.1-flash-lite")
 

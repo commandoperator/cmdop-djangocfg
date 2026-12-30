@@ -19,7 +19,7 @@ Filters combine (all must match) and apply before the -n cut. ``--user`` matches
 the primary key as text, so it works for integer and uuid user models alike.
 
 In containers the events are on stdout only (no file), so read them from the pipe:
-    docker logs reforms-django 2>&1 | python manage.py monitor_tail --stdin -n 50 --frontend
+    docker logs shop-django 2>&1 | python manage.py monitor_tail --stdin -n 50 --frontend
 
 On stdin only JSON lines whose logger starts with ``django_cfg.monitor`` count;
 banners, tracebacks and other loggers are skipped silently. ``--stdin`` (or ``-``)

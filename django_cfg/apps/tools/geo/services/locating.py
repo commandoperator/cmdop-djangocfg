@@ -253,7 +253,7 @@ def _known(ask: _Ask, questions: Sequence[Question], own: dict[Question, PlaceDT
             return _Seen(_of_our_own(place) if _is_narrow_enough(PLACE, ask.wanted) else _NOT_FOUND)
         row = rows.get(question.key)
         is_open = map_memory.is_open(row)
-        if row is None or row.status == "asking":
+        if row is None or row.status == "asking" or map_memory.is_unsure(row):
             return _Seen(_LATER, question)
         if row.status == "failed":
             return _Seen(_FAILED, question if is_open else None)

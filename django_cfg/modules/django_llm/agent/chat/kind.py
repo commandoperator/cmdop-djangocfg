@@ -152,6 +152,7 @@ class ChatKind:
     client_schema: type[BaseModel] | None = None  # the hidden user context `_client` this kind accepts (currency, country, timezone ...): validated per turn, unknown keys dropped, given to `make_deps` as `KindScope.client`, never stored
     client_in_prompt: bool = True  # also tell the model the client context, as one data block after the instructions
     about_user: Any = True  # tell the model who it talks to (`chat.person`): True = first name, language, member since, has a phone; a tuple of fact names, a function(user) -> dict, or False
+    right_now: Any = True  # tell the model what day it is (`chat.right_now`), in the person's time zone: True = the date, the country of the connection, the last visit; a tuple of fact names ("time" too), a function(deps) -> dict of your own facts beside them, or False
     learn_user: bool | None = None  # None = on, and off with `about_user=False`; what a signed-in person says about themselves (name, language, phone, company, job) is saved to their profile at once (`chat.profile`); not in paid chats
     answer_language: bool | str = True  # the last line of the instructions of a kind with tools: the language of the person's own words, named by code (`chat.answer_language`). False = nothing is added, "en" = always that language
     attachments: "AttachmentPolicy | None" = None  # opt-in files on a message (default off: the routes answer 404 and history carries none); see chat.attachments
@@ -214,9 +215,10 @@ class ChatKind:
         for name in ("steps", "web"):
             if getattr(self, name) not in (None, True, False):
                 raise ValueError(f"chat kind {self.name!r}: {name} must be True, False or None, not {getattr(self, name)!r}")
-        from django_cfg.modules.django_llm.agent.chat import answer_language, person
+        from django_cfg.modules.django_llm.agent.chat import answer_language, person, right_now
 
         person.check(self.about_user, self.name)
+        right_now.check(self.right_now, self.name)
         answer_language.check(self.answer_language, self.name)
         if not self.prompt_version:
             raise ValueError(f"chat kind {self.name!r} needs a prompt_version")

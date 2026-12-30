@@ -4,7 +4,7 @@ Apps declare URL sources in `sitemap_sources.py`; the module exposes a
 typed JSON contract that Next.js (or any other consumer) turns into
 search-engine-ready XML.
 
-See `@plans/plan13-sitemap/` in the carapis project for the full design.
+See `@plans/plan13-sitemap/` in one project for the full design.
 """
 from __future__ import annotations
 

@@ -9,7 +9,7 @@ from urllib.parse import urldefrag, urljoin, urlsplit
 from .marks import HEAD, MARK, clean_text, defuse, host_of, one_line
 from .source import INVISIBLE, SILENT, visible
 
-MAX_PAGE = 200_000
+MAX_PAGE = 500_000
 ADDRESSES_KEPT = 5_000
 _ADDRESS_LENGTH = 2_048  # what ``fetch`` opens
 

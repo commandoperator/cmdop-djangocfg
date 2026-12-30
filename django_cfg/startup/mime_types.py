@@ -10,7 +10,7 @@ WHAT THAT COST: django-storages sets an S3 object's Content-Type from
 `mimetypes`, so every `.webp` reached Cloudflare R2 as
 `application/octet-stream`. Next's image optimiser reads the stored header,
 refuses a non-image type, and the refusal takes the React streaming response
-down with it — 331 truncated pages in two hours on carapis.com, surfacing in
+down with it — 331 truncated pages in two hours on example.com, surfacing in
 the browser as `Cannot read properties of null` inside React's `$RS`. The
 bucket held 3,090,803 photographs, every one of them mislabelled.
 

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, BinaryIO, Callable, Dict, Optional, Tuple, Union
 
 if TYPE_CHECKING:
@@ -19,8 +21,11 @@ from .client import TelegramClient, Upload, read_upload
 from .exceptions import TelegramConfigError, TelegramSendError
 from .fit import CAPTION_LIMIT, TEXT_LIMIT, fit, plain
 from .formatters import EMOJI_MAP, escape_for_parse_mode
-from .queue import MessagePriority, telegram_queue
+from .queue import MessagePriority, never_left, telegram_queue
 from .types import TelegramParseMode
+
+#: A message that waited longer says when it was written, so that nobody runs after a fault that is over.
+LATE_S = 120
 
 logger = logging.getLogger("django_cfg.telegram")
 
@@ -270,6 +275,7 @@ class DjangoTelegram(BaseCfgModule):
         on_result: Optional[Callable[[Optional[Exception]], None]] = None,
         long_as_file: bool = False,
         trial: bool = False,
+        try_again: bool = True,
     ) -> bool:
         """Send a text message to Telegram via global queue (non-blocking, rate-limited).
 
@@ -285,9 +291,13 @@ class DjangoTelegram(BaseCfgModule):
 
         ``trial=True`` proves this bot and this chat without disturbing anybody: silent, never a repeat of another message, and deleted
         again as soon as Telegram accepted it.
+
+        When Telegram cannot be reached at all, a CRITICAL or HIGH message is tried again after 5, 15 and 40 seconds and a
+        NORMAL one after 5; ``on_result`` comes after the last try. A message that may have arrived is never sent twice.
+        ``try_again=False`` answers after the first try.
         """
         if trial:
-            disable_notification, dedupe, long_as_file = True, False, False
+            disable_notification, dedupe, long_as_file, try_again = True, False, False, False
         try:
             effective_token = bot_token or self._custom_bot_token
 
@@ -311,8 +321,15 @@ class DjangoTelegram(BaseCfgModule):
 
             silent = self._option("disable_notification") if disable_notification is None else disable_notification
             enabled, window = self._dedupe_settings()
+            report = on_result
             if dedupe and enabled:
                 original = message
+
+                def report(error: Optional[Exception]) -> None:
+                    if never_left(error):
+                        _dedupe.reopen(target_chat_id, original)
+                    if on_result is not None:
+                        on_result(error)
 
                 def _summary(count: int, win: int, head_text: str) -> None:
                     body = escape_for_parse_mode(
@@ -331,8 +348,13 @@ class DjangoTelegram(BaseCfgModule):
                         f"(repeated {carried} times before)", parse_mode_str
                     )
 
+            written, queued = datetime.now(timezone.utc), time.monotonic()
+
             def _do_send():
-                prefixed_message = f"{self.prefix_for(parse_mode_str)}{message}"
+                late = ""
+                if time.monotonic() - queued > LATE_S:
+                    late = escape_for_parse_mode(f"(sent late, written {written:%Y-%m-%d %H:%M} UTC)", parse_mode_str) + "\n"
+                prefixed_message = f"{self.prefix_for(parse_mode_str)}{late}{message}"
                 text, mode = fit(prefixed_message, parse_mode_str, TEXT_LIMIT)
                 if long_as_file and text != prefixed_message:
                     caption, mode = fit(prefixed_message, parse_mode_str, CAPTION_LIMIT)
@@ -367,8 +389,7 @@ class DjangoTelegram(BaseCfgModule):
                     _post(plain(text, mode), None)
                 logger.info(f"Telegram message sent successfully to chat {target_chat_id}")
 
-            extra = {"on_result": on_result} if on_result is not None else {}
-            self._enqueue_message(_do_send, priority=priority, **extra)
+            self._enqueue_message(_do_send, priority=priority, on_result=report, try_again=try_again)
             return True
 
         except TelegramConfigError:
@@ -400,6 +421,7 @@ class DjangoTelegram(BaseCfgModule):
 
         self.send_message(
             message, chat_id=chat_id, parse_mode=parse_mode, dedupe=False, priority=MessagePriority.HIGH, on_result=on_result,
+            try_again=False,  # the caller waits, and has another way to go
         )
         if not done.wait(timeout):
             raise TelegramSendError(f"no answer from Telegram in {timeout:g} s; the message may still arrive")

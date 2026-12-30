@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.299] - 2026-12-30
+
 ### Security
 - **The web reader (`web=True`) gives a hostile page less to draw out.** Which of a thousand links the agent follows tells the page's owner ten bits, so two follows were a code of six digits. Where the chat holds something like a code, a password, a card or a key, in the person's words or in an answer given without the web tools, pages now open as text and no link is followed. The person's facts (`about_user`) and settings (`_client`) are no longer told to an answer that may read the web, and `remember_about_user` is not offered there nor in a chat that has read a page, so no page can have a profile written. Nobody has it on by default; nothing to do.
 - MCP: refused keys are counted by address. A caller with a new wrong key for each request never met `rate_limit`, because each key had a count of its own. After 30 refusals in a minute an address gets 429 for keys that have not worked in the last hour; a key in use and a signed-in person go on, also behind the same address. The address is the visitor's (`edge`); behind a proxy that `edge` does not know nothing is counted.

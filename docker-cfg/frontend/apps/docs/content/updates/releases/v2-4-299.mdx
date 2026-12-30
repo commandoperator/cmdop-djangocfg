@@ -1,0 +1,36 @@
+---
+title: "Release v2.4.299"
+description: "The web reader (web=True) gives a hostile page less to draw out. MCP: refused keys are counted by address."
+---
+
+# Release v2.4.299
+
+30 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.299/).
+
+## Security
+- **The web reader (`web=True`) gives a hostile page less to draw out.** Which of a thousand links the agent follows tells the page's owner ten bits, so two follows were a code of six digits. Where the chat holds something like a code, a password, a card or a key, in the person's words or in an answer given without the web tools, pages now open as text and no link is followed. The person's facts (`about_user`) and settings (`_client`) are no longer told to an answer that may read the web, and `remember_about_user` is not offered there nor in a chat that has read a page, so no page can have a profile written. Nobody has it on by default; nothing to do.
+- MCP: refused keys are counted by address. A caller with a new wrong key for each request never met `rate_limit`, because each key had a count of its own. After 30 refusals in a minute an address gets 429 for keys that have not worked in the last hour; a key in use and a signed-in person go on, also behind the same address. The address is the visitor's (`edge`); behind a proxy that `edge` does not know nothing is counted.
+
+## Added
+- **A lead's visit says what the same person did in the chat** (`visit.chats`): when, how many messages, their newest questions, what the assistant showed them, whether they asked for a person and whether anybody answered. `visit_of(request, ...)` adds it by itself where the ready chat is installed, for a receiver with `visit=True`. The server finds the conversations by the account, or by the visitor's token in the header `X-Visitor-Token`; what the browser says of chats is not read. Conversations of the staff are left out, and passwords, codes, card numbers and keys in the texts are replaced by dots (`core.utils.secrets_in_text.without_secrets`; a filter, no proof). Then `migrate`.
+- **The chat knows what day it is.** A model took the year of its training for the current one and searched for new things from there. Every chat kind now tells it the date in the person's own time zone, the country the connection comes from (only where your edge vouches for it; never the region, city or IP) and when the person last wrote in this chat. It changes once a day, so the provider's prompt cache holds. `ChatKind(right_now=...)` and `ChatConfig(right_now=...)`: `False`, a list of names (`"time"` adds the clock), or for a kind a function with your own facts. **To do:** a project that writes the date into its own instructions takes it out, or sets `right_now=False`; else the model reads two, and near midnight they differ.
+- `ChatService.begin(now=...)`, `testing.Conversation(now=...)` and `evalkit.run_agent(now=...)` fix the day the model is told. A test of yours that compares a chat's whole instructions sees one more block; one with a real model that asks about "this year" should fix the day.
+- Telegram: `send_message(try_again=False)` answers after the first try.
+- `GitHubClient.releases(owner, name, limit=30)`: the newest releases, with `draft` and `prerelease` on each `Release`; `FakeGitHub.add(..., releases=[...])` for tests.
+
+## Changed
+- The web reader (`web=True`), after a trial with two cheap models on 30 tasks: a part gives numbers to 300 links and not 100, so a page full of links can be followed to the end; a page is read up to 500,000 characters and not 200,000, and `web_find` says when the end was not searched; a message that names a page asks the model to open it before it answers; and a page that was not read may not be told or quoted from memory. It stays off unless you say `web=True`.
+- **Privacy page:** the provider of your chat model now learns the country of the connection, the name of the person's time zone and the day of their last message. Say so, or set `right_now=["date"]` and accept the time zone alone.
+- **Looking at a picture with `quality="best"`: `openai/gpt-4o` -> `openai/gpt-6.1-terra`**, 1.00 / 5.00 USD in / out per million tokens (was 2.50 / 10.00). OpenAI ends gpt-4o on 14 January 2027. **To do** if you name `gpt-4o` or `gpt-4o-mini` yourself: name another model before that day, or none.
+- The council presets (`catalog.fusion`) use no Claude any more: `gpt-6.1-terra` writes the answer in all five, 1.00 / 5.00 (was Opus 4.8, 5.00 / 25.00). The new combos are not measured.
+- A chat with `spend`: each request is up to about 700 bytes longer, which count towards `max_request_bytes`. Look at the bound if yours is tight.
+- **A server raises its limit of open files by itself** when it starts: from Docker's 1024 to 65536, or to what the system allows, never down. When a process holds 80 % of its limit, the log says so as an error while there are still files left to send the alarm with (ASGI servers). A line of your own with `resource.setrlimit` can go.
+
+## Fixed
+- **Geo: a street in an address without a town is no longer `fits` when there are several of its name.** "Calle Nueva" with only a province was answered by one of many. `locate` and `answers` now say `verdict="unknown"`, `reason="one_of_many_streets"`; an only street of its name, and any with a town, stay as they were. The map gets no more requests than before.
+  - Kept answers of that kind are asked for once more and say `later` until then. **To do** only if you wrote such points into your own tables: look the addresses up again.
+- Geo: "St. Mary's" names the parish Saint Mary, and no street called after it, unless a town has that name.
+- A request with a broken `X-Timezone` header (`../x`) failed with 500 in every project; it is now ignored, as an unknown zone always was.
+- **A Telegram alarm that could not leave is no longer lost.** When Telegram cannot be reached at all (no connection, no name, no file left to open one), CRITICAL and HIGH messages are tried again after 5, 15 and 40 seconds, NORMAL ones once after 5, while others go out. A message that may have arrived is not sent twice. In an RQ job there is one new try after 2 seconds. `send_now` answers after the first try, as before. A message that waited more than two minutes says when it was written.
+- Telegram: the same alarm was held back as a repeat for a minute although the first one had never left.
+  - **To do**, only if a test of yours replaces `telegram_queue.enqueue` by its own function: it now gets `on_result` and `try_again` as named arguments.

@@ -4,7 +4,7 @@ import re
 import unicodedata
 
 # Punctuation people put in real names ("Acme, Inc.", "Bob's Shop", "Foo & Bar",
-# "gptkino.com"). Left out on purpose: `"` `\` `<` `>` (header and markup
+# "example.com"). Left out on purpose: `"` `\` `<` `>` (header and markup
 # delimiters), `:` (separates issuer from account in otpauth labels), `@`
 # (a display name that looks like an address is a spoofing tool).
 _ALLOWED_PUNCTUATION = frozenset(" .,'&()-_")
@@ -15,7 +15,7 @@ _NON_ALNUM = re.compile(r"[^0-9a-zA-Z]+")
 
 
 def slugify_name(value: str, fallback: str = "django_cfg") -> str:
-    """ASCII, lower-case, ``_``-separated identifier for a name (``gptkino.com`` → ``gptkino_com``).
+    """ASCII, lower-case, ``_``-separated identifier for a name (``example.com`` → ``example_com``).
 
     For places that need an identifier rather than a label: registration names,
     file names, a chat that rejects punctuation. Names with no ASCII letter or

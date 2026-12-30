@@ -283,7 +283,7 @@ lifecycle assertions).
 
 - **No FDW orchestration.** Cross-DB joins are still developer-handled
   (UUIDField + manual lookup pattern, see `VehicleChatCardView` in the
-  CarAPIs project for an example).
+  one project for an example).
 - **No `db_constraint=False` enforcement.** Refactor plan Phase 05
   introduces a Django system check for this; not implemented yet.
 - **`RemoveField` / `RenameField` not detected as drift.** These are

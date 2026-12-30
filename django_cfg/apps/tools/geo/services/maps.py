@@ -17,6 +17,7 @@ from django_cfg.core.state import get_current_config
 from django_cfg.core.utils.display_name import slugify_name
 from django_cfg.models.django.geo import OutsideMap
 
+from .database import plain_name
 from .schemas import AddressComponents, AutocompleteResult
 
 BUILDING, STREET, PLACE = "building", "street", "place"
@@ -44,6 +45,24 @@ class MapPoint(NamedTuple):
     display_name: str
     address: AddressComponents
     precision: str
+    namesakes: tuple[tuple[float, float], ...] = ()  # of a street: where the other streets of its name lie that the same answer gave
+
+
+#: One request gives so many answers; more of them cost the map nothing.
+_ANSWERS = 5
+
+
+def _with_namesakes(points: list[MapPoint]) -> MapPoint | None:
+    """The first point, and of a street or a house in one the other streets called the same."""
+    if not points:
+        return None
+    first = points[0]
+    street = plain_name(first.address.street or "")
+    if first.precision == PLACE or not street:
+        return first
+    return first._replace(namesakes=tuple(
+        (one.latitude, one.longitude) for one in points[1:] if one.precision != PLACE and plain_name(one.address.street or "") == street
+    ))
 
 
 def user_agent(one: OutsideMap) -> str:
@@ -55,13 +74,13 @@ def user_agent(one: OutsideMap) -> str:
 def search(one: OutsideMap, text: str, country: str, only_there: bool, timeout: float) -> MapPoint | None:
     """The point for `text`. `only_there`: in the country with this code and nowhere else."""
     if one.source == "nominatim":
-        params = {"q": text, "format": "jsonv2", "addressdetails": 1, "limit": 1}
+        params = {"q": text, "format": "jsonv2", "addressdetails": 1, "limit": _ANSWERS}
         if country and only_there:
             params["countrycodes"] = country.lower()
-        return _read(lambda found: _of_nominatim(found[0]) if found else None, _get(one, "/search", params, timeout))
+        return _with_namesakes(_read(lambda found: [_of_nominatim(row) for row in found], _get(one, "/search", params, timeout)))
     # Photon is not told the country, so the first answer that lies in it counts.
-    found = _read(_of_photon, _get(one, "/api/", {"q": text, "limit": 5, "lang": "en"}, timeout))
-    return next((point for point in found if not (country and only_there) or (point.address.country_code or country) == country), None)
+    found = _read(_of_photon, _get(one, "/api/", {"q": text, "limit": _ANSWERS, "lang": "en"}, timeout))
+    return _with_namesakes([point for point in found if not (country and only_there) or (point.address.country_code or country) == country])
 
 
 def reverse(one: OutsideMap, latitude: float, longitude: float, timeout: float) -> MapPoint | None:

@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
@@ -39,6 +40,7 @@ from django_cfg.modules.django_llm.agent.capabilities import approval_tools, bad
 from django_cfg.modules.django_llm.agent.chat.answer_language import language_line, own_words
 from django_cfg.modules.django_llm.agent.chat.compaction import compactor, soft_cap
 from django_cfg.modules.django_llm.agent.chat.kind import ChatKind
+from django_cfg.modules.django_llm.agent.chat.right_now import Moment, moment_of, right_now_block
 from django_cfg.modules.django_llm.agent.chat.turn import StoredMessage
 from django_cfg.modules.django_llm.agent.runtime.cost import Pricer, PriceTable
 from django_cfg.modules.django_llm.agent.runtime.errors import DEFAULT_ERROR_MESSAGES
@@ -49,9 +51,10 @@ from django_cfg.modules.django_llm.agent.trace.capability import TraceCapability
 from django_cfg.modules.django_llm.agent.trace.recorder import Recorder
 from django_cfg.modules.django_llm.agent.web.addresses import written
 from django_cfg.modules.django_llm.agent.web.alone import WebAlone
-from django_cfg.modules.django_llm.agent.web.session import PersonsWords, WebSession, ids_in
+from django_cfg.modules.django_llm.agent.web.session import OPEN_FIRST, PersonsWords, WebSession, ids_in
 from django_cfg.modules.django_llm.agent.web.shelf import Shelf
 from django_cfg.modules.django_llm.agent.web.stored import read_a_page, without_pages
+from django_cfg.modules.django_llm.agent.web.policy import holds_a_code_anywhere
 from django_cfg.modules.django_llm.agent.web.tools import TRACE as WEB_TRACE, tools_of
 
 log = logging.getLogger(__name__)
@@ -126,6 +129,7 @@ async def kind_source(
     page: dict | None = None,
     client: Any = None,
     person: dict | None = None,
+    moment: Moment | None = None,
     learner: Any = None,
     words: Sequence[str] | None = None,
     web: "WebTurn | None" = None,
@@ -136,7 +140,7 @@ async def kind_source(
     `StreamRunResult` the caller keeps to read `out.tool_calls` afterwards. `trace` is the answer's `Recorder` (the service makes
     one when `kind.trace_level > 0`): its capability sits outside the tool guard, so a timeout is a step too. `words` are the person's own
     messages, oldest first, without the text of their files: they choose the language of the answer (None: read from `history` and `prompt`). `web`: what the stored thread says about opening web pages
-    (the service makes it for a kind with `web=True`); without it there are no web tools.
+    (the service makes it for a kind with `web=True`); without it there are no web tools. `moment`: the clock of the turn; without one it is now, in UTC or the zone of `client`.
     """
     from django_cfg.modules.django_llm.agent.runtime.history import convert_history
     from django_cfg.modules.django_llm.agent.runtime.streaming import StreamRunResult, stream_agent_run
@@ -196,28 +200,33 @@ async def kind_source(
             tools += kb.tools
         elif paid_attempt is not None:
             paid_attempt.approve_tools(tools)
-        if learner is not None and paid_attempt is None and _tool_name(learner) not in {_tool_name(t) for t in tools}:
-            tools.append(learner)  # a paid chat runs only the tools of its allowlist
         own_capabilities = list(kind.capabilities(deps)) if kind.capabilities is not None else []
         spoken = own_words(history, prompt) if words is None else words  # before any line of ours goes into the prompt
         tainted = web.read_before if web is not None else any(item.get("read_a_page") or read_a_page(item.get("tool_calls")) for item in history)
         if web is not None:
-            reader, opened_earlier = await _web_reader(kind, web, tools, history, learner=learner, kb=kb, capabilities=own_capabilities, paid=paid_attempt is not None)
+            out.holds_a_code = holds_a_code_anywhere(web, history)
+            reader, opened_earlier = await _web_reader(kind, web, tools, history, links=not out.holds_a_code, kb=kb, capabilities=own_capabilities, paid=paid_attempt is not None)
         if reader is None:
             history = without_pages(history)
         else:
             tools += tools_of(reader)
             out.web_tools = True
             prompt = with_screen(prompt, opened_earlier)
-        # What the person has open may be private: its title, address and facts do not stand beside a stranger's page. The site's own list of links may.
+        # A page may not have the person's profile written: not where one can be opened, nor where the thread still repeats what one said.
+        if learner is not None and paid_attempt is None and reader is None and not tainted and _tool_name(learner) not in {_tool_name(t) for t in tools}:
+            tools.append(learner)  # a paid chat runs only the tools of its allowlist
+        # What the person has open, who they are and what their browser says may be private: none of it stands beside a stranger's page, which could draw it
+        # out by the links that the agent follows. The site's own list of links may. Tools still get the client context.
         seen = page if reader is None else {"pages": page["pages"]} if page and "pages" in page else None
-        if seen or client is not None or person is not None:
-            from django_cfg.modules.django_llm.agent.chat.page import client_block, page_block
-            from django_cfg.modules.django_llm.agent.chat.person import person_block
+        if moment is None:
+            moment = await sync_to_async(moment_of)(kind.right_now, deps, datetime.now(timezone.utc), client=client)
+        from django_cfg.modules.django_llm.agent.chat.page import client_block, page_block
+        from django_cfg.modules.django_llm.agent.chat.person import person_block
 
-            tail = "\n\n".join(b for b in (person_block(person), client_block(client), page_block(seen)) if b)
-            if tail:
-                instructions = f"{instructions}\n\n{tail}"  # after all that is stable: the prefix above stays cacheable
+        today = right_now_block(moment, beside_a_stranger=reader is not None)
+        tail = "\n\n".join(b for b in (today, *((person_block(person), client_block(client)) if reader is None else ()), page_block(seen)) if b)
+        if tail:
+            instructions = f"{instructions}\n\n{tail}"  # after all that is stable: the prefix above stays cacheable
         if reader is None and (line := screen_line(page, _turn_note(kind, deps))):
             instructions = f"{instructions}\n\n{screen_block()}"
             prompt = with_screen(prompt, line)
@@ -329,8 +338,8 @@ async def kind_source(
             yield event
 
 
-async def _web_reader(kind: ChatKind, turn: "WebTurn", tools: Sequence[Any], history: list[dict], **facts: Any) -> "tuple[WebSession | None, str]":
-    """The session of the web tools and the line about pages opened earlier; None where this answer may not open any, with the reason in the log.
+async def _web_reader(kind: ChatKind, turn: "WebTurn", tools: Sequence[Any], history: list[dict], *, links: bool, **facts: Any) -> "tuple[WebSession | None, str]":
+    """The session of the web tools and what stands in front of the message: the pages opened earlier, and to open the page that it names; None where this answer may not open any, with the reason in the log.
     Nothing to open, neither an address of the person's nor a page from before: no tools either, so such an answer pays for none."""
     from django_cfg.modules.django_llm.agent.web.policy import why_not
 
@@ -340,11 +349,13 @@ async def _web_reader(kind: ChatKind, turn: "WebTurn", tools: Sequence[Any], his
     session = None
     if not why:
         session = WebSession(
-            PersonsWords(addresses), Shelf(turn.thread), person=str(turn.user), result_chars=kind.limits.tool_result_chars, taken=ids_in(history),
+            PersonsWords(addresses), Shelf(turn.thread), person=str(turn.user), result_chars=kind.limits.tool_result_chars, taken=ids_in(history), links=links,
         )
         earlier = await session.earlier()
+        if any(not one.among for one in written(turn.words[-1:]).values()):  # this very message
+            earlier = f"{earlier}\n{OPEN_FIRST}".strip()
         why = "" if addresses or earlier else "the person has named no address"
-    log.info("chat:%s: web pages %s", kind.name, f"cannot be opened: {why}" if why else "can be opened")
+    log.info("chat:%s: web pages %s", kind.name, f"cannot be opened: {why}" if why else "can be opened" if links else "can be opened, their links not followed: the thread holds something like a code")
     return (None, "") if why else (session, earlier)
 
 

@@ -787,7 +787,7 @@ class DjangoConfig(BaseModel):
     def validate_project_name(cls, v: str) -> str:
         """Validate and normalise the project name.
 
-        A display name, not an identifier: a domain (``gptkino.com``) or ``Acme, Inc.``
+        A display name, not an identifier: a domain (``example.com``) or ``Acme, Inc.``
         is fine. Identifier use goes through ``project_slug()``, never the raw name.
         """
         return normalize_display_name(v)
@@ -1150,7 +1150,7 @@ class DjangoConfig(BaseModel):
 
     @property
     def project_slug(self) -> str:
-        """``project_name`` as an identifier: ``gptkino.com`` → ``gptkino_com``."""
+        """``project_name`` as an identifier: ``example.com`` → ``example_com``."""
         return slugify_name(self.project_name)
 
     @property

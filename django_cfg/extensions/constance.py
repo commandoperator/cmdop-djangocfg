@@ -34,7 +34,7 @@ def get_extension_constance_fields() -> List["ConstanceField"]:
             constance_fields: list = [
                 ConstanceField(
                     name="KNOWBASE_DEFAULT_MODEL",
-                    default="gpt-4o-mini",
+                    default="openai/gpt-5.6-luna",
                     field_type="str",
                     group="Knowledge Base",
                 ),

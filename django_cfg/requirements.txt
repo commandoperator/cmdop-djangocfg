@@ -32,7 +32,7 @@
 #
 # 📁 PROJECT STRUCTURE:
 #
-#   @projects/django-cfg/
+#   django-cfg/
 #   ├── projects/django-cfg-dev/           ← Django-CFG library (YOU ARE HERE)
 #   │   └── src/django_cfg/               ← Library source code
 #   └── solution/projects/django/         ← Django test project (GO HERE)

@@ -21,7 +21,7 @@ from .walk import ADDRESSES_KEPT, MAX_PAGE, NOT_SHOWN, Full, Walk, is_hidden, vi
 
 MAX_BYTES = 5 * 1024 * 1024  # a long article in Cyrillic has over 2 MiB; what a page may cost is bounded by its tags
 MAX_PART = 7_400
-LINKS_A_PART = 100  # new numbers
+LINKS_A_PART = 300  # new numbers; the length of a part holds them anyway
 LINKS_A_PAGE = 1_000
 _TYPES = {"text/html": "markup", "application/xhtml+xml": "markup", "text/plain": "plain", "text/markdown": "plain", "text/x-markdown": "plain",
           "application/json": "plain", "": "unknown"}

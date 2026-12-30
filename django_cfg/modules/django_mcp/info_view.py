@@ -16,7 +16,7 @@ from django_cfg.modules.django_mcp.auth import authenticate, challenge, presente
 from django_cfg.modules.django_mcp.handlers.initialize import resolve_instructions, resolve_server_name
 from django_cfg.modules.django_mcp.registries import prompt_registry, resource_registry
 from django_cfg.modules.django_mcp.handlers.tools import tool_registry
-from django_cfg.modules.django_mcp.throttling import MCPRateThrottle
+from django_cfg.modules.django_mcp.throttling import MCPRateThrottle, note_outcome
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +100,7 @@ class MCPInfoView(APIView):
         mcp_config = config.mcp if config and config.mcp else None
 
         user = self._authenticated_user(request, mcp_config)
+        note_outcome(request, user is not None)
         if user is None:
             response = JsonResponse(
                 {

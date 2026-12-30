@@ -2,7 +2,7 @@
 
 Columns and weights (bm25): title 10, aliases 12 (synonyms and other-language keywords, the top weight), summary 3 (description and
 path words), heading 4, body 1. Title, aliases and summary repeat on every chunk of a file, so the best *chunk* of a matching file
-wins on its body. A query is `OR` of its terms; Porter stems English; a non-ASCII word matches by its first letters (the Carapis fix:
+wins on its body. A query is `OR` of its terms; Porter stems English; a non-ASCII word matches by its first letters (a project's fix:
 `unicode61` does not stem Cyrillic). At most `PER_DOC` chunks of one file are returned, so a large file cannot fill the list.
 """
 
