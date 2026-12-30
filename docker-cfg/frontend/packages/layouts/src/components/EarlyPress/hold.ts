@@ -6,7 +6,7 @@
  * 400 ms, 400 kbit/s and a processor four times slower: drawn, filled in and pressed at 12 to 16 s, before the form was React's.
  *
  * This script stands in the page before any bundle. It keeps what is typed and stops the browser. Once React has the field, it gives React the
- * words. The press itself is given back only to a form that asks for it with `data-early-press="send"`: a sign-in, a payment or a deletion is never
+ * words, a list's choice too: React may leave it on the page and still not know of it. The press itself is given back only to a form that asks for it with `data-early-press="send"`: a sign-in, a payment or a deletion is never
  * sent by a script, the person presses again. A form with an `action` of its own needs no script and is left alone.
  *
  * Never kept: a password, a one-time code, a card's fields, a file. Everything else stays in the page's memory and nowhere else.
@@ -35,7 +35,7 @@ if(f.tagName==='SELECT'){f.value=v;f.dispatchEvent(new Event('change',{bubbles:t
 f.value='';Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f),'value').set.call(f,v);
 f.dispatchEvent(new Event('input',{bubbles:true}))}
 function look(){
-typed.forEach(function(v,f){if(f.isConnected&&!awake(f))return;typed.delete(f);if(f.isConnected&&f.value!==v||f.isConnected&&f.tagName!=='SELECT')give(f,v)});
+typed.forEach(function(v,f){if(f.isConnected&&!awake(f))return;typed.delete(f);if(f.isConnected)give(f,v)});
 if(press){var p=press,now=Date.now();
 if(!p.form.isConnected||now>p.until)drop();
 else if(awake(p.form)){

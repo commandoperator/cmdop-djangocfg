@@ -101,3 +101,24 @@ export const WaitsForTheButton: Story = {
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
   }),
 };
+
+function Guide() {
+  const [guide, setGuide] = useState('first');
+  return (
+    <form {...EARLY_PRESS_SEND} onSubmit={(event) => { event.preventDefault(); sent({ guide }); }}>
+      <label>Guide <select onChange={(event) => setGuide(event.target.value)}><option value="first">First</option><option value="second">Second</option></select></label>
+      <button type="submit">Send</button>
+    </form>
+  );
+}
+
+/** React may leave the browser's choice in the list and still not know of it: it is told, or the form goes out with the first one. */
+export const TheChoiceInAList: Story = {
+  play: ({ canvasElement }) => early(canvasElement, <Guide />, async (page) => {
+    await userEvent.selectOptions(page.getByLabelText('Guide'), 'second');
+    await userEvent.click(send(page));
+  }, async () => {
+    await waitFor(() => expect(sent).toHaveBeenCalledWith({ guide: 'second' }));
+    await expect(sent).toHaveBeenCalledTimes(1);
+  }),
+};

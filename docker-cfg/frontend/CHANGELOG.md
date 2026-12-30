@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.815] - 2026-12-30
+
+### Fixed
+- **`EarlyPress`: a choice made in a list before React was ready is no longer lost.** The page showed what the person had chosen, but React did not know of it: a form with `data-early-press="send"` went out with the first choice of the list, or was refused as empty. Text fields were not affected. **To do** if you use `EARLY_PRESS_SEND` on a form with a `<select>`: update; requests sent since 2.1.812 by people on slow connections may carry a choice that was not theirs.
+
+### Added
+- `@djangocfg/layouts/early-press`: `EarlyPress` and `EARLY_PRESS_SEND` by themselves, for a site that uses nothing else of the package.
+
 ## [2.1.814] - 2026-12-29
 
 ### Fixed

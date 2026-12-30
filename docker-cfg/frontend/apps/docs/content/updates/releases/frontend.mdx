@@ -7,6 +7,18 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.815
+
+30 December 2026.
+
+**Fixed**
+
+- **`EarlyPress`: a choice made in a list before React was ready is no longer lost.** The page showed what the person had chosen, but React did not know of it: a form with `data-early-press="send"` went out with the first choice of the list, or was refused as empty. Text fields were not affected. **To do** if you use `EARLY_PRESS_SEND` on a form with a `<select>`: update; requests sent since 2.1.812 by people on slow connections may carry a choice that was not theirs.
+
+**Added**
+
+- `@djangocfg/layouts/early-press`: `EarlyPress` and `EARLY_PRESS_SEND` by themselves, for a site that uses nothing else of the package.
+
 ## 2.1.814
 
 29 December 2026.
@@ -603,11 +615,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Changed**
 
 - `@djangocfg/widget-chat` 0.1.87: the assistant panel stays open across a reload by default. `createAssistantUi()` remembers `open` for the tab and `width` for good; no `storage` to wire. The floating window (768 to 1280 px) comes back too, a phone's sheet does not. A host with `tablet="sheet"` passes `restoreFrom: 1280`; a host that keeps `docked` in its own `useState` changes once (see the package changelog).
-
-## 2.1.761
-
-22 December 2026.
-
-**Fixed**
-
-- `@djangocfg/api`: the runtime no longer sends `X-Client-Time` from the server. Next.js keys a cached fetch by its headers, so the new time on every call kept a generated call with `next: { revalidate }` from ever hitting the cache: each answer became a new cache file and Django got every request. Browsers send the header as before; on the server `request.client_time` is now `None` (it held the server's own clock). A header your own code changes per call still defeats the cache: see "Next.js cached server fetches" in the client runtime docs. Test `next-fetch-cache.server.test.ts` checks Next's real cache key.
