@@ -41,7 +41,7 @@ GET /healthz
   "ok": true,
   "timestamp": "2026-12-01T12:34:56.789000+00:00",
   "service": "myapp",
-  "version": "2.4.299"
+  "version": "2.4.300"
 }
 ```
 
@@ -63,7 +63,7 @@ GET /healthz/ready
   "ok": true,
   "timestamp": "2026-12-01T12:34:56.789000+00:00",
   "service": "myapp",
-  "version": "2.4.299",
+  "version": "2.4.300",
   "checks": {
     "databases": {
       "status": "healthy",
@@ -96,7 +96,7 @@ It asks every configured database for `SELECT 1`, writes and reads one key of th
 `psutil`. There are no thresholds: the numbers are for your monitor to judge.
 
 <Callout type="warning">
-In 2.4.299 the outer `status` and the HTTP code do not follow the single checks: with a database that does not answer the page still
+Up to 2.4.300 the outer `status` and the HTTP code do not follow the single checks: with a database that does not answer the page still
 says `healthy` with 200, and only `checks.databases.status` is `error`. So let your monitor read `checks.databases.status` and
 `checks.cache.status`. For a probe that looks at the HTTP code alone, use an address of your own, as below.
 </Callout>

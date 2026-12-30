@@ -135,7 +135,7 @@ class FieldConfig(BaseModel):
 | --- | --- | --- |
 | `BadgeField` | `badge` | `variant` (`None`; `primary`, `secondary`, `success`, `danger`, `warning`, `info`), `label_map` (value to variant) |
 | `BooleanField` | `boolean` | `true_icon` (`"check_circle"`), `false_icon` (`"cancel"`) |
-| `CurrencyField` | `currency` | `currency` (`None`, shown as USD), `precision` (2), `show_sign` (False), `thousand_separator` (True). `currency_field`, `secondary_field` and `secondary_currency` are accepted, but not used yet |
+| `CurrencyField` | `currency` | `currency` (`None`, shown as USD), `precision` (2), `show_sign` (False), `thousand_separator` (True). `currency_field`: the row's own currency; `secondary_field` with `secondary_currency` (`"USD"`): a second amount under the first |
 | `DateTimeField` | `datetime_relative` | `show_relative` (True), `use_local_tz` (True). `datetime_format` is accepted, but not used |
 | `DecimalField` | `decimal` | `decimal_places` (2), `prefix`, `suffix`, `show_sign`, `thousand_separator` |
 | `ForeignKeyField` | `foreignkey` | `display_field` (required), `link_field` (`"id"`), `link_to_admin` (True), `link_icon`, `link_target` (`"_self"`), `subtitle_field`, `subtitle_fields`, `subtitle_template`, `subtitle_separator`, `show_null_as_empty`, `null_display`, `subtitle_css_class` |
@@ -202,7 +202,7 @@ class ActionConfig(BaseModel):
 - **url_path** (str | None): Custom URL path for changelist actions
 - **confirmation** (bool): Ask before running. Bulk: a confirmation page, then a second POST with `post=yes`. Changelist button: the browser's `confirm()`
 - **method** ("post" | "get"): Changelist actions only. `"post"` (default): a POST form with the CSRF token, GET answers 405. `"get"`: a link, for a handler that renders its own page or form
-- **permissions** (list[str] | None): Names of the admin's own checks (`"change"` asks `has_change_permission`). `None`: the right to change the model. `[]`: nothing is asked. `"app.codename"` works for changelist buttons only, see [Actions with Permissions](/features/modules/django-admin/configuration#actions-with-permissions)
+- **permissions** (list[str] | None): Names of the admin's own checks (`"change"` asks `has_change_permission`; `"model_change"` asks for the user's right on the model, also in a read-only admin). `None`: the right to change the model. `[]`: nothing is asked. `"app.codename"` asks for that permission. With several names all are needed. See [Actions with Permissions](/features/modules/django-admin/configuration#actions-with-permissions)
 
 **Handler Signatures:**
 - Bulk: `handler(modeladmin, request, queryset) -> None`
@@ -247,8 +247,8 @@ class ServerAdmin(PydanticAdmin):
         ...  # a page with its own form: handles GET and its own POST
 ```
 
-Without `permissions` nothing is asked beyond access to the admin: name one on every action that changes something. For a bulk
-action use names such as `"change"`; `"app.codename"` is for buttons only.
+Without `permissions` nothing is asked beyond access to the admin: name one on every action that changes something. A button
+without them is for whoever may see the list. On a plain `@admin.action` with several names any one is enough, as Django has it.
 
 A failing permission check hides the button and the URL answers 403. With `confirm`, a
 button asks with `confirm()` before the POST; a bulk action shows a confirmation page and
@@ -680,6 +680,8 @@ Combine multiple key-value pairs.
 ```python
 KeyValueElements.breakdown(*items) -> SafeString
 ```
+
+A plain string is cleaned: simple markup stays, scripts go. Finished HTML comes from `format_html`.
 
 #### divider()
 

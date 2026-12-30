@@ -7,6 +7,15 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.819
+
+30 December 2026.
+
+**Added**
+
+- **A press on a button that opens a form is no longer lost on a slow phone**: `<Button {...EARLY_PRESS_OPEN} onClick={open}>` from `@djangocfg/layouts`. Pressed before React is there, it shows that it waits and opens once React has it: the last such press, once, for up to a minute. **To do**, if a form of yours stands in a dialog: put it on the button that opens it. Only on a button that opens something, never on one that sends, buys, deletes or agrees.
+- **`MarkdownProse`, a finished text drawn on the server** (`@djangocfg/widget-code/markdown-prose` 0.1.35): `<MarkdownProse content={text} size="base" />` in a server component. It looks like `MarkdownMessage` and is cleaned by the same rules; the browser gets the HTML and not the parser, 404 KB of compressed scripts and not 524 on a page of our reference site. A code fence or a diagram brings its own script only where the text has one. **To do**, for articles and descriptions: change the import, and draw the text in a server component; a page that is a client component takes it as a ready node from its server parent. `MarkdownMessage` stays for what streams, collapses or has `linkRules`.
+
 ## 2.1.818
 
 30 December 2026.
@@ -587,12 +596,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 23 December 2026.
 
 - **Sign-in page:** with Google or GitHub buttons the line under the title says "Choose how to continue" instead of "Enter your email to continue", in 17 languages. Without buttons nothing changes.
-
-## 2.1.768
-
-23 December 2026.
-
-- **api: `auth.freshToken()`** and `useAuth().freshToken`: the access token for a request of your own, renewed first when it has run out. `null` when signed out; it rejects when the API cannot be reached, and the session stays. `getToken()` still gives the stored token as it is.
-- **analytics:** `djangocfg({ renewAuth })` renews the token before an ordinary flush. `BaseApp` does it for you.
-- **nextjs:** `serverAuthHeaders()` leaves out an access token that has run out. A public endpoint answers 401 to a dead token but serves a guest.
-- `@djangocfg/widget-mcp` 0.4.51 and `@djangocfg/widget-chat` 0.1.92 use it.

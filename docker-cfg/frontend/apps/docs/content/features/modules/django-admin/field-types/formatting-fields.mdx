@@ -10,13 +10,7 @@ Learn about specialized field types that format and display values in Django Adm
 
 ## CurrencyField
 
-Format numbers as money with a sign and a precision. The currency is the same for the whole column.
-
-<Callout type="warning">
-`currency_field`, `secondary_field` and `secondary_currency` are accepted, but nothing reads them yet: without `currency` every
-amount is shown with `$`, whatever its row says. Always set `currency`, and see
-[Rows in different currencies](#rows-in-different-currencies).
-</Callout>
+Format numbers as money with a sign and a precision, in one currency for the column or in the currency of each row.
 
 ### Parameters
 
@@ -24,7 +18,10 @@ amount is shown with `$`, whatever its row says. Always set `currency`, and see
 |-----------|------|---------|-------------|
 | `name` | `str` | *required* | Field name |
 | `title` | `str \| None` | `None` | Display title |
-| `currency` | `str \| None` | `None` (shown as USD) | Code of three letters. USD, EUR, GBP, JPY, BTC and ETH get their sign, any other code stands before the number |
+| `currency` | `str \| None` | `None` (shown as USD) | Code. USD, EUR, GBP, JPY, BTC and ETH get their sign, any other code stands before the number: `KRW 5,000.00` |
+| `currency_field` | `str \| None` | `None` | Field of the row with its currency; an empty one falls back to `currency` |
+| `secondary_field` | `str \| None` | `None` | Field with a second amount, shown under the first |
+| `secondary_currency` | `str` | `"USD"` | Currency of the second amount |
 | `precision` | `int` | `2` | Decimal places |
 | `show_sign` | `bool` | `False` | Show +/- sign |
 | `thousand_separator` | `bool` | `True` | Use thousand separator |
@@ -71,20 +68,16 @@ display_fields=[
 
 ### Rows in different currencies
 
-`CurrencyField` has one currency for the whole column. For a model that keeps an amount and its currency, write the column yourself:
-
 ```python
-from django_cfg.modules.django_admin import computed_field
-from django_cfg.modules.django_admin.utils.displays import MoneyDisplay
-from django_cfg.modules.django_admin.models.display_models import MoneyDisplayConfig
-
-@admin.register(Vehicle)
-class VehicleAdmin(PydanticAdmin):
-    config = vehicle_config
-
-    @computed_field("Price", ordering="price_usd")
-    def price_display(self, obj):
-        return MoneyDisplay.amount(obj.price, MoneyDisplayConfig(currency=obj.currency, show_sign=False))
+display_fields=[
+    CurrencyField(
+        name="price",
+        title="Price",
+        currency_field="currency",      # "KRW 5,000.00", "€120.00"
+        secondary_field="price_usd",    # "$3.75" under it, left out when empty
+        secondary_currency="USD",
+    ),
+]
 ```
 
 A `MoneyField` has [`MoneyFieldDisplay`](/features/modules/django-admin/api-reference#subclass-fields), which shows the amount in its own currency and the converted one.

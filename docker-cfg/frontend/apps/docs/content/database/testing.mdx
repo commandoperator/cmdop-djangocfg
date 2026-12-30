@@ -309,8 +309,13 @@ pytest -n 4
 
 ## Fast Tests with SQLite
 
-In 2.4.299 `FastTestRunner` does not do what its name says. It prints `Switched to SQLite in-memory`, but the connections stay those of
-`DATABASES`, so with PostgreSQL configured the tests run on PostgreSQL. For fast tests choose SQLite in the config instead:
+`FastTestRunner` runs every database of the project as SQLite in memory:
+
+```bash
+python manage.py test --testrunner=django_cfg.testing.runners.FastTestRunner
+```
+
+(Up to 2.4.299 it said so and stayed on the configured database.) `pytest` takes no test runner: there, choose SQLite in the config:
 
 ```python
 # api/config.py
@@ -323,7 +328,7 @@ class MyConfig(DjangoConfig):
 ```
 
 `env.fast_tests` is a `bool` field of your own [environment class](/configuration/environment). Tests of vector fields, full-text search,
-arrays or locks need PostgreSQL.
+arrays or locks need PostgreSQL, and so does a migration that installs an extension.
 
 ## Test Database Configuration
 

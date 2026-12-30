@@ -12,6 +12,9 @@
  * A press on one choice of several (`role="radio"`, a radio input) inside a form is kept too, the last one of each group, and pressed again for the
  * person before the form goes out. A tick is not: nothing is agreed to by a script.
  *
+ * A button that only opens something (a form in a dialog) may say so with `data-early-press="open"`: the last such press is kept and pressed again
+ * once React has the button. The page says it, the script never guesses: what sends, buys, deletes or agrees must not carry it.
+ *
  * Never kept: a password, a one-time code, a card's fields, a file. Everything else stays in the page's memory and nowhere else.
  *
  * A plain string: it runs before the bundles, and no build step may add a helper to it. "React has it" is read from the property that React puts
@@ -24,15 +27,20 @@ export const AWAKE = '__djangocfgAwake';
 export const HELD = 'data-early-press-held';
 /** What a form says when a press before its time may be sent for the person. */
 export const EARLY_PRESS_SEND = { 'data-early-press': 'send' } as const;
+/** What a button says that only opens something. Never on one that sends, buys, deletes or agrees. */
+export const EARLY_PRESS_OPEN = { 'data-early-press': 'open' } as const;
 
 export const EARLY_PRESS_SCRIPT = `(function(){try{
 if(window.__djangocfgEarlyPress)return;window.__djangocfgEarlyPress=true;
-var typed=new Map(),chosen=new Map(),press=null,timer=0,FIELDS='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=password]):not([type=hidden]),textarea,select';
+var typed=new Map(),chosen=new Map(),press=null,open=null,gave=null,timer=0,FIELDS='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=password]):not([type=hidden]),textarea,select';
 function awake(n){return !!window.${AWAKE}&&Object.keys(n).some(function(k){return k.indexOf('__reactProps$')===0})}
 function secret(f){return /password|one-time-code|(^|\\s)cc-/.test(f.getAttribute('autocomplete')||'')}
 function mark(on){document.documentElement.toggleAttribute('${HELD}',on)}
 function later(){clearTimeout(timer);timer=setTimeout(look,50)}
 function drop(){press=null;mark(false)}
+function shut(){if(open&&open.glow)open.glow.cancel();open=null}
+function glow(b){var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+return b.animate&&b.animate(still?{opacity:[.6,.6]}:{opacity:[1,.55,1]},{duration:1200,iterations:Infinity})}
 function give(f,v){
 if(f.tagName==='SELECT'){f.value=v;f.dispatchEvent(new Event('change',{bubbles:true}));return}
 f.value='';Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f),'value').set.call(f,v);
@@ -47,11 +55,21 @@ else if(awake(p.form)){
 if(!p.seen){p.seen=now;p.until=now+10000}
 else if(p.form.getAttribute('data-early-press')!=='send')drop();
 else if(!(p.by&&p.by.isConnected&&p.by.disabled)){drop();p.form.requestSubmit(p.by&&p.by.isConnected?p.by:undefined)}}}
-if(typed.size||chosen.size||press)later()}
+if(open){var b=open.by;
+if(!b.isConnected||Date.now()>open.until)shut();
+else if(awake(b)&&!b.disabled){shut();
+if(b.getAttribute('aria-expanded')!=='true'){b.click();gave={by:b,until:Date.now()+500}}}}
+if(typed.size||chosen.size||press||open)later()}
 document.addEventListener('input',function(e){var f=e.target;
 if(!f.matches||!f.matches(FIELDS)||secret(f))return;
 if(awake(f)){typed.delete(f);return}
 typed.set(f,f.value);later()},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[data-early-press=open]');
+if(!b)return;
+if(awake(b)){if(open&&open.by===b)shut();
+if(gave&&gave.by===b&&e.isTrusted&&Date.now()<gave.until){e.preventDefault();e.stopPropagation()}
+return}
+e.preventDefault();shut();open={by:b,until:Date.now()+60000,glow:glow(b)};later()},true);
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('[role=radio],input[type=radio]'),f=c&&c.closest('form');
 if(!f)return;
 var g=c.tagName==='INPUT'&&c.name?f.querySelector('input[type=radio][name="'+CSS.escape(c.name)+'"]'):c.closest('[role=radiogroup]')||f;

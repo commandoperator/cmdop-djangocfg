@@ -340,7 +340,7 @@ config = AdminConfig(
 - **confirmation** (bool, optional): If `True`, asks before running (default: `False`). A bulk action shows a confirmation page and runs on its second POST, which carries `post=yes` (Django's `delete_selected` contract). A changelist button asks with the browser's `confirm()` before it posts
 - **method** (`"post"` or `"get"`, changelist actions only, default `"post"`): `"post"` renders the button as a POST form with the CSRF token, and a GET to the action URL answers 405; use it for an action that changes something. `"get"` renders a link, for a handler that shows its own page or form (it checks `request.method` itself)
 - **handler** (callable or str, required): Action handler function or import path to handler
-- **permissions** (list[str], optional): Who may see and run the action. A name like `"change"` or `"delete"` asks the admin's own `has_<name>_permission(request)`. Left out: the right to change the model, also where the admin itself is read-only. `[]`: nothing is asked. With several names a bulk action needs any one of them (Django's rule), a changelist button all of them. `"app.codename"` works for changelist buttons only
+- **permissions** (list[str], optional): Who may see and run the action. A name like `"change"` or `"delete"` asks the admin's own `has_<name>_permission(request)`. Left out: the right to change the model, also where the admin itself is read-only. `[]`: nothing is asked. With several names all of them are needed. `"app.codename"` asks for that permission
 
 
 <Callout type="info">
@@ -491,8 +491,13 @@ config = AdminConfig(
 
 #### Actions with Permissions
 
-An action without `permissions` asks for the right to change the model. For a permission of your own, name it and write its check on
-the admin class:
+An `ActionConfig` without `permissions` asks for the right to change the model.
+
+**In a read-only list** (`has_change_permission` answers `False`) do not name `"change"`: that asks the admin itself and takes the action from everybody,
+a superuser too. Name `"model_change"`, the user's change permission on the model, whatever the admin allows. On an `@action` of your own it is the way to
+say the same: `permissions=["model_change"]`.
+
+For a permission of your own, name it and write its check on the admin class:
 
 ```python
 config = AdminConfig(
@@ -750,7 +755,7 @@ ActionConfig(
 )
 ```
 
-An action without `ActionConfig` asks for no permission unless you name one. Use `ActionConfig`, or the `@action` decorator of `django_cfg.modules.django_admin` with `permissions=[...]`.
+An action without `ActionConfig` asks for no permission unless you name one; a button then needs the right to see the list. Use `ActionConfig`, or the `@action` decorator of `django_cfg.modules.django_admin` with `permissions=[...]`.
 
 ### Import/Export
 
@@ -905,7 +910,9 @@ def details_display(self, obj):
 
 **Parameters:**
 - `*items`: the elements, one argument each. For a list use `self.html.join(items, separator=...)`
-- `separator` (str): Separator between items (default: " | ")
+- `separator` (str): Separator between items (default: " | "). It is taken as HTML: give it no value from your data
+
+In a plain string simple markup stays and what can run is taken out, so a name that a visitor typed is safe here. Finished HTML comes from `format_html`.
 
 ### icon()
 

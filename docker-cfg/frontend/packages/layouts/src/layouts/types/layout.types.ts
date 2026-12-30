@@ -145,7 +145,7 @@ export interface BaseLayoutProps {
 
   /**
    * A form that is filled in and pressed before React is there (a slow phone) keeps its words instead of being lost with a reload. The press itself is
-   * sent only for a form that says so: `<form {...EARLY_PRESS_SEND} onSubmit={…}>`. On by default; `false` leaves the inline script out.
+   * sent only for a form that says so: `<form {...EARLY_PRESS_SEND} onSubmit={…}>`; a button that only opens something says `{...EARLY_PRESS_OPEN}`. On by default; `false` leaves the inline script out.
    */
   earlyPress?: boolean;
 

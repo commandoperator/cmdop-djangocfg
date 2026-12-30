@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-code",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "description": "Code surfaces: a Monaco editor, a diff viewer, a JSON editor and the markdown renderer that embeds them",
   "keywords": [
     "code-editor",
@@ -52,6 +52,10 @@
     "./markdown-message": {
       "types": "./src/markdown-message/index.ts",
       "default": "./src/markdown-message/index.ts"
+    },
+    "./markdown-prose": {
+      "types": "./src/markdown-prose.ts",
+      "default": "./src/markdown-prose.ts"
     },
     "./role-tokens": {
       "types": "./src/role-tokens.ts",

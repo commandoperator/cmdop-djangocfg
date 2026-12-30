@@ -1,6 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Options } from 'react-markdown';
 
+import { hasEmojiName } from './emojiName';
+
+export { hasEmojiName } from './emojiName';
+
 type Pluggable = NonNullable<Options['remarkPlugins']>[number];
 
 /**
@@ -10,11 +14,6 @@ type Pluggable = NonNullable<Options['remarkPlugins']>[number];
 let plugin: Pluggable | undefined;
 let asked = false;
 const waiting = new Set<() => void>();
-
-/** `:name:`, `:+1:`, `:100:`; not the middle of `10:30:45`. */
-const EMOJI_NAME = /:(?:[+-]1|100|1234|(?=[\w+-]*[a-z])[\w+-]+):/i;
-
-export const hasEmojiName = (text: string): boolean => EMOJI_NAME.test(text);
 
 function load(): void {
   if (asked) return;

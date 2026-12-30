@@ -59,6 +59,7 @@ These modules register checks when imported; they never stop startup.
 | `django_cfg.W068` | A public OpenAPI group without `tags` shares an app with a private one, so its [schema page](/features/api-generation/groups) shows the private operations too |
 | `django_cfg.W082` | The project's own `REST_FRAMEWORK` names authentication classes, and none reads the token of a signed-in person, so django-cfg views that use the default refuse everybody. Add `django_cfg.middleware.authentication.JWTAuthenticationWithLastLogin` as the first, or [leave the key out](/core/middleware#who-a-request-is-from) |
 | `django_cfg.W083` to `W086` | A chat with `web=True` that opens no page, or not on every worker: see [web pages in a chat](/features/modules/django-llm/chat-web-pages) |
+| `cfg_chat.W003` (`--deploy`) | The money of a chat with `spend` ends within 30 days, or 80 % of it is spent: see [monetary admission](/features/modules/django-llm/chat-monetary-admission) |
 | `django_cfg.E080` to `E082` | An installed or a project extension is not complete: see [extensions](/extensions/installed-extensions) |
 | `django_cfg.E083` | A function named in `form_checks` cannot be imported |
 | `django_cfg.E084` | An MCP profile uses a key that stands in a public example |
@@ -106,7 +107,7 @@ DJANGO_CFG_BANNER=1 python manage.py runserver
 
 ```text
 Django CFG Configuration
-Version: 2.4.299
+Version: 2.4.300
 Environment: development
 Project: My Django Project
 Health: http://localhost:8000/healthz/ready

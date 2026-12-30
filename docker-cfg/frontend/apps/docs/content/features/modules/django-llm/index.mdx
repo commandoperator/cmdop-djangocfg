@@ -92,11 +92,12 @@ python manage.py llm_tasks                  # every task: models, prices, data r
 |---|---|---|
 | `reply_chat` | a chat with tools that writes to a client from private text | `openai/gpt-6.1-terra` 1 / 5, then `openai/gpt-5.6-luna` 0.20 / 1.20 |
 | `help_chat` | short answers from the text it is given | `openai/gpt-5.6-luna` 0.20 / 1.20, then `google/gemini-3.1-flash-lite` 0.25 / 1.50 |
+| `site_chat` | the assistant of a public site, with tools over its catalogue | `openai/gpt-5.6-luna` 0.20 / 1.20, then `google/gemini-3.1-flash-lite` 0.25 / 1.50 |
 | `classify`, `translate` | a label, a translation | `openai/gpt-5.6-luna` 0.20 / 1.20, then a Gemini Flash Lite |
 | `chat`, `escalate`, `reply` | general and harder turns, letters | `openai/gpt-6.1-terra` 1 / 5, then `google/gemini-3.5-flash` 1.50 / 9 |
 
-- `reply_chat`, `help_chat` and `reply` ask only providers that keep nothing and train on nothing.
-- `reply_chat`, `help_chat`, `classify` and `translate` are measured (`llm_tasks` says how); `chat`, `escalate` and `reply` are not yet with their first model.
+- `reply_chat`, `help_chat`, `site_chat` and `reply` ask only providers that keep nothing and train on nothing.
+- `reply_chat`, `help_chat`, `site_chat`, `classify` and `translate` are measured (`llm_tasks` says how); `chat`, `escalate` and `reply` are not yet with their first model.
 - A chain changes only with a release, and the changelog names the old model, the new one and the price.
 - Your own model for a task: `DJANGO_LLM_TASKS = {"reply_chat": [{"model": "vendor/model", "input": 0.3, "output": 1.2}]}`.
 - Without Django: `from django_cfg.modules.django_llm.catalog.tasks import task_policy`, then `task_policy("reply_chat").models`.

@@ -357,7 +357,7 @@ Generates session configuration.
 **Location:** `django_cfg.core.generation.integration_generators.sessions`
 
 **Generates:**
-- `SESSION_ENGINE` - Session backend (the database)
+- `SESSION_ENGINE` - the database; with `cache_sessions` read from the cache first
 - `SESSION_COOKIE_AGE` - 7 days
 - `SESSION_SAVE_EVERY_REQUEST` - `True`
 

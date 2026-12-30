@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Admin: `html.inline([a, b])` takes one list as the parts. It printed the list itself, with its brackets.
+
 ## [2.4.300] - 2026-12-30
 
 ### Security

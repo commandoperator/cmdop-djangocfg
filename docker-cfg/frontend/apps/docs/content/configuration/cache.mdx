@@ -327,18 +327,10 @@ CACHES = {
 }
 
 SESSION_CACHE_ALIAS = 'sessions'
-SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
 ```
 
-In 2.4.299 the sessions stay in the database although `cache_sessions` is set. To read them from that cache, say so after the generated settings. `cached_db` keeps them in the database too, so an evicted key signs nobody out and "sign out everywhere" still finds them; with `cache` alone it does not.
-
-```python
-# settings.py
-globals().update(config.get_all_settings())
-
-SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
-SESSION_CACHE_ALIAS = "sessions"
-```
+Sessions are read from that cache and kept in the database too, so an evicted key signs nobody out and "sign out everywhere" still finds them. Up to 2.4.299 the cache was made and not used. A `SESSION_ENGINE` of your own after the generated settings stays as it is; with `cache` alone "sign out everywhere" finds nothing.
 
 ## Advanced Redis Configuration
 

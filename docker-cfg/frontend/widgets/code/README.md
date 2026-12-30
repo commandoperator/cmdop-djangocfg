@@ -16,6 +16,7 @@ pnpm add @djangocfg/widget-code @djangocfg/ui-core @djangocfg/i18n
 | `./diff-viewer` | unified or split diff, virtualised | Prism + virtuoso |
 | `./diff-viewer/full` | the same, eagerly | |
 | `./markdown-message` | markdown with embedded code, diagrams and chips | |
+| `./markdown-prose` | the same, for a finished text in a server component | nothing in the browser; a code fence brings its own |
 | `./role-tokens` | the `ANCHOR` / `TOGGLE` class contracts | |
 
 ## No root barrel worth importing

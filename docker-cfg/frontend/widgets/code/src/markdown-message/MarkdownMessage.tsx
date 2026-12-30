@@ -2,12 +2,6 @@
 
 import React, { memo } from 'react';
 import ReactMarkdown from 'react-markdown';
-import rehypeExternalLinks from 'rehype-external-links';
-import rehypeRaw from 'rehype-raw';
-import rehypeSanitize from 'rehype-sanitize';
-import remarkBreaks from 'remark-breaks';
-import remarkGfm from 'remark-gfm';
-import remarkSmartypants from 'remark-smartypants';
 import type { Components } from 'react-markdown';
 
 import { useCollapsibleContent } from '../use-collapsible-content';
@@ -18,21 +12,9 @@ import { createMarkdownComponents } from './components';
 import { CollapseToggle } from './CollapseToggle';
 import { applyPreprocess, buildLinkRulesComponent, collectProtocols } from './linkRules';
 import { useEmojiPlugin } from './emoji';
+import { Fence } from './fence';
+import { plainClass, PROSE_STYLE, proseClass, rehypePlugins, REMARK_PLUGINS } from './pipeline';
 import { renderableTail, splitStreamingBlocks } from './streamingBlocks';
-
-/**
- * Shared remark plugin chain. Hoisted to a module constant so its
- * reference is stable across every block render in streaming mode —
- * otherwise a fresh array each render would defeat ReactMarkdown's own
- * internal memoization and force every block to re-process.
- *
- * Order is load-bearing:
- *   1. `remark-gfm` — tables, strikethrough, autolinks, task lists.
- *   2. `remark-breaks` — chat convention: single `\n` → `<br>`.
- *   3. `remark-smartypants` — typographic substitutions.
- *   4. `remark-emoji` — `:smile:` → 😄, only for a text that has a name in it (`./emoji`).
- */
-const REMARK_PLUGINS = [remarkGfm, remarkBreaks, remarkSmartypants] as const;
 
 /** Props for a single rendered markdown block. Kept small so the memo
  *  comparator is cheap and precise. */
@@ -59,11 +41,7 @@ const MarkdownBlock = memo(
         // rehype-raw parses inline HTML; rehype-sanitize (extended schema)
         // runs after to keep XSS guards; rehype-external-links tags <a>.
         // SAME chain as the non-streaming path → identical safety posture.
-        rehypePlugins={[
-          rehypeRaw,
-          [rehypeSanitize, schema],
-          [rehypeExternalLinks, { target: '_blank', rel: ['noopener', 'noreferrer'] }],
-        ]}
+        rehypePlugins={rehypePlugins(schema)}
         components={components}
         urlTransform={urlTransform}
       >
@@ -77,20 +55,6 @@ const MarkdownBlock = memo(
     a.schema === b.schema &&
     a.urlTransform === b.urlTransform,
 );
-
-/** Body text size class for the plain-text / prose wrapper. */
-const SIZE_TO_TEXT: Record<'xs' | 'sm' | 'base', string> = {
-  xs: 'text-xs',
-  sm: 'text-sm',
-  base: 'text-base',
-};
-
-/** Tailwind-typography modifier per size level. */
-const SIZE_TO_PROSE: Record<'xs' | 'sm' | 'base', string> = {
-  xs: 'prose-xs',
-  sm: 'prose-sm',
-  base: 'prose-base',
-};
 
 /**
  * MarkdownMessage — chat-tuned markdown renderer.
@@ -198,7 +162,7 @@ function MarkdownMessageRaw({
   const resolvedSize: 'xs' | 'sm' | 'base' = size ?? (isCompact ? 'xs' : 'sm');
 
   const components = React.useMemo(() => {
-    const base = createMarkdownComponents(isUser, resolvedSize, codeTheme);
+    const base = createMarkdownComponents(isUser, resolvedSize, codeTheme, Fence);
     return effectiveCustomComponents ? { ...base, ...effectiveCustomComponents } : base;
   }, [isUser, resolvedSize, codeTheme, effectiveCustomComponents]);
 
@@ -207,9 +171,6 @@ function MarkdownMessageRaw({
     () => buildUrlTransform(effectiveProtocols),
     [effectiveProtocols],
   );
-
-  const textSizeClass = SIZE_TO_TEXT[resolvedSize];
-  const proseClass = SIZE_TO_PROSE[resolvedSize];
 
   // Resolve plain-vs-markdown branch:
   //   1. Caller-passed `plainText` wins outright (explicit beats clever).
@@ -253,7 +214,7 @@ function MarkdownMessageRaw({
       // `select-text` keeps prose selectable under native-host
       // `body { user-select: none }` (Wails/Electron); no-op on web.
       <div
-        className={`select-text ${textSizeClass} font-normal antialiased leading-snug break-words whitespace-pre-wrap ${className}`}
+        className={plainClass(resolvedSize, className)}
       >
         {displayContent}
         {collapsible && shouldCollapse && (
@@ -273,31 +234,7 @@ function MarkdownMessageRaw({
     );
   }
 
-  // Prose wrapper class — shared by the static and streaming branches so
-  // typography is byte-identical whether rendered in one pass or block by
-  // block.
-  const proseWrapperClass = `
-    prose ${proseClass} max-w-none break-words overflow-hidden ${textSizeClass} font-normal antialiased
-    ${isUser ? 'prose-invert' : 'dark:prose-invert'}
-    [&>*]:leading-relaxed
-    [&>*:first-child]:mt-0 [&>*:last-child]:mb-0
-    [&_p]:my-2
-    [&_ul]:my-2 [&_ol]:my-2 [&_ul]:pl-5 [&_ol]:pl-5
-    [&_li]:my-1 [&_li>p]:my-0
-    [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-base [&_h1]:font-semibold
-    [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h2]:text-[15px] [&_h2]:font-semibold
-    [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:font-medium
-    [&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:text-sm [&_h4]:font-medium
-  `;
-  const proseWrapperStyle = {
-    // Inherit colors from parent — fixes issues with external CSS
-    // variables overriding prose tokens.
-    '--tw-prose-body': 'inherit',
-    '--tw-prose-headings': 'inherit',
-    '--tw-prose-bold': 'inherit',
-    '--tw-prose-links': 'inherit',
-    color: 'inherit',
-  } as React.CSSProperties;
+  const proseWrapperClass = proseClass(resolvedSize, isUser);
 
   // ── Streaming branch ──────────────────────────────────────────────────
   // Render completed blocks as memoized markdown; hold the in-flight tail
@@ -308,7 +245,7 @@ function MarkdownMessageRaw({
     const tail = renderableTail(split.tail, split.tailInOpenFence);
     return (
       <div className={`select-text ${className}`}>
-        <div className={proseWrapperClass} style={proseWrapperStyle}>
+        <div className={proseWrapperClass} style={PROSE_STYLE}>
           {split.blocks.map((source, i) => (
             <MarkdownBlock
               // Index keys: streaming only appends/edits the tail, so
@@ -351,7 +288,7 @@ function MarkdownMessageRaw({
     // `select-text` keeps prose + code blocks selectable under native-host
     // `body { user-select: none }` (Wails/Electron); no-op on web.
     <div className={`select-text ${className}`}>
-      <div className={proseWrapperClass} style={proseWrapperStyle}>
+      <div className={proseWrapperClass} style={PROSE_STYLE}>
         <MarkdownBlock
           source={displayContent}
           components={components}

@@ -182,6 +182,7 @@ See [Visitor Geo](/features/modules/django-visitor-geo).
 - **A report by day needs a zone of its own.** `__date`, `TruncDate` and `timezone.localdate()` follow the zone of whoever asks, so two people see different numbers for one day, and a cached answer keeps the zone of the first. Name the zone: `TruncDate("created_at", tzinfo=ZoneInfo("UTC"))`, or wrap the view in `timezone.override(...)`.
 - After the response, persists the timezone to `CustomUser.timezone` via a single `UPDATE` query if the value changed.
 - Uses an in-process cache (up to 2000 entries, keyed by `user_pk + tz string`) to avoid repeated DB writes within the same worker lifetime.
+- A database that refuses the write is asked once for a person, and the log says it once in one line. Where the role of a process may only read accounts, set `save_user_timezone=False` in your `DjangoConfig`: the zone holds for the request and is not saved (`RequestTimezoneMiddleware` takes the place).
 
 ```python
 MIDDLEWARE = [

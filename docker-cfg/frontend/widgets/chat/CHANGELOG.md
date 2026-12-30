@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.115] - 2026-12-30
+
+- `AskAssistantButton` pressed before the page is awake opens the assistant once it is, where the page has `EarlyPress` (`BaseApp` of `@djangocfg/layouts`). With `send` it is left to the person: no question goes out by a script. Nothing to do.
+
 ## [0.1.114] - 2026-12-30
 
 - **The assistant's own words come in the page's language and not in sixteen**, about 16 KB of compressed scripts less on a page that has the assistant in its shell, closed or not. `AssistantFrame` and `AssistantFab` put them into the page as a JSON block; without them (an `AskAssistantButton` on a card) the server's text stays until its file is here. Nothing to do. `ASSISTANT_DICTIONARIES` is still exported and brings all languages to whoever imports it into a page.

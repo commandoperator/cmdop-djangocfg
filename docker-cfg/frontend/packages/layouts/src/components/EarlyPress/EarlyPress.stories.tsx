@@ -6,7 +6,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { RadioGroup, RadioGroupItem } from '@djangocfg/ui-core/components';
 
-import { AWAKE, EARLY_PRESS_SCRIPT, EARLY_PRESS_SEND, HELD } from './hold';
+import { AWAKE, EARLY_PRESS_OPEN, EARLY_PRESS_SCRIPT, EARLY_PRESS_SEND, HELD } from './hold';
 
 /**
  * The server's page is typed into and pressed before React comes, as on a slow phone. React is started by the test, late.
@@ -169,4 +169,54 @@ export const ChoiceWithoutSending: Story = {
     await expect(page.getByRole('status')).toHaveTextContent('small cash');
     await expect(sent).not.toHaveBeenCalled();
   }),
+};
+
+const opened = fn();
+
+function Openers() {
+  const [open, setOpen] = useState('');
+  const toggle = (name: string) => () => { opened(name); setOpen((now) => (now === name ? '' : name)); };
+  return (
+    <>
+      <button type="button" {...EARLY_PRESS_OPEN} aria-expanded={open === 'enquiry'} onClick={toggle('enquiry')}>Enquire</button>
+      <button type="button" {...EARLY_PRESS_OPEN} aria-expanded={open === 'plan'} onClick={toggle('plan')}>Plan</button>
+      <button type="button" onClick={toggle('buy')}>Buy</button>
+      <output>{open}</output>
+    </>
+  );
+}
+const later = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+/** A form in a dialog: the button that opens it is pressed for the person, once, and the last of two counts. */
+export const OpensLater: Story = {
+  play: async ({ canvasElement }) => {
+    opened.mockClear();
+    await early(canvasElement, <Openers />, async (page) => {
+      await userEvent.click(page.getByRole('button', { name: 'Plan' }));
+      await userEvent.click(page.getByRole('button', { name: 'Enquire' }));
+      await userEvent.click(page.getByRole('button', { name: 'Enquire' }));
+      await expect(page.getByRole('button', { name: 'Enquire' }).getAnimations()).toHaveLength(1);
+      await expect(page.getByRole('button', { name: 'Plan' }).getAnimations()).toHaveLength(0);
+    }, async (page) => {
+      await waitFor(() => expect(page.getByRole('status')).toHaveTextContent('enquiry'));
+      await later();
+      await expect(opened.mock.calls).toEqual([['enquiry']]);
+      await expect(page.getByRole('button', { name: 'Enquire' }).getAnimations()).toHaveLength(0);
+      await userEvent.click(page.getByRole('button', { name: 'Enquire' }));
+      await expect(page.getByRole('status')).toBeEmptyDOMElement();
+    });
+  },
+};
+
+/** What does not say that it only opens something is not pressed by a script. */
+export const OthersAreLeftAlone: Story = {
+  play: async ({ canvasElement }) => {
+    opened.mockClear();
+    await early(canvasElement, <Openers />, async (page) => {
+      await userEvent.click(page.getByRole('button', { name: 'Buy' }));
+    }, async () => {
+      await later();
+      await expect(opened).not.toHaveBeenCalled();
+    });
+  },
 };

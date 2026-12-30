@@ -4,6 +4,12 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.819] - 2026-12-30
+
+### Added
+- **A press on a button that opens a form is no longer lost on a slow phone**: `<Button {...EARLY_PRESS_OPEN} onClick={open}>` from `@djangocfg/layouts`. Pressed before React is there, it shows that it waits and opens once React has it: the last such press, once, for up to a minute. **To do**, if a form of yours stands in a dialog: put it on the button that opens it. Only on a button that opens something, never on one that sends, buys, deletes or agrees.
+- **`MarkdownProse`, a finished text drawn on the server** (`@djangocfg/widget-code/markdown-prose` 0.1.35): `<MarkdownProse content={text} size="base" />` in a server component. It looks like `MarkdownMessage` and is cleaned by the same rules; the browser gets the HTML and not the parser, 404 KB of compressed scripts and not 524 on a page of our reference site. A code fence or a diagram brings its own script only where the text has one. **To do**, for articles and descriptions: change the import, and draw the text in a server component; a page that is a client component takes it as a ready node from its server parent. `MarkdownMessage` stays for what streams, collapses or has `linkRules`.
+
 ## [2.1.818] - 2026-12-30
 
 ### Added

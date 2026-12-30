@@ -19,7 +19,8 @@ export function AskAssistantButton({ subject, prompt, send, children, variant = 
   // A list has many of them: each says what it is about to somebody who does not see the card around it.
   const name = subject && children === undefined ? `${copy.askAbout}: ${subject.label}` : undefined;
   return (
-    <Button aria-label={name} {...button} variant={variant} size={size} type={type} onClick={() => askAssistant({ subject, prompt, send })}>
+    // Pressed before the page is awake it opens then (`EarlyPress` of the layouts); one that also sends a question is left to the person.
+    <Button data-early-press={send ? undefined : 'open'} aria-label={name} {...button} variant={variant} size={size} type={type} onClick={() => askAssistant({ subject, prompt, send })}>
       <MessageCircleQuestion aria-hidden className="size-4" />
       {children ?? copy.askAbout}
     </Button>
