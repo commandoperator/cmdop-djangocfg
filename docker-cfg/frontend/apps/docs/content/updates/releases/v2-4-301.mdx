@@ -1,0 +1,18 @@
+---
+title: "Release v2.4.301"
+description: "Generated TypeScript clients name a response schema by () => import(...), so that a page which calls an endpoint does not bring zod."
+---
+
+# Release v2.4.301
+
+30 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.301/).
+
+## Changed
+- Generated TypeScript clients name a response schema by `() => import(...)`, so that a page which calls an endpoint does not bring zod. Only for an installed `@djangocfg/api` that says it takes them (npm after 2.1.819); with an earlier one, or with a runtime wrapper of your own, the client stays as it was. **To do**: update npm first, then `make gen`.
+
+- **`/healthz/ready` answers 503 when the default database does not answer.** It said 200 and "healthy", and only `checks.databases.status` told the truth. Another database or the cache away is 200 "degraded". The answer comes within about four seconds for each database, also behind a pooler that holds the query, and no longer after the pool's thirty. **To do before you take it**: if Docker's own health check asks `/healthz/ready`, move it to `/healthz/live` first, or a database away for a minute takes every Django container out of the proxy. If a middleware of yours marks a draining container on `ready` alone, let it answer on `live` too, one release earlier. A script that asks `ready` takes 503 as "not ready".
+
+## Fixed
+- **`/healthz` and `/healthz/live` answer 200 without the database, as they always promised.** With `ATOMIC_REQUESTS`, on by default, Django opened a transaction before our view, so a process whose database could not be reached answered 500 there, or waited for the pool. Docker then called every container unhealthy. Nothing to do.
+- **A site is back within seconds after its database is back.** The connection pool waited twice as long after each failed try, so after three minutes without the database, pages still failed for another minute. A pause is four seconds at most now (`reconnect_timeout` of the pool is 10, was 300). If you give a `pool` of your own in `OPTIONS`, set it there too.
+- Admin: `html.inline([a, b])` takes one list as the parts. It printed the list itself, with its brackets.

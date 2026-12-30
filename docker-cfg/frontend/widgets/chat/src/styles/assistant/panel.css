@@ -82,10 +82,10 @@
  * The column's divider starts under the band, so the band runs across page and panel without a seam. The clip draws no border
  * at all here: a transparent one still took 1px and showed the page's ground through the band, a light line down a dark header.
  * The line is a pseudo-element ABOVE the column (the column is positioned and later in the tree, so at `z-index: auto` it
- * covered the line), below the resize handle (z-10).
+ * covered the line), below the resize handle (z-10). The clip's position is a class in assistant-frame.tsx: said here, unlayered,
+ * it would beat `sticky` and the column would scroll away with the page.
  */
 .assistant-clip.chat-header-host {
-  position: relative;
   border-left-width: 0;
 }
 .assistant-clip.chat-header-host::before {

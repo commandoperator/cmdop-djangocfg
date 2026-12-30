@@ -4,6 +4,9 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+### Fixed
+- The chat's column with `header="host"` stays beside the page again when the page scrolls (widget-chat 0.1.116). A style for its divider had taken `sticky` away. Only where the frame is not `fill`.
+
 ## [2.1.820] - 2026-12-30
 
 ### Changed

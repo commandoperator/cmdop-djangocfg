@@ -87,6 +87,11 @@ def _detect_asgi_mode() -> bool:
     return False
 
 
+#: A lost connection is tried for again after 1, 2, 4 ... seconds, for this long; then the next request starts anew. With psycopg's own 300 the pause
+#: grows to minutes, and a site stays away for as long after its database is back.
+RECONNECT_FOR_S = 10
+
+
 def get_pool_config(environment: str = "development", is_asgi: Optional[bool] = None) -> Dict[str, Any]:
     """
     Get connection pool configuration.
@@ -106,6 +111,7 @@ def get_pool_config(environment: str = "development", is_asgi: Optional[bool] = 
             'timeout': int,       # Connection timeout (seconds)
             'max_lifetime': int,  # Max connection lifetime (seconds)
             'max_idle': int,      # Max idle time before closing (seconds)
+            'reconnect_timeout': int,  # How long one lost connection is tried for (seconds)
         }
 
     Environment Variables:
@@ -155,6 +161,7 @@ def get_pool_config(environment: str = "development", is_asgi: Optional[bool] = 
             'timeout': timeout,
             'max_lifetime': 3600,  # 1 hour
             'max_idle': 600,       # 10 minutes
+            'reconnect_timeout': RECONNECT_FOR_S,
         }
 
     # Auto-detect ASGI mode if enabled and not specified
@@ -218,6 +225,7 @@ def get_pool_config(environment: str = "development", is_asgi: Optional[bool] = 
         'timeout': timeout,
         'max_lifetime': 3600,  # 1 hour
         'max_idle': 600,       # 10 minutes
+        'reconnect_timeout': RECONNECT_FOR_S,
     }
 
 

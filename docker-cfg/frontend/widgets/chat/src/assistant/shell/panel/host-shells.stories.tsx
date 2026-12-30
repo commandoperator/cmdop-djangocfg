@@ -208,6 +208,18 @@ export const PlainNoticeClamped: Story = {
 /** A public site shell (4rem light header) with the band continued; the page theme decides the tone. */
 export const SiteShell: Story = { args: { shell: 'site', header: 'host', notice: true } };
 
+/** The document scrolls: the column stays beside it, with the band continued too. */
+export const SiteShellScrolled: Story = {
+  args: { shell: 'site', header: 'host', scrolls: true },
+  play: async ({ canvasElement }) => {
+    const panel = column(canvasElement);
+    window.scrollTo(0, 900);
+    await waitFor(() => expect(window.scrollY).toBe(900));
+    await expect(Math.round(panel.getBoundingClientRect().top)).toBe(0);
+    window.scrollTo(0, 0);
+  },
+};
+
 /** The phone sheet in the dark site shell: the same header band, tone and notice reach the portalled sheet. */
 export const PhoneDarkSiteHeader: Story = {
   args: { shell: 'dark-app', header: 'host', tone: 'dark', density: 'compact', width: 'phone', notice: true },

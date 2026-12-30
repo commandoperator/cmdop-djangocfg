@@ -37,6 +37,8 @@ export interface HostShellProps extends PanelLook {
   hostile?: boolean;
   /** A long stored thread (code, tables, media) instead of the empty greeting. */
   long?: boolean;
+  /** The document scrolls, as on a public site, instead of a box that the frame fills. */
+  scrolls?: boolean;
 }
 
 function HostHeader({ shell }: { shell: ShellKind }) {
@@ -95,7 +97,7 @@ export const PLAIN_NOTICE =
   'Demo: answers use sample orders and sample customers. Nothing you ask here reaches a real account, a real payment or a real delivery, and the conversation is deleted when the demo resets tonight.';
 
 /** A host shell with the assistant docked as the host would wire it: `AssistantFrame` around the page, one chat through the portal. */
-export function HostShell({ shell = 'light-app', width = 'wide', notice = false, hostile = false, long = false, header, tone, density }: HostShellProps) {
+export function HostShell({ shell = 'light-app', width = 'wide', notice = false, hostile = false, long = false, scrolls = false, header, tone, density }: HostShellProps) {
   const demo = useDemoAssistant({ simple: !long, empty: !long });
   const [open, setOpen] = useState(true);
   const [columnWidth, setColumnWidth] = useState(400);
@@ -110,8 +112,8 @@ export function HostShell({ shell = 'light-app', width = 'wide', notice = false,
           // The wide stage is a column whatever the test window is; the phone is always the sheet.
           dockFrom={phone ? Number.MAX_SAFE_INTEGER : 0}
           tablet="sheet"
-          fill
-          className="h-[720px]"
+          fill={!scrolls}
+          className={scrolls ? undefined : 'h-[720px]'}
           width={columnWidth}
           minWidth={320}
           maxWidth={560}
@@ -127,6 +129,7 @@ export function HostShell({ shell = 'light-app', width = 'wide', notice = false,
           notice={notice === 'plain' ? PLAIN_NOTICE : notice ? <OrderNotice /> : undefined}
         >
           <HostPage shell={shell} />
+          {scrolls ? <div className="h-[3000px]" /> : null}
         </AssistantFrame>
       </div>
       <AssistantPortal>{demo.chat}</AssistantPortal>

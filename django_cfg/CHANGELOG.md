@@ -7,11 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.301] - 2026-12-30
+
+### Changed
+- Generated TypeScript clients name a response schema by `() => import(...)`, so that a page which calls an endpoint does not bring zod. Only for an installed `@djangocfg/api` that says it takes them (npm after 2.1.819); with an earlier one, or with a runtime wrapper of your own, the client stays as it was. **To do**: update npm first, then `make gen`.
+
+- **`/healthz/ready` answers 503 when the default database does not answer.** It said 200 and "healthy", and only `checks.databases.status` told the truth. Another database or the cache away is 200 "degraded". The answer comes within about four seconds for each database, also behind a pooler that holds the query, and no longer after the pool's thirty. **To do before you take it**: if Docker's own health check asks `/healthz/ready`, move it to `/healthz/live` first, or a database away for a minute takes every Django container out of the proxy. If a middleware of yours marks a draining container on `ready` alone, let it answer on `live` too, one release earlier. A script that asks `ready` takes 503 as "not ready".
+
+### Fixed
+- **`/healthz` and `/healthz/live` answer 200 without the database, as they always promised.** With `ATOMIC_REQUESTS`, on by default, Django opened a transaction before our view, so a process whose database could not be reached answered 500 there, or waited for the pool. Docker then called every container unhealthy. Nothing to do.
+- **A site is back within seconds after its database is back.** The connection pool waited twice as long after each failed try, so after three minutes without the database, pages still failed for another minute. A pause is four seconds at most now (`reconnect_timeout` of the pool is 10, was 300). If you give a `pool` of your own in `OPTIONS`, set it there too.
+- Admin: `html.inline([a, b])` takes one list as the parts. It printed the list itself, with its brackets.
+
 ## [2.4.300] - 2026-12-30
 
 ### Security
-- The admin cleans the text that its helpers `html.join`, `html.inline` and `html.breakdown` are given. Simple markup in a plain string stays; finished HTML comes from `format_html`, as before.
-- Admin buttons (`actions_list`, `actions_detail`, a changelist `ActionConfig`) that name no permission ask for the right to see the list.
+- The admin cleans the text that its helpers `html.join`, `html.inline` and `html.breakdown` are given. They took a plain string for finished HTML, so words that somebody typed on a public form could run as a script for a member of staff who opened the list. Simple markup in a plain string stays; finished HTML comes from `format_html`, as before. `separator` is still taken as HTML: give it no value from the data.
+- Admin buttons (`actions_list`, `actions_detail`, a changelist `ActionConfig`) that name no permission ask for the right to see the list. Their address answered every member of staff who knew it.
 
 ### Added
 - **A chat with `spend` says in time that its money ends.** Such a chat answers nobody once its allocation has ended or is spent, and nothing said so before. A daily job writes an error to the log, which the monitor carries on, 30 and 7 days before `expires_at` and at 80 % spent, once each, for the rows that the settings name (`spend` and `visitor_spend`). A disabled row and one that is no longer named are quiet. `check --deploy` says the same (`cfg_chat.W003`). Needs `django_rq` with its schedules for the daily look.

@@ -112,6 +112,9 @@ class CompositionElements:
                 separator=" | "
             )
         """
+        # One list is the parts, as `join` takes them; printed as it is, it would show its brackets.
+        if len(items) == 1 and isinstance(items[0], (list, tuple)):
+            items = items[0]
         # Filter out None values
         filtered_items = [item for item in items if item is not None]
         return CompositionElements.join(filtered_items, separator, size, css_class)
@@ -140,8 +143,11 @@ class CompositionElements:
 
         from ..clean import clean_html
 
-        # A plain string may hold what a visitor typed: its markup stays, what runs goes. A SafeString passes as it is.
-        joined = mark_safe(separator.join(clean_html(item) for item in filtered_items))
+        # A plain string may hold what a visitor typed: its markup stays, what runs goes. A SafeString passes as it is,
+        # and anything else is no markup.
+        joined = mark_safe(separator.join(
+            clean_html(item) if isinstance(item, str) else escape(str(item)) for item in filtered_items
+        ))
 
         if classes:
             return format_html('<span class="{}">{}</span>', classes, joined)

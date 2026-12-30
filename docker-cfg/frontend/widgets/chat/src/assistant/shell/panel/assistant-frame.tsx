@@ -230,7 +230,7 @@ function Column({ width, shown, minWidth, maxWidth, defaultWidth, onWidthChange,
 
   return (
     // The clip: as wide as the page has given so far, and it owns the divider, so the hairline is there from the first frame and travels with the leading edge (a border on the column would be clipped away until the very end). the column inside keeps its full width and is anchored right, so it slides in instead of squeezing.
-    <div className={`assistant-clip box-border flex shrink-0 justify-end overflow-hidden border-l ${fill ? 'h-full self-stretch' : 'sticky top-0 h-dvh self-start'}${header === 'host' ? ' chat-header-host' : ''}`} data-shown={shown ? 'true' : 'false'}>
+    <div className={`assistant-clip box-border flex shrink-0 justify-end overflow-hidden border-l ${fill ? 'relative h-full self-stretch' : 'sticky top-0 h-dvh self-start'}${header === 'host' ? ' chat-header-host' : ''}`} data-shown={shown ? 'true' : 'false'}>
     <aside aria-label={labels.title} style={{ width }} className={`assistant-column relative flex h-full shrink-0 flex-col bg-background ${panelLookClass({ header, tone, density })}`}>
       <div
         role="separator"

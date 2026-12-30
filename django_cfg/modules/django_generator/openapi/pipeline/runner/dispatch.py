@@ -469,10 +469,22 @@ def runtime_import_for(consumer_path: Path) -> orval.RuntimeImport:
         None,
     )
     if local_runtime is None:
-        return orval.RuntimeImport(fetch=orval.RUNTIME_PACKAGE)
+        installed = next(
+            (
+                package
+                for folder in consumer_path.parents
+                if (package := folder / "node_modules" / orval.RUNTIME_PACKAGE / "package.json").is_file()
+            ),
+            None,
+        )
+        return orval.RuntimeImport(fetch=orval.RUNTIME_PACKAGE, lazy_schemas=orval.takes_lazy_schemas(installed))
     shim_dir = consumer_path / "runtime"
     if _package_name(consumer_path) == orval.RUNTIME_PACKAGE:
-        return orval.RuntimeImport(fetch=_relative_import(local_runtime.parent, shim_dir))
+        return orval.RuntimeImport(
+            fetch=_relative_import(local_runtime.parent, shim_dir),
+            lazy_schemas=orval.takes_lazy_schemas(orval.consumer_package_json(consumer_path)),
+        )
+    # A wrapper of its own may look at `schema` itself: it gets the schema, not the way to it.
     return orval.RuntimeImport(
         fetch=_relative_import(local_runtime.with_suffix(""), shim_dir),
         errors=orval.RUNTIME_PACKAGE,

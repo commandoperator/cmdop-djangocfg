@@ -80,6 +80,8 @@ _FAKER_ZOD_ENUMS_TIMEOUT_S = 120
 _FAKER_ZOD_ENUMS_SCRIPT = Path(__file__).with_name("faker_zod_enums.cjs")
 _LIGHT_SCHEMAS_TIMEOUT_S = 120
 _LIGHT_SCHEMAS_SCRIPT = Path(__file__).with_name("light_schemas.cjs")
+_LAZY_ANSWERS_TIMEOUT_S = 120
+_LAZY_ANSWERS_SCRIPT = Path(__file__).with_name("lazy_answers.cjs")
 
 
 @dataclass(slots=True)
@@ -142,10 +144,25 @@ class RuntimeImport:
 
     ``fetch`` exports ``djangoFetch`` and ``DjangoRequestInit``: the package, or a relative path to a hand-written
     ``runtime/orval-mutator.ts`` above the tree. ``errors`` exports ``ApiClientError`` when ``fetch`` does not.
+    ``lazy_schemas``: this runtime takes ``schema`` as a function that imports it (``takes_lazy_schemas``).
     """
 
     fetch: str
     errors: str | None = None
+    lazy_schemas: bool = False
+
+
+def takes_lazy_schemas(package_json: Path | None) -> bool:
+    """Whether the ``@djangocfg/api`` of this ``package.json`` says ``"djangocfg": {"lazySchemas": true}``.
+
+    An earlier one calls ``schema.safeParse`` at once and would fail on a function, so it gets the client it knows.
+    """
+    try:
+        package = json.loads(Path(package_json).read_text(encoding="utf-8")) if package_json else None
+    except (OSError, ValueError):
+        return False
+    says = package.get("djangocfg") if isinstance(package, dict) else None
+    return isinstance(says, dict) and says.get("lazySchemas") is True
 
 
 def render_mutator_shim(runtime: RuntimeImport, *, auth_mode: str = "default") -> str:
@@ -486,6 +503,29 @@ def light_schemas(tree: Path, *, cwd: Path) -> dict[str, int]:
         raise ToolExecutionError("light schemas rewrite produced no JSON report") from exc
 
 
+def lazy_answers(tree: Path, *, cwd: Path) -> dict[str, int]:
+    """Response schemas by ``import()``, so that a page which calls an endpoint does not bring zod with it."""
+    node = shutil.which("node")
+    if node is None or not _LAZY_ANSWERS_SCRIPT.is_file():
+        raise ToolNotInstalledError("node or the bundled lazy answers transformer is missing")
+    try:
+        proc = subprocess.run(  # noqa: S603 -- fixed bundled script, pinned workspace toolchain, no shell
+            [node, str(_LAZY_ANSWERS_SCRIPT), str(Path(cwd).resolve()), str(Path(tree).resolve())],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=_LAZY_ANSWERS_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ToolExecutionError("lazy answers rewrite timed out") from exc
+    if proc.returncode:
+        raise ToolExecutionError(f"lazy answers rewrite failed: {(proc.stderr or proc.stdout).strip()[-2000:]}")
+    try:
+        return json.loads(proc.stdout)
+    except ValueError as exc:
+        raise ToolExecutionError("lazy answers rewrite produced no JSON report") from exc
+
+
 def generate(
     spec_path: Path,
     out_dir: Path,
@@ -650,6 +690,8 @@ def generate(
     # public barrel exports, mocks, types, React Query and fetch/auth contracts.
     if profile == "web":
         direct_runtime_model_imports(out_dir, cwd=cwd)
+        if runtime is not None and runtime.lazy_schemas:
+            lazy_answers(out_dir, cwd=cwd)
         if mock:
             valid_faker_zod_enum_options(out_dir, cwd=cwd)
         # Last: the step above reads the plain `zod.enum([...])` declarations.
@@ -687,10 +729,12 @@ __all__ = [
     "format_tree",
     "generate",
     "installed_version",
+    "lazy_answers",
     "light_schemas",
     "node_version",
     "render_cfg_ts",
     "render_config",
     "render_mutator_shim",
     "request_option_overrides",
+    "takes_lazy_schemas",
 ]
