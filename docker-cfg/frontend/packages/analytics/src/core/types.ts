@@ -48,6 +48,9 @@ export interface AnalyticsEventPayload {
 export interface AnalyticsTransport {
   readonly name: string
 
+  /** It only remembers in this browser and sends nothing, so it also works in one that a program drives. */
+  readonly local?: boolean
+
   /** Called once, on init. Must not throw. */
   init?(): void | Promise<void>
 
@@ -92,4 +95,11 @@ export interface AnalyticsOptions {
    * entire point.
    */
   debug?: boolean
+
+  /**
+   * Count a browser that a program drives too (`navigator.webdriver`: Playwright, Puppeteer, Selenium). Off: your own checks of the live site are no
+   * visitors, and nothing is sent. Set it in a test that looks at what is sent. A walk through the live site, which cannot set it, sets
+   * `window.__cfgCountAutomated = true` in the browser's init script instead.
+   */
+  countAutomated?: boolean
 }

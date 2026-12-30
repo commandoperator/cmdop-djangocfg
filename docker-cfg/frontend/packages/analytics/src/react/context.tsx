@@ -31,13 +31,14 @@ export function AnalyticsProvider({
   children,
   transports,
   debug,
+  countAutomated,
   userId,
 }: AnalyticsProviderProps) {
   // The client must survive React 19 StrictMode's dev remount, or its pageview
   // dedup key would reset and every pageview would fire twice.
   const clientRef = useRef<AnalyticsClient | null>(null)
   if (clientRef.current === null) {
-    clientRef.current = new AnalyticsClient({ transports, debug })
+    clientRef.current = new AnalyticsClient({ transports, debug, countAutomated })
   }
   const client = clientRef.current
 

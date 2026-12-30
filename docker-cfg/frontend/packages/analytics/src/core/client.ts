@@ -17,6 +17,9 @@ import type { AnalyticsEventPayload, AnalyticsOptions, AnalyticsTransport } from
 import type { AnalyticsEventName, AnalyticsEventProps } from '../events'
 import { trailPage, trailPress } from '../visit/trail'
 
+/** A walk through the live site that has to see the real analytics at work sets this before the page's scripts run. */
+const walkCounts = (): boolean => (globalThis as { __cfgCountAutomated?: unknown }).__cfgCountAutomated === true
+
 export class AnalyticsClient {
   private transports: AnalyticsTransport[] = []
   private started = false
@@ -51,7 +54,9 @@ export class AnalyticsClient {
   private engagementHandlers: Array<[EventTarget, string, EventListener, AddEventListenerOptions]> = []
 
   constructor(options: AnalyticsOptions) {
-    this.transports = options.transports ?? []
+    const transports = options.transports ?? []
+    const driven = typeof navigator !== 'undefined' && navigator.webdriver === true && !options.countAutomated && !walkCounts()
+    this.transports = driven ? transports.filter((t) => t.local) : transports
     this.debug = options.debug ?? true
   }
 

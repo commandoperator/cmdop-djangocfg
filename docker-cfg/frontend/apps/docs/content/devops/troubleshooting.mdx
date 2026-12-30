@@ -22,7 +22,7 @@ Run launcher status, inspect logs for the exact owned service, migrations and da
 curl --fail http://127.0.0.1:28083/healthz/ready
 ~~~
 
-Use your selected API port, and look at `checks.databases.status` and `checks.cache.status` in the answer: the code is 200 also when one of them failed. See [Monitoring](/deployment/monitoring). Never print raw secrets in diagnostics.
+Use your selected API port. The code is 503 when the default database does not answer; with the cache or another database away it is 200 and `status` is `degraded`, and `checks` says which. See [Monitoring](/deployment/monitoring). Never print raw secrets in diagnostics.
 
 ## Frontend slow or unhealthy
 

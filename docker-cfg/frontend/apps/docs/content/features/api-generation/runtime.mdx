@@ -235,7 +235,8 @@ when you also need to suppress automatic client headers and cookie credentials.
 | `skipAuthRefresh: true` | No refresh before or after the request, and a 401 never expires the session: it is a refused credential. |
 | `origin: 'direct'` | The API host (explicit absolute origin or `NEXT_PUBLIC_API_URL`), never the proxy or a relative URL. |
 | `origin: 'same-origin'` | The page's own origin, never another host. The path must start with `/`. |
-| `validation: 'strict'` | A schema miss rejects with the `ZodError`. The default, `'report'`, dispatches an event and returns the data. |
+| `validation: 'strict'` | The answer is checked before you get it; a miss rejects with the `ZodError`. A write has its schema loaded before it is sent. The default, `'report'`, dispatches an event and returns the data. |
+| `schema` | Set by the generator: a schema, or a function that imports it. |
 | `headerPolicy: 'explicit'` | Send the generated operation's headers and the headers supplied by the caller. The runtime skips session refresh, app credentials, client metadata and realtime header injection. Fetch credentials default to `'omit'`. An explicit credential setting remains subject to the configured cookie namespace. |
 | `expectedStatus: 202` | Require HTTP 202 for success. A different 2xx raises `APIError` with the actual status and response body. Set the number to the success status documented by your endpoint. |
 
@@ -273,6 +274,7 @@ Every operation rejects with an `ApiClientError`:
 | `NetworkError` | The request, or the refresh it needed, did not reach the API |
 | `APIConfigurationError` | No origin resolves for the request |
 | `ZodError` | The response missed its schema, only with `validation: 'strict'` |
+| `SchemaUnavailableError` | The schema's file could not be loaded (a tab older than a deploy, a lost line), only with `validation: 'strict'`. It says nothing about the answer. `sent` is `false` on a write: nothing left, safe to repeat |
 | `DOMException` | Caller abort or timeout, rethrown unchanged; `AbortError` when an account-bound request loses its session lifetime |
 
 `APIError` reads DRF bodies for you:
@@ -305,13 +307,20 @@ Writes and requests in the browser are not repeated.
 ## Soft Zod and validation events
 
 A response that misses its schema dispatches `zod-validation-error` on `window` and is returned as the server sent
-it. `BaseApp`'s error tracking and `@djangocfg/devtools` listen for it; your own code can use
+it. In a browser the answer goes ahead: the schema is loaded and asked when the browser is idle, so the event comes a moment after the data. `BaseApp`'s error tracking and `@djangocfg/devtools` listen for it; your own code can use
 `onValidationError(callback)`. The detail carries `operation` (`METHOD path`), `path`, `method`, the `ZodError`, the
 raw `response` and a `timestamp`. A schema mismatch also writes a concise diagnostic to the browser console
 in production: the operation, support reference, field paths, issue codes and schema constraints. The console
 does not print the raw response, request credentials or arbitrary refinement messages. The production toast
 uses the same reference; devtools receives the structured event without a duplicate console report.
 For the detailed on-screen error UI, the existing `?debug=1` switch still works.
+
+### Which clients do this
+
+The generator writes `schema: () => import(...)` when the installed `@djangocfg/api` says that it takes it (`"djangocfg": {"lazySchemas": true}` in its `package.json`, npm 2.1.820). Update npm first,
+then run `make gen`. A client generated earlier goes on as it is, checked before the answer. A `runtime/orval-mutator.ts` of your own gets the schema itself.
+
+Use `strict` where a wrong answer is worse than none, for example around money. Not for a request that is sent while the page closes: it waits for its schema and may not leave in time.
 
 ### Request failures in the browser
 

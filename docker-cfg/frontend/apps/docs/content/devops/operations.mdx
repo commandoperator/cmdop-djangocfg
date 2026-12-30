@@ -12,7 +12,7 @@ OP is the operations layer of our CI/CD/OP approach. It starts with the actual s
 
 Use the launcher status action with the external private environment. Inspect actual service status. Use [Health Checks](/features/modules/django-health), [Logging](/deployment/logging) and [Monitoring](/deployment/monitoring) for application observability.
 
-Liveness is `/healthz`; readiness is `/healthz/ready`; read its `checks`, not only the status code (see [Monitoring](/deployment/monitoring#readiness)). A ready API does not establish that every frontend route, external integration or background task works.
+Liveness is `/healthz`; readiness is `/healthz/ready`; 503 when the default database is away; its `checks` name what else is (see [Monitoring](/deployment/monitoring#readiness)). A ready API does not establish that every frontend route, external integration or background task works.
 
 ## Connect CMDOP
 

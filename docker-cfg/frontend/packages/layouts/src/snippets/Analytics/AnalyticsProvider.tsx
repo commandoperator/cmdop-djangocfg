@@ -47,6 +47,7 @@ interface AnalyticsProviderProps {
   googleSendAfter?: 'interaction';
   googleVisibleSeconds?: number;
   ingestPath?: string;
+  countAutomated?: boolean;
   visit?: boolean | VisitOptions;
   /**
    * Templated route (`/[locale]/blog/[slug]`). Next does not expose it to client
@@ -65,6 +66,7 @@ export function AnalyticsProvider({
   googleSendAfter,
   googleVisibleSeconds,
   ingestPath,
+  countAutomated,
   visit = true,
   route,
 }: AnalyticsProviderProps) {
@@ -117,6 +119,7 @@ export function AnalyticsProvider({
   return (
     <BaseAnalyticsProvider
       transports={transports}
+      countAutomated={countAutomated}
       // An opaque id — never an email. Goes back to null on logout, or the next
       // anonymous session would inherit it.
       userId={user?.id != null ? String(user.id) : null}

@@ -4,8 +4,17 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.821] - 2026-12-30
+
+### Changed
+- **A browser that a program drives is no visitor.** Where `navigator.webdriver` is true (Playwright, Puppeteer, Selenium) analytics sends nothing, to your own server or to Google. Your own checks of a live site counted as visits before, unless the browser named itself in its user agent. **To do** if a test of yours looks at what is sent: `analytics={{ countAutomated: true }}`. A walk through the live site that has to see the real Analytics load, for example under a new content policy, sets `window.__cfgCountAutomated = true` in the browser's init script; without it such a walk is green because nothing was asked.
+
 ### Fixed
+- **The content policy refused the chat's sounds without a word** (`@djangocfg/nextjs`), and the workers of maps and editors: it had no `media-src` and no `worker-src`. Now `media-src 'self' data: blob: https:` and `worker-src 'self' blob:`, with `csp.mediaSrc` and `csp.workerSrc` for origins of your own. Nothing to do.
 - The chat's column with `header="host"` stays beside the page again when the page scrolls (widget-chat 0.1.116). A style for its divider had taken `sticky` away. Only where the frame is not `fill`.
+
+### Added
+- `@djangocfg/api` exports the values of its enums without zod: `OAuthErrorCodeEnumValues`, `OAuthProviderEnumValues` and three more.
 
 ## [2.1.820] - 2026-12-30
 

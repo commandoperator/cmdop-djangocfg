@@ -72,3 +72,11 @@ test('redirects and webpack of a project stand beside ours, and no option of our
   assert.deepEqual(seen, [{ type: 'filesystem', buildDependencies: {} }]);
   assert.equal('hsts' in config, false);
 });
+
+test('sounds, recordings and the workers of a map are not refused', async () => {
+  const policy = (await page({ csp: { enforce: true, mediaSrc: ['https://media.example'], workerSrc: ['https://worker.example'] } }))['Content-Security-Policy']!;
+  const parts = Object.fromEntries(policy.split('; ').map((part) => [part.split(' ')[0], part]));
+  for (const word of ["'self'", 'data:', 'blob:', 'https:', 'https://media.example']) assert.ok(parts['media-src']!.split(' ').includes(word), word);
+  assert.equal(parts['worker-src'], "worker-src 'self' blob: https://worker.example");
+  assert.doesNotMatch(parts['script-src']!, /blob:/);
+});

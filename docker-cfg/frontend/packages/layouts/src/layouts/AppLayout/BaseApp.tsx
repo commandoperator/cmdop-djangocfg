@@ -229,7 +229,7 @@ export function BaseApp({
         <AuthProvider config={authEnabled ? authConfig : undefined} enabled={authEnabled}>
           <AppQueryProvider queryClient={queryClient} queryScope={queryScope} queryDevtools={queryDevtools}>
             <OptionalRealtime config={realtime} apiUrl={realtimeApiUrl}>
-            <AnalyticsProvider visit={analytics?.visit} trackingId={analytics?.googleTrackingId} googlePrivacy={analytics?.googlePrivacy} googlePage={analytics?.googlePage} googleSendAfter={analytics?.googleSendAfter} googleVisibleSeconds={analytics?.googleVisibleSeconds} ingestPath={analytics?.ingestPath}>
+            <AnalyticsProvider visit={analytics?.visit} trackingId={analytics?.googleTrackingId} googlePrivacy={analytics?.googlePrivacy} googlePage={analytics?.googlePage} googleSendAfter={analytics?.googleSendAfter} googleVisibleSeconds={analytics?.googleVisibleSeconds} ingestPath={analytics?.ingestPath} countAutomated={analytics?.countAutomated}>
               <ErrorTrackingProvider
                 validation={errorTracking?.validation}
                 cors={errorTracking?.cors}

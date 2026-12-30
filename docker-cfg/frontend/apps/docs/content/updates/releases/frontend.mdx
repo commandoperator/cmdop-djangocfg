@@ -7,6 +7,23 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.821
+
+30 December 2026.
+
+**Changed**
+
+- **A browser that a program drives is no visitor.** Where `navigator.webdriver` is true (Playwright, Puppeteer, Selenium) analytics sends nothing, to your own server or to Google. Your own checks of a live site counted as visits before, unless the browser named itself in its user agent. **To do** if a test of yours looks at what is sent: `analytics={{ countAutomated: true }}`. A walk through the live site that has to see the real Analytics load, for example under a new content policy, sets `window.__cfgCountAutomated = true` in the browser's init script; without it such a walk is green because nothing was asked.
+
+**Fixed**
+
+- **The content policy refused the chat's sounds without a word** (`@djangocfg/nextjs`), and the workers of maps and editors: it had no `media-src` and no `worker-src`. Now `media-src 'self' data: blob: https:` and `worker-src 'self' blob:`, with `csp.mediaSrc` and `csp.workerSrc` for origins of your own. Nothing to do.
+- The chat's column with `header="host"` stays beside the page again when the page scrolls (widget-chat 0.1.116). A style for its divider had taken `sticky` away. Only where the frame is not `fill`.
+
+**Added**
+
+- `@djangocfg/api` exports the values of its enums without zod: `OAuthErrorCodeEnumValues`, `OAuthProviderEnumValues` and three more.
+
 ## 2.1.820
 
 30 December 2026.
@@ -555,36 +572,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Added**
 
 - `@djangocfg/widget-chat` 0.1.93: `AskAssistantButton` and `askAssistant({ subject, prompt })`, "Ask about this" on a card or a product page. The assistant opens on that thing. See the package changelog.
-
-## 2.1.775
-
-23 December 2026.
-
-**From this version on, page views and pages per visit in Google Analytics are lower because each view is counted once; visitors are unchanged.**
-
-**Added**
-
-- `@djangocfg/layouts`: `builtins.otherDevices` for "Other devices > Sign out": `false` hides it alone, `{ aiApps, note }` says what is true on your site. **If AI apps sign in to your backend (MCP), pass `{ aiApps: true }`.**
-
-**Fixed**
-
-- `@djangocfg/layouts`: the question before "Other devices > Sign out" no longer claims on every site that connected AI apps lose their access. Where they are connected to another service they stay connected.
-- `@djangocfg/analytics`: **a page is counted once in Google Analytics.** A move inside a site was counted twice, by us and by Google's enhanced measurement (on by default in every property); on some pages the first view was counted twice too. No setting in Google has to be changed. A page that also runs a Tag Manager container is left alone.
-- `@djangocfg/analytics`: page addresses go to Google without their query, except campaign and click ids (`utm_*`, `gclid` and its kind). Search words, emails and tokens in an address went along until now. Reports by query parameter are empty from now on.
-
-## 2.1.774
-
-23 December 2026.
-
-**Added**
-
-- `@djangocfg/layouts`: Settings > Account has **Other devices > Sign out**, in 17 languages: every other session ends, this device stays signed in. Hide it with `builtins.security: false`. It needs django-cfg 2.4.240; an older server gives "Could not sign out the other devices".
-- `@djangocfg/api`: `auth.signOutOthers()` for an interface of your own. It takes the place of a token renewal and holds the same lock, so another tab never presents the old pair.
-
-## 2.1.773
-
-23 December 2026.
-
-**Fixed**
-
-- `@djangocfg/ui-core`: `Dialog`, `AlertDialog` and `Sheet` opened from code, without their `*Trigger`, give the focus back to the element that opened them. It stayed on the page, so a keyboard or screen-reader user started again at the top. A host that moves the focus itself, or calls `preventDefault()` in `onCloseAutoFocus`, keeps the last word.

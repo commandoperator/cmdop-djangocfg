@@ -187,6 +187,10 @@ interface DjangoCfgNextOptions {
         imgSrc?: string[];
         /** Extra `font-src` origins (third-party web fonts). */
         fontSrc?: string[];
+        /** Extra `media-src` origins. Any https address is allowed already, as for images. */
+        mediaSrc?: string[];
+        /** Extra `worker-src` origins. */
+        workerSrc?: string[];
       };
   /**
    * PWA configuration options
@@ -381,6 +385,8 @@ export function createBaseNextConfig(
       const extraFrame = join(vendor.frameSrc, cspExtra?.frameSrc);
       const extraImg = join(vendor.imgSrc, cspExtra?.imgSrc);
       const extraFont = join(vendor.fontSrc, cspExtra?.fontSrc);
+      const extraMedia = join(vendor.mediaSrc, cspExtra?.mediaSrc);
+      const extraWorker = join(vendor.workerSrc, cspExtra?.workerSrc);
 
       const connectSrc = isDev
         ? `connect-src 'self' http: https: ws: wss:${extraConnect}`
@@ -404,6 +410,10 @@ export function createBaseNextConfig(
           "style-src 'self' 'unsafe-inline'",
           imgSrc,
           `font-src 'self' data:${extraFont}`,
+          // Without a line of its own it is default-src: the chat's sounds (data:), a recording (blob:) and files of the API were refused, without a word.
+          `media-src 'self' data: blob: ${isDev ? 'http: ' : ''}https:${extraMedia}`,
+          // Maps and editors start their workers from a blob; without this line it is script-src, which has none.
+          `worker-src 'self' blob:${extraWorker}`,
           // API calls go cross-origin to Django.
           connectSrc,
           // Declared vendors (Stripe Elements/Checkout, video embeds…) and any

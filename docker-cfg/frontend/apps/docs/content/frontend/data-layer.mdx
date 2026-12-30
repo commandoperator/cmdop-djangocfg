@@ -68,9 +68,12 @@ The check reports; it does not block:
 ```typescript
 // Orval operation; the generated code passes the schema to djangoFetch.
 const response = await cryptoCoinsList({ page: 1 });
-// On a match, `response` is the parsed data. On a miss, it is the body exactly
-// as the server sent it, and `zod-validation-error` was dispatched on `window`.
+// In a browser `response` is the body as the server sent it. The check runs beside
+// the page; a miss dispatches `zod-validation-error` on `window` a moment later.
 ```
+
+So a page does not bring zod before its first answer. In the browser an answer keeps keys that the contract does not name, and a missing key with a default stays missing. On the
+server the answer is checked and cleaned first, so what a server component hands on holds only what the contract names. (Clients generated with django-cfg 2.4.301 and npm 2.1.820; earlier ones check first everywhere.)
 
 To reject a miss instead, pass `validation: 'strict'`; the call then rejects with the
 `ZodError`. Listen for misses with `onValidationError` from `@djangocfg/api`. See

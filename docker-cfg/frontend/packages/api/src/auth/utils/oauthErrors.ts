@@ -1,3 +1,4 @@
+import { OAuthErrorCodeEnumValues } from '../../_api/generated/enum-values';
 import type { OAuthErrorCodeEnum, OAuthProviderEnum } from '../../_api/models';
 import { formatAuthError } from './errors';
 
@@ -21,28 +22,8 @@ export interface OAuthFailure {
   email?: string;
 }
 
-// Written out and not read from the generated schema, which would bring zod to every page. A code the backend adds is a type error here.
-const SERVER_CODES: Readonly<Record<OAuthErrorCode, true>> = {
-  oauth_disabled: true,
-  github_oauth_disabled: true,
-  origin_not_allowed: true,
-  missing_redirect_uri: true,
-  invalid_state: true,
-  oauth_exchange_failed: true,
-  invalid_id_token: true,
-  email_missing: true,
-  email_not_verified: true,
-  hosted_domain_not_allowed: true,
-  account_inactive: true,
-  link_not_allowed: true,
-  registration_closed: true,
-  rate_limited: true,
-  provider_unavailable: true,
-  server_error: true,
-  not_found: true,
-  second_factor_required: true,
-  already_linked: true,
-};
+// The generated values and not `OAuthErrorCodeEnum.enum`, which would bring zod to every page. A code the backend adds arrives with `make gen`.
+const SERVER_CODES: ReadonlySet<string> = new Set(OAuthErrorCodeEnumValues);
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
@@ -56,7 +37,7 @@ const record = (value: unknown): Record<string, unknown> | null =>
 export const readOAuthFailure = (err: unknown, fallback: string): OAuthFailure => {
   const body = record(record(err)?.response);
   const code = body?.error;
-  if (typeof code === 'string' && Object.hasOwn(SERVER_CODES, code)) {
+  if (typeof code === 'string' && SERVER_CODES.has(code)) {
     const description = body?.error_description;
     return {
       code: code as OAuthErrorCode,

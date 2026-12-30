@@ -169,7 +169,7 @@ class MagicLinkVerifyView(APIView):
 
 Operations hand their response schema to the runtime. A response that does not match it is **reported, not
 thrown**: the runtime dispatches a `zod-validation-error` window event, which `BaseApp`'s error tracking and
-devtools pick up, and returns the data as the server sent it. A new enum value on the server therefore does not take
+devtools pick up, and returns the data as the server sent it. In a browser the check runs beside the page, see [Runtime](/features/api-generation/runtime#soft-zod-and-validation-events). A new enum value on the server therefore does not take
 a page down. Pass `validation: 'strict'` where you would rather fail.
 
 ```tsx

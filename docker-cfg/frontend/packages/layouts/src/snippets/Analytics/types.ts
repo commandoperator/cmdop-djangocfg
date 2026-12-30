@@ -23,6 +23,9 @@ export interface AnalyticsConfig {
   googleSendAfter?: 'interaction';
   /** With `googleSendAfter`: so many seconds with the page in sight count as well. 10 by default, 0 for never. */
   googleVisibleSeconds?: number;
+  /** Count a browser that a program drives too (`navigator.webdriver`: Playwright, Puppeteer). Off by default: your own checks of the site are no visitors.
+   * For a test that looks at what is sent. */
+  countAutomated?: boolean;
   /** Opt in to consent-gated, explicitly projected Google measurement. */
   googlePrivacy?: Ga4PrivacyOptions;
 }

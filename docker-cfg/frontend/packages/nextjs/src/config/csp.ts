@@ -29,6 +29,10 @@ export interface CspOrigins {
   imgSrc?: string[];
   /** `font-src` — hosts the vendor loads web fonts from. */
   fontSrc?: string[];
+  /** `media-src` — hosts the vendor plays sound or video from. */
+  mediaSrc?: string[];
+  /** `worker-src` — hosts the vendor starts workers from. */
+  workerSrc?: string[];
 }
 
 /**
@@ -181,6 +185,8 @@ export function resolveCspVendors(
     connectSrc: [],
     imgSrc: [],
     fontSrc: [],
+    mediaSrc: [],
+    workerSrc: [],
   };
 
   if (!vendors?.length) return merged;

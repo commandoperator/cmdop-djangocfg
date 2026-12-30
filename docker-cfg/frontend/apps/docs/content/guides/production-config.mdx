@@ -841,7 +841,7 @@ Log files are opt-in (`DJANGO_CFG_LOG_DIR`), with rotation built in (`logging.ro
 
 ### Health Monitoring
 
-django-cfg serves `/healthz` (liveness) and `/healthz/ready` (database, cache, system, configuration) from the always-installed `health` app, so you do not write a health view. See [Monitoring](/deployment/monitoring).
+django-cfg serves `/healthz` (liveness) and `/healthz/ready` (databases, cache, system; 503 without the default database) from the always-installed `health` app, so you do not write a health view. See [Monitoring](/deployment/monitoring).
 
 <Callout type="info">
 **Health Check Endpoint**

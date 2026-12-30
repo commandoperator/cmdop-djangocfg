@@ -202,6 +202,7 @@ function writeActive(): void {
 export function visitMemory(given: VisitOptions = {}): AnalyticsTransport {
   return {
     name: 'visit',
+    local: true,
     init() {
       options = given
     },

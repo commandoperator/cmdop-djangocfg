@@ -1,6 +1,7 @@
 /** Stable handwritten barrel around disposable Orval output. */
 export * from './generated/endpoints';
 export * from './generated/models';
+export * from './generated/enum-values';
 
 export * from '../runtime/errors';
 export * from '../runtime/auth';
