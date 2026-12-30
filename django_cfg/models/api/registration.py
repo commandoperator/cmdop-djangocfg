@@ -41,6 +41,23 @@ class RegistrationConfig(BaseModel):
         description="Code emails per site and UTC day to addresses without an account; None = no limit. Shared fairly between networks. Above it the answer stays the same and nothing is sent",
     )
 
+    app_of: Optional[str] = Field(
+        default=None, min_length=3, max_length=300,
+        description="Dotted path of `fn(request) -> str | None`: which of your apps the sign-in comes from, for the totals in the admin. Say a word only when you can believe it, not a raw header",
+    )
+    apps: tuple[str, ...] = Field(default=(), description="The words that `app_of` may say, such as ('ios', 'android'). Any other counts as 'other'")
+    silent_after_days: Optional[int] = Field(
+        default=None, ge=1, le=90,
+        description="An error in the log, once, when for so many whole days people tried to sign in and nobody got in, or codes went to new addresses and no account was made. None = say nothing. Needs the daily jobs of `django_rq`",
+    )
+
+    @field_validator("apps")
+    @classmethod
+    def _apps(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        if any(not item or len(item) > 32 for item in value):
+            raise ValueError("registration.apps takes words of 1 to 32 characters.")
+        return value
+
     @field_validator("invited")
     @classmethod
     def _addresses(cls, value: tuple[str, ...]) -> tuple[str, ...]:

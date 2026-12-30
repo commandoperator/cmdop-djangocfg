@@ -49,6 +49,7 @@ from ..serializers.password import (
 from ..serializers.profile import UserSerializer
 from ..services.brute_force_service import PasswordLoginThrottle
 from ..services.sign_in import sign_in
+from ..services.sign_in_totals import CountsSignIns
 from .otp import _is_ip_limited
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,7 @@ PASSWORD_LOGIN_IP_RATE = "10/m"
     tags=["cfg_accounts_auth"],
     extensions=SIGN_IN_STEP,
 )
-class PasswordLoginView(CacheOutageMixin, TokenObtainPairView):
+class PasswordLoginView(CountsSignIns, CacheOutageMixin, TokenObtainPairView):
     """Obtain a JWT pair with email + password.
 
     Returns the same envelope as OTP verify: either ``requires_2fa=True`` with
@@ -83,6 +84,7 @@ class PasswordLoginView(CacheOutageMixin, TokenObtainPairView):
     wrong, or the account is inactive/soft-deleted — no enumeration.
     """
 
+    sign_in_way = "password"
     permission_classes = [permissions.AllowAny]
     serializer_class = PasswordLoginSerializer
     authentication_classes = []

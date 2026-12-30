@@ -22,6 +22,7 @@ from django_cfg.core.site import site_for
 from ..serializers.oauth import OAuthErrorSerializer, OAuthTokenResponseSerializer
 from ..services.oauth import OAuthError, OAuthErrorCode, finalize_login
 from ..services.oauth.one_tap import OneTapContext
+from ..services.sign_in_totals import CountsSignIns
 from .oauth import error_response
 
 logger = logging.getLogger(__name__)
@@ -98,7 +99,9 @@ class GoogleOneTapChallengeView(OneTapView):
         return response
 
 
-class GoogleOneTapExchangeView(OneTapView):
+class GoogleOneTapExchangeView(CountsSignIns, OneTapView):
+    sign_in_way = "google"
+
     @extend_schema(tags=["cfg_accounts_oauth"], request=GoogleOneTapExchangeSerializer,
                    responses={200: OAuthTokenResponseSerializer, **ERRORS}, extensions=SIGN_IN_STEP)
     @method_decorator(rate_limited(key="ip", rate="10/m", on_outage=False))

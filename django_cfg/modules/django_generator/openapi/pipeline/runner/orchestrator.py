@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -42,7 +43,7 @@ from ..postprocess import (
 )
 from ..spec_loader import load_spec
 from ..staging import Stage
-from .dispatch import run_target
+from .dispatch import kept_schemas_note, run_target
 from .paths import (
     cache_dir,
     effective_root,
@@ -293,6 +294,8 @@ def _run_staged(
             if consumer is not None:
                 consumer.discard()
             return False, str(e), hit
+        if target.tool == "orval" and (target.options or {}).get("typescript_profile", "web") == "web" and (note := kept_schemas_note(Path(target.path))):
+            sys.stderr.write(f"⚠ {note}\n")
         return True, None, hit
     except BaseException:
         stage.discard()

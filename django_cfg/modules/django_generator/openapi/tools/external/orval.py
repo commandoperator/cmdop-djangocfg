@@ -80,8 +80,9 @@ _FAKER_ZOD_ENUMS_TIMEOUT_S = 120
 _FAKER_ZOD_ENUMS_SCRIPT = Path(__file__).with_name("faker_zod_enums.cjs")
 _LIGHT_SCHEMAS_TIMEOUT_S = 120
 _LIGHT_SCHEMAS_SCRIPT = Path(__file__).with_name("light_schemas.cjs")
-_LAZY_ANSWERS_TIMEOUT_S = 120
+_BUNDLED_TIMEOUT_S = 120
 _LAZY_ANSWERS_SCRIPT = Path(__file__).with_name("lazy_answers.cjs")
+_ENUM_VALUES_SCRIPT = Path(__file__).with_name("enum_values.cjs")
 
 
 @dataclass(slots=True)
@@ -503,27 +504,37 @@ def light_schemas(tree: Path, *, cwd: Path) -> dict[str, int]:
         raise ToolExecutionError("light schemas rewrite produced no JSON report") from exc
 
 
-def lazy_answers(tree: Path, *, cwd: Path) -> dict[str, int]:
-    """Response schemas by ``import()``, so that a page which calls an endpoint does not bring zod with it."""
+def _run_bundled(script: Path, tree: Path, *, cwd: Path, what: str) -> dict[str, int]:
+    """Run one of the bundled transformers on the generated tree and read its JSON report."""
     node = shutil.which("node")
-    if node is None or not _LAZY_ANSWERS_SCRIPT.is_file():
-        raise ToolNotInstalledError("node or the bundled lazy answers transformer is missing")
+    if node is None or not script.is_file():
+        raise ToolNotInstalledError(f"node or the bundled {what} transformer is missing")
     try:
         proc = subprocess.run(  # noqa: S603 -- fixed bundled script, pinned workspace toolchain, no shell
-            [node, str(_LAZY_ANSWERS_SCRIPT), str(Path(cwd).resolve()), str(Path(tree).resolve())],
+            [node, str(script), str(Path(cwd).resolve()), str(Path(tree).resolve())],
             cwd=cwd,
             capture_output=True,
             text=True,
-            timeout=_LAZY_ANSWERS_TIMEOUT_S,
+            timeout=_BUNDLED_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired as exc:
-        raise ToolExecutionError("lazy answers rewrite timed out") from exc
+        raise ToolExecutionError(f"{what} rewrite timed out") from exc
     if proc.returncode:
-        raise ToolExecutionError(f"lazy answers rewrite failed: {(proc.stderr or proc.stdout).strip()[-2000:]}")
+        raise ToolExecutionError(f"{what} rewrite failed: {(proc.stderr or proc.stdout).strip()[-2000:]}")
     try:
         return json.loads(proc.stdout)
     except ValueError as exc:
-        raise ToolExecutionError("lazy answers rewrite produced no JSON report") from exc
+        raise ToolExecutionError(f"{what} rewrite produced no JSON report") from exc
+
+
+def lazy_answers(tree: Path, *, cwd: Path) -> dict[str, int]:
+    """Response schemas by ``import()``, so that a page which calls an endpoint does not bring zod with it."""
+    return _run_bundled(_LAZY_ANSWERS_SCRIPT, tree, cwd=cwd, what="lazy answers")
+
+
+def enum_values(tree: Path, *, cwd: Path) -> dict[str, int]:
+    """``enum-values.ts``: the values of each enum without zod, for a list of choices."""
+    return _run_bundled(_ENUM_VALUES_SCRIPT, tree, cwd=cwd, what="enum values")
 
 
 def generate(
@@ -694,7 +705,8 @@ def generate(
             lazy_answers(out_dir, cwd=cwd)
         if mock:
             valid_faker_zod_enum_options(out_dir, cwd=cwd)
-        # Last: the step above reads the plain `zod.enum([...])` declarations.
+        enum_values(out_dir, cwd=cwd)
+        # Last: the steps above read the plain `zod.enum([...])` declarations.
         light_schemas(out_dir, cwd=cwd)
 
     # Orval intentionally ignores vendor extensions such as ``x-realtime``.
@@ -725,6 +737,7 @@ __all__ = [
     "check",
     "consumer_package_json",
     "direct_runtime_model_imports",
+    "enum_values",
     "valid_faker_zod_enum_options",
     "format_tree",
     "generate",

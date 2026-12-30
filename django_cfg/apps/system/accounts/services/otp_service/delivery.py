@@ -63,9 +63,11 @@ def deliver_otp(
     from django_cfg.core.site import site_for
 
     from ...models import CustomUser
+    from ...models.sign_in_count import SignInStep
     from ...utils.notifications import AccountNotifications
     from ..registration import has_account, may_register, take_new_address_code
     from ..fixed_codes import fixed_code
+    from ..sign_in_totals import count
 
     try:
         user = CustomUser.objects.by_email(email)
@@ -73,11 +75,14 @@ def deliver_otp(
         if is_new_user:
             if existing_only:
                 logger.info("OTP not sent: no account, and the request was for signing in only")
+                count(SignInStep.NOT_SENT, "code", site=site_key or "", reason="no_account")
                 return
             if not may_register(email, site_key):
                 logger.info("OTP not sent: registration is closed and the address is not invited")
+                count(SignInStep.NOT_SENT, "code", site=site_key or "", reason="registration_closed")
                 return
             if not take_new_address_code(site_key, ip_address):
+                count(SignInStep.NOT_SENT, "code", site=site_key or "", reason="site_limit")
                 return
             # Never saved: the letter only needs an address and a language.
             user = user or CustomUser(email=email, language=language)
@@ -96,10 +101,13 @@ def deliver_otp(
                 send_email=True,
                 send_telegram=False,
             )
+            if is_new_user:
+                count(SignInStep.NEW_ADDRESS, "code", site=site_key or "")
 
         _notify_operators(user, is_new_user, source_url, site_key)
     except Exception as exc:
         logger.error("OTP delivery failed for %s (%s)", email, type(exc).__name__)
+        count(SignInStep.LETTER_FAILED, "code", site=site_key or "")
         _notify_operators_failure(email, exc)
 
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.302] - 2026-12-30
+
 ### Added
 - **Sign-ins on the admin dashboard: how many tried, how many got in, and why not.** By day, site and way (code, password, each provider): asked, refused with the reason, no letter sent, letter failed, wrong code, proved, new accounts, signed in; visitors beside them where analytics is on. A refusal used to leave a log line that went with the next release. Numbers only: no address, person or IP. Kept for 400 days in the new table `SignInCount` (a migration; a database role with rights of its own needs select, insert, update and delete on it). It counts from the update on.
 - `RegistrationConfig(silent_after_days=3)`: an error in the log, once, when for so many days people tried to sign in and nobody got in, or codes went to new addresses and no account was made. Off until you set it; needs the daily jobs of `django_rq`.

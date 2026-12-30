@@ -468,15 +468,15 @@ def runtime_import_for(consumer_path: Path) -> orval.RuntimeImport:
         ),
         None,
     )
+    installed = next(
+        (
+            package
+            for folder in consumer_path.parents
+            if (package := folder / "node_modules" / orval.RUNTIME_PACKAGE / "package.json").is_file()
+        ),
+        None,
+    )
     if local_runtime is None:
-        installed = next(
-            (
-                package
-                for folder in consumer_path.parents
-                if (package := folder / "node_modules" / orval.RUNTIME_PACKAGE / "package.json").is_file()
-            ),
-            None,
-        )
         return orval.RuntimeImport(fetch=orval.RUNTIME_PACKAGE, lazy_schemas=orval.takes_lazy_schemas(installed))
     shim_dir = consumer_path / "runtime"
     if _package_name(consumer_path) == orval.RUNTIME_PACKAGE:
@@ -484,10 +484,23 @@ def runtime_import_for(consumer_path: Path) -> orval.RuntimeImport:
             fetch=_relative_import(local_runtime.parent, shim_dir),
             lazy_schemas=orval.takes_lazy_schemas(orval.consumer_package_json(consumer_path)),
         )
-    # A wrapper of its own may look at `schema` itself: it gets the schema, not the way to it.
+    # A wrapper of its own may look at `schema` itself, so it gets the way to it only when its own package.json says that it takes one too.
     return orval.RuntimeImport(
         fetch=_relative_import(local_runtime.with_suffix(""), shim_dir),
         errors=orval.RUNTIME_PACKAGE,
+        lazy_schemas=orval.takes_lazy_schemas(installed) and orval.takes_lazy_schemas(orval.consumer_package_json(consumer_path)),
+    )
+
+
+def kept_schemas_note(consumer_path: Path) -> str | None:
+    """What to say when a runtime wrapper keeps the client from having its schemas by ``import()``; ``None`` when nothing does."""
+    runtime = runtime_import_for(consumer_path)
+    if runtime.lazy_schemas or runtime.errors is None:
+        return None
+    return (
+        f"{consumer_path}: every page that calls this client brings zod, because its runtime/orval-mutator.ts is your own. If that file hands the options "
+        'on to djangoFetch and does not call `schema` itself, say "djangocfg": {"lazySchemas": true} in the package.json of its package '
+        f"(with a {orval.RUNTIME_PACKAGE} that knows it, 2.1.820 or later) and generate again."
     )
 
 
@@ -545,4 +558,4 @@ def _consumer_path_for_stage(path: Path) -> Path:
     return path
 
 
-__all__ = ["run_single", "run_target", "runtime_import_for"]
+__all__ = ["kept_schemas_note", "run_single", "run_target", "runtime_import_for"]

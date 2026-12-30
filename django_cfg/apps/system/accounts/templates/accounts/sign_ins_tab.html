@@ -1,0 +1,55 @@
+{% extends dashboard_base %}
+{% block tab_content %}
+<style>
+  .si { color:var(--cfg-foreground); font-variant-numeric:tabular-nums; font-size:13px; }
+  .si-head { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px; }
+  .si-seg { display:inline-flex; gap:2px; padding:2px; background:var(--cfg-subtle); border:1px solid var(--cfg-border); border-radius:8px; }
+  .si-seg a { padding:7px 11px; border-radius:6px; font-size:12px; line-height:1; color:var(--cfg-muted-foreground); text-decoration:none; }
+  .si-seg a:hover, .si-seg a[aria-current] { color:var(--cfg-foreground); }
+  .si-seg a[aria-current] { background:var(--cfg-accent); }
+  .si-card { background:var(--cfg-card); border:1px solid var(--cfg-border); border-radius:12px; overflow-x:auto; margin-bottom:24px; }
+  .si table { width:100%; border-collapse:collapse; }
+  .si th, .si td { padding:9px 14px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--cfg-border); }
+  .si th { font-size:12px; font-weight:500; color:var(--cfg-muted-foreground); }
+  .si th:first-child, .si td:first-child, .si .si-words th, .si .si-words td { text-align:left; }
+  .si .si-words th:last-child, .si .si-words td:last-child { text-align:right; }
+  .si tbody tr:last-child td { border-bottom:0; }
+  .si tr.si-sum td { font-weight:600; background:var(--cfg-subtle); }
+  .si td.is-zero { color:var(--cfg-muted-foreground); }
+  .si-first { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px; }
+  .si-first div { background:var(--cfg-card); border:1px solid var(--cfg-border); border-radius:12px; padding:16px 18px; }
+  .si-first dt { font-size:12px; color:var(--cfg-muted-foreground); margin-bottom:8px; }
+  .si-first dd { margin:0; font-size:28px; font-weight:600; line-height:1; }
+  .si-note { color:var(--cfg-muted-foreground); font-size:12px; margin:0 0 12px; }
+</style>
+<div class="si">
+  <div class="si-head">
+    <nav class="si-seg" aria-label="Period">
+      {% for window in windows %}<a href="?days={{ window }}{% if site %}&amp;site={{ site|urlencode }}{% endif %}"{% if window == days %} aria-current="page"{% endif %}>{{ window }} days</a>{% endfor %}
+    </nav>
+    {% if sites|length > 1 %}
+    <nav class="si-seg" aria-label="Site">
+      <a href="?days={{ days }}"{% if not site %} aria-current="page"{% endif %}>All sites</a>
+      {% for key in sites %}<a href="?days={{ days }}&amp;site={{ key|urlencode }}"{% if key == site %} aria-current="page"{% endif %}>{{ key|default:"-" }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  <dl class="si-first">{% for item in first %}<div title="{{ item.help }}"><dt>{{ item.label }}</dt><dd>{{ item.n }}</dd></div>{% endfor %}</dl>
+  <p class="si-note">Numbers only, no person and no address. A day is a day in UTC. One person can ask several times.</p>
+  <div class="si-card">
+    <table>
+      <thead><tr><th scope="col">Day</th>{% if has_visitors %}<th scope="col" title="Different visitors of the day">Visitors</th>{% endif %}{% for column in columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        <tr class="si-sum"><td>{{ days }} days</td>{% if has_visitors %}<td title="The days added up: who came on two days counts twice">{{ sums.visitors }}</td>{% endif %}{% for n in sums.cells %}<td>{{ n }}</td>{% endfor %}</tr>
+        {% for row in rows %}<tr><td>{{ row.day|date:"Y-m-d" }}</td>{% if has_visitors %}<td{% if not row.visitors %} class="is-zero"{% endif %}>{{ row.visitors }}</td>{% endif %}{% for n in row.cells %}<td{% if not n %} class="is-zero"{% endif %}>{{ n }}</td>{% endfor %}</tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="si-card">
+    <table class="si-words">
+      <thead><tr><th scope="col">Why not</th><th scope="col">Step</th><th scope="col">Way in</th><th scope="col">Times</th></tr></thead>
+      <tbody>{% for row in reasons %}<tr><td>{{ row.reason }}</td><td>{{ row.step }}</td><td>{{ row.way }}</td><td>{{ row.n }}</td></tr>{% empty %}<tr><td colspan="4">Nobody was turned away in this time.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

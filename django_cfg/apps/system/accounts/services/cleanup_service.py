@@ -123,6 +123,12 @@ def get_rq_schedules() -> list:
             queue="default",
             description="Flush expired JWT blacklist tokens",
         ),
+        RQScheduleConfig(
+            func="django_cfg.apps.system.accounts.services.sign_in_totals.look_at_totals",
+            cron="15 6 * * *",  # Daily at 06:15 UTC
+            queue="default",
+            description="Say when people try to sign in and nobody gets in; forget old totals",
+        ),
     ]
     from .erasure import erase_after_days
 

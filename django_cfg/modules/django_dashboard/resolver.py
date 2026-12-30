@@ -22,6 +22,8 @@ import logging
 
 from typing import List, Optional
 
+from django.apps import apps
+
 
 from .models import DashboardConfig, DashboardTab
 
@@ -48,6 +50,14 @@ def _builtin_tabs() -> List[DashboardTab]:
         except Exception:
             # A broken built-in tab must never take down the whole dashboard.
             logger.exception("Analytics dashboard tab failed to load")
+
+    if apps.is_installed("django_cfg.apps.system.accounts"):
+        try:
+            from django_cfg.apps.system.accounts.dashboard import get_dashboard_tabs as sign_in_tabs
+
+            tabs.extend(sign_in_tabs())
+        except Exception:
+            logger.exception("Sign-ins dashboard tab failed to load")
 
     # Read-only module status: modules/django_overview.
     try:

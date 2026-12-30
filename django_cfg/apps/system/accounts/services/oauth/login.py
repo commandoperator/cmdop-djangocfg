@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...models.sign_in_count import SignInStep
 from ..sign_in import sign_in
+from ..sign_in_totals import count, way_of
 from ..verification import mark_user_verified
 from ..welcome import persist_user_language
 from .service import LoginResult
@@ -17,6 +19,8 @@ def finalize_login(request, result: LoginResult, *, sender: type) -> dict[str, A
     the body carries the session id for that step instead.
     """
     user = result.user
+    if result.user_created:
+        count(SignInStep.ACCOUNT_MADE, way_of(sender), request=request)
 
     body = {
         **sign_in(user, request, sender),

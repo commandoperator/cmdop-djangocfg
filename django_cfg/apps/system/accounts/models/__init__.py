@@ -37,6 +37,9 @@ from .registration import (
 # Import API key model
 from .api_key import UserAPIKey
 
+# Import totals of sign-ins
+from .sign_in_count import SignInCount, SignInStep
+
 # Import token models
 from .token_swap import RefreshTokenSwap
 
@@ -53,6 +56,8 @@ __all__ = [
 
     # User models
     'CustomUser',
+    'SignInCount',
+    'SignInStep',
 
     # Registration models
     'RegistrationSource',

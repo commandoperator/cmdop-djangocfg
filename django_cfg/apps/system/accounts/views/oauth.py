@@ -24,6 +24,7 @@ from django_cfg.core.contract import SIGN_IN_STEP
 from django_cfg.core.site import site_key
 
 from ..models.oauth import OAuthConnection
+from ..models.sign_in_count import SignInStep
 from ..serializers.oauth import (
     OAuthLinkCompleteRequestSerializer,
     OAuthLinkStartRequestSerializer,
@@ -47,6 +48,7 @@ from ..services.oauth import (
 )
 from ..services.oauth.notice import tell_owner_of_connection
 from ..services.oauth.redirect import resolve_redirect_uri
+from ..services.sign_in_totals import CountsSignIns
 from ..tokens import second_factor_is_fresh
 
 logger = logging.getLogger(__name__)
@@ -83,12 +85,17 @@ class OAuthProvidersView(APIView):
 # good the moment it is read (a rollback would un-spend it), and no transaction
 # should stay open across calls to the provider.
 @method_decorator(transaction.non_atomic_requests, name="dispatch")
-class OAuthAuthorizeView(APIView):
+class OAuthAuthorizeView(CountsSignIns, APIView):
     """Start the flow for ``provider_id``: returns the authorization URL and the state."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
     provider_id = ""
+    counts_as = SignInStep.ASKED
+
+    @property
+    def sign_in_way(self):
+        return self.provider_id
 
     def post(self, request):
         provider = get_provider(self.provider_id)
@@ -121,12 +128,16 @@ class OAuthAuthorizeView(APIView):
 
 
 @method_decorator(transaction.non_atomic_requests, name="dispatch")
-class OAuthCallbackView(APIView):
+class OAuthCallbackView(CountsSignIns, APIView):
     """Finish the flow for ``provider_id``: consume the state, exchange the code, sign the user in."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
     provider_id = ""
+
+    @property
+    def sign_in_way(self):
+        return self.provider_id
 
     def post(self, request):
         provider = get_provider(self.provider_id)
