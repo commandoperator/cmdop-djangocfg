@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { type ComponentType, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   AUTH_CONSTANTS,
@@ -19,11 +19,21 @@ import {
   DialogTitle,
   Input,
   OTPInput,
+  Preloader,
 } from '@djangocfg/ui-core/components';
 
 import { useRefusedCode } from '../../shared/useRefusedCode';
-import { TwoFactorSetup, type TwoFactorSetupProps } from './TwoFactorSetup';
+import type { TwoFactorSetupProps } from './TwoFactorSetup';
 import { fill, useShellCopy } from '../../shared/shell-copy';
+
+/** The file did not come (a new release, a bad line). The page anew brings the present files, and the sign-in begins again: only this window knew of it. */
+function Lost() {
+  useEffect(() => window.location.reload(), []);
+  return null;
+}
+
+/** The QR code and the steps of the setup: only for an account that must set a factor up now. */
+const TwoFactorSetup = lazy<ComponentType<TwoFactorSetupProps>>(() => import('./TwoFactorSetup').then((m) => ({ default: m.TwoFactorSetup }), () => ({ default: Lost })));
 
 export interface TwoFactorChallengeDialogProps {
   /** Runs once the code is accepted and the session is stored. Without it the dialog navigates itself. */
@@ -91,7 +101,9 @@ function RequiredSetup({
         <DialogTitle>{t('layouts.auth.setup.required.title')}</DialogTitle>
         <DialogDescription>{t('layouts.auth.setup.required.subtitle')}</DialogDescription>
       </DialogHeader>
-      <TwoFactorSetup setupSessionId={sessionId} finishRef={finishRef} onComplete={handleComplete} />
+      <Suspense fallback={<Preloader variant="inline" size="sm" />}>
+        <TwoFactorSetup setupSessionId={sessionId} finishRef={finishRef} onComplete={handleComplete} />
+      </Suspense>
     </>
   );
 }

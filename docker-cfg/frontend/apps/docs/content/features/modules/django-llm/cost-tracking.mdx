@@ -45,7 +45,7 @@ from django_cfg.modules.django_llm.registry.pricing import CostCalculator
 calculator = CostCalculator(models_cache)
 cost = calculator.calculate_chat_cost(
     {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150},
-    model="openai/gpt-4o-mini",
+    model="openai/gpt-5.6-luna",
 )
 ```
 

@@ -1,6 +1,7 @@
 import './preview-globals.css';
 import type { Preview } from '@storybook/nextjs-vite';
 import { withThemeFromJSXProvider } from '@storybook/addon-themes';
+import { configure } from 'storybook/test';
 import { presetGlobalType, withPreset } from './preview/preset-switcher';
 import { deviceGlobalType, displayModeGlobalType, safeAreaGlobalType, withDisplayMode } from './preview/display-mode-switcher';
 import { withStoryHarness } from './preview/story-harness';
@@ -12,6 +13,10 @@ import { beginConsoleCapture, endConsoleCapture } from './preview/console-gate';
 import { checkStoryImages } from './preview/image-gate';
 import { checkControlNames } from './preview/name-gate';
 import { beginRenderLoopWatch, endRenderLoopWatch, withRenderLoopGuard } from './preview/render-loop-guard';
+
+// `waitFor` and `findBy` give up after a second by default. On a loaded machine a correct story then fails (the stand, load 60, 2026-12-30).
+// What is waited for stays as strict; a story that never gets there still fails, inside the 15 seconds of the test.
+configure({ asyncUtilTimeout: 5000 });
 
 disableMediaCaptureUnderTest();
 

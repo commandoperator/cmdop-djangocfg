@@ -22,7 +22,7 @@ from django_cfg.modules.django_llm.agent.chat.kind import ChatKind, KindLimits, 
 register(ChatKind(
     name="support",
     prompt_version="support-1",
-    models=("openai/gpt-4o-mini", "google/gemini-2.5-flash-lite"),      # first, then fall-over on API errors
+    models=("openai/gpt-5.6-luna", "google/gemini-2.5-flash-lite"),      # first, then fall-over on API errors
     build_instructions=lambda deps: "Answer briefly.",
     build_tools=lambda deps: [lookup],
     make_deps=lambda scope: Deps(user_id=scope.user.pk, thread_id=scope.thread_id),
@@ -335,7 +335,7 @@ chat = ChatConfig(
         name="openrouter",
         api_key=env.platform_ai.openrouter,  # your typed server environment
     ),
-    models=["openai/gpt-4o-mini"],
+    models=["openai/gpt-5.6-luna"],
     attachments=None,
     vectors=False,
     knowledge="customer",

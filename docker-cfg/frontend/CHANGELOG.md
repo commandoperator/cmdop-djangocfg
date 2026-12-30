@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.816] - 2026-12-30
+
+### Changed
+- **A page is about 16 KB of scripts lighter** (gzip): the dialog for the second factor, its code field and the QR code came with every page through Google One Tap and are now loaded when somebody needs them. If the file does not come, the person goes to the sign-in page, or that page loads anew. Nothing to do.
+
+### Fixed
+- **`EarlyPress`: a press on one choice of several before React is ready is no longer lost.** With `RadioGroup`, or with radio inputs, the form went out with the first choice. The last press of each group is kept and made again before the form is sent; only inside a form. A checkbox is left to the person: nothing is agreed to by a script. Nothing to do but to update.
+
 ## [2.1.815] - 2026-12-30
 
 ### Fixed

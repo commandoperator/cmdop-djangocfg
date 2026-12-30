@@ -18,7 +18,9 @@ import {
 import { useAppT } from "@djangocfg/i18n";
 import { Preloader } from "@djangocfg/ui-core/components";
 
-import { TwoFactorChallengeDialog } from "../../snippets/TwoFactor";
+/** Loaded when a second factor is asked for: it is on every page with One Tap, and nearly nobody opens it there. `null`: the file did not come. */
+const loadDialog = () => import("../../snippets/TwoFactor/TwoFactorChallengeDialog").then((m) => m.TwoFactorChallengeDialog).catch(() => null);
+type ChallengeDialog = Awaited<ReturnType<typeof loadDialog>>;
 
 export interface GoogleOneTapConfig {
   /** Explicit consent for loading Google Identity Services. */
@@ -37,6 +39,7 @@ export function GoogleOneTapMount({ config }: { config: GoogleOneTapConfig }) {
   const [exchange, setExchange] = useState<GoogleOneTapExchangeState>("idle");
   const challenge = useTwoFactorChallenge();
   const [owned, setOwned] = useState<string>();
+  const [Dialog, setDialog] = useState<{ view: ChallengeDialog }>();
   const unavailable = useRef(config.onUnavailable);
   unavailable.current = config.onUnavailable;
   const eligible =
@@ -63,6 +66,7 @@ export function GoogleOneTapMount({ config }: { config: GoogleOneTapConfig }) {
       onSignedIn: () => window.location.reload(),
       onSecondFactor: (sessionId) => {
         setOwned(sessionId);
+        void loadDialog().then((view) => setDialog({ view }));
         beginTwoFactorChallenge({ sessionId });
       },
     });
@@ -97,10 +101,20 @@ export function GoogleOneTapMount({ config }: { config: GoogleOneTapConfig }) {
     router.push(routes.auth);
   }, [eligible, exchange, router, routes.auth, saveRedirectUrl]);
 
-  if (owned && owned === challenge?.sessionId) {
-    return <TwoFactorChallengeDialog onVerified={() => window.location.reload()} />;
+  const asked = !!owned && owned === challenge?.sessionId;
+  const lost = asked && Dialog?.view === null;
+  // The dialog's file did not come (a new release, a bad line): the person signs in on the sign-in page.
+  useEffect(() => {
+    if (!lost) return;
+    const { pathname: path, search, hash } = window.location;
+    saveRedirectUrl(path + search + hash);
+    router.push(routes.auth);
+  }, [lost, router, routes.auth, saveRedirectUrl]);
+
+  if (asked && Dialog?.view) {
+    return <Dialog.view onVerified={() => window.location.reload()} />;
   }
-  if (!eligible || exchange !== "pending") return null;
+  if (!asked && (!eligible || exchange !== "pending")) return null;
 
   return (
     <div className={`fixed inset-x-4 ${BOTTOM_HINT_CLASS} z-50 mx-auto w-fit max-w-sm rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-lg`}>

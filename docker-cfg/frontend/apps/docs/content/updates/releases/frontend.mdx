@@ -7,6 +7,18 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.816
+
+30 December 2026.
+
+**Changed**
+
+- **A page is about 16 KB of scripts lighter** (gzip): the dialog for the second factor, its code field and the QR code came with every page through Google One Tap and are now loaded when somebody needs them. If the file does not come, the person goes to the sign-in page, or that page loads anew. Nothing to do.
+
+**Fixed**
+
+- **`EarlyPress`: a press on one choice of several before React is ready is no longer lost.** With `RadioGroup`, or with radio inputs, the form went out with the first choice. The last press of each group is kept and made again before the form is sent; only inside a form. A checkbox is left to the person: nothing is agreed to by a script. Nothing to do but to update.
+
 ## 2.1.815
 
 30 December 2026.
@@ -607,11 +619,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Fixed**
 
 - `@djangocfg/widget-chat` 0.1.88: with `tablet="sheet"` the full-screen assistant no longer reopens by itself after a reload; no `restoreFrom` needed.
-
-## 2.1.762
-
-22 December 2026.
-
-**Changed**
-
-- `@djangocfg/widget-chat` 0.1.87: the assistant panel stays open across a reload by default. `createAssistantUi()` remembers `open` for the tab and `width` for good; no `storage` to wire. The floating window (768 to 1280 px) comes back too, a phone's sheet does not. A host with `tablet="sheet"` passes `restoreFrom: 1280`; a host that keeps `docked` in its own `useState` changes once (see the package changelog).

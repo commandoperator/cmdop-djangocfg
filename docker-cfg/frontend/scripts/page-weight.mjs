@@ -22,7 +22,7 @@ const fromApi = createRequire(join(root, 'packages/api/package.json'));
 const esbuild = createRequire(fromApi.resolve('tsup'))('esbuild');
 
 /** KB gzip. Lower them when a change makes the page lighter; raise one only with the reason in the commit. */
-const BUDGET = { total: 235, '@djangocfg/api': 31, zod: 34 };
+const BUDGET = { total: 212, '@djangocfg/api': 29, zod: 34 };
 
 const args = process.argv.slice(2);
 const kb = (bytes) => (bytes / 1024).toFixed(1).padStart(7);

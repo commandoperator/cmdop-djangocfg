@@ -9,6 +9,9 @@
  * words, a list's choice too: React may leave it on the page and still not know of it. The press itself is given back only to a form that asks for it with `data-early-press="send"`: a sign-in, a payment or a deletion is never
  * sent by a script, the person presses again. A form with an `action` of its own needs no script and is left alone.
  *
+ * A press on one choice of several (`role="radio"`, a radio input) inside a form is kept too, the last one of each group, and pressed again for the
+ * person before the form goes out. A tick is not: nothing is agreed to by a script.
+ *
  * Never kept: a password, a one-time code, a card's fields, a file. Everything else stays in the page's memory and nowhere else.
  *
  * A plain string: it runs before the bundles, and no build step may add a helper to it. "React has it" is read from the property that React puts
@@ -24,7 +27,7 @@ export const EARLY_PRESS_SEND = { 'data-early-press': 'send' } as const;
 
 export const EARLY_PRESS_SCRIPT = `(function(){try{
 if(window.__djangocfgEarlyPress)return;window.__djangocfgEarlyPress=true;
-var typed=new Map(),press=null,timer=0,FIELDS='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=password]):not([type=hidden]),textarea,select';
+var typed=new Map(),chosen=new Map(),press=null,timer=0,FIELDS='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=password]):not([type=hidden]),textarea,select';
 function awake(n){return !!window.${AWAKE}&&Object.keys(n).some(function(k){return k.indexOf('__reactProps$')===0})}
 function secret(f){return /password|one-time-code|(^|\\s)cc-/.test(f.getAttribute('autocomplete')||'')}
 function mark(on){document.documentElement.toggleAttribute('${HELD}',on)}
@@ -34,7 +37,9 @@ function give(f,v){
 if(f.tagName==='SELECT'){f.value=v;f.dispatchEvent(new Event('change',{bubbles:true}));return}
 f.value='';Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f),'value').set.call(f,v);
 f.dispatchEvent(new Event('input',{bubbles:true}))}
+function choose(c){if(c.tagName==='INPUT')c.checked=false;c.click()}
 function look(){
+chosen.forEach(function(c,g){if(c.isConnected&&!awake(c))return;chosen.delete(g);if(c.isConnected)choose(c)});
 typed.forEach(function(v,f){if(f.isConnected&&!awake(f))return;typed.delete(f);if(f.isConnected)give(f,v)});
 if(press){var p=press,now=Date.now();
 if(!p.form.isConnected||now>p.until)drop();
@@ -42,11 +47,16 @@ else if(awake(p.form)){
 if(!p.seen){p.seen=now;p.until=now+10000}
 else if(p.form.getAttribute('data-early-press')!=='send')drop();
 else if(!(p.by&&p.by.isConnected&&p.by.disabled)){drop();p.form.requestSubmit(p.by&&p.by.isConnected?p.by:undefined)}}}
-if(typed.size||press)later()}
+if(typed.size||chosen.size||press)later()}
 document.addEventListener('input',function(e){var f=e.target;
 if(!f.matches||!f.matches(FIELDS)||secret(f))return;
 if(awake(f)){typed.delete(f);return}
 typed.set(f,f.value);later()},true);
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('[role=radio],input[type=radio]'),f=c&&c.closest('form');
+if(!f)return;
+var g=c.tagName==='INPUT'&&c.name?f.querySelector('input[type=radio][name="'+CSS.escape(c.name)+'"]'):c.closest('[role=radiogroup]')||f;
+if(awake(c)){chosen.delete(g);return}
+chosen.set(g,c);later()},true);
 document.addEventListener('submit',function(e){var f=e.target;
 if(f.hasAttribute('action')||f.getAttribute('method')==='dialog'||awake(f))return;
 e.preventDefault();e.stopPropagation();mark(true);

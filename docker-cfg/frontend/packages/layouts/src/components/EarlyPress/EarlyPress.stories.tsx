@@ -4,6 +4,8 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
+import { RadioGroup, RadioGroupItem } from '@djangocfg/ui-core/components';
+
 import { AWAKE, EARLY_PRESS_SCRIPT, EARLY_PRESS_SEND, HELD } from './hold';
 
 /**
@@ -120,5 +122,51 @@ export const TheChoiceInAList: Story = {
   }, async () => {
     await waitFor(() => expect(sent).toHaveBeenCalledWith({ guide: 'second' }));
     await expect(sent).toHaveBeenCalledTimes(1);
+  }),
+};
+
+function Choices({ send = true }: { send?: boolean }) {
+  const [plan, setPlan] = useState('small');
+  const [pay, setPay] = useState('card');
+  const [agreed, setAgreed] = useState(false);
+  return (
+    <form {...(send ? EARLY_PRESS_SEND : {})} onSubmit={(event) => { event.preventDefault(); sent({ plan, pay, agreed }); }}>
+      <RadioGroup value={plan} onValueChange={setPlan} aria-label="Plan">
+        {['small', 'middle', 'large'].map((value) => <RadioGroupItem key={value} value={value} aria-label={value} />)}
+      </RadioGroup>
+      {['card', 'cash'].map((value) => (
+        <label key={value}><input type="radio" name="pay" value={value} checked={pay === value} onChange={() => setPay(value)} /> {value}</label>
+      ))}
+      <button type="button" role="checkbox" aria-checked={agreed} onClick={() => setAgreed(!agreed)}>I agree</button>
+      <button type="submit">Send</button>
+      <output>{`${plan} ${pay}`}</output>
+    </form>
+  );
+}
+
+/** One choice of several, made with buttons or radio inputs: the last press of each group counts. A tick is left to the person. */
+export const OneOfSeveral: Story = {
+  play: ({ canvasElement }) => early(canvasElement, <Choices />, async (page) => {
+    await userEvent.click(page.getByRole('radio', { name: 'middle' }));
+    await userEvent.click(page.getByRole('radio', { name: 'large' }));
+    await userEvent.click(page.getByRole('radio', { name: 'cash' }));
+    await userEvent.click(page.getByRole('checkbox', { name: 'I agree' }));
+    await userEvent.click(send(page));
+  }, async () => {
+    await waitFor(() => expect(sent).toHaveBeenCalledWith({ plan: 'large', pay: 'cash', agreed: false }));
+    await expect(sent).toHaveBeenCalledTimes(1);
+  }),
+};
+
+/** Without the word on the form the choice is kept as the words are, and the person sends it. */
+export const ChoiceWithoutSending: Story = {
+  play: ({ canvasElement }) => early(canvasElement, <Choices send={false} />, async (page) => {
+    await userEvent.click(page.getByRole('radio', { name: 'middle' }));
+    await userEvent.click(page.getByRole('radio', { name: 'cash' }));
+  }, async (page) => {
+    await waitFor(() => expect(page.getByRole('status')).toHaveTextContent('middle cash'));
+    await userEvent.click(page.getByRole('radio', { name: 'small' }));
+    await expect(page.getByRole('status')).toHaveTextContent('small cash');
+    await expect(sent).not.toHaveBeenCalled();
   }),
 };

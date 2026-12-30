@@ -87,13 +87,13 @@ print(f"Hit rate: {info['hit_rate']:.2%}")
 
 # Clear
 cache.clear_cache()
-cache.clear_cache(model="gpt-4o-mini")  # Model-specific
+cache.clear_cache(model="openai/gpt-5.6-luna")  # Model-specific
 ```
 
 ### Custom Key Strategy
 
 ```python
-def cached_completion(prompt, model="gpt-4o-mini", use_cache=True):
+def cached_completion(prompt, model="openai/gpt-5.6-luna", use_cache=True):
     cache_key = f"{model}:{hash(prompt)}"
 
     if use_cache:
@@ -202,7 +202,7 @@ await registry.fetch(force_refresh=True)
 
 # Check if loaded
 if registry.is_loaded:
-    model = registry.get("openai/gpt-4o")
+    model = registry.get("openai/gpt-5.6-luna")
 ```
 
 ## Cache Strategies
@@ -254,7 +254,7 @@ def make_cache_key(model, messages, temperature):
 
 ```python
 # Clear specific model
-cache.clear_cache(model="gpt-4o")
+cache.clear_cache(model="openai/gpt-5.6-luna")
 
 # Clear by pattern
 for key in cache.keys():
