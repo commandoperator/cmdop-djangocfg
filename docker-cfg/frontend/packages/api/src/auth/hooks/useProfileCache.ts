@@ -1,8 +1,7 @@
 "use client";
 
-// The namespace, not `{ z }`: some bundlers cannot take the named object apart and ship all of zod, every language of its messages included.
-import * as z from 'zod';
-import { User } from '../../_api/generated/models/user.zod';
+import type { User } from '../../_api/generated/models/user.zod';
+import { CFG } from '../../_api/generated/runtime/cfg';
 import { auth } from '../../runtime/auth';
 import { authCookieKeys } from '../../runtime/keys';
 import { authLogger as profileLogger } from '../utils/logger';
@@ -10,7 +9,7 @@ import { decodeBase64, encodeBase64 } from './useBase64';
 
 import { admissionOf } from '../../runtime/session-admission';
 
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const DEFAULT_TTL = 14_400_000;
 
 export interface ProfileCacheOptions {
@@ -18,17 +17,37 @@ export interface ProfileCacheOptions {
   ttl?: number;
 }
 
-const CachedProfile = z.object({
-  version: z.literal(CACHE_VERSION),
-  principalId: z.string().min(1),
-  admission: z.string().regex(/^[0-9a-f]{32}$/),
-  issuer: z.string().nullable(),
-  data: User,
-  timestamp: z.number().finite(),
-  ttl: z.number().finite().nonnegative(),
-});
+interface CachedProfile {
+  version: typeof CACHE_VERSION;
+  /** The contract that `data` was fetched under: a profile kept from before an update may lack what the page draws now. */
+  contract: string;
+  principalId: string;
+  admission: string;
+  issuer: string | null;
+  data: User;
+  timestamp: number;
+  ttl: number;
+}
 
-function readCache(): z.output<typeof CachedProfile> | null {
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * By hand and not by the schema: it is read while the page starts, and the schema would bring zod to every page. We wrote it ourselves, from an answer
+ * of the same contract, so this looks for a broken or a foreign entry and not for every field.
+ */
+function isCachedProfile(value: unknown): value is CachedProfile {
+  if (!isRecord(value) || !isRecord(value.data)) return false;
+  const { data } = value;
+  return value.version === CACHE_VERSION && value.contract === CFG.contract
+    && typeof value.principalId === 'string' && value.principalId !== ''
+    && typeof value.admission === 'string' && /^[0-9a-f]{32}$/.test(value.admission)
+    && (value.issuer === null || typeof value.issuer === 'string')
+    && Number.isFinite(value.timestamp) && Number.isFinite(value.ttl) && Number(value.ttl) >= 0
+    && Number.isInteger(data.id)
+    && [data.email, data.full_name, data.initials, data.display_username].every((text) => typeof text === 'string');
+}
+
+function readCache(): CachedProfile | null {
   try {
     if (typeof window === 'undefined') return null;
     const current = auth.getSnapshot();
@@ -39,15 +58,15 @@ function readCache(): z.output<typeof CachedProfile> | null {
     const binding = admissionOf(current.accessToken, auth.getRefreshToken());
     const raw = localStorage.getItem(authCookieKeys().profileCache);
     if (!raw) return null;
-    const parsed = CachedProfile.safeParse(JSON.parse(decodeBase64(raw)));
-    if (!parsed.success || !binding || binding.principal !== current.principalId
-      || parsed.data.admission !== binding.id || parsed.data.issuer !== (binding.issuer ?? null)
-      || parsed.data.principalId !== current.principalId
-      || String(parsed.data.data.id) !== current.principalId) {
+    const cached: unknown = JSON.parse(decodeBase64(raw));
+    if (!isCachedProfile(cached) || !binding || binding.principal !== current.principalId
+      || cached.admission !== binding.id || cached.issuer !== (binding.issuer ?? null)
+      || cached.principalId !== current.principalId
+      || String(cached.data.id) !== current.principalId) {
       clearProfileCache();
       return null;
     }
-    return parsed.data;
+    return cached;
   } catch {
     clearProfileCache();
     return null;
@@ -73,8 +92,9 @@ export function setCachedProfile(profile: User, options?: ProfileCacheOptions): 
     if (!current.isAuthenticated || current.principalId === null || String(profile.id) !== current.principalId) return;
     const binding = admissionOf(current.accessToken, auth.getRefreshToken());
     if (!binding || binding.principal !== current.principalId) return;
-    const cached: z.input<typeof CachedProfile> = {
+    const cached: CachedProfile = {
       version: CACHE_VERSION,
+      contract: CFG.contract,
       admission: binding.id,
       issuer: binding.issuer ?? null,
       principalId: current.principalId,

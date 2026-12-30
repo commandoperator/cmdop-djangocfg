@@ -18,9 +18,9 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { CoinListing } from "../../models/coinListing.zod";
-import { CoinListingWrite } from "../../models/coinListingWrite.zod";
-import { PaginatedCoinListingList } from "../../models/paginatedCoinListingList.zod";
+import type { CoinListing } from "../../models/coinListing.zod";
+import type { CoinListingWrite } from "../../models/coinListingWrite.zod";
+import type { PaginatedCoinListingList } from "../../models/paginatedCoinListingList.zod";
 import type { CoinListingWriteRequest } from "../../models/coinListingWriteRequest.zod";
 import type { CryptoCoinsListParams } from "../../models/cryptoCoinsListParams.zod";
 import type { PatchedCoinListingWriteRequest } from "../../models/patchedCoinListingWriteRequest.zod";
@@ -102,7 +102,8 @@ export const cryptoCoinsList = async (
     ...options,
     method: "GET",
 
-    schema: PaginatedCoinListingList,
+    schema: () =>
+      import("../../models/paginatedCoinListingList.zod").then((m) => m.PaginatedCoinListingList),
   });
 };
 
@@ -239,7 +240,7 @@ export const cryptoCoinsCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(coinListingWriteRequest),
-    schema: CoinListingWrite,
+    schema: () => import("../../models/coinListingWrite.zod").then((m) => m.CoinListingWrite),
   });
 };
 
@@ -327,7 +328,7 @@ export const cryptoCoinsRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: CoinListing,
+    schema: () => import("../../models/coinListing.zod").then((m) => m.CoinListing),
   });
 };
 
@@ -480,7 +481,7 @@ export const cryptoCoinsUpdate = async (
     method: "PUT",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(coinListingWriteRequest),
-    schema: CoinListingWrite,
+    schema: () => import("../../models/coinListingWrite.zod").then((m) => m.CoinListingWrite),
   });
 };
 
@@ -573,7 +574,7 @@ export const cryptoCoinsPartialUpdate = async (
     method: "PATCH",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(patchedCoinListingWriteRequest),
-    schema: CoinListingWrite,
+    schema: () => import("../../models/coinListingWrite.zod").then((m) => m.CoinListingWrite),
   });
 };
 

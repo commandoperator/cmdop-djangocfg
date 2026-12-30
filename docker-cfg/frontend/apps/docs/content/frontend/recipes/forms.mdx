@@ -164,6 +164,17 @@ import { EARLY_PRESS_SEND } from '@djangocfg/layouts';   // without BaseApp: '@d
 
 It is sent once, when the form is ready and its button is enabled, through your own `onSubmit`. Do not put it on a form that signs in, pays or deletes: there the person presses again.
 
+A form in a dialog has only a button on the page. Say on that button that it opens something, and a press before the page is ready opens it then (npm 2.1.819):
+
+```tsx
+import { EARLY_PRESS_OPEN } from '@djangocfg/layouts';
+
+<Button {...EARLY_PRESS_OPEN} onClick={openForm}>Send an enquiry</Button>
+```
+
+The last such press counts, once, for up to a minute, and the button glows while it waits. Only for a button that opens something, never for one that sends, buys, deletes or
+agrees. `AskAssistantButton` has it already.
+
 - Text, a choice in a `<select>` and one among radio inputs are kept (npm 2.1.816; take it if such a form has a list or radio inputs).
 - An app without `BaseApp` renders `<EarlyPress />` from `@djangocfg/layouts/early-press` itself. `earlyPress={false}` on `BaseApp` leaves it out.
 - Passwords, one-time codes, card fields and files are never kept; the rest stays in the page's memory.

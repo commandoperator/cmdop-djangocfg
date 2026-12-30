@@ -18,8 +18,8 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { CfgTotpDisableResponse200AutoRef } from "../../models/cfgTotpDisableResponse200AutoRef.zod";
-import { DeviceListResponse } from "../../models/deviceListResponse.zod";
+import type { CfgTotpDisableResponse200AutoRef } from "../../models/cfgTotpDisableResponse200AutoRef.zod";
+import type { DeviceListResponse } from "../../models/deviceListResponse.zod";
 import type { DisableRequest } from "../../models/disableRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
@@ -85,7 +85,7 @@ export const cfgTotpDevicesRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: DeviceListResponse,
+    schema: () => import("../../models/deviceListResponse.zod").then((m) => m.DeviceListResponse),
   });
 };
 
@@ -304,7 +304,10 @@ export const cfgTotpDisableCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(disableRequest),
-    schema: CfgTotpDisableResponse200AutoRef,
+    schema: () =>
+      import("../../models/cfgTotpDisableResponse200AutoRef.zod").then(
+        (m) => m.CfgTotpDisableResponse200AutoRef
+      ),
   });
 };
 

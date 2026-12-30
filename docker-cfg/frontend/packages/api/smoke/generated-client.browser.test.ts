@@ -6,7 +6,7 @@
  * A case named after a plan item (`H0.6`, `H0.7`) is expected to fail (`it.fails`) until the runtime owner ships
  * that item. When it starts to pass, vitest reports it as failing: turn it into a plain `it`.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CONFIGURED_ORIGIN,
@@ -81,7 +81,8 @@ describe('generated client in the browser: what every request carries', () => {
 describe('generated writes with a call-scoped transport policy', () => {
   it('sends only operation and caller headers while another generated write uses its configured identity', async () => {
     const accepted = { message: 'Fixture accepted' };
-    const fetchMock = stubFetch(json(accepted, 202), json(USER));
+    // The strict write waits for its schema, so the one started after it leaves first.
+    const fetchMock = stubFetch(json(USER), json(accepted, 202));
     const { auth, cfgAccountsProfilePartialUpdate, setRealtimeCidProvider } = await loadClient();
     auth.setSession({ access: 'fixture-access', refresh: 'fixture-refresh' });
     auth.setApiKeyPersist('fixture-api-key');
@@ -96,18 +97,18 @@ describe('generated writes with a call-scoped transport policy', () => {
     const session = cfgAccountsProfilePartialUpdate({});
     await expect(Promise.all([explicit, session])).resolves.toEqual([accepted, USER]);
 
-    expect(Object.fromEntries(requestHeaders(fetchMock, 0))).toEqual({
+    expect(Object.fromEntries(requestHeaders(fetchMock, 1))).toEqual({
       'content-type': 'application/json', 'idempotency-key': 'fixture-request',
     });
-    expect(requestUrl(fetchMock, 0)).toBe(`${ENV_ORIGIN}/cfg/accounts/otp/request/`);
-    expect(requestInit(fetchMock, 0)).toMatchObject({ method: 'POST', credentials: 'omit', signal });
-    expect(requestInit(fetchMock, 0)).not.toHaveProperty('headerPolicy');
-    expect(requestInit(fetchMock, 0)).not.toHaveProperty('expectedStatus');
-    const control = requestHeaders(fetchMock, 1);
+    expect(requestUrl(fetchMock, 1)).toBe(`${ENV_ORIGIN}/cfg/accounts/otp/request/`);
+    expect(requestInit(fetchMock, 1)).toMatchObject({ method: 'POST', credentials: 'omit', signal });
+    expect(requestInit(fetchMock, 1)).not.toHaveProperty('headerPolicy');
+    expect(requestInit(fetchMock, 1)).not.toHaveProperty('expectedStatus');
+    const control = requestHeaders(fetchMock, 0);
     expect(control.get('Authorization')).toBe('Bearer fixture-access');
     expect(control.get('X-API-Key')).toBe('fixture-api-key');
     expect(control.get('X-Realtime-Cid')).toBe('fixture-connection');
-    expect(requestInit(fetchMock, 1).credentials).toBe('include');
+    expect(requestInit(fetchMock, 0).credentials).toBe('include');
   });
 
   it.each([200, 201])('rejects a valid body at HTTP %i when 202 was required', async status => {
@@ -204,12 +205,13 @@ describe('generated client in the browser: a response that misses its schema (so
     window.addEventListener('zod-validation-error', listener);
 
     try {
-      await cfgAccountsProfileRetrieve().catch(() => undefined);
+      await cfgAccountsProfileRetrieve();
+      // The answer goes ahead of its check.
+      await vi.waitFor(() => expect(seen).toHaveLength(1), { timeout: 5000 });
     } finally {
       window.removeEventListener('zod-validation-error', listener);
     }
 
-    expect(seen).toHaveLength(1);
     expect(seen[0]?.detail).toMatchObject({
       method: 'GET',
       path: PROFILE_PATH,

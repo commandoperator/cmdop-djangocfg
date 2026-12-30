@@ -18,8 +18,8 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { DemoPing } from "../../models/demoPing.zod";
-import { PaginatedDemoPingList } from "../../models/paginatedDemoPingList.zod";
+import type { DemoPing } from "../../models/demoPing.zod";
+import type { PaginatedDemoPingList } from "../../models/paginatedDemoPingList.zod";
 import type { DemoPingSendRequestRequest } from "../../models/demoPingSendRequestRequest.zod";
 import type { RealtimeDemoPingsListParams } from "../../models/realtimeDemoPingsListParams.zod";
 
@@ -101,7 +101,8 @@ export const realtimeDemoPingsList = async (
     ...options,
     method: "GET",
 
-    schema: PaginatedDemoPingList,
+    schema: () =>
+      import("../../models/paginatedDemoPingList.zod").then((m) => m.PaginatedDemoPingList),
   });
 };
 
@@ -258,7 +259,7 @@ export const realtimeDemoPingsRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: DemoPing,
+    schema: () => import("../../models/demoPing.zod").then((m) => m.DemoPing),
   });
 };
 
@@ -406,7 +407,7 @@ export const realtimeDemoPingsSendCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(demoPingSendRequestRequest),
-    schema: DemoPing,
+    schema: () => import("../../models/demoPing.zod").then((m) => m.DemoPing),
   });
 };
 

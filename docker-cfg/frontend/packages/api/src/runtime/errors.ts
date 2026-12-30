@@ -150,15 +150,33 @@ export class APIConfigurationError extends Error {
 }
 
 /**
+ * The file with a response schema could not be loaded, though the operation asks for `validation: 'strict'`: a tab older than a deploy, or a lost line.
+ * It says nothing about the answer. `sent: false`: a write that never left, safe to repeat.
+ */
+export class SchemaUnavailableError extends Error {
+  readonly name = 'SchemaUnavailableError';
+  readonly url: string;
+  /** Whether the request had gone out. A write waits for its schema first, so there it is always `false`. */
+  readonly sent: boolean;
+
+  constructor(method: string, url: string, options?: ErrorOptions) {
+    super('The response schema could not be loaded', options);
+    this.url = url;
+    this.sent = ['GET', 'HEAD', 'OPTIONS'].includes(method);
+  }
+}
+
+/**
  * Everything a generated operation can reject with:
  * - `APIError`: the API answered with a non-2xx status, or a 2xx body that is not JSON where a schema expects it;
  * - `NetworkError`: the request (or the session refresh it needed) did not reach the API;
  * - `APIConfigurationError`: no API origin is configured for the request;
  * - `ZodError`: the response missed its schema, only with `validation: 'strict'`;
+ * - `SchemaUnavailableError`: the schema could not be loaded, only with `validation: 'strict'`;
  * - `DOMException`: caller abort/timeout rethrown unchanged, or `AbortError` when an account-bound request
  *   outlives its admitted session.
  */
-export type ApiClientError = APIError | NetworkError | APIConfigurationError | ZodError | DOMException;
+export type ApiClientError = APIError | NetworkError | APIConfigurationError | SchemaUnavailableError | ZodError | DOMException;
 
 /** Answers of the refresh endpoint that mean the refresh token is dead. */
 const TERMINAL_REFRESH_STATUSES = new Set([400, 401, 403]);

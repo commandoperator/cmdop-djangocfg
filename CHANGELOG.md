@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Generated TypeScript clients name a response schema by `() => import(...)`, so that a page which calls an endpoint does not bring zod. Only for an installed `@djangocfg/api` that says it takes them (npm after 2.1.819); with an earlier one, or with a runtime wrapper of your own, the client stays as it was. **To do**: update npm first, then `make gen`.
+
 ### Fixed
 - Admin: `html.inline([a, b])` takes one list as the parts. It printed the list itself, with its brackets.
 

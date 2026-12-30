@@ -18,8 +18,8 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { BackupCodesRegenerateResponse } from "../../models/backupCodesRegenerateResponse.zod";
-import { BackupCodesStatus } from "../../models/backupCodesStatus.zod";
+import type { BackupCodesRegenerateResponse } from "../../models/backupCodesRegenerateResponse.zod";
+import type { BackupCodesStatus } from "../../models/backupCodesStatus.zod";
 import type { BackupCodesRegenerateRequest } from "../../models/backupCodesRegenerateRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
@@ -85,7 +85,7 @@ export const cfgTotpBackupCodesRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: BackupCodesStatus,
+    schema: () => import("../../models/backupCodesStatus.zod").then((m) => m.BackupCodesStatus),
   });
 };
 
@@ -218,7 +218,10 @@ export const cfgTotpBackupCodesRegenerateCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(backupCodesRegenerateRequest),
-    schema: BackupCodesRegenerateResponse,
+    schema: () =>
+      import("../../models/backupCodesRegenerateResponse.zod").then(
+        (m) => m.BackupCodesRegenerateResponse
+      ),
   });
 };
 

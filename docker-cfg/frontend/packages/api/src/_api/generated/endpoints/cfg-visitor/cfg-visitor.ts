@@ -15,7 +15,7 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { VisitorPlace } from "../../models/visitorPlace.zod";
+import type { VisitorPlace } from "../../models/visitorPlace.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
 import type { ErrorType } from "../../runtime/orval-mutator";
@@ -53,7 +53,7 @@ export const cfgVisitorRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: VisitorPlace,
+    schema: () => import("../../models/visitorPlace.zod").then((m) => m.VisitorPlace),
   });
 };
 

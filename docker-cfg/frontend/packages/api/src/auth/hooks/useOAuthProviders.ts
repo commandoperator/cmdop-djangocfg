@@ -24,6 +24,7 @@ export const OAUTH_PROVIDERS_RETRY_MS = 1000;
 
 const isInfo = (value: unknown): value is OAuthProviderInfo =>
   typeof value === 'object' && value !== null && typeof (value as { id?: unknown }).id === 'string';
+const isList = (value: unknown): value is OAuthProviderInfo[] => Array.isArray(value) && value.every(isInfo);
 
 // useSyncExternalStore needs a stable snapshot: parse again only when the stored text changed.
 let lastRaw: string | null = null;
@@ -36,7 +37,7 @@ const readCached = (): OAuthProviderInfo[] | undefined => {
   lastRaw = raw;
   try {
     const parsed: unknown = raw === null ? null : JSON.parse(raw);
-    lastParsed = Array.isArray(parsed) && parsed.every(isInfo) ? parsed : undefined;
+    lastParsed = isList(parsed) ? parsed : undefined;
   } catch {
     lastParsed = undefined;
   }
@@ -73,6 +74,8 @@ export const useOAuthProviders = (): UseOAuthProvidersReturn => {
       try {
         const response = await cfgAccountsOauthProvidersRetrieve();
         if (cancelled) return;
+        // A 2xx that misses its contract is given as it came: for the sign-in page that is a failed request.
+        if (!isList(response?.providers)) throw new TypeError('no list of providers in the answer');
         setFailed(false);
         setData(response);
         cfgStorage.writeJSON(CACHE_KEY, response.providers);

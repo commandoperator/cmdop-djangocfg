@@ -13,6 +13,8 @@ export interface MarkdownProseProps {
   content: string;
   className?: string;
   size?: 'xs' | 'sm' | 'base';
+  /** `false`: always paragraphs. Absent: a short text without markup is one tight block, as in `MarkdownMessage`. */
+  plainText?: boolean;
 }
 
 /**
@@ -22,9 +24,9 @@ export interface MarkdownProseProps {
  * In a page that is a client component, draw it in the server parent and hand it in as a ready node (`children` or a prop). Imported into a file with
  * `'use client'` it works too, and brings the parser back. For text that streams, collapses or needs `linkRules`: `MarkdownMessage`.
  */
-export function MarkdownProse({ content, className = '', size = 'sm' }: MarkdownProseProps) {
+export function MarkdownProse({ content, className = '', size = 'sm', plainText }: MarkdownProseProps) {
   const text = content.trim();
-  if (looksLikePlainProse(text)) return <div className={plainClass(size, className)}>{text}</div>;
+  if (plainText ?? looksLikePlainProse(text)) return <div className={plainClass(size, className)}>{text}</div>;
   // In the browser the names of emoji are a file of their own; here they cost nobody anything.
   const remarkPlugins: Options['remarkPlugins'] = hasEmojiName(text) ? [...REMARK_PLUGINS, remarkEmoji] : REMARK_PLUGINS;
   return (

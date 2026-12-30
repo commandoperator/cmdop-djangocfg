@@ -1,0 +1,50 @@
+---
+title: "Finished Texts on the Server"
+description: "Draw an article or a description from Markdown in a server component, so that the browser gets the HTML and not the parser."
+---
+
+# Finished Texts on the Server
+
+An article, a description, a help page: the text is finished before anybody opens the page. Drawn with `MarkdownMessage` it comes from the server as HTML, and the
+Markdown parser comes to the browser as well, only to wake that HTML up. `MarkdownProse` draws the same text on the server alone (npm 2.1.819).
+
+```tsx
+// app/[locale]/news/[slug]/page.tsx, a server component
+import { MarkdownProse } from '@djangocfg/widget-code/markdown-prose';
+
+export default async function Page({ params }) {
+  const story = await getStory((await params).slug);
+  return <MarkdownProse content={story.text} size="base" />;
+}
+```
+
+On a page of our reference site that is 404 KB of compressed scripts and not 524.
+
+| Prop | Default | |
+|---|---|---|
+| `content` | | the Markdown |
+| `size` | `"sm"` | `"xs"`, `"sm"`, `"base"` |
+| `className` | | classes of the outer element |
+
+## In a client page
+
+A file with `'use client'` that imports `MarkdownProse` brings the parser back. Draw the text in the server parent and hand it in as a ready node:
+
+```tsx
+// page.tsx (server)
+<StoryView story={story} text={<MarkdownProse content={story.text} />} />
+
+// story-view.tsx
+'use client';
+export function StoryView({ story, text }: { story: Story; text: ReactNode }) {
+  return <article>{text}</article>;
+}
+```
+
+## What stays the same
+
+- **The look.** Both draw the same HTML, character for character.
+- **The cleaning.** Both use one set of rules: no scripts, no `on...` handlers, no `javascript:` links, no frames or forms. Inline HTML such as `<b>` and `<br>` stays.
+- **Code and diagrams.** A code fence has its highlighting and its copy button; their script comes only on a page whose text has one.
+
+`MarkdownMessage` stays for a text that streams, that collapses behind "Read more", or that needs `linkRules`.

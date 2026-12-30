@@ -18,10 +18,10 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { PaginatedUserProfileList } from "../../models/paginatedUserProfileList.zod";
-import { UserProfile } from "../../models/userProfile.zod";
-import { UserProfileStats } from "../../models/userProfileStats.zod";
-import { UserProfileUpdate } from "../../models/userProfileUpdate.zod";
+import type { PaginatedUserProfileList } from "../../models/paginatedUserProfileList.zod";
+import type { UserProfile } from "../../models/userProfile.zod";
+import type { UserProfileStats } from "../../models/userProfileStats.zod";
+import type { UserProfileUpdate } from "../../models/userProfileUpdate.zod";
 import type { PatchedUserProfileRequest } from "../../models/patchedUserProfileRequest.zod";
 import type { PatchedUserProfileUpdateRequest } from "../../models/patchedUserProfileUpdateRequest.zod";
 import type { ProfilesProfilesListParams } from "../../models/profilesProfilesListParams.zod";
@@ -105,7 +105,8 @@ export const profilesProfilesList = async (
     ...options,
     method: "GET",
 
-    schema: PaginatedUserProfileList,
+    schema: () =>
+      import("../../models/paginatedUserProfileList.zod").then((m) => m.PaginatedUserProfileList),
   });
 };
 
@@ -253,7 +254,7 @@ export const profilesProfilesRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: UserProfile,
+    schema: () => import("../../models/userProfile.zod").then((m) => m.UserProfile),
   });
 };
 
@@ -407,7 +408,7 @@ export const profilesProfilesUpdate = async (
     method: "PUT",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(userProfileUpdateRequest),
-    schema: UserProfileUpdate,
+    schema: () => import("../../models/userProfileUpdate.zod").then((m) => m.UserProfileUpdate),
   });
 };
 
@@ -500,7 +501,7 @@ export const profilesProfilesPartialUpdate = async (
     method: "PATCH",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(patchedUserProfileUpdateRequest),
-    schema: UserProfileUpdate,
+    schema: () => import("../../models/userProfileUpdate.zod").then((m) => m.UserProfileUpdate),
   });
 };
 
@@ -592,7 +593,7 @@ export const profilesProfilesMeRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: UserProfile,
+    schema: () => import("../../models/userProfile.zod").then((m) => m.UserProfile),
   });
 };
 
@@ -735,7 +736,7 @@ export const profilesProfilesMeUpdate = async (
     method: "PUT",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(userProfileRequest),
-    schema: UserProfile,
+    schema: () => import("../../models/userProfile.zod").then((m) => m.UserProfile),
   });
 };
 
@@ -824,7 +825,7 @@ export const profilesProfilesMePartialUpdate = async (
     method: "PATCH",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(patchedUserProfileRequest),
-    schema: UserProfile,
+    schema: () => import("../../models/userProfile.zod").then((m) => m.UserProfile),
   });
 };
 
@@ -915,7 +916,7 @@ export const profilesProfilesStatsRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: UserProfileStats,
+    schema: () => import("../../models/userProfileStats.zod").then((m) => m.UserProfileStats),
   });
 };
 

@@ -1,4 +1,4 @@
-import * as zod from 'zod';
+import type * as zod from 'zod';
 
 import '../auth/trace';
 import { resolveApiUrl, type ResolveApiOptions } from './api-origin';
@@ -6,6 +6,7 @@ import { auth, getRealtimeCid, endRefusedSession, sessionAccepted } from './auth
 import { APIConfigurationError, APIError, NetworkError, isTransientRefreshError } from './errors';
 import { mayAskAgain, ownSignal, shortPause } from './dropped-connection';
 import { storeTrace, tracePath } from './store-trace';
+import { checkBeside, isLazySchema, loadSchema, type SchemaSource } from './response-check';
 import { dispatchValidationError } from './validation-events';
 import { recordResponseShape, reportRequestFailure } from './request-diagnostics';
 
@@ -17,8 +18,14 @@ export type ErrorType<Error> = Error;
  * can pass them too; a caller's value wins over the generated one.
  */
 export type DjangoRequestInit = RequestInit & {
-  /** Response schema. A miss is reported, and the data returned, unless `validation` is `'strict'`. */
-  schema?: zod.ZodTypeAny;
+  /**
+   * Response schema, or a function that imports it. A miss is reported, and the data returned, unless `validation` is `'strict'`.
+   *
+   * With a function a browser waits for nothing in the default mode: the caller gets the answer as the server sent it, and the check runs
+   * beside the page. On the server, with `'strict'` and with a schema given directly, the answer comes back checked, without keys that the
+   * contract does not name.
+   */
+  schema?: SchemaSource;
   /**
    * A sign-in step (the generator sets it on the 7 of them). No refresh first, no refresh on a 401, and a 401 never
    * expires the session: it is a credential refusal, returned to the caller as an `APIError`.
@@ -130,6 +137,17 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
     }
   }
 
+  // A write that asks for certainty has its schema before it leaves: once the server has taken it, "try again" would be wrong.
+  const read = ['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const lazy = schema !== undefined && isLazySchema(schema);
+  const beside = lazy && validation !== 'strict' && typeof window !== 'undefined';
+  let ready: Promise<zod.ZodTypeAny> | undefined;
+  if (lazy && !beside) {
+    ready = loadSchema(schema, method, requestUrl);
+    if (validation === 'strict' && !read) await ready;
+    else ready.catch(() => {}); // it comes beside the request, and is looked at below if the answer is one to check
+  }
+
   const perform = async (again = false): Promise<{ response: Response; body: unknown; json: boolean; text: string }> => {
     // An awaited refresh must never dispatch this payload under a replacement account.
     assertSessionOwner();
@@ -209,10 +227,34 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
 
   const checkEmptyBody = expectedStatus !== undefined && validation === 'strict';
   if (schema && (result.body !== undefined || checkEmptyBody)) {
-    const parsed = schema.safeParse(result.body);
+    const path = pathOf(requestUrl);
+    const report = (error: zod.ZodError) => dispatchValidationError({
+      operation: `${method} ${path}`,
+      path,
+      method,
+      error,
+      response: result.body,
+      timestamp: new Date(),
+    });
+    // A page of HTML in place of JSON is still told apart below, so only JSON goes ahead of its check.
+    if (beside && lazy && result.json) {
+      checkBeside(schema, method, path, (loaded) => {
+        const checked = loaded.safeParse(result.body);
+        if (!checked.success) report(checked.error);
+      });
+      return result.body as T;
+    }
+
+    let loaded: zod.ZodTypeAny;
+    try {
+      loaded = await (ready ?? loadSchema(schema, method, requestUrl));
+    } catch (error) {
+      if (validation === 'strict' || !result.json) throw error;
+      return result.body as T;
+    }
+    const parsed = loaded.safeParse(result.body);
     if (parsed.success) return parsed.data as T;
 
-    const path = pathOf(requestUrl);
     // A 2xx page that is not JSON (an SPA fallback, a WAF or CDN page) is a transport problem, not schema drift
     // (audit E7): report it as the response it was.
     if (!result.json) {
@@ -230,14 +272,7 @@ const executeRequest = async <T>(url: string, options: DjangoRequestInit): Promi
       throw error;
     }
 
-    dispatchValidationError({
-      operation: `${method} ${path}`,
-      path,
-      method,
-      error: parsed.error,
-      response: result.body,
-      timestamp: new Date(),
-    });
+    report(parsed.error);
     if (validation === 'strict') throw parsed.error;
     // Soft Zod (H0.6, owner decision 2026-11-23): the page keeps the data the server sent.
     return result.body as T;

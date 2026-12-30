@@ -10,7 +10,7 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import { VerifyResponse } from "../../models/verifyResponse.zod";
+import type { VerifyResponse } from "../../models/verifyResponse.zod";
 import type { VerifyBackupRequest } from "../../models/verifyBackupRequest.zod";
 import type { VerifyRequest } from "../../models/verifyRequest.zod";
 
@@ -67,7 +67,7 @@ export const cfgTotpVerifyCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(verifyRequest),
-    schema: VerifyResponse,
+    schema: () => import("../../models/verifyResponse.zod").then((m) => m.VerifyResponse),
   });
 };
 
@@ -159,7 +159,7 @@ export const cfgTotpVerifyBackupCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(verifyBackupRequest),
-    schema: VerifyResponse,
+    schema: () => import("../../models/verifyResponse.zod").then((m) => m.VerifyResponse),
   });
 };
 

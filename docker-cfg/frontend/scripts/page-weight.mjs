@@ -22,7 +22,7 @@ const fromApi = createRequire(join(root, 'packages/api/package.json'));
 const esbuild = createRequire(fromApi.resolve('tsup'))('esbuild');
 
 /** KB gzip. Lower them when a change makes the page lighter; raise one only with the reason in the commit. */
-const BUDGET = { total: 212, '@djangocfg/api': 29, zod: 34 };
+const BUDGET = { total: 175, '@djangocfg/api': 29 };
 
 const args = process.argv.slice(2);
 const kb = (bytes) => (bytes / 1024).toFixed(1).padStart(7);
@@ -118,6 +118,11 @@ if (args.includes('--check')) {
   const weights = { total, ...Object.fromEntries(owners) };
   const over = Object.entries(BUDGET).filter(([name, limit]) => weights[name] / 1024 > limit);
   for (const [name, limit] of Object.entries(BUDGET)) console.log(`${kb(weights[name] ?? 0)} KB of ${limit}  ${name}`);
+  // Not a budget: once it is here it is all here. A schema is loaded with `import()`, a type with `import type`.
+  if (owners.has('zod')) {
+    console.error('\npage-weight: zod is back on every page. `node scripts/page-weight.mjs --why zod` says who asks for it.');
+    process.exit(1);
+  }
   if (over.length) {
     console.error('\npage-weight: over the budget. `node scripts/page-weight.mjs` lists what a page takes, `--why <word>` who asks for it.\nIs packages/api/dist fresh? It is measured as it is built.');
     process.exit(1);

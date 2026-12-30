@@ -18,10 +18,10 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { APIKey } from "../../models/aPIKey.zod";
-import { APIKeyRegenerate } from "../../models/aPIKeyRegenerate.zod";
-import { APIKeyReveal } from "../../models/aPIKeyReveal.zod";
-import { APIKeyTestResult } from "../../models/aPIKeyTestResult.zod";
+import type { APIKey } from "../../models/aPIKey.zod";
+import type { APIKeyRegenerate } from "../../models/aPIKeyRegenerate.zod";
+import type { APIKeyReveal } from "../../models/aPIKeyReveal.zod";
+import type { APIKeyTestResult } from "../../models/aPIKeyTestResult.zod";
 import type { APIKeyTestRequest } from "../../models/aPIKeyTestRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
@@ -88,7 +88,7 @@ export const cfgAccountsApiKeyRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: APIKey,
+    schema: () => import("../../models/aPIKey.zod").then((m) => m.APIKey),
   });
 };
 
@@ -229,7 +229,7 @@ export const cfgAccountsApiKeyRegenerateCreate = async (
     ...options,
     method: "POST",
 
-    schema: APIKeyRegenerate,
+    schema: () => import("../../models/aPIKeyRegenerate.zod").then((m) => m.APIKeyRegenerate),
   });
 };
 
@@ -317,7 +317,7 @@ export const cfgAccountsApiKeyRevealCreate = async (
     ...options,
     method: "POST",
 
-    schema: APIKeyReveal,
+    schema: () => import("../../models/aPIKeyReveal.zod").then((m) => m.APIKeyReveal),
   });
 };
 
@@ -404,7 +404,7 @@ export const cfgAccountsApiKeyTestCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(aPIKeyTestRequest),
-    schema: APIKeyTestResult,
+    schema: () => import("../../models/aPIKeyTestResult.zod").then((m) => m.APIKeyTestResult),
   });
 };
 

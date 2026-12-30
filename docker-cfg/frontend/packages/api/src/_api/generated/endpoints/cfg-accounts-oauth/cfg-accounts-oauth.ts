@@ -18,13 +18,13 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { CfgAccountsOauthConnectionsResponse200AutoRef } from "../../models/cfgAccountsOauthConnectionsResponse200AutoRef.zod";
-import { CfgAccountsOauthDisconnectResponse200AutoRef } from "../../models/cfgAccountsOauthDisconnectResponse200AutoRef.zod";
-import { GoogleOneTapChallenge } from "../../models/googleOneTapChallenge.zod";
-import { OAuthAuthorizeResponse } from "../../models/oAuthAuthorizeResponse.zod";
-import { OAuthConnection } from "../../models/oAuthConnection.zod";
-import { OAuthProvidersResponse } from "../../models/oAuthProvidersResponse.zod";
-import { OAuthTokenResponse } from "../../models/oAuthTokenResponse.zod";
+import type { CfgAccountsOauthConnectionsResponse200AutoRef } from "../../models/cfgAccountsOauthConnectionsResponse200AutoRef.zod";
+import type { CfgAccountsOauthDisconnectResponse200AutoRef } from "../../models/cfgAccountsOauthDisconnectResponse200AutoRef.zod";
+import type { GoogleOneTapChallenge } from "../../models/googleOneTapChallenge.zod";
+import type { OAuthAuthorizeResponse } from "../../models/oAuthAuthorizeResponse.zod";
+import type { OAuthConnection } from "../../models/oAuthConnection.zod";
+import type { OAuthProvidersResponse } from "../../models/oAuthProvidersResponse.zod";
+import type { OAuthTokenResponse } from "../../models/oAuthTokenResponse.zod";
 import type { GoogleOneTapExchangeRequest } from "../../models/googleOneTapExchangeRequest.zod";
 import type { OAuthAuthorizeRequestRequest } from "../../models/oAuthAuthorizeRequestRequest.zod";
 import type { OAuthCallbackRequestRequest } from "../../models/oAuthCallbackRequestRequest.zod";
@@ -99,7 +99,10 @@ export const cfgAccountsOauthConnectionsList = async (
       ...options,
       method: "GET",
 
-      schema: CfgAccountsOauthConnectionsResponse200AutoRef,
+      schema: () =>
+        import("../../models/cfgAccountsOauthConnectionsResponse200AutoRef.zod").then(
+          (m) => m.CfgAccountsOauthConnectionsResponse200AutoRef
+        ),
     }
   );
 };
@@ -245,7 +248,10 @@ export const cfgAccountsOauthDisconnectCreate = async (
       method: "POST",
       headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
       body: JSON.stringify(oAuthDisconnectRequestRequest),
-      schema: CfgAccountsOauthDisconnectResponse200AutoRef,
+      schema: () =>
+        import("../../models/cfgAccountsOauthDisconnectResponse200AutoRef.zod").then(
+          (m) => m.CfgAccountsOauthDisconnectResponse200AutoRef
+        ),
     }
   );
 };
@@ -342,7 +348,8 @@ export const cfgAccountsOauthGithubAuthorizeCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthAuthorizeRequestRequest),
-    schema: OAuthAuthorizeResponse,
+    schema: () =>
+      import("../../models/oAuthAuthorizeResponse.zod").then((m) => m.OAuthAuthorizeResponse),
   });
 };
 
@@ -440,7 +447,7 @@ export const cfgAccountsOauthGithubCallbackCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthCallbackRequestRequest),
-    schema: OAuthTokenResponse,
+    schema: () => import("../../models/oAuthTokenResponse.zod").then((m) => m.OAuthTokenResponse),
   });
 };
 
@@ -536,7 +543,8 @@ export const cfgAccountsOauthGithubLinkCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthLinkStartRequestRequest),
-    schema: OAuthAuthorizeResponse,
+    schema: () =>
+      import("../../models/oAuthAuthorizeResponse.zod").then((m) => m.OAuthAuthorizeResponse),
   });
 };
 
@@ -632,7 +640,7 @@ export const cfgAccountsOauthGithubLinkCompleteCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthLinkCompleteRequestRequest),
-    schema: OAuthConnection,
+    schema: () => import("../../models/oAuthConnection.zod").then((m) => m.OAuthConnection),
   });
 };
 
@@ -732,7 +740,8 @@ export const cfgAccountsOauthGoogleAuthorizeCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthAuthorizeRequestRequest),
-    schema: OAuthAuthorizeResponse,
+    schema: () =>
+      import("../../models/oAuthAuthorizeResponse.zod").then((m) => m.OAuthAuthorizeResponse),
   });
 };
 
@@ -830,7 +839,7 @@ export const cfgAccountsOauthGoogleCallbackCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthCallbackRequestRequest),
-    schema: OAuthTokenResponse,
+    schema: () => import("../../models/oAuthTokenResponse.zod").then((m) => m.OAuthTokenResponse),
   });
 };
 
@@ -926,7 +935,8 @@ export const cfgAccountsOauthGoogleLinkCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthLinkStartRequestRequest),
-    schema: OAuthAuthorizeResponse,
+    schema: () =>
+      import("../../models/oAuthAuthorizeResponse.zod").then((m) => m.OAuthAuthorizeResponse),
   });
 };
 
@@ -1022,7 +1032,7 @@ export const cfgAccountsOauthGoogleLinkCompleteCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oAuthLinkCompleteRequestRequest),
-    schema: OAuthConnection,
+    schema: () => import("../../models/oAuthConnection.zod").then((m) => m.OAuthConnection),
   });
 };
 
@@ -1117,7 +1127,8 @@ export const cfgAccountsOauthGoogleOneTapChallengeCreate = async (
     ...options,
     method: "POST",
 
-    schema: GoogleOneTapChallenge,
+    schema: () =>
+      import("../../models/googleOneTapChallenge.zod").then((m) => m.GoogleOneTapChallenge),
   });
 };
 
@@ -1204,7 +1215,7 @@ export const cfgAccountsOauthGoogleOneTapExchangeCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(googleOneTapExchangeRequest),
-    schema: OAuthTokenResponse,
+    schema: () => import("../../models/oAuthTokenResponse.zod").then((m) => m.OAuthTokenResponse),
   });
 };
 
@@ -1298,7 +1309,8 @@ export const cfgAccountsOauthProvidersRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: OAuthProvidersResponse,
+    schema: () =>
+      import("../../models/oAuthProvidersResponse.zod").then((m) => m.OAuthProvidersResponse),
   });
 };
 

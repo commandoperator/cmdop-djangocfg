@@ -2,6 +2,7 @@ export default {
   'index': { display: 'hidden' },
   'zustand': 'Zustand',
   'forms': 'Forms',
+  'finished-texts': 'Finished texts on the server',
   'i18n': 'Internationalization',
   'dnd': 'Drag & Drop',
   'animations': 'Animations',

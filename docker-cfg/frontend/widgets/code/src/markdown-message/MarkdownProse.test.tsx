@@ -54,6 +54,14 @@ describe('the server draws a finished text as the browser does', () => {
   });
 });
 
+it.each([true, false])('takes plainText=%s as the browser does', (plainText) => {
+  for (const content of [TEXTS.plain, ARTICLE]) {
+    const html = renderToStaticMarkup(<MarkdownProse content={content} plainText={plainText} />);
+    expect(html).toBe(renderToStaticMarkup(<MarkdownMessage content={content} plainText={plainText} />));
+    expect(html.includes('<p')).toBe(!plainText);
+  }
+});
+
 it.each(HOSTILE)('nothing of %j can run', (content) => {
   const host = renderToStaticMarkup(<MarkdownProse content={content} />);
   expect(host).not.toMatch(/<(script|iframe|style|form|svg)|<[^>]*\son\w+=|<[^>]*(href|src)="\s*(javascript|data):|<[^>]*position:/i);

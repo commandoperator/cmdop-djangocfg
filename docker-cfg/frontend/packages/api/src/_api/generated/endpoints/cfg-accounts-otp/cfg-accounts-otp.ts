@@ -18,9 +18,9 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { ConsentPolicy } from "../../models/consentPolicy.zod";
-import { OTPRequestResponse } from "../../models/oTPRequestResponse.zod";
-import { OTPVerifyResponse } from "../../models/oTPVerifyResponse.zod";
+import type { ConsentPolicy } from "../../models/consentPolicy.zod";
+import type { OTPRequestResponse } from "../../models/oTPRequestResponse.zod";
+import type { OTPVerifyResponse } from "../../models/oTPVerifyResponse.zod";
 import type { OTPErrorResponse } from "../../models/oTPErrorResponse.zod";
 import type { OTPRequestRequest } from "../../models/oTPRequestRequest.zod";
 import type { OTPVerifyRequest } from "../../models/oTPVerifyRequest.zod";
@@ -92,7 +92,7 @@ export const cfgAccountsOtpConsentPolicyRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: ConsentPolicy,
+    schema: () => import("../../models/consentPolicy.zod").then((m) => m.ConsentPolicy),
   });
 };
 
@@ -263,7 +263,7 @@ export const cfgAccountsOtpRequestCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oTPRequestRequest),
-    schema: OTPRequestResponse,
+    schema: () => import("../../models/oTPRequestResponse.zod").then((m) => m.OTPRequestResponse),
   });
 };
 
@@ -364,7 +364,7 @@ export const cfgAccountsOtpVerifyCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(oTPVerifyRequest),
-    schema: OTPVerifyResponse,
+    schema: () => import("../../models/oTPVerifyResponse.zod").then((m) => m.OTPVerifyResponse),
   });
 };
 

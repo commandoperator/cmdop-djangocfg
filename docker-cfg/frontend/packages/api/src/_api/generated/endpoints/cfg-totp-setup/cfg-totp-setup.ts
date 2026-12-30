@@ -10,9 +10,9 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import { ConfirmSetupResponse } from "../../models/confirmSetupResponse.zod";
-import { RequiredConfirmResponse } from "../../models/requiredConfirmResponse.zod";
-import { SetupResponse } from "../../models/setupResponse.zod";
+import type { ConfirmSetupResponse } from "../../models/confirmSetupResponse.zod";
+import type { RequiredConfirmResponse } from "../../models/requiredConfirmResponse.zod";
+import type { SetupResponse } from "../../models/setupResponse.zod";
 import type { ConfirmSetupRequest } from "../../models/confirmSetupRequest.zod";
 import type { RequiredConfirmRequest } from "../../models/requiredConfirmRequest.zod";
 import type { RequiredSetupRequest } from "../../models/requiredSetupRequest.zod";
@@ -70,7 +70,7 @@ export const cfgTotpSetupCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(setupRequest),
-    schema: SetupResponse,
+    schema: () => import("../../models/setupResponse.zod").then((m) => m.SetupResponse),
   });
 };
 
@@ -161,7 +161,8 @@ export const cfgTotpSetupConfirmCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(confirmSetupRequest),
-    schema: ConfirmSetupResponse,
+    schema: () =>
+      import("../../models/confirmSetupResponse.zod").then((m) => m.ConfirmSetupResponse),
   });
 };
 
@@ -252,7 +253,7 @@ export const cfgTotpSetupRequiredCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(requiredSetupRequest),
-    schema: SetupResponse,
+    schema: () => import("../../models/setupResponse.zod").then((m) => m.SetupResponse),
   });
 };
 
@@ -340,7 +341,8 @@ export const cfgTotpSetupRequiredConfirmCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(requiredConfirmRequest),
-    schema: RequiredConfirmResponse,
+    schema: () =>
+      import("../../models/requiredConfirmResponse.zod").then((m) => m.RequiredConfirmResponse),
   });
 };
 

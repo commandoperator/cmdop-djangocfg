@@ -10,7 +10,7 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import { ContactReceived } from "../../models/contactReceived.zod";
+import type { ContactReceived } from "../../models/contactReceived.zod";
 import type { ContactRequestRequest } from "../../models/contactRequestRequest.zod";
 
 import { djangoFetch } from "../../runtime/orval-mutator";
@@ -65,7 +65,7 @@ export const contactRequestsCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(contactRequestRequest),
-    schema: ContactReceived,
+    schema: () => import("../../models/contactReceived.zod").then((m) => m.ContactReceived),
   });
 };
 

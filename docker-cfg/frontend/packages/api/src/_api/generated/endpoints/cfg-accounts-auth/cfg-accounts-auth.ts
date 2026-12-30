@@ -10,9 +10,9 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import { PasswordLoginResponse } from "../../models/passwordLoginResponse.zod";
-import { SessionBoundRefresh } from "../../models/sessionBoundRefresh.zod";
-import { SignOutOthers } from "../../models/signOutOthers.zod";
+import type { PasswordLoginResponse } from "../../models/passwordLoginResponse.zod";
+import type { SessionBoundRefresh } from "../../models/sessionBoundRefresh.zod";
+import type { SignOutOthers } from "../../models/signOutOthers.zod";
 import type { PasswordLoginError } from "../../models/passwordLoginError.zod";
 import type { PasswordLoginRequest } from "../../models/passwordLoginRequest.zod";
 import type { SessionBoundRefreshRequest } from "../../models/sessionBoundRefreshRequest.zod";
@@ -76,7 +76,8 @@ export const cfgAccountsTokenCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(passwordLoginRequest),
-    schema: PasswordLoginResponse,
+    schema: () =>
+      import("../../models/passwordLoginResponse.zod").then((m) => m.PasswordLoginResponse),
   });
 };
 
@@ -277,7 +278,7 @@ export const cfgAccountsTokenRefreshCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(sessionBoundRefreshRequest),
-    schema: SessionBoundRefresh,
+    schema: () => import("../../models/sessionBoundRefresh.zod").then((m) => m.SessionBoundRefresh),
   });
 };
 
@@ -374,7 +375,7 @@ export const cfgAccountsTokenSignOutOthersCreate = async (
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(signOutOthersRequest),
-    schema: SignOutOthers,
+    schema: () => import("../../models/signOutOthers.zod").then((m) => m.SignOutOthers),
   });
 };
 

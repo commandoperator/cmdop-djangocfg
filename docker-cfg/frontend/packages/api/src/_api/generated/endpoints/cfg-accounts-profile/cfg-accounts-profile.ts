@@ -18,8 +18,8 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { AccountDeleteResponse } from "../../models/accountDeleteResponse.zod";
-import { User } from "../../models/user.zod";
+import type { AccountDeleteResponse } from "../../models/accountDeleteResponse.zod";
+import type { User } from "../../models/user.zod";
 import type { CfgAccountsProfileAvatarCreateBody } from "../../models/cfgAccountsProfileAvatarCreateBody.zod";
 import type { CfgUserUpdateRequest } from "../../models/cfgUserUpdateRequest.zod";
 import type { PatchedCfgUserUpdateRequest } from "../../models/patchedCfgUserUpdateRequest.zod";
@@ -88,7 +88,7 @@ export const cfgAccountsProfileRetrieve = async (
     ...options,
     method: "GET",
 
-    schema: User,
+    schema: () => import("../../models/user.zod").then((m) => m.User),
   });
 };
 
@@ -251,7 +251,7 @@ export const cfgAccountsProfileAvatarCreate = async (
   }
   return djangoFetch<User>(getCfgAccountsProfileAvatarCreateUrl(), {
     ...requestInit,
-    schema: User,
+    schema: () => import("../../models/user.zod").then((m) => m.User),
   });
 };
 
@@ -351,7 +351,8 @@ export const cfgAccountsProfileDeleteCreate = async (
     ...options,
     method: "POST",
 
-    schema: AccountDeleteResponse,
+    schema: () =>
+      import("../../models/accountDeleteResponse.zod").then((m) => m.AccountDeleteResponse),
   });
 };
 
@@ -447,7 +448,7 @@ export const cfgAccountsProfilePartialUpdate = async (
     method: "PUT",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(cfgUserUpdateRequest),
-    schema: User,
+    schema: () => import("../../models/user.zod").then((m) => m.User),
   });
 };
 
@@ -540,7 +541,7 @@ export const cfgAccountsProfilePartialPartialUpdate = async (
     method: "PATCH",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(patchedCfgUserUpdateRequest),
-    schema: User,
+    schema: () => import("../../models/user.zod").then((m) => m.User),
   });
 };
 
@@ -639,7 +640,7 @@ export const cfgAccountsProfileUpdateUpdate = async (
     method: "PUT",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(cfgUserUpdateRequest),
-    schema: User,
+    schema: () => import("../../models/user.zod").then((m) => m.User),
   });
 };
 
@@ -731,7 +732,7 @@ export const cfgAccountsProfileUpdatePartialUpdate = async (
     method: "PATCH",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
     body: JSON.stringify(patchedCfgUserUpdateRequest),
-    schema: User,
+    schema: () => import("../../models/user.zod").then((m) => m.User),
   });
 };
 

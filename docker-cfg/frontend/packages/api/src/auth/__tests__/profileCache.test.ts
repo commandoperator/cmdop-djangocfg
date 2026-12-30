@@ -12,6 +12,7 @@
  * a fake storage on globalThis before import and drive time via vi.setSystemTime.
  */
 
+import { CFG } from '../../_api/generated/runtime/cfg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { USER } from '../../../smoke/harness';
 
@@ -124,9 +125,24 @@ describe('profile cache', () => {
     const { setCachedProfile, getCachedProfile } = await import('../hooks/useProfileCache');
     const { encodeBase64 } = await import('../hooks/useBase64');
     setCachedProfile(sampleUser);
-    map.set(CACHE_KEY, encodeBase64(JSON.stringify({ version: 3, admission: admission.id, issuer: admission.issuer, principalId: '7', data: { ...sampleUser, id: 8 }, timestamp: NOW, ttl: 10_000 })));
+    map.set(CACHE_KEY, encodeBase64(JSON.stringify({ version: 4, contract: CFG.contract, admission: admission.id, issuer: admission.issuer, principalId: '7', data: { ...sampleUser, id: 8 }, timestamp: NOW, ttl: 10_000 })));
     expect(getCachedProfile()).toBeNull();
     expect(map.has(CACHE_KEY)).toBe(false);
+  });
+
+  it('takes its own entry, and none from another contract or with a broken profile', async () => {
+    const map = installBrowserStorage();
+    const { getCachedProfile } = await import('../hooks/useProfileCache');
+    const { encodeBase64 } = await import('../hooks/useBase64');
+    const entry = { version: 4, contract: CFG.contract, admission: admission.id, issuer: admission.issuer, principalId: '7', data: sampleUser, timestamp: NOW, ttl: 10_000 };
+    const put = (value: unknown) => map.set(CACHE_KEY, encodeBase64(JSON.stringify(value)));
+    put(entry);
+    expect(getCachedProfile()).toEqual(sampleUser);
+    for (const wrong of [{ contract: '1.0.0' }, { data: { ...sampleUser, email: 5 } }, { data: null }, { ttl: -1 }, { timestamp: 'now' }]) {
+      put({ ...entry, ...wrong });
+      expect(getCachedProfile()).toBeNull();
+      expect(map.has(CACHE_KEY)).toBe(false);
+    }
   });
 
   it('returns null when nothing is cached', async () => {
