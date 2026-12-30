@@ -12,14 +12,12 @@ Comprehensive real-world examples demonstrating Django-CFG capabilities across d
 Start here if you're new to Django-CFG:
 
 ### **[Sample Project Guide](./sample-project/overview)**
-Complete walkthrough of a production-ready Django-CFG project with all features:
-- Multi-database setup
-- Modern admin interface
-- API documentation
-- Background tasks
-- Service integrations
-
-**Perfect for**: Beginners wanting to see everything in action
+The project that `django-cfg create-project` gives you, page by page:
+- One typed configuration and the environment that fills it
+- An API with groups, permissions and a generated client
+- A contact form that reaches a person, with a background job
+- The admin, sign-in, realtime topics
+- How to add a second database
 
 ---
 
@@ -127,10 +125,11 @@ from django_cfg import DjangoConfig, DatabaseConfig
 class MyConfig(DjangoConfig):
     databases: dict[str, DatabaseConfig] = {
         "default": DatabaseConfig(
-            engine="postgresql",
+            engine="django.db.backends.postgresql",
             name="main_db",
         ),
         "analytics": DatabaseConfig(
+            engine="django.db.backends.postgresql",
             name="analytics_db",
             apps=["analytics", "reports"],  # Auto-routes!
         ),

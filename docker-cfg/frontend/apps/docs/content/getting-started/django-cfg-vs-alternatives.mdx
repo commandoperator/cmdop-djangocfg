@@ -3,9 +3,6 @@ title: Django-CFG vs Alternatives - Complete Comparison Guide
 description: Comprehensive comparison of Django-CFG vs django-environ, python-decouple, pydantic-settings, and traditional settings.py. Feature matrix, migration paths, and decision guide.
 ---
 
-
-
-
 # Django-CFG vs Alternatives: Complete Comparison Guide
 
 
@@ -17,9 +14,6 @@ description: Comprehensive comparison of Django-CFG vs django-environ, python-de
 - **Django-specific features** (built-in apps, admin, AI agents): Django-CFG (only option)
 - **Modern admin interfaces** (dashboards): Django-CFG (stock Django admin with a theme and Overview)
 
-TAGS: comparison, alternatives, decision-guide, django-environ, pydantic-settings, python-decouple
-DEPENDS_ON: [django, pydantic, configuration-management]
-USED_BY: [developers, tech-leads, architects]
 
 ---
 
@@ -157,9 +151,7 @@ class MyConfig(DjangoConfig):
     # - CORS_ALLOWED_ORIGINS (with https://)
     # - CORS_ALLOW_CREDENTIALS
     # - CSRF_TRUSTED_ORIGINS
-    # - SECURE_CROSS_ORIGIN_OPENER_POLICY
-    # - SECURE_SSL_REDIRECT (in production)
-    # - SECURE_HSTS_SECONDS
+    # - SECURE_HSTS_SECONDS and secure cookies (in production)
     # All validated and consistent
 
 # Benefits:
@@ -858,7 +850,3 @@ for key, value in settings_dict.items():
 ---
 
 **Ready to choose the best Django configuration solution?** → [Try Django-CFG](./installation)
-
-ADDED_IN: v1.0.0
-USED_BY: [developers, architects, tech-leads]
-TAGS: comparison, alternatives, decision-guide, django-environ, pydantic-settings

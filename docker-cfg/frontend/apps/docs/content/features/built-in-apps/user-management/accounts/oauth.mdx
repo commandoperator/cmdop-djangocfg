@@ -30,8 +30,8 @@ If your settings loader reads a dotenv file only into its own object (not `os.en
 from django_cfg import DjangoConfig, GoogleOAuthConfig, GitHubOAuthConfig
 
 class MyConfig(DjangoConfig):
-    google_oauth = GoogleOAuthConfig(client_id=env.google_client_id, client_secret=env.google_client_secret)
-    github_oauth = GitHubOAuthConfig(client_id=env.github_client_id, client_secret=env.github_client_secret)
+    google_oauth: GoogleOAuthConfig = GoogleOAuthConfig(client_id=env.google_client_id, client_secret=env.google_client_secret)
+    github_oauth: GitHubOAuthConfig = GitHubOAuthConfig(client_id=env.github_client_id, client_secret=env.github_client_secret)
 ```
 
 An explicit object wins over the environment. Remove it to turn the provider off. The only extra knob is `GoogleOAuthConfig.allowed_hosted_domains` (see [Google Workspace only](#google-workspace-only)). Full reference: [OAuth configuration](/features/integrations/oauth/configuration).
@@ -115,7 +115,7 @@ python manage.py email_key_report
 ## Google Workspace only
 
 ```python
-google_oauth = GoogleOAuthConfig(
+google_oauth: GoogleOAuthConfig = GoogleOAuthConfig(
     client_id=..., client_secret=...,
     allowed_hosted_domains=["corp.example"],
 )
@@ -195,6 +195,3 @@ State lives in the database, not the cache, so it survives restarts and works ac
 ## Frontend
 
 The login screen asks `GET oauth/providers/` and shows exactly the enabled buttons. See [Accounts frontend](/features/built-in-apps/user-management/accounts/frontend) and [OAuth frontend](/features/integrations/oauth/frontend).
-
-TAGS: oauth, google, github, social login, GoogleOAuthConfig, GitHubOAuthConfig, account linking, email_key, oauth_check
-DEPENDS_ON: [index, otp, jwt]

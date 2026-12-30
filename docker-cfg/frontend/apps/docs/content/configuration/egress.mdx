@@ -98,7 +98,7 @@ See [Chat Harness](/features/modules/django-llm/chat-harness#isolating-chat-prov
 ```python
 from django_cfg import ChatConfig, ChatProviderConfig
 
-chat = ChatConfig(
+chat: ChatConfig = ChatConfig(
     provider=ChatProviderConfig(
         name="openrouter",
         api_key=env.chat.openrouter_key,

@@ -1,23 +1,29 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo } from 'react';
 
 import { useAuth } from '@djangocfg/api/auth';
 import {
   Dialog,
   DialogContent,
   DialogTitle,
+  Preloader,
 } from '@djangocfg/ui-core/components';
 import { useIsMobile } from '@djangocfg/ui-core/hooks';
 import { cn } from '@djangocfg/ui-core/lib';
 
-import { SettingsForm } from './SettingsForm';
 import { useGuestIntentRedirect } from './hooks/useGuestIntentRedirect';
 import { useSettingsUrl } from './hooks/useSettingsUrl';
-import { useSettingsCopy } from './i18n';
-import { buildBuiltinSections } from './sections';
+import { settingsWordsReady, useSettingsCopy } from './i18n';
+import { describeBuiltinSections } from './sections/builtinInfo';
 import { useSettingsDialogStore } from './store';
 import type { SettingsDialogProps } from './types';
+
+// This dialog is mounted on every signed-in page: the panels come when it opens.
+const SettingsForm = lazy(async () => {
+  const [form] = await Promise.all([import('./SettingsForm'), settingsWordsReady()]);
+  return { default: form.SettingsForm };
+});
 
 // Defaults must be module constants: a `= []` / `= {}` default is a new object each render, which would
 // re-run every effect and memo below that lists it.
@@ -58,18 +64,18 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   // Set of valid ids, so a bad URL hash falls back gracefully instead of
   // selecting a non-existent section. Cheap to recompute; built-ins are pure.
   const knownIds = useMemo(() => {
-    const builtin = buildBuiltinSections({ builtins, enableDeleteAccount, copy });
+    const builtin = describeBuiltinSections({ builtins, copy });
     const ids = new Set<string>();
     [...builtin, ...appSections].forEach((s) => ids.add(s.id));
     return ids;
-  }, [builtins, enableDeleteAccount, appSections, copy]);
+  }, [builtins, appSections, copy]);
 
   // Menus (the account menu) link to these; only this component knows the host's sections.
   const setMenuSections = useSettingsDialogStore((s) => s.setSections);
   useEffect(() => {
-    const all = [...buildBuiltinSections({ builtins, enableDeleteAccount, copy }), ...appSections];
+    const all = [...describeBuiltinSections({ builtins, copy }), ...appSections];
     setMenuSections(all.filter((s) => !s.hidden).map(({ id, label, icon }) => ({ id, label, icon })));
-  }, [builtins, enableDeleteAccount, appSections, copy, setMenuSections]);
+  }, [builtins, appSections, copy, setMenuSections]);
 
   // A menu may outlive its dialog across shell changes.
   useEffect(() => () => setMenuSections([]), [setMenuSections]);
@@ -106,19 +112,21 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           {typeof resolvedTitle === 'string' ? resolvedTitle : 'Settings'}
         </DialogTitle>
 
-        <SettingsForm
-          bare
-          title={resolvedTitle}
-          sections={appSections}
-          groups={groups}
-          builtins={builtins}
-          generalRows={generalRows}
-          initialSection={initialSection}
-          searchable={searchable}
-          enableDeleteAccount={enableDeleteAccount}
-          activeSection={activeSection ?? undefined}
-          onSectionChange={setSection}
-        />
+        <Suspense fallback={<div className="flex flex-1 items-center justify-center"><Preloader /></div>}>
+          <SettingsForm
+            bare
+            title={resolvedTitle}
+            sections={appSections}
+            groups={groups}
+            builtins={builtins}
+            generalRows={generalRows}
+            initialSection={initialSection}
+            searchable={searchable}
+            enableDeleteAccount={enableDeleteAccount}
+            activeSection={activeSection ?? undefined}
+            onSectionChange={setSection}
+          />
+        </Suspense>
       </DialogContent>
     </Dialog>
   );

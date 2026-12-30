@@ -24,8 +24,8 @@ A project whose dotenv loader fills only its own settings object (not `os.enviro
 from django_cfg import DjangoConfig, GoogleOAuthConfig, GitHubOAuthConfig
 
 class MyConfig(DjangoConfig):
-    google_oauth = GoogleOAuthConfig(client_id="...apps.googleusercontent.com", client_secret="...")
-    github_oauth = GitHubOAuthConfig(client_id="...", client_secret="...")
+    google_oauth: GoogleOAuthConfig = GoogleOAuthConfig(client_id="...apps.googleusercontent.com", client_secret="...")
+    github_oauth: GitHubOAuthConfig = GitHubOAuthConfig(client_id="...", client_secret="...")
 ```
 
 To turn a provider off, remove the config object and the variables.
@@ -98,6 +98,3 @@ python manage.py email_key_report
 ```
 
 Lists emails that map to more than one live user (accounts that predate `email_key`). It never merges; exit code 1 when there are duplicates.
-
-TAGS: oauth, configuration, GoogleOAuthConfig, GitHubOAuthConfig, oauth_check, env vars, system checks
-DEPENDS_ON: [index, google, github]

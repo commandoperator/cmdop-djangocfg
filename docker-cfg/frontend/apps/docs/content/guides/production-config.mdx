@@ -183,6 +183,7 @@ class MyProductionConfig(DjangoConfig):
     # === Background Tasks (Django-RQ) ===
     django_rq: DjangoRQConfig | None = (
         DjangoRQConfig(
+            redis_db=0,  # required: this project's Redis database, 0 to 15
             queues=env.tasks.queues or ["default", "high", "low"],
         )
         if env.redis.url
@@ -590,7 +591,7 @@ In production mode (`debug=False`), Django-CFG automatically enables:
 - `SECURE_HSTS_INCLUDE_SUBDOMAINS = True` - Apply to subdomains
 - `SECURE_CONTENT_TYPE_NOSNIFF = True` - Prevent MIME sniffing
 - `X_FRAME_OPTIONS = "DENY"` - Prevent clickjacking
-- `SECURE_BROWSER_XSS_FILTER = True` - Enable XSS protection
+- `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE = True` - Cookies over HTTPS only
 
 </details>
 
@@ -704,17 +705,23 @@ Proper configuration of database pooling, caching, and task queues is critical f
 databases: dict[str, DatabaseConfig] = {
     "default": DatabaseConfig(
         # ...engine, name, host as usual...
-        conn_max_age=600,         # reuse a connection for up to 10 minutes
         conn_health_checks=True,  # drop a dead connection before use
         connect_timeout=10,       # connection timeout, seconds
     )
 }
 ```
 
+PostgreSQL gets a pool in each process by itself. Set its size in the environment, and leave `conn_max_age` at `0`: Django refuses persistent connections together with a pool. See [Connection pool](/configuration/database#connection-pool).
+
+```bash
+DB_POOL_MIN_SIZE=2
+DB_POOL_MAX_SIZE=10
+```
+
 
 <Callout type="info">
 **Connection Pool Sizing**
-Each worker process holds its own connections, so size the pooler (PgBouncer) or database `max_connections` for processes x `conn_max_age` reuse, not for request count. For cloud databases, limit connections to avoid quota exhaustion.
+Each worker process holds its own connections, so size the pooler (PgBouncer) or database `max_connections` for processes x `DB_POOL_MAX_SIZE`, not for request count. For cloud databases, limit connections to avoid quota exhaustion.
 
 </Callout>
 
@@ -748,6 +755,7 @@ Set `redis_url` and Django-CFG creates the default cache. Use `cache_default=Cac
 
 ```python filename="config.py"
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     queues=["default", "high", "low", "emails", "reports"],
 )
 ```

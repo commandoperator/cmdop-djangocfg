@@ -87,7 +87,7 @@ If you cannot make that argument for your jurisdiction or your users:
 
 ```python
 class MyConfig(DjangoConfig):
-    analytics = AnalyticsConfig(store_user_id=False)
+    analytics: AnalyticsConfig = AnalyticsConfig(store_user_id=False)
 ```
 
 Everything else keeps working. You get pageviews, sessions, referrers, and breakdowns — you just do not get the one column that ties them to a person.
@@ -96,7 +96,7 @@ And if you want none of it:
 
 ```python
 class MyConfig(DjangoConfig):
-    analytics = AnalyticsConfig(enabled=False)
+    analytics: AnalyticsConfig = AnalyticsConfig(enabled=False)
 ```
 
 ## Do Not Track

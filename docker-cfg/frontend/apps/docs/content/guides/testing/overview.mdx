@@ -1,22 +1,21 @@
 ---
 title: Testing Overview
-description: Zero-config test database management in Django-CFG. Automatic cleanup, PostgreSQL extension installation, and smart migration handling out of the box.
+description: What django-cfg does with the test database, the PostgreSQL extensions and the migrations when you run your tests.
 ---
 
 import { Callout, Tabs } from 'nextra/components'
 
 # Testing Overview
 
-Django-CFG provides **zero-configuration** test database management. No setup needed — everything works automatically.
+Django-CFG sets `SmartTestRunner` as the test runner and writes the `TEST` settings of each database.
 
 ## What You Get
 
 | Feature | What it does |
 |---------|-------------|
-| **Auto cleanup** | Removes stale test databases before each run — no `EOFError` in CI |
-| **Extension auto-install** | Installs `pgvector`, `pg_trgm`, `unaccent` by scanning your migrations |
-| **Smart migration handling** | Detects and fixes inconsistent migration history automatically |
-| **Dual runners** | `SmartTestRunner` for PostgreSQL, `FastTestRunner` for SQLite in-memory |
+| **No question** | A test database left by an earlier run is dropped without asking, so CI does not end in an `EOFError` |
+| **Extensions** | If a migration of the project uses pgvector, installs `vector`, `pg_trgm` and `unaccent` before the migrations run |
+| **Migration checks relaxed** | An inconsistent migration history is a warning during the setup, not a stop |
 | **Automatic TEST settings** | Generates `DATABASES[...]['TEST']` config for every database |
 
 ## Quick Start
@@ -30,7 +29,7 @@ That's it. Django-CFG automatically:
 1. Detects you're running tests
 2. Removes the old test database (no confirmation prompt)
 3. Creates a fresh test database
-4. Installs required PostgreSQL extensions
+4. Installs the PostgreSQL extensions, if a migration uses pgvector
 5. Applies all migrations in correct order
 6. Runs your tests
 7. Cleans up afterward
@@ -71,15 +70,26 @@ TEST_RUNNER = "django_cfg.testing.runners.SmartTestRunner"
 
 ## Fast Tests with SQLite
 
-Switch all databases to SQLite in-memory for unit tests — no PostgreSQL needed:
+In 2.4.299 `FastTestRunner` does not do what its name says. It prints `Switched to SQLite in-memory`, but the connections stay those of
+`DATABASES`, so with PostgreSQL configured the tests run on PostgreSQL. For fast tests choose SQLite in the config instead:
 
-```bash
-python manage.py test --testrunner=django_cfg.testing.runners.FastTestRunner
+```python
+# api/config.py
+from django_cfg import DatabaseConfig, DjangoConfig
+
+class MyConfig(DjangoConfig):
+    databases: dict[str, DatabaseConfig] = {
+        "default": DatabaseConfig.from_url("sqlite:///:memory:" if env.fast_tests else env.database.url),
+    }
 ```
 
-<Callout type="info">
-FastTestRunner is ~10× faster but cannot use PostgreSQL-specific features like `pgvector` or raw SQL with `uuid` fields. Use it for pure business logic tests.
-</Callout>
+`env.fast_tests` is a `bool` field of your own [environment class](/configuration/environment). Tests of vector fields, full-text search,
+arrays or locks need PostgreSQL.
+
+## Two checkouts on one machine
+
+The name of the test database comes from the settings, so two checkouts of a project share one, and their runs disturb each other.
+`DJANGO_CFG_TEST_DB_PER_CHECKOUT=1` in the environment gives each its own.
 
 ## Problems Solved
 
@@ -94,11 +104,13 @@ EOFError  ← no stdin in CI
 
 **After:**
 ```
-Removed old test database: test_myapp
 Creating test database for alias 'default'...
 ```
 
 ### Missing PostgreSQL Extensions
+
+This works for projects that use pgvector. If you need only `pg_trgm` or `unaccent`, put `TrigramExtension()` or `UnaccentExtension()` from
+`django.contrib.postgres.operations` into a migration of your own.
 
 **Before:**
 ```
@@ -114,14 +126,13 @@ Installed PostgreSQL extensions for test database 'default'
 
 **Before:**
 ```
-InconsistentMigrationHistory: ai_chat.0001_initial applied before
-workspaces.0002_alter_workspacemember_options
+InconsistentMigrationHistory: Migration shop.0001_initial is applied before
+its dependency accounts.0002_profile
 ```
 
 **After:**
 ```
-Removed old test database: test_myapp   ← fresh start, correct order
-Running migrations... OK
+a new, empty database   ← nothing is applied yet, so nothing is out of order
 ```
 
 ## CI/CD Integration
@@ -142,15 +153,16 @@ test:
 ```
 </Tabs.Tab>
 <Tabs.Tab>
-```dockerfile
-RUN python manage.py test
+```bash
+# The tests need a database: run them in a container beside it, not in the image build.
+docker compose run --rm api python manage.py test
 ```
 </Tabs.Tab>
 </Tabs>
 
 ## Troubleshooting
 
-**Extensions not installing?** Check that `pgvector` is available on the system:
+**Extensions not installing?** A failure is only shown with `--verbosity=2`. Check that `pgvector` is available on the system:
 
 ```bash
 # Ubuntu/Debian
@@ -171,6 +183,3 @@ python manage.py test --verbosity=2
 - [Test Runners](./test-runners) — `SmartTestRunner` and `FastTestRunner`
 - [test_db Command](./test-db-command) — CLI for manual database management
 - [Migration Internals](./migration-internals) — deep-dive into what can go wrong
-
-TAGS: testing, test database, zero config, CI/CD, pgvector, SmartTestRunner
-DEPENDS_ON: [test-runners, test-db-command]

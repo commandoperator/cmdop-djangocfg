@@ -63,7 +63,7 @@ With [monetary admission](/features/modules/django-llm/chat-monetary-admission) 
 ```python
 from django_cfg.models.django.chat_spend import ChatVisitorSpendConfig
 
-chat = ChatConfig(
+chat: ChatConfig = ChatConfig(
     audience="public",
     public_kinds=["assistant"],
     daily_token_budget=2_000_000,

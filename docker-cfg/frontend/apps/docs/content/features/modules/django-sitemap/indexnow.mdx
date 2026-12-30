@@ -58,7 +58,7 @@ them with what the engines last accepted for the host, and sends:
 from django_cfg import DjangoConfig, IndexNowConfig
 
 class MyConfig(DjangoConfig):
-    indexnow = IndexNowConfig(
+    indexnow: IndexNowConfig = IndexNowConfig(
         key="0123456789abcdef0123456789abcdef",  # public by protocol
         host="example.com",                      # optional: the public host, not the API's
         trailing_slash=True,                     # match your canonical URLs
@@ -133,7 +133,7 @@ is submitted separately.
 ```python
 from django_cfg import IndexNowConfig, IndexNowSite
 
-indexnow = IndexNowConfig(
+indexnow: IndexNowConfig = IndexNowConfig(
     key="0123456789abcdef0123456789abcdef",
     trailing_slash=True,
     sites=[
@@ -160,7 +160,7 @@ indexnow = IndexNowConfig(
 - `host` and `sites` on the config are mutually exclusive.
 
 ```python
-indexnow = IndexNowConfig(
+indexnow: IndexNowConfig = IndexNowConfig(
     key="0123456789abcdef0123456789abcdef",
     sites=[
         IndexNowSite(site="islands", source_suffix="-islands"),
@@ -192,7 +192,7 @@ def gone_urls(since: datetime) -> list[str]:
 ```
 
 ```python
-indexnow = IndexNowConfig(key=..., host="example.com", extra_urls="apps.catalog.indexnow.gone_urls")
+indexnow: IndexNowConfig = IndexNowConfig(key=..., host="example.com", extra_urls="apps.catalog.indexnow.gone_urls")
 ```
 
 `since` is the start of the host's last fully successful run, so a failed run

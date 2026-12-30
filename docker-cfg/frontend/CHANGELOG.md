@@ -4,6 +4,16 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.818] - 2026-12-30
+
+### Added
+- `@djangocfg/i18n/copy`: `createWords()`, for a package that carries its own words in 16 languages. The server holds them all and puts those of the page's language into the page; the browser gets these, English, and a file for each other language. `createCopy()` stays as it is.
+
+### Changed
+- **A page brings the shell's words in its own language and not in sixteen**, about 11 KB of compressed scripts less on every page. `BaseApp` puts them into the HTML as a JSON block (`<script type="application/json" data-words="shell">`), so nothing is shown in English first. Nothing to do. What the server drew without `BaseApp` above it keeps its text and wakes up once its words are loaded. The words of the settings follow the same way, about 16 KB more on signed-in pages.
+- **Private pages no longer load the table of all icon names.** `LucideIcon` brought it, and the list of their files, to every page with the sidebar. It comes now only when an icon is given by its name. **To do**, for a lighter page: give components, `icon: Settings` and not `icon: 'settings'`. A name works as before; its room is kept until the icon is here.
+- **The settings dialog brings its panels when it is opened**, no longer to every signed-in page: about 100 KB of compressed scripts, half of them the phone numbers of the whole world. The menu still knows its sections at once. Nothing to do; a test that opens the dialog and reads a panel in the same moment has to wait for it (`waitFor`).
+
 ## [2.1.817] - 2026-12-30
 
 ### Added

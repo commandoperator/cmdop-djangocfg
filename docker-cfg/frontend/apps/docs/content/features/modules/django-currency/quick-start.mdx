@@ -24,7 +24,7 @@ Add `CurrencyConfig` to your Django config:
 from django_cfg import DjangoConfig, CurrencyConfig
 
 class MyConfig(DjangoConfig):
-    currency = CurrencyConfig(
+    currency: CurrencyConfig = CurrencyConfig(
         enabled=True,
         update_interval=3600,  # Update rates every hour
     )

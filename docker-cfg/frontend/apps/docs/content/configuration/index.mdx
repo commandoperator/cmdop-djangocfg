@@ -79,6 +79,9 @@ Values come from your own code or an environment loader (pydantic-settings is th
 ```python
 class MyConfig(DjangoConfig):
     debug: bool = True
+    databases: dict[str, DatabaseConfig] = {
+        "default": DatabaseConfig.from_url("sqlite:///db/default.sqlite3"),
+    }
 
 # This works
 config = MyConfig(project_name="App", secret_key="x" * 50, debug=True)
@@ -188,6 +191,7 @@ import os
 
 class BaseConfig(DjangoConfig):
     project_name: str = "My Project"
+    databases: dict[str, DatabaseConfig] = {"default": DatabaseConfig.from_url(os.environ["DATABASE_URL"])}
 
 class DevConfig(BaseConfig):
     debug: bool = True

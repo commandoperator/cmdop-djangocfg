@@ -16,7 +16,7 @@ from django_cfg import DjangoConfig
 from django_cfg.models.api.twofactor import TwoFactorConfig
 
 class MyConfig(DjangoConfig):
-    two_factor = TwoFactorConfig(
+    two_factor: TwoFactorConfig = TwoFactorConfig(
         enabled=True,
         enforcement="optional",        # optional | encouraged | required | admin_only
         session_lifetime_minutes=5,    # 2FA session timeout
@@ -216,6 +216,3 @@ import { AuthLayout } from '@djangocfg/layouts'
 ```
 
 The form steps are `identifier → otp → success`. When the account has 2FA, `TwoFactorChallengeDialog` opens over the page (authenticator code, backup-code fallback) and the form moves to `success` once it is verified. Enrolling a device is separate: render `TwoFactorSetup` on a settings page. Details and the hooks behind both: [Frontend Integration](./frontend#two-factor-challenge).
-
-TAGS: 2fa, totp, TwoFactorConfig, backup codes, authenticator app
-DEPENDS_ON: [index, otp, jwt]

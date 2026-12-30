@@ -5,7 +5,7 @@ description: Testing patterns for Django-CFG apps. What to test, test directory 
 
 # Testing
 
-Test models and services. Skip view tests — use `check_endpoints` instead.
+Test models, services and who may call what. `check_endpoints` is a quick look at the rest.
 
 ## What to Test
 
@@ -14,8 +14,9 @@ Test models and services. Skip view tests — use `check_endpoints` instead.
 | **Models** | Yes | Constraints, validations, properties, methods |
 | **Services** | Yes | Critical business logic |
 | **Managers** | Yes | Complex query methods |
-| **Serializers** | No | Covered by integration and `check_endpoints` |
-| **ViewSets** | No | Covered by `check_endpoints` |
+| **Permissions** | Yes | Another user's row, an anonymous caller: nothing else finds these |
+| **Serializers** | Own validation only | Field mapping is DRF's work |
+| **ViewSets** | What they add | Plain CRUD needs none |
 | **Admin** | No | Visual — test manually |
 
 ## Directory Structure
@@ -33,20 +34,17 @@ tests/
 ## Test Execution
 
 ```bash
-# From the solution/django directory
-cd solution/django
+# In the folder with manage.py: the tests of one app
+python manage.py test apps.my_app.tests
 
-# Run tests for a specific app
-poetry run python manage.py test django_cfg.apps.my_app.tests
+# With pytest (needs pytest-django)
+pytest apps/my_app/tests/
 
-# Run with pytest
-poetry run pytest apps/my_app/tests/
+# One file
+pytest apps/my_app/tests/test_services.py
 
-# Run specific test file
-poetry run pytest apps/my_app/tests/test_services.py
-
-# Run specific test
-poetry run pytest apps/my_app/tests/test_services.py::TestSyncService::test_sync_creates_symbols
+# One test
+pytest apps/my_app/tests/test_services.py::TestSyncService::test_sync_creates_symbols
 ```
 
 ## Model Tests
@@ -58,10 +56,14 @@ Test constraints, properties, and methods:
 
 from django.test import TestCase
 from django.db import IntegrityError
-from ..models import APIKey
+from ..models import APIKey, Symbol
+from .factories import UserFactory
 
 
 class TestAPIKey(TestCase):
+    def setUp(self):
+        self.user = UserFactory()
+
     def test_create_key_returns_raw_key(self):
         """create_key() returns (instance, raw_key) tuple."""
         key, raw = APIKey.create_key(user=self.user, name="Test Key")
@@ -142,6 +144,28 @@ class TestSyncService(TestCase):
             self.assertGreater(mock_sync.call_count, 0)
 ```
 
+## Permission Tests
+
+```python
+# tests/test_permissions.py
+
+from rest_framework.test import APITestCase
+from .factories import MachineFactory, UserFactory
+
+
+class TestMachineAccess(APITestCase):
+    def setUp(self):
+        self.machine = MachineFactory()
+        self.url = f"/apix/machines/{self.machine.pk}/"
+
+    def test_anonymous_is_refused(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_stranger_does_not_see_it(self):
+        self.client.force_authenticate(UserFactory())
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+```
+
 ## Manager Tests
 
 Test complex queries:
@@ -152,11 +176,12 @@ Test complex queries:
 from django.test import TestCase
 from django.utils import timezone
 from datetime import timedelta
-from ..models import Machine
+from ..models import Machine, Workspace
 
 
 class TestMachineManager(TestCase):
     def setUp(self):
+        self.workspace = Workspace.objects.create(name="Test")
         self.online = Machine.objects.create(
             hostname="mac-1", status="online",
             last_seen=timezone.now(),
@@ -242,21 +267,20 @@ def active_agents():
 
 ## check_endpoints Command
 
-Instead of writing API endpoint tests, use the built-in `check_endpoints` command:
-
 ```bash
 python manage.py check_endpoints
+python manage.py check_endpoints --json
 ```
 
-This validates:
-- All registered URL patterns resolve
-- ViewSets have proper serializer classes
-- OpenAPI schema generates without errors
-- Authentication requirements are consistent
+It sends a `GET` to every named address of the project and lists the answers. After a 401 or 403 it tries again with a token of a user that it
+creates for this. So it finds an address that ends in an error. It does not send data, does not check who may read what, and does
+not look at the API schema; for that run `python manage.py spectacular --validate --fail-on-warn --file schema.yaml`.
+
+It works on the database of your settings: run it in development.
 
 ## Rules
 
-1. **Test models and services** — skip views and serializers
+1. **Test models, services and permissions**
 2. **Use factories** — don't create test data manually in every test
 3. **Mock external calls** — `@patch` services that call APIs
 4. **Test edge cases** — expired keys, deleted users, empty results

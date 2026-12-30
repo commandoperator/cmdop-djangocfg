@@ -90,7 +90,6 @@ class MyConfig(DjangoConfig):
             user=os.environ["DB_USER"],
             password=os.environ["DB_PASSWORD"],
             host=os.environ["DB_HOST"],
-            conn_max_age=600,  # Connection pooling
         ),
 
         # Domain databases
@@ -100,7 +99,6 @@ class MyConfig(DjangoConfig):
             user=os.environ["DB_USER"],
             password=os.environ["DB_PASSWORD"],
             host=os.environ["DB_BLOG_HOST"],
-            conn_max_age=600,
         ),
 
         "shop_db": DatabaseConfig(
@@ -109,7 +107,6 @@ class MyConfig(DjangoConfig):
             user=os.environ["DB_USER"],
             password=os.environ["DB_PASSWORD"],
             host=os.environ["DB_SHOP_HOST"],
-            conn_max_age=600,
             apps=["shop"],
         ),
 

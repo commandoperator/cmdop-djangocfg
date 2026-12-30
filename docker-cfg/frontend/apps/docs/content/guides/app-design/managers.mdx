@@ -56,7 +56,7 @@ class MachineQuerySet(models.QuerySet):
 MachineManager = models.Manager.from_queryset(MachineQuerySet)
 ```
 
-From **machines** (cmdop) — the QuerySet has methods for OS, status, time ranges, and workspace scoping.
+The QuerySet has methods for OS, status, time ranges, and workspace scoping.
 
 ## Using in Models
 
@@ -122,7 +122,7 @@ class MarketSnapshotQuerySet(models.QuerySet):
         return self.filter(agent=agent, timestamp__gte=cutoff)
 ```
 
-From **market** — snapshot data queried by agent and time range.
+Snapshot data queried by agent and time range.
 
 ### Full state dump
 
@@ -134,7 +134,7 @@ class NumericalLedgerQuerySet(models.QuerySet):
         return dict(entries)
 ```
 
-From **trading** — ledger stores portfolio state as key-value pairs.
+Ledger stores portfolio state as key-value pairs.
 
 ### Active/inactive scoping
 

@@ -1,13 +1,13 @@
 ---
 title: Test Runners
-description: SmartTestRunner and FastTestRunner — the test runners built into Django-CFG with automatic migration handling.
+description: SmartTestRunner, the default test runner of django-cfg, and what FastTestRunner does today.
 ---
 
 import { Callout } from 'nextra/components'
 
 # Test Runners
 
-Django-CFG provides two test runners and a migration utility that work together to eliminate the most common test setup failures.
+`SmartTestRunner` is the default of every django-cfg project.
 
 ## SmartTestRunner
 
@@ -15,10 +15,10 @@ The default runner. Used automatically when you run `python manage.py test`.
 
 **What it does:**
 
-1. Drops stale test databases before creation (no confirmation prompt)
-2. Installs PostgreSQL extensions detected in your migrations
-3. Fixes inconsistent migration history automatically
-4. Passes `autoclobber=True` to Django so CI never blocks on stdin
+1. Replaces a test database left by an earlier run without asking, and ends the sessions that still hold it
+2. Installs `vector`, `pg_trgm` and `unaccent` when a migration uses pgvector
+3. Makes an inconsistent migration history a warning during the setup
+4. Refuses to create or drop a test database whose name is that of a configured database
 
 ### Importing
 
@@ -35,7 +35,7 @@ TEST_RUNNER = "django_cfg.testing.runners.SmartTestRunner"
 
 ### Preserve Between Runs
 
-To skip the automatic cleanup and reuse an existing test database:
+To reuse an existing test database:
 
 ```bash
 python manage.py test --keepdb
@@ -49,27 +49,21 @@ python manage.py test --keepdb
 
 ## FastTestRunner
 
-Switches all databases to SQLite in-memory. Use for unit tests that don't need PostgreSQL.
-
-```bash
-python manage.py test --testrunner=django_cfg.testing.runners.FastTestRunner
-```
-
-**Trade-offs:**
-
-| | SmartTestRunner | FastTestRunner |
-|---|---|---|
-| Speed | Normal | ~10× faster |
-| PostgreSQL features | Full | None |
-| pgvector / uuid PK | Works | Not supported |
-| Use for | Integration tests | Pure unit tests |
-
-### Importing
+In 2.4.299 `FastTestRunner` does not do what its name says. It prints `Switched to SQLite in-memory`, but the connections stay those of
+`DATABASES`, so with PostgreSQL configured the tests run on PostgreSQL. For fast tests choose SQLite in the config instead:
 
 ```python
-from django_cfg import FastTestRunner
-from django_cfg.testing.runners import FastTestRunner
+# api/config.py
+from django_cfg import DatabaseConfig, DjangoConfig
+
+class MyConfig(DjangoConfig):
+    databases: dict[str, DatabaseConfig] = {
+        "default": DatabaseConfig.from_url("sqlite:///:memory:" if env.fast_tests else env.database.url),
+    }
 ```
+
+`env.fast_tests` is a `bool` field of your own [environment class](/configuration/environment). Tests of vector fields, full-text search,
+arrays or locks need PostgreSQL.
 
 ---
 
@@ -86,43 +80,24 @@ from django_cfg.testing.runners import FastTestRunner
 django.db.utils.ProgrammingError: type "vector" does not exist
 ```
 
-**Fix:** Extensions are installed **after** the empty DB is created but **before** migrations run, using `install_extensions_on()` from `django_cfg.testing.runners.utils`.
+**Fix:** they are installed after the empty database is created and before the migrations run. The same holds for the copies of `--parallel`.
 
 #### Inconsistent migration history
 
 **Problem:**
 ```
-InconsistentMigrationHistory: ai_chat.0001_initial applied before
-workspaces.0002_alter_workspacemember_options
+InconsistentMigrationHistory: Migration shop.0001_initial is applied before
+its dependency accounts.0002_profile
 ```
 
-**Fix:** `SmartTestRunner` patches `MigrationLoader.check_consistent_history` to skip the error and patches `_check_lazy_references` to suppress "app isn't installed" errors from migration state snapshots. Both patches are applied only during `setup_databases()` and restored immediately after.
+**Fix:** while the databases are set up, the error is printed as a warning and `migrate` goes on. Nothing is repaired: a reused database
+(`--keepdb`) keeps its wrong history. Drop it if the tests then miss a column.
 
-#### Swappable dependency order
+#### "app isn't installed" while migrating
 
-**Problem:** Django doesn't always respect `swappable_dependency()` ordering when creating test databases.
+Relations to an app that is not in the snapshot of a migration are ignored during the setup as well, with a warning.
 
-**Fix:** The consistency-check patch allows `migrate` to proceed with the correct plan rather than blocking on a history error.
-
-```python
-# What the bypass does internally (from SmartTestRunner.setup_databases)
-original_check = MigrationLoader.check_consistent_history
-
-def patched_check(self, connection):
-    try:
-        return original_check(self, connection)
-    except Exception as e:
-        if 'InconsistentMigrationHistory' in str(type(e).__name__):
-            sys.stderr.write(f"⚠️  Using smart migration manager to fix: {e}\n")
-            return
-        raise
-
-MigrationLoader.check_consistent_history = patched_check
-try:
-    old_config = super().setup_databases(autoclobber=True, **kwargs)
-finally:
-    MigrationLoader.check_consistent_history = original_check
-```
+Both changes are taken back before your tests start.
 
 ---
 
@@ -145,11 +120,19 @@ The generated `DatabaseRouter` redirects a mirrored alias to its target only whi
 
 ---
 
+## pytest
+
+`pytest-django` makes its own test database and does not use these runners. For the extensions add the plugin:
+
+```python
+# conftest.py
+pytest_plugins = ["django_cfg.testing.pytest_plugin"]
+```
+
+---
+
 ## See Also
 
 - [Overview](./overview) — quick start and what's automatic
 - [test_db Command](./test-db-command) — CLI for manual database management
 - [Migration Internals](./migration-internals) — root cause analysis of test DB failures
-
-TAGS: SmartTestRunner, FastTestRunner, test runners, migration fix, test_mirror
-DEPENDS_ON: [overview, test-db-command, migration-internals]

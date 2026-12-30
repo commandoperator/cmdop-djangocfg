@@ -1,11 +1,11 @@
 ---
 title: UI Components
-description: "@djangocfg UI package hierarchy — 136 components, import patterns, DRF pagination integration, and sidebar system."
+description: "The @djangocfg UI packages: what is in ui-core, layouts and the widgets, import patterns, DRF pagination and the sidebar."
 ---
 
 # UI Components
 
-The UI layer is split into four packages built on Radix primitives and Tailwind CSS v4.
+The UI layer is `ui-core` (plain React on Radix primitives and Tailwind CSS v4), `layouts` for the shell of an app, and one `widget-*` package for each heavy tool.
 
 <Callout type="info">
 For Tailwind v4 migration details and CSS config see [Tailwind v4 recipe](./tailwind-v4).
@@ -14,30 +14,43 @@ For Tailwind v4 migration details and CSS config see [Tailwind v4 recipe](./tail
 ## Package Hierarchy
 
 ```
-@djangocfg/ui-core          Pure React (133 components, Radix + Tailwind v4)
-  └── @djangocfg/ui-nextjs   Next.js extensions (Link, Sidebar, Pagination, SSR)
-  └── @djangocfg/ui-tools    Heavy tools, lazy-loaded (maps, mermaid, code, video, audio)
-  └── @djangocfg/layouts     App layouts (Public, Private, Auth, Admin, Dashboard)
+@djangocfg/ui-core           Components and hooks, no Next.js needed
+  └── /adapters/nextjs       Router adapter for Next.js apps
+@djangocfg/layouts           BaseApp (providers), Public, Private and Auth layouts
+@djangocfg/widget-*          One package for each heavy tool; install what you use
 ```
 
-<Callout type="warning">
-In Next.js apps always import from `@djangocfg/ui-nextjs`, not `@djangocfg/ui-core` directly. `ui-nextjs` re-exports everything from `ui-core` plus Next.js-specific components.
-</Callout>
+| Package | What is in it |
+|---|---|
+| `widget-code` | Code editor, diff viewer, JSON editor, Markdown message |
+| `widget-data` | Data grid and table, board, file tree, JSON tree, listbox, masonry, timeline |
+| `widget-forms` | JSON-Schema form, uploads, cron editor, sortable list, dictation |
+| `widget-editor` | Markdown field, letter field, block editor |
+| `widget-diagram` | Mermaid diagrams |
+| `widget-charts` | Charts, sparkline, gauge, activity graph |
+| `widget-map`, `widget-catalog-map` | MapLibre maps, Apple Maps for catalogues |
+| `widget-media`, `widget-player`, `widget-video` | Image viewer, audio and video |
+| `widget-visual` | Gallery, QR code, colour picker, marquee, Lottie |
+| `widget-overlay` | Responsive dialog, scroll spy, selection toolbar, tour |
+| `widget-chat`, `widget-mcp` | [Assistant chat](/features/modules/django-llm/chat-harness), [connecting an AI assistant](/features/modules/django-mcp/connect-assistants) |
+
+The older packages `@djangocfg/ui-nextjs` and `@djangocfg/ui-tools` are not part of this set. Import from the packages above.
 
 ## Component Categories
 
-| Category | Count | Examples |
-|----------|-------|---------|
-| Forms | 26 | Button, Input, Select, Combobox, MultiSelect, Switch, Slider, PhoneInput, DateField, TimeField, DateTimeField |
-| Layout | 14 | Card, Sidebar, ScrollArea, Resizable, Skeleton, Separator |
-| Navigation | 6 | Breadcrumb, Tabs, Pagination, NavigationMenu |
-| Overlay | 9 | Dialog, Sheet, Drawer, Popover, Tooltip, DropdownMenu |
-| Feedback | 4 | Alert, Badge, Progress, Toaster (sonner) |
-| Data Display | 9 | Table, Accordion, Calendar, DatePicker, SSRPagination |
-| Interactive | 3 | Command (cmdk), Toggle, ToggleGroup |
-| Charts | 7 | ChartContainer + recharts (Area, Bar, Line, Pie, Donut, Radial) |
-| Hooks | 15 | useDebounce, useHotkey, useLocalStorage, useMediaQuery, useIsMobile |
-| Layouts | — | BaseApp (providers) + PrivateLayout / PublicLayout / AuthLayout (shells) |
+From `@djangocfg/ui-core/components`:
+
+| Category | Examples |
+|----------|---------|
+| Forms | Button, Input, Textarea, Checkbox, RadioGroup, Switch, Slider, PhoneInput, DateField, TimeField, DateTimeField |
+| Select | Select, Combobox, MultiSelect, CountrySelect, LanguageSelect, TimezoneSelect |
+| Layout | Card, ScrollArea, Resizable, Skeleton, Separator, Section |
+| Navigation | Sidebar, Breadcrumb, Tabs, Pagination, NavigationMenu, Command, DropdownMenu, Accordion |
+| Overlay | Dialog, Sheet, Drawer, Popover, Tooltip, HoverCard, AlertDialog |
+| Feedback | Alert, Banner, Empty, Preloader, Spinner, Toaster (sonner) |
+| Data | Table, Avatar, Badge, Calendar, DatePicker, Progress, Stat, Toggle |
+
+Hooks such as `useDebounce`, `useHotkey`, `useLocalStorage`, `useMediaQuery` and `useIsMobile` come from `@djangocfg/ui-core/hooks`. The chart primitives are in `@djangocfg/ui-core/chart`, ready charts in `@djangocfg/widget-charts`.
 
 ## Control Sizes
 
@@ -80,39 +93,33 @@ import { NextRouterAdapter } from '@djangocfg/ui-core/adapters/nextjs';
 // Layouts — BaseApp = providers (mount once); shells per route-group
 import { BaseApp, PrivateLayout, PublicLayout, AuthDialog } from '@djangocfg/layouts';
 
-// Heavy tools (lazy-loaded)
-import { LazyMermaid } from '@djangocfg/ui-tools/mermaid';
+// Heavy tools, one package each
+import { LazyMermaid } from '@djangocfg/widget-diagram';
 import { LazyPrettyCode } from '@djangocfg/widget-kit/pretty-code/lazy';
-import { LazyJsonTree } from '@djangocfg/ui-tools/json-tree';
-import { GalleryCompact } from '@djangocfg/ui-tools/gallery';
+import { LazyJsonTree } from '@djangocfg/widget-data/json-tree';
+import { GalleryCompact } from '@djangocfg/widget-visual/gallery';
 ```
 
 ## DRF Pagination
 
 Integrate DRF paginated responses with the pagination component:
 
-```typescript
-import { SSRPagination, useDRFPagination } from '@djangocfg/ui-nextjs';
+```tsx
+import { StaticPagination, useDRFPagination } from '@djangocfg/ui-core/components';
 
-const { page, pageSize, setPage, setPageSize, paginationInfo } = useDRFPagination({
-  total: data?.count ?? 0,
-  defaultPageSize: 20,
-});
+const { page, setPage, params } = useDRFPagination(1, 20);      // first page, rows on a page
+const { data } = useItems(params);                              // params = { page, page_size }
 
-<SSRPagination
-  currentPage={page}
-  totalPages={paginationInfo.totalPages}
-  onPageChange={setPage}
-/>
+<StaticPagination data={data} onPageChange={setPage} />
 ```
 
-`useDRFPagination` converts DRF's `count` field into page info and provides setter functions.
+`useItems` stands for a hook of your generated client. `StaticPagination` reads `count`, `page`, `pages` and `page_size` from the answer of django-cfg's paginated lists and draws nothing for a single page. Where each page should have an address of its own, use `SSRPagination`: it links to `?page=2` and takes the numbers as props (`currentPage`, `totalPages`, `totalItems`, `itemsPerPage`, `hasNextPage`, `hasPreviousPage`).
 
 ## Sidebar System
 
 Use `SidebarTrigger` inside the same `SidebarProvider` as the navigation. On mobile, pressing Enter on the trigger opens the drawer and moves keyboard focus into it. Tab and Shift+Tab cycle through its controls. Escape closes the drawer and returns focus to the trigger if it is still on the page.
 
-Full sidebar with 17 exports for building navigation:
+A full sidebar for building navigation:
 
 ```typescript
 <SidebarProvider>
@@ -144,7 +151,7 @@ Full sidebar with 17 exports for building navigation:
 ## Rules
 
 1. Import directly from `@djangocfg/ui-core` (framework-agnostic); in Next.js add the `@djangocfg/ui-core/adapters/nextjs` router adapter
-2. Use `@djangocfg/ui-tools` for heavy components (maps, code, mermaid) — they are lazy-loaded
+2. Install a `@djangocfg/widget-*` package for heavy components (maps, code, diagrams); most have a lazy entry
 3. Use `@djangocfg/layouts` for app-level chrome: `BaseApp` (providers, once at root) + `PrivateLayout` / `PublicLayout` (shells, per route-group)
-4. Use `useDRFPagination` to convert DRF `count` responses into page state — do not compute pages manually
+4. Use `useDRFPagination` with `StaticPagination` for paginated lists — do not compute pages manually
 5. Wrap sidebar navigation with `SidebarProvider` — use `useSidebar()` for programmatic open/close

@@ -6,7 +6,11 @@ description: Reference for display-focused field types including UserField, Link
 
 # Display Field Types
 
-Display-focused field types for rich visual presentations in Django Admin, including user displays, external links, images, and image previews with modal zoom.
+Field types for users, links and images.
+
+<Callout type="info">
+`model` and `list_display` are required in every `AdminConfig`. The shorter examples on this page leave `list_display` out to show one option at a time.
+</Callout>
 
 ## Overview
 
@@ -14,23 +18,27 @@ Display field types specialize in presenting visual and interactive content:
 
 | Field Type | Purpose | Common Use Cases |
 |------------|---------|------------------|
-| **UserField** | User display with avatar | Authors, assignees, owners |
+| **UserField** | Initials, name and email | Authors, assignees, owners |
 | **ForeignKeyField** | Related object with admin link and subtitle | Machine, workspace, category relations |
 | **LinkField** | Text with external link and subtitle | Usernames, titles, external resources |
 | **ImageField** | Images with captions | QR codes, photos, avatars |
-| **ImagePreviewField** | Image preview with modal zoom/pan | Photos, thumbnails, media galleries |
+| **ImagePreviewField** | Thumbnail that opens the full image | Photos, thumbnails, media galleries |
 
 ## UserField
 
-Display user information with avatar and optional header styling.
+Shows a user: initials in a circle, the full name (or the username) and the email.
 
 ### Parameters
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `name` | `str` | *required* | Field name (must be ForeignKey to User) |
+| `name` | `str` | *required* | A field that holds a user. On the admin of the user model itself any filled field will do: the row is the user |
 | `title` | `str \| None` | `None` | Display title |
-| `header` | `bool` | `False` | Show with avatar |
+| `ui_widget` | `"user_avatar" \| "user_simple"` | `"user_avatar"` | `user_simple`: name and email, without the circle |
+| `show_email` | `bool` | `True` | Show the email |
+| `show_avatar` | `bool` | `True` | Show the initials |
+| `avatar_size` | `int` | `32` | 16 to 128. Accepted, but the admin theme draws one size |
+| `header` | `bool` | set by `user_avatar` | You need not set it |
 | `empty_value` | `str` | `"—"` | Value when None |
 | `ordering` | `str \| None` | `None` | Sort field (e.g., `"user__username"`) |
 
@@ -39,73 +47,53 @@ Display user information with avatar and optional header styling.
 ```python
 from django_cfg.modules.django_admin import UserField
 
-# Simple user display
+# Initials, name and email
 UserField(
     name="author",
     title="Author",
     ordering="author__username",
 )
 
-# User with avatar header
+# Name only
 UserField(
     name="owner",
     title="Owner",
-    header=True,
+    ui_widget="user_simple",
+    show_email=False,
     ordering="owner__username",
 )
 ```
 
 ### Examples
 
-### Basic User
-
-```python
-display_fields=[
-    UserField(
-        name="author",
-        title="Author",
-        ordering="author__username",
-    ),
-]
-```
-
-**Renders as:** Username only
-
-### User with Avatar
-
-```python
-display_fields=[
-    UserField(
-        name="owner",
-        title="Owner",
-        header=True,
-        ordering="owner__username",
-    ),
-]
-```
-
-**Renders as:** Avatar + Username in header style
-
-### Multiple Users
-
-```python
-display_fields=[
-    UserField(name="created_by", title="Created By", header=True),
-    UserField(name="assigned_to", title="Assigned To"),
-    UserField(name="approved_by", title="Approved By"),
-]
-```
-
-
 <Callout type="warning">
-**Requires User Relation**
-UserField only works with ForeignKey fields pointing to the User model. Ensure `select_related` includes the user field for optimal performance.
+Add the relation to `select_related`, or every row makes its own query.
 
 </Callout>
 
 ## ForeignKeyField
 
-Display ForeignKey relations with customizable display and optional link to related object's admin page.
+A related object by one of its fields, with a link to its admin page and a second line.
+
+<Callout type="warning">
+**Not drawn yet in 2.4.299.** The class accepts everything below, but the admin shows only `str()` of the related object: no
+`display_field`, no link, no subtitle. The log says `Widget 'foreignkey' not found`. Until then write the column yourself:
+
+```python
+from django.urls import reverse
+from django_cfg.modules.django_admin import computed_field
+
+@computed_field("Machine", ordering="machine__name")
+def machine_display(self, obj):
+    if obj.machine is None:
+        return self.html.empty()
+    url = reverse("admin:fleet_machine_change", args=[obj.machine.pk])
+    return self.html.stacked([
+        self.html.link(url, obj.machine.name),
+        self.html.text(obj.machine.hostname, muted=True, size="sm"),
+    ])
+```
+</Callout>
 
 ### Parameters
 
@@ -124,7 +112,7 @@ Display ForeignKey relations with customizable display and optional link to rela
 | `subtitle_separator` | `str` | `" • "` | Separator for multiple fields |
 | `show_null_as_empty` | `bool` | `True` | Show empty value when FK is null |
 | `null_display` | `str` | `"—"` | Value to display when FK is null |
-| `subtitle_css_class` | `str` | `"text-sm text-gray-500"` | CSS classes for subtitle |
+| `subtitle_css_class` | `str` | `"cfg-muted cfg-small"` | CSS classes for subtitle |
 | `ordering` | `str \| None` | `None` | Sort field |
 
 ### Basic Usage
@@ -405,16 +393,17 @@ Display text as clickable link with optional icon and subtitle.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `name` | `str` | *required* | Field name (text to display) |
+| `name` | `str` | *required* | Field with the text. A name that the row does not have is shown itself as the text |
 | `title` | `str \| None` | `None` | Display title |
 | `link_field` | `str` | *required* | Model field containing the URL |
-| `link_icon` | `str \| None` | `None` | Material icon to display next to link |
+| `link_icon` | `str \| None` | `"open_in_new"` | Material icon to display next to link |
+| `static_text` | `str \| None` | `None` | The same text for every row, in place of the field's value |
 | `link_target` | `str` | `"_blank"` | Link target (`_blank`, `_self`, etc.) |
 | `subtitle_field` | `str \| None` | `None` | Single field for subtitle |
 | `subtitle_fields` | `list[str] \| None` | `None` | Multiple fields for subtitle |
 | `subtitle_template` | `str \| None` | `None` | Template with `{field_name}` placeholders |
 | `subtitle_separator` | `str` | `" • "` | Separator for multiple fields |
-| `subtitle_css_class` | `str` | `"text-sm text-gray-500"` | CSS for subtitle |
+| `subtitle_css_class` | `str` | `"cfg-muted cfg-small"` | CSS for subtitle |
 | `empty_value` | `str` | `"—"` | Value when None |
 | `ordering` | `str \| None` | `None` | Sort field |
 
@@ -482,11 +471,10 @@ https://example.com 🔗
 ### Telegram User
 
 ```python
-# Real-world example: Telegram user with link
-# NOTE: display_name is a @property, use a real model field instead!
+# Telegram user with a link
 display_fields=[
     LinkField(
-        name="username",  # Real model field
+        name="username",
         title="User Info",
         link_field="telegram_link",
         link_icon=Icons.OPEN_IN_NEW,
@@ -520,7 +508,7 @@ display_fields=[
 **Renders as:**
 ```
 My Channel 🔗
-ID: 123456 • Subscribers: 1,234
+ID: 123456 • Subscribers: 1234
 ```
 
 
@@ -574,7 +562,7 @@ telegram_user_config = AdminConfig(
 
     display_fields=[
         LinkField(
-            name="username",  # Real model field
+            name="username",
             title="User Info",
             link_field="telegram_link",
             link_icon=Icons.OPEN_IN_NEW,
@@ -586,18 +574,7 @@ telegram_user_config = AdminConfig(
 ```
 
 
-<Callout type="info">
-**Declarative Approach**
-LinkField eliminates the need for `@computed_field` with raw HTML. Everything is configured declaratively with type-safe parameters.
-
-</Callout>
-
-
-<Callout type="info">
-**No Raw HTML Required**
-Unlike manual `@computed_field` implementations, LinkField handles all HTML generation internally. You just configure the fields and it renders properly.
-
-</Callout>
+A row without a URL shows the text without a link.
 
 ## ImageField
 
@@ -662,7 +639,7 @@ display_fields=[
         name="get_qr_code_url",  # Can be a method
         title="QR Code",
         max_width="200px",
-        caption_template="Scan to pay: <code>{pay_address}</code>",
+        caption_template="Scan to pay: {pay_address}",
     ),
 ]
 ```
@@ -670,7 +647,7 @@ display_fields=[
 **Result:**
 ```html
 <img src="https://api.qrserver.com/..." alt="Image" style="max-width: 200px;">
-<br><small>Scan to pay: <code>0x1234...5678</code></small>
+<br><small>Scan to pay: 0x1234...5678</small>
 ```
 
 ### Circular Avatar
@@ -738,13 +715,13 @@ ImageField(
     name="get_qr_code_url",  # Method will be called automatically
     title="Payment QR",
     max_width="200px",
-    caption_template="Address: <code>{pay_address}</code>",
+    caption_template="Address: {pay_address}",
 )
 ```
 
 ### Caption Templates
 
-Use `{field_name}` placeholders in `caption_template`:
+Use `{field_name}` placeholders in `caption_template`. The caption is plain text: HTML in it is shown as it is written.
 
 ```python
 # Single field
@@ -752,9 +729,6 @@ caption_template="Scan: {address}"
 
 # Multiple fields
 caption_template="User: {username} | ID: {user_id}"
-
-# With HTML
-caption_template="Pay to: <code>{wallet_address}</code>"
 ```
 
 ### Styling
@@ -783,17 +757,12 @@ ImageField(
 
 ## ImagePreviewField
 
-Display images with clickable thumbnails that open a fullscreen modal with zoom and pan capabilities.
+A thumbnail that opens the full image in a new tab. It can be shown only for the rows that hold an image.
 
-### Features
-
-- **Click to preview** - Thumbnail opens fullscreen modal
-- **Mouse wheel zoom** - Scroll to zoom in/out
-- **Drag to pan** - Click and drag to move zoomed image
-- **Image info panel** - Shows dimensions, filename, format
-- **Keyboard support** - Escape to close
-- **Smart conditions** - Show preview only when condition is met
-- **Global modal** - Single modal instance per page (not duplicated)
+<Callout type="info">
+There is no zoom window on the stock admin. The options for it (`show_info`, `show_filename`, `show_dimensions`, `show_size`,
+`show_format`, `zoom_*`, `pan_enabled`, `fallback_badge_variant`) are still accepted, so old configs load, and do nothing.
+</Callout>
 
 ### Parameters
 
@@ -804,16 +773,11 @@ Display images with clickable thumbnails that open a fullscreen modal with zoom 
 | `thumbnail_max_width` | `int` | `200` | Max thumbnail width in pixels |
 | `thumbnail_max_height` | `int` | `150` | Max thumbnail height in pixels |
 | `border_radius` | `int` | `8` | Border radius in pixels |
-| `show_info` | `bool` | `True` | Show image info in modal |
-| `zoom_enabled` | `bool` | `True` | Enable mouse wheel zoom |
-| `zoom_min` | `float` | `0.5` | Minimum zoom level |
-| `zoom_max` | `float` | `5.0` | Maximum zoom level |
-| `zoom_step` | `float` | `0.1` | Zoom step per scroll |
-| `pan_enabled` | `bool` | `True` | Enable drag to pan |
 | `caption` | `str \| None` | `None` | Static caption text |
 | `caption_field` | `str \| None` | `None` | Model field for caption |
 | `caption_template` | `str \| None` | `None` | Template with `{field}` placeholders |
 | `url_method` | `str \| None` | `None` | Model method that returns URL |
+| `fallback_field` | `str \| None` | `None` | Field to try when the first one is empty |
 | `condition_field` | `str \| None` | `None` | Field to check for showing preview |
 | `condition_value` | `Any \| list[Any]` | `True` | Expected value(s) for condition. Can be a single value or list of values. |
 | `fallback_text` | `str \| None` | `None` | Text when condition not met |
@@ -897,7 +861,7 @@ display_fields=[
 ]
 ```
 
-**Renders as:** Clickable thumbnail → fullscreen modal with zoom/pan
+**Renders as:** Thumbnail with a link to the full image
 
 ### Smart Preview
 
@@ -917,7 +881,7 @@ display_fields=[
 ```
 
 **Renders as:**
-- For images: Clickable thumbnail with preview
+- For images: Thumbnail with a link
 - For videos/docs: Badge "Not image"
 
 ### With Caption
@@ -938,27 +902,22 @@ display_fields=[
 
 ### Auto-Preview for ImageField in Fieldsets
 
-ImageField and FileField in `readonly_fields` automatically get preview functionality:
+An `ImageField` or `FileField` in `readonly_fields` is shown on the form by itself: an image as a thumbnail with its name, size and
+dimensions where they are known, any other file as a link.
 
 ```python
 config = AdminConfig(
     model=Product,
-    readonly_fields=["id", "photo", "created_at"],  # photo gets auto-preview!
+    readonly_fields=["id", "photo", "created_at"],  # photo is shown as a thumbnail
     fieldsets=[
         FieldsetConfig(
             title="Media",
-            fields=["photo"],  # Will show clickable preview with modal
+            fields=["photo"],
         ),
     ],
 )
 ```
 
-
-<Callout type="info">
-**Automatic for readonly_fields**
-Any `ImageField` or `FileField` in `readonly_fields` automatically gets the preview modal. No configuration needed!
-
-</Callout>
 
 ### URL Resolution
 
@@ -1012,20 +971,9 @@ telegram_media_config = AdminConfig(
         DateTimeField(name="created_at", show_relative=True),
     ],
 
-    readonly_fields=["id", "file", "created_at"],  # file gets auto-preview in fieldsets!
+    readonly_fields=["id", "file", "created_at"],
 )
 ```
-
-### Modal Features
-
-The preview modal includes:
-
-- **Zoom controls**: +/- buttons and percentage display
-- **Reset zoom**: Click percentage to reset to 100%
-- **Pan**: Drag image when zoomed in
-- **Image info**: Filename, dimensions (WxH), format
-- **Keyboard**: Escape to close
-- **Hint**: "Scroll to zoom • Drag to pan • Esc to close"
 
 ### Styling
 
@@ -1054,12 +1002,7 @@ ImagePreviewField(
 
 
 <Callout type="info">
-**vs ImageField**
-- **ImageField**: Simple display, no interactivity
-- **ImagePreviewField**: Clickable with fullscreen modal, zoom, pan, info panel
-
-Use ImagePreviewField when users need to examine images in detail.
-
+**vs ImageField**: `ImageField` shows the image itself, `ImagePreviewField` a cropped thumbnail that links to it.
 </Callout>
 
 ### Advanced: ImagePreviewDisplay in computed_field
@@ -1088,8 +1031,6 @@ Mix display field types for rich admin displays:
 from django_cfg.modules.django_admin import (
     AdminConfig,
     BadgeField,
-    CurrencyField,
-    DateTimeField,
     LinkField,
     UserField,
 )
@@ -1099,20 +1040,14 @@ config = AdminConfig(
     model=Order,
     select_related=["user", "product"],
 
-    list_display=["order_number", "user", "product", "total", "status", "created_at"],
+    list_display=["order_number", "user", "product_name", "status", "created_at"],
 
     display_fields=[
         UserField(
-            name="user",  # a ForeignKey field is valid here
+            name="user",
             title="Customer",
             header=True,
             ordering="user__username",
-        ),
-        UserField(
-            name="assigned_to",
-            title="Assigned To",
-            header=True,
-            ordering="assigned_to__username",
         ),
         LinkField(
             name="product_name",
@@ -1137,13 +1072,13 @@ config = AdminConfig(
 
 ## Best Practices
 
-### 1. Use Real Model Fields for `name`
+### 1. Name something the row has
 
 ```python
-# Good - Real model field
+# Good - a field of the model
 UserField(name="author")  # ForeignKey in the model
 
-# Bad - Virtual field
+# Bad - the column stays empty
 UserField(name="author_card")  # Doesn't exist in the model
 ```
 
@@ -1185,7 +1120,6 @@ LinkField(
 # For ForeignKey relations - use UserField
 UserField(
     name="author",  # ForeignKey to User
-    header=True,  # Show avatar
 )
 ```
 
@@ -1195,7 +1129,7 @@ UserField(
 # Good - Informative captions
 ImageField(
     name="qr_code",
-    caption_template="Scan to pay: <code>{address}</code>",
+    caption_template="Scan to pay: {address}",
 )
 
 # Good - Field-based captions
@@ -1213,6 +1147,6 @@ ImageField(
 
 ## Next Steps
 
-- **[Badge Fields](./basic-fields)** - BadgeField, StatusBadgesField
-- **[Data Fields](./formatting-fields)** - CurrencyField, DateTimeField, TextField, ShortUUIDField
-- **[Configuration Guide](../)** - AdminConfig options
+- **[Basic Fields](/features/modules/django-admin/field-types/basic-fields)** - BadgeField, BooleanField, TextField
+- **[Formatting Fields](/features/modules/django-admin/field-types/formatting-fields)** - CurrencyField, DateTimeField, ShortUUIDField
+- **[Configuration](/features/modules/django-admin/configuration)** - AdminConfig options

@@ -10,7 +10,13 @@ Learn about specialized field types that format and display values in Django Adm
 
 ## CurrencyField
 
-Format numbers as currency with symbols and precision. Supports both fixed and dynamic currency codes.
+Format numbers as money with a sign and a precision. The currency is the same for the whole column.
+
+<Callout type="warning">
+`currency_field`, `secondary_field` and `secondary_currency` are accepted, but nothing reads them yet: without `currency` every
+amount is shown with `$`, whatever its row says. Always set `currency`, and see
+[Rows in different currencies](#rows-in-different-currencies).
+</Callout>
 
 ### Parameters
 
@@ -18,10 +24,7 @@ Format numbers as currency with symbols and precision. Supports both fixed and d
 |-----------|------|---------|-------------|
 | `name` | `str` | *required* | Field name |
 | `title` | `str \| None` | `None` | Display title |
-| `currency` | `str \| None` | `None` | Fixed currency code (USD, EUR, etc.) |
-| `currency_field` | `str \| None` | `None` | Model field containing currency code |
-| `secondary_field` | `str \| None` | `None` | Field with secondary currency value (e.g., USD equivalent) |
-| `secondary_currency` | `str` | `"USD"` | Secondary currency code |
+| `currency` | `str \| None` | `None` (shown as USD) | Code of three letters. USD, EUR, GBP, JPY, BTC and ETH get their sign, any other code stands before the number |
 | `precision` | `int` | `2` | Decimal places |
 | `show_sign` | `bool` | `False` | Show +/- sign |
 | `thousand_separator` | `bool` | `True` | Use thousand separator |
@@ -39,22 +42,6 @@ CurrencyField(
     title="Price",
     currency="USD",
     precision=2,
-)
-
-# Dynamic currency from model field
-CurrencyField(
-    name="price",
-    title="Price",
-    currency_field="currency",  # Reads currency from model.currency
-)
-
-# Dynamic currency with USD equivalent
-CurrencyField(
-    name="price",
-    title="Price",
-    currency_field="currency",
-    secondary_field="price_usd",
-    secondary_currency="USD",
 )
 ```
 
@@ -82,48 +69,25 @@ display_fields=[
 
 **Renders as:** `$1,234.56` or `€1,234.56`
 
-### Dynamic Currency
+### Rows in different currencies
 
-When your model stores prices in different currencies:
-
-```python
-# Model: Vehicle
-# - price: DecimalField (price in original currency)
-# - currency: CharField (KRW, USD, EUR, etc.)
-# - price_usd: DecimalField (converted to USD)
-
-display_fields=[
-    CurrencyField(
-        name="price",
-        title="Price",
-        currency_field="currency",  # Get currency from model field
-    ),
-]
-```
-
-**Renders as:** `₩50,000,000` or `$15,000` depending on the currency field value.
-
-### Dynamic Currency with USD Equivalent
-
-Show original price with USD conversion:
+`CurrencyField` has one currency for the whole column. For a model that keeps an amount and its currency, write the column yourself:
 
 ```python
-display_fields=[
-    CurrencyField(
-        name="price",
-        title="Price",
-        currency_field="currency",
-        secondary_field="price_usd",
-        secondary_currency="USD",
-    ),
-]
+from django_cfg.modules.django_admin import computed_field
+from django_cfg.modules.django_admin.utils.displays import MoneyDisplay
+from django_cfg.modules.django_admin.models.display_models import MoneyDisplayConfig
+
+@admin.register(Vehicle)
+class VehicleAdmin(PydanticAdmin):
+    config = vehicle_config
+
+    @computed_field("Price", ordering="price_usd")
+    def price_display(self, obj):
+        return MoneyDisplay.amount(obj.price, MoneyDisplayConfig(currency=obj.currency, show_sign=False))
 ```
 
-**Renders as:**
-```
-₩50,000,000
-$15,000
-```
+A `MoneyField` has [`MoneyFieldDisplay`](/features/modules/django-admin/api-reference#subclass-fields), which shows the amount in its own currency and the converted one.
 
 ### Multi-Currency Columns
 
@@ -288,7 +252,7 @@ Format datetime values with timezone support and relative time display.
 |-----------|------|---------|-------------|
 | `name` | `str` | *required* | Field name |
 | `title` | `str \| None` | `None` | Display title |
-| `datetime_format` | `str \| None` | `None` | Custom format (default: `"%Y-%m-%d %H:%M:%S"`) |
+| `datetime_format` | `str \| None` | `None` | Accepted, but not used: the format below is fixed |
 | `show_relative` | `bool` | `True` | Show relative time ("2 hours ago") |
 | `use_local_tz` | `bool` | `True` | Convert to local timezone |
 | `empty_value` | `str` | `"—"` | Value when None |
@@ -304,7 +268,7 @@ DateTimeField automatically converts times to the local timezone:
 Configure in your Django config:
 ```python
 class MyConfig(DjangoConfig):
-    admin_timezone = "Asia/Seoul"  # Or None for system timezone
+    admin_timezone: str = "Asia/Seoul"  # Or None for system timezone
 ```
 
 ### Display Format
@@ -548,7 +512,7 @@ ShortUUIDField automatically:
 
 ## Next Steps
 
-- **[Field Types Reference](../)** - Complete field types guide
-- **[Configuration Guide](../)** - AdminConfig options
-- **[Filters](./basic-fields)** - Complete guide to filters
-- **[Examples](./display-fields)** - Real-world examples
+- **[Field Types](/features/modules/django-admin/field-types)** - All field types
+- **[Configuration](/features/modules/django-admin/configuration)** - AdminConfig options
+- **[Filters](/features/modules/django-admin/filters)** - Guide to filters
+- **[Examples](/features/modules/django-admin/examples)** - Longer examples

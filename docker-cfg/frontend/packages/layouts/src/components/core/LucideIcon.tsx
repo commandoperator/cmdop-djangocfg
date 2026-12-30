@@ -14,19 +14,18 @@
  * <LucideIcon icon={CloudLightning} className="w-4 h-4" />
  * ```
  *
- * A name loads that one icon on demand. `import * as` from lucide-react put
- * all ~1,600 icons (~180 KB gz) into every app that reached this barrel.
+ * A name loads that one icon on demand, and before it the table of all names
+ * (`IconByName`, about 60 KB). So give a component where you can: a page whose
+ * icons are all components loads neither.
  */
 
 'use client';
 
 import { CloudLightning } from 'lucide-react';
-import { DynamicIcon, iconNames } from 'lucide-react/dynamic';
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 
 import { cn } from '@djangocfg/ui-core/lib';
 
-import type { IconName } from 'lucide-react/dynamic';
 import type { LucideIcon as LucideIconType } from 'lucide-react';
 export interface LucideIconProps extends Omit<React.SVGProps<SVGSVGElement>, 'children'> {
   /**
@@ -46,13 +45,7 @@ export interface LucideIconProps extends Omit<React.SVGProps<SVGSVGElement>, 'ch
   className?: string;
 }
 
-// "ArrowUp01" and "arrow-up-0-1" both fold to "arrowup01".
-let byFolded: Map<string, IconName> | undefined;
-
-function resolveIconName(name: string): IconName | undefined {
-  byFolded ??= new Map(iconNames.map((n) => [n.replace(/-/g, ''), n as IconName]));
-  return byFolded.get(name.replace(/[-_\s]/g, '').toLowerCase());
-}
+const IconByName = lazy(() => import('./IconByName'));
 
 /**
  * LucideIcon Component
@@ -66,21 +59,15 @@ export function LucideIcon({
   className,
   ...props
 }: LucideIconProps) {
-  if (typeof icon === 'string') {
-    const name = resolveIconName(icon);
-    if (name) {
-      const Placeholder = () => <span aria-hidden className={cn('inline-block', className)} />;
-      return (
-        <DynamicIcon
-          {...(props as Omit<React.SVGProps<SVGSVGElement>, 'ref' | 'name'>)}
-          name={name}
-          className={cn(className)}
-          fallback={Placeholder}
-        />
-      );
-    }
+  if (typeof icon === 'string' && icon) {
+    const placeholder = <span aria-hidden className={cn('inline-block', className)} />;
+    return (
+      <Suspense fallback={placeholder}>
+        <IconByName {...props} icon={icon} className={cn(className)} unknown={fallback} placeholder={placeholder} />
+      </Suspense>
+    );
   }
 
-  const IconComponent = icon && typeof icon !== 'string' ? icon : fallback;
+  const IconComponent = icon || fallback;
   return <IconComponent className={cn(className)} {...props} />;
 }

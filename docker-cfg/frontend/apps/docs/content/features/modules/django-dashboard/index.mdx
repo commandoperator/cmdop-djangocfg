@@ -90,9 +90,9 @@ Templates are standard Django templates. Use `{% include %}`, template tags, fil
 from django_cfg import DjangoConfig, DashboardConfig, DashboardTab
 
 class MyConfig(DjangoConfig):
-    project_apps = [..., "dashboard"]   # needed so Django finds your templates
+    project_apps: list[str] = [..., "dashboard"]   # needed so Django finds your templates
 
-    dashboard = DashboardConfig(
+    dashboard: DashboardConfig = DashboardConfig(
         tabs=[
             DashboardTab(
                 slug="overview",

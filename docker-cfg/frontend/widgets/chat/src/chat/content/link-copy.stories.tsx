@@ -77,7 +77,8 @@ const play: Story["play"] = async ({ canvasElement }) => {
       await expect(box.right).toBeLessThanOrEqual(bubble.right + EDGE);
       // At the link's end, on its last line, and nothing lies over it.
       await expect(Math.abs(box.left - end.right)).toBeLessThan(box.width + 2);
-      await expect(Math.abs(box.top + box.height / 2 - (end.top + end.height / 2))).toBeLessThan(1);
+      // One pixel is rounding: the line's height is odd with the fonts of a Mac.
+      await expect(Math.abs(box.top + box.height / 2 - (end.top + end.height / 2))).toBeLessThanOrEqual(1);
       await expect(button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(true);
     };
     await userEvent.hover(link);

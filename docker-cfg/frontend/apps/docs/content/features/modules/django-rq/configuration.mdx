@@ -529,12 +529,14 @@ class MyConfig(DjangoConfig):
     redis_url: str = "redis://localhost:6379/0"
 
     django_rq: DjangoRQConfig = DjangoRQConfig(
+        redis_db=0,  # required: this project's Redis database, 0 to 15
         enabled=True,
         queues=[RQQueueConfig(queue="default")],
     )
 
 # Using explicit host/port/db
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(
@@ -552,6 +554,7 @@ django_rq: DjangoRQConfig = DjangoRQConfig(
 ```python
 # Redis 6+ with username and password
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(
@@ -563,6 +566,7 @@ django_rq: DjangoRQConfig = DjangoRQConfig(
 
 # Redis < 6 with password only
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(
@@ -577,6 +581,7 @@ django_rq: DjangoRQConfig = DjangoRQConfig(
 
 ```python
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(
@@ -599,6 +604,7 @@ High availability with Redis Sentinel:
 
 ```python
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(
@@ -639,67 +645,33 @@ django_rq: DjangoRQConfig = DjangoRQConfig(
 ### Development vs Production
 
 ```python
-from django_cfg import DjangoConfig
-from django_cfg.models import DjangoRQConfig, RQQueueConfig
+from django_cfg import DjangoConfig, DjangoRQConfig, RQQueueConfig
+
+from .environment import env
+
+DEVELOPMENT = DjangoRQConfig(
+    redis_db=0,
+    queues=[RQQueueConfig(queue="default")],
+    prometheus_enabled=False,
+)
+
+PRODUCTION = DjangoRQConfig(
+    redis_db=0,
+    queues=[
+        RQQueueConfig(queue="high", default_timeout=180),
+        RQQueueConfig(queue="default", default_timeout=360),
+        RQQueueConfig(queue="low", default_timeout=600),
+    ],
+    # schedules=[RQScheduleConfig(...)],
+)
 
 class MyConfig(DjangoConfig):
-    @property
-    def django_rq(self) -> DjangoRQConfig:
-        """Environment-aware Django-RQ configuration."""
-        if self.is_development:
-            # Development: simple setup
-            return DjangoRQConfig(
-                enabled=True,
-                queues=[
-                    RQQueueConfig(queue="default"),
-                ],
-                prometheus_enabled=False,
-            )
-        else:
-            # Production: full setup with multiple queues
-            return DjangoRQConfig(
-                enabled=True,
-                queues=[
-                    RQQueueConfig(queue="high", default_timeout=180),
-                    RQQueueConfig(queue="default", default_timeout=360),
-                    RQQueueConfig(queue="low", default_timeout=600),
-                ],
-                prometheus_enabled=True,
-                schedules=[...],  # Add schedules
-            )
+    django_rq: DjangoRQConfig = PRODUCTION if env.env.is_prod else DEVELOPMENT
 ```
 
-### YAML-Based Configuration
+A `@property` with the name of a field does not work: Pydantic takes the property itself for the field's value and refuses it.
 
-```yaml
-# config.dev.yaml
-redis_url: "redis://localhost:6379/0"
-
-django_rq:
-  enabled: true
-  queues:
-    - queue: "default"
-      default_timeout: 360
-  prometheus_enabled: false
-
-# config.prod.yaml
-redis_url: "${REDIS_URL}"
-
-django_rq:
-  enabled: true
-  queues:
-    - queue: "high"
-      default_timeout: 180
-    - queue: "default"
-      default_timeout: 360
-    - queue: "low"
-      default_timeout: 600
-  prometheus_enabled: true
-  schedules:
-    - func: "apps.crypto.tasks.update_coin_prices"
-      interval: 300
-      queue: "default"
-```
+django-cfg reads no YAML files. What differs between environments comes from your environment loader (see [Environment](/configuration/environment)).
 
 ---
 
@@ -724,6 +696,7 @@ def send_exception_to_sentry(job, exc_type, exc_value, traceback):
 
 # config.py
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[...],
     exception_handlers=[
@@ -765,6 +738,7 @@ django-rq v4 ships with `COMMIT_MODE = "on_db_commit"` as its own default. djang
 
 ```python
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[...],
     api_token="your-secret-token-here",
@@ -780,6 +754,7 @@ DEFAULT_TIMEOUT = 360
 DEFAULT_RESULT_TTL = 500
 
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(
@@ -837,6 +812,7 @@ RQScheduleConfig(func="myapp.tasks.task4", interval=60, cron="0 * * * *")  # Err
 ```python
 # Missing required queue
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(queue="high"),
@@ -847,6 +823,7 @@ django_rq: DjangoRQConfig = DjangoRQConfig(
 
 # Duplicate queue names
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     queues=[
         RQQueueConfig(queue="default"),
@@ -928,6 +905,7 @@ class MyConfig(DjangoConfig):
 ```python
 # Good: Enable monitoring in production
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     show_admin_link=True,
     prometheus_enabled=True,
@@ -935,6 +913,7 @@ django_rq: DjangoRQConfig = DjangoRQConfig(
 
 # Bad: Disable monitoring
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     show_admin_link=False,
     prometheus_enabled=False,
@@ -976,6 +955,7 @@ Cleanup is enabled by default with sensible defaults:
 
 ```python
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     # Cleanup is enabled by default - no configuration needed!
 )
@@ -987,6 +967,7 @@ Adjust how long jobs are kept before cleanup:
 
 ```python
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     cleanup_max_age_days=14,  # Keep jobs for 2 weeks instead of 7 days
 )
@@ -998,6 +979,7 @@ If you prefer manual control:
 
 ```python
 django_rq: DjangoRQConfig = DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     enabled=True,
     enable_auto_cleanup=False,  # Disable automatic cleanup
 )

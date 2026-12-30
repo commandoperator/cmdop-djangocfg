@@ -18,6 +18,7 @@ import { generateSitemap } from './commands/sitemap.js';
 import { generateLlmsTxt } from './commands/llms.js';
 import { generateKnowledge } from './commands/knowledge.js';
 import { checkLinks } from './commands/check.js';
+import { checkHeads } from './commands/titles.js';
 import { checkExternal } from './commands/external.js';
 import { printCheckReport, printExternalReport } from './reporters/report.js';
 import { fixLinks, printFixResult } from './commands/fix.js';
@@ -58,7 +59,7 @@ program
 
 program
   .command('check')
-  .description('Check broken internal refs: pages, #anchors, images (exit 1 if any broken)')
+  .description('Check broken internal refs: pages, #anchors, images; titles that two pages share; and heads that are no YAML (exit 1 if any)')
   .option('-c, --config <path>', 'Path to config file')
   .option('--content <dir>', 'Content directory (default: content)')
   .option('--public <dir>', 'Public assets directory (default: public)')
@@ -68,7 +69,10 @@ program
     if (opts.public) config.publicDir = opts.public;
     const result = await checkLinks(config);
     printCheckReport(result);
-    if (result.broken.length > 0) process.exitCode = 1;
+    const { repeated, unreadable } = await checkHeads(config);
+    for (const { title, paths } of repeated) console.log(pc.red(`✗ one title, ${paths.length} pages: "${title}"  ${paths.join('  ')}`));
+    for (const { path, reason } of unreadable) console.log(pc.red(`✗ the head of ${path} cannot be read: ${reason}`));
+    if (result.broken.length > 0 || repeated.length > 0 || unreadable.length > 0) process.exitCode = 1;
   });
 
 program

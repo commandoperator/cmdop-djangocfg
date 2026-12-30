@@ -28,9 +28,8 @@ responses:
 ```
 
 **Frontend symptoms:**
-- `"expected object, received array"` runtime error
-- TypeScript type `Item` instead of `Item[]`
-- Missing fetchers/hooks for the endpoint
+- A `zod-validation-error` in the console: `expected object, received array`
+- The TypeScript type is `PaginatedItemList` while the data is a plain array
 
 ## The Solution
 
@@ -48,15 +47,17 @@ def available_items(self, request):
     ...
 ```
 
-### 2. Use dict format for responses
+### 2. Name the serializer with `many=True`
 
 ```python
 @extend_schema(
-    responses={200: ItemSerializer(many=True)}  # ← Dict format + many=True
+    responses={200: ItemSerializer(many=True)}
 )
 ```
 
-### 3. Put `@extend_schema` before `@action`
+`responses=ItemSerializer(many=True)` means the same: a bare serializer is the answer for 200.
+
+### 3. Put `@extend_schema` above `@action`
 
 ```python
 # ✅ Correct order
@@ -108,30 +109,19 @@ def items(self, request):
     ...
 ```
 
-**Result:** Schema wraps the array in `{count, next, previous, results}`.
-
-### Bare serializer format
-
-```python
-# ❌ Not using dict format
-@extend_schema(
-    responses=ItemSerializer(many=True)  # Should be {200: ItemSerializer(many=True)}
-)
-```
-
-**Result:** TypeScript generator creates `Promise<any>` instead of `Promise<Item[]>`.
+**Result:** the schema wraps the array in the envelope of the pagination class (`count`, `page`, …, `results`).
 
 ### Wrong decorator order
 
 ```python
-# ❌ @action before @extend_schema
+# ❌ @extend_schema below @action
 @action(detail=False, methods=['get'], pagination_class=None)
 @extend_schema(responses={200: ItemSerializer(many=True)})
 def items(self, request):
     ...
 ```
 
-**Result:** Wrong operationId, wrong tags, possibly wrong serializer reference.
+**Result:** what `@extend_schema` says is lost. The action has the ViewSet's serializer and the default tag.
 
 ## Verification
 
@@ -144,7 +134,7 @@ python manage.py spectacular --file schema.yaml --validate
 Look for correct array format:
 
 ```yaml
-/api/commands/available/:
+/apix/commands/available/:
   get:
     responses:
       '200':
@@ -161,18 +151,17 @@ Look for correct array format:
 After generation, the fetcher should return an array type:
 
 ```typescript
-// ✅ Correct: Orval emits an operation returning an array and a React Query hook
-export async function getCommandsAvailable(): Promise<CommandAvailable[]> { ... }
-const query = useCommandsAvailable(); // generated hook; query.data is CommandAvailable[] | undefined
+// ✅ Correct: the operation answers an array, and so does the hook
+const commands = await commandsAvailableList();
+const query = useCommandsAvailableList(); // query.data is CommandAvailable[] | undefined
 
-// ❌ Wrong (paginated wrapper)
-export async function getCommandsAvailable(): Promise<PaginatedCommandAvailableList> { ... }
+// ❌ Wrong: query.data is PaginatedCommandAvailableList
 ```
 
 ### Test API response
 
 ```bash
-curl http://localhost:8000/api/commands/available/
+curl http://localhost:8000/apix/commands/available/
 ```
 
 Should return a bare array:

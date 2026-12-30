@@ -89,7 +89,7 @@ A host supplies values from its reviewed server configuration:
 ```python
 from django_cfg import ChatConfig, ChatProviderConfig, ChatSpendConfig
 
-chat = ChatConfig(
+chat: ChatConfig = ChatConfig(
     provider=ChatProviderConfig(
         name=env.platform_ai.provider,
         api_key=env.platform_ai.api_key,

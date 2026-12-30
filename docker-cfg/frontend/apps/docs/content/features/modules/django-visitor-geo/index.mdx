@@ -85,7 +85,7 @@ Helpers:
 A map that should open on the visitor's city, a currency, a clock: the page itself can ask. Switch the address on:
 
 ```python
-visitor_geo = VisitorGeoConfig(level="city", endpoint=True)
+visitor_geo: VisitorGeoConfig = VisitorGeoConfig(level="city", endpoint=True)
 ```
 
 `GET /cfg/visitor/` then answers anybody, without a sign-in:
@@ -124,7 +124,7 @@ function VisitorMap() {
 from django_cfg import DjangoConfig, VisitorGeoConfig
 
 class MyConfig(DjangoConfig):
-    visitor_geo = VisitorGeoConfig(level="country")  # off | country | region | city
+    visitor_geo: VisitorGeoConfig = VisitorGeoConfig(level="country")  # off | country | region | city
 ```
 
 | Level | You get |
@@ -163,7 +163,7 @@ Every header Cloudflare adds is a header anyone can send. If the origin is reach
 from django_cfg import DjangoConfig, EdgeConfig
 
 class MyConfig(DjangoConfig):
-    edge = EdgeConfig(trust="cloudflare")  # the default
+    edge: EdgeConfig = EdgeConfig(trust="cloudflare")  # the default
 ```
 
 | `trust` | How a request is trusted | Client IP |
@@ -203,7 +203,7 @@ Behind no Cloudflare, `localhost` is untrusted and `request.geo` is empty. To re
 ```python
 from django_cfg import GeoOverride, VisitorGeoConfig
 
-visitor_geo = VisitorGeoConfig(dev_override=GeoOverride(country="GE"))
+visitor_geo: VisitorGeoConfig = VisitorGeoConfig(dev_override=GeoOverride(country="GE"))
 ```
 
 The override applies only to untrusted requests and only while `DEBUG` is on. It is cut to `level` like any other source.
@@ -273,7 +273,7 @@ pip install "django-cfg[geoip]"
 ```
 
 ```python
-visitor_geo = VisitorGeoConfig(fallback="geoip2", geoip_path="/var/lib/geoip")  # a directory or a .mmdb file
+visitor_geo: VisitorGeoConfig = VisitorGeoConfig(fallback="geoip2", geoip_path="/var/lib/geoip")  # a directory or a .mmdb file
 ```
 
 - It runs only when edge headers are absent or untrusted, on the client IP from [edge trust](#edge-trust) (set `trust="proxies"` behind your own proxy).

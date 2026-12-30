@@ -103,7 +103,7 @@ APP__SITE_URL="https://example.com"
 
 # === Security Domains ===
 # REQUIRED in production!
-SECURITY_DOMAINS="example.com,api.example.com,www.example.com"
+SECURITY_DOMAINS='["example.com","api.example.com","www.example.com"]'
 
 # === Email ===
 EMAIL__BACKEND="smtp"
@@ -134,7 +134,7 @@ API_KEYS__OPENAI="<from-secrets-manager>"
 DJANGO_ENV=test
 
 # === Core Settings ===
-SECRET_KEY="test-key-for-testing-only-min-50-chars-long"
+SECRET_KEY="test-key-for-testing-only-with-more-than-50-characters"
 DEBUG=false
 
 # === Database (in-memory for speed) ===
@@ -240,6 +240,8 @@ class EnvironmentConfig(BaseSettings):
         default="django-cfg-dev-key-change-in-production-min-50-chars"
     )
     debug: bool = Field(default=True)
+    # "development", "production" or "test"; read here because django-cfg itself does not open the .env file
+    env_mode: str = Field(default="production", validation_alias="DJANGO_ENV")
     security_domains: list[str] = Field(default_factory=list)
 
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
@@ -252,7 +254,6 @@ class EnvironmentConfig(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
-
 
 # Global instance - auto-loads from ENV > .env > defaults
 env = EnvironmentConfig()
@@ -276,13 +277,13 @@ class MyDjangoConfig(DjangoConfig):
     project_name: str = "My App"
     secret_key: str = env.secret_key
     debug: bool = env.debug
+    env_mode: str = env.env_mode
     security_domains: list[str] = env.security_domains
 
     # Database from environment
     databases: dict[str, DatabaseConfig] = {
         "default": DatabaseConfig.from_url(url=env.database.url)
     }
-
 
 # Generate Django settings
 config = MyDjangoConfig()
@@ -336,7 +337,7 @@ services:
 
 ### Docker
 
-django-cfg does not detect Docker. Use the compose service names in your URLs (`postgres`, `redis`); the always-installed `health` app provides the health endpoints.
+Use the compose service names in your URLs (`postgres`, `redis`); the always-installed `health` app provides the health endpoints. Inside a container `ALLOWED_HOSTS` also takes the names by which other containers call this one; see [Security](/configuration/security).
 
 **Docker Compose example:**
 ```yaml
@@ -438,7 +439,7 @@ DATABASE__URL="postgresql://prod-db:5432/db"
 ```python
 from api.environment import env
 
-if env.env.is_prod:
+if env.env_mode == "production":
     # Validate critical settings
     assert len(env.secret_key) >= 50, "Secret key too short!"
     assert not env.debug, "DEBUG must be False in production!"
@@ -459,7 +460,7 @@ if env.env.is_prod:
 # - API_KEYS__OPENAI: OpenAI API key (if using AI features)
 
 # === Core Settings ===
-SECRET_KEY="your-secret-key-minimum-50-characters-long"
+SECRET_KEY="your-secret-key-with-a-minimum-of-50-characters-here"
 DEBUG=false
 
 # === Database ===
@@ -558,7 +559,7 @@ DEBUG=true       # Automatically converted to bool
 
 # ❌ Wrong
 EMAIL__PORT=abc  # Not a valid integer!
-DEBUG=yes        # Use "true" or "false"
+DEBUG=maybe      # Use "true" or "false"
 ```
 
 ### Secret Key Error
@@ -582,9 +583,3 @@ export SECRET_KEY="generated-key-here-min-50-chars"
 - **[Security Settings](./security)** - Security domains and CORS
 - **[Monitoring](./monitoring)** - Health checks and logging
 - **[Configuration Reference](../../configuration/environment)** - Detailed ENV guide
-
----
-
-TAGS: environment, configuration, pydantic-settings, env-vars, deployment
-DEPENDS_ON: [django-cfg, pydantic-settings]
-USED_BY: [deployment, docker, production]

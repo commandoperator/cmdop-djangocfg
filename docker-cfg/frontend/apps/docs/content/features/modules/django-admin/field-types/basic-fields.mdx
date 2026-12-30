@@ -18,9 +18,9 @@ Display values as colored badges with optional icons.
 |-----------|------|---------|-------------|
 | `name` | `str` | *required* | Field name |
 | `title` | `str \| None` | `None` | Display title |
-| `variant` | `Literal["primary", "secondary", "success", "danger", "warning", "info"]` | `"primary"` | Badge color |
+| `variant` | `Literal["primary", "secondary", "success", "danger", "warning", "info"] \| None` | `None` | Accepted, but not used for the color yet; use `label_map` |
 | `icon` | `str \| None` | `None` | Material icon name |
-| `label_map` | `dict[str, str] \| None` | `None` | Value → variant mapping |
+| `label_map` | `dict[Any, str] \| None` | `None` | Value → variant mapping |
 | `empty_value` | `str` | `"—"` | Value when None |
 | `ordering` | `str \| None` | `None` | Sort field |
 
@@ -113,8 +113,15 @@ display_fields=[
 
 <Callout type="info">
 **When to Use label_map**
-Use `label_map` when you need different colors for different values. The map translates field values to badge variants.
+The color comes from `label_map`. A value that is not in it gets a color by the words in it: `active`, `success` and `completed`
+are green, `pending` and `processing` orange, `failed`, `error` and `cancelled` red, anything else blue. The words are looked for
+anywhere, so `inactive` counts as `active`: name it in the map.
 
+</Callout>
+
+<Callout type="warning">
+**For short states, not for identifiers.** The badge shows the stored value with spaces for underscores and capital letters:
+`in_progress` becomes "In Progress", and `john_doe@example.com` becomes "John Doe@Example.Com". Use `TextField` for mails, codes and IDs.
 </Callout>
 
 ## BooleanField
@@ -127,6 +134,8 @@ Display boolean values with checkmark/cross icons.
 |-----------|------|---------|-------------|
 | `name` | `str` | *required* | Field name |
 | `title` | `str \| None` | `None` | Display title |
+| `true_icon` | `str \| None` | `"check_circle"` | Icon for `True` |
+| `false_icon` | `str \| None` | `"cancel"` | Icon for `False` |
 | `empty_value` | `str` | `"—"` | Value when None |
 | `ordering` | `str \| None` | `None` | Sort field |
 
@@ -247,12 +256,6 @@ display_fields=[
         name="transaction_hash",
         title="TX Hash",
         truncate=16,
-        monospace=True,
-    ),
-    TextField(
-        name="api_key",
-        title="API Key",
-        truncate=20,
         monospace=True,
     ),
 ]

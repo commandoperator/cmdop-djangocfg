@@ -7,6 +7,10 @@ description: Overview of all Django Admin field types - choose the right field f
 
 Django Admin provides specialized field types that automatically handle formatting, display, and rendering. This guide helps you choose the right field type for your data.
 
+<Callout type="info">
+`model` and `list_display` are required in every `AdminConfig`. The shorter examples on this page leave `list_display` out to show one option at a time.
+</Callout>
+
 ## Quick Reference
 
 | Field Type | Purpose | Use Case | Documentation |
@@ -14,16 +18,17 @@ Django Admin provides specialized field types that automatically handle formatti
 | **BadgeField** | Colored badges with icons | Status, categories, tags | [→ Basic Fields](/features/modules/django-admin/field-types/basic-fields#badgefield) |
 | **BooleanField** | Boolean indicators | Active/inactive, flags | [→ Basic Fields](/features/modules/django-admin/field-types/basic-fields#booleanfield) |
 | **TextField** | Text with truncation | Descriptions, content | [→ Basic Fields](/features/modules/django-admin/field-types/basic-fields#textfield) |
-| **UserField** | User display with avatar | Authors, assignees | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#userfield) |
+| **UserField** | User with initials, name and email | Authors, assignees | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#userfield) |
 | **ForeignKeyField** | Related object display with admin link | Machine, workspace, category | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#foreignkeyfield) |
 | **LinkField** | Text with external link | Usernames, external resources | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#linkfield) |
 | **ImageField** | Images with captions | QR codes, photos | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#imagefield) |
-| **ImagePreviewField** | Image preview with modal | Photos, thumbnails | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#imagepreviewfield) |
+| **ImagePreviewField** | Thumbnail that opens the full image | Photos, thumbnails | [→ Display Fields](/features/modules/django-admin/field-types/display-fields#imagepreviewfield) |
 | **CurrencyField** | Formatted currency | Prices, totals, balances | [→ Formatting Fields](/features/modules/django-admin/field-types/formatting-fields#currencyfield) |
 | **DateTimeField** | Formatted dates/times | Created, updated, published | [→ Formatting Fields](/features/modules/django-admin/field-types/formatting-fields#datetimefield) |
 | **ShortUUIDField** | Shortened UUIDs | Primary keys, identifiers | [→ Formatting Fields](/features/modules/django-admin/field-types/formatting-fields#shortuuidfield) |
 | **StackedField** | Composite column | Combine multiple fields in one column | [→ Advanced Fields](/features/modules/django-admin/field-types/advanced-fields#stackedfield-composite-column) |
 | **StatusBadgesField** | Multiple conditional badges | User flags, permissions | [→ Advanced Fields](/features/modules/django-admin/field-types/advanced-fields#statusbadgesfield) |
+| **DecimalField** | Numbers with prefix or suffix | Percentages, amounts, rates | [→ Formatting Fields](/features/modules/django-admin/field-types/formatting-fields#decimalfield) |
 | **MarkdownField** | Markdown content rendering | Documentation, rich text | [→ Advanced Fields](/features/modules/django-admin/field-types/advanced-fields#markdownfield) |
 
 ## Categories
@@ -42,11 +47,11 @@ Rich display fields for complex UI elements: users, foreign keys, links, and ima
 
 **[→ See Display Fields Documentation](/features/modules/django-admin/field-types/display-fields)**
 
-- **UserField** - User display with avatar
+- **UserField** - User with initials, name and email
 - **ForeignKeyField** - Related object display with admin link
 - **LinkField** - Text with clickable link
 - **ImageField** - Images with captions
-- **ImagePreviewField** - Image preview with modal zoom/pan
+- **ImagePreviewField** - Thumbnail that opens the full image in a new tab
 
 ### Formatting Fields
 Fields that format numbers, dates, and identifiers.
@@ -89,7 +94,7 @@ BadgeField(name="status", label_map={"active": "success", "inactive": "secondary
 
 # Multiple status flags
 StatusBadgesField(
-    name="user_flags",
+    name="is_active",  # any field that has a value; the rules decide what is shown
     badge_rules=[
         BadgeRule(condition_field="is_verified", label="Verified", variant="success"),
         BadgeRule(condition_field="is_premium", label="Premium", variant="warning"),
@@ -99,7 +104,7 @@ StatusBadgesField(
 
 ### For User Display
 ```python
-# User display with avatar
+# Initials, name and email
 UserField(name="author", header=True)
 ```
 
@@ -114,8 +119,8 @@ CurrencyField(name="price", currency="USD", precision=2)
 # Relative time ("2 hours ago")
 DateTimeField(name="created_at", show_relative=True)
 
-# Custom format
-DateTimeField(name="published_at", datetime_format="%B %d, %Y")
+# Date and time only
+DateTimeField(name="published_at", show_relative=False)
 ```
 
 ## Common Patterns
@@ -127,6 +132,7 @@ from django_cfg.modules.django_admin import (
     BadgeField,
     CurrencyField,
     DateTimeField,
+    UserField,
 )
 
 config = AdminConfig(
@@ -144,7 +150,7 @@ config = AdminConfig(
 ```python
 display_fields=[
     UserField(name="username", header=True),  # User
-    StatusBadgesField(name="flags", badge_rules=[...]),  # User flags
+    StatusBadgesField(name="is_active", badge_rules=[...]),  # User flags
     DateTimeField(name="last_login", show_relative=True),  # Last seen
 ]
 ```
@@ -152,7 +158,7 @@ display_fields=[
 ### Content Management Admin
 ```python
 display_fields=[
-    ImagePreviewField(name="thumbnail", thumbnail_max_width=100),  # Clickable thumbnail with modal
+    ImagePreviewField(name="thumbnail", thumbnail_max_width=100),  # Thumbnail, opens the full image
     LinkField(name="title", link_field="url"),  # Article title with link
     BadgeField(name="status", ...),  # Publication status
     UserField(name="author", header=True),  # Article author
@@ -164,9 +170,9 @@ display_fields=[
 # Compact list with StackedField - reduces 15+ columns to 6
 config = AdminConfig(
     model=Property,
-    list_display=['main_photo', 'source_info', 'property_info', 'pricing_info', 'status_info', 'created_at'],
+    list_display=['main_photo_url', 'source_info', 'property_info', 'pricing_info', 'status_info', 'created_at'],
     display_fields=[
-        ImagePreviewField(name='main_photo_url', thumbnail_max_width=70, zoom_enabled=True),
+        ImagePreviewField(name='main_photo_url', thumbnail_max_width=70),
         StackedField(name='source_info', rows=[
             RowItem(field='source__name', bold=True),
             RowItem(field='listing_id', monospace=True, muted=True, truncate=10),
@@ -193,18 +199,11 @@ config = AdminConfig(
 
 
 <Callout type="warning">
-**Field Name Must Be Real**
-The `name` parameter in field configs **MUST** be a real model field, not a virtual field or `@property`.
+**`name` must exist on the row**
+`name` is read from each row: a model field, a `@property` or an annotation. When there is nothing under this name, the column
+shows `empty_value`. Only `StackedField` and `LinkField` take a name of their own.
 
-**Wrong:**
-```python
-UserField(name="user_avatar", ...)  # Virtual field
-```
-
-**Correct:**
-```python
-UserField(name="username", ...)  # Real CharField
-```
+Relations with `__` (`brand__name`) work in the rows of a `StackedField` and in `ImagePreviewField`; the other fields need a real attribute.
 
 </Callout>
 

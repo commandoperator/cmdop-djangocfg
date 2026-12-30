@@ -12,6 +12,7 @@
     "check": "tsc --noEmit",
     "seo": "tsx ../../packages/seo-engine/cli.ts",
     "sitemap": "tsx ../../packages/seo-engine/cli.ts sitemap",
+    "test": "tsx --test ../../packages/seo-engine/commands/*.test.ts",
     "check:links": "tsx ../../packages/seo-engine/cli.ts check",
     "check:external": "tsx ../../packages/seo-engine/cli.ts external",
     "fix:links": "tsx ../../packages/seo-engine/cli.ts fix --write",

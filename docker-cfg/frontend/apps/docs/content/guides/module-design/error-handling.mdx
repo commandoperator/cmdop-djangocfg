@@ -109,6 +109,14 @@ class RateLimitError(LibraryError):
         )
         self.retry_after = retry_after
 
+class AuthorizationError(LibraryError):
+    def __init__(self, message: str = "Not allowed", **kwargs) -> None:
+        super().__init__(message, error_code="FORBIDDEN", status_code=403, **kwargs)
+
+class InternalError(LibraryError):
+    def __init__(self, message: str, **kwargs) -> None:
+        super().__init__(message, error_code="INTERNAL_ERROR", status_code=500, **kwargs)
+
 class ConflictError(LibraryError):
     def __init__(self, message: str, **kwargs) -> None:
         super().__init__(message, error_code="CONFLICT_ERROR", status_code=409, **kwargs)
@@ -128,20 +136,21 @@ Map HTTP status codes to exception types for automatic conversion:
 ```python
 # exceptions/mappings.py
 
-STATUS_CODE_MAP: dict[int, type[LibraryError]] = {
+# Each entry takes the message. The classes with other arguments get a small function.
+STATUS_CODE_MAP: dict[int, Callable[[str], LibraryError]] = {
     400: ValidationError,
     401: AuthenticationError,
     403: AuthorizationError,
-    404: NotFoundError,
+    404: lambda message: NotFoundError("Resource", message),
     409: ConflictError,
-    429: RateLimitError,
+    429: lambda message: RateLimitError(),
     500: InternalError,
-    503: ServiceUnavailableError,
+    503: lambda message: ServiceUnavailableError("API"),
 }
 
-def get_exception_for_status(status_code: int, message: str, **kwargs) -> LibraryError:
-    exception_class = STATUS_CODE_MAP.get(status_code, LibraryError)
-    return exception_class(message, **kwargs)
+def get_exception_for_status(status_code: int, message: str) -> LibraryError:
+    make = STATUS_CODE_MAP.get(status_code)
+    return make(message) if make else LibraryError(message, status_code=status_code)
 ```
 
 ## Error Handler Decorators
@@ -275,7 +284,7 @@ def sanitize_for_logging(data: dict) -> dict:
 def log_error(logger, error: LibraryError, context: dict | None = None) -> None:
     log_data = {
         "error_code": error.error_code,
-        "message": error.message,
+        # not "message": logging keeps that name for itself and raises a KeyError
         "details": error.details,
         **(context or {}),
     }

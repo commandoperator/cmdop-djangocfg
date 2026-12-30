@@ -22,7 +22,6 @@ The Django Admin module provides:
 - **Computed Field Decorators** - `@computed_field` for type-safe custom logic
 - **Themed stock admin** - Django's own admin with the django-cfg theme and Material Symbols icons
 - **Query Optimization** - Built-in select_related/prefetch_related support
-- **Zero Boilerplate** - Minimal code, maximum functionality
 
 ## Philosophy
 
@@ -45,7 +44,7 @@ class PaymentAdmin(admin.ModelAdmin):
 ```python
 from django.contrib import admin
 from django_cfg.modules.django_admin import (
-    AdminConfig, BadgeField, CurrencyField, DateTimeField, UserField,
+    AdminConfig, BadgeField, CurrencyField, DateTimeField, TextField, UserField,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
@@ -59,12 +58,8 @@ payment_config = AdminConfig(
 
     # Auto-generates display methods with widgets
     display_fields=[
-        BadgeField(
-            name="internal_payment_id",
-            variant="info",
-            icon=Icons.RECEIPT
-        ),
-        UserField(name="user", header=True),  # User with avatar
+        TextField(name="internal_payment_id", monospace=True),
+        UserField(name="user", header=True),  # Initials, name, email
         CurrencyField(name="amount_usd", currency="USD", precision=2),
         BadgeField(
             name="status",
@@ -100,7 +95,7 @@ config = AdminConfig(
     display_fields=[
         BadgeField(
             name="status",
-            variant="primary",  # IDE autocomplete + validation
+            label_map={"active": "success"},  # validated
             icon=Icons.CHECK_CIRCLE  # 2234+ icons with autocomplete
         )
     ]
@@ -113,7 +108,7 @@ Pre-built field configurations for common patterns - these **automatically gener
 
 ```python
 display_fields=[
-    # User with avatar
+    # User: initials, name, email
     UserField(name="user", header=True),
 
     # Formatted currency
@@ -151,15 +146,16 @@ class PaymentAdmin(PydanticAdmin):
         ))
 
         # Inline items with separator
-        details.append(self.html.inline([
-            self.html.span("Amount:", "font-semibold"),
-            self.html.span(f"${obj.amount:.2f}", "")
-        ], separator=" "))
+        details.append(self.html.inline(
+            self.html.span("Amount:", "cfg-strong"),
+            self.html.span(f"${obj.amount:.2f}", ""),
+            separator=" ",
+        ))
 
         # Icon with text
         details.append(self.html.icon_text(Icons.RECEIPT, obj.internal_payment_id))
 
-        return "<br>".join(details)
+        return self.html.stacked(details)
 
     payment_details_display.short_description = "Payment Details"
 ```
@@ -173,8 +169,14 @@ self.html.badge(text, variant="primary", icon=None)
 self.html.span(text, css_class="")
     # Wrapped text with CSS classes
 
-self.html.inline(items, separator=" | ")
+self.html.inline(*items, separator=" | ")
     # Join items horizontally
+
+self.html.join(items, separator=" ")
+    # The same for a list
+
+self.html.stacked(items)
+    # One below another
 
 self.html.icon(icon_name, size="xs")
     # Material icon only
@@ -231,9 +233,11 @@ For computed values from database aggregations:
 
 ```python
 from django.db.models import Count
+from django_cfg.modules.django_admin import annotated_field
 
 config = AdminConfig(
     model=User,
+    list_display=["username", "transaction_display"],
     # Define annotations
     annotations={
         'transaction_count': Count('transactions'),
@@ -388,6 +392,7 @@ from django_cfg.modules.django_admin import (
     FieldsetConfig,
     UserField,
     computed_field,
+    TextField,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
@@ -404,7 +409,7 @@ payment_config = AdminConfig(
 
     # Auto-generated display methods
     display_fields=[
-        BadgeField(name="internal_payment_id", variant="info", icon=Icons.RECEIPT),
+        TextField(name="internal_payment_id", monospace=True),
         UserField(name="user", header=True),
         CurrencyField(name="amount_usd", currency="USD", precision=2),
         BadgeField(
@@ -425,7 +430,7 @@ payment_config = AdminConfig(
         FieldsetConfig(title="Details", fields=["payment_details_display"], collapsed=True),
     ],
 
-    readonly_fields=["payment_details_display"],
+    readonly_fields=["id", "payment_details_display"],
     list_filter=["status", "created_at"],
     search_fields=["internal_payment_id", "user__username"],
 )
@@ -439,16 +444,18 @@ class PaymentAdmin(PydanticAdmin):
         """Detailed payment info using self.html utilities."""
         details = []
 
-        details.append(self.html.inline([
-            self.html.span("Internal ID:", "font-semibold"),
-            self.html.span(obj.internal_payment_id, "")
-        ], separator=" "))
+        details.append(self.html.inline(
+            self.html.span("Internal ID:", "cfg-strong"),
+            self.html.span(obj.internal_payment_id, ""),
+            separator=" ",
+        ))
 
         if obj.transaction_hash:
-            details.append(self.html.inline([
-                self.html.span("Transaction:", "font-semibold"),
-                self.html.link(obj.get_explorer_link(), obj.transaction_hash[:16] + "...", target="_blank")
-            ], separator=" "))
+            details.append(self.html.inline(
+                self.html.span("Transaction:", "cfg-strong"),
+                self.html.link(obj.get_explorer_link(), obj.transaction_hash[:16] + "...", target="_blank"),
+                separator=" ",
+            ))
 
         if obj.confirmations_count > 0:
             details.append(self.html.badge(
@@ -457,7 +464,7 @@ class PaymentAdmin(PydanticAdmin):
                 icon=Icons.CHECK_CIRCLE
             ))
 
-        return "<br>".join(details)
+        return self.html.stacked(details)
 
     payment_details_display.short_description = "Payment Details"
 ```

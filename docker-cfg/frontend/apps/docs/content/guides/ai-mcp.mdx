@@ -76,14 +76,14 @@ configuration, never in a browser or a shared documentation file.
 ```python
 import os
 
-from django_cfg import DjangoConfig, MCPConfigBuilder
+from django_cfg import DjangoConfig, DjangoMCPModuleConfig, MCPConfigBuilder
 
 builder = MCPConfigBuilder()
 builder.set_access_key(os.environ["MCP__ACCESS_KEY"])
 builder.enable_public_profile()
 
 class MyConfig(DjangoConfig):
-    mcp = builder.build()
+    mcp: DjangoMCPModuleConfig = builder.build()
 ```
 
 The builder creates the operator profile at `/cfg/mcp/` and a separate

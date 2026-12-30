@@ -220,20 +220,19 @@ This is rare. Only needed when:
 
 ### Production SSL Settings
 
-When `debug=False`, Django-CFG automatically enables:
+With `env_mode=production` Django-CFG sets:
 
 ```python
 # Automatic in production
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_BROWSER_XSS_FILTER = True
 X_FRAME_OPTIONS = 'DENY'
 ```
 
 **HSTS (HTTP Strict Transport Security):**
 ```python
-# When ssl_redirect=True
+# Always in production, whatever ssl_redirect says; Django sends it on https requests
 SECURE_HSTS_SECONDS = 31536000        # 1 year
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
@@ -456,8 +455,5 @@ SECRET_KEY="your-generated-secret-key-here"
 
 ---
 
-TAGS: security, cors, csrf, ssl, https, docker, production, domains
-DEPENDS_ON: [django-cfg, docker, ssl-certificates]
-USED_BY: [production, deployment, frontend, api]
 
 See [Private operator surfaces](/deployment/private-operator-surfaces) for host restrictions and deployment checks.

@@ -11,7 +11,7 @@ the database and decides nothing. Stripe is built in.
 ## Adding one
 
 ```python
-payments = PaymentsConfig(
+payments: PaymentsConfig = PaymentsConfig(
     default_provider="acme",
     provider_registry={"acme": "apps.billing.acme.AcmePayer"},
 )

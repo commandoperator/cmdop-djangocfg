@@ -350,7 +350,7 @@ APP__API_URL="https://api.myapp.com"
 APP__SITE_URL="https://myapp.com"
 
 # === Security Domains ===
-SECURITY_DOMAINS="myapp.com,api.myapp.com,admin.myapp.com"
+SECURITY_DOMAINS='["myapp.com","api.myapp.com","admin.myapp.com"]'
 
 # === Telegram ===
 TELEGRAM__BOT_TOKEN="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
@@ -385,7 +385,7 @@ API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
 # IS_TEST=false
 
 # === Core Django Settings ===
-# SECRET_KEY="your-secret-key-minimum-50-characters-long"
+# SECRET_KEY="your-secret-key-with-a-minimum-of-50-characters-here"
 # DEBUG=true
 
 # === Database ===
@@ -417,10 +417,10 @@ API_KEYS__OPENAI=""       # sk-proj-...; empty = not used
 # APP__SITE_URL="http://localhost:3000"
 
 # === Admin Configuration (optional) ===
-# ADMIN_EMAILS="admin@example.com,admin2@example.com"
+# ADMIN_EMAILS='["admin@example.com","admin2@example.com"]'
 
 # === Security Domains (optional) ===
-# SECURITY_DOMAINS="localhost,127.0.0.1,example.com"
+# SECURITY_DOMAINS='["localhost","127.0.0.1","example.com"]'
 ```
 
 
@@ -468,6 +468,7 @@ class MyProjectConfig(DjangoConfig):
     # Email from ENV
     email: EmailConfig | None = (
         EmailConfig(
+            backend=env.email.backend,  # "console" by default, "smtp" sends
             host=env.email.host,
             port=env.email.port,
             use_tls=env.email.use_tls,
@@ -573,7 +574,7 @@ Most CI/CD systems work seamlessly with environment variables. Set `IS_TEST=true
 
 ## ENV Variable Notation
 
-Use **double underscore (`__`)** to access nested configurations:
+Use **double underscore (`__`)** to access nested configurations. A field that is a list takes JSON, not commas:
 
 ```bash
 # Flat config
@@ -585,6 +586,9 @@ EMAIL__HOST=smtp.gmail.com
 
 # Nested: database.url
 DATABASE__URL=postgresql://user:pass@localhost:5432/db
+
+# A list
+SECURITY_DOMAINS='["example.com","api.example.com"]'
 
 # Nested: api_keys.openai
 API_KEYS__OPENAI=sk-proj-REPLACE-WITH-YOUR-KEY

@@ -46,7 +46,7 @@ On by default. Run `python manage.py migrate` after upgrading.
 from django_cfg import FrontendErrorsConfig
 
 class MyConfig(DjangoConfig):
-    frontend_errors = FrontendErrorsConfig(retention_days=14, store_warnings=False)
+    frontend_errors: FrontendErrorsConfig = FrontendErrorsConfig(retention_days=14, store_warnings=False)
     # frontend_errors = FrontendErrorsConfig(enabled=False)   # turn it off
 ```
 

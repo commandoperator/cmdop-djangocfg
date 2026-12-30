@@ -10,7 +10,7 @@ description: Learn first project in Django-CFG. Step-by-step guide to your first
 
 <Callout type="info">
 **What You'll Build**
-A complete multi-tenant SaaS application with type-safe environment configuration, workspace management, and production-ready setup in **under 15 minutes**.
+A small multi-tenant project: type-safe environment configuration, a workspace app in the admin, and the settings for production.
 
 </Callout>
 
@@ -255,7 +255,7 @@ DATABASE__URL="sqlite:///db.sqlite3"
 # - CORS: localhost on any port (regex, credentials supported)
 # - Docker IPs work automatically
 # - localhost any port
-# SECURITY_DOMAINS="localhost,127.0.0.1"
+# SECURITY_DOMAINS='["localhost","127.0.0.1"]'
 ```
 
 ### 3. Create Configuration Class
@@ -284,18 +284,20 @@ class SaaSConfig(DjangoConfig):
     site_url: str = env.app.site_url
     api_url: str = env.app.api_url
 
+    # The URLs module: settings.py below no longer names it
+    root_urlconf: str = "core.urls"
+    wsgi_application: str = "core.wsgi.application"
+
     # Security (optional in development, required in production)
-    security_domains: list[str] | None = env.security_domains
+    security_domains: list[str] = env.security_domains or []
 
     # Database from the DATABASE__URL variable (see /database for multi-database setup)
     databases: Dict[str, DatabaseConfig] = {
         "default": DatabaseConfig.from_url(url=env.database.url)
     }
 
-    # Project apps
-    project_apps: list[str] = [
-        "core.apps.workspaces",  # Will create this app
-    ]
+    # Project apps (step 5 adds the first one)
+    project_apps: list[str] = []
 
 
 # Create config instance
@@ -335,22 +337,52 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 ```
 
+Replace **core/urls.py** too, so that the admin, sign-in, health checks and media are mounted:
+
+```python
+from django_cfg import add_django_cfg_urls, admin_urlpatterns
+
+urlpatterns = [
+    *admin_urlpatterns(),
+]
+
+urlpatterns = add_django_cfg_urls(urlpatterns)
+```
+
 ### 5. Create Workspace App
 
 ```bash
-# Create workspaces app
-python manage.py startapp workspaces core/apps/workspaces
-
-# Create __init__.py in apps directory
-mkdir -p core/apps
+# Create the apps package and the app in it
+mkdir -p core/apps/workspaces
 touch core/apps/__init__.py
+python manage.py startapp workspaces core/apps/workspaces
+```
+
+`startapp` writes the short name into the app's config. Give it the full path:
+
+**core/apps/workspaces/apps.py:**
+
+```python
+from django.apps import AppConfig
+
+
+class WorkspacesConfig(AppConfig):
+    name = "core.apps.workspaces"
+```
+
+Then list the app in **core/config.py**:
+
+```python
+    project_apps: list[str] = [
+        "core.apps.workspaces",
+    ]
 ```
 
 **core/apps/workspaces/models.py:**
 
 ```python
+from django.conf import settings
 from django.db import models
-from django.contrib.auth.models import User
 
 
 class Workspace(models.Model):
@@ -359,7 +391,7 @@ class Workspace(models.Model):
     name = models.CharField(max_length=200)
     slug = models.SlugField(unique=True)
     description = models.TextField(blank=True)
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='owned_workspaces')
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='owned_workspaces')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)
@@ -387,7 +419,7 @@ class WorkspaceMember(models.Model):
     """Workspace membership with roles."""
 
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name='members')
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='workspace_memberships')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workspace_memberships')
     role = models.CharField(max_length=20, default='member', choices=[
         ('owner', 'Owner'),
         ('admin', 'Admin'),
@@ -431,12 +463,13 @@ class WorkspaceMemberAdmin(admin.ModelAdmin):
 ### 6. Run Migrations and Create Superuser
 
 ```bash
-# Create database tables
+# Write the migration of the new app, then create the tables
+python manage.py makemigrations workspaces
 python manage.py migrate
 
 # Create admin user
 python manage.py createsuperuser
-# Enter: username, email, password
+# Enter: email, username, password
 
 # Run development server
 python manage.py runserver
@@ -445,7 +478,8 @@ python manage.py runserver
 ### 7. Access Your Application
 
 Open browser:
-- **Main site:** http://127.0.0.1:8000/
+- **Main site:** http://127.0.0.1:8000/ answers `OK` until you add a page of your own
+- **Health check:** http://127.0.0.1:8000/healthz
 - **Admin panel:** http://127.0.0.1:8000/admin/
 
 Login to admin with created superuser credentials.
@@ -463,18 +497,21 @@ APP__NAME="SaaS Platform"
 APP__SITE_URL="https://platform.example.com"
 APP__API_URL="https://api.platform.example.com"
 
-# REQUIRED in production; any format is normalized
-SECURITY_DOMAINS="platform.example.com,api.platform.example.com"
+# REQUIRED in production; a JSON list, because the field in loader.py is a list
+SECURITY_DOMAINS='["platform.example.com","api.platform.example.com"]'
 
 DATABASE__URL="postgresql://user:pass@db.example.com:5432/saas_prod"
 ```
 
 SSL/TLS is assumed to be terminated by a reverse proxy (nginx, Cloudflare, ...), which is django-cfg's default.
 
-Deploy with:
+Serve it with a WSGI or ASGI server of your choice, not with `runserver`:
 
 ```bash
-IS_PROD=true python manage.py runserver
+pip install gunicorn
+python manage.py migrate
+python manage.py collectstatic --noinput
+gunicorn core.wsgi:application
 ```
 
 ## Adding Features

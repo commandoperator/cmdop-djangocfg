@@ -69,7 +69,7 @@ Enabled by default. To be explicit, or to switch it off:
 from django_cfg import DjangoConfig
 
 class MyConfig(DjangoConfig):
-    enable_drf_tailwind = True   # default — no extra configuration needed
+    enable_drf_tailwind: bool = True   # default — no extra configuration needed
 ```
 
 To configure DRF renderer classes explicitly:
@@ -78,7 +78,7 @@ To configure DRF renderer classes explicitly:
 from django_cfg.models.api.drf import DRFConfig
 
 class MyConfig(DjangoConfig):
-    drf = DRFConfig(
+    drf: DRFConfig = DRFConfig(
         renderer_classes=[
             "rest_framework.renderers.JSONRenderer",
             "django_cfg.modules.django_drf_theme.TailwindBrowsableAPIRenderer",
@@ -90,7 +90,7 @@ To revert to the stock Bootstrap theme:
 
 ```python
 class MyConfig(DjangoConfig):
-    enable_drf_tailwind = False
+    enable_drf_tailwind: bool = False
 ```
 
 ## How it works
@@ -205,6 +205,3 @@ Honest about the gaps versus Swagger UI:
   <Card title="Schema Groups" href="/features/api-generation/groups">How API groups map to schema URLs.</Card>
   <Card title="DRF Guide" href="/features/drf-guide/drf-viewsets">ViewSets, serializers, pagination, and how they shape the schema.</Card>
 </Cards>
-
-TAGS: drf, browsable-api, openapi, swagger, redoc, tailwind, alpine
-DEPENDS_ON: [overview, groups]

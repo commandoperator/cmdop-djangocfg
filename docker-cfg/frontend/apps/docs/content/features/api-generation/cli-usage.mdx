@@ -28,6 +28,7 @@ come from `generation.py` (see [Code Generation](/cli/commands/codegen)).
 | `--target`, `-t TYPE` | Only targets of that type: `admin`, `web`, `packages`, `sdk`, `parsers`, `extensions` |
 | `--groups NAME [NAME ...]` | Only these groups |
 | `--dry-run` | Print what would be generated, write nothing |
+| `--force` | Replace an output folder also when git shows uncommitted changes in it that the generator did not make |
 | `--list-targets` | Print the configured targets and exit |
 | `--check` | Write nothing, run no tool; fail when a client's CFG contract differs from the installed django-cfg, or when the Django schema changed since the client was generated |
 | `--check-stamp` | Write nothing; fail when a generated client's CFG contract differs from the installed django-cfg |
@@ -44,6 +45,9 @@ python manage.py gen --check                  # CI: are the clients current?
 ```
 
 The command exits non-zero when a target fails, so it is safe in CI.
+
+A target is written beside its folder and takes its place only when everything worked; a failure leaves the old tree as it was. If the
+folder holds uncommitted changes of your own, the target is refused with the names of the files. Commit or move them, or use `--force`.
 
 ## Minimal setup
 
@@ -106,6 +110,7 @@ snapshot by itself. Targets run in parallel.
 | `DJANGO_CFG_GEN_NO_CACHE=1` | Run every tool, ignore the snapshots |
 | `DJANGO_CFG_GEN_PARALLELISM=N` | Worker count (default `min(8, cpu_count, target_count)`) |
 | `DJANGO_CFG_GEN_QUIET=1` | Silence per-target output |
+| `DJANGO_CFG_GEN_ALLOW_SCHEMA_WARNINGS=1` | Generate although drf-spectacular warned about the schema. For a migration only |
 | `DJANGO_CFG_GEN_SKIP_TYPECHECK=1` | Publish TypeScript trees without the `tsc --noEmit` gate. Only for a reason outside the tree (for example a fresh checkout without the runtime's built types); each skipped target prints `type-check skipped` |
 
 ## The type-check gate

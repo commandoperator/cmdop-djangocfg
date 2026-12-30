@@ -23,7 +23,7 @@ Combine multiple fields in one compact column. Perfect for reducing admin column
 | `inline_gap` | `str` | `"0.5rem"` | Gap between inline items (CSS) |
 | `align` | `"left" \| "center" \| "right"` | `"left"` | Text alignment |
 | `min_width` | `str \| None` | `None` | Minimum column width (CSS) |
-| `max_width` | `str` | `"300px"` | Maximum column width (CSS) |
+| `max_width` | `str \| None` | `"300px"` | Maximum column width (CSS) |
 
 ### RowItem
 
@@ -41,8 +41,10 @@ Each row can be a single `RowItem` or a list of `RowItem` for inline (horizontal
 | `truncate` | `int \| None` | `None` | Truncate text to N characters |
 | `icon` | `str \| None` | `None` | Material icon name |
 | `label_map` | `dict \| None` | `None` | Badge variant mapping `{value: "success"\|"warning"\|...}` |
-| `true_label` | `str \| None` | `None` | Custom label for `True` boolean badges |
-| `false_label` | `str \| None` | `None` | Custom label for `False` boolean badges |
+| `variant` | `str \| None` | `None` | Badge color for values that `label_map` does not name |
+| `true_label` | `str \| None` | `None` | Text of the badge for `True`; without it nothing is shown |
+| `false_label` | `str \| None` | `None` | Text of the badge for `False`; without it nothing is shown |
+| `show_relative` | `bool` | `False` | For `datetime_relative`: "2 hours ago" in place of date and time |
 | `hide_if_empty` | `bool` | `True` | Hide row if value is empty |
 
 ### Basic Usage
@@ -201,7 +203,7 @@ Display multiple conditional badges based on model field values. Perfect for sho
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `name` | `str` | *required* | Field name |
+| `name` | `str` | *required* | A field that every row has a value for, such as one of the flags. It is only the name of the column; the rules decide what is shown |
 | `title` | `str \| None` | `None` | Display title |
 | `badge_rules` | `list[BadgeRule]` | *required* | List of badge rules |
 | `empty_text` | `str \| None` | `None` | Text when no badges match |
@@ -226,7 +228,7 @@ from django_cfg import Icons
 
 # User status badges
 StatusBadgesField(
-    name="status_badges",
+    name="is_active",
     title="Status",
     badge_rules=[
         BadgeRule(
@@ -263,7 +265,7 @@ StatusBadgesField(
 ```python
 display_fields=[
     StatusBadgesField(
-        name="user_flags",
+        name="is_active",
         title="Flags",
         badge_rules=[
             BadgeRule(
@@ -302,7 +304,7 @@ display_fields=[
 ```python
 display_fields=[
     StatusBadgesField(
-        name="permissions",
+        name="can_edit",
         title="Access",
         badge_rules=[
             BadgeRule(
@@ -337,7 +339,7 @@ display_fields=[
 ```python
 display_fields=[
     StatusBadgesField(
-        name="features",
+        name="feature_ai",
         title="Features",
         badge_rules=[
             BadgeRule(
@@ -367,166 +369,84 @@ display_fields=[
 ```
 
 
-<Callout type="info">
-**Replaces @computed_field**
-StatusBadgesField eliminates the need for imperative `@computed_field` methods with conditional badge logic. Everything is declarative!
+<Callout type="warning">
+A made-up `name`, such as `"flags"`, leaves the column empty (`—`) in every row, also when a rule matches. Take the name of a real field.
 
 </Callout>
 
 
 <Callout type="info">
 **Flexible Conditions**
-BadgeRule supports any field value, not just booleans. You can check string values, numbers, or any other type.
+`condition_value` can be any value, not only a boolean. It is compared with `==`.
 
 </Callout>
 
 ## MarkdownField
 
-Render markdown content with beautiful styling and optional collapsible UI.
+Shows a text field as markdown. On the form it works for a field that is also in `readonly_fields`; in the list the title of the
+box is always "Documentation".
 
 ### Parameters
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `name` | `str` | *required* | Field name (or method name) |
+| `name` | `str` | *required* | A model field or `@property` with the markdown, or with the path of a file. Methods are not called |
 | `title` | `str \| None` | `None` | Display title |
 | `collapsible` | `bool` | `True` | Wrap in collapsible details/summary |
 | `default_open` | `bool` | `False` | Open by default if collapsible |
 | `max_height` | `str \| None` | `"500px"` | Max height with scrolling |
 | `full_width` | `bool` | `True` | Span the full width of the fieldset |
-| `source_file` | `str \| None` | `None` | Static file path (e.g., `"docs/api.md"`) |
-| `source_field` | `str \| None` | `None` | Alternative field name for content |
+| `source_file`, `source_field` | `str \| None` | `None` | Accepted, but not used yet |
 | `enable_plugins` | `bool` | `True` | Enable mistune plugins (tables, etc.) |
-| `header_icon` | `str \| None` | `Icons.DESCRIPTION` | Material icon for header |
+| `header_icon` | `str \| None` | `"description"` | Accepted; the header has no icon on the stock admin |
 
 ### Basic Usage
 
 ```python
-from django_cfg.modules.django_admin import MarkdownField
-from django_cfg import Icons
+from django_cfg.modules.django_admin import AdminConfig, MarkdownField
 
-# From model field (markdown string)
-MarkdownField(
-    name="description",
-    title="Documentation",
-    collapsible=True
-)
-
-# From file path field
-MarkdownField(
-    name="docs_path",
-    title="User Guide",
-    collapsible=True,
-    default_open=True
-)
-
-# Static file (same for all objects)
-MarkdownField(
-    name="static_doc",  # method that returns file path
-    title="API Documentation",
-    source_file="docs/api.md",  # relative to app root
-    max_height="500px"
-)
-
-# Dynamic markdown with custom title
-MarkdownField(
-    name="get_help_text",  # method that generates markdown
-    title="Help",
-    collapsible=True,
-    enable_plugins=True
+config = AdminConfig(
+    model=Article,
+    list_display=["title"],
+    display_fields=[
+        MarkdownField(name="description", title="Documentation", max_height="400px"),
+        MarkdownField(name="help_text", title="Help", default_open=True),
+    ],
+    readonly_fields=["description", "help_text"],
 )
 ```
 
-### Examples
-
-### Simple Markdown
+Text made for each row comes from a property:
 
 ```python
-display_fields=[
-    MarkdownField(
-        name="description",
-        title="Documentation",
-        collapsible=True,
-        max_height="400px"
-    ),
-]
+from textwrap import dedent
+
+class Article(models.Model):
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+
+    @property
+    def help_text(self):
+        return dedent(f"""
+            # Help for {self.title}
+
+            - Edit settings
+            - View logs
+        """)
 ```
 
-**Renders as:** Collapsible markdown content with syntax highlighting and styling
-
-### Static Documentation
-
-```python
-# Add method to admin class
-@computed_field("API Docs")
-def api_documentation(self, obj):
-    return "docs/api.md"  # Returns file path
-
-# In config
-display_fields=[
-    MarkdownField(
-        name="api_documentation",
-        title="API Documentation",
-        source_file="docs/api.md",
-        default_open=True,
-    ),
-]
-```
-
-**Renders as:** Static markdown file shown for all objects
-
-### Dynamic Content
-
-```python
-# Model method that generates markdown
-class MyModel(models.Model):
-    def get_help_text(self):
-        return f"""
-        # Help for {self.name}
-
-        - **Status**: {self.status}
-        - **Created**: {self.created_at}
-
-        ## Actions
-        - Edit settings
-        - View logs
-        """
-
-# In config
-display_fields=[
-    MarkdownField(
-        name="get_help_text",
-        title="Help",
-        collapsible=True,
-        enable_plugins=True
-    ),
-]
-```
-
-**Renders as:** Dynamically generated markdown for each object
-
-
-<Callout type="info">
-**Use Cases**
-Perfect for:
-- **Documentation** - API docs, user guides, help text
-- **Rich descriptions** - Product descriptions with formatting
-- **Change logs** - Version history with markdown
-- **Instructions** - Step-by-step guides
-
-</Callout>
-
+For one file under every row use `self.html.markdown_docs("docs/api.md", title="API")` in a method of the admin class, or
+[`DocumentationConfig`](/features/modules/django-admin/documentation).
 
 <Callout type="info">
 **Auto-Detection**
-MarkdownField automatically detects whether the content is:
-- A file path (`.md` extension or exists as file) → loads and renders file
-- A markdown string → renders directly
+A one-line value that names an existing `.md` or `.markdown` file shows that file. The path is absolute or starts at the
+folder the server runs in. Anything else is rendered as markdown.
 
 </Callout>
 
 ## Next Steps
 
-- **[Field Types Reference](../)** - Complete field types reference
+- **[Field Types](/features/modules/django-admin/field-types)** - All field types
 - **[Basic Fields](./basic-fields)** - Basic field types
 - **[Display Fields](./display-fields)** - Display field types

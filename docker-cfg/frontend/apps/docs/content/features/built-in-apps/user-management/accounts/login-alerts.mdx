@@ -15,7 +15,7 @@ import { Callout } from 'nextra/components'
 from django_cfg import AccountEmailsConfig, DjangoConfig
 
 class MyConfig(DjangoConfig):
-    account_emails = AccountEmailsConfig(new_sign_in_email=True)  # default False
+    account_emails: AccountEmailsConfig = AccountEmailsConfig(new_sign_in_email=True)  # default False
 ```
 
 Apple-style login notification emails sent when users sign in from a new device or a new country. Detects potentially unauthorized access while suppressing false alarms with intelligent deduplication.

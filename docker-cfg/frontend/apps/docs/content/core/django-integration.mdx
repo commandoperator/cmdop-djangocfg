@@ -13,11 +13,16 @@ Create the config once, then load its generated settings into the settings modul
 
 ```python
 # myproject/config.py
-from django_cfg import DjangoConfig
+import os
+
+from django_cfg import DatabaseConfig, DjangoConfig
 
 class MyConfig(DjangoConfig):
     project_name: str = "My Project"
-    secret_key: str = "change-me-in-env"
+    secret_key: str = os.environ["SECRET_KEY"]   # 50 characters or more
+    databases: dict[str, DatabaseConfig] = {     # a "default" is required
+        "default": DatabaseConfig.from_url(os.environ["DATABASE_URL"]),
+    }
     root_urlconf: str = "myproject.urls"
     wsgi_application: str = "myproject.wsgi.application"
 

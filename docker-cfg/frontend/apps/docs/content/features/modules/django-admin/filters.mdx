@@ -9,6 +9,10 @@ description: Declarative filter configuration for Django Admin using FilterConfi
 Django filter, a filter from `django_cfg.modules.django_admin.filters`, or a range filter
 from `django-admin-rangefilter` (a base dependency). No manual class definitions for common patterns.
 
+<Callout type="info">
+`model` and `list_display` are required in every `AdminConfig`. The shorter examples on this page leave `list_display` out to show one option at a time.
+</Callout>
+
 ## Two Styles, One Field
 
 `list_filter` accepts both the new declarative style and the classic raw style.
@@ -128,7 +132,7 @@ config = AdminConfig(
 
 <Callout type="warning">
 `autocomplete` and `autocomplete_multiple` require the **related model's admin** to define
-`search_fields`. Without it Django raises `AttributeError` at runtime.
+`search_fields`. Without it the box finds nothing: Django's autocomplete address answers 404.
 </Callout>
 
 ```python
@@ -137,8 +141,8 @@ config = AdminConfig(
 class CustomerAdmin(PydanticAdmin):
     config = AdminConfig(
         model=Customer,
+        list_display=['name', 'email'],
         search_fields=['name', 'email'],  # ← required
-        ...
     )
 ```
 
@@ -426,5 +430,3 @@ config = AdminConfig(
 - **[Configuration](./configuration)** — Complete `AdminConfig` reference
 - **[Examples](./examples)** — Real-world admin examples
 - **[API Reference](./api-reference)** — `FilterConfig` API docs
-
-TAGS: filters, list_filter, FilterConfig, FilterType, dropdown, autocomplete, range, rangefilter

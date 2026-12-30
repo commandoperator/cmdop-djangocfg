@@ -1,5 +1,6 @@
 'use client';
 
+import { LayoutDashboard, Settings } from 'lucide-react';
 import { ReactNode, useMemo } from 'react';
 
 import {
@@ -35,13 +36,13 @@ export function PrivateLayout({ children }: { children: ReactNode }) {
             {
               label: app('nav.dashboard'),
               href: privateRoutes.dashboard,
-              icon: 'LayoutDashboard',
+              icon: LayoutDashboard,
               tooltip: app('nav.dashboard'),
             },
             {
               label: app('nav.settings'),
               href: privateRoutes.settings,
-              icon: 'Settings',
+              icon: Settings,
               tooltip: app('nav.settings'),
             },
           ],

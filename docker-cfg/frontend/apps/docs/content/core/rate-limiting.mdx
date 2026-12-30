@@ -48,8 +48,6 @@ graph TB
 
 **Key components:**
 - `@rate_limit` decorator - Universal rate limiting for any view type
-- `RateLimitConfig` - Pydantic model for configuration
-- `RateLimitRule` - Endpoint-specific rules
 - Redis backend - Distributed sliding window algorithm
 
 ## Quick Start
@@ -92,46 +90,15 @@ def api_endpoint(request):
 
 ## Configuration
 
-### RateLimitConfig Model
+### Where the numbers stand
 
-Configure rate limiting globally via Pydantic model:
+In the decorator, at the view. There is no list of limits in `DjangoConfig`.
 
-```python
-from django_cfg.models.api import RateLimitConfig, RateLimitRule
+One Django setting changes the names of the counters, `RATE_LIMIT_KEY_PREFIX` (default `ratelimit`), for projects that share one Redis
+database.
 
-rate_limit_config = RateLimitConfig(
-    enabled=True,
-    default_anon_rate="100/hour",
-    default_user_rate="1000/hour",
-    backend="redis",
-    key_prefix="ratelimit",
-    custom_rules=[
-        RateLimitRule(
-            path_pattern="/api/auth/login/",
-            rate="10/minute",
-            key="ip",
-        ),
-        RateLimitRule(
-            path_pattern="/api/ai/*",
-            rate="20/minute",
-            key="user",
-        ),
-    ],
-)
-```
-
-### Configuration Options
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `enabled` | `bool` | `True` | Enable rate limiting globally |
-| `default_anon_rate` | `str` | `"100/hour"` | Default rate for anonymous users |
-| `default_user_rate` | `str` | `"1000/hour"` | Default rate for authenticated users |
-| `backend` | `str` | `"redis"` | Storage backend: `redis`, `cache`, `memory` |
-| `key_prefix` | `str` | `"ratelimit"` | Prefix for cache keys |
-| `block_on_exceed` | `bool` | `True` | Return 429 when exceeded |
-| `include_headers` | `bool` | `True` | Add X-RateLimit headers |
-| `log_exceeded` | `bool` | `True` | Log rate limit violations |
+`RateLimitConfig` and `RateLimitRule` in `django_cfg.models.api` only produce settings for [DRF's own throttling](#integration-with-drf-throttling).
+The decorator does not read them: `custom_rules`, `backend`, `include_headers` and `block_on_exceed` have no effect on it.
 
 ### Rate Format
 
@@ -168,7 +135,7 @@ Rate strings follow the format `limit/period`:
 |-----------|------|---------|-------------|
 | `key` | `str` | `"user_or_ip"` | Key type for rate limiting |
 | `rate` | `str` | `"100/hour"` | Rate limit string |
-| `custom_key` | `str` | `None` | Custom key (required if `key="custom"`) |
+| `custom_key` | `str` | `None` | A fixed text, one counter for all callers (required if `key="custom"`) |
 | `block` | `bool` | `True` | Block request when exceeded |
 | `on_exceed` | `Callable` | `None` | Callback on rate limit exceeded |
 | `strict` | `bool` | `False` | Atomic Redis admission; refuse work if the backend cannot establish admission |
@@ -256,7 +223,7 @@ Protect against brute force attacks:
 ```python
 from django_cfg.core.decorators import rate_limit
 
-@rate_limit(key='ip', rate='5/minute')
+@rate_limit(key='ip', rate='5/minute', methods=('POST',))
 def login_view(request):
     username = request.POST.get('username')
     password = request.POST.get('password')
@@ -265,18 +232,24 @@ def login_view(request):
 
 ### AI/LLM Endpoints
 
-Protect expensive AI operations:
+A limit for the caller, so that one account cannot spend the budget. `strict=True` counts exactly, also when requests come at the same moment:
 
 ```python
 from django_cfg.core.decorators import rate_limit
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
-@rate_limit(key='user', rate='20/minute')
-async def ai_chat(request):
-    """Rate limited AI chat - 20 messages per minute per user."""
-    prompt = request.data.get('prompt')
-    response = await llm.generate(prompt)
-    return Response({'response': response})
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@rate_limit(key='user', rate='20/minute', strict=True)
+def ai_chat(request):
+    """At most 20 messages a minute for one person."""
+    return Response({'response': answer(request.data['prompt'])})
 ```
+
+`@rate_limit` stands below `@api_view`, so that it sees the user whom DRF recognised by a token. Above it a caller with a JWT is still anonymous
+and is counted by address.
 
 ### Async handlers
 
@@ -290,7 +263,8 @@ async def game_action(conn, params):
     ...
 ```
 
-Calling it past the limit raises `RateLimitExceeded` (`reset_in`, `limit`) for the caller to handle.
+Calling it past the limit raises `RateLimitExceeded` (`reset_in`, `limit`) for the caller to handle. That holds for an `async def` view too:
+it gets no 429 by itself, and an exception nobody catches is a 500.
 
 ### Non-Blocking Mode
 
@@ -334,16 +308,21 @@ Rate limit by custom identifier:
 @rate_limit(key='custom', custom_key='api_key:abc123', rate='1000/hour')
 def api_endpoint(request):
     ...
+```
 
-# Dynamic custom key
-def get_rate_limit_key(request):
-    api_key = request.headers.get('X-API-Key')
-    return f"api:{api_key}"
+`custom_key` is a text that is fixed when the module loads. For a key that depends on the request, count by hand:
 
-@rate_limit(key='custom', custom_key=get_rate_limit_key(request), rate='1000/hour')
-def dynamic_endpoint(request):
+```python
+from django_cfg.core.decorators import check_atomic_rate_limit
+
+def import_view(request, shop_id):
+    allowed, remaining, reset_in = check_atomic_rate_limit(f"import:{shop_id}", limit=1000, window=3600)
+    if not allowed:
+        return JsonResponse({"error": "Rate limit exceeded"}, status=429, headers={"Retry-After": str(reset_in)})
     ...
 ```
+
+Without Redis it raises `RateLimitUnavailable`.
 
 ## Integration with DRF Throttling
 
@@ -358,17 +337,13 @@ config = RateLimitConfig(
     default_user_rate="1000/hour",
 )
 
-# Apply to DRF settings
-REST_FRAMEWORK = {
-    **config.to_drf_throttle_settings(),
-    # ... other DRF settings
-}
+print(config.to_drf_throttle_settings())
 ```
 
 This generates:
 
 ```python
-REST_FRAMEWORK = {
+{
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle',
@@ -382,22 +357,11 @@ REST_FRAMEWORK = {
 
 ## Redis Configuration
 
-Rate limiting uses Redis via Django cache:
+The counters are in the Redis of the default cache. With `redis_url` in your `DjangoConfig` there is nothing else to set:
 
 ```python
-# settings.py
-CACHES = {
-    'default': {
-        'BACKEND': 'django_redis.cache.RedisCache',
-        'LOCATION': 'redis://localhost:6379/1',
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-        }
-    }
-}
-
-# Optional: custom key prefix
-RATE_LIMIT_KEY_PREFIX = 'myapp:ratelimit'
+class MyConfig(DjangoConfig):
+    redis_url: str = env.redis_url
 ```
 
 ### Sliding Window Algorithm
@@ -405,11 +369,14 @@ RATE_LIMIT_KEY_PREFIX = 'myapp:ratelimit'
 Django-CFG uses a sliding window algorithm with Redis sorted sets:
 
 ```
-1. Remove entries outside time window
-2. Count current entries
-3. If under limit, add new entry
-4. Set key expiration
+1. Remove entries outside the time window
+2. Count the entries
+3. Add this request, whether it is let through or not
+4. Refuse it if the count had reached the limit
 ```
+
+So who keeps asking while refused stays refused: each try counts. `reset_in`, `Retry-After` and `X-RateLimit-Reset` always name the whole window. In strict mode a
+refused request is not counted, and the number is the time until the oldest one leaves the window.
 
 The existing sliding-window implementation remains available. The opt-in strict admission above performs the decision and insertion in one Redis operation.
 
@@ -443,21 +410,15 @@ WARNING: Redis not available for rate limiting. Using in-memory fallback.
 ```
 
 This describes legacy mode only. Strict admission refuses protected work if Redis is unavailable. The legacy in-memory fallback:
-- Does NOT work across multiple workers
-- Does NOT persist across restarts
-- Only suitable for single-worker development
+- keeps the counts in the default Django cache, so with a cache in the process's memory each worker counts for itself
+- can lose requests that come at the same moment
+- is good enough for development only
 
-**Fix:** Configure Redis cache backend.
+**Fix:** set `redis_url`.
 
 ### Headers not appearing
 
-Ensure `include_headers=True` in config:
-
-```python
-config = RateLimitConfig(include_headers=True)
-```
-
-For custom responses, headers are added automatically if response supports `__setitem__`.
+The decorator adds them to the answer of a synchronous view. An async one returns its answer unchanged.
 
 ### User ID not detected
 
@@ -502,11 +463,7 @@ def general_endpoint(request): ...
 
 ### 3. Use Redis in production
 
-```python
-config = RateLimitConfig(
-    backend="redis",  # Never "memory" in production
-)
-```
+Without it the workers do not share their counts, and a limit is as many times higher as you have workers.
 
 ### 4. Monitor rate limit events
 
@@ -536,19 +493,21 @@ class MyViewSet(viewsets.ModelViewSet):
 
 ## Handling RateLimitExceeded
 
-For async handlers, catch the exception:
+The decorator raises it before your function runs, so catch it where the function is called:
 
 ```python
 from django_cfg.core.decorators import rate_limit, RateLimitExceeded
 
 @rate_limit(key='user', rate='10/minute')
-async def api_call(conn, params):
+async def handle_message(conn, params):
+    return await process(params)
+
+async def on_message(conn, params):
     try:
-        return await process(params)
+        return await handle_message(conn, params)
     except RateLimitExceeded as e:
         return {
             "error": "rate_limited",
-            "message": f"Too many requests. Try again in {e.reset_in} seconds.",
             "retry_after": e.reset_in,
             "limit": e.limit,
         }
@@ -558,7 +517,3 @@ async def api_call(conn, params):
 
 - [Security Guide](../deployment/security)
 - [Configuration Guide](../configuration)
-
-TAGS: rate-limiting, throttling, api-protection, redis, security
-DEPENDS_ON: [django-redis, rest-framework]
-USED_BY: [api-endpoints, async-handlers, authentication]

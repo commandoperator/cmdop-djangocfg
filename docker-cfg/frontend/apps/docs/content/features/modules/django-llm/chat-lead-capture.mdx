@@ -105,7 +105,8 @@ Nothing goes out before the press. Visitors keep the form.
 It needs `@djangocfg/widget-chat` 0.1.90 or later (an older widget shows no card), wired like the form:
 
 ```tsx
-import { requestConfirmRenderer, requestHumanRenderer, sendRequest, submitLead } from '@djangocfg/widget-chat';
+import { requestConfirmRenderer, requestHumanRenderer } from '@djangocfg/widget-chat';
+import { sendRequest, submitLead } from '@djangocfg/widget-chat/assistant';
 
 dataRenderers={{
   request_human: requestHumanRenderer((form) => submitLead({ ...api, threadId, form })),
@@ -156,7 +157,7 @@ urls(service, ..., requests=desk)               # POST threads/<id>/requests/<re
 With the ready chat you do not mount anything. Name the desk (or a function that returns it) in the config, from 2.4.233:
 
 ```python
-chat = ChatConfig(request_desk="apps.assistant.requests.desk")
+chat: ChatConfig = ChatConfig(request_desk="apps.assistant.requests.desk")
 ```
 
 It works without `handoff`. The default kind then offers this desk's card to signed-in people; a kind of your own still lists

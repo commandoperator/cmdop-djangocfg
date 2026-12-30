@@ -85,7 +85,7 @@ Django-RQ provides the **best developer experience** for background tasks in Dja
 - **RQ cron**: cron and interval schedules on RQ's native cron (`rqcron`)
 - **Automatic cleanup**: Built-in cleanup removes old jobs daily
 - **Job TTL**: Configurable TTL for finished and failed jobs
-- **Worker pools**: Multi-process workers with `rqworker-pool`
+- **Worker pools**: Multi-process workers with `rqworker_pool`
 
 ### 📊 Built-in Monitoring
 
@@ -319,7 +319,7 @@ python manage.py rqworker default
 python manage.py rqworker high default low
 
 # Start worker pool (4 workers)
-python manage.py rqworker-pool default --num-workers 4
+python manage.py rqworker_pool default --num-workers 4
 ```
 
 ### 6. Schedule Tasks (Optional)
@@ -574,10 +574,10 @@ python manage.py rqworker default
 python manage.py rqworker high default low
 
 # Worker pool (4 processes)
-python manage.py rqworker-pool default --num-workers 4
+python manage.py rqworker_pool default --num-workers 4
 
 # Worker with logging
-python manage.py rqworker default --verbose
+python manage.py rqworker default -v 2
 ```
 
 ### Start Scheduler
@@ -602,27 +602,6 @@ python manage.py rqstats
 # Real-time stats (refresh every 1s)
 python manage.py rqstats --interval 1
 ```
-
----
-
-## Comparison with ReArq
-
-Both ReArq and Django-RQ are available in django-cfg. Choose based on your needs:
-
-| Feature | Django-RQ | ReArq |
-|---------|-----------|-------|
-| **Python Version** | Sync/Async | Async only |
-| **Django ORM** | ✅ Native | ⚠️ Via sync_to_async |
-| **Setup** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
-| **Ecosystem** | 🌟 Mature (10+ years) | 🌱 Growing |
-| **Database** | Redis only | Redis + DB (Tortoise) |
-| **Monitoring** | Built-in | Built-in |
-| **Performance** | 🚀 10K jobs/s | 🚀 15K jobs/s |
-| **Use Case** | General purpose | Async-first apps |
-
-**Recommendation:**
-- Use **Django-RQ** for most projects (stable, mature ecosystem)
-- Use **ReArq** for async-heavy workloads or if you prefer async/await
 
 ---
 

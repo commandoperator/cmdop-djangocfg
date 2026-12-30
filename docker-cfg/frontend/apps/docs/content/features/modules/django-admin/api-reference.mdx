@@ -19,10 +19,10 @@ from django_cfg.modules.django_admin import AdminConfig
 class AdminConfig(BaseModel):
     # Required
     model: Type[Model]
+    list_display: List[str]
 
     # Display
-    list_display: List[str] = []
-    list_display_links: List[str] | None = None
+    list_display_links: List[str] = []
     list_editable: List[str] = []       # Fields editable directly in list view
     list_per_page: int = 50
     list_max_show_all: int = 200
@@ -72,7 +72,7 @@ class AdminConfig(BaseModel):
     filter_vertical: List[str] = []
     formfield_overrides: Dict[Any, Dict[str, Any]] = {}
     documentation: DocumentationConfig | None = None  # see the Documentation page
-    widgets: List[WidgetConfig] = []                   # e.g. JSONWidgetConfig
+    widgets: List[WidgetConfig] = []                   # JSONWidgetConfig; read for JSON fields only
     save_on_top: bool = False
     save_as: bool = False
     preserve_filters: bool = True
@@ -110,7 +110,7 @@ and the template hooks `list_before_template`, `list_after_template`,
 
 ## Field Types
 
-All field configs are Pydantic models in the discriminated union `FieldConfigType` (16 types), keyed on `ui_widget`. The list below is the real field set; see [Field Types](/features/modules/django-admin/field-types) for usage.
+All field configs are Pydantic models in the discriminated union `FieldConfigType` (16 types and the plain `FieldConfig`). The list below is the real field set; see [Field Types](/features/modules/django-admin/field-types) for usage.
 
 ### FieldConfig (Base)
 
@@ -120,13 +120,13 @@ Fields every field config has:
 class FieldConfig(BaseModel):
     name: str                       # Field name (required)
     title: str | None = None        # Column title
-    ui_widget: str                  # Fixed per subclass, selects the renderer
-    header: bool = False            # Render as the row header (first cell)
+    ui_widget: str | None = None    # Fixed per subclass, selects the renderer
+    header: bool = False            # Set by UserField; no effect on other fields
     ordering: str | None = None     # Sort column / expression
     empty_value: str = "—"          # Shown when the value is None
     icon: str | None = None         # Material icon
-    css_class: str | None = None
-    tooltip: str | None = None
+    css_class: str | None = None    # Accepted, not rendered
+    tooltip: str | None = None      # Accepted, not rendered
 ```
 
 ### Subclass fields
@@ -135,8 +135,8 @@ class FieldConfig(BaseModel):
 | --- | --- | --- |
 | `BadgeField` | `badge` | `variant` (`None`; `primary`, `secondary`, `success`, `danger`, `warning`, `info`), `label_map` (value to variant) |
 | `BooleanField` | `boolean` | `true_icon` (`"check_circle"`), `false_icon` (`"cancel"`) |
-| `CurrencyField` | `currency` | `currency` (`None`), `currency_field`, `secondary_field`, `secondary_currency` (`"USD"`), `precision` (2), `show_sign` (False), `thousand_separator` (True) |
-| `DateTimeField` | `datetime_relative` | `datetime_format` (`None`), `show_relative` (True), `use_local_tz` (True) |
+| `CurrencyField` | `currency` | `currency` (`None`, shown as USD), `precision` (2), `show_sign` (False), `thousand_separator` (True). `currency_field`, `secondary_field` and `secondary_currency` are accepted, but not used yet |
+| `DateTimeField` | `datetime_relative` | `show_relative` (True), `use_local_tz` (True). `datetime_format` is accepted, but not used |
 | `DecimalField` | `decimal` | `decimal_places` (2), `prefix`, `suffix`, `show_sign`, `thousand_separator` |
 | `ForeignKeyField` | `foreignkey` | `display_field` (required), `link_field` (`"id"`), `link_to_admin` (True), `link_icon`, `link_target` (`"_self"`), `subtitle_field`, `subtitle_fields`, `subtitle_template`, `subtitle_separator`, `show_null_as_empty`, `null_display`, `subtitle_css_class` |
 | `ImageField` | `image` | `width`, `height`, `max_width` (`"200px"`), `max_height`, `border_radius`, `caption`, `caption_field`, `caption_template`, `alt_text` |
@@ -161,6 +161,7 @@ class FieldsetConfig(BaseModel):
     title: str                    # Fieldset title
     fields: List[str]             # Field names
     collapsed: bool = False       # Start collapsed
+    css_class: str | None = None  # Extra CSS class
     description: str | None = None  # Optional description
 
     def to_django_fieldset(self) -> Tuple:
@@ -201,7 +202,7 @@ class ActionConfig(BaseModel):
 - **url_path** (str | None): Custom URL path for changelist actions
 - **confirmation** (bool): Ask before running. Bulk: a confirmation page, then a second POST with `post=yes`. Changelist button: the browser's `confirm()`
 - **method** ("post" | "get"): Changelist actions only. `"post"` (default): a POST form with the CSRF token, GET answers 405. `"get"`: a link, for a handler that renders its own page or form
-- **permissions** (list[str]): Required permission codenames
+- **permissions** (list[str] | None): Names of the admin's own checks (`"change"` asks `has_change_permission`). `None`: the right to change the model. `[]`: nothing is asked. `"app.codename"` works for changelist buttons only, see [Actions with Permissions](/features/modules/django-admin/configuration#actions-with-permissions)
 
 **Handler Signatures:**
 - Bulk: `handler(modeladmin, request, queryset) -> None`
@@ -245,6 +246,9 @@ class ServerAdmin(PydanticAdmin):
         form = NamesForm(request.POST or None)
         ...  # a page with its own form: handles GET and its own POST
 ```
+
+Without `permissions` nothing is asked beyond access to the admin: name one on every action that changes something. For a bulk
+action use names such as `"change"`; `"app.codename"` is for buttons only.
 
 A failing permission check hides the button and the URL answers 403. With `confirm`, a
 button asks with `confirm()` before the POST; a bulk action shows a confirmation page and
@@ -296,24 +300,24 @@ from django_cfg.modules.django_admin.base import PydanticAdmin
 class MyAdmin(PydanticAdmin):
     def my_readonly_field(self, obj):
         """Custom display using self.html utilities."""
-        return self.html.inline([
+        return self.html.inline(
             self.html.badge(obj.status, variant="success"),
-            self.html.span(f"Items: {obj.count}", "font-semibold"),
-        ])
+            self.html.span(f"Items: {obj.count}", "cfg-strong"),
+        )
 
     def another_display(self, obj):
         """Format numbers and UUIDs."""
-        return self.html.inline([
+        return self.html.inline(
             self.html.number(obj.price, precision=2, prefix="$"),
             self.html.uuid_short(obj.id, length=6),
-        ])
+        )
 ```
 
 All methods available on `self.html`:
 - **Basic**: `icon()`, `span()`, `text()`, `div()`, `link()`, `empty()`
 - **Code**: `code()`, `code_block()`
 - **Badges**: `badge()`
-- **Composition**: `inline()`, `stacked()`, `icon_text()`, `colored_text()`, `header()`
+- **Composition**: `inline()`, `join()`, `stacked()`, `icon_text()`, `colored_text()`, `header()`
 - **Formatting**: `number()`, `uuid_short()`, `truncate()`
 - **Key-Value**: `key_value()`, `breakdown()`, `divider()`, `key_value_list()`
 - **Progress**: `segment()`, `progress_bar()`
@@ -389,7 +393,9 @@ BaseElements.link(
     url: str,
     text: str,
     css_class: str = "",
-    target: str = ""           # _blank, _self, etc.
+    target: str = "",          # _blank, _self, etc.
+    icon: str | None = None,
+    variant: str | None = None  # success, warning, danger, info, primary
 ) -> SafeString
 ```
 
@@ -678,7 +684,7 @@ KeyValueElements.breakdown(*items) -> SafeString
 #### divider()
 
 ```python
-KeyValueElements.divider(css_class: str = "my-2") -> SafeString
+KeyValueElements.divider(css_class: str = "") -> SafeString
 ```
 
 ### ProgressElements
@@ -704,8 +710,8 @@ Multi-segment progress bar.
 ```python
 ProgressElements.progress_bar(
     *segments,
-    width: str = "w-full max-w-xs",
-    height: str = "h-6",
+    width: str = "",           # extra CSS classes
+    height: str = "",          # extra CSS classes
     show_labels: bool = True,
     rounded: bool = True
 ) -> SafeString
@@ -777,8 +783,8 @@ UserDisplay.simple(
 ```python
 class UserDisplayConfig(BaseModel):
     show_avatar: bool = True
-    show_email: bool = False
-    avatar_size: str = "md"  # sm, md, lg
+    show_email: bool = True
+    avatar_size: int = 32    # 16 to 128
 ```
 
 ### MoneyDisplay
@@ -801,7 +807,7 @@ class MoneyDisplayConfig(BaseModel):
     decimal_places: int = 2
     thousand_separator: bool = True
     show_currency_symbol: bool = True
-    show_sign: bool = False
+    show_sign: bool = True
     smart_decimal_places: bool = False  # Auto-adjust based on amount
     rate_mode: bool = False             # Special formatting for rates
 ```
@@ -828,8 +834,9 @@ DateTimeDisplay.compact(
 **DateTimeDisplayConfig:**
 ```python
 class DateTimeDisplayConfig(BaseModel):
-    datetime_format: str = "%Y-%m-%d %H:%M"
-    show_relative: bool = False
+    datetime_format: str = "%Y-%m-%d %H:%M:%S"  # read by compact() only
+    show_relative: bool = True
+    use_local_tz: bool = True
 ```
 
 ## Icons
@@ -863,7 +870,7 @@ Icons.ERROR
 Icons.WARNING
 Icons.MOUSE
 Icons.API
-Icons.PACKAGE
+Icons.INVENTORY_2
 Icons.HISTORY
 Icons.SUPPORT_AGENT
 Icons.SMART_TOY
@@ -930,7 +937,7 @@ class BadgeVariant(str, Enum):
 from django_cfg.modules.django_admin import BadgeConfig
 
 class BadgeConfig(BaseModel):
-    variant: BadgeVariant = BadgeVariant.PRIMARY
+    variant: BadgeVariant = BadgeVariant.INFO
     icon: str | None = None
     css_classes: List[str] = []
 ```
@@ -943,7 +950,7 @@ Discriminated union of all 16 field config types. Use for type narrowing in cust
 from django_cfg.modules.django_admin import FieldConfigType
 
 # FieldConfigType is a Union of all concrete FieldConfig subclasses,
-# discriminated on the `ui_widget` literal field.
+# told apart by their class.
 # Use it as the type annotation for display_fields entries:
 display_fields: List[FieldConfigType] = [
     BadgeField(name="status"),

@@ -11,7 +11,7 @@ Analytics works with **no configuration at all**. Every field below has a defaul
 from django_cfg import DjangoConfig, AnalyticsConfig
 
 class MyConfig(DjangoConfig):
-    analytics = AnalyticsConfig()   # this is also the default — you can omit it
+    analytics: AnalyticsConfig = AnalyticsConfig()   # this is also the default — you can omit it
 ```
 
 ## Why it is on by default
@@ -28,7 +28,7 @@ To turn it off:
 
 ```python
 class MyConfig(DjangoConfig):
-    analytics = AnalyticsConfig(enabled=False)
+    analytics: AnalyticsConfig = AnalyticsConfig(enabled=False)
 ```
 
 ## Fields
@@ -92,7 +92,7 @@ Several frontends can share one django-cfg backend. **The domain is the identifi
 
 ```python
 class MyConfig(DjangoConfig):
-    security_domains = [
+    security_domains: list[str] = [
         "example.com",              # marketing site
         "app.example.com",          # the product
         "docs.example.com",         # documentation

@@ -259,7 +259,7 @@ Older installations may already contain loose `countries.json`, `states.json` or
 ```python
 from django_cfg.models.django.geo import GeoConfig
 
-geo = GeoConfig(countries=["BB", "BS", "KY", "LC", "TC"])   # keep tables small
+geo: GeoConfig = GeoConfig(countries=["BB", "BS", "KY", "LC", "TC"])   # keep tables small
 ```
 
 | Field | Default | Purpose |

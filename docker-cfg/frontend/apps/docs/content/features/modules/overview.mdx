@@ -52,6 +52,8 @@ Modules automatically find your configuration:
 # api/config.py
 class MyProjectConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
+        backend=env.email.backend,  # "console" by default
+        default_from="noreply@example.com",
         host=env.email.host,
         port=env.email.port
     )
@@ -145,16 +147,11 @@ telegram.send_document(
 
 ### Health Check Module
 
-Django-CFG provides health check views:
+`add_django_cfg_urls()` mounts the health checks for you:
 
-```python
-# In your urls.py
-from django_cfg.modules.django_health import HealthCheckView, SimpleHealthView
-
-urlpatterns = [
-    path('healthz/ready', HealthCheckView.as_view(), name='health-check'),
-    path('healthz', SimpleHealthView.as_view(), name='health-simple'),
-]
+```bash
+curl http://localhost:8000/healthz         # the process answers
+curl http://localhost:8000/healthz/ready   # how the database and the cache are, under "checks"
 ```
 
 **Built-in Checks:**
@@ -192,7 +189,7 @@ Type-safe task scheduling with Django-RQ for background job processing:
 from django_cfg import DjangoRQConfig, RQQueueConfig, RQScheduleConfig
 
 # In config.py
-django_rq = DjangoRQConfig(
+django_rq: DjangoRQConfig = DjangoRQConfig(
     enabled=True,
     redis_db=0,  # Required: unique per project (0-15)
     queues=[
@@ -216,7 +213,7 @@ django_rq = DjangoRQConfig(
 )
 ```
 
-**Features:** High performance (10K+ jobs/sec), cron & interval scheduling, built-in monitoring (Admin, REST API, Prometheus), job dependencies, retry logic, type-safe configuration, and production-ready error handling.
+**Features:** Cron & interval scheduling, built-in monitoring (Admin, REST API, Prometheus), job dependencies, retry logic, type-safe configuration, and production-ready error handling.
 
 **Learn more:** [Django-RQ Integration Documentation](/features/modules/django-rq)
 
@@ -253,7 +250,6 @@ response = client.chat_completion(
         {"role": "system", "content": "You are a helpful Django expert"},
         {"role": "user", "content": "How do I optimize Django queries?"}
     ],
-    model="gpt-4"
 )
 ```
 
@@ -402,27 +398,24 @@ Modules automatically discover your Django-CFG configuration:
 ```python
 # No manual configuration needed!
 email = DjangoEmailService()  # Finds EmailConfig automatically
-health = DjangoHealthService()  # Finds all health-related configs
-telegram = DjangoTelegramService()  # Finds TelegramConfig automatically
+telegram = DjangoTelegram()  # Finds TelegramConfig automatically
 ```
 
 ### Configuration Validation
 
 ```python
 # api/config.py
+from pydantic import model_validator
+
 class MyProjectConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(...)
-    
-    def validate_modules(self):
-        """Custom validation for modules."""
-        # Ensure email is configured for production
-        if self.is_prod and not self.email.host:
-            raise ValueError("Email host required for production")
 
-        # Validate Telegram config
-        if hasattr(self, 'telegram') and self.telegram:
-            if not self.telegram.bot_token:
-                raise ValueError("Telegram bot token is required")
+    @model_validator(mode="after")
+    def check_services(self):
+        """Runs when the config is created; an error stops the start."""
+        if self.is_production and self.email.backend == "console":
+            raise ValueError("Production needs a mail backend that sends")
+        return self
 ```
 
 ## All Modules
@@ -434,6 +427,7 @@ class MyProjectConfig(DjangoConfig):
 | [Monitor](/features/modules/django-monitor) | Application performance monitoring | No |
 | [Logging](/features/modules/django-logging) | Structured logging | No |
 | [Health Checks](/features/modules/django-health) | Auto-configuring health check endpoints | No |
+| [Browser errors](/features/modules/django-frontend-errors) | Errors of your pages, one row for each kind | No |
 
 ### Communication
 
@@ -441,13 +435,18 @@ class MyProjectConfig(DjangoConfig):
 |--------|-------------|----------|
 | [Django-RQ](/features/modules/django-rq) | Redis Queue task processing and scheduling | Yes (rq) |
 | [Email](/features/modules/django-email) | Auto-configuring email service | No |
-| [Telegram](/features/modules/django-telegram) | Telegram bot notifications | Yes (httpx) |
+| [Telegram](/features/modules/django-telegram) | Telegram bot notifications | No |
+| [Realtime](/features/modules/django-realtime) | WebSocket topics, `publish()` from any Django code | Yes (`realtime`) |
+| [Leads](/features/modules/django-leads) | Hand the leads of a site to a CRM that runs elsewhere | No |
+| [Form checks](/features/modules/django-form-check) | One signed lead a day proves that a form still reaches a person | No |
+| [Notion](/features/modules/django-notion) | Leads mirrored into a Notion database | No |
+| [GitHub](/features/modules/django-github) | Repositories, releases and files from GitHub | No |
 
 ### Commerce
 
 | Module | Description | Optional |
 |--------|-------------|----------|
-| [Payments](/features/modules/django-payments) | Provider-agnostic one-time payments (Stripe-first) with idempotent webhooks, refunds, and reconciliation | Yes (stripe) |
+| [Payments](/features/modules/django-payments) | One-time payments and subscriptions (Stripe first) with webhooks, refunds and reconciliation | Yes (stripe) |
 
 ### Admin & UI
 
@@ -469,7 +468,8 @@ class MyProjectConfig(DjangoConfig):
 | Module | Description | Optional |
 |--------|-------------|----------|
 | [LLM Integration](/features/modules/django-llm) | Multi-provider LLM client with caching | Yes |
-| [LLM Balance Monitoring](./django-llm/balance-monitoring) | Provider balance monitoring with alerts | Yes |
+| [MCP](/features/modules/django-mcp) | A server that gives AI assistants tools over your project | No |
+| [LLM Balance Monitoring](/features/modules/django-llm/balance-monitoring) | Provider balance monitoring with alerts | Yes |
 
 ### Data & Tools
 
@@ -477,6 +477,8 @@ class MyProjectConfig(DjangoConfig):
 |--------|-------------|----------|
 | [Sitemap & IndexNow](/features/modules/django-sitemap) | Sitemap sources as a JSON feed for Next.js; IndexNow push to Bing, Yandex and others | No |
 | [Currency](/features/modules/django-currency) | Multi-currency conversion with MoneyField | No |
-| [Import/Export](/features/modules/django-import-export) | Excel import/export integration | Yes (django-import-export) |
+| [Import/Export](/features/modules/django-import-export) | Excel import/export integration | No |
 | [File Cleanup](/features/modules/django-cleanup) | Auto file cleanup on model delete | No |
+| [Visitor geo](/features/modules/django-visitor-geo) | The country of a visitor on `request.geo` | No |
+| [Migrator](/features/modules/django-migrator) | Migrations over several databases | No |
 | [Tailwind CSS](/features/modules/django-tailwind) | Tailwind layout templates and utilities | No |

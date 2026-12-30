@@ -22,7 +22,7 @@ general so other mirrors can join later.
 # config.py
 from django_cfg.modules.django_notion import NotionConfig, NotionTarget
 
-notion = NotionConfig(
+notion: NotionConfig = NotionConfig(
     enabled=True,
     project="my-project",  # prefix of the idempotency key
     project_keys={"site-a": "brand-a", "site-b": "brand-b", "site-c": "brand-c"},
@@ -65,7 +65,7 @@ configured proxy or perform its own automatic 429/5xx retries.
 ```python
 from django_cfg import EgressConfig
 
-egress = EgressConfig(
+egress: EgressConfig = EgressConfig(
     proxy_url="http://egress:8888",
     # Optional explicit direct exceptions (use only for approved destinations).
     direct_hosts=[],
@@ -167,7 +167,7 @@ snapshot to detect any dead rows that an alert receiver missed.
 ```python
 from django_cfg import NotionConfig, NotionLead, NotionTarget   # also exported from the package root
 
-notion = NotionConfig(
+notion: NotionConfig = NotionConfig(
     enabled=True,
     targets={"crm": NotionTarget(data_source_id="...", token=None)},  # token=SecretStr(...) = this target's own integration
     project_keys={"default": "my-project"},  # django-cfg site key -> project key
@@ -195,8 +195,8 @@ One key identifies a project (a product, a brand) in every CRM table: Leads `Bra
 a lowercase slug (`my-project`, `my-brand`), set **by the server per site**, never typed or sent by the visitor: it is attribution.
 
 ```python
-notion = NotionConfig(enabled=True, project_keys={"default": "my-project"}, targets={...})          # one site
-notion = NotionConfig(enabled=True, project_keys={"site-a": "brand-a", "site-b": "brand-b"}, ...)  # one backend, several sites
+notion: NotionConfig = NotionConfig(enabled=True, project_keys={"default": "my-project"}, targets={...})          # one site
+notion: NotionConfig = NotionConfig(enabled=True, project_keys={"site-a": "brand-a", "site-b": "brand-b"}, ...)  # one backend, several sites
 ```
 
 - **Which site.** The keys of `project_keys` are django-cfg site keys ([`DjangoConfig.sites`](/configuration/sites); a
@@ -239,7 +239,7 @@ later. With no Notion token for the lead nothing waits. The acknowledgement wait
 link.
 
 **Acknowledgement letter.** Plain text only, no HTML part, no template, no tracking. Language from the lead's `Locale`
-(`Accept-Language`, filled by the request-context middleware): en, ru, ko, de, fr, es, pt, zh, ja, ar, else English; the words live
+(`Accept-Language`, filled by the request-context middleware): en, ru, ko, de, fr, es, pt, zh, ja, else English; the words live
 in `notify_texts.py`. Content: greeting (by name when known), "we received your request", optionally "We usually reply within
 `acknowledge_reply_within`" (free text such as `2 business hours`, not translated; omitted when empty), a recap (form, message
 excerpt of at most 200 characters), a signature with the project name and `site_url` (the only link). `Reply-To` is the first admin

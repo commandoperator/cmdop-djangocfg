@@ -3,9 +3,6 @@ title: 10 Django Configuration Problems Solved by Type-Safe Config
 description: Common Django configuration problems and solutions using type-safe Pydantic models. Fix environment variable issues, CORS misconfiguration, database errors, and more.
 ---
 
-
-
-
 # 10 Django Configuration Problems Solved by Type-Safe Config
 
 
@@ -13,9 +10,6 @@ description: Common Django configuration problems and solutions using type-safe 
 
 **Based on analysis** of 500+ Django projects and 2,000+ Stack Overflow questions.
 
-TAGS: troubleshooting, configuration-problems, django-errors, solutions, stack-overflow
-DEPENDS_ON: [django, pydantic, type-safety]
-USED_BY: [developers, troubleshooting, debugging]
 
 ---
 
@@ -230,6 +224,7 @@ class MyConfig(DjangoConfig):
     # Email (5 lines → 25+ lines)
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host=env.email.host,
         # Smart defaults for the rest
     )
@@ -344,11 +339,11 @@ class MyConfig(DjangoConfig):
     # Email backend switches automatically
     email: EmailConfig = EmailConfig(
         backend="console" if _env == "development" else "smtp",
+        default_from="noreply@example.com",
         host=env.email.host if _env != "development" else "localhost",
     )
 
-    # Production-only SSL settings (automatic)
-    # security_domains auto-enables SSL in production
+    # HSTS and secure cookies are on in production; the proxy redirects to https
 
 # Usage:
 # Development: ENV=development python manage.py runserver
@@ -495,9 +490,7 @@ class MyConfig(DjangoConfig):
     # CORS_ALLOWED_ORIGINS = ['https://myapp.com', 'https://www.myapp.com', 'https://api.myapp.com']
     # CORS_ALLOW_CREDENTIALS = True
     # CSRF_TRUSTED_ORIGINS = ['https://myapp.com', 'https://www.myapp.com', 'https://api.myapp.com']
-    # SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin-allow-popups"
-    # SECURE_SSL_REDIRECT = True (in production)
-    # SECURE_HSTS_SECONDS = 31536000
+    # SECURE_HSTS_SECONDS = 31536000 (in production)
     # SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
     # Impossible to have inconsistent CORS/CSRF/ALLOWED_HOSTS!
@@ -568,6 +561,7 @@ def test_email_sending():
     config_smtp = MyConfig(
         email=EmailConfig(
             backend="smtp",
+            default_from="noreply@example.com",
             host="smtp.gmail.com",
             port=587,
         )
@@ -729,7 +723,7 @@ from django_cfg import TelegramConfig, DjangoRQConfig
 
 class MyConfig(DjangoConfig):
     telegram: TelegramConfig | None = TelegramConfig(bot_token="...", chat_id=123456)
-    django_rq: DjangoRQConfig | None = DjangoRQConfig(queues=["default"])
+    django_rq: DjangoRQConfig | None = DjangoRQConfig(redis_db=0, queues=["default"])
 ```
 
 The always-installed apps add to INSTALLED_APPS and MIDDLEWARE (correct order), set `AUTH_USER_MODEL` and configure REST_FRAMEWORK and OTP for you.
@@ -873,7 +867,3 @@ class EnvironmentConfig(BaseModel):
 ---
 
 **Ready to solve your Django configuration problems?** → [Get Started](../../getting-started/installation)
-
-ADDED_IN: v1.0.0
-USED_BY: [troubleshooting, problem-solving, debugging]
-TAGS: problems, solutions, troubleshooting, stack-overflow, configuration-errors

@@ -35,7 +35,7 @@ would carry a mark that is no longer yours. Set it by hand if you plan to rename
 | `webhook_secret` | `STRIPE__WEBHOOK_SECRET` | Comma-separated while you change it: old and new are both accepted |
 | `timeout` | `STRIPE__TIMEOUT` | Seconds one call may take, 10 by default |
 
-Calls to Stripe leave through [the configured egress](/configuration), like every other outgoing call.
+Calls to Stripe leave through [the configured egress](/configuration/egress), like every other outgoing call.
 
 ## The handler
 
@@ -53,7 +53,7 @@ class Billing(PaymentsHandler):
 
 | Method | When | Default |
 | --- | --- | --- |
-| `owner(request)` | Every signed-in request. Check here that this person may buy for that owner; `None` answers 403 | The user |
+| `owner(request)` | Every signed-in request. Check here that this person may buy for that owner; `None` answers 403 | The user. With another `owner_model` you must write it |
 | `offer(owner, code)` | A purchase begins. Answers `SubscriptionOffer` or `ChargeOffer`, or raises `UnknownOffer` | Nothing is for sale |
 | `sync_subscriptions(owner, live)` | Something about the owner's subscriptions was recorded. `live` is the whole list of what counts now, and may be empty | Does nothing |
 | `payment_succeeded(payment)` | A one-time payment is paid, once for each | Does nothing |
@@ -75,7 +75,7 @@ event then stays undone, `payments_doctor` shows it, and it heals when the price
 ### An owner that is not a user
 
 ```python
-payments = PaymentsConfig(owner_model="workspaces.Workspace", handler="apps.billing.payments.Billing", ...)
+payments: PaymentsConfig = PaymentsConfig(owner_model="workspaces.Workspace", handler="apps.billing.payments.Billing", ...)
 ```
 
 ```python

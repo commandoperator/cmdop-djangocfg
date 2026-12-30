@@ -1,5 +1,5 @@
 """
-Example MCP Tools for Carapis Project
+An example of a tool for AI agents
 
 These tools are auto-discovered and registered at Django startup.
 """

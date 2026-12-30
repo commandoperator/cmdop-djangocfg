@@ -13,29 +13,31 @@ Add an `EmailConfig` to your `DjangoConfig`:
 
 ```python
 # config.py
+import os
+
 from django_cfg import DjangoConfig
 from django_cfg.models.services.email import EmailConfig
 
 class MyConfig(DjangoConfig):
-    project_name = "My Project"
+    project_name: str = "My Project"
 
-    email = EmailConfig(
+    email: EmailConfig = EmailConfig(
         backend="smtp",
         host="smtp.gmail.com",
         port=587,
-        username="${EMAIL_USER}",
-        password="${EMAIL_PASSWORD}",
+        username=os.environ["EMAIL_USER"],
+        password=os.environ["EMAIL_PASSWORD"],
         use_tls=True,
         default_from="noreply@example.com",
     )
 
-    admin_emails = ["admin@example.com"]
+    admin_emails: list[str] = ["admin@example.com"]
 ```
 
 For development, use the console backend so emails print to stdout instead of being sent:
 
 ```python
-email = EmailConfig(backend="console")
+email: EmailConfig = EmailConfig(backend="console")
 ```
 
 ## Step 2: Send Your First Email

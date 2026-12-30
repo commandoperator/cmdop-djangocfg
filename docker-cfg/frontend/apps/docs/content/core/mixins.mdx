@@ -40,12 +40,18 @@ CORS for public endpoints is handled separately by `PublicAPICORSMiddleware`. Co
 
 ```python
 from django_cfg.mixins import PublicAPIMixin
-from rest_framework import viewsets
+from rest_framework import mixins, viewsets
 
-class LeadViewSet(PublicAPIMixin, viewsets.ModelViewSet):
+class LeadViewSet(PublicAPIMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     queryset = Lead.objects.all()
     serializer_class = LeadSerializer
 ```
+
+`AllowAny` holds for every action, so give a public view only the actions that everybody may do. A `ModelViewSet` here would let
+anybody list, change and delete all leads.
+
+Nobody is recognised on such a view: `request.user` is anonymous also for somebody who has signed in, and the CSRF check of a session
+does not run.
 
 Typical uses: contact forms, newsletter subscriptions, public product listings, OTP requests, health checks.
 
@@ -56,7 +62,10 @@ Typical uses: contact forms, newsletter subscriptions, public product listings, 
 **Purpose:** Endpoints accessible to any authenticated user. The user must supply a valid JWT Bearer token or have an active session.
 
 **Permission class:** `IsAuthenticated`
-**Authentication classes:** `JWTAuthentication`, `SessionAuthentication`
+**Authentication classes:** `JWTAuthenticationWithLastLogin`, `SessionAuthentication`
+
+The person's own sign-in only. An API key is refused here, although the default classes of a project accept one. For a view that keys may use,
+leave the mixin out and set `permission_classes` alone.
 
 ```python
 from django_cfg.mixins import ClientAPIMixin
@@ -79,7 +88,7 @@ Typical uses: user profile, order history, personal settings, any resource scope
 **Purpose:** Endpoints restricted to Django staff users (`is_staff=True`). Supports three authentication methods to cover SPAs, the Django admin panel, and scripts.
 
 **Permission class:** `IsAdminUser`
-**Authentication classes:** `JWTAuthentication`, `SessionAuthentication`, `BasicAuthentication`
+**Authentication classes:** `JWTAuthenticationWithLastLogin`, `SessionAuthentication`, `FirstFactorBasicAuthentication`
 
 ```python
 from django_cfg.mixins import AdminAPIMixin
@@ -94,7 +103,7 @@ Authentication methods in order:
 
 1. **JWT Bearer token** — for frontend SPA dashboards.
 2. **Session** — for views embedded in the Django admin.
-3. **Basic Auth** — for scripts and testing.
+3. **Basic Auth** — for scripts and testing. An account with a second factor cannot use it.
 
 Typical uses: admin dashboards, content moderation, support tooling, internal reporting endpoints.
 
@@ -105,7 +114,7 @@ Typical uses: admin dashboards, content moderation, support tooling, internal re
 **Purpose:** Endpoints restricted to superusers only (`is_superuser=True`). More restrictive than `AdminAPIMixin` — staff users without the superuser flag are denied.
 
 **Permission class:** `IsSuperUser` (custom, checks `request.user.is_superuser`)
-**Authentication classes:** `JWTAuthentication`, `SessionAuthentication`, `BasicAuthentication`
+**Authentication classes:** `JWTAuthenticationWithLastLogin`, `SessionAuthentication`, `FirstFactorBasicAuthentication`
 
 ```python
 from django_cfg.mixins import SuperAdminAPIMixin
@@ -150,9 +159,9 @@ class SpecialViewSet(ClientAPIMixin, viewsets.ModelViewSet):
 Use `get_permissions()` to apply different access tiers per action:
 
 ```python
-from django_cfg.mixins import PublicAPIMixin, ClientAPIMixin
+from django_cfg.mixins import ClientAPIMixin
 from rest_framework import viewsets
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 
 class ArticleViewSet(ClientAPIMixin, viewsets.ModelViewSet):
     """Read-only public, write requires auth."""
@@ -161,19 +170,13 @@ class ArticleViewSet(ClientAPIMixin, viewsets.ModelViewSet):
         if self.action in ('list', 'retrieve'):
             return [AllowAny()]
         return super().get_permissions()
-
-    def get_authenticators(self):
-        if self.action in ('list', 'retrieve'):
-            return []
-        return super().get_authenticators()
 ```
+
+Leave `get_authenticators()` alone: DRF calls it before it sets `self.action`, so a check of the action there fails with an
+`AttributeError`. A visitor without a token passes the authentication classes and arrives as anonymous; an expired token is still a 401.
 
 ## Related
 
 - [./middleware](./middleware) — Middleware classes including `PublicEndpointsMiddleware` and `JWTAuthenticationWithLastLogin`
 - [../features/drf-guide/drf-viewsets](../features/drf-guide/drf-viewsets) — ViewSet patterns and DRF guide
 - [../configuration](../configuration) — JWT and authentication configuration
-
-TAGS: mixins, authentication, permissions, drf, viewsets, jwt
-DEPENDS_ON: [authentication, middleware]
-USED_BY: [extensions, api-generation, drf-guide]

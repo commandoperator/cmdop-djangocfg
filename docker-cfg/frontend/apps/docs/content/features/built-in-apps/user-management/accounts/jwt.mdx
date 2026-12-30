@@ -25,7 +25,7 @@ turn the sessions of a running project from a day into a year.
 from django_cfg import DjangoConfig, JWTConfig
 
 class MyConfig(DjangoConfig):
-    jwt = JWTConfig()  # long sessions: 1-year access and refresh · rotation + blacklist on
+    jwt: JWTConfig = JWTConfig()  # long sessions: 1-year access and refresh · rotation + blacklist on
 ```
 
 That bare `JWTConfig()` gives long sessions that can be revoked. Override only if
@@ -65,7 +65,7 @@ Keep test reports to outcomes and counts, without token contents.
 ### Token Lifetimes
 
 ```python
-jwt = JWTConfig(
+jwt: JWTConfig = JWTConfig(
     access_token_lifetime_minutes=30,    # MINUTES. Default None = max (1 year). Set 30 for short access tokens.
     refresh_token_lifetime_days=90,      # Default None = max (1 year).
     rotate_refresh_tokens=True,          # Rotate on every refresh (default)
@@ -84,7 +84,7 @@ An ordinary sign-out ends the refresh token; a copy of the access token works un
 within the hour, and people stay signed in:
 
 ```python
-jwt = JWTConfig(
+jwt: JWTConfig = JWTConfig(
     access_token_lifetime_minutes=60,
     refresh_rotation_days=30,          # swap the refresh token once a month, not at every renewal
     refresh_reuse_grace_seconds=60,    # a lost answer is given again
@@ -113,7 +113,7 @@ Before you switch a project:
 ### Security Settings
 
 ```python
-jwt = JWTConfig(
+jwt: JWTConfig = JWTConfig(
     algorithm="HS256",           # HS256 | HS384 | HS512 | RS256 | RS384 | RS512 | ES256...
     update_last_login=True,      # Update user.last_login on token issue
     leeway=0,                    # Expiry leeway in seconds (0 = strict)
@@ -125,7 +125,7 @@ jwt = JWTConfig(
 ### Token Claims
 
 ```python
-jwt = JWTConfig(
+jwt: JWTConfig = JWTConfig(
     user_id_field="id",              # User model field for ID
     user_id_claim="user_id",         # JWT claim name for user ID
     token_type_claim="token_type",   # JWT claim name for token type
@@ -267,7 +267,7 @@ Keeping `HS256` for tokens is fine. For multi-service verification without
 sharing a secret, `RS256` is convenient:
 
 ```python
-jwt = JWTConfig(algorithm="RS256")
+jwt: JWTConfig = JWTConfig(algorithm="RS256")
 ```
 
 ---
@@ -289,7 +289,7 @@ SIMPLE_JWT = {
 After:
 ```python
 # config.py
-jwt = JWTConfig()   # secure defaults; everything configured automatically
+jwt: JWTConfig = JWTConfig()   # secure defaults; everything configured automatically
 ```
 
 ---
@@ -305,6 +305,3 @@ config.jwt.get_effective_access_token_lifetime()
 settings = config.jwt.to_django_settings(config.secret_key)
 settings['SIMPLE_JWT']['ACCESS_TOKEN_LIFETIME']   # → timedelta(minutes=30)
 ```
-
-TAGS: jwt, JWTConfig, token rotation, simplejwt, token lifetime
-DEPENDS_ON: [index, otp]

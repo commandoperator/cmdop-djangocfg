@@ -45,6 +45,12 @@ It appears from the second visit after 8 seconds, is silent for 14 days after a 
 `<PwaInstallButton />` puts the same into a menu. `pausePwaInstall()` holds the offer back during a call or a checkout. A
 fixed button of yours adds `var(--pwa-install-h, 0px)` to its distance from the bottom.
 
+A site with a bar of its own at the bottom says how high our small cards ("This page is available in …", a running Google One Tap sign-in) stand:
+
+```css
+.has-bottom-bar { --cfg-hint-bottom: 5.5rem; }
+```
+
 ## Tokens
 
 `--safe-top/right/bottom/left` (equal to `--app-safe-*` when set, otherwise `env(safe-area-inset-*)`) and `--app-height: 100dvh` live in ui-core `base.css`. Safe-area insets are non-zero only when the host sets `viewport-fit=cover`.

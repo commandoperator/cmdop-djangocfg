@@ -179,6 +179,7 @@ See [Visitor Geo](/features/modules/django-visitor-geo).
 
 - Reads `X-Timezone` header (sent by the generated TS SDK auth interceptor) and calls `django.utils.timezone.activate()`.
 - Parses `X-Client-Time` (ISO-8601) and attaches it as `request.client_time`.
+- **A report by day needs a zone of its own.** `__date`, `TruncDate` and `timezone.localdate()` follow the zone of whoever asks, so two people see different numbers for one day, and a cached answer keeps the zone of the first. Name the zone: `TruncDate("created_at", tzinfo=ZoneInfo("UTC"))`, or wrap the view in `timezone.override(...)`.
 - After the response, persists the timezone to `CustomUser.timezone` via a single `UPDATE` query if the value changed.
 - Uses an in-process cache (up to 2000 entries, keyed by `user_pk + tz string`) to avoid repeated DB writes within the same worker lifetime.
 
@@ -537,7 +538,3 @@ LOGGING = {
 - [./routing](./routing) — URL routing and extension URL patterns
 - [./startup](./startup) — Startup validation hooks
 - [./mixins](./mixins) — API access mixins for ViewSets
-
-TAGS: middleware, authentication, real-ip, timezone, pagination, pool-cleanup, public-endpoints, route-debug, admin-notifications
-DEPENDS_ON: [authentication, accounts, routing]
-USED_BY: [all-apps, api-generation, monitoring]

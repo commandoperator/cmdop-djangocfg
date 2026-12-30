@@ -289,32 +289,6 @@ class ProductViewSet(AdminAPIMixin, viewsets.ModelViewSet):
         return super().get_permissions()
 ```
 
-## Frontend Integration
-
-### ContactPage Component
-
-```tsx
-import { ContactPage } from '@djangocfg/layouts';
-
-function Contact() {
-  return <ContactPage />;  // Uses default API URL
-}
-```
-
-### Custom API URL
-
-```tsx
-import { ContactPage } from '@djangocfg/layouts';
-
-function Contact() {
-  return (
-    <ContactPage
-      apiUrl="https://api.myapp.com/cfg/leads/submit/"
-    />
-  );
-}
-```
-
 ## Security Best Practices
 
 ### 1. Use middleware for public endpoints
@@ -340,13 +314,12 @@ class UserViewSet(AdminAPIMixin, viewsets.ModelViewSet):
 
 ```python
 # config.py
-config = DjangoConfig(
-    security_domains=[
+class MyConfig(DjangoConfig):
+    security_domains: list[str] = [
         "myapp.com",
         "admin.myapp.com",
-    ],
+    ]
     # ...
-)
 ```
 
 ## Middleware Order
@@ -371,6 +344,3 @@ This is configured automatically by Django-CFG.
 - [Middleware System](./middleware)
 - [Security Guide](../deployment/security)
 
-TAGS: cors, api, middleware, public-api, security
-DEPENDS_ON: [rest-framework, django-views]
-USED_BY: [leads, contact-forms, webhooks]

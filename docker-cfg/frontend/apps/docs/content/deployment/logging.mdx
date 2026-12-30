@@ -25,7 +25,7 @@ Find what is noisy with `docker logs <container> 2>&1 | python manage.py log_noi
 
 ## Where Logs Go
 
-Logging follows 12-factor: **stdout/stderr by default, a file only when you ask**. Importing `django_cfg` never creates `logs/` and never touches your root handlers; the `LOGGING` dict is generated from `DjangoConfig` and your own `LOGGING` overrides it.
+Logging follows 12-factor: **the process output (stderr) by default, a file only when you ask**. Docker collects both streams. Importing `django_cfg` never creates `logs/` and never touches your root handlers; the `LOGGING` dict is generated from `DjangoConfig` and your own `LOGGING` overrides it.
 
 | Mode | Console | File |
 | --- | --- | --- |
@@ -38,8 +38,8 @@ In every mode monitor events also go to `djangocfg/monitor.log` (10 MB x 5) in `
 
 ```bash
 DJANGO_CFG_LOG_FORMAT=json      # one JSON object per line (default: json off a terminal, text at one)
-DJANGO_CFG_LOG_LEVEL=INFO       # level of the django_cfg loggers
-DJANGO_CFG_LOG_DIR=/var/log/app # also django.log there (size-rotated: 10 MB x 5, pruned at boot); same as logging.dir
+DJANGO_CFG_LOG_LEVEL=INFO       # level of the django_cfg loggers and of root, so of your own too (root stops at INFO)
+DJANGO_CFG_LOG_DIR=/var/log/app # also django.log there, for the django_cfg loggers (size-rotated: 10 MB x 5, pruned at boot); same as logging.dir
 ```
 
 **Text format:**
@@ -100,6 +100,22 @@ import logging
 
 logger = logging.getLogger(__name__)
 ```
+
+### Your own loggers
+
+They have no level of their own and follow the root: `WARNING` in production, `INFO` on a development `runserver`. So a
+`logger.info(...)` of your app is not seen in production until you ask for it. `log_levels` sets a level for one package:
+
+```python
+from django_cfg import DjangoConfig, DjangoLoggingConfig
+
+class MyConfig(DjangoConfig):
+    logging: DjangoLoggingConfig = DjangoLoggingConfig(
+        log_levels={"apps.shop": "INFO", "apps.shop.sync": "DEBUG"},
+    )
+```
+
+`django.log` in `logging.dir` holds the `django_cfg` loggers only. Records of your own apps go to the process output.
 
 **Level sources (priority order):**
 1. `DjangoConfig(logging=DjangoLoggingConfig(level=...))`
@@ -162,6 +178,8 @@ logger.error("Order failed")
 
 ### 2. Use Structured Logging
 
+The fields of `extra` are keys of the JSON line. The text format does not print them.
+
 ```python
 # Good - structured data
 logger.info("api_call", extra={
@@ -193,11 +211,8 @@ except PaymentError as e:
 ### 4. Avoid Logging Sensitive Data
 
 ```python
-# Good - sanitized
-logger.info("User logged in", extra={
-    "user_id": user.id,
-    "username": user.username
-})
+# Good - an id is enough
+logger.info("User logged in", extra={"user_id": user.id})
 
 # Bad - includes password!
 logger.debug("Login attempt: %s / %s", username, password)
@@ -209,7 +224,7 @@ logger.debug("Login attempt: %s / %s", username, password)
 
 ### Sentry Integration
 
-Django-CFG logging works with Sentry handlers:
+The Sentry SDK works beside it:
 
 ```python
 import sentry_sdk
@@ -219,7 +234,7 @@ sentry_sdk.init(
     environment="production",
 )
 
-# Django-CFG logger automatically sends ERROR+ to Sentry
+# The SDK itself listens to `logging` and sends ERROR and above
 logger.error("Payment failed", exc_info=True)  # → Sent to Sentry
 ```
 
@@ -240,27 +255,15 @@ datadog-agent             # Datadog
 
 ## Advanced Usage
 
-### Custom Logger Instance
-
-```python
-import logging
-
-# Get named logger
-my_logger = logging.getLogger("myapp.payments")
-
-# Use with module-specific settings
-my_logger.info("Payment processed")
-```
-
 ### Log Formatting Helpers
 
 ```python
 from django_cfg.modules.django_logging import sanitize_extra, RESERVED_LOG_ATTRS
 
-# Remove reserved attributes before logging
+# A reserved name in `extra` is a KeyError: sanitize_extra puts ctx_ before it
 extra_data = {
     "user_id": 123,
-    "name": "test",  # Reserved attr - will be removed
+    "name": "test",  # becomes ctx_name
     "action": "login"
 }
 
@@ -274,19 +277,10 @@ logger.info("User action", extra=clean_data)
 
 ### Logs Not Appearing
 
-**Check debug mode:**
-```python
-from django_cfg.core.state import get_current_config
-
-config = get_current_config()
-print(f"Debug mode: {config.debug}")  # Should match expected environment
-```
-
 **Check log level:**
 ```python
 import logging
-logger = logging.getLogger('django_cfg')
-print(f"Logger level: {logger.level}")  # 10=DEBUG, 30=WARNING
+print(logging.getLogger("apps.shop").getEffectiveLevel())  # 10 DEBUG, 20 INFO, 30 WARNING
 ```
 
 ### File Logs Not Created
@@ -308,31 +302,9 @@ print(resolve_monitor_log_dir())   # None = nothing writable: monitor events on 
 
 The directory is created when the first record is written. If a directory you configured (`DJANGO_CFG_LOG_DIR` / `logging.dir`) is not writable, django-cfg logs one warning (`cannot write ...`, then `no writable directory for the monitor event log` when the defaults fail too) and continues on stdout; fix the permissions of the mounted volume or the user the container runs as. With nothing configured, stdout only is not a warning. To keep the file across recreated Docker containers, set `DJANGO_CFG_LOG_DIR=/var/log/app` and mount a named volume there (`volumes: [app-logs:/var/log/app]`), owned by the app user.
 
-### Colors Not Showing
-
-**Check terminal support:**
-```python
-import sys
-print(sys.stderr.isatty())  # Should be True for colors
-```
-
-**Rich library check:**
-```bash
-# Rich required for colored output
-pip install rich
-```
-
----
-
 ## See Also
 
 - **[Monitoring Guide](./monitoring)** - Health checks and system monitoring
 - **[Environment Setup](./environment-setup)** - Configure logging levels
 - **[Production Config](../../guides/production-config)** - Production logging best practices
 - **[Django-RQ Tasks](/features/modules/django-rq)** - Task execution logging
-
----
-
-TAGS: logging, monitoring, debugging, structured-logging, django-cfg
-DEPENDS_ON: [django-cfg, environment-detection]
-USED_BY: [monitoring, production, debugging]

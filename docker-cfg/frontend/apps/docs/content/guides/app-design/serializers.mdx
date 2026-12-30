@@ -21,8 +21,6 @@ Serializers handle validation, field mapping, and output formatting. Each action
 | `AgentUpdateSerializer` | Input validation for update |
 | `AgentStatusSerializer` | Custom action input/output |
 
-Real file from **agents** — `views/serializers/agent_serializers.py` has 4 serializer classes.
-
 ## List vs Detail
 
 **List** — minimal fields, fast queries:
@@ -66,18 +64,18 @@ class AgentCreateSerializer(serializers.ModelSerializer):
 
 ## Read-Only for API Generation
 
-Mark all fields as read-only in response serializers to prevent TypeScript type splitting:
+A serializer that is only ever an answer says so:
 
 ```python
 class UserDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "name", "avatar", "created_at"]
-        read_only_fields = fields  # Prevents Readable/Writable split
+        read_only_fields = fields  # An answer only
 ```
 
 <Callout type="info">
-Without `read_only_fields = fields`, the TypeScript generator may create both `UserDetailReadable` and `UserDetailWritable` types, breaking references to the base `UserDetail` type. See the [DRF Guide](/features/drf-guide/drf-viewsets) for details.
+A serializer used for both sides gives two types in the clients: `UserDetail` for the answer and `UserDetailRequest` for the body. See the [DRF Guide](/features/drf-guide/drf-viewsets).
 </Callout>
 
 ## Nested Serializers
@@ -95,7 +93,7 @@ class DownloadRequestDetailSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 ```
 
-From **cryptodb_driver** — the detail view includes both the parent symbol and all child segments.
+The detail view includes both the parent symbol and all child segments.
 
 ### Lightweight nested serializer
 
@@ -128,7 +126,7 @@ class ActivitySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 ```
 
-From **activity** (cmdop) — flattens workspace and user references into readable strings.
+Flattens workspace and user references into readable strings.
 
 ## Computed Fields
 
@@ -161,7 +159,7 @@ class SymbolsByExchangeMarketResponseSerializer(serializers.Serializer):
     symbols = SymbolListSerializer(many=True)
 ```
 
-From **symbols** — used in `@extend_schema(responses={200: ...})` to document the custom response shape.
+Used in `@extend_schema(responses={200: ...})` to document the custom response shape.
 
 ## One-Time Display Serializer
 
@@ -177,7 +175,7 @@ class APIKeyCreatedSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 ```
 
-From **api_keys** — the ViewSet returns this serializer only from `create()`, not from `retrieve()`.
+The ViewSet returns this serializer only from `create()`, not from `retrieve()`.
 
 ## Validation
 
@@ -199,6 +197,10 @@ class SyncRequestSerializer(serializers.Serializer):
 
 ```python
 class DownloadRequestCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DownloadRequest
+        fields = ["symbol", "data_type", "from_date", "to_date"]
+
     def validate(self, attrs):
         if attrs["from_date"] > attrs["to_date"]:
             raise serializers.ValidationError({

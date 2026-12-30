@@ -12,11 +12,10 @@ Django-CFG provides **zero-configuration test database management** that automat
 Testing Django applications with multiple databases or PostgreSQL extensions can be challenging. Django-CFG solves these problems automatically:
 
 - ✅ **Automatic test database cleanup** - No more EOFError prompts in CI/CD
-- ✅ **PostgreSQL extension installation** - Auto-installs pgvector, pg_trgm, unaccent
-- ✅ **Migration consistency fixes** - Automatically handles migration order issues
+- ✅ **PostgreSQL extensions** - Installs vector, pg_trgm and unaccent when a migration uses pgvector
+- ✅ **Migration checks relaxed** - An inconsistent history is a warning, not a stop
 - ✅ **CustomUser out of the box** - AUTH_USER_MODEL pre-configured
 - ✅ **Zero configuration** - Works out of the box, no setup required
-- ✅ **Fast testing** - SQLite in-memory option for unit tests
 - ✅ **pytest support** - Works seamlessly with pytest-django
 
 ## Django Test vs Pytest
@@ -27,7 +26,7 @@ Django-CFG supports both testing approaches:
 |---------|------------------------|----------|
 | Test Runner | SmartTestRunner | pytest-django |
 | DB Setup | Automatic via SmartTestRunner | Automatic via pytest-django |
-| Extensions | Auto-installed | Auto-installed (first run) |
+| Extensions | Installed | Installed with `django_cfg.testing.pytest_plugin`, see [below](#setup) |
 | Speed | Fast with `--keepdb` | Fast with `--reuse-db` |
 | Recommended | Integration tests | Unit tests, TDD |
 
@@ -87,22 +86,10 @@ class Document(models.Model):
 # 5. Executes tests
 ```
 
-**3. Migration Consistency Fixes**
+**3. Migration history**
 
-Django-CFG automatically configures CustomUser from the box:
-
-```python
-# Django-CFG automatically sets (no configuration needed):
-AUTH_USER_MODEL = "django_cfg_accounts.CustomUser"
-
-# SmartTestRunner handles any migration order issues:
-# 1. Detects inconsistent migration history
-# 2. Removes problematic migration records
-# 3. Reapplies migrations in correct order
-# 4. Tests run successfully
-```
-
-**Zero configuration required** - CustomUser is a core django-cfg feature!
+An `InconsistentMigrationHistory` while the test database is set up is printed as a warning, and `migrate` goes on. Nothing is repaired. More in
+[Migration Internals](/guides/testing/migration-internals).
 
 ### Usage
 
@@ -132,16 +119,7 @@ SmartTestRunner provides clear feedback during test setup:
 $ python manage.py test
 
 Creating test database for alias 'default'...
-Removed old test database: test_crypto_platform
-Installed PostgreSQL extensions for test database 'default'
-Running migrations...
-Operations to perform:
-  Apply all migrations: admin, auth, contenttypes, sessions, accounts, trading, wallet
-Running migrations:
-  Applying contenttypes.0001_initial... OK
-  Applying accounts.0001_initial... OK
-  Applying admin.0001_initial... OK
-  ...
+✅ Installed PostgreSQL extensions for test database 'default'
 System check identified no issues (0 silenced).
 ..................................................
 ----------------------------------------------------------------------
@@ -157,7 +135,7 @@ pytest-django works out of the box with django-cfg projects.
 
 ### Setup
 
-Install pytest-django (already included in django-cfg dependencies):
+Install pytest-django:
 
 ```bash
 pip install pytest-django
@@ -179,6 +157,13 @@ addopts = -v --tb=short
 markers =
     e2e: marks tests as e2e (deselect with '-m "not e2e"')
     slow: marks tests as slow (deselect with '-m "not slow"')
+```
+
+If your models use pgvector, let django-cfg install the extensions before the migrations run:
+
+```python
+# conftest.py
+pytest_plugins = ["django_cfg.testing.pytest_plugin"]
 ```
 
 ### Writing Tests
@@ -322,72 +307,23 @@ pytest --reuse-db
 pytest -n 4
 ```
 
-## FastTestRunner
+## Fast Tests with SQLite
 
-For **ultra-fast unit tests** that don't require PostgreSQL features, use FastTestRunner with SQLite in-memory.
-
-### When to Use
-
-FastTestRunner is ideal for:
-
-- Unit tests that don't use database-specific features
-- CI/CD pipelines where speed is critical
-- Quick local test runs during development
-- Tests that don't require pgvector or other PostgreSQL extensions
-
-**Not suitable for:**
-
-- Integration tests requiring PostgreSQL features
-- Tests using vector fields or full-text search
-- Tests requiring specific database behaviors
-
-### Usage
-
-**Option 1: Command line flag**
-
-```bash
-python manage.py test --testrunner=django_cfg.testing.runners.FastTestRunner
-```
-
-**Option 2: Environment variable**
-
-```bash
-# .env.test
-TEST_RUNNER=django_cfg.testing.runners.FastTestRunner
-
-# Run tests
-python manage.py test
-```
-
-**Option 3: Settings override**
+In 2.4.299 `FastTestRunner` does not do what its name says. It prints `Switched to SQLite in-memory`, but the connections stay those of
+`DATABASES`, so with PostgreSQL configured the tests run on PostgreSQL. For fast tests choose SQLite in the config instead:
 
 ```python
-# settings_test.py
-from .settings import *
+# api/config.py
+from django_cfg import DatabaseConfig, DjangoConfig
 
-TEST_RUNNER = 'django_cfg.testing.runners.FastTestRunner'
+class MyConfig(DjangoConfig):
+    databases: dict[str, DatabaseConfig] = {
+        "default": DatabaseConfig.from_url("sqlite:///:memory:" if env.fast_tests else env.database.url),
+    }
 ```
 
-```bash
-python manage.py test --settings=api.settings_test
-```
-
-### Performance Comparison
-
-```bash
-# SmartTestRunner (PostgreSQL)
-$ time python manage.py test
-Ran 50 tests in 12.45s
-real    0m15.234s
-
-# FastTestRunner (SQLite in-memory)
-$ time python manage.py test --testrunner=django_cfg.testing.runners.FastTestRunner
-Switched to SQLite in-memory for fast testing
-Ran 50 tests in 2.34s
-real    0m3.456s
-```
-
-Up to **5x faster** for unit tests!
+`env.fast_tests` is a `bool` field of your own [environment class](/configuration/environment). Tests of vector fields, full-text search,
+arrays or locks need PostgreSQL.
 
 ## Test Database Configuration
 
@@ -415,21 +351,8 @@ DATABASES = {
 }
 ```
 
-### Custom Test Database Names
-
-Override test database names if needed:
-
-```python
-# api/config.py
-from django_cfg import DjangoConfig, DatabaseConfig
-
-class MyConfig(DjangoConfig):
-    databases: dict[str, DatabaseConfig] = {
-        "default": DatabaseConfig.from_url(
-            url=env.database.url,
-        )
-    }
-```
+The name is always `test_` and the name of the database. `DJANGO_CFG_TEST_DB_PER_CHECKOUT=1` adds a suffix for the checkout, so that two copies of the
+project on one machine do not share a test database.
 
 ### Parallel Testing
 
@@ -565,10 +488,7 @@ python manage.py test --keepdb
 pytest --reuse-db
 ```
 
-**2. Use FastTestRunner for unit tests:**
-```bash
-python manage.py test --testrunner=django_cfg.testing.runners.FastTestRunner
-```
+**2. Use [SQLite](#fast-tests-with-sqlite) for tests that need no PostgreSQL.**
 
 **3. Use factories instead of fixtures:**
 ```python
@@ -588,7 +508,7 @@ class UserFactory(factory.django.DjangoModelFactory):
 
 - **Django tests** → SmartTestRunner (default)
 - **pytest** → pytest-django (handles DB automatically)
-- **Fast unit tests** → FastTestRunner
+- **Fast unit tests** → SQLite in the config
 
 ### 2. Keep Test Database Between Runs
 
@@ -656,6 +576,3 @@ def user_profile(db):
 - [**Test Database Command**](/cli/commands/testing-monitoring#test_db) - Manual database management
 - [**Database Overview**](../) - Database setup guide
 
----
-
-**Zero-configuration testing - it just works!** 🧪✅

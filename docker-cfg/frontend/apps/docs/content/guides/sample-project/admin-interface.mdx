@@ -1,419 +1,105 @@
 ---
-title: Admin Interface
-description: The django-cfg admin in the sample project — stock Django admin with the django-cfg theme, navigation and the Overview
+title: "Sample Project: Admin Interface"
+description: Titles, menu, dashboard tabs and model pages of the sample project's admin
 ---
 
 # Admin Interface
 
-The Django-CFG sample project uses the django-cfg admin: the stock Django admin with the django-cfg theme (dark by default, Django's own light/dark toggle), sidebar navigation and the Overview at `/admin/`. This guide covers branding, navigation and model admins. Field reference: [Admin Site](/features/modules/admin-site).
+The admin at `/admin/` is Django's own with the django-cfg theme. What belongs to the project is declared in two builders and in the `admin.py` of each app.
 
-## Branding
-
-Configure the admin site in `api/config.py`:
-
-```python
-from django_cfg import (
-    AdminSiteConfig, AdminSidebar,
-    NavigationSection, NavigationItem, Icons,
-)
-
-admin_site: AdminSiteConfig = AdminSiteConfig(
-    site_title="Django-CFG Sample Admin",   # Browser tab title
-    site_header="Django-CFG Sample",        # Header text
-    site_url="/",                            # "View site" link
-    site_symbol=Icons.ROCKET_LAUNCH,         # Material Symbols name
-    sidebar=AdminSidebar(
-        show_all_applications=True,
-    ),
-    navigation=[...],  # NavigationSection list
-)
-```
-
-There are no theme or colour options: every project has the same look, from `cfg-theme.css`.
-
-## Navigation Structure
-
-### Custom Navigation
-
-Define a custom navigation menu using typed `NavigationSection` and `NavigationItem` objects:
-
-```python
-from django_cfg import (
-    AdminSiteConfig, NavigationSection, NavigationItem, Icons,
-)
-
-admin_site: AdminSiteConfig = AdminSiteConfig(
-    navigation=[
-        NavigationSection(
-            title="Content Management",
-            separator=True,
-            items=[
-                NavigationItem(title="Blog Posts", icon=Icons.ARTICLE, link="admin:blog_post_changelist"),
-                NavigationItem(title="Comments", icon=Icons.COMMENT, link="admin:blog_comment_changelist"),
-            ],
-        ),
-        NavigationSection(
-            title="E-Commerce",
-            separator=True,
-            items=[
-                NavigationItem(title="Products", icon=Icons.INVENTORY, link="admin:shop_product_changelist"),
-                NavigationItem(title="Orders", icon=Icons.SHOPPING_CART, link="admin:shop_order_changelist"),
-            ],
-        ),
-        NavigationSection(
-            title="User Management",
-            separator=True,
-            items=[
-                NavigationItem(title="Users", icon=Icons.PEOPLE, link="admin:auth_user_changelist"),
-                NavigationItem(title="Profiles", icon=Icons.ACCOUNT_CIRCLE, link="admin:profiles_profile_changelist"),
-            ],
-        ),
-    ],
-)
-```
-
-### Navigation Options
-
-#### Separators
-
-Add visual separators between sections:
-
-```python
-NavigationSection(
-    title="Section Name",
-    separator=True,  # Adds separator above section
-    items=[...],
-)
-```
-
-#### Icons
-
-Use `Icons` constants from `django_cfg`:
-
-```python
-from django_cfg import Icons, NavigationItem
-
-NavigationItem(title="Dashboard", icon=Icons.DASHBOARD, link="admin:index")
-```
-
-Common icons:
-- `Icons.DASHBOARD` - Dashboard/overview
-- `Icons.ARTICLE` - Blog posts/content
-- `Icons.INVENTORY` - Products/items
-- `Icons.SHOPPING_CART` - Orders/cart
-- `Icons.PEOPLE` - Users
-- `Icons.SETTINGS` - Settings
-- `Icons.ANALYTICS` - Analytics/reports
-
-#### Collapsible Sections
-
-Create expandable sections:
-
-```python
-NavigationSection(
-    title="Reports",
-    collapsible=True,
-    items=[
-        NavigationItem(title="Sales Report", link="admin:reports_sales_changelist"),
-        NavigationItem(title="User Report", link="admin:reports_users_changelist"),
-    ],
-)
-```
-
-## Model Admin Customization
-
-### Basic Admin Registration
-
-The examples below use Django's own `ModelAdmin`, which the theme styles as it is. For declarative configuration (`AdminConfig`, display fields, actions) use `PydanticAdmin`, the main admin class of django-cfg: see [Django Admin](/features/modules/django-admin).
-
-```python
-# apps/blog/admin.py
-from django.contrib import admin
-from django.contrib.admin import ModelAdmin
-from .models import Post, Comment
-
-@admin.register(Post)
-class PostAdmin(ModelAdmin):
-    list_display = ['title', 'author', 'status', 'created_at']
-    list_filter = ['status', 'created_at']
-    search_fields = ['title', 'content']
-    date_hierarchy = 'created_at'
-
-    fieldsets = (
-        ('Content', {
-            'fields': ('title', 'content', 'status')
-        }),
-        ('Metadata', {
-            'fields': ('author', 'created_at', 'updated_at'),
-            'classes': ('collapse',)
-        }),
-    )
-
-    readonly_fields = ['created_at', 'updated_at']
-```
-
-### List Display Customization
-
-```python
-from django.utils.html import format_html
-
-@admin.register(Order)
-class OrderAdmin(ModelAdmin):
-    list_display = [
-        'id',
-        'user_email',
-        'total_amount',
-        'status_badge',
-        'created_at'
-    ]
-
-    def user_email(self, obj):
-        return obj.user.email
-    user_email.short_description = 'Customer'
-
-    def total_amount(self, obj):
-        return f"${obj.total:,.2f}"
-    total_amount.short_description = 'Total'
-
-    def status_badge(self, obj):
-        colors = {
-            'pending': 'warning',
-            'processing': 'info',
-            'completed': 'success',
-            'cancelled': 'danger'
-        }
-        return format_html(
-            '<span class="badge badge-{}">{}</span>', colors[obj.status], obj.status
-        )
-    status_badge.short_description = 'Status'
-```
-
-### Inline Editing
-
-```python
-class OrderItemInline(admin.TabularInline):
-    model = OrderItem
-    extra = 1
-    fields = ['product', 'quantity', 'price']
-
-@admin.register(Order)
-class OrderAdmin(ModelAdmin):
-    inlines = [OrderItemInline]
-```
-
-### Actions
-
-Add custom bulk actions:
-
-```python
-@admin.register(Post)
-class PostAdmin(ModelAdmin):
-    actions = ['publish_posts', 'unpublish_posts']
-
-    def publish_posts(self, request, queryset):
-        updated = queryset.update(status='published')
-        self.message_user(
-            request,
-            f'{updated} post(s) published successfully.'
-        )
-    publish_posts.short_description = 'Publish selected posts'
-
-    def unpublish_posts(self, request, queryset):
-        updated = queryset.update(status='draft')
-        self.message_user(
-            request,
-            f'{updated} post(s) unpublished.'
-        )
-    unpublish_posts.short_description = 'Unpublish selected posts'
-```
-
-## Advanced Features
-
-### Grouped Fields
-
-Organize fields in fieldsets:
-
-```python
-@admin.register(Product)
-class ProductAdmin(ModelAdmin):
-    fieldsets = (
-        ('Basic Information', {
-            'fields': ('name', 'description', 'category')
-        }),
-        ('Pricing', {
-            'fields': ('price', 'discount_price', 'tax_rate')
-        }),
-        ('Inventory', {
-            'fields': ('stock', 'reorder_level', 'supplier')
-        }),
-        ('Media', {
-            'fields': ('image', 'gallery')
-        }),
-    )
-```
-
-### Filters
-
-Add sidebar filters:
-
-```python
-@admin.register(Post)
-class PostAdmin(ModelAdmin):
-    list_filter = [
-        'status',
-        'created_at',
-        ('author', admin.RelatedFieldListFilter),
-    ]
-```
-
-### Search
-
-Configure search functionality:
-
-```python
-@admin.register(Product)
-class ProductAdmin(ModelAdmin):
-    search_fields = [
-        'name',
-        'description',
-        'sku',
-        'category__name'
-    ]
-```
-
-### Autocomplete
-
-Enable autocomplete for foreign keys:
-
-```python
-@admin.register(Post)
-class PostAdmin(ModelAdmin):
-    autocomplete_fields = ['author', 'category']
-
-@admin.register(User)
-class UserAdmin(ModelAdmin):
-    search_fields = ['email', 'first_name', 'last_name']
-```
-
-## Sidebar Configuration
-
-```python
-from django_cfg import AdminSiteConfig, AdminSidebar
-
-AdminSiteConfig(
-    sidebar=AdminSidebar(
-        show_all_applications=False,   # Hide apps no section links to
-    ),
-)
-```
-
-The stock sidebar filter box is always shown; it filters the model names in the sidebar.
-
-## Accessing the Admin
-
-### Login
-
-Visit `http://127.0.0.1:8000/admin/`
-
-### Creating Superuser
-
-Create additional admin users:
+## First account
 
 ```bash
-# Interactive prompt
-python manage.py createsuperuser
-
-# With credentials
-python manage.py createsuperuser \
-  --email admin@example.com \
-  --noinput
+uv run python manage.py superuser
 ```
 
-### Permissions
+## Titles and menu
 
-Control admin access:
+`api/settings/builders/admin.py`:
 
 ```python
-@admin.register(Post)
-class PostAdmin(ModelAdmin):
-    def has_delete_permission(self, request, obj=None):
-        # Only superusers can delete
-        return request.user.is_superuser
-
-    def get_queryset(self, request):
-        # Users only see their own posts
-        qs = super().get_queryset(request)
-        if request.user.is_superuser:
-            return qs
-        return qs.filter(author=request.user)
+AdminSiteConfig(
+    site_title=f"{env.app.name} Admin",
+    site_header=env.app.name,
+    site_symbol=Icons.ROCKET_LAUNCH,
+    sidebar=AdminSidebar(show_all_applications=True),
+    navigation=[
+        NavigationSection(
+            title="Crypto",
+            separator=True,
+            collapsible=True,
+            items=[
+                NavigationItem(title="Coin Listings", icon=Icons.CURRENCY_BITCOIN, link="admin:crypto_coinlisting_changelist"),
+            ],
+        ),
+    ],
+)
 ```
 
-## Best Practices
+- django-cfg's own sections (accounts, analytics, currency) are there without your doing. Those of your apps you list here; `show_all_applications=True` also shows every registered model.
+- `link` is the name of an admin page: `admin:<app label>_<model>_changelist`.
+- `Icons` has the names of Material Symbols, so an editor completes them and a typo fails at the start.
 
-### 1. Organize Navigation Logically
+## Dashboard tabs
 
-Group related items together using `NavigationSection`:
+`builders/dashboard.py` puts two tabs on the first page. A tab is a template and a function:
 
 ```python
-# ✅ Good: Logical grouping
-navigation=[
-    NavigationSection(title="Content", separator=True, items=[...]),
-    NavigationSection(title="E-Commerce", separator=True, items=[...]),
-    NavigationSection(title="Users", separator=True, items=[...]),
-]
-
-# ❌ Bad: Random order or raw dicts
-navigation=[
-    {"title": "Orders", ...},   # Wrong: use NavigationSection objects
-]
+DashboardConfig(
+    tabs=[
+        DashboardTab(
+            slug="market", title="Market", icon="trending_up",
+            template="dashboard/market.html",
+            callback="apps.dashboard.tabs.market.callback",
+        ),
+        DashboardTab(
+            slug="system", title="System", icon="dns",
+            template="dashboard/system.html",
+            callback="apps.dashboard.tabs.system.callback",
+            superuser_only=True,
+        ),
+    ],
+)
 ```
 
-### 2. Use Meaningful Dashboard Metrics
-
-Show actionable business metrics:
+The function gets the request and returns what the template needs:
 
 ```python
-# ✅ Good: Actionable metrics
-{
-    "title": "Orders Today",
-    "value": "23",
-    "description": "+12% vs yesterday"
-}
+# apps/dashboard/tabs/market.py
+def callback(request):
+    from apps.crypto.models import CoinListing
 
-# ❌ Bad: Meaningless numbers
-{
-    "title": "Database Records",
-    "value": "1,234,567"
-}
+    totals = CoinListing.objects.aggregate(total=Count("id"), market_cap=Sum("market_cap"))
+    return {
+        "coins": CoinListing.objects.order_by("-market_cap")[:20],
+        "total_coins": totals["total"] or 0,
+        "total_market_cap": totals["market_cap"] or 0,
+    }
 ```
 
-### 3. Customize List Displays
+## Model pages
 
-Make lists informative and scannable:
+Plain Django. A money field brings read-only partners that show the amount with its currency:
 
 ```python
-# ✅ Good: Relevant information
-list_display = ['title', 'author', 'status', 'views', 'created_at']
-
-# ❌ Bad: Too much or too little
-list_display = ['id']
+# apps/crypto/admin.py
+@admin.register(CoinListing)
+class CoinListingAdmin(admin.ModelAdmin):
+    list_display = ["symbol", "name", "price", "price_currency", "price_full_display", "updated_at"]
+    readonly_fields = ["price_target", "price_full_display", "market_cap_full_display"]
 ```
 
-### 4. Add Helpful Actions
-
-Provide bulk operations:
+`apps/contact/admin.py` shows a list that leaves out the rows of the daily [form check](/features/modules/django-form-check):
 
 ```python
-# ✅ Good: Common operations
-actions = ['publish_posts', 'archive_posts', 'export_csv']
-
-# ❌ Bad: Only default delete action
+def get_queryset(self, request):
+    return ContactRequest.objects.without_checks()
 ```
+
+For badges, money, links and actions without HTML of your own, see [Django Admin](/features/modules/django-admin).
 
 ## Related Topics
 
-- [Configuration](./configuration) - admin site configuration
-- [Authentication](./authentication) - User authentication setup
-- [Project Structure](./project-structure) - Admin file organization
-
-A well-designed admin interface improves productivity and user experience!
+- [Django Admin](/features/modules/django-admin)
+- [Dashboard](/features/modules/django-dashboard)
+- [Private operator surfaces](/deployment/private-operator-surfaces): an admin that is not on the public address

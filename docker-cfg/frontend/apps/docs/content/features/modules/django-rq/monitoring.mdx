@@ -175,8 +175,8 @@ python manage.py rqstats
 # Real-time monitoring (refresh every 1 second)
 python manage.py rqstats --interval 1
 
-# Specific queue
-python manage.py rqstats --queue default
+# As JSON
+python manage.py rqstats --json
 ```
 
 Output:
@@ -195,13 +195,13 @@ queued: 43 workers: 3
 python manage.py rqworker default
 
 # Start worker pool (4 workers)
-python manage.py rqworker-pool default --num-workers 4
+python manage.py rqworker_pool default --num-workers 4
 
 # Start worker for multiple queues (priority)
 python manage.py rqworker high default low
 
 # Start with verbose logging
-python manage.py rqworker default --verbose
+python manage.py rqworker default -v 2
 ```
 
 ### Scheduler Management

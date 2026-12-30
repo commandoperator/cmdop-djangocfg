@@ -17,8 +17,8 @@ Django-CFG ships health endpoints and a logging module that work in development 
 - **Smart logging** with automatic level adjustment and repeat collapsing
 
 ### Environment-Aware
-- Development: verbose logging, detailed errors
-- Production: WARNING and above on stdout, text or JSON
+- Development server: `INFO` and above, short lines
+- Production: `WARNING` and above, JSON off a terminal
 
 ---
 
@@ -28,7 +28,7 @@ Django-CFG includes built-in health check endpoints for monitoring service statu
 
 ### Simple Health Check
 
-Basic liveness probe for container orchestration:
+The process answers. It asks no database and no cache (`/healthz/live` is the same):
 
 ```bash
 GET /healthz
@@ -38,7 +38,10 @@ GET /healthz
 ```json
 {
   "status": "ok",
-  "timestamp": "2025-10-14T12:34:56.789Z"
+  "ok": true,
+  "timestamp": "2026-12-01T12:34:56.789000+00:00",
+  "service": "myapp",
+  "version": "2.4.299"
 }
 ```
 
@@ -47,21 +50,22 @@ GET /healthz
 - Kubernetes liveness probes
 - Load balancer health monitoring
 
-### Comprehensive Health Check
-
-Detailed system status with metrics. The overall `status` is `healthy`, `degraded` (a check warns) or `unhealthy` (a check failed):
+### Readiness
 
 ```bash
 GET /healthz/ready
 ```
 
-**Response:**
+**Response** (shortened):
 ```json
 {
   "status": "healthy",
-  "timestamp": "2025-10-14T12:34:56.789Z",
+  "ok": true,
+  "timestamp": "2026-12-01T12:34:56.789000+00:00",
+  "service": "myapp",
+  "version": "2.4.299",
   "checks": {
-    "database": {
+    "databases": {
       "status": "healthy",
       "databases": {
         "default": {
@@ -69,62 +73,54 @@ GET /healthz/ready
           "response_time_ms": 2.45,
           "engine": "django.db.backends.postgresql"
         }
-      }
+      },
+      "total_databases": 1
     },
     "cache": {
       "status": "healthy",
-      "response_time_ms": 0.89,
+      "write_time_ms": 0.61,
+      "read_time_ms": 0.42,
       "backend": "django_redis.cache.RedisCache"
     },
     "system": {
       "status": "healthy",
-      "cpu": {
-        "usage_percent": 15.2,
-        "status": "healthy"
-      },
-      "memory": {
-        "usage_percent": 45.6,
-        "total_gb": 16.0,
-        "available_gb": 8.7,
-        "status": "healthy"
-      },
-      "disk": {
-        "usage_percent": 62.3,
-        "total_gb": 500.0,
-        "free_gb": 188.5,
-        "status": "healthy"
-      }
-    },
-    "configuration": {
-      "status": "healthy",
-      "django_cfg": {
-        "version": "1.3.13",
-        "debug": false,
-        "environment": "production",
-        "secret_key_length": 64,
-        "project_name": "myapp",
-        "enable_accounts": true,
-        "enable_tasks": true
-      }
+      "cpu": {"percent": 15.2, "count": 8},
+      "memory": {"percent": 45.6, "used_gb": 7.3, "total_gb": 16.0},
+      "disk": {"percent": 62.3, "used_gb": 311.5, "total_gb": 500.0}
     }
   }
 }
 ```
 
-**Monitored components:**
-- ✅ Database connectivity and response times
-- ✅ Cache availability and performance
-- ✅ CPU, memory, disk usage
-- ✅ Load average
-- ✅ Configuration validation
+It asks every configured database for `SELECT 1`, writes and reads one key of the cache, and reports the load of the machine through
+`psutil`. There are no thresholds: the numbers are for your monitor to judge.
 
----
+<Callout type="warning">
+In 2.4.299 the outer `status` and the HTTP code do not follow the single checks: with a database that does not answer the page still
+says `healthy` with 200, and only `checks.databases.status` is `error`. So let your monitor read `checks.databases.status` and
+`checks.cache.status`. For a probe that looks at the HTTP code alone, use an address of your own, as below.
+</Callout>
 
-## System Metrics
+**Docker's health check asks `/healthz/live`.** A proxy such as Traefik leaves out a container that Docker calls unhealthy. If that check asked for the database, one or two
+minutes without it would take every container away, and people would get a 404 on all pages. Readiness is for the moment of a switch: the script asks for
+it before it sends traffic to the new container.
 
-The `system` block of `/healthz/ready` (see above) reports CPU, memory, disk and load average through `psutil`. A check turns to `warning` above 80% and the block above 90%.
+```python
+# api/urls.py
+from django.db import connection
+from django.http import HttpResponse
+from django.urls import path
+from django_cfg import add_django_cfg_urls
 
-Note that the readiness probe samples the CPU for one second, so give a probe at least a 2 second timeout.
+def ready(request):
+    with connection.cursor() as cursor:   # no database: an exception, so a 500
+        cursor.execute("SELECT 1")
+    return HttpResponse("ok")
+
+urlpatterns = add_django_cfg_urls([
+    path("ready/", ready),
+])
+```
 
 ---
 
@@ -136,19 +132,16 @@ Django-CFG includes a built-in logging module that works out of the box.
 
 Logging is automatically configured based on environment:
 
-**Development:**
-- Console output with colors
-- DEBUG level messages
-- Rich tracebacks for errors
+**Development server (`runserver`):**
+- short readable lines, `INFO` and above
 
-**Production:**
-- stdout/stderr (a log file is opt-in via `DJANGO_CFG_LOG_DIR`)
-- WARNING level and above
-- Text or JSON (`DJANGO_CFG_LOG_FORMAT=json`)
+**Everything else (production, workers, tests, `shell`):**
+- `WARNING` and above on the container's output (a log file is opt-in via `DJANGO_CFG_LOG_DIR`)
+- JSON when the output is not a terminal, else text; `DJANGO_CFG_LOG_FORMAT` decides otherwise
 
 ### Smart Logger
 
-One root handler (`CollapsingStreamHandler`) collapses identical lines within 60 seconds ("repeated N times"). ERROR and above are never collapsed. Every line carries `request_id` when `RequestIdMiddleware` is active (it also sets the `X-Request-ID` header). Tune it with `logging.collapse`, `log_levels`, `access_ignore_paths` and `redact_keys`; see **[Logging Configuration](./logging)** for details and `manage.py log_noise --stdin` for finding the noisiest lines.
+One root handler (`CollapsingStreamHandler`) collapses identical lines within 60 seconds ("repeated N times"). ERROR and above are never collapsed. Every JSON line of a request carries `request_id`, and the answer has it as `X-Request-ID`. Tune it with `logging.collapse`, `log_levels`, `access_ignore_paths` and `redact_keys`; see **[Logging Configuration](./logging)** for details and `manage.py log_noise --stdin` for finding the noisiest lines.
 
 ### Basic Usage
 
@@ -157,12 +150,10 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-logger.info("User logged in")
+logger.info("User logged in")      # not shown in production: the level there is WARNING
 logger.warning("Cache miss")
 logger.error("Connection failed")
 ```
-
-**That's it!** No configuration needed—the module handles everything automatically.
 
 For detailed logging configuration, see **[Logging Configuration →](./logging)**
 
@@ -203,7 +194,7 @@ spec:
       periodSeconds: 10
     readinessProbe:
       httpGet:
-        path: /healthz/ready
+        path: /ready/   # the view above
         port: 8000
       initialDelaySeconds: 10
       periodSeconds: 5
@@ -265,9 +256,10 @@ Export metrics to monitoring systems:
 # Prometheus metrics endpoint (optional)
 # django-cfg ships no Prometheus exporter; use django-prometheus if you need one
 
-INSTALLED_APPS += ['django_prometheus']
+class MyConfig(DjangoConfig):
+    project_apps: list[str] = ["django_prometheus", "apps.shop"]
 
-# Metrics available at /metrics/
+# then add its URLs and middleware as its own documentation says
 ```
 
 ---
@@ -278,7 +270,7 @@ Before deploying to production:
 
 ### Health Checks
 - [ ] `/healthz` endpoint returns 200 OK
-- [ ] `/healthz/ready` shows all systems healthy
+- [ ] `/healthz/ready` shows `healthy` for each entry under `checks`
 - [ ] Database connectivity verified
 - [ ] Cache availability verified
 
@@ -286,7 +278,6 @@ Before deploying to production:
 - [ ] Logs reach your aggregator (stdout, or `DJANGO_CFG_LOG_DIR` is writable)
 - [ ] Log rotation configured if you write files
 - [ ] Log level set to WARNING or higher
-- [ ] `RequestIdMiddleware` active so lines can be correlated
 
 ### External Monitoring
 - [ ] Uptime monitoring configured
@@ -304,7 +295,7 @@ Before deploying to production:
 
 ## Troubleshooting
 
-### Health Check Returns "unhealthy"
+### A Check Says "error"
 
 **Check database connectivity:**
 ```bash
@@ -377,9 +368,3 @@ print(settings.LOGGING)
 - **[Docker Guide](../../guides/docker/overview)** - Docker health checks
 - **[Security Guide](./security)** - Security monitoring
 - **[Production Config](../../guides/production-config)** - Production best practices
-
----
-
-TAGS: monitoring, logging, health-checks, metrics, docker, kubernetes, production
-DEPENDS_ON: [django-cfg, docker, postgresql, redis]
-USED_BY: [production, devops, sre, monitoring-tools]

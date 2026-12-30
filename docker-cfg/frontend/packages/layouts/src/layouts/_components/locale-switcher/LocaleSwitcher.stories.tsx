@@ -55,7 +55,8 @@ export const DialogInRussian: Story = {
   args: { variant: 'dialog', buttonVariant: 'outline', size: 'icon', className: 'size-11 rounded-full p-0' },
   decorators: [(Story) => <I18nProvider locale="ru" translations={ru}><Story /></I18nProvider>],
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: /Сменить язык/ }));
+    // No server here to put the Russian words into the page: they come from their file.
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: /Сменить язык/ }));
     const dialog = await within(document.body).findByRole('dialog', { name: 'Выберите язык' });
     await waitFor(() => expect(dialog).toBeVisible()); // it fades in
   },

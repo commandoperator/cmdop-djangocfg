@@ -136,7 +136,7 @@ class ProductAdmin(PydanticAdmin):
 **What Changed?**
 - **CurrencyField** - Formats `price` as `$1,234.56`
 - **BooleanField** - Shows `is_active` with ✓/✗ icons
-- **DateTimeField** - Displays `created_at` as "2 hours ago"
+- **DateTimeField** - Shows date and time of `created_at`, with "2 hours ago" below
 
 </Callout>
 
@@ -172,7 +172,7 @@ config = AdminConfig(
                 "low_stock": "warning",
                 "out_of_stock": "danger",
             },
-            icon=Icons.PACKAGE,
+            icon=Icons.INVENTORY_2,
         ),
     ],
 )
@@ -253,6 +253,7 @@ Automatically get a rich JSON editor for all JSONField models:
 from django.db import models
 from django_cfg.modules.django_admin import (
     AdminConfig,
+    FieldsetConfig,
     JSONWidgetConfig,
 )
 
@@ -275,7 +276,7 @@ config = AdminConfig(
         ),
         JSONWidgetConfig(
             field="schema",
-            mode="view",  # Read-only display
+            mode="view",  # Opens read-only
             height="500px",
             show_copy_button=True,  # Copy button for easy copying
         ),
@@ -295,7 +296,7 @@ config = AdminConfig(
 **JSON Widget Modes**
 - **tree** - Interactive tree view for editing complex JSON
 - **code** - Text editor with syntax highlighting
-- **view** - Read-only display with copy button
+- **view** - Opens read-only; the mode menu still offers the others. A field that must not change belongs in `readonly_fields`
 
 </Callout>
 
@@ -322,7 +323,7 @@ config = AdminConfig(
         UserField(
             name="username",
             title="User",
-            header=True,  # Show with avatar
+            header=True,  # Initials, name, email
         ),
         BooleanField(name="is_active", title="Active"),
         BooleanField(name="is_staff", title="Staff"),

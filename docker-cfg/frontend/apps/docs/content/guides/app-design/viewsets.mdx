@@ -7,9 +7,9 @@ description: ViewSet patterns for Django-CFG apps. GenericViewSet + @action, sel
 
 ViewSets handle HTTP requests — they validate input, call services, and return serialized responses. No business logic belongs here.
 
-## Default Pattern: GenericViewSet + @action
+## GenericViewSet + @action
 
-The standard django-cfg pattern uses `GenericViewSet` with explicit `@action` methods:
+`GenericViewSet` with explicit `@action` methods:
 
 ```python
 from drf_spectacular.utils import extend_schema
@@ -54,7 +54,7 @@ class MarketSnapshotViewSet(
     serializer_class = MarketSnapshotSerializer
 ```
 
-From **market** — snapshots are append-only, never updated or deleted.
+Snapshots are append-only, never updated or deleted.
 
 ### Restricting HTTP methods
 
@@ -63,7 +63,7 @@ class APIKeyViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "delete"]  # No PUT/PATCH
 ```
 
-From **api_keys** — keys can be created and revoked but never edited.
+Keys can be created and revoked but never edited.
 
 ## Serializer Switching
 
@@ -83,7 +83,7 @@ class AgentViewSet(viewsets.ModelViewSet):
         return AgentDetailSerializer
 ```
 
-From **agents** — 4 different serializers for 4 different actions.
+4 different serializers for 4 different actions.
 
 ## Query Optimization
 
@@ -112,7 +112,7 @@ def get_queryset(self):
     return qs
 ```
 
-From **machines** (cmdop) — filters by workspace membership, then applies optional query param filters.
+Filters by workspace membership, then applies optional query param filters.
 
 <Callout type="warning">
 Always use `.distinct()` when filtering through M2M relationships to avoid duplicate results.
@@ -139,8 +139,6 @@ def close(self, request, pk=None):
     return Response(TradeDecisionDetailSerializer(decision).data)
 ```
 
-From **trading**.
-
 ### List action with aggregation
 
 ```python
@@ -151,10 +149,9 @@ From **trading**.
 )
 @action(detail=False, methods=["get"])
 def stats(self, request):
-    agent_id = request.query_params.get("agent")
-    if not agent_id:
-        return Response({"error": "agent parameter required"}, status=400)
-    result = StatsService.get_decision_stats(agent_id)
+    # the agents of this user only: an id from the address proves nothing
+    agent = get_object_or_404(Agent, owner=request.user, pk=request.query_params.get("agent"))
+    result = StatsService.get_decision_stats(agent)
     return Response(DecisionStatsSerializer(result).data)
 ```
 
@@ -170,20 +167,20 @@ def stats(self, request):
 def sync(self, request):
     serializer = SyncRequestSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    job = enqueue(
-        sync_all_symbols_task,
-        serializer.validated_data.get("exchange"),
-        job_timeout="10m",
-    )
+    exchange = serializer.validated_data.get("exchange")
+    job = enqueue(sync_exchange_task, exchange, job_timeout="10m") if exchange else enqueue(sync_all_symbols_task, job_timeout="30m")
     return Response({"status": "queued", "job_id": job.id})
 ```
 
-From **symbols** — enqueues an RQ job and returns the job ID.
+Enqueues an RQ job and returns the job ID.
 
 ### Action with path parameters
 
 ```python
-@extend_schema(summary="Get symbols by exchange and market type")
+@extend_schema(
+    summary="Get symbols by exchange and market type",
+    responses={200: SymbolsByExchangeMarketResponseSerializer},
+)
 @action(
     detail=False,
     methods=["get"],
@@ -203,7 +200,7 @@ def by_exchange_market(self, request, exchange, market_type):
     })
 ```
 
-From **symbols** — generates URL `/symbols/binance/linear/symbols`.
+Generates the URL `/symbols/binance/linear/symbols/`.
 
 ## Dynamic Permissions
 
@@ -217,11 +214,11 @@ class SkillViewSet(viewsets.ModelViewSet):
         return [permissions.IsAuthenticated()]
 ```
 
-From **skills** (cmdop) — marketplace browsing is public, publishing requires login.
+Marketplace browsing is public, publishing requires login.
 
 ## Filter Backends
 
-Standard setup for searchable, filterable, sortable endpoints:
+These three backends are the default in a django-cfg project; only the fields are yours to name. Written out:
 
 ```python
 from django_filters.rest_framework import DjangoFilterBackend
@@ -266,7 +263,7 @@ def available(self, request):
 ```
 
 <Callout type="warning">
-`@extend_schema` must come **before** `@action` — wrong order causes incorrect tags and operationIds.
+`@extend_schema` must stand **above** `@action`. Below it, what it says is lost.
 </Callout>
 
 ## Stateless ViewSet (No Model)
@@ -288,4 +285,4 @@ class SkillsStatsViewSet(viewsets.ViewSet):
         return Response(data)
 ```
 
-From **site** (cmdop) — no model, no queryset, just a service call.
+No model, no queryset, just a service call.

@@ -153,21 +153,23 @@ send_admin_notification(
 ## Configuration
 
 ```python
+import os
+
 from django_cfg import DjangoConfig
 from django_cfg.models.services.email import EmailConfig
 
 class MyConfig(DjangoConfig):
-    email = EmailConfig(
+    email: EmailConfig = EmailConfig(
         backend="smtp",
         host="smtp.gmail.com",
         port=587,
         username="your.email@gmail.com",
-        password="${EMAIL_PASSWORD}",
+        password=os.environ["EMAIL_PASSWORD"],
         use_tls=True,
         default_from="noreply@example.com",
     )
 
-    admin_emails = ["ops@example.com", "alerts@example.com"]
+    admin_emails: list[str] = ["ops@example.com", "alerts@example.com"]
 ```
 
 See [Configuration Reference](/features/modules/django-email/configuration) for all `EmailConfig` fields and provider examples. The current framework emits `MAILERS`; remove legacy `EMAIL_BACKEND` and other connection settings from your own configuration ([Email settings](/configuration/email#django-61-mailers)).

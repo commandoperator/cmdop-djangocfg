@@ -8,9 +8,8 @@ description: Best practices for writing DRF ViewSets and serializers that produc
 Writing ViewSets and serializers that produce clean OpenAPI schemas for type-safe client generation.
 
 <Callout type="info">
-**Core Pattern**
-
-Django-CFG uses `GenericViewSet` + `@action` pattern exclusively. Standard CRUD ViewSets (`ModelViewSet`, `ReadOnlyModelViewSet`) also work but custom actions are preferred for explicit API contracts.
+`ModelViewSet`, `ReadOnlyModelViewSet` and `GenericViewSet` with `@action` all work. What matters for the clients is that every
+operation names its serializers.
 </Callout>
 
 ## ViewSet Requirements
@@ -54,7 +53,7 @@ class UserViewSet(viewsets.GenericViewSet):
 
 ### Decorator order matters
 
-`@extend_schema` must come **before** `@action`:
+`@extend_schema` must stand **above** `@action`. Below it, everything it says is lost:
 
 ```python
 # ✅ Correct order
@@ -67,7 +66,7 @@ class UserViewSet(viewsets.GenericViewSet):
 def overview(self, request):
     ...
 
-# ❌ Wrong order - causes wrong tags, operationIds, serializer refs
+# ❌ Wrong order - @extend_schema has no effect
 @action(detail=False, methods=['get'])
 @extend_schema(
     summary="Get dashboard overview",
@@ -80,19 +79,21 @@ def overview(self, request):
 
 ## Serializer Best Practices
 
-### Use `read_only_fields` for detail serializers
+### Use `read_only_fields` for answers
 
-To prevent TypeScript type splitting (`Readable`/`Writable` variants), make all fields read-only in response serializers:
+A serializer that is only ever an answer says so. Its fields are then `required` in the schema, also those with a default, and a
+request model with the same name never appears:
 
 ```python
 class UserDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'email', 'name', 'created_at', 'is_active']
-        read_only_fields = fields  # All read-only → single TS type
+        read_only_fields = fields
 ```
 
-Without this, the generator may create `UserDetailReadable` and `UserDetailWritable` types, and references to the base `UserDetail` type will break.
+django-cfg splits request and answer in the schema: a serializer used for both gives `UserDetail` (the answer) and
+`UserDetailRequest` (the body), with `PatchedUserDetailRequest` for `PATCH`.
 
 ### Separate read/write serializers
 
@@ -115,7 +116,7 @@ class UserCreateSerializer(serializers.Serializer):
 
 ### Explicit `responses` in `@extend_schema`
 
-Always use dict format with status codes:
+Name every status that a client should know:
 
 ```python
 @extend_schema(
@@ -130,7 +131,7 @@ def register(self, request):
     ...
 ```
 
-The dict format `{200: Serializer}` produces better TypeScript types than the bare `responses=Serializer` format.
+`responses=UserSerializer` is short for `{200: UserSerializer}`. Use the dict when the status is another one, or when errors have a shape.
 
 ## Tag Grouping
 
@@ -153,33 +154,27 @@ class DashboardViewSet(viewsets.GenericViewSet):
 ```python
 # ❌ Wrong - different tags split into separate files
 class DashboardViewSet(viewsets.GenericViewSet):
-    @extend_schema(tags=["Statistics"])     # → fetchers/statistics.ts
+    @extend_schema(tags=["Statistics"])     # → endpoints/statistics/
     @action(...)
     def stats(self, request): ...
 
-    @extend_schema(tags=["System Health"])  # → fetchers/system_health.ts
+    @extend_schema(tags=["System Health"])  # → endpoints/system-health/
     @action(...)
     def health(self, request): ...
 ```
 
-### Multiple tags for documentation
+### More than one tag
 
-Use multiple tags where the **first tag** determines file grouping:
-
-```python
-@extend_schema(
-    tags=["dashboard", "Statistics"],  # Grouped under "dashboard"
-    responses={200: StatSerializer(many=True)}
-)
-```
+An operation with several tags belongs to every [group](/features/api-generation/groups) that one of them names. Give one tag unless you
+want that.
 
 ## Tag naming
 
 Use lowercase tags with underscores:
 
-- `dashboard` — all endpoints grouped in one file
-- `user_management` — clear naming
-- `Admin Panel - Commands` — spaces and dashes work but create verbose file names
+- `dashboard`: all its operations are in `endpoints/dashboard/`
+- `user_management`: words with underscores
+- not `Admin Panel - Commands`: it works, with a warning, and gives long names
 
 ## Complete Example
 
@@ -225,7 +220,7 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
         responses={200: UserSerializer},
         tags=["users"],
     )
-    @action(detail=False, methods=['patch'], url_path='me')
+    @me.mapping.patch  # the same address: a second @action with url_path='me' would answer 405
     def update_me(self, request):
         serializer = UserUpdateSerializer(
             request.user, data=request.data, partial=True
@@ -240,15 +235,15 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
 Before running client generation, verify:
 
 - [ ] Every ViewSet has `serializer_class` defined
-- [ ] `@extend_schema` comes before `@action` decorators
-- [ ] Responses use dict format: `{200: Serializer}`
-- [ ] Detail serializers use `read_only_fields = fields`
+- [ ] `@extend_schema` stands above `@action`
+- [ ] Every action names its request and its answer
+- [ ] Answer serializers use `read_only_fields = fields`
 - [ ] All actions in a ViewSet use the same primary tag
 - [ ] Read/write operations use separate serializers
 
 ## Next Steps
 
-- **[@action Request Body Validation](./drf-action-request-body)** — Strict rule that blocks client generation when detail-actions silently inherit the ViewSet's default request body
+- **[@action Request Body](./drf-action-request-body)** — Say what an action takes, or it inherits the ViewSet's serializer
 - **[Array Responses](./drf-array-responses)** — Returning arrays from `@action` methods
 - **[Nested Serializers](./drf-nested-serializers)** — Handling `allOf` and nested types
 - **[Pagination](./drf-pagination)** — Pagination patterns for ViewSet actions

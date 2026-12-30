@@ -88,12 +88,14 @@ ValidationError: SECRET_KEY must be at least 50 characters long
 **Solution:**
 ```python
 # Generate a secure secret key
+import os
+
 from django.core.management.utils import get_random_secret_key
 
 secret_key = get_random_secret_key()
 
 # Or use environment variable
-secret_key = "${SECRET_KEY}"
+secret_key = os.environ["SECRET_KEY"]
 ```
 
 
@@ -692,19 +694,19 @@ python manage.py test_email --email to@example.com
 <Callout type="info">
 **Email Testing & Debugging**
 **Development:**
-- Use console backend: `backend="django.core.mail.backends.console.EmailBackend"`
+- Use console backend: `backend="console"` (the default)
 - Emails print to console instead of sending
 
 **Testing:**
 ```python
 # In config.py
-email = EmailConfig(
-    backend="django.core.mail.backends.console.EmailBackend",  # Development
+email: EmailConfig = EmailConfig(
+    backend="console",  # Development
 )
 
 # Or use file backend
-email = EmailConfig(
-    backend="django.core.mail.backends.filebased.EmailBackend",
+email: EmailConfig = EmailConfig(
+    backend="file",
     file_path="tmp/emails",  # Emails saved as files
 )
 ```
@@ -728,8 +730,9 @@ SMTPAuthenticationError: (535, b'5.7.8 Authentication failed')
 **Solution:**
 ```python
 # Verify credentials
-email = EmailConfig(
-    backend="django.core.mail.backends.smtp.EmailBackend",
+email: EmailConfig = EmailConfig(
+    backend="smtp",
+    default_from="noreply@example.com",
     host="smtp.gmail.com",
     port=587,
     use_tls=True,
@@ -752,21 +755,27 @@ email = EmailConfig(
 **Common SMTP configurations:**
 ```python
 # Gmail
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
+    backend="smtp",
+    default_from="noreply@example.com",
     host="smtp.gmail.com",
     port=587,
     use_tls=True,
 )
 
 # Outlook/Office365
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
+    backend="smtp",
+    default_from="noreply@example.com",
     host="smtp.office365.com",
     port=587,
     use_tls=True,
 )
 
 # Example SMTP
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
+    backend="smtp",
+    default_from="noreply@example.com",
     host="smtp.example.com",
     port=587,
     use_tls=True,
@@ -820,9 +829,8 @@ Django-CFG provides `check_settings` command to validate configuration:
 # Display current configuration
 python manage.py show_config
 
-# Show specific section
-python manage.py show_config --section databases
-python manage.py show_config --section security
+# As JSON
+python manage.py show_config --format json
 ```
 
 
@@ -833,23 +841,17 @@ python manage.py show_config --section security
 # Full configuration
 python manage.py show_config
 
-# Specific section
-python manage.py show_config --section databases
-python manage.py show_config --section security
-python manage.py show_config --section middleware
+# As JSON
+python manage.py show_config --format json
 
-# Sanitized output (hides secrets)
-python manage.py show_config --sanitize
-
-# Debug mode (verbose)
-python manage.py show_config --debug
+# Secrets are hidden unless you ask for them
+python manage.py show_config --include-secrets
 ```
 
 **Useful for:**
 - Verifying configuration values
-- Debugging environment variable expansion
-- Checking middleware order
-- Validating database settings
+- Seeing the sites, the environment and the databases
+- Seeing your own apps and middleware
 
 </Callout>
 </details>
@@ -1067,7 +1069,7 @@ def my_settings(self):
 **Configuration Caching**
 Django-CFG automatically caches configuration:
 - ✅ **Settings cached** - Generated once per application lifecycle
-- ✅ **Environment variables cached** - Expanded once
+- ✅ **Environment variables read once** - By your own loader, when it is imported
 - ✅ **Model imports cached** - No repeated imports
 
 **Performance benchmarks:**
@@ -1091,11 +1093,10 @@ Database operations are slow.
 
 **Solution:**
 ```python
-# Enable connection pooling
+# PostgreSQL has a connection pool already; its size comes from DB_POOL_MAX_SIZE
 databases = {
     "default": DatabaseConfig(
         ...,
-        conn_max_age=600,  # Connection pooling
         options={
             "connect_timeout": 10,
         },
@@ -1114,7 +1115,8 @@ databases = {
 ```python
 databases = {
     "default": DatabaseConfig(
-        conn_max_age=600,  # Keep connections alive for 10 minutes
+        # PostgreSQL: a pool in each process, sized by DB_POOL_MIN_SIZE and DB_POOL_MAX_SIZE.
+        # Leave conn_max_age at 0: Django refuses it together with a pool.
         conn_health_checks=True,  # Validate connections before use
     ),
 }
@@ -1190,8 +1192,8 @@ python -m django --version
 # Python version
 python --version
 
-# Configuration (sanitized)
-python manage.py show_config --sanitize
+# Configuration (secrets are hidden)
+python manage.py show_config
 
 # Django checks
 python manage.py check --deploy
@@ -1250,7 +1252,7 @@ class TestConfig(DjangoConfig):
         )
     }
     email: EmailConfig = EmailConfig(
-        backend="django.core.mail.backends.locmem.EmailBackend",
+        backend="memory",
     )
 ```
 
@@ -1258,16 +1260,18 @@ class TestConfig(DjangoConfig):
 
 ```python
 # Load from .env file
+import os
+
 from dotenv import load_dotenv
 load_dotenv()
 
 # Use in configuration
-secret_key = "${SECRET_KEY}"
+secret_key = os.environ["SECRET_KEY"]
 databases = {
     "default": DatabaseConfig(
-        name="${DATABASE_NAME}",
-        user="${DATABASE_USER}",
-        password="${DATABASE_PASSWORD}",
+        name=os.environ["DATABASE_NAME"],
+        user=os.environ["DATABASE_USER"],
+        password=os.environ["DATABASE_PASSWORD"],
     )
 }
 ```

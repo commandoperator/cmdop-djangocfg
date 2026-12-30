@@ -244,31 +244,35 @@ While the sidebar is peeked open the switcher menu keeps the panel open until it
 
 ## Sample
 
+Give icons as components. A name (`'mail'`) works too, and brings the table of all icon names to the page.
+
 ```tsx
+import { Download, Layers, Mail, Smartphone, Sparkles } from 'lucide-react';
+
 const sidebar: SidebarConfig = {
   homeHref: '/',
   groups: [
     {
       label: 'Email',
       collapsible: true,
-      icon: 'Mail',
+      icon: Mail,
       defaultOpen: true,
       items: [
         { label: 'Domains',  href: '/email/domains' },
         { label: 'Activity', href: '/email/activity' },
       ],
     },
-    { label: 'SMS', collapsible: true, icon: 'Smartphone', items: [...] },
+    { label: 'SMS', collapsible: true, icon: Smartphone, items: [...] },
   ],
-  featured: { icon: 'Sparkles', label: 'Marketing', href: '/marketing', badge: 'lite', accent: 'green' },
+  featured: { icon: Sparkles, label: 'Marketing', href: '/marketing', badge: 'lite', accent: 'green' },
 };
 
 const header: HeaderConfig = {
   title: 'Dashboard',
-  brandIcon: 'Layers',
+  brandIcon: Layers,
   authPath: '/auth',
   userPlan: 'Pro plan',
-  footerSecondaryAction: { icon: 'Download', href: '/apps', ariaLabel: 'Get apps', pulse: true },
+  footerSecondaryAction: { icon: Download, href: '/apps', ariaLabel: 'Get apps', pulse: true },
   groups: [{ title: 'Account', items: [{ label: 'Settings', href: '/settings' }] }],
 };
 ```

@@ -125,7 +125,7 @@ If the bus is trimmed past a process's reader (Redis was away longer than the bu
 | `django_cfg.E051` | `backend="redis"` without `DjangoConfig.redis_url` |
 | `django_cfg.W050` | uvicorn older than 0.53 |
 | `django_cfg.W051` | uvicorn installed without `websockets` or `wsproto`: every handshake fails |
-| `django_cfg.W052` | An `invalidated_by` topic whose name has neither `:` nor `.`: no client cache key can carry it |
+| `django_cfg.W052` | An `invalidated_by` topic whose name has neither `:` nor `.`: an old cache-key client could not carry it. The generated React Query hooks can: they keep the topic in `meta` |
 
 ## Watching it
 

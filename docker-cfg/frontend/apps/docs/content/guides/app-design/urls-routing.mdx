@@ -25,14 +25,14 @@ router.register("summaries", TradingSummaryViewSet, basename="summaries")
 urlpatterns = router.urls
 ```
 
-From **agents** — three ViewSets in one router.
+Three ViewSets in one router.
 
 This generates:
 
 ```
 /agents/                    → list, create
 /agents/{pk}/               → retrieve, update, destroy
-/agents/{agent_id}/status/  → @action(detail=True)
+/agents/{pk}/status/        → @action(detail=True)
 /memory/                    → list, create
 /memory/search/             → @action(detail=False)
 /summaries/                 → list
@@ -40,15 +40,26 @@ This generates:
 
 ## App URL Registration
 
-Apps are registered in the central URL config:
+Name the app in a [group of the API](/features/api-generation/groups), and it is mounted under the prefix of your API (`apix` by default) and the last part of its name:
 
 ```python
-# django_cfg/apps/urls.py
-urlpatterns = [
-    path('cfg/agents/', include('django_cfg.apps.trading.agents.urls')),
-    path('cfg/market/', include('django_cfg.apps.trading.market.urls')),
-]
+# api/config.py, in OpenAPIClientConfig(groups=[...])
+OpenAPIGroupConfig(name="agents", apps=["apps.agents"], title="Agents API")   # /apix/agents/
 ```
+
+The root `urls.py` holds only what is in no group:
+
+```python
+# api/urls.py
+from django.urls import include, path
+from django_cfg import add_django_cfg_urls
+
+urlpatterns = add_django_cfg_urls([
+    path("feeds/", include("apps.feeds.urls")),
+])
+```
+
+`/cfg/` belongs to django-cfg's own apps and to [extensions](/extensions).
 
 ## Multiple Resources in One Router
 
@@ -66,7 +77,7 @@ router.register("transitions", FSMTransitionViewSet, basename="transitions")
 urlpatterns = router.urls
 ```
 
-From **trading** — 4 resources under one app.
+4 resources under one app.
 
 ## Path-Parameter Actions
 
@@ -88,7 +99,7 @@ def by_exchange_market(self, request, exchange, market_type):
     return Response(SymbolListSerializer(symbols, many=True).data)
 ```
 
-From **symbols** — generates `/symbols/binance/linear/symbols`.
+Generates `/symbols/binance/linear/symbols/`.
 
 Another example from the same ViewSet:
 
@@ -105,7 +116,7 @@ def quote_assets(self, request, exchange, market_type):
     return Response(QuoteAssetsResponseSerializer({"assets": assets}).data)
 ```
 
-Generates `/symbols/bybit/spot/quote-assets`.
+Generates `/symbols/bybit/spot/quote-assets/`.
 
 ## Custom Lookup Fields
 
@@ -129,7 +140,7 @@ Generates `/skills/{slug}/` instead of `/skills/{pk}/`.
 
 ## Nested Routers
 
-For parent-child relationships use `drf-nested-routers`:
+For parent-child relationships use `drf-nested-routers` (it comes with django-cfg):
 
 ```python
 from rest_framework_nested.routers import NestedDefaultRouter
@@ -149,13 +160,13 @@ urlpatterns = router.urls + workspaces_router.urls
 | Pattern | Example |
 |---------|---------|
 | Resource name | `router.register("symbols", ...)` — plural, kebab-case |
-| Basename | `basename="symbols"` — matches resource name |
+| Basename | `basename="symbols"` — part of the URL names (`symbols-list`) |
 | Action url_path | `url_path="sync"` — lowercase verb or noun |
 | Nested path params | `(?P<exchange>[^/]+)` — snake_case param name |
 
 ## Single Router Per App
 
-Each app should have exactly one `urls.py` with one `DefaultRouter`:
+One `urls.py` with one `DefaultRouter` is enough for most apps:
 
 ```python
 # ✅ Correct — one router

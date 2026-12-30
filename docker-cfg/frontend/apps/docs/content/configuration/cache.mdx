@@ -49,10 +49,10 @@ Type-safe cache backend configuration with environment-aware smart defaults.
 |-----------|------|---------|-------------|
 | `redis_url` | `str \| None` | `None` | Redis connection URL (`redis://` or `rediss://`) |
 | `timeout` | `int` | `300` | Default timeout in seconds (0 disables retention; positive values expire) |
-| `max_connections` | `int` | `50` | Maximum Redis connections (≥1) |
+| `max_connections` | `int` | `50` | Maximum Redis connections (≥1). When all are in use, a call waits a second at most for a free one; `connection_pool_kwargs={"timeout": 5}` waits longer |
 | `key_prefix` | `str` | `""` | Cache key prefix |
 | `version` | `int` | `1` | Cache key version (≥1) |
-| `connection_pool_kwargs` | `dict[str, Any]` | `{}` | Redis connection pool parameters (allowed keys: `retry_on_timeout`, `health_check_interval`, `socket_timeout`, `socket_connect_timeout`, `socket_keepalive`, `socket_keepalive_options`, `encoding`, `encoding_errors`, `decode_responses`; anything else is a validation error) |
+| `connection_pool_kwargs` | `dict[str, Any]` | `{}` | Redis connection pool parameters (allowed keys: `retry_on_timeout`, `health_check_interval`, `socket_timeout`, `socket_connect_timeout`, `socket_keepalive`, `socket_keepalive_options`, `encoding`, `encoding_errors`, `decode_responses`, `timeout`; anything else is a validation error) |
 | `compress` | `bool` | `False` | Enable cache value compression (zlib) |
 | `serializer` | `Literal["json", "pickle", "msgpack"]` | `"pickle"` | Cache value serializer |
 | `backend_override` | `str \| None` | `None` | Force a backend class path (for tests) |
@@ -102,7 +102,10 @@ CACHES = {
         'TIMEOUT': 300,
         'KEY_PREFIX': 'my_config',
         'VERSION': 1,
-        'OPTIONS': {'CONNECTION_POOL_KWARGS': {'max_connections': 50}}
+        'OPTIONS': {
+            'CONNECTION_POOL_CLASS': 'redis.connection.BlockingConnectionPool',
+            'CONNECTION_POOL_KWARGS': {'max_connections': 50, 'timeout': 1},
+        }
     }
 }
 ```
@@ -306,7 +309,8 @@ CACHES = {
         'KEY_PREFIX': 'myapp',
         'VERSION': 1,
         'OPTIONS': {
-            'CONNECTION_POOL_KWARGS': {'max_connections': 50}
+            'CONNECTION_POOL_CLASS': 'redis.connection.BlockingConnectionPool',
+            'CONNECTION_POOL_KWARGS': {'max_connections': 50, 'timeout': 1}
         }
     },
     'sessions': {
@@ -316,14 +320,24 @@ CACHES = {
         'KEY_PREFIX': 'sessions',
         'VERSION': 1,
         'OPTIONS': {
-            'CONNECTION_POOL_KWARGS': {'max_connections': 50}
+            'CONNECTION_POOL_CLASS': 'redis.connection.BlockingConnectionPool',
+            'CONNECTION_POOL_KWARGS': {'max_connections': 50, 'timeout': 1}
         }
     }
 }
 
-# Sessions backend
-SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
 SESSION_CACHE_ALIAS = 'sessions'
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+```
+
+In 2.4.299 the sessions stay in the database although `cache_sessions` is set. To read them from that cache, say so after the generated settings. `cached_db` keeps them in the database too, so an evicted key signs nobody out and "sign out everywhere" still finds them; with `cache` alone it does not.
+
+```python
+# settings.py
+globals().update(config.get_all_settings())
+
+SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+SESSION_CACHE_ALIAS = "sessions"
 ```
 
 ## Advanced Redis Configuration

@@ -81,7 +81,7 @@ Models end, get cheaper and get better. A project that names a task gets the nex
 ```python
 from django_cfg import ChatConfig
 
-chat = ChatConfig(task="reply_chat")        # the ready chat; in a chat of your own: ChatKind(task="reply_chat", ...)
+chat: ChatConfig = ChatConfig(task="reply_chat")        # the ready chat; in a chat of your own: ChatKind(task="reply_chat", ...)
 ```
 
 ```bash

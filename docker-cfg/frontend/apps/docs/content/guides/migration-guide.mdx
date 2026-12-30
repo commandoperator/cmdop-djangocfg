@@ -3,8 +3,6 @@ title: "Migrating an Existing Django Project"
 description: Django-CFG migration guide guide. Practical tutorial for migration guide with real-world examples, troubleshooting tips, and production patterns.
 ---
 
-
-
 # Migration Guide
 
 Migrate your existing Django project to Django-CFG and unlock type-safe configuration, modern admin interface, and powerful built-in features.
@@ -236,7 +234,7 @@ class MyConfig(DjangoConfig):
 
     # Week 3: Add integrations, each one a config object
     telegram: TelegramConfig | None = TelegramConfig(bot_token="...", chat_id=123456)
-    django_rq: DjangoRQConfig | None = DjangoRQConfig(queues=[RQQueueConfig(queue="default")])
+    django_rq: DjangoRQConfig | None = DjangoRQConfig(redis_db=0, queues=[RQQueueConfig(queue="default")])
 
     # Accounts, OTP sign-in, mailer and health are always installed
 ```
@@ -700,7 +698,3 @@ python manage.py migrate_all --check
 - **[Logging Configuration](../../deployment/logging)** - Production logging
 
 Transform your Django project with Django-CFG.
-
-TAGS: migration, upgrade, existing-project, gradual-migration, fresh-start
-DEPENDS_ON: [installation, configuration]
-USED_BY: [production-config, deployment]

@@ -13,7 +13,7 @@ Configure the Currency Tool via `CurrencyConfig` in your Django-CFG configuratio
 from django_cfg import DjangoConfig, CurrencyConfig
 
 class MyConfig(DjangoConfig):
-    currency = CurrencyConfig(
+    currency: CurrencyConfig = CurrencyConfig(
         enabled=True,
         target_currency="USD",
         update_interval=3600,
@@ -59,7 +59,7 @@ flowchart LR
 ### Development
 
 ```python
-currency = CurrencyConfig(
+currency: CurrencyConfig = CurrencyConfig(
     enabled=True,
     target_currency="USD",
     update_interval=3600,      # 1 hour
@@ -71,7 +71,7 @@ currency = CurrencyConfig(
 ### Production
 
 ```python
-currency = CurrencyConfig(
+currency: CurrencyConfig = CurrencyConfig(
     enabled=True,
     target_currency="USD",
     update_interval=1800,      # 30 minutes (more frequent)
@@ -83,7 +83,7 @@ currency = CurrencyConfig(
 ### Testing
 
 ```python
-currency = CurrencyConfig(
+currency: CurrencyConfig = CurrencyConfig(
     enabled=True,
     target_currency="USD",
     update_interval=86400,     # 24 hours (less frequent)

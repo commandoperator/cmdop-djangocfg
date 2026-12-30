@@ -18,7 +18,7 @@ A **group** is a collection of Django apps that share:
 Each group contributes:
 - **Separate OpenAPI schema** - Independent API documentation
 - **TypeScript tag-split modules** - Orval operations, React Query hooks/query keys, Zod schemas, and MSW handlers inside the target tree
-- **Language slices** - Python, Go, and Swift output when a target selects the group
+- **Language slices** - Python, Go, Rust and Swift output when a target selects the group
 - **API documentation** - Swagger UI and Redoc
 
 Groups are selection boundaries, not separate npm packages, cache providers, or
@@ -96,13 +96,13 @@ openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(
 
 | Parameter | Type | Default | Required | Description |
 |-----------|------|---------|----------|-------------|
-| `name` | `str` | - | Yes | Unique group identifier. Lowercase, no spaces. Used in the schema/documentation URLs (`/cfg/openapi/{name}/...`) and as the group name in `Target.groups` |
-| `apps` | `List[str]` | - | Yes | Django app labels to include. Supports wildcards (e.g., `"django_cfg.*"`) |
+| `name` | `str` | - | Yes | Unique group identifier: letters, digits, `_` and `-`. Used in the schema/documentation URLs (`/cfg/openapi/{name}/...`) and as the group name in `Target.groups` |
+| `apps` | `List[str]` | - | Yes | Apps to include, by the full name in `INSTALLED_APPS` (`"apps.users"`). A wildcard such as `"apps.shop_*"` works for the schema pages; a client then needs `tags` |
 | `title` | `str` | - | Yes | Human-readable title. Shown in Swagger UI and Redoc |
 | `description` | `str` | `""` | No | Detailed explanation of group purpose |
 | `tags` | `List[str]` | `[]` | No | Explicit OpenAPI tag set; when empty it is derived from `apps`. The group's clients and its schema page show only operations with these tags |
-| `version` | `str` | `"v1"` | No | API version (semantic versioning recommended) |
-| `auth_required` | `bool` | `False` | No | Whether authentication is required for this group |
+| `version` | `str` | `"v1"` | No | Version shown in the schema |
+| `auth_required` | `bool` | `False` | No | Whether the group's schema, Swagger and ReDoc pages need a sign-in. The API itself is guarded by the `permission_classes` of its views |
 | `schema_auth_required` | `bool \| None` | `None` | No | Whether the schema, Swagger and ReDoc pages need a sign-in; `None` follows `auth_required` |
 
 **Examples:**
@@ -144,7 +144,8 @@ The `auth_required=True` group flag protects all three inspection endpoints
 with DRF `IsAuthenticated`; otherwise the group is intentionally public. Set
 the flag explicitly for production APIs whose schema must not be anonymous.
 
-`schema_auth_required=True` closes only these three pages and leaves the group's API open to anonymous clients.
+`schema_auth_required` says the same for the pages alone and wins over `auth_required`. Neither closes the API: that is the work of
+`permission_classes` on the views.
 
 Two groups may share an app and differ by `tags`, one public and one not. The public one needs its `tags`: a group without
 tags shows every operation of its apps on its schema page. `manage.py check` warns about a public group without tags beside a
@@ -235,77 +236,56 @@ groups=[
 
 ### Versioned APIs
 
-Maintain multiple API versions:
+Two versions of an app usually share its last name, and both would be mounted at `/<api_prefix>/wallets/`, where the first one answers. So name them apart
+(`wallets_v2`). A client is cut by tag: give each version its own `tags`, and the same tag to its views:
 
 ```python
 groups=[
-    OpenAPIGroupConfig(
-        name="v1",
-        apps=["api.v1.wallets", "api.v1.orders"],
-        title="API v1 (Legacy)",
-        description="Legacy API - deprecated",
-        version="1.0.0"
-    ),
-    OpenAPIGroupConfig(
-        name="v2",
-        apps=["api.v2.wallets", "api.v2.orders", "api.v2.positions"],
-        title="API v2 (Current)",
-        description="Current stable API",
-        version="2.0.0"
-    ),
-    OpenAPIGroupConfig(
-        name="v3",
-        apps=["api.v3.wallets", "api.v3.orders"],
-        title="API v3 (Beta)",
-        description="Next generation API (beta)",
-        version="3.0.0-beta"
-    ),
+    OpenAPIGroupConfig(name="v1", apps=["api.wallets", "api.orders"], tags=["v1"], title="API v1"),
+    OpenAPIGroupConfig(name="v2", apps=["api.wallets_v2", "api.orders_v2"], tags=["v2"], title="API v2"),
 ]
+```
+
+```python
+@extend_schema(tags=["v2"])
+class WalletViewSet(viewsets.ModelViewSet):
+    ...
 ```
 
 ## Group Discovery
 
-### Automatic App Discovery
+### How an endpoint gets into a group
 
-Groups automatically discover ViewSets and APIViews from included apps:
-
-```python
-# users/api/views.py
-from rest_framework import viewsets
-from .models import User
-from .serializers import UserSerializer
-
-class UserViewSet(viewsets.ModelViewSet):
-    """User management endpoints"""
-    queryset = User.objects.all()
-    serializer_class = UserSerializer
-```
-
-When `"users"` is added to a group, all ViewSet endpoints are automatically included.
-
-### URL Patterns
-
-Ensure apps are properly registered in URL configuration:
+- **The addresses.** `add_django_cfg_urls()` mounts the `urls.py` (and `urls_<name>.py`) of each app in `apps` under `/<api_prefix>/<app>/`, with
+  `<app>` the last part of its name, and the schema pages show them there. Do not mount it a second time in your own `urls.py`.
+- **The clients** are cut from the schema of your real URLs, by tag. An operation belongs to the group when one of its tags is the last
+  part of an app's name: `"apps.users"` takes the tag `users`. Without `@extend_schema(tags=...)` drf-spectacular makes the tag of the
+  first part of the path after the prefix, so `/apix/users/...` is `users`.
+- If no tag fits an app, the name of the group is tried as a tag. If your tags are different, list them in `tags`.
 
 ```python
-# users/urls.py
+# apps/users/urls.py
 from rest_framework.routers import DefaultRouter
-from .api.views import UserViewSet
+from .views import UserViewSet
 
 router = DefaultRouter()
-router.register('users', UserViewSet)
+router.register("", UserViewSet, basename="user")
 
 urlpatterns = router.urls
 ```
 
 ```python
-# Main urls.py
-from django.urls import path, include
+# api/urls.py
+from django.contrib import admin
+from django.urls import path
+from django_cfg import add_django_cfg_urls
 
-urlpatterns = [
-    path('api/users/', include('users.urls')),
-]
+urlpatterns = add_django_cfg_urls([
+    path("admin/", admin.site.urls),
+])   # /apix/users/ comes from the group
 ```
+
+Every operation needs a tag and an `operationId` of its own. `gen` stops at a group that matches nothing and is not configured.
 
 ## Best Practices
 
@@ -327,12 +307,13 @@ Use clear, descriptive names:
 
 ### 2. Group Size
 
-Aim for 5-10 apps per group:
+Keep a group small enough to name in one phrase, about 5 to 10 apps:
 
 ✅ **Good:**
 ```python
 OpenAPIGroupConfig(
     name="core",
+    title="Core API",
     apps=["users", "auth", "profiles", "settings", "notifications"]
 )
 ```
@@ -341,6 +322,7 @@ OpenAPIGroupConfig(
 ```python
 OpenAPIGroupConfig(
     name="everything",
+    title="Everything API",
     apps=["users", "auth", "profiles", "products", "orders", "shipping",
           "payments", "blog", "cms", "chat", "notifications", "analytics"]
     # 12 apps - too many, split into multiple groups
@@ -349,9 +331,9 @@ OpenAPIGroupConfig(
 
 ❌ **Too Small:**
 ```python
-OpenAPIGroupConfig(name="users", apps=["users"])
-OpenAPIGroupConfig(name="auth", apps=["auth"])
-OpenAPIGroupConfig(name="profiles", apps=["profiles"])
+OpenAPIGroupConfig(name="users", title="Users API", apps=["users"])
+OpenAPIGroupConfig(name="auth", title="Auth API", apps=["auth"])
+OpenAPIGroupConfig(name="profiles", title="Profiles API", apps=["profiles"])
 # These should be combined into one "core" group
 ```
 
@@ -362,16 +344,16 @@ Group by domain logic, not technical layers:
 ✅ **Good (Domain-Driven):**
 ```python
 groups=[
-    OpenAPIGroupConfig(name="shop", apps=["products", "cart", "orders"]),
-    OpenAPIGroupConfig(name="billing", apps=["payments", "invoices", "subscriptions"]),
+    OpenAPIGroupConfig(name="shop", title="Shop API", apps=["products", "cart", "orders"]),
+    OpenAPIGroupConfig(name="billing", title="Billing API", apps=["payments", "invoices", "subscriptions"]),
 ]
 ```
 
 ❌ **Bad (Technical Layers):**
 ```python
 groups=[
-    OpenAPIGroupConfig(name="models", apps=["products", "users", "orders"]),
-    OpenAPIGroupConfig(name="views", apps=["api_views", "admin_views"]),
+    OpenAPIGroupConfig(name="models", title="Models API", apps=["products", "users", "orders"]),
+    OpenAPIGroupConfig(name="views", title="Views API", apps=["api_views", "admin_views"]),
 ]
 ```
 
@@ -394,13 +376,9 @@ Keep groups independent with minimal cross-dependencies:
 
 ### Group Not Generating
 
-**Check app is installed** in `INSTALLED_APPS`:
+**Check that the app is installed** under the same name, in `project_apps`:
 ```python
-INSTALLED_APPS = [
-    # ...
-    'users',
-    'accounts',
-]
+project_apps: list[str] = ["apps.users", "apps.accounts"]
 ```
 
 **Verify URLs are registered:**
@@ -459,6 +437,8 @@ Django-CFG automatically adds OpenAPI URLs for all groups:
 
 ```python
 # api/urls.py
+from django.contrib import admin
+from django.urls import path
 from django_cfg import add_django_cfg_urls
 
 urlpatterns = [

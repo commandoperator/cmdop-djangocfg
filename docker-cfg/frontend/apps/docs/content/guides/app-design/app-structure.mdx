@@ -5,7 +5,7 @@ description: Standard directory structure for Django-CFG apps. How to organize m
 
 # App Structure
 
-Every django-cfg app follows a layered architecture with clear separation of concerns.
+This is a layout that has worked for apps of a django-cfg project. Nothing in django-cfg requires it.
 
 ## Standard Layout
 
@@ -34,7 +34,7 @@ my_app/
 │   └── actions.py             # Admin actions
 ├── tasks/
 │   ├── __init__.py
-│   └── process_task.py        # Background tasks (RQ/Dramatiq)
+│   └── process_task.py        # Background tasks (RQ)
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py            # Fixtures
@@ -68,7 +68,7 @@ activity/
         └── activity_serializers.py
 ```
 
-Real example: the **activity** app (cmdop) is a simple audit logger — one model, one read-only ViewSet, one serializer.
+An audit log is such an app: one model, one read-only ViewSet, one serializer.
 
 ### Directory — complex apps
 
@@ -82,7 +82,7 @@ from .download_error import DownloadError
 from .export_job import ExportJob
 ```
 
-Real example: **cryptodb_driver** has 4 models, 8 services, 5 task files — everything is in directories.
+An app with four models, eight services and five task files has everything in directories.
 
 ## File Size Limits
 
@@ -123,21 +123,31 @@ Each layer has a single responsibility:
 
 ## App Registration
 
-All django-cfg apps are registered through the core builder — never in local project configs:
+Name the app in your config. If it has an API, name it in a [group](/features/api-generation/groups) too, which mounts its `urls.py` at `/apix/my_app/`; other routes go into your root `urls.py`:
 
 ```python
-# django_cfg/core/builders/apps_builder.py
-apps.append("django_cfg.apps.system.my_app")  # ✅ Correct
-
-# django_cfg/apps/urls.py
-path('cfg/my-app/', include('django_cfg.apps.system.my_app.urls'))  # ✅ Correct
+# api/config.py
+class MyConfig(DjangoConfig):
+    project_apps: list[str] = ["apps.my_app"]
 ```
+
+```python
+# api/urls.py
+from django.urls import include, path
+from django_cfg import add_django_cfg_urls
+
+urlpatterns = add_django_cfg_urls([
+    path("my-app/", include("apps.my_app.urls")),   # not when a group names the app
+])
+```
+
+The apps of django-cfg itself (accounts, payments and the rest) are switched on by their own fields in the config, not here.
 
 ## Naming Conventions
 
 | Entity | Pattern | Example |
 |--------|---------|---------|
-| App directory | `snake_case` | `api_keys`, `cryptodb_driver` |
+| App directory | `snake_case` | `api_keys`, `downloads` |
 | Model class | `PascalCase` | `DownloadRequest`, `WorkspaceMember` |
 | Manager | `{Model}Manager` | `MachineManager`, `AgentManager` |
 | QuerySet | `{Model}QuerySet` | `MachineQuerySet` |
@@ -156,7 +166,7 @@ path('cfg/my-app/', include('django_cfg.apps.system.my_app.urls'))  # ✅ Correc
 - [ ] Create ViewSet with `@extend_schema` decorators
 - [ ] Write separate serializers per action (List, Detail, Create)
 - [ ] Configure admin with `PydanticAdmin` + `AdminConfig`
-- [ ] Register app in `apps_builder.py`
-- [ ] Register URLs in `django_cfg/apps/urls.py`
+- [ ] Add the app to `project_apps`
+- [ ] Add its routes to the root `urls.py`
 - [ ] Write tests (models + services)
 - [ ] Create and apply migrations

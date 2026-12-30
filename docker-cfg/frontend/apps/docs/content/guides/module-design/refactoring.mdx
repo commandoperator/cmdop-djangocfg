@@ -73,7 +73,7 @@ except Exception as e:
 try:
     result = api_call()
 except httpx.HTTPStatusError as e:
-    raise NetworkError(f"API call failed: {e}") from e
+    raise get_exception_for_status(e.response.status_code, str(e)) from e
 ```
 
 **Checklist:**

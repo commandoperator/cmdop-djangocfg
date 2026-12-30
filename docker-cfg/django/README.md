@@ -1,58 +1,49 @@
-# Django CFG Demo Project
+# The Django project of the sample
 
-A demonstration project for **django-cfg** - showcasing modern type-safe Django configuration using Pydantic v2 and YAML.
+A small API that shows django-cfg at work. The docs walk through it:
+https://djangocfg.cmdop.ai/guides/sample-project/overview
 
-## What is this?
+## Start
 
-This is a **fully-functional example** of a crypto trading Django application that demonstrates:
-
-- Type-safe configuration via Pydantic v2
-- YAML-based environment settings
-- Unfold Admin with custom navigation
-- OpenAPI/Swagger documentation
-- JWT authentication
-- RPC over WebSocket (django-ipc)
-- Payment integration (NowPayments)
-- Dynamic settings (Constance)
-
-## Quick Start
-
-### 1. Install Dependencies
-
-Dependencies are declared in `pyproject.toml` and reproducibly pinned in
-`uv.lock`. **Django is selected through the `django-cfg[full,realtime]`
-dependency**, not by a separate Django 5.x constraint. The current verified
-lock resolves Django 6.1.3 and django-cfg 2.4.113.
+Needs Python 3.12 or newer, [uv](https://docs.astral.sh/uv/) and a Redis at `localhost:6379`. Without `DATABASE__URL` it runs on SQLite in `db/`.
 
 ```bash
-# Reproducible install using the reviewed lockfile
 uv sync --locked
-
-# Optional framework source contribution workflow, for maintainers only
-make install-local
+uv run python manage.py migrate
+uv run python manage.py superuser
+uv run python manage.py runserver
 ```
 
-Do not install the legacy `requirements.txt` or use Poetry for this project.
-Only change `uv.lock` through an intentional, reviewed dependency update.
+`uv.lock` is what is installed. Change it only by an intended, reviewed update; `requirements.txt` is not used.
 
-### 2. Setup Database
+| Address | What is there |
+|---|---|
+| `/admin/` | The admin |
+| `/apix/crypto/coins/` | An endpoint anybody may read |
+| `/cfg/openapi/crypto/docs/` | The API's own page, one for each group |
+| `/healthz/ready` | How the database and the cache are, under `checks` |
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `api/environment/loader.py` | Reads the environment into typed classes |
+| `api/settings/config.py` | The one configuration class; its long parts are in `api/settings/builders/` |
+| `api/settings/base.py` | Turns it into Django settings |
+| `apps/` | `contact`, `crypto`, `dashboard`, `profiles`, `realtime_demo` |
+| `generation.py` | Which API clients are generated, and where to |
+
+## Commands
 
 ```bash
-# Apply migrations
-make migrate
-
-# Or populate with sample data
-make populate  # Clears DB and creates examples
+make dev            # the development server
+make asgi           # the same with WebSockets
+make rq             # a worker for background jobs; clears the queues first
+make rq-scheduler   # what runs by the clock
+make gen            # generate the API clients
+make test           # the tests, on SQLite in memory
+make show-urls      # every address
 ```
-
-### 3. Run
-
-```bash
-# Development server (automatically kills processes on port 8000)
-make dev
-```
-
-Server will start at http://127.0.0.1:8000
 
 ## Private development admin (source candidate)
 
@@ -98,154 +89,3 @@ can approve a request. Native Gate automation requires the authenticated
 owner context, a separate privileged grant, exact browser/exposure binding,
 and real denied-access and revocation acceptance. Do not expose development
 services publicly or enable this profile in production.
-
-## Main Commands
-
-### Development
-
-```bash
-make dev           # Run development server
-make kill-ports    # Kill processes on port 8000
-make shell         # Django shell
-make claude        # Start Claude Code
-```
-
-### Database
-
-```bash
-make migrate       # Apply all migrations
-make populate      # Clear DB and populate with examples
-```
-
-### Configuration
-
-```bash
-make config        # Show current configuration
-make check         # Django system checks
-make check-settings # Check django-cfg settings
-```
-
-### URLs & Structure
-
-```bash
-make show-urls     # Show all URL patterns
-make list-urls     # List URLs (Rich format)
-make check-endpoints # Check API endpoints status
-make tree          # Show project structure
-```
-
-### API
-
-```bash
-make api           # Generate OpenAPI clients
-```
-
-### Users
-
-```bash
-make superuser     # Create superuser
-```
-
-### Tasks (Dramatiq)
-
-```bash
-make tasks-status  # Task queue status
-make tasks-worker  # Run Dramatiq worker
-make tasks-clear   # Clear pending tasks
-```
-
-### Testing
-
-```bash
-make test          # Run tests
-```
-
-### Other
-
-```bash
-make manage CMD="command" # Run manage.py command
-make commit        # git add + commit + push
-```
-
-## Key Files
-
-```
-api/
-├── config.py              # Main config (DjangoConfig)
-├── settings.py            # Auto-generated Django settings
-├── urls.py                # URL routes
-└── environment/
-    ├── config.dev.yaml    # Development settings
-    └── loader.py          # YAML config loader
-
-apps/
-├── profiles/              # User profiles
-└── crypto/                # Crypto (Coins, Exchanges, Wallets)
-```
-
-## How It Works
-
-### 1. YAML Configuration
-
-`api/environment/config.dev.yaml`:
-```yaml
-env:
-  env_mode: development
-
-app:
-  name: "Django CFG Demo"
-  site_url: "http://localhost:8000"
-
-database:
-  url: "postgresql://user:pass@localhost/db"
-
-payments_api_keys:
-  nowpayments_api_key: "your-key"
-```
-
-### 2. Type-safe Config Class
-
-`api/config.py`:
-```python
-from django_cfg import DjangoConfig
-
-class DjangoCfgConfig(DjangoConfig):
-    project_name: str = env.app.name
-    debug: bool = env.debug
-    secret_key: str = env.secret_key
-
-    # All other settings...
-```
-
-### 3. Django Settings
-
-`api/settings.py`:
-```python
-from api.config import config
-locals().update(config.get_all_settings())
-```
-
-One line replaces hundreds of configuration lines!
-
-## Admin Panel
-
-- **URL**: http://127.0.0.1:8000/admin/
-- **Theme**: Unfold (dark mode)
-- **Navigation**: Auto-generated from config
-- **Dashboard**: Custom metrics (users, orders, wallets, etc.)
-
-## API Documentation
-
-- **Swagger UI**: http://127.0.0.1:8000/api/schema/swagger-ui/
-- **ReDoc**: http://127.0.0.1:8000/api/schema/redoc/
-- **Health Check**: http://127.0.0.1:8000/healthz/ready
-
-## Useful Links
-
-- 📚 Django CFG Docs: https://djangocfg.cmdop.ai
-- 🎨 Unfold Admin: https://unfoldadmin.com
-- 🔌 DRF: https://www.django-rest-framework.org
-
-## License
-
-MIT

@@ -14,7 +14,7 @@ from django_cfg import DjangoConfig
 from django_cfg.modules.django_mcp.__cfg__ import DjangoMCPModuleConfig
 
 class MyConfig(DjangoConfig):
-    mcp = DjangoMCPModuleConfig(
+    mcp: DjangoMCPModuleConfig = DjangoMCPModuleConfig(
         enabled=True,
         access_key="your-secret-key",
     )
@@ -49,7 +49,7 @@ person go on. The address is the visitor's, as [`edge`](/configuration/security)
 By default, a valid `access_key` authenticates the caller as `AnonymousUser`. That's deliberate — tools gated on `user.is_staff` refuse an anonymous caller, so a leaked key doesn't automatically unlock staff-only tools. Set `service_username` to bind the key to a real, auditable Django account instead:
 
 ```python
-mcp = DjangoMCPModuleConfig(
+mcp: DjangoMCPModuleConfig = DjangoMCPModuleConfig(
     enabled=True,
     access_key="your-secret-key",
     service_username="mcp-service",
@@ -181,7 +181,7 @@ Controls whether agents can discover the app's structure through introspection t
 ```python
 from django_cfg.modules.django_mcp.__cfg__ import DjangoMCPModuleConfig, IntrospectionConfig
 
-mcp = DjangoMCPModuleConfig(
+mcp: DjangoMCPModuleConfig = DjangoMCPModuleConfig(
     enabled=True,
     introspection=IntrospectionConfig(
         enabled=True,
@@ -203,7 +203,7 @@ from django_cfg.modules.django_mcp.__cfg__ import (
     ModelMCPConfig,
 )
 
-mcp = DjangoMCPModuleConfig(
+mcp: DjangoMCPModuleConfig = DjangoMCPModuleConfig(
     enabled=True,
     exposed_apps={
         "auth": AppMCPConfig(
@@ -253,7 +253,7 @@ Controls the `execute_command` tool that runs Django management commands.
 ```python
 from django_cfg.modules.django_mcp.__cfg__ import CommandMCPConfig
 
-mcp = DjangoMCPModuleConfig(
+mcp: DjangoMCPModuleConfig = DjangoMCPModuleConfig(
     enabled=True,
     commands=CommandMCPConfig(
         enabled=True,
@@ -288,7 +288,7 @@ Built-in patterns detect: email addresses, phone numbers, credit card numbers, a
 ```python
 from django_cfg.modules.django_mcp.__cfg__ import RedactionConfig
 
-mcp = DjangoMCPModuleConfig(
+mcp: DjangoMCPModuleConfig = DjangoMCPModuleConfig(
     enabled=True,
     redaction=RedactionConfig(
         mode="REDACT",

@@ -95,6 +95,8 @@ user set explicitly in their profile.
 en, ru, ko, ja, de, fr, zh, it, es, nl, tr, pt-BR, pl, sv, no, da
 ```
 
+`id` (Indonesian) is in the list too, for the letter with the sign-in code only.
+
 Defined in `apps/system/mailer/locales.py` as the single source of truth for
 every localized letter (welcome included) — mirrored from the frontend i18n
 locale list. `ar` (and `he`, `fa`, `ur`, though none of those are in the
@@ -183,6 +185,3 @@ python manage.py send_welcome_email you@example.com --all-locales
 | `apps/system/mailer/models/content.py` | `EmailContent` (editable per-locale copy) |
 | `accounts/migrations/0025_customuser_welcome_email_sent_at.py` | `welcome_email_sent_at` field |
 | `accounts/management/commands/send_welcome_email.py` | Preview CLI command |
-
-TAGS: welcome-email, locale, i18n, EmailContent, copy_key, notifications
-DEPENDS_ON: [index, otp]

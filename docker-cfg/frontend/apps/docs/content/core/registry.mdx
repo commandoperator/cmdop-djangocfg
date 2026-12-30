@@ -5,13 +5,14 @@ description: How the django_cfg package exposes its public names, which ones loa
 
 # Public API and Lazy Imports
 
-`django_cfg` has no separate registry module. Its public API is the explicit facade in
-`django_cfg/__init__.py`: a list of imports grouped by area, an `__all__`, and a small
-module-level `__getattr__` for the few names that cannot be imported eagerly.
+`django_cfg` has no separate registry module. Its public API is the list `__all__` in
+`django_cfg/__init__.py`. The package itself imports none of these names: a module-level `__getattr__`
+loads them from `django_cfg/_facade.py` when the first one is asked for. So a small process can use one
+module, such as `django_cfg.modules.django_llm`, without loading the rest.
 
 ## How It Works
 
-Most public names are plain imports at the top of `django_cfg/__init__.py`:
+Most public names are plain imports in `django_cfg/_facade.py`. You import them from the package:
 
 ```python
 from django_cfg import DjangoConfig, DatabaseConfig, CacheConfig
@@ -19,10 +20,10 @@ from django_cfg import DjangoEmailService, send_email, send_telegram_message
 from django_cfg import ConfigurationError, ValidationError
 ```
 
-Names that read Django settings at import time are resolved lazily on first access:
+Names that read Django settings at import time are left out of that and loaded one by one, on first access:
 
 ```python
-# django_cfg/__init__.py (shape)
+# django_cfg/_facade.py (shape)
 _LAZY_IMPORTS: dict[str, tuple[str, str]] = {
     "DefaultPagination": ("django_cfg.middleware.pagination", "DefaultPagination"),
     "ImportExportModelAdmin": ("django_cfg.modules.django_import_export", "ImportExportModelAdmin"),
@@ -35,7 +36,7 @@ def __getattr__(name: str):
         module_path, class_name = _LAZY_IMPORTS[name]
         import importlib
         return getattr(importlib.import_module(module_path), class_name)
-    raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
+    raise AttributeError(name)
 ```
 
 The lazy set is: the DRF pagination classes (`DefaultPagination`, `LargePagination`,
@@ -48,12 +49,12 @@ models or read `REST_FRAMEWORK`, which fails before `django.setup()`.
 
 | Area | Names |
 |------|-------|
-| Core | `DjangoConfig`, `StartupInfoMode`, `set_current_config`, `add_django_cfg_urls`, `get_django_cfg_urls_info`, `admin_urlpatterns` |
+| Core | `DjangoConfig`, `StartupInfoMode`, `set_current_config`, `add_django_cfg_urls`, `get_django_cfg_urls_info`, `extension_urlpatterns`, `admin_urlpatterns` |
 | Exceptions | `DjangoCfgException`, `ConfigurationError`, `ValidationError`, `DatabaseError`, `CacheError`, `EnvironmentError` |
 | Infrastructure | `DatabaseConfig`, `CacheConfig`, `SecurityConfig`, `LoggingConfig` |
-| API | `DRFConfig`, `SpectacularConfig`, `JWTConfig`, `OAuthConfig`, `GitHubOAuthConfig`, `GoogleOAuthConfig`, `LimitsConfig`, `ApiKeys`, `TwoFactorConfig`, `AccountEmailsConfig` |
-| Django models | `EnvironmentConfig`, `AxesConfig`, `DjangoRQConfig`, `RQQueueConfig`, `RQScheduleConfig`, `CurrencyConfig`, `PaymentsConfig`, `GeoConfig`, `StorageConfig`, `S3StorageConfig`, `ConstanceConfig`, `OpenAPIClientConfig`, `Site`, `SiteConfig` and others |
-| Services | `EmailConfig`, `TelegramConfig`, `NotionConfig`, `DjangoEmailService`, `send_email`, `DjangoTelegram`, `send_telegram_message`, `send_telegram_photo` |
+| API | `DRFConfig`, `SpectacularConfig`, `JWTConfig`, `OAuthConfig`, `GitHubOAuthConfig`, `GoogleOAuthConfig`, `LimitsConfig`, `ApiKeys`, `EgressConfig`, `TwoFactorConfig`, `AccountEmailsConfig`, `RegistrationConfig`, `TestAccountsConfig` |
+| Django models | `EnvironmentConfig`, `AxesConfig`, `DjangoRQConfig`, `RQQueueConfig`, `RQScheduleConfig`, `CurrencyConfig`, `PaymentsConfig`, `GeoConfig`, `StorageConfig`, `S3StorageConfig`, `ConstanceConfig`, `OpenAPIClientConfig`, `ChatConfig`, `KnowledgeConfig`, `EdgeConfig`, `Site`, `SiteConfig` and others |
+| Services | `EmailConfig`, `TelegramConfig`, `NotionConfig`, `LeadReceiver`, `FormCheck`, `DjangoEmailService`, `send_email`, `DjangoTelegram`, `send_telegram_message`, `send_telegram_photo` |
 | Admin | `AdminConfig`, `FieldConfig`, `FieldsetConfig`, `ActionConfig`, `WidgetRegistry`, `Icons`, `IconCategories` |
 | Admin site | `AdminSiteConfig`, `AdminSidebar`, `NavigationItem`, `NavigationSection`, `NavigationItemType`, `SiteDropdownItem` |
 | MCP | `DjangoMCPModuleConfig`, `MCPConfigBuilder`, `MCPProfile` and the `MCP_*` helpers |

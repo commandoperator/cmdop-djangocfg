@@ -30,7 +30,7 @@ graph TD
 1. **Type safety:** all configuration is Pydantic models (`extra="forbid"`, so a misspelled field fails)
 2. **Fail-fast:** configuration errors are raised when the config is instantiated, not during requests
 3. **Environment-aware:** `env_mode` plus `DJANGO_ENV` / `ENVIRONMENT` / `ENV` select dev, test or production defaults
-4. **Lazy facade:** `import django_cfg` stays light; heavy modules load on first use
+4. **Lazy facade:** `import django_cfg` loads nothing but itself; its exports load when the first of them is asked for
 5. **Layered:** each layer imports only downward (enforced by import-linter, see below)
 
 ## Package Layout
@@ -72,13 +72,15 @@ See [Builder Pattern](./builder-pattern) and [Generator Pattern](./generator-pat
 
 ### 2. Public facade (`django_cfg/__init__.py`)
 
-The facade exports an explicit `__all__`. Most names are imported eagerly from light modules.
-Only names that read Django settings at import time (DRF pagination classes, `django_import_export`
-classes, `check_python_version`) are resolved lazily through a module-level `__getattr__`:
+The package exports an explicit `__all__` and imports none of it by itself. The first name you ask for
+loads `django_cfg/_facade.py`, which imports the light modules together. Names that read Django settings
+at import time (DRF pagination classes, `django_import_export` classes, `check_python_version`) wait until
+they are asked for one by one:
 
 ```python
-from django_cfg import DjangoConfig, DatabaseConfig   # light, eager
-from django_cfg import DefaultPagination              # lazy: loaded on first access
+import django_cfg                                     # loads no export
+from django_cfg import DjangoConfig, DatabaseConfig   # loads the facade
+from django_cfg import DefaultPagination              # loaded on its own, needs Django settings
 ```
 
 A test (`tests/test_public_api.py`) pins `__all__` against a snapshot, and
@@ -107,13 +109,15 @@ db.to_django_config()   # Django DATABASES entry
 | `apps/system/accounts` | Custom user model, OTP and OAuth sign-in |
 | `apps/system/totp` | Two-factor authentication |
 | `apps/system/mailer` | Mail delivery and templates |
-| `apps/tools/{geo,currency,analytics,chat}` | Geo data, currency rates, analytics, chat |
+| `apps/system/refreshed` | Reference data that scheduled jobs fetch (model prices, Cloudflare ranges) |
+| `apps/tools/{geo,currency,analytics,chat,knowledge}` | Geo data, currency rates, analytics, chat, knowledge base |
 | `apps/payments` | Payments |
 | `apps/api` | Health and endpoint status API |
 
-`accounts`, `totp` and `mailer` are always installed (before `django.contrib.admin`, for migration order),
-as are the health and commands API. Optional apps (currency, geo, analytics, chat, payments, RQ)
-are added by the apps builder when you set the matching config section; there is no `enable_*` flag per app.
+`accounts`, `totp`, `mailer` and `refreshed` are always installed (before the admin app, for migration order),
+as are the health and commands API. Analytics is on by default (`AnalyticsConfig(enabled=False)` leaves it out).
+Optional apps (currency, geo, chat, knowledge base, payments, RQ) are added by the apps builder when you set the
+matching config section; there is no `enable_*` flag per app.
 
 ### 5. Modules (`django_cfg/modules/`)
 
@@ -141,7 +145,7 @@ RQ workers run through `manage.py rqworker` (see [Django-RQ](/features/modules/d
 
 ### 7. CLI (`django_cfg/cli/`)
 
-The `django-cfg` command: `create-project` and `info` (see [CLI Tools](../cli/introduction)).
+The `django-cfg` command: `create-project`, `info` and `exposure check` (see [CLI Tools](../cli/introduction)).
 
 ## System Architecture Diagram
 
@@ -207,7 +211,7 @@ graph TB
 ```python
 class MyConfig(DjangoConfig):
     project_name: str = "My App"
-    jwt: JWTConfig = JWTConfig()   # an optional section: its app is added when set
+    currency: CurrencyConfig = CurrencyConfig()   # an optional section: its app is added when set
 
 config = MyConfig()                      # validates with Pydantic
 settings = config.get_all_settings()     # generates Django settings

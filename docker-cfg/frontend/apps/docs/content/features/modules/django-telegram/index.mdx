@@ -304,10 +304,12 @@ A loop, a per-attempt signal or several workers can send the same text many time
 The key is the chat id plus the text with markup, spacing, timestamps, clock times, UUIDs and long hex strings (a trace id) folded to `#`. Every other number stays in the key (an amount, an order or user id, a port, an HTTP status), so two payments of different amounts, `HTTP 500` and `HTTP 404`, or two different users, are different keys and each one is sent. A repeat that differs only by its timestamp is the same message. Photos and documents are not deduped.
 
 ```python
+import os
+
 from django_cfg.models.services.telegram import TelegramConfig
 
-telegram = TelegramConfig(
-    bot_token="${TELEGRAM_BOT_TOKEN}",
+telegram: TelegramConfig = TelegramConfig(
+    bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
     chat_id=-1001234567890,
     dedupe=True,                 # default; False turns it off for the whole project
     dedupe_window_seconds=120,   # default 60, allowed 1..86400
@@ -342,10 +344,10 @@ from django_cfg import DjangoConfig
 from django_cfg.models import TelegramConfig
 
 class MyConfig(DjangoConfig):
-    project_name = "My Project"
+    project_name: str = "My Project"
     # ... other config ...
 
-    telegram = TelegramConfig(
+    telegram: TelegramConfig = TelegramConfig(
         bot_token="YOUR_BOT_TOKEN",
         chat_id=-1001234567890,  # Default chat for notifications (a number)
         parse_mode="HTML",  # Default parse mode

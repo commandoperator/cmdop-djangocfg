@@ -8,6 +8,10 @@ description: Complete configuration reference for Django Admin - AdminConfig, de
 
 Complete reference for configuring Django Admin with AdminConfig, decorators, and utilities.
 
+<Callout type="info">
+`model` and `list_display` are required in every `AdminConfig`. The shorter examples on this page leave `list_display` out to show one option at a time.
+</Callout>
+
 ## AdminConfig Reference
 
 `AdminConfig` is a Pydantic model that defines the complete admin configuration.
@@ -120,7 +124,6 @@ from django_cfg.modules.django_admin import (
     BooleanField,
     CurrencyField,
     DateTimeField,
-    TextField,
     UserField,
 )
 from django_cfg import Icons
@@ -199,10 +202,10 @@ config = AdminConfig(
             height="400px",
             show_copy_button=True,
         ),
-        # Read-only JSON field
+        # Opens in the read-only view
         JSONWidgetConfig(
             field="schema",
-            mode="view",  # Read-only display
+            mode="view",
             height="500px",
             show_copy_button=True,
         ),
@@ -223,7 +226,10 @@ config = AdminConfig(
 |------|----------|----------|
 | `tree` | Complex nested JSON | Interactive tree, expand/collapse, inline editing |
 | `code` | Raw JSON editing | Text editor with syntax highlighting |
-| `view` | Display only | Read-only, formatted display, no editing |
+| `view` | Mostly reading | Opens read-only; the editor's mode menu still offers `code` and `tree` |
+
+The mode is the one the editor opens in, not a permission. A JSON field that must not be changed belongs in `readonly_fields`: it is
+then shown with highlighting and without an editor, and `JSONWidgetConfig` does not apply to it.
 
 #### JSON Widget Parameters
 
@@ -261,32 +267,21 @@ Only add `JSONWidgetConfig` when you need to:
 
 </Callout>
 
-#### Multiple Widget Types
+#### Other form widgets
+
+`widgets` is read for JSON fields only. `TextWidgetConfig` and `ImagePreviewWidgetConfig` are accepted, but nothing applies them
+yet. For any other field use Django's own `formfield_overrides`:
 
 ```python
-from django_cfg.modules.django_admin import (
-    AdminConfig,
-    JSONWidgetConfig,
-    TextWidgetConfig,
-)
+from django import forms
+from django.db import models
 
 config = AdminConfig(
     model=Article,
-
-    widgets=[
-        # JSON widget for metadata
-        JSONWidgetConfig(
-            field="metadata",
-            mode="tree",
-            height="300px",
-        ),
-        # Text widget for description
-        TextWidgetConfig(
-            field="description",
-            placeholder="Enter article description",
-            rows=5,
-        ),
-    ],
+    widgets=[JSONWidgetConfig(field="metadata", mode="tree", height="300px")],
+    formfield_overrides={
+        models.TextField: {"widget": forms.Textarea(attrs={"rows": 5, "placeholder": "Enter article description"})},
+    },
 )
 ```
 
@@ -328,24 +323,24 @@ config = AdminConfig(
 
 #### ActionConfig Parameters
 
-- **name** (str, required): Action function name - must match the handler function name
+- **name** (str, required): Name of the action, unique in this admin. It need not match the handler's name
 - **description** (str, required): Display text shown in the admin actions dropdown
 - **action_type** (str, optional): Type of action. Options:
   - `"bulk"` - Traditional bulk action (requires selecting items) - **default**
   - `"changelist"` - Button above the listing (no selection required)
-- **variant** (str, optional): Button color variant. Options:
+- **variant** (str, optional): Color of a changelist button; the dropdown of bulk actions shows only the description. Options:
   - `"default"` - Gray button (default)
   - `"success"` - Green button for positive actions
   - `"warning"` - Orange button for cautionary actions
   - `"danger"` - Red button for destructive actions
   - `"primary"` - Blue button for primary actions
   - `"info"` - Light blue button for informational actions
-- **icon** (str, optional): Material Icon name (e.g., `"check_circle"`, `"warning"`, `"delete"`)
+- **icon** (str, optional): Material Icon name for a changelist button (e.g., `"check_circle"`, `"warning"`, `"delete"`)
 - **url_path** (str, optional): Custom URL path for changelist actions (auto-generated if not provided)
 - **confirmation** (bool, optional): If `True`, asks before running (default: `False`). A bulk action shows a confirmation page and runs on its second POST, which carries `post=yes` (Django's `delete_selected` contract). A changelist button asks with the browser's `confirm()` before it posts
 - **method** (`"post"` or `"get"`, changelist actions only, default `"post"`): `"post"` renders the button as a POST form with the CSRF token, and a GET to the action URL answers 405; use it for an action that changes something. `"get"` renders a link, for a handler that shows its own page or form (it checks `request.method` itself)
 - **handler** (callable or str, required): Action handler function or import path to handler
-- **permissions** (list[str], optional): Required permissions to show this action
+- **permissions** (list[str], optional): Who may see and run the action. A name like `"change"` or `"delete"` asks the admin's own `has_<name>_permission(request)`. Left out: the right to change the model, also where the admin itself is read-only. `[]`: nothing is asked. With several names a bulk action needs any one of them (Django's rule), a changelist button all of them. `"app.codename"` works for changelist buttons only
 
 
 <Callout type="info">
@@ -496,7 +491,8 @@ config = AdminConfig(
 
 #### Actions with Permissions
 
-Restrict actions to users with specific permissions:
+An action without `permissions` asks for the right to change the model. For a permission of your own, name it and write its check on
+the admin class:
 
 ```python
 config = AdminConfig(
@@ -508,7 +504,7 @@ config = AdminConfig(
             description="Approve payment",
             variant="success",
             icon="check_circle",
-            permissions=["payments.approve_payment"],  # Custom permission
+            permissions=["approve"],  # asks has_approve_permission() below
             handler=approve_payment
         ),
         ActionConfig(
@@ -516,13 +512,28 @@ config = AdminConfig(
             description="Reject payment",
             variant="danger",
             icon="cancel",
-            permissions=["payments.reject_payment"],
+            permissions=["reject"],
             confirmation=True,
             handler=reject_payment
         ),
     ],
 )
+
+@admin.register(Payment)
+class PaymentAdmin(PydanticAdmin):
+    config = config
+
+    def has_approve_permission(self, request):
+        return request.user.has_perm("payments.approve_payment")
+
+    def has_reject_permission(self, request):
+        return request.user.has_perm("payments.reject_payment")
 ```
+
+<Callout type="warning">
+Do not give a bulk action a dotted name such as `"payments.approve_payment"`: Django looks for a method of that name, and the list
+page fails. The dotted form is for changelist buttons.
+</Callout>
 
 #### Best Practices
 
@@ -739,7 +750,7 @@ ActionConfig(
 )
 ```
 
-Old-style actions lack support for variants, icons, confirmation, and permissions. Always use `ActionConfig` for declarative, feature-rich actions.
+An action without `ActionConfig` asks for no permission unless you name one. Use `ActionConfig`, or the `@action` decorator of `django_cfg.modules.django_admin` with `permissions=[...]`.
 
 ### Import/Export
 
@@ -760,7 +771,12 @@ config = AdminConfig(
 )
 ```
 
-The default `import_export_enabled=False` must not merely hide a resource class while leaving staff-accessible export endpoints. In django-cfg 2.4.205 and later, a disabled or no-config `PydanticAdmin` exposes no named import/export/process-import routes, denies both permission hooks and hides toolbar links. Explicitly enabled models retain their workflows and the app's normal Django staff/permission policies. Publication alone does not update an existing deployment. Product owners must install the exact release, verify direct staff GET/POST role and field permissions, dataset classifications and audit trails, and retain a rollback.
+Import and export are off by default: such an admin has no import or export address and no buttons. When they are on:
+
+- an import needs both the add and the change permission of the model, because it may do either;
+- an export needs the view permission;
+- without `resource_class` one is made from every plain field of the model, leaving out many-to-many fields and any field with
+  `password` in its name. Write your own `resource_class` when the table holds other values that should not leave it.
 
 ## Decorators
 
@@ -870,7 +886,7 @@ Wrapped text with CSS classes:
 
 ```python
 def custom_display(self, obj):
-    return self.html.span("Important", "font-semibold text-red-600")
+    return self.html.span("Important", "cfg-strong cfg-danger")
 ```
 
 ### inline()
@@ -879,15 +895,16 @@ Join multiple items horizontally:
 
 ```python
 def details_display(self, obj):
-    return self.html.inline([
-        self.html.span("ID:", "font-semibold"),
+    return self.html.inline(
+        self.html.span("ID:", "cfg-strong"),
         self.html.span(obj.id, ""),
         self.html.badge(obj.status, variant="info"),
-    ], separator=" | ")
+        separator=" | ",
+    )
 ```
 
 **Parameters:**
-- `items` (list): List of HTML elements
+- `*items`: the elements, one argument each. For a list use `self.html.join(items, separator=...)`
 - `separator` (str): Separator between items (default: " | ")
 
 ### icon()
@@ -909,10 +926,10 @@ Icon + text combination:
 
 ```python
 def stats_display(self, obj):
-    return self.html.inline([
+    return self.html.inline(
         self.html.icon_text(Icons.EDIT, obj.posts_count),
         self.html.icon_text(Icons.CHAT, obj.comments_count),
-    ])
+    )
 ```
 
 ### link()
@@ -924,7 +941,6 @@ def external_link(self, obj):
     return self.html.link(
         obj.website_url,
         "Visit Website",
-        css_class="text-blue-600",
         target="_blank"
     )
 ```
@@ -946,20 +962,17 @@ Advanced display utilities for specialized formatting.
 
 ### UserDisplay
 
-Utility for user display with avatar support:
+`with_avatar()` answers a list, `[name, email, initials, avatar]`; `UserField` renders it for you. In your own method pass it
+to `self.html.header()`:
 
 ```python
 from django_cfg.modules.django_admin.utils.displays import UserDisplay
 from django_cfg.modules.django_admin.models.display_models import UserDisplayConfig
 
 def user_display(self, obj):
-    """User with avatar."""
-    config = UserDisplayConfig(
-        show_avatar=True,
-        show_email=True,
-        avatar_size="md"
-    )
-    return UserDisplay.with_avatar(obj.user, config)
+    """User with initials in a circle."""
+    name, email, initials, _ = UserDisplay.with_avatar(obj.user, UserDisplayConfig(show_email=True))
+    return self.html.header(name, subtitle=email, initials=initials)
 
 def simple_user(self, obj):
     """Simple user display without avatar."""
@@ -967,9 +980,9 @@ def simple_user(self, obj):
 ```
 
 **UserDisplayConfig Parameters:**
-- `show_avatar` (bool): Show avatar image
+- `show_avatar` (bool): Show the initials (used by `UserField`)
 - `show_email` (bool): Show email below name
-- `avatar_size` (str): Avatar size - sm, md, lg
+- `avatar_size` (int): 16 to 128, default 32. Accepted, but the admin theme draws one size
 
 ### MoneyDisplay
 
@@ -1002,11 +1015,11 @@ def rate_display(self, obj):
 ```
 
 **MoneyDisplayConfig Parameters:**
-- `currency` (str): Currency code (USD, EUR, BTC, etc.)
+- `currency` (str): A code of exactly three letters. USD, EUR, GBP, JPY, BTC and ETH get their sign, any other code is shown as it is
 - `decimal_places` (int): Number of decimal places (default: 2)
 - `thousand_separator` (bool): Add thousand separators
 - `show_currency_symbol` (bool): Show currency symbol
-- `show_sign` (bool): Show + for positive amounts
+- `show_sign` (bool): Show + for positive amounts (default: `True`; `CurrencyField` passes `False`)
 - `smart_decimal_places` (bool): Auto-adjust decimals based on amount
 - `rate_mode` (bool): Special formatting for exchange rates
 
@@ -1021,7 +1034,6 @@ from django_cfg.modules.django_admin.models.display_models import DateTimeDispla
 def created_display(self, obj):
     """Datetime with relative time in local timezone."""
     config = DateTimeDisplayConfig(
-        datetime_format="%Y-%m-%d %H:%M:%S",
         show_relative=True,
         use_local_tz=True,  # Convert to local timezone
     )
@@ -1041,7 +1053,7 @@ def compact_time(self, obj):
 ```
 
 **DateTimeDisplayConfig Parameters:**
-- `datetime_format` (str): strftime format string (default: `"%Y-%m-%d %H:%M:%S"`)
+- `datetime_format` (str): strftime format (default: `"%Y-%m-%d %H:%M:%S"`). Only `compact()` reads it, for the text on hover; `relative()` always shows date, time and time zone
 - `show_relative` (bool): Show "2 hours ago" below absolute time (default: `True`)
 - `use_local_tz` (bool): Convert to local timezone (default: `True`)
 
@@ -1065,6 +1077,7 @@ from django_cfg.modules.django_admin import (
     UserField,
     computed_field,
     annotated_field,
+    TextField,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
@@ -1085,7 +1098,7 @@ payment_config = AdminConfig(
     list_display=["internal_payment_id", "user", "amount_usd", "status", "transaction_count_display", "created_at"],
 
     display_fields=[
-        BadgeField(name="internal_payment_id", variant="info", icon=Icons.RECEIPT),
+        TextField(name="internal_payment_id", monospace=True),
         UserField(name="user", header=True, ordering="user__username"),
         CurrencyField(name="amount_usd", currency="USD", precision=2, ordering="amount_usd"),
         BadgeField(
@@ -1106,7 +1119,7 @@ payment_config = AdminConfig(
         FieldsetConfig(title="Details", fields=["payment_details_display"], collapsed=True),
     ],
 
-    readonly_fields=["payment_details_display"],
+    readonly_fields=["id", "payment_details_display"],
     list_filter=["status", "created_at"],
     search_fields=["internal_payment_id", "user__username"],
 )
@@ -1130,21 +1143,23 @@ class PaymentAdmin(PydanticAdmin):
         details = []
 
         # Basic info
-        details.append(self.html.inline([
-            self.html.span("Internal ID:", "font-semibold"),
-            self.html.span(obj.internal_payment_id, "")
-        ], separator=" "))
+        details.append(self.html.inline(
+            self.html.span("Internal ID:", "cfg-strong"),
+            self.html.span(obj.internal_payment_id, ""),
+            separator=" ",
+        ))
 
         # Transaction link
         if obj.transaction_hash:
-            details.append(self.html.inline([
-                self.html.span("Transaction:", "font-semibold"),
+            details.append(self.html.inline(
+                self.html.span("Transaction:", "cfg-strong"),
                 self.html.link(
                     obj.get_explorer_link(),
                     obj.transaction_hash[:16] + "...",
                     target="_blank"
-                )
-            ], separator=" "))
+                ),
+                separator=" ",
+            ))
 
         # Confirmations badge
         if obj.confirmations_count > 0:
@@ -1161,12 +1176,13 @@ class PaymentAdmin(PydanticAdmin):
 
             config = MoneyDisplayConfig(currency=obj.currency.token, smart_decimal_places=True)
             amount_html = MoneyDisplay.amount(obj.pay_amount, config)
-            details.append(self.html.inline([
-                self.html.span("Pay Amount:", "font-semibold"),
-                amount_html
-            ], separator=" "))
+            details.append(self.html.inline(
+                self.html.span("Pay Amount:", "cfg-strong"),
+                amount_html,
+                separator=" ",
+            ))
 
-        return "<br>".join(details)
+        return self.html.stacked(details)
 
     payment_details_display.short_description = "Payment Details"
 ```
@@ -1195,10 +1211,11 @@ def status(self, obj):
     return self.html.badge("Active", variant="success", icon=Icons.CHECK_CIRCLE)
 
 def details(self, obj):
-    return self.html.inline([
-        self.html.span("ID:", "font-semibold"),
+    return self.html.inline(
+        self.html.span("ID:", "cfg-strong"),
         self.html.badge(obj.id, variant="info"),
-    ], separator=" ")
+        separator=" ",
+    )
 ```
 
 ### 3. Apply Query Optimizations in Config
@@ -1236,21 +1253,6 @@ def order_count_display(self, obj):
 
 ## Theme & Styling Enhancements
 
-### Fieldset Headers
-
-Fieldset headers automatically adjust their appearance based on state:
-
-**Collapsed State:**
-- Subtle background color for minimal visual weight
-- Standard text color
-
-**Open State:**
-- Primary color background
-- White text for high contrast
-- Primary color border around content
-
-This provides clear visual feedback about which sections are currently expanded.
-
 ### JSON Field Display
 
 JSON fields in readonly mode now feature:
@@ -1284,20 +1286,16 @@ Example:
 <Callout type="info">
 **JSON Display Features**
 - Automatic syntax highlighting for all readonly JSON fields
-- Copy button for easy JSON copying
 - Proper Unicode support for international characters
 - Theme-aware color schemes
 - No configuration needed - works automatically!
 
 </Callout>
 
-### Custom Theme Styles
+### Theme styles
 
-The admin includes custom CSS in `static/admin/css/theme.css` for:
-- Fieldset header states (collapsed/open)
-- Border styling for open fieldsets
-- Theme-compatible card designs
-- Icon spacing and alignment
+The look comes from `static/django_cfg/cfg-theme.css`. Tailwind classes do nothing in the admin. In `css_class` use the classes
+of the theme: `cfg-strong`, `cfg-muted`, `cfg-small`, `cfg-mono`, `cfg-success`, `cfg-warning`, `cfg-danger`, `cfg-info`, `cfg-primary`.
 
 ## Next Steps
 

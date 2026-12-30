@@ -86,7 +86,7 @@ class UserViewSet(viewsets.ModelViewSet):
 **Frontend usage:**
 
 ```typescript
-const { data } = useUsersList(api, { page: 1 });
+const { data } = useUsersList({ page: 1 });
 // data.count → 150
 // data.page → 1
 // data.pages → 15
@@ -147,27 +147,28 @@ def statuses(self, request):
 
 ## Custom Pagination Classes
 
+Subclass `DefaultPagination`, not DRF's `PageNumberPagination`: the envelope stays the same for every list, and so do
+`drfPageParams` of the client and the limits for visitors below.
+
 ### Per-ViewSet pagination
 
 ```python
-from rest_framework.pagination import PageNumberPagination
+from django_cfg.middleware.pagination import DefaultPagination
 
-class LargeResultsPagination(PageNumberPagination):
-    page_size = 100
-    page_size_query_param = 'page_size'
-    max_page_size = 1000
+class OrderPagination(DefaultPagination):
+    page_size = 50
+    max_page_size = 200
 
 class OrderViewSet(viewsets.ModelViewSet):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
-    pagination_class = LargeResultsPagination
+    pagination_class = OrderPagination
 ```
 
 ### Per-action pagination
 
 ```python
-class SmallPagePagination(PageNumberPagination):
-    page_size = 10
+from django_cfg.middleware.pagination import SmallPagination
 
 class DashboardViewSet(viewsets.GenericViewSet):
     serializer_class = DashboardSerializer
@@ -176,17 +177,25 @@ class DashboardViewSet(viewsets.GenericViewSet):
         responses={200: NotificationSerializer(many=True)},
         tags=["dashboard"],
     )
-    @action(
-        detail=False,
-        methods=['get'],
-        pagination_class=SmallPagePagination,
-    )
+    @action(detail=False, methods=['get'], pagination_class=SmallPagination)
     def recent_notifications(self, request):
-        queryset = Notification.objects.filter(user=request.user)[:10]
+        queryset = Notification.objects.filter(user=request.user).order_by("-created_at")
         page = self.paginate_queryset(queryset)
         serializer = NotificationSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)
 ```
+
+### Without the total
+
+Every page of a list asks the database for `COUNT(*)`. On a large table that can cost more than the page. `count_mode = "none"`
+leaves it out:
+
+```python
+class EventPagination(DefaultPagination):
+    count_mode = "none"
+```
+
+`count` and `pages` are then `null`; `has_next` and `next_page` still work. `?page=last` is a 404, since nobody knows which one it is.
 
 ## Built-in Pagination Classes
 
@@ -260,7 +269,7 @@ Past the number the answer is a 429 with `Retry-After` and `"code": "too_many_ro
 
 ### LargePagination
 
-Returns **500 items per page**. Useful for admin dashboards or bulk data views:
+Returns **500 items per page**, up to 2000 on request. Useful for admin dashboards or bulk data views:
 
 ```python
 from django_cfg.middleware.pagination import LargePagination
@@ -273,7 +282,7 @@ class OrderViewSet(viewsets.ModelViewSet):
 
 ### SmallPagination
 
-Returns **20 items per page**. Ideal for mobile-first APIs or sidebar widgets:
+Returns **20 items per page**, up to 100 on request. Ideal for mobile-first APIs or sidebar widgets:
 
 ```python
 from django_cfg.middleware.pagination import SmallPagination
@@ -286,19 +295,18 @@ class NotificationViewSet(viewsets.ModelViewSet):
 
 ### NoPagination
 
-Disables pagination entirely. Use for endpoints that return small, fixed-size collections:
+Answers all rows as a plain array. Its schema, however, still describes the paginated envelope, so a generated client expects an object. For an API
+with generated clients turn pagination off with `pagination_class = None`:
 
 ```python
-from django_cfg.middleware.pagination import NoPagination
-
 class StatusViewSet(viewsets.GenericViewSet):
     serializer_class = StatusSerializer
-    pagination_class = NoPagination
+    pagination_class = None
 
+    @extend_schema(responses={200: StatusSerializer(many=True)}, tags=["statuses"])
     def list(self, request):
         statuses = [{"key": "active"}, {"key": "inactive"}]
-        serializer = self.get_serializer(statuses, many=True)
-        return Response(serializer.data)
+        return Response(self.get_serializer(statuses, many=True).data)
 ```
 
 | Class | Page Size | Use Case |
@@ -306,13 +314,13 @@ class StatusViewSet(viewsets.GenericViewSet):
 | `DefaultPagination` | 100 (configurable) | General-purpose lists |
 | `LargePagination` | 500 | Admin dashboards, bulk exports |
 | `SmallPagination` | 20 | Mobile APIs, widgets, sidebars |
-| `NoPagination` | N/A (disabled) | Small fixed collections |
+| `NoPagination` | N/A (disabled) | Not with generated clients, see above |
 
 ## Common Issues
 
 ### Action returns array but schema says paginated
 
-**Problem:** Frontend gets `"expected object, received array"`.
+**Problem:** The client reports `expected object, received array`.
 
 **Cause:** `pagination_class` inherited from ViewSet but action returns `Response(serializer.data)` without `self.get_paginated_response()`.
 

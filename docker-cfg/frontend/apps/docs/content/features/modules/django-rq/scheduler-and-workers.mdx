@@ -188,6 +188,7 @@ Rules:
 ```python
 # api/settings/builders/background.py
 DjangoRQConfig(
+    redis_db=0,  # required: this project's Redis database, 0 to 15
     queues=[
         RQQueueConfig(queue="high", default_timeout=180),
         RQQueueConfig(queue="default"),

@@ -31,7 +31,7 @@ def build_chat_config() -> Optional[ChatConfig]:
         return None
     return ChatConfig(
         instructions=INSTRUCTIONS,
-        models=["openai/gpt-4o-mini"],
+        models=["openai/gpt-5.6-luna"],
         max_tokens=600,
         messages_per_day=30,
         # Site-wide backstop a public chat must have (visitors can work around per-visitor caps).

@@ -38,7 +38,7 @@ python manage.py migrate_all
 python manage.py runserver
 
 # Create superuser
-python manage.py superuser --email admin@example.com
+python manage.py superuser
 
 # Check settings and diagnostics
 python manage.py check_settings
@@ -80,8 +80,8 @@ python manage.py test_telegram --message "Hello!"
 ### Development Tools
 
 ```bash
-# Enhanced development server
-python manage.py runserver --port 3000
+# Development server
+python manage.py runserver 3000
 
 # List all URLs
 python manage.py list_urls --filter api
@@ -181,7 +181,7 @@ Development server and productivity tools.
 
 | Command | Description |
 |---------|-------------|
-| `python manage.py runserver` | Enhanced development server |
+| `python manage.py runserver` | Django's development server |
 | `script` | Run scripts with Django context |
 | `tree` | Show project structure |
 | `list_urls` | List all URL patterns |
@@ -262,31 +262,72 @@ Telegram bot management.
 <details>
   <summary>
 
-### 🔑 Auth / OTP — 1 command
+### 🔑 Accounts and sign-in — 10 commands
 
   </summary>
 
-Authentication and OTP utilities.
+Sign-in codes, providers and accounts. See [Accounts](/features/built-in-apps/user-management/accounts).
 
 | Command | Description |
 |---------|-------------|
 | `otp_reset_throttle` | Reset OTP throttle for a user |
 | `new_address_codes` | Codes sent today to addresses without an account; `--reset` opens the day again |
+| `registration_check` | The registration mode and the accounts that nobody ever proved |
+| `review_accounts` | Open, look at, open again or switch off the accounts of `TEST_ACCOUNTS__CODES` |
+| `oauth_check` | Diagnose Google and GitHub sign-in, print the redirect URIs |
+| `oauth_joined_check` | Count provider connections made to an account that was there before |
+| `email_key_report` | Emails that belong to more than one live user |
+| `logout_all` | Sign people out everywhere; `--email` for one person |
+| `erase_deleted_accounts` | Erase the address of accounts deleted longer ago than `account_erase_after_days` (cannot be undone; `--dry-run`) |
+| `mail_stuck` | Count letters that stayed queued; sends nothing |
 
 </details>
 
 <details>
   <summary>
 
-### 🌍 Geo — 1 command
+### 🌍 Geo — 2 commands
 
   </summary>
 
-Geographic and timezone data management.
+Reference data of [Geo](/features/tools/geo), when `geo` is set.
 
 | Command | Description |
 |---------|-------------|
-| `geo_populate` | Populate geo/timezone data |
+| `geo_populate` | Load countries, states and cities; `--source` for GeoNames and places of your own |
+| `geo_map` | Addresses that wait for the outside map, and what it has answered |
+
+</details>
+
+<details>
+  <summary>
+
+### 🧩 Commands of single features
+
+  </summary>
+
+They are there when the feature is installed. Each has `--help`.
+
+| Feature | Commands |
+|---------|----------|
+| [LLM and chat](/features/modules/django-llm) | `llm_tasks`, `llm_purposes`, `llm_models_refresh`, `chat_prune`, `chat_reap`, `chat_vectorise`, `chat_attachments_check`, `kb_check`, `kb_search`, `kb_tree` |
+| [Knowledge base](/features/built-in-apps/knowledge-base) | `knowledge_index_health` |
+| [Payments](/features/modules/django-payments/management-commands) | `payments_doctor`, `payments_listen`, `payments_refund` |
+| [Leads](/features/modules/django-leads) and [form checks](/features/modules/django-form-check) | `leads_deliver`, `form_check`, `form_check_browser` |
+| [Notion](/features/modules/django-notion) | `notion_doctor`, `notion_export`, `notion_outbox_health` |
+| [Monitor](/features/modules/django-monitor/management-commands) and [browser errors](/features/modules/django-frontend-errors) | `monitor_status`, `monitor_tail`, `monitor_test_letter`, `purge_frontend_errors` |
+| [Logging](/features/modules/django-logging) | `log_prune`, `log_noise` |
+| [File cleanup](/features/modules/django-cleanup) | `storage_orphans`, `storage_outbox` |
+| [Django-RQ](/features/modules/django-rq) | `rq_health_check`, `rqworker_groups` |
+| [Realtime](/features/modules/django-realtime) | `realtime` |
+| [Sitemap](/features/modules/django-sitemap) | `sitemap_inspect`, `indexnow_submit` |
+| [Currency](/features/modules/django-currency) | `update_currency_rates` |
+| [Email](/features/modules/django-email/content-management) | `load_email_content`, `send_welcome_email` |
+| [Database](/configuration/database) | `db_rights`, `pool_status`, `test_db` |
+| [Extensions](/extensions/installed-extensions) | `extensions` |
+| [Edge](/configuration/security#edge-trust-and-client-ip) | `cfg_edge_ranges` |
+| [API generation](/features/api-generation) | `suggest_enum_overrides` |
+| [MCP](/cli/commands/mcp-commands) | `mcp_install`, `mcp_doctor` |
 
 </details>
 
@@ -298,8 +339,8 @@ Geographic and timezone data management.
 
 ```bash
 # 1. Create project
-django-cfg create-project "My Project"
-cd my_project
+django-cfg create-project my_project
+cd my_project/docker-cfg/django
 
 # 2. Check settings
 python manage.py check_settings --verbose
@@ -308,7 +349,7 @@ python manage.py check_settings --verbose
 python manage.py migrate_all
 
 # 4. Create superuser
-python manage.py superuser --email admin@example.com
+python manage.py superuser
 
 # 5. Check endpoint health
 python manage.py check_endpoints

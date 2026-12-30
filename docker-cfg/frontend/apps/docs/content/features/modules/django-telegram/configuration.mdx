@@ -61,7 +61,7 @@ Per call: `dedupe=False` on `send_message`, the shortcuts, `DjangoTelegram.send_
 | `webhook_url` | `Optional[str]` | `None` | HTTPS URL for incoming updates |
 | `webhook_secret` | `Optional[str]` | `None` | Secret token for webhook verification |
 
-`webhook_url` must be HTTPS unless it is an environment variable template (e.g., `${TELEGRAM_WEBHOOK_URL}`).
+`webhook_url` must be HTTPS. django-cfg fills in no `${NAME}` placeholders: read the variable yourself, as below.
 
 ## DjangoConfig Integration
 
@@ -77,12 +77,14 @@ When `telegram=None`, `DjangoTelegram.is_configured` returns `False` and all sen
 ### Minimal
 
 ```python
+import os
+
 from django_cfg import DjangoConfig
 from django_cfg.models.services.telegram import TelegramConfig
 
 class MyConfig(DjangoConfig):
-    telegram = TelegramConfig(
-        bot_token="${TELEGRAM_BOT_TOKEN}",
+    telegram: TelegramConfig = TelegramConfig(
+        bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
         chat_id=-1001234567890,
     )
 ```
@@ -92,8 +94,8 @@ class MyConfig(DjangoConfig):
 Useful for high-volume notification channels where sound alerts would be disruptive:
 
 ```python
-telegram = TelegramConfig(
-    bot_token="${TELEGRAM_BOT_TOKEN}",
+telegram: TelegramConfig = TelegramConfig(
+    bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
     chat_id=-1001234567890,
     disable_notification=True,
     disable_web_page_preview=True,
@@ -106,18 +108,20 @@ Use the default config for one channel, then override per-call or per-instance f
 
 ```python
 class MyConfig(DjangoConfig):
-    telegram = TelegramConfig(
-        bot_token="${TELEGRAM_BOT_TOKEN}",
+    telegram: TelegramConfig = TelegramConfig(
+        bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
         chat_id=-100111111111,     # general notifications channel
     )
 ```
 
 ```python
+import os
+
 from django_cfg.modules.django_telegram import DjangoTelegram
 
 # Instance with different credentials — for an alerts channel
 alerts = DjangoTelegram(
-    bot_token="${ALERTS_BOT_TOKEN}",
+    bot_token=os.environ["ALERTS_BOT_TOKEN"],
     chat_id=-100222222222,
 )
 alerts.send_message("Critical alert!")
@@ -126,11 +130,11 @@ alerts.send_message("Critical alert!")
 ### With Webhook
 
 ```python
-telegram = TelegramConfig(
-    bot_token="${TELEGRAM_BOT_TOKEN}",
+telegram: TelegramConfig = TelegramConfig(
+    bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
     chat_id=-1001234567890,
-    webhook_url="${TELEGRAM_WEBHOOK_URL}",
-    webhook_secret="${TELEGRAM_WEBHOOK_SECRET}",
+    webhook_url=os.environ["TELEGRAM_WEBHOOK_URL"],
+    webhook_secret=os.environ["TELEGRAM_WEBHOOK_SECRET"],
 )
 ```
 

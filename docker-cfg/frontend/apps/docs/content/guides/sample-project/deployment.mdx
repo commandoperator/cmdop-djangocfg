@@ -1,148 +1,54 @@
 ---
-title: "Deployment Guide"
-description: "Current development and production paths for the sample workspace."
+title: "Sample Project: Deployment"
+description: What changes between the sample project's development workspace and production
 ---
 
-# Deployment Guide
-
-The sample ships with a canonical Docker development runtime. Follow [Quick Start](/devops/quick-start); adapt [Production](/devops/production) to your own infrastructure. The old sample-specific production Dockerfile is not the published deployment template.
-
-## Docker Setup
-
-[Current guidance](/devops/quick-start).
-
-### Dockerfile
-
-[Current guidance](/devops/production).
-
-### Docker Compose
-
-[Current guidance](/devops/production).
-
-### Nginx Configuration
-
-[Current guidance](/deployment/environment-setup).
-
-## Production Configuration
-
-[Current guidance](/deployment/environment-setup).
-
-### Environment Variables
-
-[Current guidance](/deployment/environment-setup).
-
-### Production Environment Variables
-
-[Current guidance](/deployment/environment-setup).
-
-## Deployment Procedures
-
-[Current guidance](/devops/production).
-
-### Initial Deployment
-
-[Current guidance](/devops/production).
-
-### Updating Deployment
-
-[Current guidance](/devops/production).
-
-### Zero-Downtime Deployment
-
-[Current guidance](/devops/production).
-
-## Database Management
-
-[Current guidance](/devops/production).
-
-### Database Backup
-
-[Current guidance](/devops/security-recovery).
-
-### Database Restore
-
-[Current guidance](/devops/security-recovery).
-
-### Running Migrations
-
-[Current guidance](/devops/production).
-
-## Monitoring
-
-[Current guidance](/devops/operations).
-
-### Health Checks
-
-[Current guidance](/devops/operations).
-
-### Log Monitoring
-
-[Current guidance](/devops/operations).
-
-### Container Monitoring
-
-[Current guidance](/devops/operations).
-
-## Security Best Practices
-
-[Current guidance](/devops/security-recovery).
-
-### 1. Secure Secret Keys
-
-[Current guidance](/devops/security-recovery).
-
-### 2. Use HTTPS
-
-[Current guidance](/devops/production).
-
-### 3. Set Security Headers
-
-[Current guidance](/devops/security-recovery).
-
-### 4. Limit File Upload Size
-
-[Current guidance](/devops/production).
-
-### 5. Run as Non-Root User
-
-[Current guidance](/devops/production).
-
-## Performance Optimization
-
-[Current guidance](/devops/production).
-
-### Gunicorn Workers
-
-[Current guidance](/devops/production).
-
-### Database Connection Pooling
-
-[Current guidance](/devops/production).
-
-### Redis Caching
-
-[Current guidance](/devops/production).
-
-## Deployment Checklist
-
-[Current guidance](/devops/production).
-
-## Troubleshooting
-
-[Current guidance](/devops/troubleshooting).
-
-### Container Won't Start
-
-[Current guidance](/devops/troubleshooting).
-
-### Database Connection Issues
-
-[Current guidance](/devops/troubleshooting).
-
-### Static Files Not Loading
-
-[Current guidance](/devops/troubleshooting).
+# Deployment
+
+The Docker workspace of the sample is for development: it reloads on changes, shows errors in the browser and publishes its ports on the machine alone. Do not put it on a public address. For production, start from [DevOps: Production](/devops/production).
+
+## Set for production
+
+```bash
+IS_PROD=true
+DEBUG=false
+SECRET_KEY="<your own, 50 characters or more>"
+DATABASE__URL="postgresql://user:password@db:5432/myproject"
+REDIS_URL="redis://redis:6379/0"
+APP__SITE_URL="https://example.com"
+APP__API_URL="https://api.example.com"
+SECURITY_DOMAINS='["example.com","api.example.com"]'
+ADMIN_EMAILS='["you@example.com"]'
+EMAIL__BACKEND=smtp
+EMAIL__HOST="smtp.example.com"
+EMAIL__DEFAULT_FROM="noreply@example.com"
+```
+
+Give them to the process. `IS_PROD` in particular is read before any file, so it cannot stand in `.env`.
+
+## Before each release
+
+```bash
+uv run python manage.py check --deploy
+uv run python manage.py migrate --noinput
+uv run python manage.py collectstatic --noinput
+```
+
+## What has to run
+
+| Process | Command |
+|---|---|
+| Web, HTTP and WebSocket | `uvicorn api.asgi:application --host 0.0.0.0 --port 8000` |
+| Worker | `python manage.py rqworker high default low` |
+| Clock, one only | `python manage.py rqcron` |
+
+Behind a proxy that ends HTTPS. The container's own health check asks `/healthz/live`; whoever switches to a new container asks for its database first, see [Monitoring](/deployment/monitoring#readiness).
+
+`wsgi.py` works too, without the realtime topics.
 
 ## Related Topics
 
-[Current guidance](/devops/production).
+- [DevOps: Production](/devops/production)
+- [Environment Setup](/deployment/environment-setup)
+- [Security](/deployment/security)
+- [Logging](/deployment/logging) and [Monitoring](/deployment/monitoring)

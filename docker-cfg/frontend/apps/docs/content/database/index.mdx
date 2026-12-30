@@ -80,7 +80,7 @@ Hardcoded credentials are a security risk. Use environment variables instead.
 
 <Callout type="info">
 **Automatic Conversion**
-Django-CFG automatically converts `database.url` to Django's `DATABASES` setting using `dj-database-url`. No manual dictionary configuration needed.
+Django-CFG automatically converts `database.url` to Django's `DATABASES` setting. No manual dictionary configuration needed.
 
 </Callout>
 
@@ -188,20 +188,17 @@ SQLite is ideal for:
 # Oracle
 url = "oracle://user:password@localhost:1521/dbname"
 
-# Microsoft SQL Server
-url = "mssql://user:password@localhost:1433/dbname"
+# PostGIS (spatial queries)
+url = "postgis://user:password@localhost:5432/dbname"
 
-# CockroachDB (PostgreSQL-compatible)
-url = "cockroachdb://user:password@localhost:26257/dbname?sslmode=require"
-
-# Amazon Redshift (PostgreSQL-compatible)
-url = "redshift://user:password@cluster.region.redshift.amazonaws.com:5439/dbname"
+# SpatiaLite
+url = "spatialite:///db/geo.sqlite3"
 ```
 
 
 <Callout type="info">
-**Custom Backends**
-For databases not listed here, ensure the appropriate Django database backend is installed and use the correct URL scheme.
+**Supported schemes**
+`postgresql`, `postgres`, `mysql`, `sqlite`, `sqlite3`, `oracle`, `postgis` and `spatialite`. Any other scheme fails when the config is created, and `engine` takes only backends that come with Django.
 
 </Callout>
 
@@ -214,17 +211,9 @@ For databases not listed here, ensure the appropriate Django database backend is
 # PgBouncer connection pooling
 url = "postgresql://user:password@pgbouncer:6432/dbname?sslmode=require"
 
-# Django connection pool settings (via DatabaseConfig)
-databases: dict[str, DatabaseConfig] = {
-    "default": DatabaseConfig.from_url(
-        url=env.database.url,
-        options={
-            "MAX_CONNS": 20,
-            "MIN_CONNS": 5,
-        }
-    )
-}
 ```
+
+PostgreSQL gets a connection pool in each process by itself. Its size comes from `DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE` and `DB_POOL_TIMEOUT`: see [Connection pool](/configuration/database#connection-pool).
 
 ### SSL/TLS Configuration
 ```python
@@ -261,4 +250,4 @@ url = "postgresql://user:pass@host/db?options=-c statement_timeout=30000"
 
 - [**Multi-Database Guide**](../guides/multi-database) - Complete multi-database setup
 - [**Configuration Guide**](../configuration) - DjangoConfig models
-- [**Environment Variables**](../configuration/environment) - Configure via YAML/env
+- [**Environment Variables**](../configuration/environment) - Configure via environment variables

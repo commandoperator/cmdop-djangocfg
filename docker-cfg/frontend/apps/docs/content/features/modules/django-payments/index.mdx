@@ -32,7 +32,7 @@ pip install 'django-cfg[payments]'
 from django_cfg import DjangoConfig, PaymentsConfig
 
 class MyConfig(DjangoConfig):
-    payments = PaymentsConfig(
+    payments: PaymentsConfig = PaymentsConfig(
         handler="apps.billing.payments.Billing",
         success_url="https://my.example.com/billing/thanks",
         cancel_url="https://my.example.com/billing",

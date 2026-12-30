@@ -16,31 +16,31 @@ Django-CFG includes a **health check system** that provides monitoring of your a
 
 ## Quick Start
 
-### Add Health Check URLs
+`add_django_cfg_urls()` mounts `/healthz` and `/healthz/ready` already, and you need not add anything. Their answers are described in
+[Monitoring](/deployment/monitoring#health-check-endpoints).
+
+This module holds an older pair of views with another answer. Take them when you want thresholds, or a base class for checks of your own.
+Your own routes stand before those of django-cfg, so a view at the same address wins:
 
 ```python
-# urls.py
+# api/urls.py
 from django.urls import path
-from django_cfg.modules.django_health import HealthCheckView, SimpleHealthView
+from django_cfg import add_django_cfg_urls
+from django_cfg.modules.django_health import HealthCheckView
 
-urlpatterns = [
-    path('healthz', SimpleHealthView.as_view(), name='simple_health'),
-    path('healthz/ready', HealthCheckView.as_view(), name='health_check'),
-]
-
-# Or use the built-in URL patterns
-from django_cfg.modules.django_health import get_health_urls
-
-urlpatterns += get_health_urls()
+urlpatterns = add_django_cfg_urls([
+    path("status/", HealthCheckView.as_view(), name="status"),
+])
 ```
 
-<Callout type="info">
-`HealthCheckView`, `SimpleHealthView` and `get_health_urls` are importable from `django_cfg.modules.django_health` (defined in `service.py`, re-exported from the module root).
+<Callout type="warning">
+`HealthCheckView` of this module answers 200 also when `status` is `unhealthy`: read the body, not the code. It names errors with their full
+text and waits one second to measure the CPU, so keep its address inside your network.
 </Callout>
 
 ### Response Format
 
-**GET /healthz/ready** - Comprehensive readiness check:
+**`HealthCheckView`**:
 
 ```json
 {
@@ -99,7 +99,7 @@ urlpatterns += get_health_urls()
 }
 ```
 
-**GET /healthz** - Simple OK response:
+**`SimpleHealthView`**:
 
 ```json
 {
@@ -128,6 +128,9 @@ System resource thresholds that trigger warnings:
 | Memory | > 80% |
 | Disk | > 80% |
 
+That marks the single value. The `system` block, and with it `degraded`, turns to `warning` above 90%. A `SECRET_KEY` shorter than 50 characters
+makes the `configuration` block a `warning` too.
+
 ## Views Reference
 
 ### HealthCheckView
@@ -143,7 +146,7 @@ Comprehensive health check that validates:
 from django_cfg.modules.django_health import HealthCheckView
 
 # Add to URLconf
-path('healthz/ready', HealthCheckView.as_view(), name='health_check'),
+path('status/', HealthCheckView.as_view(), name='status'),
 ```
 
 ### SimpleHealthView
@@ -153,7 +156,7 @@ Lightweight health check that just returns OK. Useful for load balancer probes.
 ```python
 from django_cfg.modules.django_health import SimpleHealthView
 
-path('healthz', SimpleHealthView.as_view(), name='simple_health'),
+path('alive/', SimpleHealthView.as_view(), name='alive'),
 ```
 
 ### get_health_urls()
@@ -174,21 +177,23 @@ urlpatterns += get_health_urls()
 Create a custom view by subclassing `HealthCheckView`:
 
 ```python
-from django_cfg.modules.django_health import HealthCheckView
+import json
+
 from django.http import JsonResponse
+from django_cfg.modules.django_health import HealthCheckView
 
 class CustomHealthView(HealthCheckView):
     """Custom health check with additional checks"""
 
     def get(self, request):
         # Get base health data
-        response = super().get(request)
-        health_data = response.json() if hasattr(response, 'json') else {}
+        health_data = json.loads(super().get(request).content)
 
         # Add custom checks
         health_data["checks"]["custom_service"] = self._check_custom_service()
 
-        return JsonResponse(health_data)
+        code = 503 if health_data["status"] == "unhealthy" else 200
+        return JsonResponse(health_data, status=code)
 
     def _check_custom_service(self):
         """Check external service"""
@@ -200,7 +205,7 @@ class CustomHealthView(HealthCheckView):
                 "response_time_ms": response.elapsed.total_seconds() * 1000
             }
         except Exception as e:
-            return {"status": "error", "error": str(e)}
+            return {"status": "error", "error": type(e).__name__}
 ```
 
 ## Docker/Kubernetes Integration
@@ -252,7 +257,7 @@ class HealthCheckTest(TestCase):
         data = response.json()
         self.assertIn('status', data)
         self.assertIn('checks', data)
-        self.assertIn('database', data['checks'])
+        self.assertIn('databases', data['checks'])
 
     def test_simple_health_check(self):
         """Test simple health endpoint"""

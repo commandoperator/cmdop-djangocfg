@@ -85,19 +85,21 @@ print(env.env.env_mode)  # "development", "production", or "test"
 
 ### In Django Settings
 
+With a `DjangoConfig` you need none of this: it makes `DEBUG`, `ALLOWED_HOSTS` and `DATABASES` itself. In a settings module of your own:
+
 ```python
+from django_cfg import DatabaseConfig
+
 from api.environment import env
 
 # Use in settings.py
 DEBUG = env.debug if env.env.is_dev else False
 
-ALLOWED_HOSTS = ['*'] if env.env.is_dev else env.security_domains
-
 # Different database per environment
 DATABASES = {
     "default": DatabaseConfig.from_url(
         url=env.database.url
-    ).to_django_dict()
+    ).to_django_config()
 }
 ```
 
@@ -142,6 +144,19 @@ class EmailConfig(BaseSettings):
         env_nested_delimiter="__",
     )
 
+class EnvironmentMode(BaseSettings):
+    """Reads IS_DEV, IS_PROD and IS_TEST"""
+
+    is_dev: bool = False
+    is_prod: bool = False
+    is_test: bool = False
+
+    @property
+    def env_mode(self) -> str:
+        if self.is_test:
+            return "test"
+        return "production" if self.is_prod else "development"
+
 class EnvironmentConfig(BaseSettings):
     """Complete environment configuration"""
 
@@ -154,6 +169,7 @@ class EnvironmentConfig(BaseSettings):
     # Nested configs
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     email: EmailConfig = Field(default_factory=EmailConfig)
+    env: EnvironmentMode = Field(default_factory=EnvironmentMode)
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -202,7 +218,7 @@ EGRESS__PROXY_URL=http://egress:8888
 IS_DEV=true
 
 # === Core Django Settings ===
-SECRET_KEY="your-secret-key-minimum-50-characters-long"
+SECRET_KEY="your-secret-key-with-a-minimum-of-50-characters-here"
 DEBUG=true
 
 # === Database ===
@@ -459,9 +475,7 @@ export DATABASE__URL="postgresql://prod-db:5432/db"
 class EnvironmentConfig(BaseSettings):
     debug: bool = Field(default=True)
     database: DatabaseConfig = Field(
-        default_factory=lambda: DatabaseConfig.from_url(
-            "sqlite:///db/dev.sqlite3"
-        )
+        default_factory=lambda: DatabaseConfig(url="sqlite:///db/dev.sqlite3")
     )
 ```
 

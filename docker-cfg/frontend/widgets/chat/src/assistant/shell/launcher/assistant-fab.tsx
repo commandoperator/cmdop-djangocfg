@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@djangocfg/ui-core/components';
 
 import { ASSISTANT_TOGGLE } from '../composer/keys';
-import { useAssistantCopy } from '../../../i18n/assistant';
+import { AssistantWords, useAssistantCopy } from '../../../i18n/assistant';
 import { AssistantMark } from './assistant-mark';
 
 /** A short line that grows out of the button now and then, so people know what it is for (a live-chat teaser). It has no close control: it leaves by itself, and pressing it opens the chat. The host passes its own, translated, text. */
@@ -115,6 +115,7 @@ export function AssistantFab({ label: given, onClick, hint, icon, hotkey = ASSIS
           {icon ?? <AssistantMark className="size-7" />}
         </Button>
       </span>
+      <AssistantWords />
     </div>
   );
 }

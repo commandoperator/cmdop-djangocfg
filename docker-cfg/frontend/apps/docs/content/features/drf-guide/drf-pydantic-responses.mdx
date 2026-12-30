@@ -184,35 +184,25 @@ Pydantic is only for *responses*. DRF serializers are still required for request
 
 After `python manage.py gen`, the client generator produces:
 
-**Zod schema** (`ExtractDialogueResult.schema.ts`):
+**A Zod schema with its type** (`models/extractDialogueResult.zod.ts`, shortened):
 ```typescript
-import { z } from 'zod'
-import { DialogueSegmentOutSchema } from './DialogueSegmentOut.schema'
+import * as zod from "zod";
 
-export const ExtractDialogueResultSchema = z.object({
-  segments: z.array(DialogueSegmentOutSchema),
-  scene_context: z.string(),
-  motion_description_display: z.string(),
-  motion_description_en: z.string(),
-})
+export const ExtractDialogueResult = /* @__PURE__ */ (() =>
+  zod.object({
+    segments: zod.array(/* the fields of DialogueSegmentOut */),
+    scene_context: zod.string(),
+    motion_description_display: zod.string(),
+    motion_description_en: zod.string(),
+  }))();
 
-export type ExtractDialogueResult = z.infer<typeof ExtractDialogueResultSchema>
+export type ExtractDialogueResult = zod.input<typeof ExtractDialogueResult>;
 ```
 
-**Typed fetcher** (`fetchers/scenes__api__generation.ts`):
-```typescript
-import { ExtractDialogueResultSchema, type ExtractDialogueResult } from '../schemas/ExtractDialogueResult.schema'
+**An operation and a hook** in `endpoints/<tag>/<tag>.ts`, both typed with it. How they are called:
+[Generated clients](/features/api-generation/generated-clients).
 
-export async function postGenerationExtractDialogue(
-  project_pk: string,
-  data: ExtractDialogueRequest,
-): Promise<ExtractDialogueResult> {
-  const response = await apiClient.post(...)
-  return ExtractDialogueResultSchema.parse(response)
-}
-```
-
-Nested models (like `DialogueSegmentOut`) get their own schema files and are cross-referenced — exactly like named DRF serializers.
+A nested model such as `DialogueSegmentOut` is a component of the schema too, like a named DRF serializer.
 
 ## Nullable Fields
 
@@ -226,7 +216,7 @@ class MyResult(BaseModel):
 ```
 
 <Callout type="warning">
-If you manually set `OAS_VERSION: "3.0.3"` in your project's spectacular settings, Pydantic nullable fields will cause schema validation errors. Either upgrade to 3.1.0 or avoid `str | None` in response models.
+With `OAS_VERSION: "3.0.3"` in your own spectacular settings a nullable Pydantic field is no valid schema. Stay with 3.1.0.
 </Callout>
 
 ## When to Use DRF Serializer vs Pydantic

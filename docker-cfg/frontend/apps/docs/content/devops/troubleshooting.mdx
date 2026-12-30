@@ -10,7 +10,7 @@ Start with the owned checkout, project name and private state. Use the same laun
 
 ## Bootstrap fails
 
-Check Linux Docker Engine, Compose v2, Buildx, Python, Git, OpenSSL, authorized registry access and available base images. Check free disk on the source/build disk and Docker's own storage.
+Check Linux Docker Engine (28 or newer), Compose v2, Buildx, Python, Git, OpenSSL, authorized registry access and available base images. Check free disk on the source/build disk and Docker's own storage.
 
 A mismatched or unavailable toolbox receipt is refused. Reconcile the intended image and state with the owner rather than replacing the receipt with an arbitrary tag. Do not reuse another project's state.
 
@@ -22,7 +22,7 @@ Run launcher status, inspect logs for the exact owned service, migrations and da
 curl --fail http://127.0.0.1:28083/healthz/ready
 ~~~
 
-Use your selected API port. See [Monitoring](/deployment/monitoring). Never print raw secrets in diagnostics.
+Use your selected API port, and look at `checks.databases.status` and `checks.cache.status` in the answer: the code is 200 also when one of them failed. See [Monitoring](/deployment/monitoring). Never print raw secrets in diagnostics.
 
 ## Frontend slow or unhealthy
 
@@ -47,6 +47,9 @@ Choose unused loopback ports and a unique project name before initialization. Re
 ## CMDOP not connected
 
 A running workspace is not necessarily admitted. Verify exact identity, enrollment, online state and caller grants with the [CMDOP integration](/features/integrations/cmdop). Do not copy another machine's home or identity.
+
+If Docker says that all predefined address pools are fully subnetted, a free port does not help: ask the Docker administrator to free a network. Remove
+only networks that you know to be abandoned.
 
 ## Stop safely
 

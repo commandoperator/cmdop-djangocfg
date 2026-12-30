@@ -23,7 +23,7 @@ See [./middleware](./middleware) for full details on the JWT authentication clas
 
 ### Type Stubs (`type_stubs.py`)
 
-`install_type_stubs()` runs only in development environments (`DJANGO_ENV != "production"`).
+`install_type_stubs()` runs only with `DEBUG` on, outside containers, and not when `DJANGO_ENV` names another environment than development.
 
 It writes `typings/rest_framework/serializers.pyi` and patches `pyrightconfig.json` so that Pyright narrows `serializer.validated_data` to `dict[str, Any]` after `is_valid(raise_exception=True)` is called. This eliminates a common Pyright false-positive in DRF views.
 
@@ -47,10 +47,22 @@ These modules register checks when imported; they never stop startup.
 | `django_cfg.W012` | `admin_access` asks for a path or `enabled=False` but the admin is still mounted elsewhere (for example a hard-coded `path("admin/", admin.site.urls)`) |
 | `django_cfg.W013` | A production admin has no private Host/CIDR allowlist, even if it uses a custom path. An unguessable URL is not an access-control boundary. |
 | `django_cfg.W020` | `security_domains` repeats a host that a declared site already allows |
+| `django_cfg.W061` | Nothing refreshes django-cfg's reference data: `django_rq` is off, or its schedules are |
+| `django_cfg.W063` | Production without Redis: the default cache is a file cache inside each container, so rate limits are not shared |
+| `django_cfg.W065` | Production where a scheduled job that stops succeeding is only written to the log: no admin email that sends, and no Telegram |
 | `django_cfg.I067` | The config has no `jwt`, so SimpleJWT's own lifetimes apply (5 minutes, then a new sign-in after 1 day). Information, not a warning: [set `jwt`](/features/built-in-apps/user-management/accounts/jwt) either way and it is gone |
+| `django_cfg.W075` | `check --deploy`: API views that name no `permission_classes` while the project's default lets everybody in |
+| `django_cfg.W076` | Two MCP tools have one name; only the last is served |
+| `django_cfg.W077`, `W078` | A lead receiver or `form_checks` is set, but `django_rq` is off, so nothing sends or runs them |
+| `django_cfg.W079` | `alerts_by_email` is on and `admin_emails` is empty |
+| `django_cfg.W080` | A key of an MCP profile has fewer than 16 characters |
 | `django_cfg.W068` | A public OpenAPI group without `tags` shares an app with a private one, so its [schema page](/features/api-generation/groups) shows the private operations too |
 | `django_cfg.W082` | The project's own `REST_FRAMEWORK` names authentication classes, and none reads the token of a signed-in person, so django-cfg views that use the default refuse everybody. Add `django_cfg.middleware.authentication.JWTAuthenticationWithLastLogin` as the first, or [leave the key out](/core/middleware#who-a-request-is-from) |
-| command shadowing | A project management command is silently replaced by a django-cfg command of the same name (the earlier app in `INSTALLED_APPS` wins) |
+| `django_cfg.W083` to `W086` | A chat with `web=True` that opens no page, or not on every worker: see [web pages in a chat](/features/modules/django-llm/chat-web-pages) |
+| `django_cfg.E080` to `E082` | An installed or a project extension is not complete: see [extensions](/extensions/installed-extensions) |
+| `django_cfg.E083` | A function named in `form_checks` cannot be imported |
+| `django_cfg.E084` | An MCP profile uses a key that stands in a public example |
+| command shadowing (`django_cfg.W010`) | A project management command is silently replaced by a django-cfg command of the same name (the earlier app in `INSTALLED_APPS` wins) |
 
 ---
 
@@ -94,7 +106,7 @@ DJANGO_CFG_BANNER=1 python manage.py runserver
 
 ```text
 Django CFG Configuration
-Version: 2.3.416
+Version: 2.4.299
 Environment: development
 Project: My Django Project
 Health: http://localhost:8000/healthz/ready

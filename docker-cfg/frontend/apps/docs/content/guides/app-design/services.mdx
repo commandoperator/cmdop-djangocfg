@@ -1,6 +1,6 @@
 ---
 title: Service Layer
-description: Service layer patterns for Django-CFG apps. When to use services, transaction handling, return types, and real examples from production code.
+description: Service layer patterns for Django-CFG apps. When to use services, transaction handling, and return types.
 ---
 
 # Service Layer
@@ -70,7 +70,7 @@ class ConfidenceService:
         profile.save(update_fields=["avg_confidence", "sample_count"])
 ```
 
-From **market** — records predictions and maintains calibration profiles.
+Records predictions and maintains calibration profiles.
 
 ## Class-Based Service with Result Dataclass
 
@@ -124,7 +124,7 @@ class SyncService:
         return results
 ```
 
-From **symbols** — returns a typed result object instead of a raw dict.
+Returns a typed result object instead of a raw dict.
 
 ## QuerySet Scoping Service
 
@@ -157,7 +157,7 @@ class SkillService:
             raise PermissionDenied("You are not the author of this skill.")
 ```
 
-From **skills** (cmdop) — the ViewSet calls `SkillService.get_accessible_queryset(user)` in `get_queryset()`.
+The ViewSet calls `SkillService.get_accessible_queryset(user)` in `get_queryset()`.
 
 ## Transactional Service
 
@@ -174,17 +174,15 @@ class MachineService:
     def get_or_create_from_registration(workspace, data):
         """Register a machine — find existing or create new.
 
-        One physical machine = one DB record (matched by hostname).
+        Looked up in this workspace only: what the caller sends must not reach a row of somebody else.
         """
-        # Try global lookup first (machine may already exist in another workspace)
-        machine = Machine.objects.filter(
-            hostname=data["hostname"],
-            device_id=data.get("device_id"),
+        machine = Machine.objects.select_for_update().filter(
+            workspace=workspace,
+            device_id=data["device_id"],
         ).first()
 
         if machine:
             # Update existing machine's info
-            machine.workspace = workspace
             machine.os = MachineService._map_platform(data["platform"])
             machine.agent_version = data.get("agent_version", "")
             machine.save()
@@ -193,10 +191,9 @@ class MachineService:
         # Create new machine
         machine = Machine.objects.create(
             workspace=workspace,
+            device_id=data["device_id"],
             hostname=data["hostname"],
             os=MachineService._map_platform(data["platform"]),
-            agent_token=Machine.generate_token(),
-            **{k: v for k, v in data.items() if k in Machine.UPDATABLE_FIELDS},
         )
         return machine, True
 
@@ -206,7 +203,7 @@ class MachineService:
         return mapping.get(platform_str, "linux")
 ```
 
-From **machines** (cmdop) — `@transaction.atomic` ensures partial registration doesn't leave dirty data.
+`@transaction.atomic` leaves nothing half written. A unique constraint on `(workspace, device_id)` stops two registrations at the same moment.
 
 ## Stateless Aggregation Service
 
@@ -236,7 +233,7 @@ class StatsService:
         }
 ```
 
-From **site** (cmdop) — the ViewSet is a plain `viewsets.ViewSet` (not `ModelViewSet`), it just calls this service and returns the result.
+The ViewSet is a plain `viewsets.ViewSet` (not `ModelViewSet`), it just calls this service and returns the result.
 
 ## Specialized Service Collection
 
@@ -255,7 +252,7 @@ services/
 └── utils.py                     # Shared helpers
 ```
 
-From **cryptodb_driver** — 8 service files, each under 300 lines, each with a single responsibility.
+8 service files, each under 300 lines, each with a single responsibility.
 
 ## Convenience Functions
 
@@ -269,10 +266,11 @@ class SyncService:
         ...
 
 # Convenience function at module level
-def sync_symbols(exchange=None, market_type=None):
+def sync_symbols(exchange=None) -> list[SyncResult]:
     service = SyncService()
-    if exchange and market_type:
-        return service.sync(exchange, market_type)
+    if exchange:
+        markets = service.EXCHANGE_DATA_CONFIG[exchange]
+        return [service.sync(exchange, market) for market, on in markets.items() if on]
     return service.sync_all()
 ```
 

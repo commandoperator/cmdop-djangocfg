@@ -5,11 +5,11 @@ description: Background task patterns for Django-CFG apps. Function-based tasks,
 
 # Background Tasks
 
-Long-running operations — API syncs, data processing, report generation — run as background tasks using RQ (django-rq) or Dramatiq.
+Long-running operations — API syncs, data processing, report generation — run as background tasks with [RQ](/features/modules/django-rq).
 
 ## Function-Based Tasks
 
-Tasks must be plain functions (picklable). Use lazy imports for Django models:
+A task is a function at the top of a module: the queue stores its path and its arguments.
 
 ```python
 # tasks.py
@@ -52,11 +52,10 @@ def sync_market_task(exchange: str, market_type: str):
     }
 ```
 
-From **symbols** — three granularity levels: all, per-exchange, per-market.
+Three granularity levels: all, per-exchange, per-market.
 
-<Callout type="warning">
-**Always import Django models inside the task function**, not at module level. Task modules are imported during worker startup when Django may not be fully initialized.
-</Callout>
+Pass ids, not model instances: the row may have changed until the task runs. Imports inside the function are a way around circular
+imports (services that enqueue, tasks that call services), not a rule: the worker has set up Django before it loads a task.
 
 ## Enqueue from ViewSet
 
@@ -90,15 +89,30 @@ def sync(self, request):
 
 ### Enqueue options
 
+`enqueue` always puts the job into the queue `default`. For another queue take that queue; a `queue=` argument would be passed to your
+function:
+
 ```python
-job = enqueue(
-    my_task,
-    arg1, arg2,
-    job_timeout="10m",      # Max execution time
-    result_ttl=3600,        # Keep result for 1 hour
-    queue="default",        # Queue name
-)
+import django_rq
+
+django_rq.enqueue(my_task, arg1, arg2, job_timeout="10m", result_ttl=3600)
+django_rq.get_queue("low").enqueue(my_task, arg1, arg2, job_timeout="10m")
 ```
+
+### After the commit
+
+A request runs in one database transaction, so a job that is enqueued in it may start before the row it needs is there. Enqueue after the
+commit:
+
+```python
+from functools import partial
+from django.db import transaction
+
+transaction.on_commit(partial(enqueue, process_download_request, download.id))
+```
+
+Or set it for the whole project: `DjangoRQConfig(commit_mode="on_db_commit")`, see
+[Django-RQ configuration](/features/modules/django-rq/configuration).
 
 ## Task Orchestration Folder
 
@@ -115,7 +129,7 @@ tasks/
 └── exceptions.py            # Task-specific exceptions
 ```
 
-From **cryptodb_driver** — 5 task files, each focused on one operation.
+5 task files, each focused on one operation.
 
 ### Orchestrator pattern
 
@@ -126,6 +140,7 @@ The main task creates child tasks:
 
 def process_download_request(request_id: int):
     """Main orchestrator — creates segment tasks."""
+    from django_rq import enqueue
     from ..models import DownloadRequest
     from ..services.date_range_splitter import split_range
     from .download_daily import download_daily_segment
@@ -146,18 +161,18 @@ def process_download_request(request_id: int):
 
 ## Return Values
 
-Tasks must return serializable data (dict, list, string, number):
+Return small plain data (dict, list, string, number). It is stored in Redis as the result:
 
 ```python
 # ✅ Correct — serializable return
 def my_task():
     return {"status": "done", "count": 42}
 
-# ❌ Wrong — QuerySet is not serializable
+# ❌ Wrong — a whole QuerySet goes into Redis
 def my_task():
     return MyModel.objects.all()
 
-# ❌ Wrong — model instance is not serializable
+# ❌ Wrong — a copy of the row, soon out of date
 def my_task():
     return MyModel.objects.first()
 ```
@@ -187,10 +202,10 @@ class Command(BaseCommand):
 
 ## Rules
 
-1. **Function-based, not class-based** — tasks must be picklable for RQ/Dramatiq
-2. **Lazy imports** — import Django models and services inside the function body
+1. **Functions at the top of a module** — no lambdas, no nested functions
+2. **Ids as arguments** — load the row in the task
 3. **Return serializable data** — dicts, lists, primitives only
-4. **Set `job_timeout`** — always specify a timeout to prevent zombie tasks
+4. **Set `job_timeout`** — above the longest run you expect
 5. **One responsibility per task** — use orchestrator pattern for multi-step operations
 6. **Idempotent when possible** — tasks may be retried on failure
-7. **Log progress** — use `logger.info()` for tracking in task workers
+7. **Log what went wrong** — a worker shows `WARNING` and above; `logging.log_levels` opens `INFO` for your app

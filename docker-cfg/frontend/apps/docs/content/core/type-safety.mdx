@@ -22,9 +22,6 @@ class MyConfig(DjangoConfig):
 
 **Time to read**: 12 minutes | **Implementation time**: 15 minutes | **ROI**: Immediate
 
-TAGS: type-safety, configuration, pydantic, django, validation, ide-autocomplete, startup-validation
-DEPENDS_ON: [django>=6.1.4, pydantic>=2.14.4, pydantic-settings>=2.16.4, python>=3.12]
-USED_BY: [enterprise-django, saas-applications, production-django]
 
 ---
 
@@ -152,7 +149,7 @@ class MyConfig(DjangoConfig):
     # - ALLOWED_HOSTS (with proper formatting)
     # - CORS_ALLOWED_ORIGINS (https:// prefixed)
     # - CSRF_TRUSTED_ORIGINS (validated URLs)
-    # - SSL redirect settings
+    # HSTS and secure cookies come with env_mode=production
 
 # settings.py - Just 2 lines
 config = MyConfig()
@@ -285,10 +282,8 @@ class MyConfig(DjangoConfig):
     # - CORS_ALLOWED_ORIGINS
     # - CORS_ALLOW_CREDENTIALS
     # - CSRF_TRUSTED_ORIGINS
-    # - SECURE_CROSS_ORIGIN_OPENER_POLICY
-    # - SECURE_SSL_REDIRECT
-    # - SECURE_HSTS_SECONDS
-    # - SECURE_HSTS_INCLUDE_SUBDOMAINS
+    # In production also, whatever the domains: SECURE_HSTS_SECONDS,
+    # SECURE_HSTS_INCLUDE_SUBDOMAINS, secure cookies
     security_domains: list[str] = ["myapp.com"]
 
     # Database - type-safe, validated
@@ -309,13 +304,13 @@ class MyConfig(DjangoConfig):
     # Email - type-safe with validation
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host=env.email.host,
         port=env.email.port,
         use_tls=True,
         username=env.email.username,
         password=env.email.password,
     )
-
 
 # settings.py - just 2 lines
 config = MyConfig()
@@ -326,7 +321,7 @@ globals().update(config.get_all_settings())
 - ✅ **Far less code** than the hand-written equivalent
 - ✅ **Type-safe** - Pydantic validates at startup
 - ✅ **IDE autocomplete** - all fields discovered
-- ✅ **Single security field** - generates `ALLOWED_HOSTS`, CORS, CSRF and SSL settings
+- ✅ **Single security field** - generates `ALLOWED_HOSTS`, CORS and CSRF settings
 - ✅ **Validated env** - typed environment loader with Pydantic models
 - ✅ **No runtime errors** - fails before Django loads
 - ✅ **Easy testing** - just instantiate config class
@@ -370,7 +365,6 @@ For a team of 10 developers: **$14,625 saved** on onboarding alone.
 ---
 
 ## Implementation Guide: From settings.py to Type-Safe Config
-
 
 ### Step 1: Install Django-CFG (2 minutes)
 
@@ -489,7 +483,6 @@ class ProductionConfig(DjangoConfig):
             password=env.database.password,
             host=env.database.host,
             port=env.database.port,
-            conn_max_age=600,  # Connection pooling
             options={"connect_timeout": 10},
         )
     }
@@ -501,6 +494,7 @@ class ProductionConfig(DjangoConfig):
     # Email configuration (optional)
     email: EmailConfig | None = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host=env.email.host,
         port=env.email.port,
         use_tls=True,
@@ -665,6 +659,7 @@ class MyConfig(DjangoConfig):
     # Email backend switches automatically
     email: EmailConfig = EmailConfig(
         backend="console" if EnvironmentDetector.detect_environment() == "development" else "smtp",
+        default_from="noreply@example.com",
         host=env.email.host if EnvironmentDetector.detect_environment() != "development" else "localhost",
     )
 ```
@@ -855,7 +850,3 @@ Django-CFG is **actively maintained** with:
 ---
 
 **Join 500+ teams using type-safe Django configuration** → [Get Started Now](../getting-started/installation)
-
-ADDED_IN: v1.0.0
-USED_BY: [production-teams, saas-startups, enterprise-django]
-TAGS: pillar-page, seo-optimized, type-safety, pydantic, django-configuration

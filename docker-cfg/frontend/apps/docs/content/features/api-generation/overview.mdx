@@ -143,12 +143,12 @@ Every app that mounts `BaseApp` lists `@tanstack/react-query` as a dependency. M
 | `enabled` | `bool` | `False` | Enable API client generation |
 | `groups` | `list[OpenAPIGroupConfig]` | `[]` | Application groups (required when enabled) |
 | `api_prefix` | `str` | `"apix"` | URL prefix for API endpoints |
-| `output_dir` | `str` | `"openapi"` | Base folder for the rendered schemas |
-| `generate_python` | `bool` | `True` | Generate Python clients |
-| `generate_typescript` | `bool` | `True` | Generate TypeScript clients |
-| `client_structure` | `"flat" \| "namespaced"` | `"namespaced"` | Python: `client.posts_list()` or `client.posts.list()` |
+| `output_dir` | `str` | `"openapi"` | Working folder of the generator; its cache is `openapi/.cache/` |
 | `mirror_to_tmp` | `bool` | `True` | Copy each generated tree to `<project>/.tmp/generated/<name>/` |
-| `max_workers` | `int` | `1` | Parallel workers |
+
+The languages come from the targets in `generation.py`, the number of workers from `DJANGO_CFG_GEN_PARALLELISM`. The older fields
+`generate_python`, `generate_typescript`, `generate_package_files`, `client_structure` and `max_workers` are still accepted, but
+nothing reads them.
 
 There is no option for SSE stream generators or an events bridge: streams live in dedicated adapters. See
 [Migrating from the old client](./migration).
@@ -161,7 +161,7 @@ There is no option for SSE stream generators or an events bridge: streams live i
 - `/cfg/openapi/{group}/docs/`: Swagger UI;
 - `/cfg/openapi/{group}/redoc/`: ReDoc.
 
-Set `auth_required=True` on a group to require authentication for all three. The API views' own
+Set `auth_required=True` on a group to require authentication for all three; `schema_auth_required` sets it for these pages alone. The API views' own
 `permission_classes` remain the authority for endpoint access. drf-spectacular is configured for generation
 (`COMPONENT_SPLIT_REQUEST`, `COMPONENT_SPLIT_PATCH`, per-group title and version).
 

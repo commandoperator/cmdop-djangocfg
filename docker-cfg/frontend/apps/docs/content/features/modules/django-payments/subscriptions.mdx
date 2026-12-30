@@ -24,8 +24,10 @@ A refusal is `409` with a `code`:
 | `on_hold` | An unpaid one waits | The portal: paying it there is right, a second one would be paid twice |
 | `in_progress` | A page is being opened, or a payment is being decided | "One moment" |
 | `no_customer` | Nothing was ever bought (portal only) | Your prices |
+| `refused` | The owner is gone (`owner_is_gone`) | That the account is closed |
 
-`503` with `payer_unavailable` means that the payer does not answer.
+`400` with `unknown_offer` means that nothing is for sale under this code. `503` with `payer_unavailable` means that the
+payer does not answer, or that a key or a return address is missing.
 
 `403` with `fixed_code_account` (from 2.4.278): the account signs in with a [fixed code](/features/built-in-apps/user-management/accounts/otp#a-fixed-code-for-a-stores-reviewer) that several people know, a store's reviewer
 for example. With a live key it opens neither the checkout nor the portal, because the card that one of them leaves would pay for the next. With a sandbox key it may.
@@ -67,8 +69,8 @@ services.end_subscription(subscription)                  # at the period's end
 services.end_subscription(subscription, at_period_end=False)
 ```
 
-These ask the payer, so call them outside a transaction. `ATOMIC_REQUESTS` is on by default in django-cfg: put
-`transaction.non_atomic_requests` on a view that uses them.
+`change_subscription` and `end_subscription` ask the payer, so call them outside a transaction. `ATOMIC_REQUESTS` is on by default in django-cfg: put
+`transaction.non_atomic_requests` on a view that uses them. `live_subscriptions` and `sync_owner` read only your own tables.
 
 ## Taking in what you sold before
 

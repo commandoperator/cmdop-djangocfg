@@ -37,15 +37,17 @@ Routing rules come from `settings.DATABASE_ROUTING_RULES`, which django-cfg gene
 
 ```python
 # api/config.py
+import os
+
 from django_cfg import DjangoConfig, DatabaseConfig
 
 class MyConfig(DjangoConfig):
-    databases = {
+    databases: dict[str, DatabaseConfig] = {
         "default": DatabaseConfig.from_url(
-            url="${DATABASE_URL}",
+            url=os.environ["DATABASE_URL"],
         ),
         "vehicles": DatabaseConfig.from_url(
-            url="${DATABASE_URL_VEHICLES}",
+            url=os.environ["DATABASE_URL_VEHICLES"],
             apps=["catalog", "catalog_api", "normalizer", "intelligence"],
             test_mirror="default",  # only honored when DB NAMEs match (test mode)
         ),

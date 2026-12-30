@@ -23,8 +23,8 @@ rather than a separate search service. Plain PostgreSQL is enough (from 2.4.284)
 ```python
 from django_cfg import ChatConfig, KnowledgeBindingConfig, KnowledgeConfig
 
-knowledge_base = KnowledgeConfig()
-chat = ChatConfig(
+knowledge_base: KnowledgeConfig = KnowledgeConfig()
+chat: ChatConfig = ChatConfig(
     knowledge=KnowledgeBindingConfig(
         group_collections={
             "Readers": ["handbook"],
@@ -171,7 +171,7 @@ Direct knowledge access is disabled by default, even when the existing
 [Django MCP connector](/features/modules/django-mcp) is enabled.
 
 ```python
-knowledge_base = KnowledgeConfig(
+knowledge_base: KnowledgeConfig = KnowledgeConfig(
     mcp_access="staff",
     mcp_binding=KnowledgeBindingConfig(
         group_collections={"Knowledge staff": ["customer", "broker"]},

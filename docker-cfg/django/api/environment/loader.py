@@ -312,27 +312,8 @@ class EnvironmentConfig(BaseSettings):
 
     # Security domains
     security_domains: Optional[list[str]] = Field(
-        default=[
-            "djangocfg.com",
-            "api.djangocfg.com",
-            "playground.djangocfg.com",
-            "hub.djangocfg.com",
-            "localhost",
-            "127.0.0.1",
-            # Docker internal service names (for container-to-container communication)
-            "djangocfg-api",  # Django API container
-            # Docker exposed ports for CSRF (CORS uses regex for all ports)
-            "localhost:3777",  # Next.js Admin App
-            "localhost:7301",  # Django API
-            "localhost:7310",  # Frontend Demo
-            "localhost:7311",  # Frontend Web
-            "localhost:7320",  # WebSocket
-            "127.0.0.1:7301",
-            "127.0.0.1:7310",
-            "127.0.0.1:7311",
-            "127.0.0.1:7320",
-        ],
-        description="Allowed security domains"
+        default=["localhost", "127.0.0.1"],
+        description="Domains of this project, a JSON list. The hosts of APP__SITE_URL and APP__API_URL are allowed without it",
     )
 
     @model_validator(mode="after")

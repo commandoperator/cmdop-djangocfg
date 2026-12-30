@@ -24,16 +24,16 @@ from ..models import APIKey
 
 config = AdminConfig(
     model=APIKey,
-    list_display=["name", "prefix", "status_badge", "last_used_display", "created_at"],
+    list_display=["name", "prefix", "status", "last_used", "created_at"],
     list_filter=["is_active", "key_type"],
     search_fields=["name", "prefix"],
     ordering=["-created_at"],
     display_fields=[
         BadgeField(
-            name="status_badge",
+            name="status",
             label_map={"active": "success", "expired": "danger", "revoked": "warning"},
         ),
-        DateTimeField(name="last_used_display", show_relative=True),
+        DateTimeField(name="last_used", show_relative=True),
     ],
 )
 
@@ -42,17 +42,17 @@ class APIKeyAdmin(PydanticAdmin):
     config = config
 ```
 
-From **api_keys** — the entire admin configuration in one `AdminConfig` object.
+The entire admin configuration in one `AdminConfig` object.
 
 ## Display Fields
 
-Special field types for rich admin display:
+`name` is a field or a property of the model, and stands in `list_display` too:
 
 ```python
 display_fields=[
     # Status badge with color mapping
     BadgeField(
-        name="type_badge",
+        name="type",
         label_map={
             "command": "info",
             "machine": "success",
@@ -62,13 +62,13 @@ display_fields=[
     ),
 
     # Relative timestamps ("2 hours ago")
-    DateTimeField(name="created_display", show_relative=True),
+    DateTimeField(name="created_at", show_relative=True),
 
     # User display with avatar
-    UserField(name="user_display"),
+    UserField(name="user"),
 
     # Truncated text
-    TextField(name="details_preview", truncate=100),
+    TextField(name="details", truncate=100),
 ]
 ```
 
@@ -97,7 +97,7 @@ class SymbolAdmin(PydanticAdmin):
         return self.html.text(", ".join(flags) if flags else "None")
 ```
 
-From **symbols** — `@computed_field` methods use `self.html` helpers.
+`@computed_field` methods use `self.html` helpers.
 
 ## Fieldsets
 
@@ -108,6 +108,7 @@ from django_cfg.modules.django_admin import FieldsetConfig
 
 config = AdminConfig(
     model=Activity,
+    list_display=["type", "action", "target", "created_at"],
     fieldsets=[
         FieldsetConfig(
             title="Activity Info",
@@ -131,7 +132,7 @@ config = AdminConfig(
 Custom admin actions. Each `ActionConfig` needs a `handler` (a dotted path or a callable); it is called as `handler(modeladmin, request, queryset)` for a bulk action:
 
 ```python
-# apikeys/admin/actions.py
+# apps/apikeys/admin/actions.py
 def revoke_keys(modeladmin, request, queryset):
     count = queryset.update(is_active=False)
     modeladmin.message_user(request, f"Revoked {count} keys.")
@@ -147,20 +148,17 @@ from django_cfg.modules.django_admin import ActionConfig
 
 config = AdminConfig(
     model=APIKey,
+    list_display=["name", "prefix", "is_active"],
     actions=[
         ActionConfig(
             name="revoke_keys",
             description="Revoke selected keys",
-            handler="apikeys.admin.actions.revoke_keys",
-            icon="block",
-            variant="danger",
+            handler="apps.apikeys.admin.actions.revoke_keys",
         ),
         ActionConfig(
             name="activate_keys",
             description="Activate selected keys",
-            handler="apikeys.admin.actions.activate_keys",
-            icon="check_circle",
-            variant="success",
+            handler="apps.apikeys.admin.actions.activate_keys",
         ),
     ],
 )
@@ -170,6 +168,9 @@ class APIKeyAdmin(PydanticAdmin):
     config = config
 ```
 
+Without `permissions` a bulk action needs the change permission of the model. More in
+[Actions with permissions](/features/modules/django-admin/configuration#actions-with-permissions).
+
 ## Read-Only Admin
 
 For audit logs and activity records — view-only, no create/edit:
@@ -177,9 +178,8 @@ For audit logs and activity records — view-only, no create/edit:
 ```python
 config = AdminConfig(
     model=Activity,
-    list_display=["type_badge", "action", "target", "user_display", "created_display"],
+    list_display=["type", "action", "target", "user", "created_at"],
     select_related=["workspace", "user"],
-    readonly_fields="__all__",
 )
 
 @admin.register(Activity)
@@ -196,7 +196,7 @@ class ActivityAdmin(PydanticAdmin):
         return request.user.is_superuser
 ```
 
-From **activity** (cmdop) — audit logs are immutable, only superusers can delete.
+Without the change permission Django shows every field as text, so there is no list of read-only fields to keep.
 
 ## Query Optimization
 
@@ -206,7 +206,7 @@ Use `select_related` in AdminConfig to prevent N+1 queries in list views:
 config = AdminConfig(
     model=Activity,
     select_related=["workspace", "user"],  # Joined in SQL
-    list_display=["workspace_name", "user_email", "type", "action"],
+    list_display=["workspace", "user", "type", "action"],
 )
 ```
 
@@ -226,7 +226,7 @@ class AgentAdmin(PydanticAdmin):
     inlines = [CoreMemoryBlockInline]
 ```
 
-From **agents** — memory blocks displayed inline within the agent detail view.
+Memory blocks displayed inline within the agent detail view.
 
 ## File Organization
 

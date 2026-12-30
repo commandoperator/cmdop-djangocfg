@@ -104,7 +104,7 @@ async def fetch_user_data(user_id: int) -> dict:
     return {"profile": profile, "posts": posts, "followers": followers}
 ```
 
-With error handling — `return_exceptions=True` prevents one failure from canceling others:
+With error handling — `return_exceptions=True` gives you every result. Without it the first failure is raised at once, while the other tasks go on unseen:
 
 ```python
 async def fetch_many(user_ids: list[int]) -> list[User]:
@@ -327,7 +327,7 @@ class AsyncService:
 3. **No blocking in async** — never call sync I/O from async context
 4. **Use context managers** — `async with` for resources
 5. **`gather` for parallel I/O** — with `return_exceptions=True`
-6. **Semaphore for rate limiting** — don't flood external services
+6. **Semaphore for concurrency** — it bounds how many calls run at once, not how many start in a second
 7. **Always set timeouts** — `asyncio.wait_for()` or client-level timeout
 8. **Track background tasks** — store references, cancel on shutdown
 9. **Graceful shutdown** — handle SIGINT/SIGTERM, drain tasks

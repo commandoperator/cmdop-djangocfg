@@ -1,6 +1,6 @@
 ---
 title: URL-Based Configuration
-description: URL-based database configuration with dj-database-url
+description: URL-based database configuration with DatabaseConfig.from_url
 ---
 
 # URL-Based Database Configuration
@@ -165,10 +165,7 @@ config = MyDjangoConfig()
 
 ### Connection Pooling
 
-```python
-# PostgreSQL with connection pooling
-url: str = "postgresql://user:pass@localhost/db?pool_size=20&max_overflow=10"
-```
+The pool is not part of the URL: what stands behind `?` goes to the database driver, which refuses names it does not know. PostgreSQL gets a pool by itself, sized by `DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE` and `DB_POOL_TIMEOUT`: see [Connection pool](/configuration/database#connection-pool).
 
 ### SSL Configuration
 
@@ -258,22 +255,20 @@ DATABASE__URL="postgresql://prod_user:${DB_PASSWORD}@db.example.com/prod_db"
 
 ### Special Characters in Password
 
-If password contains special characters, URL-encode them:
+`from_url` takes the user and the password as they stand in the URL. It does not decode `%40` and the like. A password with `/`, `?` or `#` cannot stand in a URL as it is, so give the parts one by one:
 
 ```python
-# Password: p@ssw0rd!
-# URL-encoded: p%40ssw0rd%21
-url: str = "postgresql://user:p%40ssw0rd%21@localhost/db"
-```
+import os
 
-Or use Python's urllib:
+from django_cfg import DatabaseConfig
 
-```python
-from urllib.parse import quote_plus
-
-password = "p@ssw0rd!"
-encoded_password = quote_plus(password)
-url = f"postgresql://user:{encoded_password}@localhost/db"
+DatabaseConfig(
+    engine="django.db.backends.postgresql",
+    name=os.environ["DB_NAME"],
+    user=os.environ["DB_USER"],
+    password=os.environ["DB_PASSWORD"],   # any characters
+    host=os.environ["DB_HOST"],
+)
 ```
 
 ### Connection Issues

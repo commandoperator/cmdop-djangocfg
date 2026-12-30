@@ -8,13 +8,13 @@ description: Let a chat's agent open the pages a person names and follow their l
 A person writes "How long does shop.example take to deliver?", and the agent opens the page, follows the link "Delivery" and answers. The chat shows "Read shop.example".
 
 ```python
-chat = ChatConfig(instructions="You help customers choose shoes.", task="help_chat", web=True)
+chat: ChatConfig = ChatConfig(instructions="You help customers choose shoes.", task="help_chat", web=True)
 ```
 
 In production say the public addresses of your server too, or no page opens. A container cannot know them, and a stranger's name may lead to your own server:
 
 ```python
-edge = EdgeConfig(own_addresses=["<the server's IPv4>", "<its IPv6 network>/64"])
+edge: EdgeConfig = EdgeConfig(own_addresses=["<the server's IPv4>", "<its IPv6 network>/64"])
 ```
 
 Or in the environment: `EDGE__OWN_ADDRESSES=<IPv4>,<IPv6 network>/64`. `manage.py check` names the line when it is missing. [Edge settings](/configuration/security#edge-trust-and-client-ip).

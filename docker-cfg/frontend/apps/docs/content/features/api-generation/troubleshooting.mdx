@@ -1,3 +1,8 @@
+---
+title: Troubleshooting API Generation
+description: Common problems of `manage.py gen` and of the generated clients, and what to do about them.
+---
+
 # Troubleshooting API Generation
 
 Common issues and solutions when generating API clients with Django-CFG API Client Generation.
@@ -118,25 +123,15 @@ QueryClient (no client passed to the hook, no second provider). See
 
 ## Schema Generation Issues
 
-### ModuleNotFoundError: No module named 'django_cfg'
+### "drf-spectacular emitted warnings/errors"
 
-**Problem:**
+`gen` refuses a schema that drf-spectacular warned about, since a client made from it would be wrong somewhere. The warnings stand
+above the error. Fix the view or serializer they name. During a migration `DJANGO_CFG_GEN_ALLOW_SCHEMA_WARNINGS=1` lets it through;
+a collision of schema names or `operationId`s is refused all the same.
 
-Schema generation fails with import errors when running `manage.py gen`.
+### "has uncommitted changes the generator did not make"
 
-**Root Cause:**
-
-Django-CFG API Client Generation spawns subprocess calls to `manage.py spectacular` using the wrong Python interpreter (system Python instead of virtualenv Python).
-
-**Solution:**
-
-Fixed in Django-CFG Client Generator v1.4+ by using `sys.executable` instead of hardcoded `"python"` in subprocess calls.
-
-If using older version, ensure you're running commands with the virtualenv Python:
-
-```bash
-.venv/bin/python manage.py gen
-```
+Somebody edited files in the output folder by hand. Commit or move them, or run `gen --force` to overwrite them.
 
 ### Orval reports a schema or operation error
 
@@ -159,23 +154,10 @@ names, missing tags, and unstable operation IDs. Fix the serializer or
 
 ### openapi-python-client not found
 
-**Problem:**
-
-Python client generation fails with command not found.
-
-**Solution:**
-
-Install openapi-python-client:
+The generator wants exactly version 0.28.4. With `uv` installed it fetches that version by itself (`uvx`). Otherwise install it:
 
 ```bash
-pip install openapi-python-client
-```
-
-Or add to your project dependencies:
-
-```toml
-[tool.poetry.dependencies]
-openapi-python-client = "^0.15.0"
+pip install openapi-python-client==0.28.4
 ```
 
 ## Browser Request Issues (CORS)
@@ -188,26 +170,12 @@ Preflights from an already-trusted origin are answered with the headers they ask
 
 ## General Tips
 
-### Enable debug logging
-
-Add to your Django settings:
-
-```python
-LOGGING = {
-    'loggers': {
-        'django_cfg.client': {
-            'level': 'DEBUG',
-        },
-    },
-}
-```
-
 ### Check generated schemas
 
 Each group's schema is served at `/cfg/openapi/{group}/schema/` (with Swagger UI
 at `/cfg/openapi/{group}/docs/` and ReDoc at
 `/cfg/openapi/{group}/redoc/`), and the OpenAPI spec is saved as `openapi.json`
-next to a TypeScript target's output. Inspect it to verify:
+in the output folder of every target. Inspect it to verify:
 - All required components exist
 - References are correct
 - No duplicate definitions
@@ -233,6 +201,6 @@ pnpm exec tsc --noEmit
 
 If you encounter issues not covered here:
 
-1. Check the Django-CFG API client generation output in the container/terminal logs (stdout), or under `logging.dir` if you set one
+1. Read the output of `python manage.py gen`: each failing target prints its reason
 2. Review the generated OpenAPI schemas
 3. Report issues at [django-cfg issues](https://github.com/commandoperator/cmdop-djangocfg/issues)

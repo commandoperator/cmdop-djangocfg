@@ -15,7 +15,7 @@ Type-safe database connection configuration with validation.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `engine` | `str \| None` | `None` | Django database engine (auto-detected from URL scheme if not provided) |
+| `engine` | `str \| None` | `None` | Django database engine. Auto-detected from the scheme of a URL; required when `name` is a plain name |
 | `name` | `str` | *required* | Database name or connection string |
 | `user` | `str \| None` | `None` | Database user |
 | `password` | `str \| None` | `None` | Database password (hidden in repr) |
@@ -26,6 +26,7 @@ Type-safe database connection configuration with validation.
 | `options` | `dict[str, Any]` | `{}` | Additional database-specific options |
 | `conn_max_age` | `int` | `0` | Maximum age of database connections in seconds (must be 0 with connection pooling) |
 | `conn_health_checks` | `bool` | `True` | Enable database connection health checks |
+| `disable_server_side_cursors` | `bool` | `True` | For PgBouncer and other poolers in transaction mode |
 | `apps` | `list[str]` | `[]` | Django app labels that should use this database |
 | `operations` | `list[str]` | `["read", "write", "migrate"]` | Allowed operations for this database |
 | `migrate_to` | `str \| None` | `None` | Override database alias for migrations |
@@ -111,10 +112,28 @@ DATABASES = {
         'OPTIONS': {
             'connect_timeout': 30,
             'sslmode': 'require',
+            'pool': {'min_size': 10, 'max_size': 50, 'timeout': 30, 'max_lifetime': 3600, 'max_idle': 600},
         }
+        # plus CONN_MAX_AGE, CONN_HEALTH_CHECKS, ATOMIC_REQUESTS, TEST
     }
 }
 ```
+
+### Connection pool
+
+Every PostgreSQL database gets psycopg's connection pool, one for each process. Set its size in the environment:
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `DB_POOL_MIN_SIZE` | `10` | Connections a process keeps open |
+| `DB_POOL_MAX_SIZE` | `50` | Most connections of one process |
+| `DB_POOL_TIMEOUT` | `30` | Seconds a request waits for a free connection |
+| `AUTO_POOL_SIZE` | `false` | `true` sizes the pool by environment and by ASGI or WSGI, for example 5 to 20 for ASGI in production |
+
+- Count for your database: processes times `DB_POOL_MAX_SIZE` must stay below its `max_connections`.
+- Leave `conn_max_age` at `0`. Django refuses persistent connections together with a pool: "Pooling doesn't support persistent connections."
+- A database with other needs takes its own: `options={"pool": {"min_size": 2, "max_size": 10}}`.
+- `python manage.py pool_status` shows the pools.
 
 ### MySQL Configuration
 
@@ -373,7 +392,7 @@ DatabaseConfig validates:
 - **Port range** (1-65535)
 - **Timeout** (≥1 second)
 - **Connection string format**
-- **Required fields** (`name` only; `engine` is optional and auto-detected from URL)
+- **Required fields** (`name`; and `engine` when `name` is no URL)
 
 **Example validation error:**
 
@@ -388,5 +407,5 @@ DatabaseConfig(
 
 ## See Also
 
-- [**Database Overview**](./database) - Database configuration guide
+- [**Database Overview**](/database) - Database configuration guide
 - [**DjangoConfig**](./django-settings) - Base configuration class

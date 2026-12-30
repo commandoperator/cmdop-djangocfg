@@ -376,6 +376,7 @@ class MyConfig(DjangoConfig):
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.example.com",
         port=587,
         use_tls=True,   # ✅ TLS encryption
@@ -396,6 +397,7 @@ class MyConfig(DjangoConfig):
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.example.com",
         port=465,
         use_tls=False,
@@ -464,7 +466,7 @@ class EmailConfig(BaseSettings):
     username: str | None = Field(default=None)
     password: str | None = Field(default=None)
     use_tls: bool = Field(default=True)
-    default_from: Optional[str] = Field(default=None)
+    default_from: str | None = Field(default=None)
 
     model_config = SettingsConfigDict(
         env_prefix="EMAIL__",
@@ -480,6 +482,7 @@ class EmailConfig(BaseSettings):
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.example.com",
         port=587,
         username="user",
@@ -589,6 +592,7 @@ Hardcoded email credentials can be:
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         username="user@example.com",  # ❌ EXPOSED
         password="actual-password-123",  # ❌ LEAKED
     )
@@ -621,7 +625,6 @@ Without TLS/SSL encryption:
 - Passwords transmitted in **plain text**
 - Email content readable by network sniffers
 - Man-in-the-middle attacks possible
-- Compliance violations (GDPR, HIPAA)
 
 </Callout>
 
@@ -630,6 +633,7 @@ Without TLS/SSL encryption:
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.example.com",
         port=25,  # ❌ Unencrypted port
         use_tls=False,  # ❌ No encryption
@@ -642,6 +646,7 @@ class MyConfig(DjangoConfig):
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.example.com",
         port=587,
         use_tls=True,  # ✅ Encryption enabled
@@ -671,6 +676,7 @@ Regular passwords will fail with "Username and Password not accepted" error.
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.gmail.com",
         port=587,
         username="your-email@gmail.com",
@@ -739,6 +745,7 @@ socket.timeout: timed out
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.example.com",
         port=587,
         timeout=60,  # Increase timeout
@@ -760,6 +767,7 @@ ssl.SSLError: [SSL: WRONG_VERSION_NUMBER]
 class MyConfig(DjangoConfig):
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.example.com",
         port=465,
         use_tls=False,

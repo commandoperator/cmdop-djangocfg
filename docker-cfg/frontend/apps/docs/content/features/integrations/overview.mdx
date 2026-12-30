@@ -150,13 +150,11 @@ class MyConfig(DjangoConfig):
 Enable integrations per environment using [environment detection](/configuration/environment):
 
 ```python
+from .environment import env
+
 class MyConfig(DjangoConfig):
-    @property
-    def django_rq(self) -> DjangoRQConfig | None:
-        # Only run background workers outside of development
-        if self.is_development:
-            return None
-        return DjangoRQConfig(enabled=True, redis_db=0)
+    # Only run background workers outside of development
+    django_rq: DjangoRQConfig | None = None if env.env.is_dev else DjangoRQConfig(redis_db=0)
 ```
 
 ### Automatic Django Integration
@@ -183,11 +181,13 @@ Integrations automatically configure Django settings:
 
 ### 1. Use Environment Variables for Secrets
 
-```yaml
-# config.prod.yaml
-telegram:
-  bot_token: "${TELEGRAM_BOT_TOKEN}"  # From environment
+```python
+import os
 
+telegram: TelegramConfig = TelegramConfig(
+    bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
+    chat_id=int(os.environ["TELEGRAM_CHAT_ID"]),
+)
 ```
 
 ### 2. Enable Only What Each Environment Needs

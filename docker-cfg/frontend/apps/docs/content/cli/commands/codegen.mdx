@@ -115,8 +115,8 @@ Groups correspond to Django apps registered in `openapi_client` config (in `api/
 ```python
 openapi_client=OpenAPIClientConfig(
     groups=[
-        OpenAPIGroupConfig(name="profiles", apps=["apps.profiles"]),
-        OpenAPIGroupConfig(name="machines", apps=["apps.machines"]),
+        OpenAPIGroupConfig(name="profiles", title="Profiles API", apps=["apps.profiles"]),
+        OpenAPIGroupConfig(name="machines", title="Machines API", apps=["apps.machines"]),
     ],
 )
 ```

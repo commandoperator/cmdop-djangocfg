@@ -14,8 +14,8 @@ description: The tables of the payments application and what each one keeps.
 | `subscriptions.Subscription` | `cfg_payments_subscription` | What the payer says about one subscription |
 | `subscriptions.OpenCheckout` | `cfg_payments_open_checkout` | The last payment page of an account |
 
-`BillingAccount` is the only table that points at your owner model. When the owner is deleted, it stays with an empty owner,
-and so do the records of money. Payers see its random `token`, not your owner's id.
+`BillingAccount` is the only table that points at your owner model (`Payment.created_by` also keeps the user who began the
+purchase). When the owner is deleted, the account stays with an empty owner, and so do the records of money. Payers see its random `token`, not your owner's id.
 
 `Subscription` and `Payment` have an `owner` property. To filter, go through the account:
 `Subscription.objects.filter(account__owner=user)`.

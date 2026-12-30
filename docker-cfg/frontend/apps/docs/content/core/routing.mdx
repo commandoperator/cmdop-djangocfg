@@ -118,9 +118,11 @@ django-cfg's own apps are mounted by `django_cfg.apps.urls`:
 /cfg/monitor/                               frontend monitor ingest
 /cfg/mcp/                                   MCP endpoint
 /cfg/admin/dashboard/                       admin dashboard tabs
+/cfg/maps/                                  Apple Maps token (needs AppleMapsConfig)
+/agent-setup/                               setup texts and codes for MCP clients
 ```
 
-Conditional mounts: `/cfg/geo/` (geo enabled), `/cfg/analytics/` (`AnalyticsConfig`),
+Conditional mounts: `/cfg/visitor/` (`VisitorGeoConfig(endpoint=True)`), `/cfg/geo/` (geo enabled), `/cfg/analytics/` (`AnalyticsConfig`),
 `/cfg/chat/` (`ChatConfig`), `/cfg/payments/` (`PaymentsConfig`).
 
 ### URL information

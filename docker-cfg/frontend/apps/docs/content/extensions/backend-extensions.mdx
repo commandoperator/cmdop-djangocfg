@@ -110,7 +110,8 @@ Three things that are easy to miss:
 | `django_app_label` | the name | the app label, without `ext_` |
 | `extra_installed_apps` | `[]` | more Django apps that belong to it |
 | `middleware_classes` | `[]` | paths of middleware to add |
-| `schedules` | `[]` | jobs: a function of its `tasks` module and either `cron` or `interval` in seconds |
+| `schedules` | `[]` | jobs: a function of its `tasks` module and either `cron` or `interval` in seconds; `queue`, `timeout` and `kwargs` if needed |
+| `openapi_groups` | `[]` | client groups of its routes, added to the project's |
 | `navigation` | none | a section of the admin's menu, or a list of sections |
 | `dashboard_tabs` | `[]` | tabs of the admin's first page |
 | `constance_fields` | `[]` | settings that are edited in the admin |

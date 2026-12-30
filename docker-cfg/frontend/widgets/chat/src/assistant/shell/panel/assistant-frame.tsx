@@ -8,7 +8,7 @@ import { ChatPanelHeader, PanelCloseButton } from '../../../chat/ui';
 import { ASSISTANT_TOGGLE } from '../composer/keys';
 import { onAsk } from '../../../chat/core';
 import { AssistantSlot, useHeaderActions } from './host';
-import { useAssistantCopy } from '../../../i18n/assistant';
+import { AssistantWords, useAssistantCopy } from '../../../i18n/assistant';
 import { GatedBody, type AssistantLockOptions } from '../access/assistant-auth-gate';
 import type { GuestAccessConfig } from '../../../chat/store/guest-access';
 import { ChatDock } from './chat-dock';
@@ -194,6 +194,7 @@ export function AssistantFrame({ docked: open, dockFrom = DOCK_FROM, placement, 
         </ChatDock>
       ) : null}
       {mounted ? <Column {...{ width: shownWidth, shown, minWidth, maxWidth: limit, defaultWidth, onWidthChange, onClose, labels, content, actions, heading, help, requireAuth, lock, guestAccess, fill, header, tone, density, notice }} /> : null}
+      <AssistantWords />
     </div>
   );
 }

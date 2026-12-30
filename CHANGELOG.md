@@ -8,9 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A chat with `spend` says in time that its money ends.** Such a chat answers nobody once its allocation has ended or is spent, and nothing said so before. A daily job writes an error to the log, which the monitor carries on, 30 and 7 days before `expires_at` and at 80 % spent, once each, for the rows that the settings name (`spend` and `visitor_spend`). A disabled row and one that is no longer named are quiet. `check --deploy` says the same (`cfg_chat.W003`). Needs `django_rq` with its schedules for the daily look.
 - Task `site_chat` for the assistant of a public site that looks things up with tools: `openai/gpt-5.6-luna` (0.20 / 1.20 USD per million tokens), then `google/gemini-3.1-flash-lite` (0.25 / 1.50), on providers that keep nothing. `ChatConfig(task="site_chat")`. A successor for assistants on `openai/gpt-4.1-mini` or `gpt-4o-mini`, which end on 14 January 2027; ask it your own questions once before you switch. A chat with `spend` still names its one model itself.
 
+### Changed
+- **`cache_sessions` works.** It made a cache that nothing used: sessions stayed in the database alone. They are now read from that cache and kept in the database too (`cached_db`), so an evicted key signs nobody out, "sign out everywhere" still finds them, and nobody is signed out by the update. If you set `SESSION_ENGINE` yourself after the generated settings, that stays as it is.
+
 ### Fixed
+- The map: "St. Mary's" for the parish Saint Mary depended on the other addresses of the same call, and on whether a source spells the parish "St." too. `answers()` with many keys could say `later` for ever where the same key alone was answered. Since 2.4.299.
+- `manage.py generate_fastapi` starts again: its `-v` was Django's own.
 - The web reader (`web=True`): a code that looks like a year and stands before its word ("2027 is my pin") is seen too, so the links of pages are not followed in such a chat.
 
 ## [2.4.299] - 2026-12-30

@@ -12,8 +12,8 @@ Django admin uses a different tunnel. Existing staff login and network restricti
 ```python
 from django_cfg import AdminAccessConfig, OperatorAccessConfig
 
-operator_access = OperatorAccessConfig(hosts=["team-metrics.private.example", "django"])
-admin_access = AdminAccessConfig(hosts=["admin.private.example"])
+operator_access: OperatorAccessConfig = OperatorAccessConfig(hosts=["team-metrics.private.example", "django"])
+admin_access: AdminAccessConfig = AdminAccessConfig(hosts=["admin.private.example"])
 ```
 
 Choose private names outside the public site's CORS and CSRF domain family. Use the

@@ -1,6 +1,6 @@
 ---
 title: Models
-description: Model design patterns for Django-CFG apps. UUID primary keys, TextChoices, computed properties, constraints, and relationship patterns with real examples.
+description: Model design patterns for Django-CFG apps. UUID primary keys, TextChoices, computed properties, constraints, and relationship patterns.
 ---
 
 # Models
@@ -20,7 +20,7 @@ class Agent(models.Model):
     agent_id = models.CharField(max_length=100, unique=True)  # Human-readable lookup
 ```
 
-This pattern from the **agents** app gives you non-guessable IDs for API exposure while keeping a human-readable `agent_id` for lookups (`lookup_field = "agent_id"` in the ViewSet).
+This gives you non-guessable IDs for API exposure while keeping a human-readable `agent_id` for lookups (`lookup_field = "agent_id"` in the ViewSet).
 
 ## TextChoices
 
@@ -42,18 +42,18 @@ class Symbol(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
 ```
 
-From the **symbols** app — choices live inside the model, no separate enums file needed for small sets.
+The choices live inside the model; a small set needs no file of its own.
 
 For choices shared across apps, centralize them:
 
 ```python
-# core/enums.py
-EXCHANGE_CHOICES = ["binance", "bybit", "okx"]
+# apps/core/enums.py
+from django.db import models
 
-class ExchangeEnum(str, Enum):
-    BINANCE = "binance"
-    BYBIT = "bybit"
-    OKX = "okx"
+class Exchange(models.TextChoices):
+    BINANCE = "binance", "Binance"
+    BYBIT = "bybit", "Bybit"
+    OKX = "okx", "OKX"
 ```
 
 ## Computed Properties
@@ -88,11 +88,11 @@ class DownloadRequest(models.Model):
         return round((completed / total) * 100, 1)
 ```
 
-From **cryptodb_driver** — the parent model computes status from its children, avoiding stale data.
+The parent model computes status from its children, so it is never out of date. It costs queries for each row: for a list use annotations, or store the status.
 
 ## Model Methods
 
-Keep methods that operate on the model instance:
+Keep methods that operate on the model instance (an example only: django-cfg has [API keys](/features/built-in-apps/user-management/accounts) of its own):
 
 ```python
 class APIKey(models.Model):
@@ -128,7 +128,7 @@ class APIKey(models.Model):
         self.save(update_fields=["last_used"])
 ```
 
-From **api_keys** — the `create_key()` classmethod returns a tuple because the raw key cannot be retrieved after creation.
+The `create_key()` classmethod returns a tuple because the raw key cannot be retrieved after creation.
 
 ## Constraints and Indexes
 
@@ -155,7 +155,7 @@ class Meta:
     ]
 ```
 
-From **market** — MarketSnapshot has 1440 records per agent per day, so indexes on `(agent, timestamp)` are critical.
+MarketSnapshot has 1440 records per agent per day, so indexes on `(agent, timestamp)` are critical.
 
 ## Relationship Patterns
 
@@ -173,7 +173,9 @@ class WorkspaceMember(models.Model):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
 
     class Meta:
-        unique_together = ("workspace", "user")
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "user"], name="unique_workspace_member"),
+        ]
 
     @property
     def can_manage_machines(self):
@@ -188,7 +190,7 @@ class WorkspaceMember(models.Model):
         return self.role == self.Role.OWNER
 ```
 
-From **workspaces** (cmdop) — permission checks as model properties, used directly in views.
+Permission checks as model properties, used directly in views.
 
 ### OneToOne profile extension
 
@@ -229,7 +231,7 @@ def is_online(self):
     return age < 120  # 2 minutes
 ```
 
-From **machines** (cmdop) — heartbeat-based online status.
+Heartbeat-based online status.
 
 ## Specialized Fields
 

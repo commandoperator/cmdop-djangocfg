@@ -45,8 +45,8 @@ diff/typecheck the whole tree; do not hand-edit its imports or assume this
 addresses unrelated browser network-change errors.
 
 **Fixed in django-cfg 2.4.206:** generated Faker mocks for imported
-\`zod.enum([...])\` schemas sample \`MyEnum.options\`, not
-\`Object.values(MyEnum)\` (which yields the validator's properties rather than
+`zod.enum([...])` schemas sample `MyEnum.options`, not
+`Object.values(MyEnum)` (which yields the validator's properties rather than
 valid values). The generator checks real imported enum declarations and fails
 closed on unsupported model shapes, without touching generated schemas or
 production API clients. To receive the fix, install the new Python wheel,
@@ -248,224 +248,86 @@ both entries.
 
 ## Python Clients
 
-### Installation
+A Python target is written by `openapi-python-client` 0.28.4 into the `path` of its `Target`: `attrs` models, one function module for
+each operation, sync and async. django-cfg adds a small class for each tag. With one group the package is the target folder itself;
+with several, each group is a package below it.
 
-A Python target is written into the `path` of its `Target` in `generation.py` (the paths below stand for that directory).
-
-<Callout type="info">
-**Group Organization**
-
-The client is built by `openapi-python-client`: Pydantic models, one subclient per tag, async support.
-
-</Callout>
-
-#### Install Locally
-
-```bash
-pip install -e path/to/python/target
-
-# Or add to requirements.txt
-echo "-e path/to/python/target" >> requirements.txt
+```
+sdk/api_client/
+  __init__.py                    with several groups: imports every <Tag>API
+  trading/
+    client.py                    Client, AuthenticatedClient
+    api/<tag>/<operation>.py     sync, sync_detailed, asyncio, asyncio_detailed
+    models/                      attrs classes with to_dict() and from_dict()
+    wrapper.py                   <Tag>API
+    openapi.json                 the slice it was generated from
 ```
 
-#### Publish to PyPI
+It is a plain package without a `pyproject.toml`. Import it from your source tree; to publish it, put it into a package of your own.
 
-Package and publish:
-
-```bash
-cd path/to/python/target
-python -m build
-python -m twine upload dist/*
-```
-
-### Basic Usage
-
-```python
-from trading import Client
-from trading.api.default import (
-    list_wallets,
-    get_wallet,
-    create_order
-)
-from trading.models import OrderCreate
-
-# Initialize client
-client = Client(base_url="https://api.cryptoplatform.com")
-client = client.with_headers({
-    "Authorization": "Bearer access-token"
-})
-
-# Synchronous API calls
-wallets = list_wallets.sync(client=client)
-print(f"Found {len(wallets.results)} wallets")
-
-wallet = get_wallet.sync(id="btc-wallet-123", client=client)
-print(f"Wallet: {wallet.currency} - {wallet.balance}")
-
-# Create order
-order_data = OrderCreate(
-    symbol="BTC/USDT",
-    side="buy",
-    amount=0.1,
-    price=45000
-)
-new_order = create_order.sync(
-    client=client,
-    json_body=order_data
-)
-print(f"Created order: {new_order.id}")
-```
-
-### Async Usage
+### The class
 
 ```python
 import asyncio
-from trading import Client
-from trading.api.default import (
-    list_wallets,
-    create_order
-)
+
+from sdk.api_client import WalletsAPI
 
 async def main():
-    client = Client(base_url="https://api.cryptoplatform.com")
-    client = client.with_headers({
-        "Authorization": "Bearer access-token"
-    })
+    async with WalletsAPI("https://api.example.com", token="access-token") as api:
+        wallets = await api.list(page=1)
+        print(wallets.count)
 
-    # Async API calls
-    wallets = await list_wallets.asyncio(client=client)
-    print(f"Found {len(wallets.results)} wallets")
-
-    new_order = await create_order.asyncio(
-        client=client,
-        json_body={"symbol": "ETH/USDT", "side": "buy", "amount": 1}
-    )
-    print(f"Created: {new_order.id}")
-
-# Run async code
 asyncio.run(main())
 ```
 
-### Authentication
+- `token=` is sent as `Authorization: Bearer ...`, `api_key=` as `X-API-Key`; without either the calls are anonymous. `set_token()`
+  and `set_api_key()` replace it.
+- Without a base URL the class reads `API_BASE_URL`.
+- A method has the name of the operation without the tag in front: `wallets_list` is `list`. All of them are async.
+- The class holds the operations of one tag. If the group has several, it takes the first by name; call the others through their functions.
+
+### The functions
 
 ```python
-# Bearer token
-client = client.with_headers({
-    "Authorization": f"Bearer {access_token}"
-})
+from sdk.api_client.trading import AuthenticatedClient
+from sdk.api_client.trading.api.wallets import wallets_create, wallets_list
+from sdk.api_client.trading.models import WalletRequest
 
-# API key
-client = client.with_headers({
-    "X-API-Key": "your-api-key"
-})
+client = AuthenticatedClient(base_url="https://api.example.com", token="access-token", raise_on_unexpected_status=True)
 
-# Custom headers
-client = client.with_headers({
-    "X-Custom-Header": "value",
-    "X-Request-ID": "unique-id"
-})
+wallets = wallets_list.sync(client=client, page=1)
+created = wallets_create.sync(client=client, body=WalletRequest(currency="BTC"))
+print(created.to_dict())
+
+answer = wallets_list.sync_detailed(client=client)
+print(answer.status_code, answer.headers)
 ```
 
-### Multiple Groups
+`asyncio` and `asyncio_detailed` are the async twins. For a header of your own use `client.with_headers({...})`.
 
-```python
-# Import clients from different groups
-from core import Client as CoreClient
-from trading import Client as TradingClient
-from market import Client as MarketClient
+### Errors
 
-# Initialize clients with shared authentication
-base_url = "https://api.cryptoplatform.com"
-headers = {"Authorization": "Bearer access-token"}
+A function answers `None` for a status that the schema does not describe. With `raise_on_unexpected_status=True` it raises
+`errors.UnexpectedStatus`. A status that the schema describes with a body comes back as that model, so check the type, or read
+`status_code` from the `_detailed` form. The models describe types for your editor; they do not validate what you put in.
 
-core = CoreClient(base_url=base_url).with_headers(headers)
-trading = TradingClient(base_url=base_url).with_headers(headers)
-market = MarketClient(base_url=base_url).with_headers(headers)
+## Go Clients
 
-# Use each client
-from core.api.default import list_users, get_user
-from trading.api.default import list_wallets, list_orders
-from market.api.default import get_prices
+A Go target is written by [ogen](https://ogen.dev), package `api`. django-cfg adds `wrapper.go` with the options a Django API needs:
 
-users = list_users.sync(client=core)
-wallets = list_wallets.sync(client=trading)
-orders = list_orders.sync(client=trading, status="open")
-prices = get_prices.sync(client=market, symbols=["BTC", "ETH"])
+```go
+c, err := api.NewDjangoClient(
+    api.WithBaseURL("https://api.example.com"), // or API_BASE_URL
+    api.WithToken(os.Getenv("ACCESS_TOKEN")),
+)
+if err != nil {
+    log.Fatal(err)
+}
+// c.Client is ogen's own client, with one method for each operation.
 ```
 
-### Django Integration
-
-```python
-# views.py
-from django.http import JsonResponse
-from trading import Client
-from trading.api.default import list_wallets
-
-def get_user_wallets(request):
-    """Get wallets for current user"""
-    # Create API client
-    client = Client(base_url="https://api.cryptoplatform.com")
-    client = client.with_headers({
-        "Authorization": f"Bearer {request.user.access_token}"
-    })
-
-    # Fetch wallets
-    try:
-        wallets = list_wallets.sync(
-            client=client,
-            user_id=request.user.id
-        )
-        return JsonResponse({
-            'wallets': [wallet.dict() for wallet in wallets.results]
-        })
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
-```
-
-### FastAPI Integration
-
-```python
-from fastapi import FastAPI, Depends
-from trading import Client
-from trading.api.default import list_wallets, list_orders
-
-app = FastAPI()
-
-def get_api_client():
-    """Dependency to get API client"""
-    client = Client(base_url="https://api.cryptoplatform.com")
-    return client.with_headers({
-        "Authorization": "Bearer service-token"
-    })
-
-@app.get("/wallets")
-async def get_wallets(client: Client = Depends(get_api_client)):
-    """Get all wallets"""
-    wallets = await list_wallets.asyncio(client=client)
-    return {"wallets": [wallet.dict() for wallet in wallets.results]}
-
-@app.get("/orders")
-async def get_orders(status: str = "open", client: Client = Depends(get_api_client)):
-    """Get orders by status"""
-    orders = await list_orders.asyncio(client=client, status=status)
-    return {"orders": [order.dict() for order in orders.results]}
-```
-
-### Error Handling
-
-```python
-from httpx import HTTPStatusError
-
-try:
-    order = create_order.sync(
-        client=client,
-        json_body={"symbol": "BTC/USDT", "side": "buy", "amount": 0.1}
-    )
-except HTTPStatusError as e:
-    print(f"HTTP {e.response.status_code}: {e.response.text}")
-except Exception as e:
-    print(f"Error: {e}")
-```
+`WithAPIKey` sends `X-Api-Key`, `WithEnv("dev", devURL, prodURL)` picks one of two addresses, `WithHTTPClient` takes your own client.
+With several groups each one is a package in its own folder.
 
 ## Rust Clients
 
@@ -567,7 +429,7 @@ Django-CFG generates Swift clients using Apple's official `swift-openapi-generat
 
 Swift generation requires `swift-openapi-generator` to be installed:
 ```bash
-brew install swift-openapi-generator
+brew install apple/tap/swift-openapi-generator
 ```
 </Callout>
 
@@ -757,29 +619,6 @@ export async function firstCoin(): Promise<CoinListing | undefined> {
 
 The types describe the contract. A response that misses its schema is still returned (and reported), so code that
 must not trust a field checks it, or calls with `validation: 'strict'`.
-
-### Python Types
-
-Generated Python clients use `attrs` classes for type safety:
-
-```python
-from cfg_support.models import Ticket, TicketCreate
-
-# Type hints work in IDEs
-def process_ticket(ticket: Ticket) -> None:
-    print(ticket.id)        # ✓ Valid
-    print(ticket.title)     # ✓ Valid
-    print(ticket.invalid)   # ❌ IDE error
-
-# Pydantic-style validation
-new_ticket = TicketCreate(
-    title="Test",
-    description="Test ticket",
-    priority="high"
-)
-# Invalid data raises validation error
-invalid = TicketCreate(priority="invalid")  # ❌ ValidationError
-```
 
 ## Best Practices
 

@@ -11,13 +11,14 @@ import { Callout } from 'nextra/components';
 all three take a section id that the compiler checks and that the layout only shows when the section exists.
 
 ```tsx
+import { CreditCard } from 'lucide-react';
 import { PrivateLayout, defineSettingsSections, settingsHref, useSettingsDialog } from '@djangocfg/layouts';
 import type { SettingsSectionId, SidebarItem } from '@djangocfg/layouts';
 
 const sections = defineSettingsSections([{ id: 'billing', label: 'Billing', content: <Billing /> }]);
 type AppSection = SettingsSectionId<typeof sections>;   // 'billing' | 'account' | 'general' | 'api-keys'
 
-const billing: SidebarItem<AppSection> = { label: 'Billing', icon: 'CreditCard', settingsSection: 'billing' };
+const billing: SidebarItem<AppSection> = { label: 'Billing', icon: CreditCard, settingsSection: 'billing' };
 const sidebar = { groups: [{ label: 'Workspace', items: [billing] }] };
 
 export const Shell = ({ children }) => <PrivateLayout settings={{ sections }} sidebar={sidebar}>{children}</PrivateLayout>;
@@ -101,6 +102,19 @@ connect their assistant (a Settings page of your own, for example) and mount `Mc
 <Callout type="info">
 Sidebar labels are the host's text: pass them already translated. The layout adds no visible string of its own.
 </Callout>
+
+## A sentence beside "Delete account"
+
+Say in your own words what you keep and for how long. A link is fine:
+
+```tsx
+<PrivateLayout
+  settings={{ builtins: { deleteAccount: { note: <>Invoices stay for ten years. <a href="/privacy">More</a></> } } }}
+>
+```
+
+By default the server closes the account, empties the profile and keeps the row with its address. With
+[`account_erase_after_days`](/features/built-in-apps/user-management/accounts/otp#erase-the-address-after-some-days) the address goes too; name the number of days here.
 
 ## From a plain link
 

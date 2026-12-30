@@ -68,6 +68,7 @@ import { LayoutI18nProvider } from '../../shared/LayoutI18nProvider';
 import { LocaleSuggestion } from '../../components/LocaleSuggestion';
 import { EarlyPress } from '../../components/EarlyPress';
 import { PwaInstall, PwaInstallCapture } from '../../components/PwaInstall';
+import { ShellWords } from '../../shared/shell-copy';
 import { ProjectNameProvider } from '../../shared/ProjectContext';
 import { PwaManifestCheck, PwaMetaGuard } from './pwaMeta';
 import { AiAgentMetaGuard } from '../../ai-agents/AiAgentMetaGuard';
@@ -179,6 +180,7 @@ export function BaseApp({
 
   const content = (
     <>
+    <ShellWords />
     {earlyPress && <EarlyPress />}
     {pwaMeta && <PwaMetaGuard />}
     {pwaMeta && <PwaManifestCheck />}

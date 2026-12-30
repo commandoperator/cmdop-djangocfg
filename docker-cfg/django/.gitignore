@@ -61,6 +61,7 @@ poetry.lock
 .cache/
 logs
 db/*
+!db/.gitkeep
 media/*
 openapi/
 uv.toml

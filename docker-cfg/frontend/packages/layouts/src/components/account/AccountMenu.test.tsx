@@ -175,7 +175,8 @@ describe('public UserMenu settings', () => {
     const launchers = actions.filter((el) => el.textContent?.trim() === 'Settings');
     expect(launchers).toHaveLength(1);
     await act(async () => launchers[0]!.click());
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Account panel');
+    // The panels come with the first opening.
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Account panel'), { timeout: 10_000 });
     expect(closeDrawer).toHaveBeenCalledTimes(1);
     expect(location.hash).toBe('#settings/account');
     await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));

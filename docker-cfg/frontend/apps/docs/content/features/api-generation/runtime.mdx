@@ -36,7 +36,8 @@ refresh and the profile guard all use it.
 The proxy, the static mode and a relative explicit value are ignored: a request to itself would be a round trip, and
 Node's `fetch` cannot take a relative URL.
 
-**`origin: 'direct'`** on a request resolves like the server, in the browser too.
+**`origin: 'direct'`** on a request resolves like the server, in the browser too. **`origin: 'same-origin'`** (browser only) keeps
+a request on the page's own origin: a local API prefix stays, a remote API is replaced by the page root.
 
 For `GET /cfg/accounts/profile/`, with `NEXT_PUBLIC_API_URL=https://api.example.com` where it says "URL set":
 
@@ -49,7 +50,6 @@ For `GET /cfg/accounts/profile/`, with `NEXT_PUBLIC_API_URL=https://api.example.
 | URL set, `PROXY_URL=/apix` | `/apix/cfg/…` | `https://api.example.com/cfg/…` | `https://api.example.com/cfg/…` |
 | URL set, `STATIC_BUILD=true` (wins over a proxy) | `/cfg/…` | `https://api.example.com/cfg/…` | `https://api.example.com/cfg/…` |
 | `STATIC_BUILD=true`, no URL | `/cfg/…` | `APIConfigurationError` | `APIConfigurationError` |
-| Closed API, `PROXY_URL=/api`, server configured from `DJANGO_INTERNAL_URL` | `/api/cfg/…` | `http://django:8000/cfg/…` | `APIConfigurationError` |
 | Nothing set | `APIConfigurationError` | `APIConfigurationError` | `APIConfigurationError` |
 | Closed API, `PROXY_URL=/api`, server configured from `DJANGO_INTERNAL_URL` | `/api/cfg/…` | `http://django:8000/cfg/…` | `APIConfigurationError` |
 | Nothing set, `allowRelative: true` | `/cfg/…` | `APIConfigurationError` | `APIConfigurationError` |
@@ -234,6 +234,7 @@ when you also need to suppress automatic client headers and cookie credentials.
 | `auth: 'none'` | No `Authorization` from the store, no refresh, a 401 never expires the session. An `Authorization` header passed explicitly is still sent. |
 | `skipAuthRefresh: true` | No refresh before or after the request, and a 401 never expires the session: it is a refused credential. |
 | `origin: 'direct'` | The API host (explicit absolute origin or `NEXT_PUBLIC_API_URL`), never the proxy or a relative URL. |
+| `origin: 'same-origin'` | The page's own origin, never another host. The path must start with `/`. |
 | `validation: 'strict'` | A schema miss rejects with the `ZodError`. The default, `'report'`, dispatches an event and returns the data. |
 | `headerPolicy: 'explicit'` | Send the generated operation's headers and the headers supplied by the caller. The runtime skips session refresh, app credentials, client metadata and realtime header injection. Fetch credentials default to `'omit'`. An explicit credential setting remains subject to the configured cookie namespace. |
 | `expectedStatus: 202` | Require HTTP 202 for success. A different 2xx raises `APIError` with the actual status and response body. Set the number to the success status documented by your endpoint. |
@@ -280,7 +281,8 @@ Every operation rejects with an `ApiClientError`:
   field error as `field: message`, then `HTTP <status>: <statusText>`;
 - `fieldErrors`: each field to its messages;
 - `statusCode`, `isValidationError` (400 or field errors), `isAuthError` (401), `isPermissionError` (403 only),
-  `isNotFoundError`, `isServerError`.
+  `isNotFoundError`, `isServerError`;
+- `code`: the refusal code of the body (`code`, else `detail.code`, else `error.code`), or `null`. Branch on it, not on the text.
 
 ```tsx
 import { APIError, NetworkError, cfgAccountsProfileRetrieve } from '@djangocfg/api';
@@ -296,6 +298,9 @@ export async function loadProfile() {
   }
 }
 ```
+
+A read on the server (`GET` or `HEAD`) whose connection was closed, as when Django is replaced, is asked once more after 100 ms.
+Writes and requests in the browser are not repeated.
 
 ## Soft Zod and validation events
 

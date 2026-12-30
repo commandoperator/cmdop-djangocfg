@@ -8,7 +8,7 @@ import { Preloader } from '@djangocfg/ui-core/components';
 
 import { SettingsShell } from './components';
 import { SettingsProvider } from './context';
-import { useSettingsCopy } from './i18n';
+import { SettingsWords, useSettingsCopy } from './i18n';
 import { buildBuiltinSections, BUILTIN_GROUP, PLATFORM_GROUP } from './sections';
 import type { SettingsFormProps, SettingsSection } from './types';
 
@@ -102,6 +102,7 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({
       onActiveChange={handleActiveChange}
       initialSection={initialSection}
     >
+      <SettingsWords />
       <SettingsShell bare={bare} className={className} />
     </SettingsProvider>
   );

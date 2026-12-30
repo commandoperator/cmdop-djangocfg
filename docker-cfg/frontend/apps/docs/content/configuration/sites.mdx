@@ -20,7 +20,7 @@ DjangoConfig has two layers. The **deployment** is this Django process; a **site
 | `api_url` | deployment | The canonical **public API origin**. Feeds `media_url`, `build_api_url`, webhooks and the host check; not the private Docker listen address. A site without its own `api_url` inherits it |
 | `project_name` | deployment | Technical name: logs, cache and queue keys, `project_slug`. Also the name of the synthesised site when there is no `sites` |
 | `media_url` | deployment | Media prefix; `'__auto__'` derives it from `api_url` |
-| `security_domains` | deployment | **Extra** hosts only: `mcp.*`, internal names, wildcards |
+| `security_domains` | deployment | **Extra** hosts only: internal names, hosts of another domain. Subdomains of a declared domain are open already, unless `accept_subdomains=False` |
 | `name` | site (`SiteConfig`) | What users read: mail subjects, footers, sender name |
 | `site_url`, `extra_origins` | site | Web origin and other web origins of the same site |
 | `api_url` (optional) | site | Reviewed public API origin; distinct host by default. Unset means the deployment `api_url` |
@@ -86,7 +86,7 @@ class AcmeConfig(DjangoConfig):
         SiteConfig(key="bali", name="Acme Bali", site_url="https://acme-bali.example"),
         SiteConfig(key="blog", name="Acme Blog", site_url="https://acme-blog.example"),
     ]
-    security_domains: list[str] = ["mcp.acme-islands.example"]   # extras only
+    security_domains: list[str] = ["django"]   # extras only, here a name inside Docker
 ```
 
 Required: `key`, `name`, `site_url`. Optional: `api_url`, `extra_origins` (other web origins of the same site), `support_email`, `from_email`, `from_name`, `logo_url`, `locale`.
@@ -94,7 +94,7 @@ Required: `key`, `name`, `site_url`. Optional: `api_url`, `extra_origins` (other
 - `api_url` is optional and inherited: unset means the deployment `api_url`. Set it for a site with its own public API origin; the default requires a separate host. Sites may share one API host; the visitor's `Origin` tells them apart.
 - `from_email` defaults to `email.default_from`, so all sites send from one address until you set it. `from_name` defaults to the site `name`. `locale` defaults to `en` (`default_locale` is for the single-site case).
 - `support_email` and `logo_url` are not inherited.
-- ALLOWED_HOSTS, CORS and CSRF are derived from the sites, so no host is typed twice (see [Security settings](/configuration/security#derived-from-the-sites)). `security_domains` adds only hosts that are not a site, such as the `mcp.` host above.
+- ALLOWED_HOSTS, CORS and CSRF are derived from the sites, so no host is typed twice (see [Security settings](/configuration/security#derived-from-the-sites)). `security_domains` adds only hosts that are neither a site nor a subdomain of one. `mcp.acme-islands.example` needs no entry.
 - A site that inherits the API host must not share a host with its `site_url`. Even with `api_same_origin=True`, the reviewed site must explicitly state its own public `api_url`.
 
 <Callout type="warning">
@@ -172,7 +172,7 @@ The config fails to load (`ConfigurationError`) when:
 - a URL is not an origin (no path, query or fragment), or `support_email`, `logo_url`, `locale` are malformed
 - a site URL, the inherited API URL or `logo_url` is not `https` and `env_mode` is neither development nor test
 
-`manage.py check` warns (`django_cfg.W020`) when `security_domains` repeats a host that a declared site or the deployment `api_url` already declares. The entry is redundant, not wrong: remove it and keep `security_domains` for extra hosts. W020 never fails the check and does not run without `sites`, where `security_domains` lists the project's own hosts on purpose.
+`manage.py check` warns (`django_cfg.W020`) when `security_domains` repeats a host that a declared site or the deployment `api_url` already declares, or a subdomain of one. The entry is redundant, not wrong: remove it and keep `security_domains` for extra hosts. W020 never fails the check and does not run without `sites`, where `security_domains` lists the project's own hosts on purpose.
 
 ## Resolving a site
 

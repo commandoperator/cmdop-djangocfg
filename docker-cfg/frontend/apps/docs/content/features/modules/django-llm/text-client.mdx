@@ -63,20 +63,15 @@ See [the module overview](/features/modules/django-llm).
 ## December 11, 2026 model shutdown (django-cfg 2.4.205)
 
 OpenAI's original GPT-5, GPT-5-mini and GPT-5-nano API IDs, along
-with GPT-5 Pro, o3 and o3-pro, shut down on **December 11, 2026**. In Django-CFG 2.4.205, the
-`reply`, `judge`, `write` and `ocr` default chains use already-reviewed
-non-retiring options instead. Effective task overrides and direct calls to
+with GPT-5 Pro, o3 and o3-pro, shut down on **December 11, 2026**. Since Django-CFG 2.4.205 no
+default chain names them. Effective task overrides and direct calls to
 those exact known retired IDs raise `ModelRetiredError` from that UTC date,
 **before contacting an API or consuming a paid model request**. It does not
 reject arbitrary unfamiliar model names. Historical evaluations still name
 expired models as documentation of older results.
 
-| Task | Non-retiring reviewed default |
-|---|---|
-| `reply` (private correspondence) | `google/gemini-3.5-flash` |
-| `judge` | `google/gemini-2.5-flash-lite` |
-| `write` | `google/gemini-3.1-flash-lite` |
-| `ocr` | `google/gemini-2.5-flash-lite`, then `google/gemma-3-12b-it` |
+The models of today and their prices are in [the module overview](/features/modules/django-llm); `python manage.py llm_tasks` prints them for your project.
+`gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini` end on 14 January 2027.
 
 <Callout type="warn">
 These defaults and guards ship in the published Python 2.4.205 wheel.

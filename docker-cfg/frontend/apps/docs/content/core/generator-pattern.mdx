@@ -85,7 +85,8 @@ Coordinates all specialized generators.
 11. **Session Settings** - SESSION_ENGINE
 12. **Third-Party Settings** - admin site (`CFG_ADMIN_SITE`), Constance, Telegram
 13. **API Settings** - DRF, Spectacular, JWT
-14. **Tasks Settings** - Django-RQ
+14. **Tasks Settings** - Django-RQ (`RQ_QUEUES` and the like)
+15. **Payments Settings** - when `payments` is set
 
 ## Specialized Generators
 
@@ -163,16 +164,20 @@ Generates static files configuration.
 - `STATIC_URL` - Static files URL
 - `STATIC_ROOT` - Static files collection directory
 - `STATICFILES_DIRS` - Additional static directories
-- `STATICFILES_STORAGE` - Storage backend (WhiteNoise)
+- `STORAGES` - Storage backends (WhiteNoise for static files, local disk or S3 for media)
 - `WHITENOISE_*` - WhiteNoise configuration
 
 **Example Output:**
 ```python
 {
-    "STATIC_URL": "/static/",
+    "STATIC_URL": "/staticfiles/",
     "STATIC_ROOT": BASE_DIR / "staticfiles",
-    "STATICFILES_STORAGE": "whitenoise.storage.CompressedManifestStaticFilesStorage",
-    "WHITENOISE_MANIFEST_STRICT": False,
+    "STORAGES": {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    },
+    "WHITENOISE_USE_FINDERS": True,
+    "WHITENOISE_MAX_AGE": 3600,
 }
 ```
 
@@ -204,7 +209,7 @@ databases = {
     "analytics": DatabaseConfig(
         engine="django.db.backends.postgresql",
         name="analytics_db",
-        migrate_to="default",  # Migrations go to default
+        apps=["analytics"],  # app labels routed to this database
     ),
 }
 ```
@@ -224,10 +229,10 @@ databases = {
         "analytics": {
             "ENGINE": "django.db.backends.postgresql",
             "NAME": "analytics_db",
-            "MIGRATE": False,  # Handled by router
         },
     },
-    "DATABASE_ROUTERS": ["django_cfg.routing.DatabaseRouter"],
+    "DATABASE_ROUTERS": ["django_cfg.routing.routers.DatabaseRouter"],
+    "DATABASE_ROUTING_RULES": {"analytics": "analytics"},
 }
 ```
 
@@ -248,14 +253,15 @@ Generates cache configuration from CacheConfig models.
 {
     "CACHES": {
         "default": {
-            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "BACKEND": "django_redis.cache.RedisCache",
             "LOCATION": "redis://localhost:6379/1",
             "OPTIONS": {
-                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                "CONNECTION_POOL_CLASS": "redis.connection.BlockingConnectionPool",
+                "CONNECTION_POOL_KWARGS": {"max_connections": 50, "timeout": 1},
             },
         },
         "sessions": {
-            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "BACKEND": "django_redis.cache.RedisCache",
             "LOCATION": "redis://localhost:6379/2",
         },
     },
@@ -280,13 +286,13 @@ Generates security-related settings.
 **Example Output:**
 ```python
 {
-    "ALLOWED_HOSTS": ["example.com", "www.example.com"],
+    "ALLOWED_HOSTS": ["example.com", "api.example.com", ".example.com"],
     "CORS_ALLOWED_ORIGINS": [
         "https://example.com",
-        "https://www.example.com",
+        "https://api.example.com",
     ],
     "CORS_ALLOW_CREDENTIALS": True,
-    "SECURE_SSL_REDIRECT": True,
+    "SECURE_SSL_REDIRECT": False,  # the proxy does it; ssl_redirect=True turns it on
     "SECURE_HSTS_SECONDS": 31536000,
     "SECURE_HSTS_INCLUDE_SUBDOMAINS": True,
     "SESSION_COOKIE_SECURE": True,
@@ -328,12 +334,11 @@ Generates internationalization settings.
 - `LANGUAGE_CODE` - Default language
 - `TIME_ZONE` - Default timezone
 - `USE_I18N` - Enable internationalization
-- `USE_L10N` - Enable localization
 - `USE_TZ` - Enable timezone support
 
 #### LimitsSettingsGenerator
 
-Generates application limit settings.
+Generates application limit settings, when `limits=LimitsConfig(...)` is set.
 
 **Location:** `django_cfg.core.generation.utility_generators.limits`
 
@@ -341,7 +346,7 @@ Generates application limit settings.
 - `DATA_UPLOAD_MAX_MEMORY_SIZE` - Max upload size
 - `FILE_UPLOAD_MAX_MEMORY_SIZE` - Max file size
 - `DATA_UPLOAD_MAX_NUMBER_FIELDS` - Max form fields
-- `FILE_UPLOAD_HANDLERS` - Upload handlers
+- `ALLOWED_FILE_EXTENSIONS`, `BLOCKED_FILE_EXTENSIONS`, `LIMITS_CONFIG` - the project's own limits
 
 ### Integration Generators
 
@@ -352,9 +357,9 @@ Generates session configuration.
 **Location:** `django_cfg.core.generation.integration_generators.sessions`
 
 **Generates:**
-- `SESSION_ENGINE` - Session backend
-- `SESSION_CACHE_ALIAS` - Cache for sessions
-- `SESSION_COOKIE_*` - Cookie settings
+- `SESSION_ENGINE` - Session backend (the database)
+- `SESSION_COOKIE_AGE` - 7 days
+- `SESSION_SAVE_EVERY_REQUEST` - `True`
 
 #### ThirdPartyIntegrationsGenerator
 
@@ -378,16 +383,16 @@ Generates API framework settings.
 - `SPECTACULAR_SETTINGS` - drf-spectacular configuration
 - `SIMPLE_JWT` - JWT authentication settings
 
-#### TasksSettingsGenerator
+#### DjangoRQSettingsGenerator
 
-Generates background task settings.
+Generates background task settings from `django_rq=DjangoRQConfig(...)`.
 
-**Location:** `django_cfg.core.generation.integration_generators.tasks`
+**Location:** `django_cfg.core.generation.integration_generators.django_rq`
 
 **Generates:**
-- `REARQ_BROKER` - Task broker configuration
-- `REARQ_RESULT_BACKEND` - Result storage
-- `REARQ_TASKS_DATABASE` - Task database
+- `RQ_QUEUES` - Queues and their Redis connection
+- `RQ` - Commit mode of enqueued jobs
+- `RQ_SHOW_ADMIN_LINK`, `RQ_EXCEPTION_HANDLERS`, `RQ_API_TOKEN` - Django-RQ options
 
 ## Creating Custom Generators
 
@@ -457,8 +462,7 @@ settings = config.get_all_settings()
 Generators are designed to be testable:
 
 ```python
-import pytest
-from django_cfg import DjangoConfig
+from django_cfg import DatabaseConfig, DjangoConfig
 from django_cfg.core.generation.core_generators.settings import CoreSettingsGenerator
 
 

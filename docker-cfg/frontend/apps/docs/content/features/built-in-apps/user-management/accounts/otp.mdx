@@ -568,6 +568,3 @@ user = OTPService.verify_otp(
 | `accounts/models/auth.py` | `OTPSecret` (incl. consent fields) |
 | `accounts/migrations/0015_*.py` | Partial unique email constraint |
 | `accounts/migrations/0024_otpsecret_consent_capture.py` | Consent fields on `OTPSecret` |
-
-TAGS: otp, brute-force, OTPRequestThrottle, OTPVerifyThrottle, soft-delete, cleanup, marketing-consent, user_email_verified
-DEPENDS_ON: [index, jwt, two-factor]

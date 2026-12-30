@@ -3,9 +3,9 @@ export default {
   'overview': 'Overview',
   'project-structure': 'Project Structure',
   'configuration': 'Configuration',
-  'multi-database': 'Multi-Database',
+  'multi-database': 'A Second Database',
   'admin-interface': 'Admin Interface',
-  'api-documentation': 'API Documentation',
+  'api-documentation': 'API',
   'authentication': 'Authentication',
   'service-integrations': 'Service Integrations',
   'deployment': 'Deployment'

@@ -198,7 +198,7 @@ The tables hold cities. For islands, villages, beaches, bays, resorts and other 
 ```python
 from django_cfg import GeoConfig, GeoNames
 
-geo = GeoConfig(sources=[GeoNames(countries=["DO", "VI"], states={"MX": ["Quintana Roo"]})])
+geo: GeoConfig = GeoConfig(sources=[GeoNames(countries=["DO", "VI"], states={"MX": ["Quintana Roo"]})])
 ```
 
 ```bash
@@ -261,7 +261,7 @@ PLACES = [
 ```
 
 ```python
-geo = GeoConfig(own_places="myproject.geo_places.PLACES")
+geo: GeoConfig = GeoConfig(own_places="myproject.geo_places.PLACES")
 ```
 
 ```bash
@@ -283,9 +283,9 @@ Our tables know places, not streets. A map outside is asked only when you name o
 ```python
 from django_cfg import GeoConfig, Nominatim, Photon, PublicNominatim
 
-geo = GeoConfig(map=PublicNominatim(contact="https://example.com/contact"))   # the public server of OpenStreetMap
-geo = GeoConfig(map=[PublicNominatim(contact="https://example.com/contact"), Photon(contact="https://example.com/contact")])  # with suggestions while typing
-geo = GeoConfig(map=Nominatim(url="http://nominatim:8080", per_minute=600))   # a server of your own
+geo: GeoConfig = GeoConfig(map=PublicNominatim(contact="https://example.com/contact"))   # the public server of OpenStreetMap
+geo: GeoConfig = GeoConfig(map=[PublicNominatim(contact="https://example.com/contact"), Photon(contact="https://example.com/contact")])  # with suggestions while typing
+geo: GeoConfig = GeoConfig(map=Nominatim(url="http://nominatim:8080", per_minute=600))   # a server of your own
 ```
 
 Read the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) first: naming the public server is your decision. It is for small amounts, one request a second for the whole project and 4 a minute for scripts, and nothing personal may be sent. django-cfg keeps the pace for all processes together, remembers answers and misses, never asks it for suggestions, and stops after a refusal. `GEO_MAP_ENABLED` in the admin's settings switches it off at once. It needs Redis, and `django_rq` for the queue. Show `geo_attribution()` where the results are shown.

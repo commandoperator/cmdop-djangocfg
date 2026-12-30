@@ -1,12 +1,12 @@
 ---
 title: Real-World Examples
-description: Complete working examples of Django Admin from production code - Payment, User, E-commerce, and Newsletter admins.
+description: "Longer examples of the django-cfg admin: payments, users, orders, newsletters, wallets and JSON settings."
 ---
 
 
 # Real-World Examples
 
-Complete working examples from production code showing best practices and common patterns.
+Longer examples of common patterns.
 
 ## Payment Admin
 
@@ -14,12 +14,13 @@ Complete payment management with transaction details, QR codes, and status track
 
 ```python
 """
-Payment Admin - Complete example from production
+Payment Admin - Complete example
 Features: Badges, Currency, DateTime, Custom readonly fields with self.html
 """
 
 from django.contrib import admin
 from django.utils import timezone
+from django.utils.html import format_html
 from django_cfg.modules.django_admin import (
     AdminConfig,
     BadgeField,
@@ -27,6 +28,7 @@ from django_cfg.modules.django_admin import (
     DateTimeField,
     FieldsetConfig,
     UserField,
+    TextField,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
@@ -51,12 +53,7 @@ payment_config = AdminConfig(
 
     # Auto-generated display methods
     display_fields=[
-        BadgeField(
-            name="internal_payment_id",
-            title="Payment ID",
-            variant="info",
-            icon=Icons.RECEIPT
-        ),
+        TextField(name="internal_payment_id", title="Payment ID", monospace=True),
         UserField(
             name="user",
             title="User",
@@ -99,7 +96,7 @@ payment_config = AdminConfig(
     search_fields=["internal_payment_id", "user__username", "user__email"],
 
     # Readonly fields (custom methods below)
-    readonly_fields=["payment_details_display", "qr_code_display"],
+    readonly_fields=["id", "payment_details_display", "qr_code_display"],
 
     # Fieldsets
     fieldsets=[
@@ -135,19 +132,21 @@ class PaymentAdmin(PydanticAdmin):
         age = timezone.now() - obj.created_at
         age_text = f"{age.days} days, {age.seconds // 3600} hours"
 
-        details.append(self.html.inline([
-            self.html.span("Age:", "font-semibold"),
-            self.html.span(age_text, "")
-        ], separator=" "))
+        details.append(self.html.inline(
+            self.html.span("Age:", "cfg-strong"),
+            self.html.span(age_text, ""),
+            separator=" ",
+        ))
 
         # Transaction hash with explorer link
         if obj.transaction_hash:
             explorer_link = obj.get_explorer_link()
             if explorer_link:
-                details.append(self.html.inline([
-                    self.html.span("Transaction:", "font-semibold"),
-                    self.html.link(explorer_link, obj.transaction_hash[:16] + "...", target="_blank")
-                ], separator=" "))
+                details.append(self.html.inline(
+                    self.html.span("Transaction:", "cfg-strong"),
+                    self.html.link(explorer_link, obj.transaction_hash[:16] + "...", target="_blank"),
+                    separator=" ",
+                ))
 
         # Confirmations badge
         if obj.confirmations_count > 0:
@@ -159,10 +158,11 @@ class PaymentAdmin(PydanticAdmin):
 
         # Pay address (monospace code)
         if obj.pay_address:
-            details.append(self.html.inline([
-                self.html.span("Pay Address:", "font-semibold"),
-                self.html.span(f'<code>{obj.pay_address}</code>', "")
-            ], separator=" "))
+            details.append(self.html.inline(
+                self.html.span("Pay Address:", "cfg-strong"),
+                self.html.code(obj.pay_address),
+                separator=" ",
+            ))
 
         # Expiration status
         if obj.expires_at:
@@ -173,12 +173,13 @@ class PaymentAdmin(PydanticAdmin):
                     icon=Icons.ERROR
                 ))
             else:
-                details.append(self.html.inline([
-                    self.html.span("Expires At:", "font-semibold"),
-                    self.html.span(str(obj.expires_at), "")
-                ], separator=" "))
+                details.append(self.html.inline(
+                    self.html.span("Expires At:", "cfg-strong"),
+                    self.html.span(str(obj.expires_at), ""),
+                    separator=" ",
+                ))
 
-        return "<br>".join(details)
+        return self.html.stacked(details)
 
     payment_details_display.short_description = "Payment Details"
 
@@ -188,7 +189,7 @@ class PaymentAdmin(PydanticAdmin):
             return self.html.empty("No payment address")
 
         qr_url = f"/api/payments/{obj.id}/qr/"
-        return f'<img src="{qr_url}" alt="QR Code" width="200" height="200">'
+        return format_html('<img src="{}" alt="QR Code" width="200" height="200">', qr_url)
 
     qr_code_display.short_description = "QR Code"
 ```
@@ -207,11 +208,11 @@ from django.contrib import admin
 from django.db.models import Count
 from django_cfg.modules.django_admin import (
     AdminConfig,
-    BadgeField,
     DateTimeField,
     UserField,
     computed_field,
     annotated_field,
+    TextField,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
@@ -225,9 +226,10 @@ customuser_config = AdminConfig(
 
     # Annotations for counts
     annotations={
-        'activity_count': Count('activities'),
-        'email_count': Count('email_logs'),
-        'ticket_count': Count('support_tickets'),
+        # distinct: several counts over different relations multiply each other
+        'activity_count': Count('activities', distinct=True),
+        'email_count': Count('email_logs', distinct=True),
+        'ticket_count': Count('support_tickets', distinct=True),
     },
 
     # List display
@@ -244,7 +246,7 @@ customuser_config = AdminConfig(
     # Auto-generated fields
     display_fields=[
         UserField(name="avatar", title="Avatar", header=True),
-        BadgeField(name="email", title="Email", variant="info", icon=Icons.EMAIL),
+        TextField(name="email", title="Email"),
         DateTimeField(name="last_login", title="Last Login", ordering="last_login"),
         DateTimeField(name="date_joined", title="Joined", ordering="date_joined"),
     ],
@@ -430,13 +432,14 @@ class OrderAdmin(PydanticAdmin):
 
         item_lines = []
         for item in items:
-            item_lines.append(self.html.inline([
+            item_lines.append(self.html.inline(
                 self.html.badge(item.product.name, variant="primary"),
                 self.html.span(f"×{item.quantity}", ""),
-                self.html.span(f"${item.price:.2f}", "font-mono"),
-            ], separator=" "))
+                self.html.span(f"${item.price:.2f}", "cfg-mono"),
+                separator=" ",
+            ))
 
-        return "<br>".join(item_lines)
+        return self.html.stacked(item_lines)
 
     order_items_display.short_description = "Order Items"
 ```
@@ -454,10 +457,10 @@ Features: Email tracking, Custom filters, Multiple computed fields
 from django.contrib import admin
 from django_cfg.modules.django_admin import (
     AdminConfig,
-    BadgeField,
     DateTimeField,
     UserField,
     computed_field,
+    TextField,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
@@ -470,9 +473,9 @@ emaillog_config = AdminConfig(
 
     # List display
     list_display=[
-        "user_display",
-        "recipient_display",
-        "subject_display",
+        "user",
+        "recipient",
+        "subject",
         "status_display",
         "tracking_display",
         "created_at"
@@ -481,8 +484,8 @@ emaillog_config = AdminConfig(
     # Display fields
     display_fields=[
         UserField(name="user", title="User"),
-        BadgeField(name="recipient", title="Recipient", variant="info", icon=Icons.EMAIL),
-        BadgeField(name="subject", title="Subject", variant="primary"),
+        TextField(name="recipient", title="Recipient"),
+        TextField(name="subject", title="Subject", truncate=60),
         DateTimeField(name="created_at", title="Created", ordering="created_at"),
     ],
 
@@ -538,7 +541,7 @@ class EmailLogAdmin(PydanticAdmin):
         if not badges:
             return self.html.empty("No activity")
 
-        return self.html.inline(badges, separator=" ")
+        return self.html.join(badges, separator=" ")
 ```
 
 ## Cryptocurrency Exchange Admin
@@ -554,10 +557,10 @@ Features: Smart decimal places, Large numbers, External links
 from django.contrib import admin
 from django_cfg.modules.django_admin import (
     AdminConfig,
-    BadgeField,
     BooleanField,
     CurrencyField,
     FieldsetConfig,
+    TextField,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
@@ -577,8 +580,8 @@ exchange_config = AdminConfig(
 
     # Display fields
     display_fields=[
-        BadgeField(name="name", title="Exchange", variant="primary", icon=Icons.BUSINESS),
-        BadgeField(name="code", title="Code", variant="info"),
+        TextField(name="name", title="Exchange"),
+        TextField(name="code", title="Code", monospace=True),
         CurrencyField(
             name="volume_24h_usd",
             title="24h Volume",
@@ -593,7 +596,7 @@ exchange_config = AdminConfig(
     fieldsets=[
         FieldsetConfig(
             title="Basic Information",
-            fields=["name", "code", "description"]
+            fields=["name", "slug", "code", "description"]
         ),
         FieldsetConfig(
             title="Trading Data",
@@ -625,7 +628,6 @@ class ExchangeAdmin(PydanticAdmin):
         return self.html.link(
             obj.website_url,
             "Visit Website",
-            css_class="text-blue-600",
             target="_blank"
         )
 
@@ -636,22 +638,22 @@ class ExchangeAdmin(PydanticAdmin):
         if not obj.api_url:
             return self.html.empty()
 
-        return self.html.inline([
+        return self.html.inline(
             self.html.icon(Icons.API, size="sm"),
-            self.html.link(obj.api_url, "API Docs", target="_blank")
-        ])
+            self.html.link(obj.api_url, "API Docs", target="_blank"),
+        )
 
     api_link_display.short_description = "API"
 ```
 
 ## Wallet Balance Admin
 
-Exchange wallet balances with UUID shortening and custom avatar displays.
+Exchange wallet balances with UUID shortening and initials.
 
 ```python
 """
 Wallet Balance Admin - Cryptocurrency exchange example
-Features: UUID shortening, custom avatars, balance displays, SafeString HTML
+Features: UUID shortening, initials, balance displays
 """
 
 from decimal import Decimal
@@ -729,21 +731,7 @@ class MarketAccountWalletAdmin(PydanticAdmin):
         subtitle_text = f"{account.exchange.name} - {account.user.email}"
         initials = account.name[:2].upper()
 
-        # Use inline styles for perfect circular avatar
-        from django.utils.safestring import mark_safe
-        return mark_safe(
-            f'<div class="flex items-center gap-3">'
-            f'<div class="flex items-center justify-center rounded-full '
-            f'bg-primary-100 text-primary-600 font-semibold flex-shrink-0" '
-            f'style="width: 40px; height: 40px; min-width: 40px; min-height: 40px;">'
-            f'{initials}'
-            f'</div>'
-            f'<div class="flex-1 min-w-0">'
-            f'<div class="font-medium truncate">{header_text}</div>'
-            f'<div class="text-sm text-gray-500 truncate">{subtitle_text}</div>'
-            f'</div>'
-            f'</div>'
-        )
+        return self.html.header(header_text, subtitle=subtitle_text, initials=initials)
 
     @computed_field("Coin")
     def coin_display(self, obj):
@@ -756,42 +744,43 @@ class MarketAccountWalletAdmin(PydanticAdmin):
     def balance_total_display(self, obj):
         """Total balance with currency."""
         if obj.balance_total <= 0:
-            return self.html.span("0.00", "text-gray-500")
+            return self.html.span("0.00", "cfg-muted")
 
         precision = obj.coin.precision_display if obj.coin else 8
         formatted = f"{obj.balance_total:.{precision}f}".rstrip('0').rstrip('.')
         symbol = obj.coin.symbol if obj.coin else ''
 
-        # Use inline with empty separator for adjacent HTML
-        return self.html.inline([
-            f'<strong>{formatted}</strong>',
-            f'<span class="text-gray-500 ml-1">{symbol}</span>',
-        ], separator="")
+        return self.html.inline(
+            self.html.span(formatted, "cfg-strong"),
+            self.html.span(symbol, "cfg-muted"),
+            separator=" ",
+        )
 
     @computed_field("Available")
     def balance_available_display(self, obj):
         """Available balance."""
         if obj.balance_available <= 0:
-            return self.html.span("0.00", "text-gray-500")
+            return self.html.span("0.00", "cfg-muted")
 
         precision = obj.coin.precision_display if obj.coin else 8
         formatted = f"{obj.balance_available:.{precision}f}".rstrip('0').rstrip('.')
         symbol = obj.coin.symbol if obj.coin else ''
 
-        return self.html.inline([
-            self.html.span(formatted, "text-green-600 font-semibold"),
-            f'<span class="text-gray-500 ml-1">{symbol}</span>',
-        ], separator="")
+        return self.html.inline(
+            self.html.span(formatted, "cfg-strong cfg-success"),
+            self.html.span(symbol, "cfg-muted"),
+            separator=" ",
+        )
 
     @computed_field("Value USD")
     def value_usd_display(self, obj):
         """USD value badge."""
         if not obj.coin or not obj.coin.price_usd:
-            return self.html.span("—", "text-gray-500")
+            return self.html.span("—", "cfg-muted")
 
         value_usd = obj.balance_total * obj.coin.price_usd
         if value_usd < Decimal('0.01'):
-            return self.html.span("< $0.01", "text-gray-500")
+            return self.html.span("< $0.01", "cfg-muted")
 
         return self.html.badge(
             f"${value_usd:,.2f}",
@@ -802,11 +791,9 @@ class MarketAccountWalletAdmin(PydanticAdmin):
 
 **Key Features:**
 - `uuid_short()` for clean ID display with tooltip
-- Custom circular avatar with fixed proportions
-- `inline()` with `separator=""` for adjacent HTML elements
-- Tailwind CSS classes for styling
-- `mark_safe()` for complex HTML structures
-- Perfect for financial/crypto applications
+- `header()` for initials, title and subtitle
+- `inline()` for elements side by side; it does not escape a plain string, so wrap values in `span()`
+- Classes of the admin theme (`cfg-strong`, `cfg-muted`) for styling
 
 ## Common Patterns
 
@@ -844,7 +831,7 @@ def features_display(self, obj):
     if obj.on_sale:
         badges.append(self.html.badge("Sale", variant="danger", icon=Icons.LOCAL_OFFER))
 
-    return self.html.inline(badges, separator=" ") if badges else self.html.empty()
+    return self.html.join(badges, separator=" ") if badges else self.html.empty()
 ```
 
 ### Pattern 3: Complex Readonly Field
@@ -855,7 +842,7 @@ def detailed_info_display(self, obj):
     sections = []
 
     # Header
-    sections.append(self.html.span("Details", "text-lg font-bold"))
+    sections.append(self.html.span("Details", "cfg-strong"))
 
     # Key-value pairs
     info_items = [
@@ -865,10 +852,11 @@ def detailed_info_display(self, obj):
     ]
 
     for label, value in info_items:
-        sections.append(self.html.inline([
-            self.html.span(f"{label}:", "font-semibold"),
-            self.html.span(str(value), "")
-        ], separator=" "))
+        sections.append(self.html.inline(
+            self.html.span(f"{label}:", "cfg-strong"),
+            self.html.span(str(value), ""),
+            separator=" ",
+        ))
 
     # Status badge
     sections.append(self.html.badge(
@@ -876,7 +864,7 @@ def detailed_info_display(self, obj):
         variant="success" if obj.is_active else "secondary"
     ))
 
-    return "<br>".join(sections)
+    return self.html.stacked(sections)
 ```
 
 ### Time-Based Colored Text
@@ -952,30 +940,43 @@ Bot Configuration Admin - JSON Widget example
 Features: JSON editor with copy button, Read-only schemas, Multiple JSON fields
 """
 
+import uuid
+
 from django.contrib import admin
+from django.db import models
 from django_cfg.modules.django_admin import (
     AdminConfig,
-    BadgeField,
     BooleanField,
     DateTimeField,
     FieldsetConfig,
     JSONWidgetConfig,
     ShortUUIDField,
+    computed_field,
 )
 from django_cfg import Icons
 from django_cfg.modules.django_admin.base import PydanticAdmin
 
 # Model
 class Bot(models.Model):
+    class Status(models.TextChoices):
+        STOPPED = "stopped"
+        STARTING = "starting"
+        RUNNING = "running"
+        PAUSED = "paused"
+        STOPPING = "stopping"
+        ERROR = "error"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4)
     name = models.CharField(max_length=100)
+    description = models.TextField(blank=True)
     adapter = models.ForeignKey(Adapter, on_delete=models.CASCADE)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    status = models.CharField(max_length=20, choices=Status, default=Status.STOPPED)
     enabled = models.BooleanField(default=False)
 
     # JSON fields
     settings = models.JSONField(default=dict)  # Editable configuration
     config_schema = models.JSONField(null=True)  # Read-only Pydantic schema
+    config_schema_requested_at = models.DateTimeField(null=True)
 
     # Monitoring
     last_heartbeat_at = models.DateTimeField(null=True)
@@ -1007,23 +1008,8 @@ bot_config = AdminConfig(
             title="ID",
             length=8,
         ),
-        BadgeField(
-            name="status",
-            title="Status",
-            label_map={
-                "stopped": "secondary",
-                "starting": "info",
-                "running": "success",
-                "paused": "warning",
-                "stopping": "warning",
-                "error": "danger",
-            },
-            icon=Icons.PLAY_CIRCLE,
-        ),
         BooleanField(name="enabled", title="Enabled"),
-        BooleanField(name="is_alive", title="Alive"),
         DateTimeField(name="created_at", title="Created", show_relative=True),
-        DateTimeField(name="last_heartbeat_at", title="Last Heartbeat", show_relative=True),
     ],
 
     # JSON Widget configurations
@@ -1034,13 +1020,6 @@ bot_config = AdminConfig(
             mode="tree",  # Interactive tree for editing
             height="400px",
             show_copy_button=True,
-        ),
-        # Read-only schema - view mode
-        JSONWidgetConfig(
-            field="config_schema",
-            mode="view",  # Read-only for Pydantic schema
-            height="500px",  # Larger height for schema
-            show_copy_button=True,  # Easy to copy schema
         ),
     ],
 
@@ -1056,7 +1035,7 @@ bot_config = AdminConfig(
         ),
         FieldsetConfig(
             title="Monitoring",
-            fields=["last_heartbeat_at", "last_trade_at", "is_alive", "heartbeat_age_seconds"],
+            fields=["last_heartbeat_at", "is_alive"],
         ),
         FieldsetConfig(
             title="Settings",
@@ -1066,7 +1045,7 @@ bot_config = AdminConfig(
         FieldsetConfig(
             title="Config Schema",
             fields=[
-                "config_schema",  # Uses view mode from widgets
+                "config_schema",  # In readonly_fields: shown highlighted, without an editor
                 "config_schema_requested_display",
             ],
             collapsed=True,
@@ -1162,22 +1141,15 @@ class BotAdmin(PydanticAdmin):
 
 **JSON Widget Configuration:**
 - `settings` field uses `mode="tree"` for interactive editing
-- `config_schema` field uses `mode="view"` for read-only display
-- Both have `show_copy_button=True` for easy copying
-- Different heights optimized for content
+- `config_schema` is in `readonly_fields`, so it is shown highlighted and needs no widget
 
 **Centralized Widget Config:**
 ```python
 widgets=[
     JSONWidgetConfig(
         field="settings",
-        mode="tree",  # Editable
+        mode="tree",
         height="400px",
-    ),
-    JSONWidgetConfig(
-        field="config_schema",
-        mode="view",  # Read-only
-        height="500px",
     ),
 ]
 ```
@@ -1201,7 +1173,6 @@ FieldsetConfig(
 
 
 <Callout type="info">
-**Pro Tip**
-All examples above are from real production code. Copy-paste and adapt them to your needs!
+The models in these examples are not part of django-cfg. Copy the parts you need and put in your own fields.
 
 </Callout>

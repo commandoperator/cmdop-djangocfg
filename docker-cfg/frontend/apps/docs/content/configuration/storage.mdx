@@ -11,7 +11,7 @@ moves media to any S3-compatible object store — Cloudflare R2, MinIO, AWS S3, 
 anything else that speaks the S3 API.
 
 One model, `S3StorageConfig`, covers every store. Vendor differences live in the
-`r2()` / `minio()` / `s3()` presets, not in your config.
+`r2()` / `hetzner()` / `minio()` / `s3()` presets, not in your config.
 
 <Callout type="info">
 Only **media** moves to object storage. Static files stay on WhiteNoise unless
@@ -58,6 +58,9 @@ They are independent of `backend`; you can set any, all, or none.
 # Cloudflare R2
 S3StorageConfig.r2(account_id="abc123", bucket_name="media")
 
+# Hetzner Object Storage: fsn1, nbg1 or hel1
+S3StorageConfig.hetzner(location="hel1", bucket_name="media")
+
 # MinIO (self-hosted)
 S3StorageConfig.minio(endpoint_url="https://minio.internal:9000", bucket_name="media")
 
@@ -76,7 +79,8 @@ S3StorageConfig(
 )
 ```
 
-Presets accept every field as a keyword override — `S3StorageConfig.r2(…, location="uploads")`.
+Presets take the other fields as keywords: `S3StorageConfig.r2(…, location="uploads")`. What a preset sets itself, such as the region of
+`r2()`, cannot be given again. In `hetzner()` the word `location` is the data centre, so a key prefix there is `environment`.
 
 ### Credentials
 
@@ -88,6 +92,8 @@ Credentials fall back to the environment, so they need not appear in code:
 | `S3__SECRET_ACCESS_KEY` | all backends |
 | `R2__ACCESS_KEY_ID` | the `r2()` preset (takes precedence over `S3__*`) |
 | `R2__SECRET_ACCESS_KEY` | the `r2()` preset (takes precedence over `S3__*`) |
+| `HETZNER__ACCESS_KEY_ID` | the `hetzner()` preset (takes precedence over `S3__*`) |
+| `HETZNER__SECRET_ACCESS_KEY` | the `hetzner()` preset (takes precedence over `S3__*`) |
 
 Provide **both** the key and the secret, or neither. Half-configured credentials
 are rejected at startup rather than failing on the first upload. Passing neither

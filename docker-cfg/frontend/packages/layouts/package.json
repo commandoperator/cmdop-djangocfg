@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/layouts",
-  "version": "2.1.817",
+  "version": "2.1.818",
   "description": "Simple, straightforward layout components for Next.js - import and use with props",
   "keywords": [
     "layouts",
@@ -32,6 +32,16 @@
   "main": "./src/index.ts",
   "module": "./src/index.ts",
   "types": "./src/index.ts",
+  "imports": {
+    "#settings-words": {
+      "browser": "./src/layouts/SettingsLayout/i18n/words.browser.ts",
+      "default": "./src/layouts/SettingsLayout/i18n/words.ts"
+    },
+    "#shell-words": {
+      "browser": "./src/shared/shell-copy/words.browser.ts",
+      "default": "./src/shared/shell-copy/words.ts"
+    }
+  },
   "exports": {
     ".": {
       "types": "./src/index.ts",

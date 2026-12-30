@@ -70,9 +70,9 @@ When the CRM has the lead, its words are emptied from the table; the bare row st
 From 2.4.273. A lead can bring along where the person is, how they found you, which pages they saw and how long they were active. The browser remembers it, the form takes it along, Django checks it.
 
 ```tsx
-import { readVisit } from '@djangocfg/analytics';   // BaseApp remembers the visit by itself
+import { readVisit, visitorChatHeaders } from '@djangocfg/analytics';   // BaseApp remembers the visit by itself
 
-send({ name, email, message, visit: readVisit() });
+send({ name, email, message, visit: readVisit() }, { headers: visitorChatHeaders() });
 ```
 
 ```python
@@ -97,7 +97,7 @@ hand_over(Lead(..., visit=visit))
 | `chats` | up to 10 conversations with the [ready chat](/features/modules/django-llm/chat-harness), 90 days back: when, title, number of messages, the newest five questions, what the assistant did, whether they asked for a person and whether anybody answered | the server; nothing is read from the browser |
 
 - **A form never fails for it.** A wrong field is left out, and a visit that is wrong altogether is `None`. The field in your serializer takes any JSON for the same reason.
-- **Conversations are the sender's own.** The server finds them by the account, or for a visitor by the chat's token in the header `X-Visitor-Token`, which your form has to send. Conversations of the staff are left out. Names of tools, their
+- **Conversations are the sender's own.** The server finds them by the account, or for a visitor by the chat's token in the header `X-Visitor-Token`. `visitorChatHeaders()` gives it to your form (npm 2.1.817); send it only to your own API. Conversations of the staff are left out. Names of tools, their
   arguments and results never leave, and what looks like a password, a code, a card or a key becomes `•••` (a filter, no proof). The title and the questions are a stranger's words: show them as text.
 - **What the browser says is a visitor's claim.** Escape it, and decide nothing by it.
 - The IP address, the user agent, coordinates and a visitor id are never in it. Addresses that open something (reset, invitation, unsubscribe, sign-in callback) are left out in the browser and here; add your

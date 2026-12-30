@@ -102,12 +102,14 @@ There is nothing to configure for capture. To receive alerts, add a
 
 ```python
 # djangoconfig.py
+import os
+
 from django_cfg import DjangoConfig, TelegramConfig
 
 class MyConfig(DjangoConfig):
     telegram: TelegramConfig = TelegramConfig(
-        bot_token="${TELEGRAM_BOT_TOKEN}",
-        chat_id="${TELEGRAM_CHAT_ID}",
+        bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
+        chat_id=os.environ["TELEGRAM_CHAT_ID"],
     )
 ```
 
@@ -200,7 +202,3 @@ upstream.
   <Card title="Frontend devtools" href="/features/modules/django-monitor/devtools">The `@djangocfg/devtools` browser package and debug panel</Card>
   <Card title="Management Commands" href="/features/modules/django-monitor/management-commands">`monitor_status`</Card>
 </Cards>
-
----
-
-TAGS: django_monitor, error-tracking, telegram, logging, zero-config

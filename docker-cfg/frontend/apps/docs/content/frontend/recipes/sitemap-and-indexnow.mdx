@@ -50,7 +50,7 @@ register(SitemapSource(
 from django_cfg import DjangoConfig, IndexNowConfig
 
 class MyConfig(DjangoConfig):
-    indexnow = IndexNowConfig(
+    indexnow: IndexNowConfig = IndexNowConfig(
         key=env.indexnow.key,           # secrets.token_hex(16); public by protocol
         host="example.com",
         trailing_slash=True,            # match the frontend's canonical URLs
@@ -168,7 +168,7 @@ for brand in ("islands", "bali"):
 ```python
 from django_cfg import IndexNowConfig, IndexNowSite
 
-indexnow = IndexNowConfig(
+indexnow: IndexNowConfig = IndexNowConfig(
     key=env.indexnow.key,                 # one key, served on every host
     trailing_slash=True,
     sites=[

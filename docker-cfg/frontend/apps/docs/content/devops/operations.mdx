@@ -12,17 +12,17 @@ OP is the operations layer of our CI/CD/OP approach. It starts with the actual s
 
 Use the launcher status action with the external private environment. Inspect actual service status. Use [Health Checks](/features/modules/django-health), [Logging](/deployment/logging) and [Monitoring](/deployment/monitoring) for application observability.
 
-Liveness is `/healthz`; readiness is `/healthz/ready`. A ready API does not establish that every frontend route, external integration or background task works.
+Liveness is `/healthz`; readiness is `/healthz/ready`; read its `checks`, not only the status code (see [Monitoring](/deployment/monitoring#readiness)). A ready API does not establish that every frontend route, external integration or background task works.
 
 ## Connect CMDOP
 
-The toolbox includes the verified initial CMDOP binary. The optional workspace is not started by ordinary bootstrap or start. From the owned Git root, explicitly start its machine profile:
+The toolbox includes the verified initial CMDOP binary. `make docker-quickstart` and `make docker-up` start the workspace container together with the application. To start it alone, from the owned Git root:
 
 ~~~bash
-python3 docker-cfg/scripts/canonical_launcher.py machine-start   --env-file "$HOME/.local/share/my-project-cfg/private.env"
+python3 docker-cfg/scripts/canonical_launcher.py machine-start --env-file "$CFG_ENV_FILE"
 ~~~
 
-Machine startup is not enrollment or an access grant. The owner must complete admission and authorize the intended client through the supported CMDOP workflow. See [CMDOP integration](/features/integrations/cmdop) for connection steps.
+Machine startup is not enrollment or an access grant. The owner first accepts the agreement by setting `CMDOP_ACCEPT_AGREEMENT` in `private.env`, then admits the machine: `make docker-agent-key` prints its public key, `make docker-agent-connect CFG_CMDOP_SERVER=...` sets the server, `make docker-agent-status` shows whether it is online. The client is authorized separately. See [CMDOP integration](/features/integrations/cmdop) for connection steps.
 
 Django-CFG application MCP exposes application tools; CMDOP MCP addresses a connected machine. Their permissions are distinct. SDK credentials belong to the caller's secret store.
 

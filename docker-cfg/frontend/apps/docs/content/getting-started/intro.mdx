@@ -140,7 +140,7 @@ class MyConfig(DjangoConfig):
     secret_key: str = env.secret_key  # from your environment loader
     debug: bool = False
 
-    # Single field auto-generates: ALLOWED_HOSTS, CORS_*, CSRF_TRUSTED_ORIGINS, SSL settings
+    # Single field auto-generates: ALLOWED_HOSTS, CORS_*, CSRF_TRUSTED_ORIGINS
     security_domains: list[str] = ["myapp.com"]
 
     # Database - type-safe, validated
@@ -162,6 +162,7 @@ class MyConfig(DjangoConfig):
     # Email - type-safe with validation
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host=env.email.host,
         port=env.email.port,
         use_tls=True,
@@ -179,7 +180,7 @@ globals().update(config.get_all_settings())
 - **Far less code** than the hand-written equivalent
 - **Type-safe** - Pydantic validates at startup
 - **IDE autocomplete** - all fields discovered
-- **Single security field** - generates `ALLOWED_HOSTS`, CORS, CSRF and SSL settings
+- **Single security field** - generates `ALLOWED_HOSTS`, CORS and CSRF settings
 - **Validated env** - typed environment loader with Pydantic models
 - **No runtime errors** - fails before Django loads
 - **Easy testing** - just instantiate config class
@@ -209,6 +210,7 @@ class ECommerceConfig(DjangoConfig):
             engine="django.db.backends.postgresql",
             name=env.db.analytics.name,
             host=env.db.analytics.host,
+            apps=["analytics"],  # app labels that use this database
         ),
     }
 
@@ -221,7 +223,7 @@ class ECommerceConfig(DjangoConfig):
 
 ### 2. SaaS Application (Environment-Specific Configuration)
 
-**Challenge:** Different settings for dev/staging/prod. SSL in production only. Debug emails in development.
+**Challenge:** Different settings for dev/staging/prod. Debug emails in development.
 
 **Traditional Django:** Multiple settings files (settings_dev.py, settings_prod.py), inheritance issues, settings conflicts.
 
@@ -233,12 +235,13 @@ class SaaSConfig(DjangoConfig):
 
     debug: bool = False
 
-    # SSL redirect follows the environment (on in production, off in development)
+    # ALLOWED_HOSTS, CORS and CSRF come from this. The proxy redirects to https; ssl_redirect=True does it in Django
     security_domains: list[str] = ["app.mysaas.com"]
 
     # Pick the email backend per environment
     email: EmailConfig = EmailConfig(
         backend="console" if env.environment == "development" else "smtp",
+        default_from="noreply@example.com",
         host=env.email.host if env.environment != "development" else "localhost",
     )
 
@@ -272,12 +275,13 @@ class APIServiceConfig(DjangoConfig):
             engine="django.db.backends.postgresql",
             name=env.database.name,
             host=env.database.host,
-            conn_max_age=600,  # Connection pooling
         )
     }
 
     # Email configuration
     email: EmailConfig = EmailConfig(
+        backend="smtp",  # the default is "console"
+        default_from="noreply@example.com",
         host=env.email.host,
         port=env.email.port,
         use_tls=True,
@@ -322,6 +326,7 @@ class MVPConfig(DjangoConfig):
     # Email notifications
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.gmail.com",
         port=587,
         use_tls=True,
@@ -334,9 +339,10 @@ class MVPConfig(DjangoConfig):
 ```bash
 django-cfg create-project startup_mvp
 cd startup_mvp
-python manage.py migrate
-python manage.py runserver
+make docker-quickstart
 ```
+
+It clones the complete workspace; see [DevOps Quick Start](/devops/quick-start). For a plain Django project follow [First Project](./first-project).
 
 **Result:** accounts, admin, email and the generator are available from a short config.
 
@@ -409,7 +415,7 @@ class MyConfig(DjangoConfig):
     debug: bool = False
 
     # Security domains - replaces ALLOWED_HOSTS
-    # Will auto-generate ALLOWED_HOSTS, CORS settings, SSL config
+    # Will auto-generate ALLOWED_HOSTS, CORS and CSRF settings
     security_domains: list[str] = ["myapp.com"]
 
     # Database with type-safe environment values
@@ -485,6 +491,7 @@ class MyConfig(DjangoConfig):
     databases: Dict[str, DatabaseConfig] = {
         "default": DatabaseConfig(
             engine="django.db.backends.postgresql",
+            name="mydb",
             port=5432,  # Integer type enforced
         )
     }
@@ -544,6 +551,7 @@ class MyConfig(DjangoConfig):
     project_name: str = "My Project"
     secret_key: str = env.secret_key  # from your environment loader
     debug: bool = False
+    root_urlconf: str = "myproject.urls"
 
     # security_domains replaces ALLOWED_HOSTS
     security_domains: list[str] = ["localhost"]
@@ -564,7 +572,7 @@ class MyConfig(DjangoConfig):
 
 ```python
 # settings.py
-from config import MyConfig
+from .config import MyConfig
 
 config = MyConfig()
 globals().update(config.get_all_settings())
@@ -572,13 +580,14 @@ globals().update(config.get_all_settings())
 
 ### 4. Set Environment Variables
 
-The names depend on your environment loader; for the loader in [First Project](./first-project):
+The names depend on your environment loader; for the [loader above](#environment-configuration-pattern):
 
 ```bash
 export SECRET_KEY="your-secret-key-here-min-50-chars-long-or-validation-fails"
 export DATABASE__NAME="myapp"
 export DATABASE__USER="postgres"
 export DATABASE__PASSWORD="password"
+export DATABASE__HOST="localhost"
 ```
 
 ### 5. Verify Configuration
@@ -595,7 +604,7 @@ Django-CFG includes optional integrations that can be enabled via configuration 
 
 ### Core Configuration
 - **Environment detection:** Automatically detects development/production/test based on environment variables
-- **Security domains:** Single field that auto-configures ALLOWED_HOSTS, CORS, SSL redirects
+- **Security domains:** Single field that auto-configures ALLOWED_HOSTS, CORS and CSRF
 - **Database routing:** Declarative routing with `DatabaseConfig(apps=[...])`
 - **Startup validation:** All configuration validated before Django starts
 
@@ -606,7 +615,7 @@ Accounts (OTP sign-in, 2FA) is always installed. Optional features are config se
 ```python
 class MyConfig(DjangoConfig):
     enable_pool_cleanup: bool = False # Database connection pool cleanup
-    enable_drf_tailwind: bool = False # Tailwind CSS for DRF views
+    enable_drf_tailwind: bool = True  # Tailwind theme of the DRF pages (the default)
 ```
 
 ### Integrations
@@ -624,7 +633,7 @@ See [Features documentation](../../features/built-in-apps/overview) for details 
 ```mermaid
 graph TB
     A[DjangoConfig<br/>Pydantic Model] --> B[Field Validation<br/>Pydantic]
-    B --> C[Environment Variable<br/>Substitution]
+    B --> C[Environment<br/>Detection]
     C --> D[Defaults<br/>Application]
     D --> E[Django Settings<br/>Generation]
     E --> F[settings.py globals]

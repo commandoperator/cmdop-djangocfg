@@ -27,7 +27,7 @@ ALLOWED_HOSTS, `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` are derived onc
 |---|---|
 | each site | `site_url`, `extra_origins`, and the site's API host |
 | the deployment `api_url` | its host (the API host every site without its own `api_url` uses) |
-| `security_domains` | **extra** hosts: `mcp.*`, internal names, wildcard patterns |
+| `security_domains` | **extra** hosts: internal names, hosts of another domain, wildcard patterns |
 
 A bare entry in `security_domains` (`"mcp.myapp.com"`) takes `https` in production and `http` otherwise; write the scheme or a port (`"https://admin.myapp.com:8443"`) when you need it. Repeats are dropped by host and port.
 
@@ -72,14 +72,14 @@ class AcmeConfig(DjangoConfig):
         SiteConfig(key="bali", name="Acme Bali", site_url="https://acme-bali.example"),
         SiteConfig(key="blog", name="Acme Blog", site_url="https://acme-blog.example"),
     ]
-    security_domains: list[str] = ["mcp.acme-islands.example"]   # extras only
+    security_domains: list[str] = ["django"]   # extras only, here a name inside Docker
 ```
 
-Production ALLOWED_HOSTS here: the four web hosts, `api.acme-islands.example` once, `mcp.acme-islands.example`, and the subdomain patterns below; CORS and CSRF get the matching `https://` origins. The same origins are what `Site.accepts(origin)` checks for OTP, OAuth redirect URIs and MCP consent.
+Production ALLOWED_HOSTS here: the four web hosts, `api.acme-islands.example` once, `django`, and the subdomain patterns below, which cover `mcp.acme-islands.example`; CORS and CSRF get the matching `https://` origins. The same origins are what `Site.accepts(origin)` checks for OTP, OAuth redirect URIs and MCP consent.
 
 A closed Next.js site may optionally use a public same-origin API address with `SiteConfig(api_url=site_url, api_same_origin=True)`, but only as an explicit reviewed HTTPS proxy configuration. This option ships in **django-cfg 2.4.205** but requires a product-owned, tested proxy and isolated release candidate before activation. Production also requires `accept_subdomains=False`, with every allowed origin declared explicitly. It does not expose a private Django listener, authorize API operations or trust forwarded browser headers; see [Closed same-origin browser API proxy](/configuration/sites#closed-same-origin-browser-api-proxy-optional). Use a protected dedicated `api.<domain>` origin by default; retain reviewed same-origin BFF/SSR only where the product actually needs them.
 
-`django_cfg.W020` (`manage.py check`) warns when a `security_domains` entry repeats a host that a site or the deployment `api_url` already declares. It is a clean-up hint, never an error, and only runs with `sites`.
+`django_cfg.W020` (`manage.py check`) warns when a `security_domains` entry repeats a host that a site or the deployment `api_url` already declares, or a subdomain of one. It is a clean-up hint, never an error, and only runs with `sites`.
 
 A `mcp.` host needs more than a host entry: set the MCP `oauth_issuer` (see [Connect assistants](/features/modules/django-mcp/connect-assistants)).
 
@@ -293,7 +293,7 @@ class ProductionConfig(DjangoConfig):
 
 ```python
 class DevelopmentConfig(DjangoConfig):
-    secret_key: str = "dev-secret-key-minimum-50-characters-long-string"
+    secret_key: str = "dev-secret-key-with-a-minimum-of-50-characters-in-it"
     debug: bool = True
     # nothing to list in development
 ```
@@ -306,7 +306,7 @@ Pick the environment with `DJANGO_ENV` (or `env_mode`) and read secrets from the
 import os
 
 class MyConfig(DjangoConfig):
-    secret_key: str = os.environ.get("SECRET_KEY", "dev-secret-key-minimum-50-characters-long-string")
+    secret_key: str = os.environ.get("SECRET_KEY", "dev-secret-key-with-a-minimum-of-50-characters-in-it")
     site_url: str = "https://myapp.com"
     api_url: str = "https://api.myapp.com"
     security_domains: list = []
@@ -525,7 +525,7 @@ django-cfg decides once per request whether it came through your edge (Cloudflar
 from django_cfg import DjangoConfig, EdgeConfig
 
 class MyConfig(DjangoConfig):
-    edge = EdgeConfig(
+    edge: EdgeConfig = EdgeConfig(
         trust="cloudflare",                # cloudflare | secret | proxies | none
         # trusted_proxies=[...],           # default: loopback, RFC 1918, 100.64/10, link-local, ULA
         # own_addresses=["<IPv4>", "<IPv6 network>/64"],  # the public addresses of your servers, see below
@@ -626,7 +626,7 @@ For an explicitly isolated development instance, a bounded per-user-and-IP
 lockout avoids blocking everyone behind a shared proxy:
 
 ```python
-axes = AxesConfig(
+axes: AxesConfig = AxesConfig(
     failure_limit=10,
     cooloff_time=0.25,
     lockout_parameters=[["username", "ip_address"]],
@@ -643,10 +643,10 @@ A separate authorized private operator login must have its own controls.
 
 ```python
 # Option 1: Template
-axes = AxesConfig(lockout_template="account/locked.html")
+axes: AxesConfig = AxesConfig(lockout_template="account/locked.html")
 
 # Option 2: URL redirect
-axes = AxesConfig(lockout_url="/account/locked/")
+axes: AxesConfig = AxesConfig(lockout_url="/account/locked/")
 ```
 
 Admin panel includes Access Attempts, Access Logs, and Access Failures for viewing/unlocking accounts.
@@ -655,10 +655,10 @@ Admin panel includes Access Attempts, Access Logs, and Access Failures for viewi
 
 ```python
 # Strict: 3 attempts, 72h lockout
-axes = AxesConfig(failure_limit=3, cooloff_time=72)
+axes: AxesConfig = AxesConfig(failure_limit=3, cooloff_time=72)
 
 # With IP whitelist
-axes = AxesConfig(failure_limit=5, allowed_ips=['192.168.1.0/24'])
+axes: AxesConfig = AxesConfig(failure_limit=5, allowed_ips=['192.168.1.0/24'])
 ```
 
 

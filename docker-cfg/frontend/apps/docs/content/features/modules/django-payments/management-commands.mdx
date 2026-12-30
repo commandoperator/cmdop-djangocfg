@@ -9,7 +9,7 @@ description: payments_doctor, payments_listen and payments_refund.
 | --- | --- |
 | `payments_doctor` | Checks the keys, the handler, the return addresses, events that failed, subscriptions with an unknown owner, and payments that gave nothing. Prints the events to switch on in Stripe. Exits 1 on a problem |
 | `payments_doctor --compare` | Also does the work of both jobs now: compares everything with the payer, and repairs what is wrong |
-| `payments_listen` | Forwards Stripe's events to your machine, through the Stripe CLI |
+| `payments_listen [--host localhost:8000] [--events ...]` | Forwards Stripe's events to your machine, through the Stripe CLI. Prints the signing secret to put into `STRIPE__WEBHOOK_SECRET` |
 | `payments_refund <payment id> [--amount N] [--yes]` | Gives money back. Asks first |
 
 System checks: `django_cfg.E073` a Stripe key or webhook secret that cannot be one, such as a secret pasted twice; `django_cfg.E070` the handler cannot be used, `django_cfg.E071` the project name gives no mark for the payer,

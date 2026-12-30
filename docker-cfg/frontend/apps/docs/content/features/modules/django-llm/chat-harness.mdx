@@ -35,6 +35,8 @@ register(ChatKind(
 
 Every tool call is wrapped: it has a time limit (`KindLimits.tool_timeout_s`, 30 s, or the tool's own `ToolMeta.timeout_seconds`), an exception or a timeout reaches the model as a readable failure instead of ending the answer, and a result longer than `KindLimits.tool_result_chars` (12000) is cut with a `[cut: kept N of M chars]` marker. A model may get the arguments wrong twice (`ChatKind.retries`, default 2).
 
+**A failed read is not an empty one.** A tool that catches a database error and answers "nothing found" makes the model tell a buyer that the thing is sold. Let the error through, or say which it was: "The catalogue could not be read just now. This says nothing about whether the item is there."
+
 A tool returns `ToolReturn(return_value=..., metadata=UiPayload("note", {"text": "..."}))`. Any `kind` string and JSON data; kinds not declared in `payload_kinds` are dropped. Tools never get a scope from the model: `make_deps` builds it on the server.
 
 ## Buttons under an answer
@@ -81,7 +83,7 @@ A conversation that cannot be read is no dead end either: the widget tries again
 From django-cfg 2.4.292 and `@djangocfg/widget-chat` 0.1.111 the chat can find the language that a person speaks.
 
 ```python
-chat = ChatConfig(dictation=True)          # the ready chat
+chat: ChatConfig = ChatConfig(dictation=True)          # the ready chat
 urls(service, ..., dictation=True)         # a chat of your own
 ```
 
@@ -337,7 +339,7 @@ you can limit the ready chat to the framework's session-aware JWT authenticator:
 ```python
 from django_cfg import ChatConfig
 
-chat = ChatConfig(
+chat: ChatConfig = ChatConfig(
     authentication_classes=[
         "django_cfg.middleware.authentication.JWTAuthenticationWithLastLogin",
     ],
@@ -358,7 +360,7 @@ provider key from ingestion or other background AI work:
 ```python
 from django_cfg import ChatConfig, ChatProviderConfig
 
-chat = ChatConfig(
+chat: ChatConfig = ChatConfig(
     provider=ChatProviderConfig(
         name="openrouter",
         api_key=env.platform_ai.openrouter,  # your typed server environment
@@ -401,7 +403,7 @@ inherits [`DjangoConfig.egress`](/configuration/egress) when one is set. Ambient
 A chat that reads what strangers wrote is safer without your provider key. From django-cfg 2.4.293 it can ask a small forwarder of your own on an internal network, and the forwarder holds the key:
 
 ```python
-chat = ChatConfig(
+chat: ChatConfig = ChatConfig(
     provider=ChatProviderConfig(
         name="openrouter",
         api_key=env.chat.door_word,                # the word the forwarder knows this process by

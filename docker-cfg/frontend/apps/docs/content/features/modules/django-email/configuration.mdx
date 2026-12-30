@@ -73,10 +73,10 @@ Only used when `backend="file"`.
 Only used when `backend="gateway"`. Both fields are required for that backend — the model validator raises `ValueError` if either is missing.
 
 ```python
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
     backend="gateway",
     gateway_url="https://email-api.example.com/send",
-    gateway_secret="${EMAIL_GATEWAY_SECRET}",
+    gateway_secret=os.environ["EMAIL_GATEWAY_SECRET"],
     default_from="noreply@example.com",
 )
 ```
@@ -123,20 +123,22 @@ Works with any backend. When set, the shared system-email template (`templates/e
 | `admin_emails` | `list[str]` | `[]` | Admin addresses for `send_admin_email()` |
 
 ```python
+import os
+
 from django_cfg import DjangoConfig
 from django_cfg.models.services.email import EmailConfig
 
 class MyConfig(DjangoConfig):
-    email = EmailConfig(
+    email: EmailConfig = EmailConfig(
         backend="smtp",
         host="smtp.gmail.com",
         port=587,
-        username="${EMAIL_USER}",
-        password="${EMAIL_PASSWORD}",
+        username=os.environ["EMAIL_USER"],
+        password=os.environ["EMAIL_PASSWORD"],
         use_tls=True,
         default_from="noreply@example.com",
     )
-    admin_emails = ["ops@example.com", "alerts@example.com"]
+    admin_emails: list[str] = ["ops@example.com", "alerts@example.com"]
 ```
 
 ## Provider Examples
@@ -148,12 +150,12 @@ Gmail requires a 16-character App Password when 2-Step Verification is enabled. 
 </Callout>
 
 ```python
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
     backend="smtp",
     host="smtp.gmail.com",
     port=587,
     username="you@gmail.com",
-    password="${GMAIL_APP_PASSWORD}",
+    password=os.environ["GMAIL_APP_PASSWORD"],
     use_tls=True,
     default_from="you@gmail.com",
 )
@@ -162,12 +164,12 @@ email = EmailConfig(
 ### SendGrid
 
 ```python
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
     backend="smtp",
     host="smtp.sendgrid.net",
     port=587,
     username="apikey",
-    password="${SENDGRID_API_KEY}",
+    password=os.environ["SENDGRID_API_KEY"],
     use_tls=True,
     default_from="noreply@example.com",
 )
@@ -176,12 +178,12 @@ email = EmailConfig(
 ### Mailgun
 
 ```python
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
     backend="smtp",
     host="smtp.mailgun.org",
     port=587,
     username="postmaster@mg.example.com",
-    password="${MAILGUN_SMTP_PASSWORD}",
+    password=os.environ["MAILGUN_SMTP_PASSWORD"],
     use_tls=True,
     default_from="noreply@example.com",
 )
@@ -190,12 +192,12 @@ email = EmailConfig(
 ### AWS SES (SMTP Interface)
 
 ```python
-email = EmailConfig(
+email: EmailConfig = EmailConfig(
     backend="smtp",
     host="email-smtp.us-east-1.amazonaws.com",
     port=587,
-    username="${AWS_SES_SMTP_USER}",
-    password="${AWS_SES_SMTP_PASSWORD}",
+    username=os.environ["AWS_SES_SMTP_USER"],
+    password=os.environ["AWS_SES_SMTP_PASSWORD"],
     use_tls=True,
     default_from="noreply@verified-domain.com",
 )
@@ -204,13 +206,13 @@ email = EmailConfig(
 ### Development (Console Output)
 
 ```python
-email = EmailConfig(backend="console")
+email: EmailConfig = EmailConfig(backend="console")
 ```
 
 ### Development (File Inspection)
 
 ```python
-email = EmailConfig(backend="file", file_path="sent_emails/")
+email: EmailConfig = EmailConfig(backend="file", file_path="sent_emails/")
 ```
 
 ## Django Settings Mapping

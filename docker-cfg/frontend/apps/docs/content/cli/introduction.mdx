@@ -19,6 +19,7 @@ The CLI system includes:
 
 - **`django-cfg create-project`** - Clone the Docker CFG development workspace
 - **`django-cfg info`** - Check installation status and dependencies
+- **`django-cfg exposure check`** - Check from outside that operator pages are not public
 - **Management commands** - `python manage.py <command>` for settings, URLs, migrations, health checks, RQ, code generation and more
 
 ## Installation
@@ -47,7 +48,7 @@ django-cfg create-project "My Awesome Project"
 # Create project in specific location
 django-cfg create-project "My Project" --path ./projects/
 
-# Overwrite an existing directory
+# Replace an existing directory; the old one is kept as "My Project.pre-create"
 django-cfg create-project "My Project" --force
 ```
 
@@ -69,7 +70,7 @@ Django-CFG adds its own management commands next to the standard ones:
 # In your Django-CFG project directory
 cd my_project/
 
-# Enhanced runserver with better output
+# Development server
 poetry run python manage.py runserver 0.0.0.0:8080
 
 # Smart migrator with automatic database detection
@@ -82,7 +83,7 @@ poetry run python manage.py check_settings --verbose
 poetry run python manage.py show_urls --format table
 
 # Superuser creation
-poetry run python manage.py superuser --email admin@example.com
+poetry run python manage.py superuser
 ```
 
 ## Features
@@ -97,18 +98,12 @@ The commands print colored output with the **Rich** library:
 - 📦 **Progress indicators** for long operations
 - 🎨 **Syntax highlighting** for code and configuration
 
-### Smart Defaults
-
-- **Auto-detection** of Poetry vs pip environments
-- **Intelligent fallbacks** when commands fail
-- **Environment-aware** configuration loading
-- **Dependency checking** with helpful error messages
-
 ## Command Categories
 
 ### Project Management
 - `create-project` - Create new Django projects
 - `info` - System and installation information
+- `exposure check` - Operator pages that answer on public addresses
 
 ### Management commands (`python manage.py ...`)
 - `migrator`, `migrate_all` - Smart database migrations
@@ -159,7 +154,6 @@ python manage.py migrator --auto     # smart database detection
 3. **Check Dependencies** - Use `django-cfg info --verbose` to verify your setup
 4. **Read Help** - Every command has detailed help with `--help` flag
 5. **Chain Commands** - Combine multiple commands for complex workflows
-6. **Use Environment Variables** - Configure defaults via `DJANGO_CFG_*` environment variables
 
 The CLI is designed to make Django development faster, safer, and more enjoyable! 🚀
 

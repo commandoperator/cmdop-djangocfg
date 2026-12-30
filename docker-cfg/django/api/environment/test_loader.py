@@ -23,6 +23,9 @@ class EnvironmentLoaderTests(unittest.TestCase):
         self.assertEqual(self.load({"ADMIN_EMAILS": json.dumps(recipients)}).admin_emails,
                          recipients)
 
+    def test_nobody_elses_domains_are_allowed_by_default(self):
+        self.assertEqual(self.load({}).security_domains, ["localhost", "127.0.0.1"])
+
     def test_development_can_use_sample_secret(self):
         self.assertEqual(self.load({"IS_DEV": "true"}).secret_key, DEVELOPMENT_SECRET_KEY)
 

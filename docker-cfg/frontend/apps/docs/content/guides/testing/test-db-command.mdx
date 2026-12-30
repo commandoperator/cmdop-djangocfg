@@ -7,7 +7,7 @@ import { Callout } from 'nextra/components'
 
 # test_db Command
 
-A Django management command for managing test databases. Useful when tests leave orphaned databases or when you need to inspect extension state.
+A Django management command for managing test databases. PostgreSQL only: other databases are left out, and `reset` and `check-extensions` refuse them. Useful when tests leave orphaned databases or when you need to inspect extension state.
 
 ## Actions
 
@@ -23,9 +23,9 @@ A Django management command for managing test databases. Useful when tests leave
 | Option | Description |
 |--------|-------------|
 | `--database DATABASE` | Database alias (default: `default`) |
-| `--all` | Apply to all configured databases |
-| `--force` | Skip confirmation prompt |
-| `--json` | Output in JSON format |
+| `--all` | Apply to all configured databases (`info` and `cleanup`) |
+| `--force` | Skip confirmation prompt (`cleanup` and `reset`) |
+| `--json` | Output in JSON format (`info` and `check-extensions`) |
 
 ---
 
@@ -47,7 +47,7 @@ Database Alias: default
   Test DB Name:    test_myapp
   Status:          EXISTS
   Size:            11 MB
-  Extensions:      pgvector, pg_trgm
+  Extensions:      vector, pg_trgm
   Engine:          django.db.backends.postgresql
 
 ======================================================================
@@ -62,7 +62,7 @@ Database Alias: default
     "exists": true,
     "engine": "django.db.backends.postgresql",
     "size": "11 MB",
-    "extensions": ["pgvector", "pg_trgm"]
+    "extensions": ["vector", "pg_trgm"]
   }
 ]
 ```
@@ -95,7 +95,7 @@ Cleanup complete: 2/2 databases removed
 ```
 
 <Callout type="info">
-`SmartTestRunner` runs cleanup automatically before each test run. Use this command only for manual cleanup or CI pre-steps.
+`SmartTestRunner` replaces an old test database by itself. Use this command only for manual cleanup or CI pre-steps.
 </Callout>
 
 ---
@@ -124,13 +124,15 @@ Installed extensions
 Test database reset complete
 ```
 
-Use this when migrations are inconsistent and you want a guaranteed clean state before running tests.
+The new database is empty: the migrations run with the tests, which replace it once more unless you use `--keepdb`. So `cleanup` is enough before a
+normal run.
 
 ---
 
 ## check-extensions
 
-Lists which PostgreSQL extensions are installed and which are required but missing.
+Lists which PostgreSQL extensions are installed and which are required but missing. The test database must exist, so run it after `reset` or
+`test --keepdb`.
 
 ```bash
 python manage.py test_db check-extensions
@@ -224,10 +226,10 @@ python manage.py test
 ```yaml
 # GitHub Actions
 - name: Cleanup stale test databases
-  run: poetry run python manage.py test_db cleanup --all --force
+  run: python manage.py test_db cleanup --all --force
 
 - name: Run tests
-  run: poetry run python manage.py test
+  run: python manage.py test
   # SmartTestRunner handles the rest automatically
 ```
 
@@ -239,6 +241,3 @@ Always use `--force` in CI/CD. Without it the command will wait for stdin and bl
 
 - [Overview](./overview) — what's automatic vs manual
 - [Test Runners](./test-runners) — `SmartTestRunner` and `FastTestRunner`
-
-TAGS: test_db, management command, test database, cleanup, CI/CD
-DEPENDS_ON: [overview, test-runners]

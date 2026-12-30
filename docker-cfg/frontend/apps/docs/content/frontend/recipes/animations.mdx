@@ -1,6 +1,6 @@
 ---
 title: Animations
-description: Framer Motion basics — motion components, AnimatePresence for mount/unmount, layout animations, and AnimatedBackground patterns.
+description: Framer Motion basics — motion components, AnimatePresence for mount/unmount and layout animations.
 ---
 
 # Animations
@@ -66,24 +66,9 @@ The `layout` prop enables automatic layout animation. `layoutId` links the same 
 </motion.button>
 ```
 
-## AnimatedBackground
-
-`@djangocfg/ui-nextjs` includes pre-built animated backgrounds:
-
-```typescript
-import { AnimatedBackground } from '@djangocfg/ui-nextjs/animations';
-
-<AnimatedBackground variant="aurora" />
-<AnimatedBackground variant="mesh-gradient" />
-<AnimatedBackground variant="floating-orbs" />
-```
-
-Eight animation variants are available in the `ui-core` animations package.
-
 ## Rules
 
 1. Use `AnimatePresence` with a `key` prop for conditional rendering — without it, exit animations will not play
 2. Set `mode="wait"` on `AnimatePresence` to sequence exit → enter instead of overlapping
 3. Use `layout` and `layoutId` for list reorder animations — do not manually animate `top`/`left`
 4. Keep transition durations short (0.1–0.3s) for UI interactions — longer durations feel sluggish
-5. Import `AnimatedBackground` from `@djangocfg/ui-nextjs/animations` for pre-built background effects

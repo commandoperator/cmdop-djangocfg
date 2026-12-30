@@ -81,6 +81,18 @@ import { Controller } from 'react-hook-form';
 />
 ```
 
+### Refused files
+
+The upload field of `@djangocfg/widget-forms` says why it did not take a file. Translate by `reason` (`too_large`, `type`, `too_many`, `custom`); `message` is English, or what your own `onFileValidate` returned:
+
+```tsx
+import { FileUpload } from '@djangocfg/widget-forms/file-upload';
+
+<FileUpload onFileReject={(file, message, reason) => toast.error(t(`upload.${reason}`, { name: file.name }))}>
+  …
+</FileUpload>
+```
+
 ## Submit with API Integration
 
 ```typescript
@@ -145,13 +157,15 @@ On a slow phone a page is drawn many seconds before React answers. A form filled
 A contact or lead form can have the press sent as well:
 
 ```tsx
-import { EARLY_PRESS_SEND } from '@djangocfg/layouts';
+import { EARLY_PRESS_SEND } from '@djangocfg/layouts';   // without BaseApp: '@djangocfg/layouts/early-press'
 
 <form {...EARLY_PRESS_SEND} onSubmit={submit}>
 ```
 
 It is sent once, when the form is ready and its button is enabled, through your own `onSubmit`. Do not put it on a form that signs in, pays or deletes: there the person presses again.
 
+- Text, a choice in a `<select>` and one among radio inputs are kept (npm 2.1.816; take it if such a form has a list or radio inputs).
+- An app without `BaseApp` renders `<EarlyPress />` from `@djangocfg/layouts/early-press` itself. `earlyPress={false}` on `BaseApp` leaves it out.
 - Passwords, one-time codes, card fields and files are never kept; the rest stays in the page's memory.
 - A checkbox ticked before the page was ready may have to be ticked again.
 - A form with an `action` of its own is left alone.

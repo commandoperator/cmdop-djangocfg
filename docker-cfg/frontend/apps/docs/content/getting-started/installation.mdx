@@ -28,6 +28,8 @@ pip install "django-cfg[full]"        # Every runtime extra (no dev tooling)
 | `ai` | Pydantic AI agents and harness |
 | `gen` | Client generator extras (openapi-python-client) and the FastAPI/SQLModel ORM generator |
 | `payments` | Stripe SDK for the payments engine |
+| `realtime` | uvicorn and websockets, for [WebSocket topics](/features/modules/django-realtime) |
+| `geoip` | A local GeoIP database for [visitor geo](/features/modules/django-visitor-geo) outside Cloudflare |
 | `mcp-sql` | `pglast`, the SQL validator behind the MCP `raw_sql` tool |
 | `s3` | S3-compatible [media storage](/configuration/storage) (django-storages, boto3) |
 | `full` | All runtime extras above plus `pytest`, `pytest-django` and `pytest-mock`; it does not include linters, type checkers or docs tooling |
@@ -122,4 +124,4 @@ Star and Fork the repository on GitHub:
 
 - **[First Project](./first-project)** - Build your first Django-CFG app
 - **[Configuration](./configuration)** - Learn about settings and environment
-- **[Sample Project](../../guides/sample-project/overview)** - Explore a production example
+- **[Sample Project](/guides/sample-project/overview)** - Explore a production example

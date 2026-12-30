@@ -46,7 +46,7 @@ Cleanup behavior lives in `FileCleanupConfig`, passed as `StorageConfig.cleanup`
 from django_cfg import DjangoConfig, StorageConfig, FileCleanupConfig
 
 class MyConfig(DjangoConfig):
-    storage = StorageConfig(
+    storage: StorageConfig = StorageConfig(
         cleanup=FileCleanupConfig(
             auto_cleanup=True,
             delete_on_replace=True,
@@ -70,7 +70,7 @@ and emits a `DeprecationWarning`. `StorageConfig` is now a container for
 
 ```python
 class MyConfig(DjangoConfig):
-    storage = StorageConfig(enabled=False)
+    storage: StorageConfig = StorageConfig(enabled=False)
 ```
 
 ### Configuration Fields
@@ -332,6 +332,3 @@ unreachable. `DjangoConfig` is the single source of truth.
 
 1. Add model to exclusions: `exclude_models={"myapp.MyModel"}`
 2. Add field to exclusions: `exclude_fields={"myapp.MyModel.keep_this"}`
-
-TAGS: file-cleanup, storage, filefield, imagefield, signals
-DEPENDS_ON: [configuration]

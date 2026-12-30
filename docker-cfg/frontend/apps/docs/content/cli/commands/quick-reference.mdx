@@ -19,8 +19,8 @@ Fast reference guide for all Django-CFG management commands. Perfect for quick l
 |------|---------|-------------|
 | Create project | `django-cfg create-project my_project` | Clone the Docker CFG development workspace |
 | Migrate databases | `python manage.py migrate_all` | Run migrations on all databases |
-| Run server | `python manage.py runserver` | Start enhanced development server |
-| Create superuser | `python manage.py superuser --email admin@test.com` | Create admin user |
+| Run server | `python manage.py runserver` | Start the development server |
+| Create superuser | `python manage.py superuser` | Create admin user |
 | Check settings | `python manage.py check_settings` | Comprehensive diagnostics |
 | Check endpoints | `python manage.py check_endpoints` | Test all API endpoints |
 | Show URLs | `python manage.py show_urls` | List all registered URLs |
@@ -63,25 +63,25 @@ python manage.py migrator --database analytics_db
 ## 🏃 Development Server
 
 ```bash
-# Enhanced development server
+# Development server
 python manage.py runserver
 
-# Custom port and host
-python manage.py runserver --port 3000 --host 0.0.0.0
+# Custom address and port
+python manage.py runserver 0.0.0.0:3000
 ```
 
 ## 👤 User Management
 
 ```bash
 # Create superuser (enhanced)
-python manage.py superuser --email admin@example.com
+python manage.py superuser
 
 # Standard Django way
 python manage.py createsuperuser
 
 # Test OTP authentication
 python manage.py otp_test --email user@test.com
-python manage.py otp_test --phone "+1234567890"
+python manage.py otp_test --email user@test.com --delivery telegram
 ```
 
 ## 🧪 Testing & Monitoring
@@ -112,19 +112,14 @@ python manage.py test_telegram --message "Hello!"
 ## 🔄 Background Tasks (Django-RQ)
 
 ```bash
-# Start async worker
-
-# Start cron task scheduler
-
-# Start monitoring web interface
-
-# Start worker with specific queues
-
 # Start RQ worker
 python manage.py rqworker
 
+# Start worker with specific queues (priority order)
+python manage.py rqworker high default low
+
 # Start RQ worker pool (multiple workers)
-python manage.py rqworker_pool
+python manage.py rqworker_pool default --num-workers 4
 
 # Start the RQ cron scheduler (one per project)
 python manage.py rqcron
@@ -139,16 +134,13 @@ python manage.py rq_cron_status
 ## 🌐 URLs & Routing
 
 ```bash
-# Show all URLs (enhanced)
+# Show all URLs with their views and names
 python manage.py show_urls
 
 # Filter URLs
-python manage.py show_urls --filter "api/"
+python manage.py list_urls --filter "api/"
 
-# One namespace
-python manage.py show_urls --namespace cfg_accounts
-
-# List URLs (alternative)
+# API URLs only
 python manage.py list_urls --api
 ```
 
@@ -299,7 +291,7 @@ poetry run python manage.py test_telegram --message "Deploy successful"
 - **[Core Commands](./core-commands)** - Project setup, configuration
 - **[Background Tasks](/features/modules/django-rq)** - Django-RQ commands
 - **[Development](./development)** - Development tools
-- **[Commands Overview](./overview)** - Full categorized list of all 50+ commands
+- **[Commands Overview](./overview)** - Commands by category
 
 ---
 

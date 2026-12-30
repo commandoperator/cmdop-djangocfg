@@ -19,7 +19,7 @@ All data structures use Pydantic models. No raw dicts, no `Any` types.
 ### Domain Model
 
 ```python
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -40,7 +40,7 @@ class User(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     email: str = Field(..., pattern=r"^[^@]+@[^@]+\.[^@]+$")
     role: UserRole = UserRole.USER
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     tags: list[str] = Field(default_factory=list)
 ```
 
@@ -208,7 +208,7 @@ class Rectangle(BaseModel):
         return self.width * self.height
 
 rect = Rectangle(width=10, height=5)
-rect.model_dump()  # {"width": 10, "height": 5, "area": 50.0}
+rect.model_dump()  # {"width": 10.0, "height": 5.0, "area": 50.0}
 ```
 
 ## Discriminated Unions
@@ -242,7 +242,7 @@ class ImmutableUser(BaseModel):
     email: str
 
 user = ImmutableUser(id=1, name="John", email="john@test.com")
-user.name = "Jane"  # FrozenInstanceError!
+user.name = "Jane"  # ValidationError: Instance is frozen
 ```
 
 ## v1 to v2 Migration

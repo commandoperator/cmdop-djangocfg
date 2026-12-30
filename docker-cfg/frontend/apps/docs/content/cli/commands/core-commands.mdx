@@ -84,8 +84,27 @@ django-cfg info --verbose
 - 🌐 Service integrations (OpenAI)
 - Admin & UI packages (Constance)
 - 📊 API & documentation tools (DRF, Spectacular)
-- Background processing (Django-RQ, Redis)
+- Background processing (Redis)
 - The configured [sites](/configuration/sites): per site its key, name, `site_url`, API URL, web origins, sender, `Reply-To` and locale. A value taken from the deployment is marked `(inherited)` (`api_url` when the site sets none, `from_email` from `email.default_from`). Printed only when `DJANGO_SETTINGS_MODULE` loads; outside a project the section is skipped.
+
+---
+
+### `django-cfg exposure check`
+
+Checks from outside that operator pages (the admin, metrics, API documentation) answer 404 on your public addresses, and looks at the ports Docker publishes. It changes nothing. Exit code 1 on any finding.
+
+```bash
+django-cfg exposure check --origin https://example.com --origin https://api.example.com
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `--origin` | `URL` | *required* | A public address; repeat for each host |
+| `--admin-path` | `TEXT` | `/admin/` | Where the admin is mounted |
+| `--path` | `TEXT` | - | One more operator path; repeat for each |
+| `--docker-project` | `TEXT` | - | Look at one Compose project only |
+
+See [Private operator surfaces](/deployment/private-operator-surfaces).
 
 ---
 
@@ -445,6 +464,7 @@ python manage.py migrator [OPTIONS]
 | `--auto` | `flag` | Automatic migration mode (no prompts, migrates all databases) |
 | `--database` | `TEXT` | Target specific database only |
 | `--app` | `TEXT` | Target specific app only |
+| `--repair` | `flag` | Allow the automatic repair of drift between migrations and tables |
 
 **Examples:**
 
@@ -588,18 +608,16 @@ python manage.py migrate_all
 
 ### `runserver` 
 
-Enhanced development server with better output and options.
+Django's own development server (WhiteNoise serves the static files). django-cfg adds its one-line startup message.
 
 ```bash
-poetry run python manage.py runserver [OPTIONS]
+poetry run python manage.py runserver [ADDRPORT] [OPTIONS]
 ```
 
-| Option | Type | Default | Description |
+| Argument/Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `--port` | `INTEGER` | `8000` | Port number |
-| `--host` | `TEXT` | `127.0.0.1` | Host address |
-| `--debug` | `flag` | `False` | Enable debug mode |
-| `--no-reload` | `flag` | `False` | Disable auto-reload |
+| `ADDRPORT` | `[ADDRESS:]PORT` | `127.0.0.1:8000` | Address and port, one value |
+| `--noreload` | `flag` | `False` | Disable auto-reload |
 
 **Examples:**
 
@@ -607,18 +625,14 @@ poetry run python manage.py runserver [OPTIONS]
 # Basic server
 poetry run python manage.py runserver
 
-# Custom port and host
-poetry run python manage.py runserver --port 3000 --host 0.0.0.0
+# Custom address and port
+poetry run python manage.py runserver 0.0.0.0:3000
 
-# Production-like settings
-poetry run python manage.py runserver --no-reload --port 8080
+# Without auto-reload
+poetry run python manage.py runserver 8080 --noreload
 ```
 
-**Features:**
-- Rich colored output
-- 📊 Better error formatting
-- Faster startup time
-- Smart configuration detection
+It is no production server. See [Deployment](/deployment/overview).
 
 ---
 
@@ -645,9 +659,6 @@ poetry run python manage.py superuser [OPTIONS]
 ```bash
 # Interactive superuser creation
 poetry run python manage.py superuser
-
-# Pre-fill email
-poetry run python manage.py superuser --email admin@example.com
 
 # Non-interactive: give the values on the command line
 poetry run python manage.py superuser --username admin --email admin@test.com --password '<password>'
@@ -696,6 +707,7 @@ python manage.py oauth_check --probe
 | Option | Description |
 |--------|-------------|
 | `--probe` | Ask each enabled provider whether the client id and secret are accepted (one token-endpoint call with a dummy code; `invalid_grant` = accepted, `invalid_client` = wrong) |
+| `--one-tap` | Ask each site from outside whether Google One Tap reaches Django there. Google's list of JavaScript origins cannot be read by a program: compare it in the console |
 
 Per provider it prints on or off (and which variables turn it on), the redirect URIs for every site origin, the console link, then the setup findings (`django_cfg.W030` to `W035`). Exit code 1 on any finding or failed probe. See [OAuth configuration](/features/integrations/oauth/configuration#diagnostics) and [Google Cloud setup](/features/integrations/oauth/google).
 
@@ -705,6 +717,14 @@ List emails that map to more than one live user (accounts created before the can
 
 ```bash
 python manage.py email_key_report
+```
+
+### `oauth_joined_check`
+
+Count the Google and GitHub connections that were made to an account which was there before, with an address of a mailbox that the provider does not run. It only reads; `--ids` lists them.
+
+```bash
+python manage.py oauth_joined_check
 ```
 
 ## URL Management
@@ -717,30 +737,27 @@ Lists all URL patterns in the project.
 poetry run python manage.py show_urls [OPTIONS]
 ```
 
+The command comes from django-extensions, which every project has installed. To filter, use [`list_urls`](#list_urls).
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `--format` | `list\|tree\|table` | `tree` | Output format |
-| `--filter` | `TEXT` | - | Filter URLs by pattern (regex) |
-| `--namespace` | `TEXT` | - | Only URLs of one namespace |
-| `--include-unnamed` | `flag` | `False` | Include URLs without a name |
-| `--show-methods` | `flag` | `False` | Show HTTP methods |
-| `--show-views` | `flag` | `False` | Show view functions and classes |
-| `--plain` | `flag` | `False` | No colors |
+| `--format, -f` | `dense\|table\|aligned\|verbose\|json\|pretty-json` | `dense` | Output format |
+| `--unsorted, -u` | `flag` | `False` | In the order of the URL patterns |
+| `--decorator, -d` | `TEXT` | - | Show whether a view has this decorator |
+| `--language, -l` | `TEXT` | - | Only this language of `i18n_patterns` |
+| `--urlconf, -c` | `TEXT` | `ROOT_URLCONF` | The settings variable that names the URLconf |
 
 **Examples:**
 
 ```bash
-# Show all URLs as a tree
+# All URLs with their views and names
 poetry run python manage.py show_urls
 
-# Table with methods
-poetry run python manage.py show_urls --format table --show-methods
+# As a table
+poetry run python manage.py show_urls --format table
 
-# Filter API URLs only
-poetry run python manage.py show_urls --filter "api/"
-
-# One namespace
-poetry run python manage.py show_urls --namespace cfg_accounts
+# Only the API
+poetry run python manage.py show_urls | grep "/api/"
 ```
 
 ---
@@ -819,7 +836,7 @@ python manage.py clear_constance --dry-run
 
 ```bash
 # Pre-deployment checklist
-python manage.py check_settings --verbose && \
+python manage.py check --deploy && \
 python manage.py check_settings --verbose && \
 python manage.py migrate_all --check
 ```

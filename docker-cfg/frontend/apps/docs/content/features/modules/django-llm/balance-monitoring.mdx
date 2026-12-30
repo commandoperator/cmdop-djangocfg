@@ -49,6 +49,32 @@ What people see meanwhile: [the chat says that it is unavailable](/features/modu
 
 The check below is the other half: it warns **before** the money ends, when you run it on a schedule.
 
+## Budgets and pauses by purpose
+
+Every call of `django_llm` runs under a purpose, a dotted name that you give it. You can cap what a purpose may spend in a day, or pause it, without touching the code that calls:
+
+```python
+from django_cfg import DjangoConfig, LLMGovernanceConfig
+
+class MyConfig(DjangoConfig):
+    llm: LLMGovernanceConfig = LLMGovernanceConfig(
+        daily_budget_usd={"ingestion": 3, "*": 5},   # USD for each UTC day
+        paused_purposes=["translation"],
+    )
+```
+
+```python
+from django_cfg.modules.django_llm import llm_purpose
+
+with llm_purpose("ingestion.sites"):
+    client.chat_completion(...)
+```
+
+- A rule holds for its own name and every name below it: `ingestion` counts `ingestion.sites` too. `"*"` is everything. Calls without a name run as `default`.
+- A spent budget raises `LLMPurposeBudgetSpent`, a pause raises `LLMPurposePaused`, both before any request goes out. The budget opens again at 00:00 UTC.
+- A call whose cost nobody knows counts as `unpriced_call_usd` (0.01). Calls that run at the same moment can pass the limit by their own cost.
+- `python manage.py llm_purposes` shows the pauses, the budgets and what was spent today.
+
 ## Quick Start
 
 ### 1. Configure API Keys

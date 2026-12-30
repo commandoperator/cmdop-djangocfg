@@ -46,7 +46,7 @@ apps = builder.build()
 
 **Key Features:**
 
-1. **Accounts Before Admin:** Inserts `django_cfg.apps.system.accounts` (plus `totp` and `mailer`) before `django.contrib.admin` for proper migration order
+1. **Accounts Before Admin:** Inserts `django_cfg.apps.system.accounts` (plus `totp`, `mailer` and `refreshed`) before the admin app `django_cfg.modules.admin_site.apps.CfgAdminConfig`, which stands in place of `django.contrib.admin`, for proper migration order
 
 2. **RQ Ordering:** When `django_rq` is enabled, `django_cfg.modules.django_rq` is added before `django_rq` so django-cfg's `rqcron` and `rqworker` commands win over django-rq's
 
@@ -116,13 +116,12 @@ allowed_hosts = security_settings["ALLOWED_HOSTS"]
 
 1. **Environment-Aware Defaults:**
    ```python
-   # Development
-   security_domains = []
-   → ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+   # Development and test: any host
+   # ALLOWED_HOSTS = ["*"]
 
-   # Production with domains
-   security_domains = ["example.com"]
-   → ALLOWED_HOSTS = ["example.com", "www.example.com"]
+   # Production, site_url="https://example.com", api_url="https://api.example.com"
+   # ALLOWED_HOSTS = ["example.com", "api.example.com", ".example.com"]
+   # (".example.com" comes from accept_subdomains=True, the default)
    ```
 
 2. **Production Warning:** Issues warning if no domains configured in production
@@ -218,20 +217,20 @@ settings = {
 Builders are designed to be easily testable:
 
 ```python
-import pytest
-from django_cfg import DjangoConfig
+from django_cfg import DatabaseConfig, DjangoConfig
 from django_cfg.core.builders import InstalledAppsBuilder
 
 
 def make_config(**kwargs):
-    return DjangoConfig(project_name="Test", secret_key="x" * 50, **kwargs)
+    databases = {"default": DatabaseConfig(engine="django.db.backends.sqlite3", name=":memory:")}
+    return DjangoConfig(project_name="Test", secret_key="x" * 50, databases=databases, **kwargs)
 
 
 def test_accounts_before_admin():
     apps = InstalledAppsBuilder(make_config()).build()
 
     accounts_index = apps.index("django_cfg.apps.system.accounts")
-    admin_index = apps.index("django.contrib.admin")
+    admin_index = apps.index("django_cfg.modules.admin_site.apps.CfgAdminConfig")
 
     assert accounts_index < admin_index, "Accounts must come before admin"
 

@@ -533,7 +533,7 @@ class MyConfig(DjangoConfig):
 ✅ **Validation** - Invalid config fails at startup (not in production)
 ✅ **Type safety** - No string injection vulnerabilities
 ✅ **Smart defaults** - Security headers enabled automatically
-✅ **SSL/HSTS** - Auto-configured in production via `security_domains`
+✅ **HSTS and secure cookies** - On in production; the redirect to https is your proxy's work, or `ssl_redirect=True`
 
 **Security features**:
 ```python

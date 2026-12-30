@@ -59,7 +59,7 @@ and the app installs `@tanstack/react-query-devtools` itself.
 `@tanstack/react-query` is a peer dependency of `@djangocfg/layouts`, so every
 app that mounts `BaseApp` lists it as a direct dependency. A QueryClient passed
 explicitly to a generated hook is a second cache: the realtime bridge never
-sees it, so invalidations from Centrifugo do not reach it.
+sees it, so its invalidations do not reach it.
 
 ### Keep the cabinet private and the sign-in flow mounted
 

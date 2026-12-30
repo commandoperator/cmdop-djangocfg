@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.114] - 2026-12-30
+
+- **The assistant's own words come in the page's language and not in sixteen**, about 16 KB of compressed scripts less on a page that has the assistant in its shell, closed or not. `AssistantFrame` and `AssistantFab` put them into the page as a JSON block; without them (an `AskAssistantButton` on a card) the server's text stays until its file is here. Nothing to do. `ASSISTANT_DICTIONARIES` is still exported and brings all languages to whoever imports it into a page.
+- Needs `@djangocfg/i18n` of the same release (`createWords`).
+
 ## [0.1.113] - 2026-12-29
 
 - **The chat shows what the agent does and where it goes**, in one line in the place of "Thinking": "Reading example.com…", then "Read example.com +2 · 8s", which opens into the list. On by default in `AssistantChat`; it needs a server that sends steps (django-cfg, coming), and without one the chat is as before.

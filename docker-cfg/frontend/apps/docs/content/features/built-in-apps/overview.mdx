@@ -17,9 +17,11 @@ you configure them through the config and extend them through settings and signa
 | **Accounts** | `django_cfg.apps.system.accounts` | OTP login, JWT, OAuth, API keys, profiles, login alerts, brute-force protection |
 | **TOTP** | `django_cfg.apps.system.totp` | Two-factor authentication |
 | **Mailer** | `django_cfg.apps.system.mailer` | Per-locale letter copy and the send log |
+| **Refreshed data** | `django_cfg.apps.system.refreshed` | Reference data that scheduled jobs fetch: model prices, Cloudflare ranges |
+| **Analytics** | `django_cfg.apps.tools.analytics` | Page views and sessions; `AnalyticsConfig(enabled=False)` leaves it out |
 | **Health, Commands** | `django_cfg.apps.api.health`, `django_cfg.apps.api.commands` | Health endpoints and the management-command API |
 
-Accounts, TOTP and the mailer are inserted before `django.contrib.admin` so their migrations run first.
+Accounts, TOTP and the mailer are inserted before the admin app so their migrations run first.
 
 ## Switched on by a config field
 
@@ -27,16 +29,16 @@ Accounts, TOTP and the mailer are inserted before `django.contrib.admin` so thei
 |--------------|-----|
 | `currency` | `django_cfg.apps.tools.currency` |
 | `geo` | `django_cfg.apps.tools.geo` |
-| `analytics` | `django_cfg.apps.tools.analytics` |
 | `chat` | `django_cfg.apps.tools.chat` |
+| `knowledge_base` | `django_cfg.apps.tools.knowledge` |
 | `payments` | `django_cfg.apps.payments` |
 | `simple_history` | `simple_history` |
-| `mcp`, `lead_receiver`, `notion`, `django_rq` | the matching `django_cfg.modules.*` module |
+| `mcp`, `lead_receiver`, `form_checks`, `notion`, `realtime`, `django_rq` | the matching `django_cfg.modules.*` module |
 
-Each field takes a config object with `enabled`; see [Tools](/features/tools) and the
+Most of these fields take a config object with `enabled`; see [Tools](/features/tools) and the
 [module pages](/features/modules).
 
-## Upcoming: database knowledge
+## Knowledge base
 
 The [Knowledge Base](/features/built-in-apps/knowledge-base) provides optional scoped document storage and retrieval from version 2.4.156.
 

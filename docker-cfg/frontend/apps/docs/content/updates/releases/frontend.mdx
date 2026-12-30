@@ -7,6 +7,20 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.818
+
+30 December 2026.
+
+**Added**
+
+- `@djangocfg/i18n/copy`: `createWords()`, for a package that carries its own words in 16 languages. The server holds them all and puts those of the page's language into the page; the browser gets these, English, and a file for each other language. `createCopy()` stays as it is.
+
+**Changed**
+
+- **A page brings the shell's words in its own language and not in sixteen**, about 11 KB of compressed scripts less on every page. `BaseApp` puts them into the HTML as a JSON block (`<script type="application/json" data-words="shell">`), so nothing is shown in English first. Nothing to do. What the server drew without `BaseApp` above it keeps its text and wakes up once its words are loaded. The words of the settings follow the same way, about 16 KB more on signed-in pages.
+- **Private pages no longer load the table of all icon names.** `LucideIcon` brought it, and the list of their files, to every page with the sidebar. It comes now only when an icon is given by its name. **To do**, for a lighter page: give components, `icon: Settings` and not `icon: 'settings'`. A name works as before; its room is kept until the icon is here.
+- **The settings dialog brings its panels when it is opened**, no longer to every signed-in page: about 100 KB of compressed scripts, half of them the phone numbers of the whole world. The menu still knows its sections at once. Nothing to do; a test that opens the dialog and reads a panel in the same moment has to wait for it (`waitFor`).
+
 ## 2.1.817
 
 30 December 2026.
@@ -582,13 +596,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 - **analytics:** `djangocfg({ renewAuth })` renews the token before an ordinary flush. `BaseApp` does it for you.
 - **nextjs:** `serverAuthHeaders()` leaves out an access token that has run out. A public endpoint answers 401 to a dead token but serves a guest.
 - `@djangocfg/widget-mcp` 0.4.51 and `@djangocfg/widget-chat` 0.1.92 use it.
-
-## 2.1.767
-
-23 December 2026.
-
-- **api: sign-out revokes the refresh token on the server.** The page changes right after the click, and the browser could cut the request, so the token stayed valid until it expired. The request now outlives the page.
-- **api: a page with `requireAuth={false}` shows no "Checking your sign-in…" for a frame.** The server sends its content too.
-- **api:** the profile has `public_id` and `short_code`. Both may be missing or null: a server before django-cfg 2.4.233 does not send them.
-- **layouts: no English left in the shells.** The loading lines of a guarded page, the language picker, the theme buttons, "More", "Actions", "Home", the sidebar's names for a screen reader, the avatar messages, "attempts left" and the staff-only page speak the page's language (17 languages). Texts a host passes itself still win. A test scans the sources, so a new English word fails.
-- **layouts: the error message a visitor sees** (server error, no connection, no access) is translated too; the number for support stays. In English the title "Invalid data received" / "Invalid server response" is now "The server sent an unexpected answer".

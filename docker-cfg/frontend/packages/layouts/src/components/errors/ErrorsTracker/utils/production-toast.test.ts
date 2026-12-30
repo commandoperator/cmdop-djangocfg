@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { SHELL_DICTIONARIES } from '../../../../shared/shell-copy';
+import { SHELL_DICTIONARIES } from '../../../../shared/shell-copy/words';
 import type { ErrorDetail } from '../types';
 import { getProductionToast } from './formatters';
 

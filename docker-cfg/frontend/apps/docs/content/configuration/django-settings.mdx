@@ -18,7 +18,9 @@ The `DjangoConfig` base class is the foundation of Django-CFG's type-safe config
 - ✅ **Path resolution** for project structure
 - ✅ **Security enforcement** in production mode
 
-## Complete Class Definition
+## Class Definition
+
+The fields most projects meet. The rest are in the [table below](#more-fields).
 
 ```python
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
@@ -244,7 +246,7 @@ class DjangoConfig(BaseModel):
     # ══════════════════════════════════════════════════════════════
 
     extra_authentication_classes: List[str] = Field(
-        default_factory=list,
+        default_factory=lambda: ["django_cfg.apps.system.accounts.authentication.APIKeyAuthentication"],
         description="Extra DRF authentication classes prepended before defaults",
     )
 
@@ -319,8 +321,8 @@ class DjangoConfig(BaseModel):
         default=None,
         description="Django REST Framework configuration",
     )
-    spectacular: Optional[SpectacularConfig] = Field(
-        default=None,
+    spectacular: SpectacularConfig = Field(
+        default_factory=SpectacularConfig,
         description="DRF Spectacular OpenAPI configuration",
     )
     api_keys: Optional[ApiKeys] = Field(
@@ -467,6 +469,55 @@ class DjangoConfig(BaseModel):
     _base_dir: Optional[Path] = PrivateAttr(default=None)
     _django_settings: Optional[Dict[str, Any]] = PrivateAttr(default=None)
     _service: Optional[Any] = PrivateAttr(default=None)
+```
+
+### More fields
+
+| Field | Default | Meaning |
+|---|---|---|
+| `extensions` | `[]` | [Installed packages](/extensions/installed-extensions) that bring apps, routes and jobs. Only what is listed is on |
+| `edge` | `EdgeConfig()` | Which proxies are trusted, and your servers' own public addresses: [edge trust](/configuration/security#edge-trust-and-client-ip) |
+| `visitor_geo` | `VisitorGeoConfig()` | [Where a visitor comes from](/features/modules/django-visitor-geo): the country by default |
+| `operator_access` | `OperatorAccessConfig()` | [Private hosts](/deployment/private-operator-surfaces) for the operator pages |
+| `ai_agents` | `AIAgentPolicy()` | [Whether AI agents may use the site](/configuration/ai-agents) |
+| `realtime` | `RealtimeConfig()` | [WebSocket topics](/features/modules/django-realtime); off until enabled |
+| `knowledge_base` | `None` | [Documents for people and assistants](/features/built-in-apps/knowledge-base) |
+| `lead_receiver`, `lead_receivers` | `None`, `{}` | [Hand leads to a CRM](/features/modules/django-leads) that runs elsewhere |
+| `form_checks` | `[]` | [Check once a day](/features/modules/django-form-check) that a form still brings its lead to a person |
+| `frontend_errors` | `FrontendErrorsConfig()` | [Browser errors](/features/modules/django-frontend-errors), one row for each kind |
+| `alerts_by_email` | `False` | Send the [monitor's alerts](/features/modules/django-monitor#alerts-by-mail) to `admin_emails` |
+| `registration` | `RegistrationConfig()` | [Who may create an account](/features/built-in-apps/user-management/accounts/otp#who-may-register), and the daily limits |
+| `test_accounts` | `TestAccountsConfig()` | [Fixed codes](/features/built-in-apps/user-management/accounts/otp#a-fixed-code-for-a-stores-reviewer) for a store's reviewer |
+| `account_erase_after_days` | `None` | [Days until the address of a deleted account is erased](/features/built-in-apps/user-management/accounts/otp#erase-the-address-after-some-days) |
+| `apple_maps` | `None` | [Tokens for Apple Maps](/features/integrations/apple-maps) |
+| `llm` | `None` | [Daily budgets and pauses](/features/modules/django-llm/balance-monitoring#budgets-and-pauses-by-purpose) for LLM calls |
+| `ssr_bridge` | off | Signed requests from your own web server that name the site they speak for |
+
+### Fields you declare yourself
+
+`jwt`, `openapi_client` and `constance` are read when your class has them, but `DjangoConfig` does not declare them. Write them with their type, like a field of your own:
+
+```python
+from django_cfg import ConstanceConfig, DjangoConfig, JWTConfig, OpenAPIClientConfig
+
+class MyConfig(DjangoConfig):
+    jwt: JWTConfig = JWTConfig()
+    openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(...)
+    constance: ConstanceConfig = ConstanceConfig(...)
+```
+
+<Callout type="warning">
+Every field needs its type, also one that `DjangoConfig` declares: `email: EmailConfig = EmailConfig(...)`. Without the type Pydantic stops with "All field definitions, including overrides, require a type annotation".
+</Callout>
+
+### Django settings that django-cfg does not know
+
+Assign them in `settings.py` after `globals().update(config.get_all_settings())`, or return them from the config. What the method returns wins over the generated settings:
+
+```python
+class MyConfig(DjangoConfig):
+    def get_additional_settings(self) -> dict:
+        return {"X_FRAME_OPTIONS": "SAMEORIGIN"}
 ```
 
 ## Validators
@@ -686,7 +737,7 @@ class MyConfig(DjangoConfig):
 config = MyConfig()
 
 # settings.py
-from config import config
+from .config import config
 globals().update(config.get_all_settings())
 ```
 
@@ -905,6 +956,7 @@ class MyConfig(DjangoConfig):
     # Email service
     email: EmailConfig = EmailConfig(
         backend="smtp",
+        default_from="noreply@example.com",
         host="smtp.gmail.com",
         port=587,
         username="your-email@gmail.com",
@@ -913,8 +965,8 @@ class MyConfig(DjangoConfig):
 
     # Telegram notifications
     telegram: TelegramConfig = TelegramConfig(
-        bot_token="your-bot-token",
-        chat_id="your-chat-id",
+        bot_token="1234567890:your-bot-token",
+        chat_id=-1001234567890,
     )
 
     # Admin notifications
