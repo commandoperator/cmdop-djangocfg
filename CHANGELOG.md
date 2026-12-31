@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.305] - 2026-12-31
+
 ### Added
 - `django_cfg.W090`: every migration of an app is marked as done in a database, and a table of it is not there. It comes with `check --database <name>` and before every `migrate`, so before a switch. That is what remains when a routing rule was wrong or is new: `migrate` finds nothing to do, and the first query fails. The hint has the two commands that help. A warning, since `migrate` does not run beside an error. For a gate: `check --database <name> --fail-level WARNING`.
 

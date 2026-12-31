@@ -3,6 +3,8 @@
 django_cfg.W089  A rule names an app label that no installed app has: it does nothing, and the tables stand in "default".
                  `migrate --database=<other>` made nothing there and still marked the app's migrations as done, so after the name is
                  corrected `migrate` finds nothing to do and the first query says that the relation does not exist (seen live).
+django_cfg.W090  (``check --database <name>``, and before every ``migrate``) All migrations of an app are marked as done in a database, and a
+                 table of it is not there. A warning and not an error: ``migrate`` refuses to run beside an error, and it is the way out.
 """
 
 from __future__ import annotations
@@ -38,4 +40,37 @@ def check_database_rules(app_configs, **kwargs):
                   if meant else "Use the app's label (AppConfig.label), or drop the name if the app is gone."),
             id="django_cfg.W089",
         ))
+    return found
+
+
+@register(Tags.database)
+def check_tables_stand(app_configs=None, databases=None, **kwargs):
+    from django.db import DatabaseError, connections, router
+    from django.db.migrations.loader import MigrationLoader
+
+    found = []
+    for alias in databases or ():
+        connection = connections[alias]
+        try:
+            loader = MigrationLoader(connection)
+            there = {name.lower() for name in connection.introspection.table_names(include_views=True)}
+        except DatabaseError:
+            continue  # no such database yet, or no right to look: not this check's business
+        waiting = {app for app, name in loader.graph.nodes if (app, name) not in loader.applied_migrations}
+        for app in app_configs or apps.get_app_configs():
+            if app.label not in loader.migrated_apps or app.label in waiting:
+                continue
+            missing = sorted({
+                model._meta.db_table for model in app.get_models(include_auto_created=True)
+                if model._meta.can_migrate(connection) and not model._meta.swapped and router.allow_migrate_model(alias, model)
+                and "." not in model._meta.db_table  # a table in a schema of its own is not in the list
+                and model._meta.db_table.lower() not in there
+            })
+            if missing:
+                found.append(Warning(
+                    f"Database {alias!r}: every migration of {app.label!r} is marked as done, and there is no table {', '.join(missing[:5])}.",
+                    hint=(f"Was the app sent to this database by a rule that is new? Then the record is false: `migrate {app.label} zero --fake --database={alias}`, "
+                          f"then `migrate {app.label} --database={alias}`. If only some of its tables are missing, look for a model without a migration first."),
+                    id="django_cfg.W090",
+                ))
     return found
