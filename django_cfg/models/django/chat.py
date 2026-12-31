@@ -206,6 +206,8 @@ class ChatHandoffConfig(BaseModel):
     email_to: Optional[List[EmailStr]] = Field(default=None, min_length=1, description="Who gets that email; None = admin_emails")
     telegram: bool = Field(default=False, description="Also post each request (summary and contact) to Telegram through DjangoTelegram")
     telegram_chat_id: Optional[Union[int, str]] = Field(default=None, description="Chat for the note; None = the Telegram module's default chat")
+    to_receiver: Optional[str] = Field(default=None, description='Also hand each request to a CRM, with the queue and the repeats of `django_leads`: "" is `DjangoConfig.lead_receiver`, a name is one of `lead_receivers`. None = no. Not beside an `on_handoff` that sends it too: that makes two leads')
+    source: str = Field(default="assistant", min_length=1, max_length=64, description="With `to_receiver`: the key of a lead source that the CRM knows")
     from_account: bool = Field(default=False, description="Signed-in people get the finished request on a card and send it with one press, with the contact of their account; visitors keep the form. Needs @djangocfg/widget-chat 0.1.90 or later: an older widget shows no card")
     encryption_key: Optional[SecretStr] = Field(default=None, repr=False, description="Key the contact is sealed with; None = derived from SECRET_KEY (rotate through SECRET_KEY_FALLBACKS)")
 
@@ -439,6 +441,15 @@ class ChatConfig(BaseModel):
                     queue="default",
                     kwargs={"days": self.visitor_prune_days},
                     description=f"Delete visitor chat threads idle for {self.visitor_prune_days} days",
+                )
+            )
+        if self.handoff is not None and self.handoff.to_receiver is not None:
+            out.append(
+                RQScheduleConfig(
+                    func="django_cfg.apps.tools.chat.tasks.hand_over_requests",
+                    interval=300,
+                    queue="default",
+                    description="Hand the chat's requests to the CRM that did not get there at once",
                 )
             )
         if self.handoff is not None and self.handoff.retention_days:

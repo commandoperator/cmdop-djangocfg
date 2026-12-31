@@ -84,12 +84,19 @@ def conversations(actor: ChatActor, now: datetime, *, site: str | None = None) -
     for thread in threads:
         messages = list(Message.objects.filter(thread=thread).order_by("-seq").only("role", "text", "parts", "trace", "seq")[:_MESSAGES])
         found.append(Chat(
-            id=_public_id(thread), started_at=thread.began, last_at=thread.ended, title=thread.title, messages=min(thread.asked, 9999),
-            questions=tuple(reversed([one.text for one in messages if one.role == Role.USER and one.text.strip()][:QUESTIONS])),
+            id=_public_id(thread), started_at=thread.began, last_at=thread.ended, title=_no_contact(thread.title), messages=min(thread.asked, 9999),
+            questions=tuple(reversed([_no_contact(one.text) for one in messages if one.role == Role.USER and one.text.strip()][:QUESTIONS])),
             done=_done(thread.kind, messages), human=_human(messages, states.get(thread.pk, set())),
             unanswered=not any(one.role == Role.ASSISTANT and (one.text.strip() or one.parts) for one in messages[:_after_the_last_question(messages)]),
         ))
     return tuple(reversed(found))
+
+
+def _no_contact(text: str) -> str:
+    """What somebody typed into the chat they did not leave for a call: an address or number goes only through the card, with its consent."""
+    from django_cfg.modules.django_llm.agent.chat.handoff import strip_contact
+
+    return strip_contact((text or "")[:1000], {}, limit=1000)  # far more than is sent, so no half number is left at the end
 
 
 def _after_the_last_question(newest_first: list) -> int:

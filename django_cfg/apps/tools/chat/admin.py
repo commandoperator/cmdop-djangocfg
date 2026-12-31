@@ -23,12 +23,12 @@ class AttachmentAdmin(AttachmentAdminMixin, admin.ModelAdmin):
 class HandoffAdmin(admin.ModelAdmin):
     """Requests for a person. The list never shows contact; the detail page unseals it for staff who open one request."""
 
-    list_display = ("created_at", "state", "kind", "site", "email_note", "telegram_note", "consent_version")
-    list_filter = ("state", "email_note", "telegram_note", "kind")
+    list_display = ("created_at", "state", "kind", "site", "email_note", "telegram_note", "lead_note", "consent_version")
+    list_filter = ("state", "email_note", "telegram_note", "lead_note", "kind")
     actions = ("send_again",)
     date_hierarchy = "created_at"
-    fields = ("created_at", "state", "kind", "site", "thread", "summary", "contact_view", "email_note", "telegram_note", "consent_version", "consent_language", "page", "transcript_consent")
-    readonly_fields = ("created_at", "kind", "site", "thread", "summary", "contact_view", "email_note", "telegram_note", "consent_version", "consent_language", "page", "transcript_consent")
+    fields = ("created_at", "state", "kind", "site", "thread", "summary", "contact_view", "email_note", "telegram_note", "lead_note", "consent_version", "consent_language", "page", "transcript_consent")
+    readonly_fields = ("created_at", "kind", "site", "thread", "summary", "contact_view", "email_note", "telegram_note", "lead_note", "consent_version", "consent_language", "page", "transcript_consent")
 
     def has_add_permission(self, request):
         return False

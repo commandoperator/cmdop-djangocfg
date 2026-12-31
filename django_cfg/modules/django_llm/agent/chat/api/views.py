@@ -487,7 +487,9 @@ class HandoffView(ChatView):
     def post(self, request, thread_id):
         if self.desk is None:
             raise NotFound("handoff")
-        row, created = self.desk.submit(self.service, self.actor(request), thread_id, request.data)
+        # A desk of the project's own may have a `submit` without the keyword; only one with `on_stored` needs the request.
+        more = {"request": request} if getattr(self.desk, "on_stored", None) is not None else {}
+        row, created = self.desk.submit(self.service, self.actor(request), thread_id, request.data, **more)
         body = {"id": str(row.pk), "state": row.state, "created_at": row.created_at}
         return Response(s.HandoffSerializer(body).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 

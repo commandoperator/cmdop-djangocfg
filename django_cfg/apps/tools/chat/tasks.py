@@ -39,6 +39,13 @@ def prune_handoffs(days: int = 180) -> dict[str, Any]:
     return {"handoffs": deleted}
 
 
+def hand_over_requests() -> dict[str, Any]:
+    """Requests for a person that did not reach the CRM's queue at once (`ChatConfig.handoff.to_receiver`). Counts only."""
+    from django_cfg.apps.tools.chat.handoff import hand_over_waiting
+
+    return hand_over_waiting()
+
+
 def watch_spend() -> dict[str, Any]:
     """Say in the log, once each, that the money of a chat with `spend` ends in thirty or seven days, or is 80 % spent. Counts only."""
     from django_cfg.apps.tools.chat.settings import chat_config

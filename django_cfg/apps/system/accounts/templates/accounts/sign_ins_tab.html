@@ -44,7 +44,7 @@
   <p class="si-note">Numbers only, no person and no address. A day is a day in UTC. One person can ask several times.{% if app is not None %} Visitors and letters belong to no app.{% endif %}</p>
   <div class="si-card">
     <table>
-      <thead><tr><th scope="col">Day</th>{% if has_visitors %}<th scope="col" title="Different visitors of the day">Visitors</th>{% endif %}{% for column in columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
+      <thead><tr><th scope="col">Day</th>{% if has_visitors %}<th scope="col" title="Different visitors of the day who touched the page. Robots open pages and touch nothing">Visitors</th>{% endif %}{% for column in columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
       <tbody>
         <tr class="si-sum"><td>{{ days }} days</td>{% if has_visitors %}<td title="The days added up: who came on two days counts twice">{{ sums.visitors }}</td>{% endif %}{% for n in sums.cells %}<td>{{ n }}</td>{% endfor %}</tr>
         {% for row in rows %}<tr><td>{{ row.day|date:"Y-m-d" }}</td>{% if has_visitors %}<td{% if not row.visitors %} class="is-zero"{% endif %}>{{ row.visitors }}</td>{% endif %}{% for n in row.cells %}<td{% if not n %} class="is-zero"{% endif %}>{{ n }}</td>{% endfor %}</tr>{% endfor %}

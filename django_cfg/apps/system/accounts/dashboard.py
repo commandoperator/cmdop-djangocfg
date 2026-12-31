@@ -66,7 +66,8 @@ def tab_context(request: HttpRequest) -> dict[str, Any]:
 
 
 def _visitors(days: int, site_key: str | None) -> dict[Any, int] | None:
-    """Visitors by UTC day where cfg_analytics is on; None where it is not. A person counts once on each day."""
+    """People by UTC day where cfg_analytics is on; None where it is not. Each counts once on each day, and only who touched the page:
+    robots in a real browser are recorded as visitors too, and one wave of them would make every sign-in rate look like a fault."""
     from django_cfg.modules.base import BaseCfgModule
 
     if not BaseCfgModule().is_analytics_enabled():
@@ -81,7 +82,7 @@ def _visitors(days: int, site_key: str | None) -> dict[Any, int] | None:
     from django_cfg.core.site import site_for
 
     since = timezone.now().astimezone(utc.utc).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days - 1)
-    events = AnalyticsEvent.objects.filter(ts__gte=since, event_name="pageview")
+    events = AnalyticsEvent.objects.filter(ts__gte=since, event_name="pageview", session__interacted=True)
     if site_key:
         events = events.filter(site__domain__in=[urlsplit(origin).hostname for origin in site_for(key=site_key).origins])
     try:

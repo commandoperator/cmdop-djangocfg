@@ -90,10 +90,16 @@ def count(step: SignInStep, way: str, *, request: Any = None, site: str | None =
             _pending[key] += 1
             start, _writer_waits = not _writer_waits, True
         if start:
-            if _inline():
-                write_pending()
-            else:
-                run_detached(_write_soon, name="cfg-sign-in-totals")
+            try:
+                if _inline():
+                    write_pending()
+                else:
+                    run_detached(_write_soon, name="cfg-sign-in-totals")
+            except BaseException:
+                # Nobody writes now. Left as it was, every later count would wait for this writer for as long as the process lives.
+                with _lock:
+                    _writer_waits = False
+                raise
     except Exception:  # noqa: BLE001 - a number is never worth a sign-in
         logger.warning("A sign-in could not be counted", exc_info=True)
 
@@ -226,19 +232,27 @@ def _since(day: date, **only: str | None):
 
 
 def silences(days: int) -> list[tuple[str, str]]:
-    """Sites where people tried for ``days`` whole days and nobody got through: ``(key, sentence)``."""
+    """Sites where, in ``days`` whole days, people tried on two of them at least and nobody got through: ``(key, sentence)``.
+
+    One minute of one day proves nothing: a check after a release opens every provider and leaves, and where a session lasts a year,
+    days without a sign-in are normal."""
     today = timezone.now().date()
     rows = SignInCount.objects.filter(day__gte=today - timedelta(days=days), day__lt=today)
     rows = rows.exclude(way=FIXED_CODE).exclude(step=SignInStep.REFUSED, reason__in=("invalid", "invalid_identifier"))  # typed nonsense is nobody at the door
     totals: dict[str, Counter[str]] = {}
-    for row in rows.values("site", "step").annotate(n=Sum("count")).order_by():
-        totals.setdefault(row["site"], Counter())[row["step"]] = row["n"]
+    on_days: dict[tuple[str, str], set[date]] = {}
+    for row in rows.values("site", "step", "day").annotate(n=Sum("count")).order_by():
+        totals.setdefault(row["site"], Counter())[row["step"]] += row["n"]
+        what = "tried" if row["step"] in (SignInStep.ASKED, SignInStep.REFUSED, SignInStep.WRONG) else row["step"]
+        on_days.setdefault((row["site"], what), set()).add(row["day"])
+    enough_days = min(2, days)
     out = []
     for site, n in sorted(totals.items()):
         tried = n[SignInStep.ASKED] + n[SignInStep.REFUSED] + n[SignInStep.WRONG]
-        if tried >= ENOUGH and not n[SignInStep.SIGNED_IN]:
-            out.append((f"{site}:signed_in", f"Site {site}: nobody signed in for {days} days, and people tried {tried} times. See Sign-ins on the admin dashboard."))
-        elif n[SignInStep.NEW_ADDRESS] >= ENOUGH and not n[SignInStep.ACCOUNT_MADE]:
+        tried_on, new_on = len(on_days.get((site, "tried"), ())), len(on_days.get((site, SignInStep.NEW_ADDRESS), ()))
+        if tried >= ENOUGH and tried_on >= enough_days and not n[SignInStep.SIGNED_IN]:
+            out.append((f"{site}:signed_in", f"Site {site}: nobody signed in for {days} days, and people tried {tried} times on {tried_on} of them. See Sign-ins on the admin dashboard."))
+        elif n[SignInStep.NEW_ADDRESS] >= ENOUGH and new_on >= enough_days and not n[SignInStep.ACCOUNT_MADE]:
             out.append((f"{site}:account_made", f"Site {site}: no new account for {days} days, and {n[SignInStep.NEW_ADDRESS]} codes went to new addresses. Do the letters arrive?"))
     return out
 

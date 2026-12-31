@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.304] - 2026-12-31
+
 ### Added
 - **A request from the chat goes to the CRM by itself**: `ChatConfig.handoff.to_receiver` (`""` for `lead_receiver`, or a name out of `lead_receivers`) and `source`. The person's contact, their note, the assistant's summary marked as such, page, consent and, for a receiver with `visit=True`, their conversations as facts go to `django_leads`, in the transaction that stores the request. What does not get there at once is picked up every five minutes; the same request is never two leads. The admin shows it in the column "lead note". Off by default. **To do** if you switch it on: name the source at the CRM, and drop an `on_handoff` that sends the same request. One migration (`cfg_chat.0013_handoff_lead_note`): a column with a default in the database, so an older version goes on writing beside it. A dump before the update, as always. If the CRM is slow or away, the person's request is stored and answered all the same, and is tried again.
 - Start checks: `django_cfg.E087` (`to_receiver` names no receiver), `W088` (`to_receiver` beside `on_handoff`), and `W089`: a database names an app label that no installed app has. Such a rule does nothing, and the app's tables stand in `default`; the check names the label that was probably meant. **Do not just correct the name**: `migrate --database=<other>` had made no table there and marked the migrations as done all the same, so the next query fails. The hint has the two commands: `migrate <label> zero --fake --database=<other>`, then `migrate <label> --database=<other>`; then move the rows.

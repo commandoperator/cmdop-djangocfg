@@ -48,7 +48,7 @@ class RegistrationConfig(BaseModel):
     apps: tuple[str, ...] = Field(default=(), description="The words that `app_of` may say, such as ('ios', 'android'). Any other counts as 'other'")
     silent_after_days: Optional[int] = Field(
         default=None, ge=1, le=90,
-        description="An error in the log, once, when for so many whole days people tried to sign in and nobody got in, or codes went to new addresses and no account was made. None = say nothing. Needs the daily jobs of `django_rq`",
+        description="Tell the admins (e-mail, Telegram, log) when in so many whole days nobody got in, though people tried on two of them at least, or codes went to new addresses and no account was made. None = say nothing. Needs the daily jobs of `django_rq`",
     )
 
     @field_validator("apps")

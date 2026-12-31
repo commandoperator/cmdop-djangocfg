@@ -81,6 +81,10 @@ class Handoff(AbstractHandoff):
         max_length=8, choices=Note.choices, blank=True, default=Note.NONE, db_default="",
         help_text="Delivery of the email (`handoff.email`): sent only after the mail server accepted it.",
     )
+    lead_note = models.CharField(
+        max_length=8, choices=Note.choices, blank=True, default=Note.NONE, db_default="",
+        help_text="The CRM (`handoff.to_receiver`): sent when the lead delivery has it, which then repeats until the CRM answers.",
+    )
 
     class Meta(AbstractHandoff.Meta):
         db_table = "cfg_chat_handoff"

@@ -36,6 +36,8 @@ def get_desk() -> HandoffDesk | None:
         fields=tuple(cfg.fields),
         key=cfg.encryption_key.get_secret_value() if cfg.encryption_key is not None else None,
         on_created=notify,
+        on_stored=None if cfg.to_receiver is None else with_the_row,
+        fields_of_row={} if cfg.to_receiver is None else {"lead_note": Handoff.Note.PENDING},
     )
 
 
@@ -78,8 +80,11 @@ def store_request(request: ChatRequest) -> str:
             "thread_id": request.thread_id, "owner": request.user, "site": request.site, "kind": request.kind, "summary": request.text,
             "contact": seal(request.contact, cfg.encryption_key.get_secret_value() if cfg.encryption_key is not None else None),
             "consent_version": request.consent_version, "consent_language": request.language, "page": request.page,
+            "lead_note": Handoff.Note.NONE if cfg.to_receiver is None else Handoff.Note.PENDING,
         },
     )
+    if created and cfg.to_receiver is not None:
+        transaction.on_commit(lambda: to_the_crm(row, request.contact), robust=True)
     if created:
         transaction.on_commit(lambda: notify(row, request.contact), robust=True)
     return ""
@@ -96,6 +101,99 @@ def notify(row, contact: dict) -> None:
         except Exception as exc:  # noqa: BLE001 - the lead is stored; never lose it to a hook
             log.error("chat: on_handoff failed for %s (%s)", row.pk, type(exc).__name__)
     send_notes(row, contact)
+
+
+# -- the CRM ---------------------------------------------------------------------------------------------------------------
+
+
+def with_the_row(row, contact: dict, request) -> None:
+    """In the transaction that stores the request. Where the leads stand in another database that would send one whose request is then rolled back: there it waits for the commit."""
+    from django.db import router
+
+    from django_cfg.modules.django_leads import client, visit_of
+    from django_cfg.modules.django_leads.models import LeadDelivery
+
+    visit = visit_of(request) if request is not None and client.named(chat_config().handoff.to_receiver).visit else None
+    if router.db_for_write(LeadDelivery) == row._state.db:
+        to_the_crm(row, contact, visit)
+    else:
+        transaction.on_commit(lambda: to_the_crm(row, contact, visit), using=row._state.db, robust=True)
+
+
+def to_the_crm(row, contact: dict, visit=None) -> None:
+    """Give the request to `django_leads`, which keeps it until the CRM has it, and say so on the row. Doing it twice sends it once: the key is the row's."""
+    from django_cfg.apps.tools.chat.models import Handoff
+    from django_cfg.modules.django_leads import hand_over
+
+    cfg = chat_config().handoff
+    hand_over(lead_of(row, contact, cfg.source, visit), to=cfg.to_receiver)
+    Handoff.objects.filter(pk=row.pk).update(lead_note=Handoff.Note.SENT)
+
+
+def lead_of(row, contact: dict, source: str, visit=None):
+    """The person's own words first; what the assistant wrote stands apart and says so. Both are a stranger's text for whoever reads them."""
+    from django_cfg.modules.django_leads import Lead
+
+    told = f"Written by the assistant: {row.summary}" if row.summary else ""
+    return Lead(
+        key=f"chat-request:{row.pk}", received_at=row.created_at, source=source, form="chat_request",
+        name=contact.get("name", ""), email=contact.get("email", ""), phone=contact.get("phone", ""),
+        message="\n\n".join(part for part in (contact.get("note", ""), told) if part),
+        page=row.page, consent_version=row.consent_version, language=row.consent_language,
+        details={"madeBy": "assistant", **({"site": row.site} if row.site else {})}, visit=visit,
+    )
+
+
+def hand_over_waiting(limit: int = 200) -> dict[str, int]:
+    """The requests that were stored and did not reach `django_leads`: a process that ended in between, a database that was away. Without
+    the pages of the visit, which only the person's own request could tell; their conversations are known from the row."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from django_cfg.apps.tools.chat.models import Handoff
+    from django_cfg.modules.django_llm.agent.chat.handoff import unseal
+
+    cfg, handed, failed = chat_config().handoff, 0, 0
+    if cfg is None or cfg.to_receiver is None:
+        return {"handed": 0, "failed": 0}
+    key = cfg.encryption_key.get_secret_value() if cfg.encryption_key is not None else None
+    waiting = Handoff.objects.filter(lead_note=Handoff.Note.PENDING, created_at__lt=timezone.now() - timedelta(minutes=1))
+    for row in waiting.select_related("owner").order_by("created_at")[:limit]:
+        try:
+            contact = unseal(row.contact, key)
+        except Exception:  # noqa: BLE001 - a rotated key: no repeat can change it
+            Handoff.objects.filter(pk=row.pk).update(lead_note=Handoff.Note.FAILED)
+            log.error("chat: request %s cannot go to the CRM: its contact cannot be read with the current keys", row.pk)
+            failed += 1
+            continue
+        try:
+            with transaction.atomic():
+                to_the_crm(row, contact, _known_later(row, cfg))
+            handed += 1
+        except Exception as exc:  # noqa: BLE001 - it stays and is tried again; the others go on
+            log.error("chat: request %s still waits for the CRM (%s)", row.pk, type(exc).__name__)
+            failed += 1
+    return {"handed": handed, "failed": failed}
+
+
+def _known_later(row, cfg):
+    from django.utils import timezone
+
+    from django_cfg.apps.tools.chat.visit_facts import conversations
+    from django_cfg.modules.django_leads import Visit, client
+    from django_cfg.modules.django_llm.agent.chat.actor import ChatActor
+
+    if not client.named(cfg.to_receiver).visit:
+        return None
+    actor = ChatActor.of(row.owner) if row.owner is not None else ChatActor(visitor=row.visitor)
+    try:
+        with transaction.atomic():
+            chats = conversations(actor, timezone.now(), site=row.site if chat_config().scope_threads_by_site else None)
+    except Exception as exc:  # noqa: BLE001 - the request is worth more than what we know about the person
+        log.warning("chat: the conversations of request %s were left out (%s)", row.pk, type(exc).__name__)
+        return None
+    return Visit(chats=chats) if chats else None
 
 
 def send_notes(row, contact: dict) -> None:

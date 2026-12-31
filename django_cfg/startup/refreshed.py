@@ -7,11 +7,14 @@ django_cfg.W063  Production or staging without Redis: the default cache falls ba
                  ``cache_default=CacheConfig(backend_override=...)`` keeps a chosen backend explicitly.
 django_cfg.W065  Production or staging where nobody is told when a scheduled job stops succeeding: no admin email with a
                  sending backend and no Telegram.
+django_cfg.W066  Requests from the chat for a person (``ChatConfig.handoff``) are stored and nobody is told.
+django_cfg.E087  ``ChatConfig.handoff.to_receiver`` names a lead receiver that is not configured.
+django_cfg.W088  ``to_receiver`` and ``on_handoff`` together: two leads for one request when the hook sends it too.
 """
 
 from __future__ import annotations
 
-from django.core.checks import Info, Warning, register
+from django.core.checks import Error, Info, Warning, register
 
 
 def _config():
@@ -66,7 +69,7 @@ def check_schedule_alert_route(app_configs, **kwargs):
 @register()
 def check_chat_requests_are_heard(app_configs, **kwargs):
     handoff = getattr(getattr(_config(), "chat", None), "handoff", None)
-    if handoff is None or handoff.on_handoff or handoff.telegram:
+    if handoff is None or handoff.on_handoff or handoff.telegram or handoff.to_receiver is not None:
         return []
     if handoff.email:
         from django_cfg.modules.django_email import get_admin_emails
@@ -78,6 +81,30 @@ def check_chat_requests_are_heard(app_configs, **kwargs):
         hint="Set email=True (with email_to or admin_emails), telegram=True or on_handoff in ChatConfig.handoff.",
         id="django_cfg.W066",
     )]
+
+
+@register()
+def check_chat_requests_reach_the_crm(app_configs, **kwargs):
+    config = _config()
+    handoff = getattr(getattr(config, "chat", None), "handoff", None)
+    if handoff is None or handoff.to_receiver is None:
+        return []
+    from django_cfg.modules.django_leads import client
+
+    found, known = [], client.receivers_of(config)
+    if handoff.to_receiver not in known:
+        found.append(Error(
+            f"ChatConfig.handoff.to_receiver names a lead receiver that is not configured: {handoff.to_receiver!r}.",
+            hint='Set DjangoConfig.lead_receiver for "", or name one of lead_receivers. Until then the requests wait in the admin.',
+            id="django_cfg.E087",
+        ))
+    if handoff.on_handoff:
+        found.append(Warning(
+            "ChatConfig.handoff has both to_receiver and on_handoff: if the hook sends the request to the CRM too, each becomes two leads.",
+            hint="Drop one of them. When the hook does something else, silence this check.",
+            id="django_cfg.W088",
+        ))
+    return found
 
 
 @register()

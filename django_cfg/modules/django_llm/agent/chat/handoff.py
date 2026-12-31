@@ -217,9 +217,13 @@ class HandoffDesk:
     fields: tuple[str, ...] = FIELDS
     key: str | None = None
     on_created: Callable[[Any, dict], None] | None = None
+    #: `(row, contact, request)` in the transaction that stores the row, in a savepoint of its own: for a table of the same database that must
+    #: not miss it. A failure is logged and the row stays; `fields_of_row` can mark it, so that somebody finds it again.
+    on_stored: Callable[[Any, dict, Any], None] | None = None
+    fields_of_row: Mapping[str, Any] = field(default_factory=dict)
     _now: Callable[[], datetime] = field(default=timezone.now, repr=False)
 
-    def submit(self, service, actor, thread_id: uuid.UUID, raw: Any) -> tuple[Any, bool]:
+    def submit(self, service, actor, thread_id: uuid.UUID, raw: Any, *, request: Any = None) -> tuple[Any, bool]:
         """Store the request of `actor` on its thread. Returns `(row, created)`; a second call for the same card returns its row."""
         who = as_actor(actor)
         if who is None or not (who.is_user or who.is_visitor):
@@ -258,8 +262,11 @@ class HandoffDesk:
                     contact=seal(contact, self.key),
                     consent_version=self.consent.version,
                     **self._said_by_the_card(raw),
+                    **self.fields_of_row,
                 )
                 self._mark_sent(service, message, index)
+                if self.on_stored is not None:
+                    self._stored(row, contact, request)
         except IntegrityError:  # a one-to-one model and a concurrent submit won
             existing = self._latest(thread)
             if existing is None:
@@ -268,6 +275,13 @@ class HandoffDesk:
         if self.on_created is not None:
             transaction.on_commit(lambda: self._notify(row, contact))
         return row, True
+
+    def _stored(self, row, contact: dict, request: Any) -> None:
+        try:
+            with transaction.atomic():
+                self.on_stored(row, contact, request)
+        except Exception as exc:  # noqa: BLE001 - the request is stored; what goes with it never costs the person theirs
+            log.error("chat: request %s was stored, and what goes with it failed (%s)", row.pk, type(exc).__name__)
 
     def _said_by_the_card(self, raw: dict) -> dict:
         """The consent's language (only one we offer) and the page's path. Both are the browser's word: facts for the team, never a permission."""
