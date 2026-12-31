@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `silent_after_days` asks for tries on at least two different days of its window. Tries of a single day are no silence: a check after a release opens each provider and leaves, and where a session lasts a year, days without a sign-in are normal. The letter says on how many days people tried.
+
 ## [2.4.303] - 2026-12-31
 
 ### Added

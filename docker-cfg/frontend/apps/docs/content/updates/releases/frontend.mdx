@@ -7,6 +7,18 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.822
+
+31 December 2026.
+
+**Changed**
+
+- **Google Analytics no longer counts robots with a square screen** (`@djangocfg/analytics`). A wave of them opens pages in a real browser with a made-up screen such as 1366x1366 and leaves; on one site they were 97 % of all "users" in four days, and no list of robots knows them. From such a screen Google hears nothing, and its tag is not loaded, until the page is touched or somebody signs in, so a person with a square monitor is still counted. Your own analytics record visits as before. Nothing to do. Not covered: Google loaded by a Tag Manager container, and the consent-gated mode, which waits for a yes anyway. The next wave may name another screen: `googleSendAfter: 'interaction'` asks the same of every visitor.
+
+**Fixed**
+
+- An error of a script that does not parse says where (`@djangocfg/devtools`). The browser gives such an error a stack without a single frame, and the file's name was lost just where it is the whole answer; now the place stands under it, `at <file>:<line>:<column>`.
+
 ## 2.1.821
 
 30 December 2026.
@@ -564,11 +576,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Fixed**
 
 - `@djangocfg/widget-chat` 0.1.94: when the assistant cannot answer for now (the day's budget is spent), it says so instead of "Try again", and `AssistantChat contact={{ href }}` offers the site's contact page. Needs django-cfg 2.4.242.
-
-## 2.1.776
-
-23 December 2026.
-
-**Added**
-
-- `@djangocfg/widget-chat` 0.1.93: `AskAssistantButton` and `askAssistant({ subject, prompt })`, "Ask about this" on a card or a product page. The assistant opens on that thing. See the package changelog.

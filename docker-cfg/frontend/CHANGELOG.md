@@ -4,6 +4,14 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.822] - 2026-12-31
+
+### Changed
+- **Google Analytics no longer counts robots with a square screen** (`@djangocfg/analytics`). A wave of them opens pages in a real browser with a made-up screen such as 1366x1366 and leaves; on one site they were 97 % of all "users" in four days, and no list of robots knows them. From such a screen Google hears nothing, and its tag is not loaded, until the page is touched or somebody signs in, so a person with a square monitor is still counted. Your own analytics record visits as before. Nothing to do. Not covered: Google loaded by a Tag Manager container, and the consent-gated mode, which waits for a yes anyway. The next wave may name another screen: `googleSendAfter: 'interaction'` asks the same of every visitor.
+
+### Fixed
+- An error of a script that does not parse says where (`@djangocfg/devtools`). The browser gives such an error a stack without a single frame, and the file's name was lost just where it is the whole answer; now the place stands under it, `at <file>:<line>:<column>`.
+
 ## [2.1.821] - 2026-12-30
 
 ### Changed

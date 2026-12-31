@@ -24,10 +24,10 @@ test('another site as the referrer stays, a page of this one goes through the ru
 })
 
 /** The transport with Google's own loader script never fetched: what it would be told stands in the data layer. */
-async function visit(first, page, referrer = '', sendAfter, visibleSeconds) {
+async function visit(first, page, referrer = '', sendAfter, visibleSeconds, screen) {
   const scripts = []
   const document = { visibilityState: 'visible', referrer, title: '', createElement: () => ({}), head: { appendChild: (s) => scripts.push(s) }, body: { appendChild: (s) => scripts.push(s) } }
-  const window = { document, dataLayer: undefined }
+  const window = { document, dataLayer: undefined, screen }
   const go = (path) => {
     const url = new URL(path, ORIGIN)
     window.location = { href: url.href, origin: url.origin, pathname: url.pathname, search: url.search }
@@ -134,4 +134,26 @@ test('reading counts as a person after so many seconds in sight, and only those'
     await settle()
     assert.deepEqual(w.views(), ['/a'])
   } finally { w.done() }
+})
+
+test('a square screen: Google hears nothing, not even after a while, until a person touches the page', async () => {
+  for (const sendAfter of [undefined, 'interaction']) {
+    const v = await visit('/pricing', undefined, '', sendAfter, 1, { width: 1366, height: 1366 })
+    try {
+      v.go('/orders/b')
+      await new Promise((resolve) => setTimeout(resolve, 1300))
+      assert.equal(v.scripts.length, 0, 'the tag is not loaded')
+      assert.deepEqual(v.views(), [])
+      v.transport.interacted()
+      await settle()
+      assert.deepEqual(v.views(), ['/pricing', '/orders/b'], 'a person with such a monitor is counted whole')
+    } finally { v.transport.dispose(); v.done() }
+  }
+})
+
+test('every other screen, and none at all, is told at once', async () => {
+  for (const screen of [{ width: 1366, height: 768 }, { width: 390, height: 844 }, { width: 0, height: 0 }, undefined]) {
+    const v = await visit('/pricing', undefined, '', undefined, undefined, screen)
+    try { assert.deepEqual(v.views(), ['/pricing'], JSON.stringify(screen)) } finally { v.done() }
+  }
 })

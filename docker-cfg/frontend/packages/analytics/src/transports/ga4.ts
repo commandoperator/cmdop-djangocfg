@@ -44,6 +44,14 @@ export interface Ga4TransportOptions {
 
 /** A sign-in is a person even where the page saw no input, as in Google's own One Tap window. */
 const SIGNED_IN = new Set(['auth_login_success', 'sign_up'])
+/**
+ * A square screen, such as 1366x1366, is nearly always a robot that made one up: whole waves of them open pages in a real browser and leave, and no
+ * list of robots knows them. A few people do own a square monitor, so nobody is left out: here a person has to touch the page first.
+ */
+const screenIsSquare = () => {
+  const { width = 0, height = 0 } = window.screen ?? {}
+  return width > 0 && width === height
+}
 /** What may wait for the tag. A page that sends more than this unused is no person's. */
 const HELD = 100
 
@@ -153,6 +161,7 @@ export function ga4(options: Ga4TransportOptions): AnalyticsTransport {
         view: `${window.location.pathname}${window.location.search}`,
         address: toldAddress(window.location.href, page),
       }
+      if (screenIsSquare()) return // only `interacted` and a sign-in open the tag: such robots can wait
       if (sendAfter === 'interaction') countVisibleSeconds()
       else await openTag()
     },

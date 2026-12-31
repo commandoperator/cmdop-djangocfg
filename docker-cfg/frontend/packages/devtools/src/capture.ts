@@ -76,6 +76,21 @@ function browserContext(): Pick<DevtoolsEvent, 'url' | 'session_id' | 'user_agen
 
 // ─── window.onerror + unhandledrejection ────────────────────────────────────
 
+/** `at fn (https://x/a.js:1:2)` in Chrome, `fn@https://x/a.js:1:2` in Firefox and Safari. */
+const FRAME = /^\s*(?:at\s.*|.*@.*):\d+:\d+\)?\s*$/m
+
+/**
+ * The error's stack, and where it happened when the stack does not say so. A script that does not parse has an error without a single
+ * frame ("SyntaxError: Invalid or unexpected token"): then the event alone knows the file, and the file is the whole answer.
+ */
+export function stackWithPlace(e: Pick<ErrorEvent, 'error' | 'filename' | 'lineno' | 'colno'>): string {
+  const own: unknown = e.error?.stack
+  const stack = typeof own === 'string' ? own : ''
+  if (FRAME.test(stack)) return stack
+  const place = `at ${e.filename || '<unknown>'}:${e.lineno}:${e.colno}`
+  return stack ? `${stack.trimEnd()}\n    ${place}` : place
+}
+
 export function installJsErrorCapture(): () => void {
   if (typeof window === 'undefined') return () => {}
 
@@ -96,7 +111,7 @@ export function installJsErrorCapture(): () => void {
 
   const onError = (e: ErrorEvent) => {
     const msg = e.message || String(e.error ?? 'Unknown error')
-    report(msg, e.error?.stack ?? `at ${e.filename}:${e.lineno}:${e.colno}`)
+    report(msg, stackWithPlace(e))
   }
 
   const onRejection = (e: PromiseRejectionEvent) => {

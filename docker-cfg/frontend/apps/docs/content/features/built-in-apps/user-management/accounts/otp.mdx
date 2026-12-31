@@ -79,12 +79,31 @@ is neither staff nor superuser.
 
 - Every account has a code of its own, as long as the project's codes: 4 digits, or 6 with `OTP_CODE_LENGTH = 6`. Take random
   digits: `0000` and `1234` are refused at the start. `django_cfg.W073` when the length is another one.
-- Wrong codes count as for everybody: 5 lock the account for 15 minutes, and 15 a day are the most.
+- Wrong codes count as for everybody: 5 lock the account for 15 minutes, and 15 a day are the most. What others type must not shut the reviewer out: see [below](#when-others-use-up-the-tries).
 - No letter is sent for it, and no code but this one opens it. Each sign-in is reported to the operators' Telegram.
 - Several people share it, so nobody can add an authenticator or a sign-in provider to it. Addresses never change through the profile.
   Nor does it show or renew its API key (403): the key would go on working after you change the code.
 - The same code holds wherever your own code calls `OTPService.verify_otp`, for example to confirm a deletion.
 - A ticked account without a code here signs in like every other, with a code from its mail.
+
+### When others use up the tries
+
+A store's own robots type wrong codes into such an account, from many networks. Once the 15 of a day are gone, the right code is refused too, until the next day. From 2.4.303:
+
+- **A network that knows the code stays open.** A network (IPv4 /24, IPv6 /48) from which the account has signed in rightly within 90 days has 5 wrong tries a day of its own, the five latest
+  networks at most. Name your own servers in [`edge.own_addresses`](/configuration/security), so that their address never counts as one.
+- **A higher total for the days of a review.** A reviewer mostly comes from a network that has never signed in, and only this helps them:
+
+  ```bash
+  TEST_ACCOUNTS__WRONG_TRIES_A_DAY=60
+  TEST_ACCOUNTS__WRONG_TRIES_UNTIL=2027-01-15
+  ```
+
+  The second is the last day (UTC) and must be there, or the app does not start; after it the usual limit holds again by itself. No network may use more than 5 of these tries. With a code of
+  four digits, 60 tries a day are a chance of 0.6 % each day that somebody guesses it; 200 are the most you can set.
+- **The log says it.** One error a day when all tries were wrong. While a review is open, leave it. If none is, somebody guesses: give the account a new code.
+
+`python manage.py otp_reset_throttle --email <address>` opens the account at once, and gives the guesser new tries too.
 
 ### One command for these accounts
 

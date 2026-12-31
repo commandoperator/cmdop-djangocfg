@@ -24,8 +24,8 @@ Only numbers are kept: no address, no person, no IP. A day is a day in UTC. One 
 
 ## Say when nobody gets in
 
-"Nobody comes" and "it is broken" look the same from outside. With this setting a daily job writes an error to the log when, for so many whole days, people tried and nobody got in, or codes
-went to new addresses and no account was made:
+"Nobody comes" and "it is broken" look the same from outside. With this setting a daily job tells the admins (an e-mail to `admin_emails`, and Telegram; before 2.4.303 the log
+alone) when, for so many whole days, people tried and nobody got in, or codes went to new addresses and no account was made:
 
 ```python
 from django_cfg import DjangoConfig, RegistrationConfig
@@ -34,7 +34,7 @@ class MyConfig(DjangoConfig):
     registration: RegistrationConfig = RegistrationConfig(silent_after_days=3)
 ```
 
-It asks for at least three tries or three letters, says each silence once, and is off until you set it. It needs the daily jobs of [Django RQ](/features/modules/django-rq).
+It asks for at least three tries or three letters, says a silence once and again after a week while it lasts, and is off until you set it. It needs the daily jobs of [Django RQ](/features/modules/django-rq).
 
 ## Which app a sign-in comes from
 
@@ -44,8 +44,13 @@ If your own apps sign people in through the same API, name them. The function ge
 registration: RegistrationConfig = RegistrationConfig(app_of="accounts.apps_of_ours.which", apps=("ios", "android"))
 ```
 
-Any word that `apps` does not name is counted as `other`, so nobody can fill the table. Believe a header only when something proves its sender. The app is a column of the table and not of the
-tab; letters have none, because they are sent after the answer.
+Any word that `apps` does not name is counted as `other`, so nobody can fill the table. Believe a header only when something proves its sender. The tab has a filter by app once one
+has been said (2.4.303); letters have none, because they are sent after the answer.
+
+## Accounts with a fixed code
+
+An account for [a store's reviewer](/features/built-in-apps/user-management/accounts/otp#a-fixed-code-for-a-stores-reviewer) is shared by several people, and robots try its code all day. From 2.4.303 it is
+a way of its own, `fixed_code`: never in the sums, so it neither fills "Wrong code" nor hides a silence. Its tries stand in the list of reasons, and `daily(way="fixed_code")` gives them alone.
 
 ## Read them yourself
 
@@ -53,7 +58,7 @@ tab; letters have none, because they are sent after the answer.
 from django_cfg.apps.system.accounts.services.sign_in_totals import daily, reasons
 
 daily(30)                    # [{"day": date(...), "asked": 4, "signed_in": 3, "account_made": 1, ...}, ...], today first
-daily(7, site="main", way="google")
+daily(7, site="main", way="google", app="ios")
 reasons(30)                  # [{"step": "refused", "way": "code", "reason": "cooldown", "n": 12}, ...]
 ```
 
