@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-data",
-  "version": "0.1.42",
+  "version": "0.1.43",
   "description": "Data surfaces: file tree, JSON viewer, data grid and table, kanban, listbox, masonry and timeline",
   "keywords": [
     "tree",
@@ -102,6 +102,7 @@
   },
   "peerDependencies": {
     "@djangocfg/api": "workspace:*",
+    "@djangocfg/i18n": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
     "lucide-react": "^1.68.0",
     "react": "^19.0.0",
@@ -109,6 +110,7 @@
   },
   "devDependencies": {
     "@djangocfg/api": "workspace:*",
+    "@djangocfg/i18n": "workspace:*",
     "@djangocfg/typescript-config": "workspace:*",
     "@djangocfg/ui-core": "workspace:*",
     "@storybook/react-vite": "^10.6.9",

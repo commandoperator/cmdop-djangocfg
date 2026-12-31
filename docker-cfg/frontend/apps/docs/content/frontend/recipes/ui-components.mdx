@@ -115,6 +115,34 @@ const { data } = useItems(params);                              // params = { pa
 
 `useItems` stands for a hook of your generated client. `StaticPagination` reads `count`, `page`, `pages` and `page_size` from the answer of django-cfg's paginated lists and draws nothing for a single page. Where each page should have an address of its own, use `SSRPagination`: it links to `?page=2` and takes the numbers as props (`currentPage`, `totalPages`, `totalItems`, `itemsPerPage`, `hasNextPage`, `hasPreviousPage`).
 
+## A table with a record beside it
+
+For a long list with pages from the server: `Table`, `SSRPagination`, the page and filters in the address, and the open record in a `SidePanel`, which leaves the table in use.
+
+```tsx
+import { keepPreviousData } from '@tanstack/react-query';
+import { SidePanel, SSRPagination, Table, TableBody, TableCell, TableRow } from '@djangocfg/ui-core/components';
+import { parseAsInteger, parseAsString, useQueryState } from '@djangocfg/ui-core/hooks';
+
+const [page] = useQueryState('page', parseAsInteger.withDefault(1));
+const [record, setRecord] = useQueryState('record', parseAsString, { shallow: true });   // Back closes it, the list is not asked again
+const { data, isPlaceholderData } = usePeople({ page }, { query: { placeholderData: keepPreviousData } });
+
+<Table frame={false} grid size="lg" className={isPlaceholderData ? 'opacity-60' : undefined}>...</Table>
+<SSRPagination currentPage={data.page} totalPages={data.pages} totalItems={data.count} itemsPerPage={data.page_size}
+  hasNextPage={data.has_next} hasPreviousPage={data.has_previous} />
+
+<SidePanel open={record !== null} onOpenChange={(open) => !open && setRecord(null)} closeOnOutsideClick={false}>
+  <SidePanel.Content width="480px">...</SidePanel.Content>
+</SidePanel>
+```
+
+- `closeOnOutsideClick={false}` keeps the panel open while the next row is pressed. Tab leaves the panel, a screen reader reads both, and the focus goes back to the row that opened it (npm 2.1.823; before, the
+  panel locked the page).
+- Set the page back to 1 when a filter or the sort changes. End every order on the server with the primary key, or rows repeat between pages.
+- `size` is the height of the rows: `sm` 36px, `md` 40px, `lg` 48px.
+- `DataTable` of `@djangocfg/widget-data` sorts and cuts its rows itself: it is for lists that the page has whole.
+
 ## Sidebar System
 
 Use `SidebarTrigger` inside the same `SidebarProvider` as the navigation. On mobile, pressing Enter on the trigger opens the drawer and moves keyboard focus into it. Tab and Shift+Tab cycle through its controls. Escape closes the drawer and returns focus to the trigger if it is still on the page.

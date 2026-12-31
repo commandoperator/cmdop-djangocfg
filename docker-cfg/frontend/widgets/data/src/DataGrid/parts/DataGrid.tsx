@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useAppT } from '@djangocfg/i18n';
 import { cn } from '@djangocfg/ui-core/lib';
 import { ScrollArea } from '@djangocfg/ui-core/components';
 
@@ -13,6 +14,8 @@ import { DataGridPagination } from './DataGridPagination';
 export function DataGrid<T>(props: DataGridProps<T>) {
   const {
     data,
+    rowCount,
+    pageHref,
     columns,
     getRowId,
     selectionMode,
@@ -41,6 +44,8 @@ export function DataGrid<T>(props: DataGridProps<T>) {
   return (
     <DataGridProvider<T>
       data={data}
+      rowCount={rowCount}
+      pageHref={pageHref}
       columns={columns}
       getRowId={getRowId}
       selectionMode={selectionMode}
@@ -70,6 +75,7 @@ export function DataGrid<T>(props: DataGridProps<T>) {
 DataGrid.displayName = 'DataGrid';
 
 function DataGridShell({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  const { refreshing } = useDataGridContext();
   return (
     <div
       data-slot="data-grid"
@@ -79,7 +85,7 @@ function DataGridShell({ className, style }: { className?: string; style?: React
       <ScrollArea className="w-full" viewportClassName="max-h-[60vh]">
         <table className="w-full caption-bottom text-sm">
           <DataGridHeader />
-          <tbody className="[&_tr:last-child]:border-0">
+          <tbody aria-busy={refreshing || undefined} className={cn('[&_tr:last-child]:border-0', refreshing && 'opacity-60 transition-opacity')}>
             <DataGridRows />
           </tbody>
         </table>
@@ -90,13 +96,14 @@ function DataGridShell({ className, style }: { className?: string; style?: React
 }
 
 function DataGridRows() {
-  const { rows, getRowId, loading, emptyMessage } = useDataGridContext();
+  const t = useAppT();
+  const { rows, getRowId, loading, refreshing, emptyMessage } = useDataGridContext();
 
-  if (loading) {
+  if (loading && !refreshing) {
     return (
       <tr>
         <td colSpan={999} className="p-8 text-center text-muted-foreground">
-          Loading…
+          {t('ui.table.loading')}
         </td>
       </tr>
     );

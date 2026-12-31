@@ -4,10 +4,18 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.824] - 2026-12-31
+
+### Added
+- **`DataTable` and `DataGrid` show pages that the server cuts** (widget-data 0.1.43): `rowCount` says how many rows there are, and `data` is one page. The table then neither sorts nor filters nor cuts it, and says what was asked for by `onSortChange`, `onFilterChange` and `onPaginationChange`. The rows stay, dimmed, while the next page loads. Before, page 2 from a server came out empty. With `pageHref={(page) => ...}` the pager draws links, so each page has an address that opens in a new tab.
+
+### Changed
+- `DataTable`, `DataGrid`: a row with `onRowClick` is reached by Tab and opened by Enter, and a sortable head is a button with `aria-sort`. A press on a button, link or field in a cell no longer opens the row as well. Their words come in all languages of `@djangocfg/i18n`, which the package now names as a peer (every project with `ui-core` has it). `onSortChange`, `onFilterChange` and `onPaginationChange` are called also when the table keeps the state itself, as their description said.
+
 ## [2.1.823] - 2026-12-31
 
 ### Fixed
-- **`SidePanel` really leaves the page in use** (`@djangocfg/ui-core`). The library under it took `modal={false}` and did not pass it on: while a panel was open, Tab stayed inside it, the page was hidden from screen readers, and a panel that was open at the first render (from a link) left the page dead to the mouse. It is built without that library now. The focus goes into the panel when it opens and back to what opened it afterwards; `onOpenAutoFocus` and `onCloseAutoFocus` with `preventDefault()` say otherwise. The props are the same. **To do** only if you style `[data-vaul-*]` of a side panel: it has `data-slot="side-panel-content"` and `data-state` now. `Drawer` is as before.
+- **`SidePanel` really leaves the page in use** (`@djangocfg/ui-core`). The library under it took `modal={false}` and did not pass it on: while a panel was open, Tab stayed inside it, the page was hidden from screen readers, and a panel that was open at the first render (from a link) left the page dead to the mouse. It is built without that library now. The focus goes into the panel when it opens and back to what opened it afterwards; `onOpenAutoFocus` and `onCloseAutoFocus` with `preventDefault()` say otherwise. The props are the same. **To do** if you gave `SidePanelContent` a handler of the old library, such as `onInteractOutside`, `onPointerDownOutside` or `onEscapeKeyDown`: use `closeOnOutsideClick={false}` or `closeOnEsc={false}` on `SidePanel`. And if you style `[data-vaul-*]` of a side panel: it has `data-slot="side-panel-content"` and `data-state` now. `Drawer` is as before.
 - `SSRPagination` draws no page list where there is one page.
 - `useHotkey` compiles in a project with `verbatimModuleSyntax`.
 

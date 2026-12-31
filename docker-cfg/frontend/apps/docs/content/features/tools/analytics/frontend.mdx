@@ -73,7 +73,12 @@ forms, videos): they would carry the page's own data. What you put into the prop
 ### Keep robots out of Google
 
 Some robots open pages in a real browser, so neither Google's list of robots nor ours knows them. They have one thing in common: they touch nothing and leave.
-With this setting Google hears of a visit only once a person has shown on the page:
+
+**A square screen waits by itself** (npm 2.1.822). Whole waves of robots make up a screen such as 1366x1366. From one Google hears nothing, and its tag is not loaded, until the page is touched or
+somebody signs in. A person with such a monitor is still counted, with the first page too. You recognise a wave in Google Analytics by one screen resolution with most of the users, an engagement time of
+0 s, and far fewer people in your own analytics on the same days (read "human sessions" there, "visitors" has the robots in it).
+
+With this setting Google asks the same of every visitor, and hears of a visit only once a person has shown on the page:
 
 ```tsx
 <BaseApp analytics={{ googleTrackingId: 'G-XXXXXXXXXX', googleSendAfter: 'interaction' }}>
@@ -85,6 +90,25 @@ them off. Until then Google's tag is not even loaded. What happened before is ke
 It is off by default, because it changes your numbers at Google from that day on: fewer users, and a person who leaves at once without a touch is not counted. Your own
 analytics record every visit as before, so you can compare. A robot that moves the pointer still passes. The setting does not work with the consent-gated mode or with a
 Tag Manager container. Standalone apps pass `ga4({ trackingId, sendAfter: 'interaction' })`.
+
+### A tag that you load yourself
+
+`BaseApp` cannot hold back a Tag Manager container that your own component mounts. `whenPerson` tells you when to mount it (npm 2.1.823): at once in an ordinary browser, after the first touch, key or
+wheel on a square screen, never in a browser that a program drives.
+
+```tsx
+'use client'
+import { useEffect, useState } from 'react'
+import { whenPerson } from '@djangocfg/analytics'
+
+export function Tags({ id }: { id: string }) {
+  const [load, setLoad] = useState(false)
+  useEffect(() => whenPerson(() => setLoad(true)), [])
+  return load ? <GoogleTagManager gtmId={id} /> : null
+}
+```
+
+What you push into `dataLayer` before that waits there for the container. Do not put `djangocfg()` behind it: your own analytics mark who touched the page, and that is how you tell the two apart.
 
 ### Your own checks do not count
 

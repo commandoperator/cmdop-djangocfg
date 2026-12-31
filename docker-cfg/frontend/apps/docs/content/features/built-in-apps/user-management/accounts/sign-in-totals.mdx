@@ -8,7 +8,7 @@ import { Callout } from 'nextra/components'
 # Sign-In Totals
 
 The admin dashboard has a tab **Sign-ins** (django-cfg 2.4.302): new accounts, sign-ins and tries by day, for 7, 30 or 90 days, and below them the reasons why people did not get in. Where
-[analytics](/features/tools/analytics) is on, the day's visitors stand beside them. There is nothing to set up; it counts from the update on.
+[analytics](/features/tools/analytics) is on, the day's people stand beside them: visitors who touched the page, for robots open pages too. There is nothing to set up; it counts from the update on.
 
 Only numbers are kept: no address, no person, no IP. A day is a day in UTC. One person can ask several times.
 
@@ -34,7 +34,7 @@ class MyConfig(DjangoConfig):
     registration: RegistrationConfig = RegistrationConfig(silent_after_days=3)
 ```
 
-It asks for at least three tries or three letters, says a silence once and again after a week while it lasts, and is off until you set it. It needs the daily jobs of [Django RQ](/features/modules/django-rq).
+It asks for at least three tries or three letters, on two different days (with `silent_after_days=1` one is enough), says a silence once and again after a week while it lasts, and is off until you set it. It needs the daily jobs of [Django RQ](/features/modules/django-rq).
 
 ## Which app a sign-in comes from
 

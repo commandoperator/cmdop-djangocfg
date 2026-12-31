@@ -40,6 +40,14 @@ export type DataGridSelectionMode = 'none' | 'single' | 'multiple';
 export interface DataGridProps<T = unknown> {
   /** Row data */
   data: T[];
+  /**
+   * How many rows there are on the server. With it `data` is ONE PAGE that the server has already sorted, filtered and cut: nothing is done to it here, the
+   * table only says what was asked for (`onSortChange`, `onFilterChange`, `onPaginationChange`), so give it `sort`, `filters` and `pagination` too. Set the page
+   * back to 1 yourself when the sort or a filter changes. While the next page loads (`loading`), the rows there are stay, dimmed.
+   */
+  rowCount?: number;
+  /** The address of a page. The pager then draws links, which open in a new tab and can be sent to somebody; the page comes back by `pagination`, read from the address. */
+  pageHref?: (page: number) => string;
   /** Column definitions */
   columns: DataGridColumn<T>[];
   /** Unique row id getter */

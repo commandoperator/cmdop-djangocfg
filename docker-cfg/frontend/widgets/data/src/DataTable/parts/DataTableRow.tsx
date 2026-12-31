@@ -6,6 +6,8 @@ import { TableRow, TableCell } from '@djangocfg/ui-core/components';
 
 import { useDataTableContext } from '../context/DataTableContext';
 
+const ROW_PRESSED = 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
 interface DataTableRowProps<T> {
   row: T;
   index: number;
@@ -43,8 +45,17 @@ export function DataTableRow<T>({ row, index }: DataTableRowProps<T>) {
       data-id={String(id)}
       data-selected={selected ? '' : undefined}
       data-state={selected ? 'selected' : undefined}
-      className={cn(getRowClassName?.(row, index))}
-      onClick={handleClick}
+      className={cn(onRowClick && ROW_PRESSED, getRowClassName?.(row, index))}
+      onClick={(event) => {
+        // What stands in a cell and does something itself does only that.
+        const own = (event.target as Element).closest?.('a,button,input,select,textarea,label,[role="button"]');
+        if (!own || !event.currentTarget.contains(own)) handleClick();
+      }}
+      // Only where a press does something, and only for the row itself: a button in a cell keeps its own Enter.
+      tabIndex={onRowClick ? 0 : undefined}
+      onKeyDown={onRowClick ? (event) => {
+        if (event.key === 'Enter' && event.target === event.currentTarget) handleClick();
+      } : undefined}
       onDoubleClick={handleDoubleClick}
     >
       {selectionMode === 'multiple' && (

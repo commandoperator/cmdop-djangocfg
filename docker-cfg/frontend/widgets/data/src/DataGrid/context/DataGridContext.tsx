@@ -10,6 +10,8 @@ import {
   useRef,
 } from 'react';
 
+import { useAppT } from '@djangocfg/i18n';
+
 import type {
   DataGridColumn,
   DataGridFilterState,
@@ -118,7 +120,10 @@ export interface DataGridContextValue<T = unknown> {
   getRowId: (row: T) => DataGridRowId;
   selectionMode: DataGridSelectionMode;
   pageSizeOptions: number[];
+  pageHref?: (page: number) => string;
   loading: boolean;
+  /** The next page is on its way and the rows of the last one stand there, dimmed. Only with `rowCount`. */
+  refreshing: boolean;
   emptyMessage: React.ReactNode;
   getRowClassName?: (row: T, index: number) => string;
   onRowClick?: (row: T) => void;
@@ -144,6 +149,8 @@ export interface DataGridProviderProps<T>
   extends Pick<
     DataGridProps<T>,
     | 'data'
+    | 'rowCount'
+    | 'pageHref'
     | 'columns'
     | 'getRowId'
     | 'selectionMode'
@@ -175,6 +182,8 @@ const defaultPagination: DataGridPaginationState = { page: 1, pageSize: 25 };
 export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
   const {
     data,
+    rowCount,
+    pageHref,
     columns,
     getRowId,
     selectionMode = 'none',
@@ -191,7 +200,7 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
     initialPagination,
     pageSizeOptions = [10, 25, 50, 100],
     loading = false,
-    emptyMessage = 'No data',
+    emptyMessage,
     getRowClassName,
     onRowClick,
     onRowDoubleClick,
@@ -199,6 +208,9 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
     children,
   } = props;
 
+  /** The server has sorted, filtered and cut. */
+  const fromServer = rowCount !== undefined;
+  const t = useAppT();
   const isControlledSort = controlledSort !== undefined;
   const isControlledFilters = controlledFilters !== undefined;
   const isControlledPagination = controlledPagination !== undefined;
@@ -218,7 +230,7 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
 
   // Sorting
   const sortedData = useMemo(() => {
-    if (!effectiveSort.key || !effectiveSort.direction) return data;
+    if (fromServer || !effectiveSort.key || !effectiveSort.direction) return data;
     const col = columns.find((c) => c.key === effectiveSort.key);
     if (!col || !col.sortable) return data;
 
@@ -237,12 +249,12 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
       }
       return String(aVal).localeCompare(String(bVal)) * dir;
     });
-  }, [data, effectiveSort, columns]);
+  }, [data, effectiveSort, columns, fromServer]);
 
   // Filtering
   const filteredData = useMemo(() => {
     const entries = Object.entries(effectiveFilters);
-    if (entries.length === 0) return sortedData;
+    if (fromServer || entries.length === 0) return sortedData;
     return sortedData.filter((row) => {
       for (const [key, value] of entries) {
         if (!value) continue;
@@ -257,10 +269,10 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
       }
       return true;
     });
-  }, [sortedData, effectiveFilters, columns]);
+  }, [sortedData, effectiveFilters, columns, fromServer]);
 
   // Pagination
-  const totalRows = filteredData.length;
+  const totalRows = rowCount ?? filteredData.length;
   const pageCount = Math.max(1, Math.ceil(totalRows / effectivePagination.pageSize));
   // Clamped at both ends, like `setPage`. A controlled host passing a
   // 0-indexed page makes `start` negative, and `slice(-n, 0)` renders an
@@ -268,9 +280,10 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
   const safePage = Math.max(1, Math.min(effectivePagination.page, pageCount));
 
   const paginatedData = useMemo(() => {
+    if (fromServer) return filteredData;
     const start = (safePage - 1) * effectivePagination.pageSize;
     return filteredData.slice(start, start + effectivePagination.pageSize);
-  }, [filteredData, safePage, effectivePagination.pageSize]);
+  }, [filteredData, safePage, effectivePagination.pageSize, fromServer]);
 
   // External callbacks via stable refs
   const onSelectionChangeRef = useRef(onSelectionChange);
@@ -298,55 +311,40 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
       } else {
         nextSort = { key, direction: 'asc' };
       }
-      if (isControlledSort) {
-        onSortChangeRef.current?.(nextSort);
-      } else {
-        dispatch({ type: 'set-sort', sort: nextSort });
-      }
+      if (!isControlledSort) dispatch({ type: 'set-sort', sort: nextSort });
+      onSortChangeRef.current?.(nextSort);
     },
     [effectiveSort, isControlledSort],
   );
 
   const setFilter = useCallback(
     (key: string, value: string) => {
-      if (isControlledFilters) {
-        const next = { ...effectiveFilters, [key]: value };
-        if (value === '') delete next[key];
-        onFilterChangeRef.current?.(next);
-      } else {
-        dispatch({ type: 'set-filter', key, value });
-      }
+      const next = { ...effectiveFilters, [key]: value };
+      if (value === '') delete next[key];
+      if (!isControlledFilters) dispatch({ type: 'set-filter', key, value });
+      onFilterChangeRef.current?.(next);
     },
     [isControlledFilters, effectiveFilters],
   );
 
   const clearFilters = useCallback(() => {
-    if (isControlledFilters) {
-      onFilterChangeRef.current?.({});
-    } else {
-      dispatch({ type: 'clear-filters' });
-    }
+    if (!isControlledFilters) dispatch({ type: 'clear-filters' });
+    onFilterChangeRef.current?.({});
   }, [isControlledFilters]);
 
   const setPage = useCallback(
     (page: number) => {
       const safe = Math.max(1, Math.min(page, pageCount));
-      if (isControlledPagination) {
-        onPaginationChangeRef.current?.({ ...effectivePagination, page: safe });
-      } else {
-        dispatch({ type: 'set-page', page: safe });
-      }
+      if (!isControlledPagination) dispatch({ type: 'set-page', page: safe });
+      onPaginationChangeRef.current?.({ ...effectivePagination, page: safe });
     },
     [isControlledPagination, effectivePagination, pageCount],
   );
 
   const setPageSize = useCallback(
     (pageSize: number) => {
-      if (isControlledPagination) {
-        onPaginationChangeRef.current?.({ page: 1, pageSize });
-      } else {
-        dispatch({ type: 'set-page-size', pageSize });
-      }
+      if (!isControlledPagination) dispatch({ type: 'set-page-size', pageSize });
+      onPaginationChangeRef.current?.({ page: 1, pageSize });
     },
     [isControlledPagination],
   );
@@ -398,8 +396,10 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
       getRowId,
       selectionMode,
       pageSizeOptions,
+      pageHref,
       loading,
-      emptyMessage,
+      refreshing: loading && fromServer && paginatedData.length > 0,
+      emptyMessage: emptyMessage ?? t('ui.table.noData'),
       getRowClassName,
       onRowClick,
       onRowDoubleClick,
@@ -428,8 +428,11 @@ export function DataGridProvider<T>(props: DataGridProviderProps<T>) {
       getRowId,
       selectionMode,
       pageSizeOptions,
+      pageHref,
       loading,
+      fromServer,
       emptyMessage,
+      t,
       getRowClassName,
       onRowClick,
       onRowDoubleClick,

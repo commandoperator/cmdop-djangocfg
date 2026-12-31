@@ -235,6 +235,24 @@ class MyConfig(DjangoConfig):
     }
 ```
 
+### The name is the app's label
+
+`apps` takes the label (`AppConfig.label`), which is not always the module's name: `django_leads` is `django_cfg_leads`. A name that no installed app has does nothing, the tables stand in `default`,
+and `check` warns with the label that was probably meant (`django_cfg.W089`, 2.4.304).
+
+**Do not just correct the name.** While it was wrong, `migrate --database=blog_db` made no table there and still marked the app's migrations as done. With the right name `migrate` then finds nothing to do, and the
+first query says that the relation does not exist. In this order, before anything runs with the new name:
+
+```bash
+python manage.py migrate <label> zero --fake --database=blog_db
+```
+
+```bash
+python manage.py migrate <label> --database=blog_db
+```
+
+Look that the table is there, move the rows that stand in `default`, and only then switch.
+
 ### Advanced Routing
 
 ```python

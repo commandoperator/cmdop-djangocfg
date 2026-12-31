@@ -28,7 +28,7 @@ class MyConfig(DjangoConfig):
 ```
 
 `handoff=None` (the default) turns it off. Apply the chat migrations.
-Switch on at least one of `email`, `telegram` and `on_handoff`: without any, requests are only
+Switch on at least one of `email`, `telegram`, `to_receiver` and `on_handoff`: without any, requests are only
 stored in the admin, and the system check `django_cfg.W066` says so.
 
 ## Settings
@@ -42,6 +42,8 @@ stored in the admin, and the system check `django_cfg.W066` says so.
 | `per_ip_day` | `10` | Requests per client IP per UTC day |
 | `retention_days` | `180` | Delete requests older than this (nightly `prune_handoffs`); `None` = keep |
 | `on_handoff` | `None` | Dotted path of `fn(handoff, contact)` run after commit: your CRM, email or ticket route |
+| `to_receiver` | `None` | Hand each request to a CRM: `""` is `lead_receiver`, a name is one of `lead_receivers`. See [below](#into-a-crm) (2.4.304) |
+| `source` | `"assistant"` | With `to_receiver`: the key of a lead source that the CRM knows |
 | `email` | `False` | Also email each request (summary and contact). Reply goes to the visitor when they left an email |
 | `email_to` | `None` | Who gets that email; `None` = `admin_emails` |
 | `telegram` | `False` | Also post each request (summary and contact) to Telegram |
@@ -90,6 +92,24 @@ keeps the lead until `retention_days`.
 
 To rotate the sealing key, rotate `SECRET_KEY` through
 `SECRET_KEY_FALLBACKS`, or set `encryption_key` explicitly.
+
+## Into a CRM
+
+With a [lead receiver](/features/modules/django-leads) configured, one line sends every request there (2.4.304):
+
+```python
+handoff=ChatHandoffConfig(consent_text="...", consent_version="2026-12", to_receiver="", source="assistant", email=True)
+```
+
+- **What goes:** name, email and phone from the card; the person's note as the message, and under it the summary, marked "Written by the assistant"; page, consent version, language, site. To a receiver with
+  `visit=True` also what the site knows about the visit and the person's conversations as facts. Never the conversation itself, and an address or number that somebody typed into the chat is taken out of those facts.
+- **One request is one lead**, by the key `chat-request:<id>`, also when it is sent twice.
+- **Nothing is lost and nobody waits.** The lead is kept in the transaction that stores the request, and a queue sends it. If something breaks in between, the request still stands, and a job tries again every five
+  minutes. The column "lead note" in the admin says *waiting*, *sent* (the delivery has it and repeats until the CRM answers) or *NOT SENT* (the contact cannot be read with the current keys).
+- Name the source at the CRM first, or its leads may be held there.
+- Not beside an `on_handoff` that sends the same request: that makes two leads (`django_cfg.W088`). A receiver that is not configured is an error at the start (`django_cfg.E087`).
+
+It works for the form and for the card of signed-in people (`from_account`). A `request_desk` of your own calls `hand_over` itself.
 
 ## Counted in your analytics
 

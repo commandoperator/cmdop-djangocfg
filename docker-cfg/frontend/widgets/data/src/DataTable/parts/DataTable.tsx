@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useAppT } from '@djangocfg/i18n';
 import { cn } from '@djangocfg/ui-core/lib';
 import {
   Table,
@@ -18,6 +19,8 @@ import { DataTablePagination } from './DataTablePagination';
 export function DataTable<T>(props: DataTableProps<T>) {
   const {
     data,
+    rowCount,
+    pageHref,
     columns,
     getRowId,
     selectionMode,
@@ -45,6 +48,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   return (
     <DataTableProvider<T>
       data={data}
+      rowCount={rowCount}
+      pageHref={pageHref}
       columns={columns}
       getRowId={getRowId}
       selectionMode={selectionMode}
@@ -73,6 +78,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
 DataTable.displayName = 'DataTable';
 
 function DataTableShell({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  const { refreshing } = useDataTableContext();
   return (
     <div
       data-slot="data-table"
@@ -93,7 +99,7 @@ function DataTableShell({ className, style }: { className?: string; style?: Reac
     >
       <Table frame={false}>
         <DataTableHeader />
-        <TableBody>
+        <TableBody aria-busy={refreshing || undefined} className={cn(refreshing && 'opacity-60 transition-opacity')}>
           <DataTableRows />
         </TableBody>
       </Table>
@@ -103,13 +109,14 @@ function DataTableShell({ className, style }: { className?: string; style?: Reac
 }
 
 function DataTableRows() {
-  const { rows, getRowId, loading, emptyMessage } = useDataTableContext();
+  const t = useAppT();
+  const { rows, getRowId, loading, refreshing, emptyMessage } = useDataTableContext();
 
-  if (loading) {
+  if (loading && !refreshing) {
     return (
       <TableRow>
         <TableCell colSpan={999} className="p-8 text-center text-muted-foreground">
-          Loading…
+          {t('ui.table.loading')}
         </TableCell>
       </TableRow>
     );

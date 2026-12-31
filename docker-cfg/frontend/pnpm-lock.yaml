@@ -1552,6 +1552,9 @@ importers:
       '@djangocfg/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@djangocfg/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@djangocfg/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
