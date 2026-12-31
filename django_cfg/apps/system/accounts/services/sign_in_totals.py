@@ -30,6 +30,9 @@ logger = logging.getLogger(__name__)
 WRITE_AFTER_S = 2.0
 KEEP_DAYS = 400
 SECOND_FACTOR = "second_factor"
+#: Accounts of `test_accounts`. Several people and many robots share such a code, and one good sign-in of theirs would hide that nobody else
+#: gets in, so they are never in the sums. Nor are they left out: tries on a code that does not change have to be seen somewhere.
+FIXED_CODE = "fixed_code"
 #: How many must have asked before silence means something.
 ENOUGH = 3
 
@@ -138,9 +141,19 @@ def _write(key: _Key, number: int) -> None:
         add()
 
 
+def _shares_a_code(request: Any) -> bool:
+    """The address of an account with a fixed code, such as a store's reviewer. Asked of the settings, not of the database."""
+    from django_cfg.core.state import get_current_config
+
+    settings = getattr(get_current_config(), "test_accounts", None)
+    data = getattr(request, "data", None)
+    typed = (data.get("identifier") or data.get("email")) if settings and hasattr(data, "get") else None
+    return isinstance(typed, str) and settings.code_for(typed.strip().lower()) is not None
+
+
 def count_answer(view: Any, request: Any, response: Any) -> None:
     """Read the step out of the answer that a sign-in view gives. ``view.counts_as`` is the step of a good answer, if it is one."""
-    way, status = view.sign_in_way, response.status_code
+    way, status = FIXED_CODE if _shares_a_code(request) else view.sign_in_way, response.status_code
     if status < 400:
         if view.counts_as:
             count(view.counts_as, way, request=request)
@@ -170,8 +183,12 @@ class CountsSignIns:
         return response
 
 
-def way_of(sender: type) -> str:
+def way_of(sender: type, user: Any = None) -> str:
     """The way in that a view class stands for; a view of the second factor has none of its own."""
+    from .fixed_codes import fixed_code
+
+    if user is not None and fixed_code(user) is not None:
+        return FIXED_CODE
     way = getattr(sender, "sign_in_way", "")
     if isinstance(way, property):  # a view for each provider
         way = getattr(sender, "provider_id", "")
@@ -181,10 +198,13 @@ def way_of(sender: type) -> str:
 # ── reading ──────────────────────────────────────────────────────────────
 
 
-def daily(days: int = 30, *, site: str | None = None, way: str | None = None) -> list[dict[str, Any]]:
-    """A row for each of the last ``days`` (UTC), today first, a quiet day too: ``{"day": ..., "asked": 4, "signed_in": 3, ...}``."""
+def daily(days: int = 30, *, site: str | None = None, way: str | None = None, app: str | None = None) -> list[dict[str, Any]]:
+    """A row for each of the last ``days`` (UTC), today first, a quiet day too: ``{"day": ..., "asked": 4, "signed_in": 3, ...}``.
+    Without the accounts that share a fixed code; ``way="fixed_code"`` gives them alone."""
     today = timezone.now().date()
-    rows = _since(today - timedelta(days=days - 1), site, way)
+    rows = _since(today - timedelta(days=days - 1), site=site, way=way, app=app)
+    if way is None:
+        rows = rows.exclude(way=FIXED_CODE)
     found: dict[date, dict[str, int]] = {}
     for row in rows.values("day", "step").annotate(n=Sum("count")).order_by():
         found.setdefault(row["day"], {})[row["step"]] = row["n"]
@@ -192,17 +212,14 @@ def daily(days: int = 30, *, site: str | None = None, way: str | None = None) ->
     return [{"day": day, **{step: found.get(day, {}).get(step, 0) for step in steps}} for day in (today - timedelta(days=n) for n in range(days))]
 
 
-def reasons(days: int = 30, *, site: str | None = None, way: str | None = None) -> list[dict[str, Any]]:
+def reasons(days: int = 30, *, site: str | None = None, way: str | None = None, app: str | None = None) -> list[dict[str, Any]]:
     """Why people were not let in, the most common first: ``step``, ``way``, ``reason``, ``n``."""
-    rows = _since(timezone.now().date() - timedelta(days=days - 1), site, way).exclude(reason="")
+    rows = _since(timezone.now().date() - timedelta(days=days - 1), site=site, way=way, app=app).exclude(reason="")
     return list(rows.values("step", "way", "reason").annotate(n=Sum("count")).order_by("-n", "step", "way", "reason"))
 
 
-def _since(day: date, site: str | None, way: str | None):
-    rows = SignInCount.objects.filter(day__gte=day)
-    if site is not None:
-        rows = rows.filter(site=site)
-    return rows.filter(way=way) if way is not None else rows
+def _since(day: date, **only: str | None):
+    return SignInCount.objects.filter(day__gte=day, **{name: value for name, value in only.items() if value is not None})
 
 
 # ── the daily look ───────────────────────────────────────────────────────
@@ -212,6 +229,7 @@ def silences(days: int) -> list[tuple[str, str]]:
     """Sites where people tried for ``days`` whole days and nobody got through: ``(key, sentence)``."""
     today = timezone.now().date()
     rows = SignInCount.objects.filter(day__gte=today - timedelta(days=days), day__lt=today)
+    rows = rows.exclude(way=FIXED_CODE).exclude(step=SignInStep.REFUSED, reason__in=("invalid", "invalid_identifier"))  # typed nonsense is nobody at the door
     totals: dict[str, Counter[str]] = {}
     for row in rows.values("site", "step").annotate(n=Sum("count")).order_by():
         totals.setdefault(row["site"], Counter())[row["step"]] = row["n"]
@@ -226,8 +244,10 @@ def silences(days: int) -> list[tuple[str, str]]:
 
 
 def look_at_totals() -> dict[str, int]:
-    """Daily: say aloud, once for each silence, that people try and nobody gets in; forget what is older than ``KEEP_DAYS``."""
+    """Daily: tell the admins that people try and nobody gets in, again after a week while it lasts; forget what is older than ``KEEP_DAYS``."""
     from django.core.cache import cache
+
+    from django_cfg.modules.django_email.utils import send_admin_notification
 
     from .registration import registration_config
 
@@ -235,8 +255,9 @@ def look_at_totals() -> dict[str, int]:
     if days is not None:
         found = dict(silences(days))
         for site_step, sentence in found.items():
-            if cache.add(f"cfg_accounts:silence:{site_step}", 1, 86400 * 30):
+            if cache.add(f"cfg_accounts:silence:{site_step}", 1, 86400 * 7):
                 logger.error("%s", sentence)
+                send_admin_notification("Nobody gets in" if site_step.endswith(":signed_in") else "No new accounts", sentence)
                 told += 1
         # A silence that has ended may be told again when it comes back.
         sites = set(SignInCount.objects.order_by().values_list("site", flat=True).distinct())

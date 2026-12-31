@@ -7,4 +7,5 @@ export default {
   'two-factor': 'Two-Factor Auth (2FA)',
   'oauth': 'OAuth (Google, GitHub)',
   'login-alerts': 'Login Alerts',
+  'sign-in-totals': 'Sign-In Totals',
 }

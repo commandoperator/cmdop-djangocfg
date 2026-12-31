@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import ClassVar
 
 from pydantic import Field, PrivateAttr, SecretStr
@@ -25,9 +26,19 @@ class TestAccountsConfig(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="TEST_ACCOUNTS__", extra="ignore", hide_input_in_errors=True)
 
     codes: SecretStr = Field(default=SecretStr(""), description="email=code, comma-separated; 4 to 6 digits, as many as OTP_CODE_LENGTH")
+    wrong_tries_a_day: int | None = Field(
+        default=None, ge=1, le=200,
+        description="Wrong codes a day on one of these accounts, for the days of a store's review; None = as for everybody (OTP_DAILY_WRONG_TRIES, 15). When set, no "
+        "network may use more than 5 of them. With four digits, 60 a day are a chance of 0.6 % each day that somebody guesses the code",
+    )
+    wrong_tries_until: date | None = Field(
+        default=None, description="The last day (UTC) of wrong_tries_a_day, which needs it; after it everybody's limit holds again by itself",
+    )
     _by_email: dict[str, str] = PrivateAttr(default_factory=dict)
 
     def model_post_init(self, context) -> None:
+        if self.wrong_tries_a_day is not None and self.wrong_tries_until is None:
+            raise ValueError("test_accounts.wrong_tries_a_day needs wrong_tries_until, the last day of the review (YYYY-MM-DD)")
         for number, part in enumerate((p.strip() for p in self.codes.get_secret_value().split(",") if p.strip()), start=1):
             email, _, code = (piece.strip() for piece in part.rpartition("="))
             # Neither the code nor the line may stand in the error: it ends in a log.
@@ -43,6 +54,10 @@ class TestAccountsConfig(BaseSettings):
 
     def code_for(self, email: str) -> str | None:
         return self._by_email.get((email or "").strip().lower())
+
+    def raised_total(self, today: date) -> int | None:
+        """The day's total for these accounts while a review lasts, else None."""
+        return self.wrong_tries_a_day if self.wrong_tries_until and today <= self.wrong_tries_until else None
 
     @property
     def emails(self) -> list[str]:

@@ -24,6 +24,7 @@ generated/
   endpoints/<tag>/<tag>.ts        operations, React Query v5 hooks, query keys
   endpoints/<tag>/<tag>.msw.ts    MSW handlers
   models/*.zod.ts                 Zod schemas and their TypeScript types
+  enum-values.ts                  the values of each enum without zod
   runtime/orval-mutator.ts        the mutator every operation calls (generated)
   runtime/cfg.ts                  CFG = { version, contract }
   runtime/realtime-query.ts       only when a view is invalidated_by a topic
@@ -34,6 +35,22 @@ generated/
 Each group selects OpenAPI tags. A tag becomes one module under `endpoints/`; models and the runtime are shared. A
 separate deployable client needs a separate `Target`. Every file starts with a banner that names the Orval version
 and the django-cfg contract. Do not edit the tree: fix the serializer or view and regenerate.
+
+For a list of choices take the values from `enum-values.ts` (django-cfg 2.4.302): `StatusEnumValues`. `StatusEnum.enum` and `StatusEnum.options` say the same, and in a file that many pages
+share they bring zod to all of them.
+
+If a package of yours exports the client, let its `index.ts` give the models as types, and give the schemas an entry of their own for the one form that needs them. A bundler such as
+Turbopack decides once for the whole app: one schema taken from the shared index brings zod to every page.
+
+```ts
+// index.ts
+export * from './generated/endpoints'
+export * from './generated/enum-values'
+export type * from './generated/models'
+
+// schemas.ts, a second entry in the package's `exports`
+export * from './generated/models'
+```
 
 **Available in django-cfg 2.4.205:** the generator keeps
 `models/index.ts` as the same public exports, but its generated endpoint, MSW and

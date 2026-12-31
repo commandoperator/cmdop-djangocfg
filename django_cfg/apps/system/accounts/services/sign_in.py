@@ -41,7 +41,7 @@ def issue_tokens(user, request, sender: type, *, by_authenticator: bool = False)
         refresh[SECOND_FACTOR_CLAIM] = int(time.time())
     pair = {"access": str(refresh.access_token), "refresh": str(refresh)}
     user_authenticated.send(sender=sender, user=user, request=request)
-    count(SignInStep.SIGNED_IN, way_of(sender), request=request)
+    count(SignInStep.SIGNED_IN, way_of(sender, user), request=request)
     return pair
 
 
@@ -62,7 +62,7 @@ def sign_in(user, request, sender: type) -> dict[str, Any]:
 
     from .fixed_codes import fixed_code
 
-    count(SignInStep.PROVED, way_of(sender), request=request)
+    count(SignInStep.PROVED, way_of(sender, user), request=request)
     body: dict[str, Any] = {
         "requires_2fa": False, "session_id": None, "requires_2fa_setup": False, "setup_session_id": None,
         "refresh": None, "access": None, "should_prompt_2fa": False,

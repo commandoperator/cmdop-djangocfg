@@ -25,17 +25,23 @@
 <div class="si">
   <div class="si-head">
     <nav class="si-seg" aria-label="Period">
-      {% for window in windows %}<a href="?days={{ window }}{% if site %}&amp;site={{ site|urlencode }}{% endif %}"{% if window == days %} aria-current="page"{% endif %}>{{ window }} days</a>{% endfor %}
+      {% for window in windows %}<a href="{% querystring days=window %}"{% if window == days %} aria-current="page"{% endif %}>{{ window }} days</a>{% endfor %}
     </nav>
     {% if sites|length > 1 %}
     <nav class="si-seg" aria-label="Site">
-      <a href="?days={{ days }}"{% if not site %} aria-current="page"{% endif %}>All sites</a>
-      {% for key in sites %}<a href="?days={{ days }}&amp;site={{ key|urlencode }}"{% if key == site %} aria-current="page"{% endif %}>{{ key|default:"-" }}</a>{% endfor %}
+      <a href="{% querystring site=None %}"{% if site is None %} aria-current="page"{% endif %}>All sites</a>
+      {% for key in sites %}<a href="{% querystring site=key %}"{% if key == site %} aria-current="page"{% endif %}>{{ key|default:"-" }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% if apps %}
+    <nav class="si-seg" aria-label="App">
+      <a href="{% querystring app=None %}"{% if app is None %} aria-current="page"{% endif %}>All apps</a>
+      {% for item in apps %}<a href="{% querystring app=item.key %}"{% if item.key == app %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
     </nav>
     {% endif %}
   </div>
   <dl class="si-first">{% for item in first %}<div title="{{ item.help }}"><dt>{{ item.label }}</dt><dd>{{ item.n }}</dd></div>{% endfor %}</dl>
-  <p class="si-note">Numbers only, no person and no address. A day is a day in UTC. One person can ask several times.</p>
+  <p class="si-note">Numbers only, no person and no address. A day is a day in UTC. One person can ask several times.{% if app is not None %} Visitors and letters belong to no app.{% endif %}</p>
   <div class="si-card">
     <table>
       <thead><tr><th scope="col">Day</th>{% if has_visitors %}<th scope="col" title="Different visitors of the day">Visitors</th>{% endif %}{% for column in columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>

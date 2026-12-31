@@ -14,7 +14,8 @@ attacker into a way to lock out the account's owner.
 
 import hashlib
 import logging
-from typing import Tuple
+from dataclasses import dataclass
+from typing import ClassVar, Tuple
 
 from django.core.cache import cache
 
@@ -289,6 +290,38 @@ class OTPVerifyThrottle:
         )
 
 
+@dataclass(frozen=True)
+class DayTries:
+    """So many tries within a day, counted under one key. A try is taken before the code is compared."""
+
+    key: str
+    most: int
+    DAY_SECONDS: ClassVar[int] = 86400
+
+    def used_up(self) -> Tuple[bool, int]:
+        """(no tries left today, seconds until there are again)"""
+        if (cache.get(self.key) or 0) < self.most:
+            return False, 0
+        return True, OTPRequestThrottle._get_cache_ttl(self.key, self.DAY_SECONDS)
+
+    def take(self) -> int:
+        """Take one try and return its number today; 0 when none is left."""
+        number = 1
+        if not cache.add(self.key, 1, self.DAY_SECONDS):
+            try:
+                number = cache.incr(self.key)
+            except ValueError:  # the day ended between the two calls
+                cache.add(self.key, 1, self.DAY_SECONDS)
+        return 0 if number > self.most else number
+
+    def give_back(self) -> None:
+        """The code was right: that was not a guess."""
+        try:
+            cache.decr(self.key)
+        except ValueError:
+            pass
+
+
 class CodeGuessLimit:
     """At most ``OTP_DAILY_WRONG_TRIES`` wrong codes a day for one address.
 
@@ -311,34 +344,23 @@ class CodeGuessLimit:
         return f"{_PREFIX_VERIFY_DAY}:{_hash_mailbox(email)}"
 
     @classmethod
+    def of(cls, email: str) -> DayTries:
+        return DayTries(cls._key(email), cls.tries())
+
+    @classmethod
     def used_up(cls, email: str) -> Tuple[bool, int]:
         """(no tries left today, seconds until there are again)"""
-        key = cls._key(email)
-        if (cache.get(key) or 0) < cls.tries():
-            return False, 0
-        return True, OTPRequestThrottle._get_cache_ttl(key, cls.DAY_SECONDS)
+        return cls.of(email).used_up()
 
     @classmethod
     def take(cls, email: str) -> int:
         """Take one try and return its number today; 0 when none is left."""
-        key = cls._key(email)
-        number = 1
-        if not cache.add(key, 1, cls.DAY_SECONDS):
-            try:
-                number = cache.incr(key)
-            except ValueError:  # the day ended between the two calls
-                cache.add(key, 1, cls.DAY_SECONDS)
-        if number > cls.tries():
-            return 0
-        return number
+        return cls.of(email).take()
 
     @classmethod
     def give_back(cls, email: str) -> None:
         """The code was right: that was not a guess."""
-        try:
-            cache.decr(cls._key(email))
-        except ValueError:
-            pass
+        cls.of(email).give_back()
 
 
 class PasswordLoginThrottle(OTPVerifyThrottle):

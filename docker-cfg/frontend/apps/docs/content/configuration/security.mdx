@@ -502,7 +502,7 @@ csp: {
   vendors: ['stripe', 'sentry'],   // opt into known presets
   // baseline: false,              // drop the always-on baseline vendors
   // scriptSrc: ['https://…'],     // additive per-directive escape hatch
-  // frameSrc / connectSrc / imgSrc / fontSrc: [...]
+  // frameSrc / connectSrc / imgSrc / fontSrc / mediaSrc / workerSrc: [...]
 }
 // csp: false   // disable the CSP entirely
 ```
@@ -516,6 +516,8 @@ csp: {
   `font-src` origins that vendor actually needs.
 - **Per-directive arrays** (`scriptSrc`, `connectSrc`, …) are additive escape
   hatches for origins no preset covers.
+- **Sounds, recordings and workers** are allowed by default (npm 2.1.821): `media-src 'self' data: blob: https:` and `worker-src 'self' blob:`. Before, an enforced policy refused the
+  chat's sounds and the workers of a map, and only the console said so.
 
 ## Edge trust and client IP
 

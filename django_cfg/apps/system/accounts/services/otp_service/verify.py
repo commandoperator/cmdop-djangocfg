@@ -21,8 +21,9 @@ from django_cfg.modules.django_telegram import DjangoTelegram
 from ...models import CustomUser, OTPSecret
 from ...signals import notify_failed_otp_attempt
 from ...utils.notification_policy import sign_in_flow
-from .. import fixed_codes
+from .. import fixed_codes, known_networks
 from ..brute_force_service import CodeGuessLimit, OTPVerifyThrottle
+from ..known_networks import closed
 from ..registration import has_account, may_register
 from .paused import tell_owner_codes_are_paused
 from ..verification import mark_user_verified as _mark_user_verified
@@ -139,7 +140,7 @@ def _verify_otp(
         return None
 
     # Check verify lockout
-    if OTPVerifyThrottle.is_locked(cleaned_email)[0] or CodeGuessLimit.used_up(cleaned_email)[0]:
+    if closed(cleaned_email, ip_address)[0]:
         logger.warning(f"OTP verify blocked - account locked: {cleaned_email}")
         notify_failed_otp_attempt(
             cleaned_email, ip_address=ip_address,
@@ -225,15 +226,27 @@ def _verify_test_account(
 ) -> Optional[CustomUser]:
     """An account with a fixed code: only that code counts, and wrong ones count like everybody's."""
     # The try is taken before the comparison, so parallel guesses cannot pass the daily limit.
-    if not CodeGuessLimit.take(cleaned_email):
+    own = known_networks.rules(cleaned_email, ip_address)
+    tries = own or (CodeGuessLimit.of(cleaned_email),)
+    number = known_networks.take(tries)
+    if not number:
         return None
     if not fixed_codes.is_right(user, cleaned_otp):
         logger.warning("Wrong code for test account %s", user.pk)
-        OTPVerifyThrottle.record_failure(cleaned_email)
+        if len(own) != 1 and number == tries[-1].most:  # once a day: this code stays the same tomorrow, unlike everybody else's
+            logger.error(
+                "All %d tries of a day on test account %s were wrong: until they come back it opens only from networks that have signed in "
+                "before. A store's review robot does this too, then leave it. Is no review open, somebody guesses the fixed code: "
+                "give the account a new one.", number, user.pk,
+            )
+        if not own:
+            OTPVerifyThrottle.record_failure(cleaned_email)
         notify_failed_otp_attempt(cleaned_email, ip_address=ip_address, reason="Wrong code for a test account")
         return None
-    OTPVerifyThrottle.record_success(cleaned_email)
-    CodeGuessLimit.give_back(cleaned_email)
+    for one in tries:
+        one.give_back()
+    if not own:  # else the others' lock stays: that somebody knows the code opens nothing for them
+        OTPVerifyThrottle.record_success(cleaned_email)
     logger.info("Test account %s signed in with its fixed code", user.pk)
     _link_source(user, source_url)
     try:

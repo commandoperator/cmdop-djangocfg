@@ -1,0 +1,21 @@
+---
+title: "Release v2.4.303"
+description: "Sign-ins on the admin dashboard: a filter by the calling app, once registration.app_of has said one. daily() and reasons() take app."
+---
+
+# Release v2.4.303
+
+31 December 2026. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.303/).
+
+## Added
+- Sign-ins on the admin dashboard: a filter by the calling app, once `registration.app_of` has said one. `daily()` and `reasons()` take `app`.
+
+- `test_accounts.wrong_tries_a_day` (`TEST_ACCOUNTS__WRONG_TRIES_A_DAY`, up to 200): the day's total of wrong codes on accounts with a fixed code, for the days of a store's review. Then no network may use more than five of them, and the lock of fifteen minutes no longer closes the account for everybody else. Off by default. It needs `wrong_tries_until` (`TEST_ACCOUNTS__WRONG_TRIES_UNTIL`, YYYY-MM-DD), its last day; after it the usual limit holds again by itself. With four digits, 60 a day are a chance of 0.6 % each day that somebody guesses the code.
+
+## Changed
+- Where you have set `silent_after_days`, it also writes to the admins (`send_admin_notification`: e-mail to `admin_emails`, and Telegram), and again after a week while it lasts. The log alone reached nobody in a project whose errors go nowhere else.
+
+## Fixed
+- Sign-in totals keep accounts with a fixed code (`test_accounts`) apart, as the way `fixed_code`. Robots try the code of a store's reviewer all day, which filled "Wrong code", and one good sign-in hid that nobody else got in. They are no longer in the sums; the list of reasons shows their tries. An address that is none no longer counts as a try for `silent_after_days`.
+- **A store's reviewer is no longer shut out for a day by the wrong codes of others.** An account with a fixed code took fifteen wrong ones a day from everybody together, then refused the right one too, and the store's own robots use them up in minutes. A network (IPv4 /24, IPv6 /48) from which the account has signed in rightly in the last 90 days now has five wrong tries a day of its own, the five latest networks at most. Inner addresses and `edge.own_addresses` are never one. All other accounts keep their limits.
+- When all tries of a day on such an account were wrong, the log has an error, once a day. It said nothing before.

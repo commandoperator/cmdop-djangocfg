@@ -256,7 +256,7 @@ class OTPViewSet(CountsSignIns, CacheOutageMixin, viewsets.GenericViewSet):
         otp: str = serializer.validated_data["otp"]  # type: ignore[index]
         source_url: str | None = serializer.validated_data.get("source_url")  # type: ignore[union-attr]
 
-        ip_address = request.META.get('REMOTE_ADDR', 'Unknown')
+        ip_address = get_client_ip(request)  # the same source as the record of a sign-in, never a header that anybody can write
         user = OTPService.verify_otp(
             identifier,
             otp,
@@ -286,12 +286,10 @@ class OTPViewSet(CountsSignIns, CacheOutageMixin, viewsets.GenericViewSet):
             # Too many wrong codes lock the address. Saying so tells nothing about the account: failures are counted
             # for any address, registered or not. Without it every later code, the right one too, came back as a
             # plain "Authentication failed" for the whole lockout.
-            from ..services.brute_force_service import CodeGuessLimit, OTPVerifyThrottle
+            from ..services.known_networks import closed
 
             cleaned = get_user_model().objects.clean_email(identifier) or identifier
-            locked, retry_after = OTPVerifyThrottle.is_locked(cleaned)
-            paused, until_tomorrow = CodeGuessLimit.used_up(cleaned)
-            locked, retry_after = locked or paused, max(retry_after, until_tomorrow)
+            locked, retry_after = closed(cleaned, ip_address)
             if locked:
                 response = Response(
                     {

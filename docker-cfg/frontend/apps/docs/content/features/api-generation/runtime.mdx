@@ -318,7 +318,9 @@ For the detailed on-screen error UI, the existing `?debug=1` switch still works.
 ### Which clients do this
 
 The generator writes `schema: () => import(...)` when the installed `@djangocfg/api` says that it takes it (`"djangocfg": {"lazySchemas": true}` in its `package.json`, npm 2.1.820). Update npm first,
-then run `make gen`. A client generated earlier goes on as it is, checked before the answer. A `runtime/orval-mutator.ts` of your own gets the schema itself.
+then run `make gen`. A client generated earlier goes on as it is, checked before the answer. A `runtime/orval-mutator.ts` of your own
+gets the schema itself, unless the `package.json` of its package says `"djangocfg": {"lazySchemas": true}` too (django-cfg 2.4.302): say it when your wrapper hands the options on and does
+not call `schema`. `make gen` prints a line when a wrapper keeps the earlier form.
 
 Use `strict` where a wrong answer is worse than none, for example around money. Not for a request that is sent while the page closes: it waits for its schema and may not leave in time.
 

@@ -1,0 +1,66 @@
+---
+title: "Sign-In Totals"
+description: "How many people tried to sign in, how many got in, how many accounts were made, and why the others did not: daily numbers without any person."
+---
+
+import { Callout } from 'nextra/components'
+
+# Sign-In Totals
+
+The admin dashboard has a tab **Sign-ins** (django-cfg 2.4.302): new accounts, sign-ins and tries by day, for 7, 30 or 90 days, and below them the reasons why people did not get in. Where
+[analytics](/features/tools/analytics) is on, the day's visitors stand beside them. There is nothing to set up; it counts from the update on.
+
+Only numbers are kept: no address, no person, no IP. A day is a day in UTC. One person can ask several times.
+
+| Column | What it counts |
+|---|---|
+| New accounts | Registrations, by a code or a provider |
+| Signed in | People who got in, a second factor included |
+| Asked | Codes requested, and providers opened |
+| Wrong code | A wrong, old or locked code, or a wrong password |
+| Refused | Told to the person: an address that cannot be, too many requests, a provider's refusal |
+| No letter | Not told to the person: no account in a form for signing in only, registration closed, the site's daily limit |
+| Letter failed | The mail server did not take it |
+
+## Say when nobody gets in
+
+"Nobody comes" and "it is broken" look the same from outside. With this setting a daily job writes an error to the log when, for so many whole days, people tried and nobody got in, or codes
+went to new addresses and no account was made:
+
+```python
+from django_cfg import DjangoConfig, RegistrationConfig
+
+class MyConfig(DjangoConfig):
+    registration: RegistrationConfig = RegistrationConfig(silent_after_days=3)
+```
+
+It asks for at least three tries or three letters, says each silence once, and is off until you set it. It needs the daily jobs of [Django RQ](/features/modules/django-rq).
+
+## Which app a sign-in comes from
+
+If your own apps sign people in through the same API, name them. The function gets the request and says a word, or `None` when it cannot tell:
+
+```python
+registration: RegistrationConfig = RegistrationConfig(app_of="accounts.apps_of_ours.which", apps=("ios", "android"))
+```
+
+Any word that `apps` does not name is counted as `other`, so nobody can fill the table. Believe a header only when something proves its sender. The app is a column of the table and not of the
+tab; letters have none, because they are sent after the answer.
+
+## Read them yourself
+
+```python
+from django_cfg.apps.system.accounts.services.sign_in_totals import daily, reasons
+
+daily(30)                    # [{"day": date(...), "asked": 4, "signed_in": 3, "account_made": 1, ...}, ...], today first
+daily(7, site="main", way="google")
+reasons(30)                  # [{"step": "refused", "way": "code", "reason": "cooldown", "n": 12}, ...]
+```
+
+A funnel of your own can take its first steps from here and add what only your product knows, such as a first order.
+
+<Callout type="info">
+The numbers are written by a thread of their own about two seconds after the request, so counting slows nobody and can break no sign-in. A process that is killed loses the last two seconds.
+A database role with rights of its own needs `SELECT`, `INSERT`, `UPDATE` and `DELETE` on `django_cfg_accounts_signincount`; without them people sign in all the same, and a warning in the log
+says that nothing was counted. Days older than 400 go.
+</Callout>

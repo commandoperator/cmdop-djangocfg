@@ -47,18 +47,21 @@ def tab_context(request: HttpRequest) -> dict[str, Any]:
     days = int(asked) if asked.isdecimal() and int(asked) in WINDOWS else 30
     sites = list(SignInCount.objects.order_by("site").values_list("site", flat=True).distinct())
     site = request.GET.get("site") if request.GET.get("site") in sites else None
-    rows, visitors = totals.daily(days, site=site), _visitors(days, site)
+    apps = list(SignInCount.objects.order_by("app").values_list("app", flat=True).distinct())
+    app = request.GET.get("app") if request.GET.get("app") in apps else None
+    rows, visitors = totals.daily(days, site=site, app=app), _visitors(days, site)
     steps = [step.value for step, _, _ in COLUMNS]
     sums = [sum(row[step] for row in rows) for step in steps]
     labels = dict(SignInStep.choices)
     return {
         "days": days, "windows": WINDOWS, "sites": sites, "site": site,
+        "apps": [{"key": key, "label": key or "not said"} for key in apps] if any(apps) else [], "app": app,
         "columns": [{"label": label, "help": text} for _, label, text in COLUMNS],
         "has_visitors": visitors is not None,
         "rows": [{"day": row["day"], "visitors": (visitors or {}).get(row["day"], 0), "cells": [row[step] for step in steps]} for row in rows],
         "sums": {"visitors": sum((visitors or {}).values()), "cells": sums},
         "first": [{"label": label, "help": text, "n": n} for (_, label, text), n in zip(COLUMNS[:FIRST], sums, strict=False)],
-        "reasons": [{**row, "step": labels.get(row["step"], row["step"])} for row in totals.reasons(days, site=site)],
+        "reasons": [{**row, "step": labels.get(row["step"], row["step"])} for row in totals.reasons(days, site=site, app=app)],
     }
 
 

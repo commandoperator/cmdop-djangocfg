@@ -28,7 +28,7 @@ def why_not(email: str) -> str | None:
     from django_cfg.modules.base import BaseCfgModule
 
     from ..models import CustomUser
-    from .brute_force_service import CodeGuessLimit, OTPVerifyThrottle
+    from .known_networks import closed
 
     user = CustomUser.objects.by_email(email)
     if user is None:
@@ -45,7 +45,7 @@ def why_not(email: str) -> str | None:
         return "no code"
     if len(get_current_config().test_accounts.code_for(email)) != (6 if getattr(settings, "OTP_CODE_LENGTH", 4) == 6 else 4):
         return "its code has another length than the form"
-    if OTPVerifyThrottle.is_locked(email)[0] or CodeGuessLimit.used_up(email)[0]:
+    if closed(email, None)[0]:  # as somebody from a network that is not known
         return "locked after wrong codes: manage.py otp_reset_throttle --email ADDRESS"
     if BaseCfgModule().is_totp_enabled() and TOTPService.has_active_device(user):
         return "it has an authenticator, which the reviewer has not"

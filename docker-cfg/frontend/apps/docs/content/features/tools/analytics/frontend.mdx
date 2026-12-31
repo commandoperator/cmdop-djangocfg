@@ -86,6 +86,15 @@ It is off by default, because it changes your numbers at Google from that day on
 analytics record every visit as before, so you can compare. A robot that moves the pointer still passes. The setting does not work with the consent-gated mode or with a
 Tag Manager container. Standalone apps pass `ga4({ trackingId, sendAfter: 'interaction' })`.
 
+### Your own checks do not count
+
+A browser that a program drives says so (`navigator.webdriver`: Playwright, Puppeteer, Selenium), and analytics sends nothing from it, to your own server or to Google (npm 2.1.821). What only
+remembers in the browser goes on. To count it all the same:
+
+- in a test that looks at what is sent: `<BaseApp analytics={{ countAutomated: true }}>`;
+- in a walk through the live site that has to see the real Analytics load, before the page's scripts: `context.addInitScript(() => { window.__cfgCountAutomated = true })`. Without it such a walk is
+  green because nothing was asked.
+
 ### Consent-gated GA4
 
 ```tsx
@@ -169,7 +178,25 @@ function CheckoutButton() {
 }
 ```
 
-Custom properties land in the `props` JSONB column and are queryable.
+Custom properties land in the `props` JSONB column and are queryable. `event()` never throws, also when a transport fails, so it needs no `try` around it.
+
+### Your own names, checked by TypeScript
+
+Declare your events once, and `event()` knows their properties. You need no wrapper for it:
+
+```ts
+// analytics-events.ts
+import '@djangocfg/analytics'
+
+declare module '@djangocfg/analytics' {
+  interface AnalyticsEventMap {
+    quote_requested: { plan: string }
+    quote_sent: { plan: string; seats: number }
+  }
+}
+```
+
+A name that is not declared is still allowed, with any properties.
 
 ## The `route` prop
 
@@ -243,7 +270,7 @@ export function myTransport(): AnalyticsTransport {
 }
 ```
 
-Pass it alongside the others. The route listener is shared.
+Pass it alongside the others. The route listener is shared. A transport that only remembers in the browser and sends nothing says `local: true`; then it also works in a browser that a program drives.
 
 ## Development
 
