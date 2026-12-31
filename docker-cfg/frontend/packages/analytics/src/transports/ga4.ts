@@ -18,6 +18,7 @@
 
 import type { AnalyticsEventPayload, AnalyticsTransport } from '../core/types'
 import { keepHiddenPathsHere, keepPageChangesOurs, publicUrl, toldAddress, toldReferrer, type Ga4Page } from './ga4-page'
+import { screenIsSquare } from '../core/person'
 import { consentGa4, type Ga4PrivacyOptions } from './ga4-privacy'
 export type { Ga4PrivacyOptions } from './ga4-privacy'
 export type { Ga4Page } from './ga4-page'
@@ -44,14 +45,6 @@ export interface Ga4TransportOptions {
 
 /** A sign-in is a person even where the page saw no input, as in Google's own One Tap window. */
 const SIGNED_IN = new Set(['auth_login_success', 'sign_up'])
-/**
- * A square screen, such as 1366x1366, is nearly always a robot that made one up: whole waves of them open pages in a real browser and leave, and no
- * list of robots knows them. A few people do own a square monitor, so nobody is left out: here a person has to touch the page first.
- */
-const screenIsSquare = () => {
-  const { width = 0, height = 0 } = window.screen ?? {}
-  return width > 0 && width === height
-}
 /** What may wait for the tag. A page that sends more than this unused is no person's. */
 const HELD = 100
 

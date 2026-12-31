@@ -7,6 +7,25 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.823
+
+31 December 2026.
+
+**Fixed**
+
+- **`SidePanel` really leaves the page in use** (`@djangocfg/ui-core`). The library under it took `modal={false}` and did not pass it on: while a panel was open, Tab stayed inside it, the page was hidden from screen readers, and a panel that was open at the first render (from a link) left the page dead to the mouse. It is built without that library now. The focus goes into the panel when it opens and back to what opened it afterwards; `onOpenAutoFocus` and `onCloseAutoFocus` with `preventDefault()` say otherwise. The props are the same. **To do** only if you style `[data-vaul-*]` of a side panel: it has `data-slot="side-panel-content"` and `data-state` now. `Drawer` is as before.
+- `SSRPagination` draws no page list where there is one page.
+- `useHotkey` compiles in a project with `verbatimModuleSyntax`.
+
+**Added**
+
+- `Table` takes `size`: `sm` 36px, `md` 40px, `lg` 48px rows.
+- `whenPerson(callback)` from `@djangocfg/analytics`, for a tag that you load yourself, such as a Tag Manager container: at once in an ordinary browser, after the first touch, key or wheel on a square screen, never in a browser that a program drives. It returns a function that stops waiting.
+
+**Changed**
+
+- Your own analytics count a visitor as a person ("human sessions") after a pointer, a key, a touch or the wheel, and no longer after a bare scroll: a script and the browser itself scroll too. Whoever scrolls has done one of the others first. The number may fall a little from this version on.
+
 ## 2.1.822
 
 31 December 2026.
@@ -529,50 +548,3 @@ The `@djangocfg/*` core packages are released together under one version; upgrad
 **Added**
 
 - **A page can ask where its visitor is**: `useVisitorPlace()` in `@djangocfg/api/hooks` gives country, region, city, time zone and rounded coordinates, asked once and only in the browser. It needs django-cfg 2.4.249 with `VisitorGeoConfig(endpoint=True)`; without it `place` stays `null`. The generated `cfgVisitorRetrieve` and `useCfgVisitorRetrieve` are in the client too.
-
-## 2.1.782
-
-24 December 2026.
-
-**Fixed**
-
-- **After a second factor, or a provider in a flow of your own, a person lands on the project's page.** Three places went to `/private` whatever `routes.defaultCallback` said, so a project with another landing page could show a 404 right after sign-in.
-
-**Added**
-
-- **The landing page can depend on the person**: `routes.afterSignIn: (user) => user.is_staff ? '/admin' : null`. It comes after the page they were on their way to and before `redirectUrl` and `defaultCallback`. `useAfterSignIn()` ends a sign-in form of your own the same way.
-- `@djangocfg/widget-chat` 0.1.99: links in an answer only to pages the site has (`sitePages`), and facts of the open page (`data-ai-context`), with django-cfg 2.4.247.
-- `@djangocfg/widget-chat` 0.1.98: a signed-in account that may not write in a chat is told so (django-cfg 2.4.246, 403 `forbidden`).
-
-## 2.1.780
-
-23 December 2026.
-
-**Added**
-
-- `@djangocfg/widget-chat` 0.1.97: "Not done: ..." under an answer whose action failed (django-cfg 2.4.244).
-
-## 2.1.779
-
-23 December 2026.
-
-**Fixed**
-
-- `@djangocfg/widget-chat` 0.1.96: lists in an answer show their numbers and bullets.
-- `@djangocfg/layouts`: the question of "Other devices" speaks of an API key only where the site has them (`builtins.apiKeys`). In your own `SettingsCopy` the sentence is `otherDevices.confirmApiKey` now, apart from `confirmText`.
-
-## 2.1.778
-
-23 December 2026.
-
-**Added**
-
-- `@djangocfg/widget-chat` 0.1.95: `AssistantChat guestInvite`, one quiet line that invites a guest of a public chat to sign in after a few answers. Off by default.
-
-## 2.1.777
-
-23 December 2026.
-
-**Fixed**
-
-- `@djangocfg/widget-chat` 0.1.94: when the assistant cannot answer for now (the day's budget is spent), it says so instead of "Try again", and `AssistantChat contact={{ href }}` offers the site's contact page. Needs django-cfg 2.4.242.

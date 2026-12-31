@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Options as HotkeysOptions, useHotkeys } from 'react-hotkeys-hook';
+import { type Options as HotkeysOptions, useHotkeys } from 'react-hotkeys-hook';
 import type { HotkeyCallback, Keys } from 'react-hotkeys-hook';
 
 import { registerHotkey } from './useHotkeyHelp';

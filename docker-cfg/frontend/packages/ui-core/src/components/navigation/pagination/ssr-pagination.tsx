@@ -179,7 +179,8 @@ export const SSRPagination: React.FC<SSRPaginationProps> = ({
         </div>
       )}
 
-      <Pagination>
+      {/* One page is no choice: a lone "1" between two dead arrows. A page beyond the end keeps its way back. */}
+      {totalPages <= 1 && actualCurrentPage <= 1 ? null : <Pagination>
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
@@ -224,7 +225,7 @@ export const SSRPagination: React.FC<SSRPaginationProps> = ({
             />
           </PaginationItem>
         </PaginationContent>
-      </Pagination>
+      </Pagination>}
     </div>
   );
 };

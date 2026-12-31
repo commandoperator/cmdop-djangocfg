@@ -4,6 +4,20 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.823] - 2026-12-31
+
+### Fixed
+- **`SidePanel` really leaves the page in use** (`@djangocfg/ui-core`). The library under it took `modal={false}` and did not pass it on: while a panel was open, Tab stayed inside it, the page was hidden from screen readers, and a panel that was open at the first render (from a link) left the page dead to the mouse. It is built without that library now. The focus goes into the panel when it opens and back to what opened it afterwards; `onOpenAutoFocus` and `onCloseAutoFocus` with `preventDefault()` say otherwise. The props are the same. **To do** only if you style `[data-vaul-*]` of a side panel: it has `data-slot="side-panel-content"` and `data-state` now. `Drawer` is as before.
+- `SSRPagination` draws no page list where there is one page.
+- `useHotkey` compiles in a project with `verbatimModuleSyntax`.
+
+### Added
+- `Table` takes `size`: `sm` 36px, `md` 40px, `lg` 48px rows.
+- `whenPerson(callback)` from `@djangocfg/analytics`, for a tag that you load yourself, such as a Tag Manager container: at once in an ordinary browser, after the first touch, key or wheel on a square screen, never in a browser that a program drives. It returns a function that stops waiting.
+
+### Changed
+- Your own analytics count a visitor as a person ("human sessions") after a pointer, a key, a touch or the wheel, and no longer after a bare scroll: a script and the browser itself scroll too. Whoever scrolls has done one of the others first. The number may fall a little from this version on.
+
 ## [2.1.822] - 2026-12-31
 
 ### Changed

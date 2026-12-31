@@ -12,20 +12,16 @@
  * a reader who clicks beside the panel expects it to close, and with only Esc
  * and a small `×` they had to hunt for the way out.
  *
- * Differences from the existing ``Drawer``:
- *   - ``modal={false}``  — no focus trap, no scroll-lock on <body>.
- *   - No backdrop overlay (the page behind stays legible and live).
- *   - No ``shouldScaleBackground`` (vaul's iOS-style fancy scale looks
- *     wrong for side panels — reserved for bottom sheets).
- *   - Opinionated for ``right``/``left`` directions; vaul still drives
- *     the transform + swipe-to-close gesture underneath.
+ * Built without a dialog library on purpose. The one before (vaul) takes ``modal={false}`` and does not hand it to its dialog: while the
+ * panel was open, Tab stayed inside it, the page was hidden from screen readers, and a panel that was open at the first render left the
+ * page dead to the mouse. So: no focus trap, no scroll lock, nothing written on ``<body>``, no scaling of the page.
  *
- * Layout is intentionally similar to our Sheet/Drawer components so
- * callers feel at home.
+ * The focus goes to the panel when it opens, and back to what opened it when it closes, unless the reader has moved it elsewhere.
+ * On a touch screen a swipe toward its own edge closes it.
  */
 
 import * as React from 'react';
-import { Drawer as DrawerPrimitive } from 'vaul';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 import { useComposedRefs } from '../../../lib/compose-refs';
@@ -91,9 +87,7 @@ const SidePanel: React.FC<SidePanelProps> & {
     // inside?" — there is no backdrop to catch it for us.
     const contentRef = React.useRef<HTMLDivElement | null>(null);
 
-    // Esc handling: vaul's built-in closes on Esc only when modal=true.
-    // We're non-modal, so we install our own listener — gated on ``open``
-    // to avoid swallowing Esc globally while the panel is closed.
+    // Gated on ``open``, so that Esc is not swallowed for the whole page while the panel is closed.
     React.useEffect(() => {
         if (!open || !closeOnEsc) return;
         const handler = (e: KeyboardEvent) => {
@@ -104,9 +98,6 @@ const SidePanel: React.FC<SidePanelProps> & {
         return () => window.removeEventListener('keydown', handler);
     }, [open, closeOnEsc, onOpenChange]);
 
-    // Outside-click handling, for the same reason Esc is handled here: with
-    // `modal={false}` vaul installs no dismissal of its own.
-    //
     // `pointerdown` rather than `click`, so a press that begins outside closes
     // even if the pointer travels onto the panel before release. The listener
     // is added on a later task, otherwise the very click that OPENED the panel
@@ -143,91 +134,170 @@ const SidePanel: React.FC<SidePanelProps> & {
         };
     }, [open, closeOnOutsideClick, onOpenChange]);
 
-    const contextValue = React.useMemo(() => ({ side, contentRef, backdrop }), [side, backdrop]);
-
-    return (
-        <DrawerPrimitive.Root
-            open={open}
-            onOpenChange={onOpenChange}
-            direction={side}
-            modal={false}
-            shouldScaleBackground={false}
-            // vaul defaults to mutating ``<body>`` styles (position:fixed,
-            // overflow:hidden, pointer-events:none) to support swipe-to-
-            // close. For a non-modal side panel that behaviour is wrong —
-            // it disables every interaction outside the panel including
-            // page scroll. ``noBodyStyles`` tells vaul to keep its hands
-            // off the document.
-            noBodyStyles
-            disablePreventScroll
-            dismissible
-        >
-            <SidePanelSideContext.Provider value={contextValue}>
-                {children}
-            </SidePanelSideContext.Provider>
-        </DrawerPrimitive.Root>
+    const titleId = React.useId();
+    const [titled, setTitled] = React.useState(false);
+    const contextValue = React.useMemo(
+        () => ({ open, onOpenChange, side, contentRef, backdrop, titleId, titled, setTitled }),
+        [open, onOpenChange, side, backdrop, titleId, titled],
     );
+
+    return <SidePanelContext.Provider value={contextValue}>{children}</SidePanelContext.Provider>;
 };
 SidePanel.displayName = 'SidePanel';
 
-// Carries the side down to Content so it can place border + transform correctly.
-const SidePanelSideContext = React.createContext<{
+interface SidePanelContextValue {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     side: 'right' | 'left';
-    contentRef?: React.MutableRefObject<HTMLDivElement | null>;
-    backdrop?: boolean;
-}>({ side: 'right' });
+    contentRef: React.MutableRefObject<HTMLDivElement | null>;
+    backdrop: boolean;
+    titleId: string;
+    titled: boolean;
+    setTitled: (titled: boolean) => void;
+}
+
+const SidePanelContext = React.createContext<SidePanelContextValue | null>(null);
+
+function useSidePanel(part: string): SidePanelContextValue {
+    const context = React.useContext(SidePanelContext);
+    if (!context) throw new Error(`<${part}> stands outside of <SidePanel>`);
+    return context;
+}
+
+/** In the page while it is open and until its way out has been drawn. False on the server and in the first render there: a portal needs a document. */
+function useStays(open: boolean, element: React.RefObject<HTMLElement | null>): boolean {
+    const [stays, setStays] = React.useState(false);
+    React.useEffect(() => {
+        if (open) {
+            setStays(true);
+            return;
+        }
+        const leaving = (element.current?.getAnimations?.() ?? []).filter((one) => one.playState === 'running');
+        let gone = false;
+        const leave = () => { if (!gone) setStays(false); };
+        // `finished` rejects when an animation is cancelled; the clock is for a tab in the background, where none runs.
+        const clock = window.setTimeout(leave, leaving.length ? 600 : 0);
+        void Promise.allSettled(leaving.map((one) => one.finished)).then(() => { if (leaving.length) leave(); });
+        return () => { gone = true; window.clearTimeout(clock); };
+    }, [open, element]);
+    return stays;
+}
+
+type FocusHandler = (event: Event) => void;
+
+/** Focus into the panel when it opens, and back when it goes. The host's own handler may say no with `preventDefault()`, as with a dialog. */
+function usePanelFocus(shown: boolean, element: React.RefObject<HTMLElement | null>, onOpen?: FocusHandler, onClose?: FocusHandler) {
+    const handlers = React.useRef({ onOpen, onClose });
+    React.useEffect(() => { handlers.current = { onOpen, onClose }; });
+    React.useEffect(() => {
+        const panel = element.current;
+        if (!shown || !panel) return;
+        const active = document.activeElement;
+        const opener = active instanceof HTMLElement && active !== document.body ? active : null;
+        const opening = new Event('sidepanel.open', { cancelable: true });
+        handlers.current.onOpen?.(opening);
+        // Something in it may have taken the focus by itself (`autoFocus`): that is where the reader wants to be.
+        if (!opening.defaultPrevented && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+        return () => {
+            const now = document.activeElement;
+            const wasHere = !now || now === document.body || panel.contains(now);
+            const closing = new Event('sidepanel.close', { cancelable: true });
+            handlers.current.onClose?.(closing);
+            if (!closing.defaultPrevented && wasHere && opener?.isConnected) opener.focus({ preventScroll: true });
+        };
+    }, [shown, element]);
+}
+
+/** A swipe toward the panel's own edge closes it. Not one that begins in something that scrolls sideways itself, nor one that selects text or scrolls down. */
+function useSwipeAway(side: 'right' | 'left', close: () => void) {
+    const from = React.useRef<{ x: number; y: number } | null>(null);
+    return {
+        onTouchStart: (event: React.TouchEvent) => {
+            const touch = event.touches[0];
+            let node = event.target as HTMLElement | null;
+            while (node && node !== event.currentTarget && node.scrollWidth <= node.clientWidth) node = node.parentElement;
+            from.current = touch && event.touches.length === 1 && node === event.currentTarget ? { x: touch.clientX, y: touch.clientY } : null;
+        },
+        onTouchEnd: (event: React.TouchEvent) => {
+            const start = from.current;
+            from.current = null;
+            const touch = event.changedTouches[0];
+            if (!start || !touch || window.getSelection()?.toString()) return;
+            const away = (touch.clientX - start.x) * (side === 'right' ? 1 : -1);
+            if (away > 80 && away > 2 * Math.abs(touch.clientY - start.y)) close();
+        },
+        onTouchCancel: () => { from.current = null; },
+    };
+}
 
 // ─── Content ──────────────────────────────────────────────────────────────────
 
-export interface SidePanelContentProps extends React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> {
+export interface SidePanelContentProps extends React.HTMLAttributes<HTMLDivElement> {
     /** CSS width (any valid value: ``'440px'``, ``'32rem'``, ``'min(440px, 90vw)'``).
      *  Default ``'440px'``. Override via ``className`` with ``w-*`` if you
      *  prefer Tailwind. */
     width?: string;
+    /** Before the focus goes into the panel. ``event.preventDefault()`` leaves it where it is. */
+    onOpenAutoFocus?: FocusHandler;
+    /** Before the focus goes back to what opened the panel. ``event.preventDefault()`` when the host puts it somewhere itself. */
+    onCloseAutoFocus?: FocusHandler;
 }
 
-const SidePanelContent = React.forwardRef<
-    React.ElementRef<typeof DrawerPrimitive.Content>,
-    SidePanelContentProps
->(({ className, children, width = '440px', style, ...props }, ref) => {
-    const { side, contentRef, backdrop } = React.useContext(SidePanelSideContext);
+const SidePanelContent = React.forwardRef<HTMLDivElement, SidePanelContentProps>((props, ref) => {
+    const { open, contentRef } = useSidePanel('SidePanelContent');
+    const stays = useStays(open, contentRef);
+    // On opening it is drawn one render later than `open`, on closing it stays until the slide has ended.
+    return stays && typeof document !== 'undefined' ? createPortal(<SidePanelSurface ref={ref} {...props} />, document.body) : null;
+});
+SidePanelContent.displayName = 'SidePanelContent';
+
+const SidePanelSurface = React.forwardRef<HTMLDivElement, SidePanelContentProps>((
+    { className, children, width = '440px', style, onOpenAutoFocus, onCloseAutoFocus, onTouchStart, onTouchEnd, onTouchCancel, ...props }, ref,
+) => {
+    const { open, onOpenChange, side, contentRef, backdrop, titleId, titled } = useSidePanel('SidePanelContent');
     // Both refs always compose: the caller's, and the panel's own, which the
     // outside-click listener measures against.
-    const composedRef = useComposedRefs(ref, contentRef ?? null);
-    const positioning =
-        side === 'right' ? 'inset-y-0 right-0 border-l' : 'inset-y-0 left-0 border-r';
+    const composedRef = useComposedRefs(ref, contentRef);
+    usePanelFocus(open, contentRef, onOpenAutoFocus, onCloseAutoFocus);
+    const swipe = useSwipeAway(side, () => onOpenChange(false));
+    const state = open ? 'open' : 'closed';
 
     return (
-        <DrawerPrimitive.Portal>
-            {backdrop ? <div aria-hidden="true" data-slot="side-panel-backdrop" className="fixed inset-0 z-499 bg-overlay animate-in fade-in-0" /> : null}
-            <DrawerPrimitive.Content
+        <>
+            {backdrop ? <div aria-hidden="true" data-slot="side-panel-backdrop" data-state={state} className="fixed inset-0 z-499 bg-overlay animate-in fade-in-0 data-[state=closed]:hidden" /> : null}
+            <div
                 ref={composedRef}
-                aria-describedby={undefined}
+                role="dialog"
+                aria-labelledby={titled && !props['aria-label'] ? titleId : undefined}
+                data-slot="side-panel-content"
+                data-state={state}
+                tabIndex={-1}
                 className={cn(
-                    'fixed z-500 flex flex-col bg-background shadow-2xl shadow-black/20',
+                    'fixed z-500 flex flex-col bg-background shadow-2xl shadow-black/20 outline-none',
                     'h-full max-w-[95vw]',
-                    positioning,
+                    'duration-300 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out motion-reduce:animate-none',
+                    side === 'right'
+                        ? 'inset-y-0 right-0 border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right'
+                        : 'inset-y-0 left-0 border-r data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left',
                     className,
                 )}
                 style={{
                     width,
-                    // Animate both the slide-in (transform, driven by vaul)
-                    // and width changes (when callers swap width to reveal
-                    // secondary content). Separate transition strings so
-                    // the two can have different curves if needed.
-                    transition:
-                        'transform 300ms cubic-bezier(0.32, 0.72, 0, 1),' +
-                        ' width 250ms cubic-bezier(0.32, 0.72, 0, 1)',
+                    // For callers that swap the width to reveal more; the slide itself is an animation.
+                    transition: 'width 250ms cubic-bezier(0.32, 0.72, 0, 1)',
                     ...style,
                 }}
+                onTouchStart={(event) => { onTouchStart?.(event); swipe.onTouchStart(event); }}
+                onTouchEnd={(event) => { onTouchEnd?.(event); swipe.onTouchEnd(event); }}
+                onTouchCancel={(event) => { onTouchCancel?.(event); swipe.onTouchCancel(); }}
                 {...props}
             >
                 {children}
-            </DrawerPrimitive.Content>
-        </DrawerPrimitive.Portal>
+            </div>
+        </>
     );
 });
-SidePanelContent.displayName = 'SidePanelContent';
+SidePanelSurface.displayName = 'SidePanelSurface';
 
 // ─── Header / Title / Description ─────────────────────────────────────────────
 
@@ -245,26 +315,28 @@ const SidePanelHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
 );
 SidePanelHeader.displayName = 'SidePanelHeader';
 
-const SidePanelTitle = React.forwardRef<
-    React.ElementRef<typeof DrawerPrimitive.Title>,
-    React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
->(({ className, ...props }, ref) => (
-    <DrawerPrimitive.Title
-        ref={ref}
-        className={cn(
-            'text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/60',
-            className,
-        )}
-        {...props}
-    />
-));
+const SidePanelTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(({ className, ...props }, ref) => {
+    const { titleId, setTitled } = useSidePanel('SidePanelTitle');
+    React.useEffect(() => {
+        setTitled(true);
+        return () => setTitled(false);
+    }, [setTitled]);
+    return (
+        <h2
+            ref={ref}
+            className={cn(
+                'text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/60',
+                className,
+            )}
+            {...props}
+            id={titleId} // the panel is named by it
+        />
+    );
+});
 SidePanelTitle.displayName = 'SidePanelTitle';
 
-const SidePanelDescription = React.forwardRef<
-    React.ElementRef<typeof DrawerPrimitive.Description>,
-    React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Description>
->(({ className, ...props }, ref) => (
-    <DrawerPrimitive.Description
+const SidePanelDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, ...props }, ref) => (
+    <p
         ref={ref}
         className={cn('text-xs text-muted-foreground', className)}
         {...props}
@@ -307,8 +379,9 @@ export interface SidePanelCloseProps
 }
 
 const SidePanelClose = React.forwardRef<HTMLButtonElement, SidePanelCloseProps>(
-    ({ className, label = 'Close panel', children, ...props }, ref) => (
-        <DrawerPrimitive.Close asChild>
+    ({ className, label = 'Close panel', children, onClick, ...props }, ref) => {
+        const { onOpenChange } = useSidePanel('SidePanelClose');
+        return (
             <button
                 ref={ref}
                 type="button"
@@ -320,11 +393,15 @@ const SidePanelClose = React.forwardRef<HTMLButtonElement, SidePanelCloseProps>(
                     className,
                 )}
                 {...props}
+                onClick={(event) => {
+                    onClick?.(event);
+                    if (!event.defaultPrevented) onOpenChange(false);
+                }}
             >
                 {children ?? <X className="h-4 w-4" />}
             </button>
-        </DrawerPrimitive.Close>
-    ),
+        );
+    },
 );
 SidePanelClose.displayName = 'SidePanelClose';
 

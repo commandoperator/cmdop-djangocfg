@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   Button,
   Combobox,
@@ -257,4 +258,94 @@ function DismissalHost() {
 export const Dismissal: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => <DismissalHost />,
+  play: async ({ canvasElement }) => {
+    const page = within(document.body);
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open filters' }));
+    const panel = await page.findByRole('dialog', { name: 'Filters' });
+    await Promise.all(panel.getAnimations().map((one) => one.finished));
+    // A list opened from inside lies outside of it in the document: choosing there keeps the panel, and so does Esc for the list.
+    await userEvent.click(within(panel).getByRole('combobox'));
+    await userEvent.click(await page.findByRole('option', { name: 'Audi' }));
+    await expect(within(panel).getByText('Selected: audi')).toBeVisible();
+    await userEvent.click(within(panel).getByRole('combobox'));
+    await page.findByRole('option', { name: 'Ford' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('option')).toBeNull());
+    await expect(panel).toHaveAttribute('data-state', 'open');
+    // A press beside it closes it.
+    await userEvent.click(within(canvasElement).getByText(/The page keeps scrolling/));
+    await waitFor(() => expect(page.queryByRole('dialog', { name: 'Filters' })).toBeNull());
+  },
+};
+
+const PEOPLE = ['Ann Lee', 'Boris Vance', 'Chen Wei'];
+
+/**
+ * A record beside a list that stays in use, open from the first render as it is from a link. The page is not hidden from anybody: a press on
+ * another row works, Tab leaves the panel, a screen reader reads both. `closeOnOutsideClick={false}` keeps it open while rows are pressed.
+ */
+function BesideAListHost() {
+  const [who, setWho] = useState<string | null>('Ann Lee');
+  return (
+    <div className="h-[420px] p-6">
+      <ul aria-label="People" className="w-48 divide-y text-sm">
+        {PEOPLE.map((name) => (
+          <li key={name}>
+            <button type="button" className="w-full py-2 text-left" onClick={() => setWho(name)}>{name}</button>
+          </li>
+        ))}
+      </ul>
+      <SidePanel open={who !== null} onOpenChange={(open) => !open && setWho(null)} closeOnOutsideClick={false}>
+        <SidePanelContent width="320px">
+          <SidePanelHeader>
+            <SidePanelTitle>{who ?? 'Nobody'}</SidePanelTitle>
+            <SidePanelClose className="ml-auto" />
+          </SidePanelHeader>
+          <SidePanelBody className="p-4 text-sm">The record of {who}.</SidePanelBody>
+        </SidePanelContent>
+      </SidePanel>
+    </div>
+  );
+}
+
+export const BesideAList: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <BesideAListHost />,
+  play: async ({ canvasElement }) => {
+    const page = within(document.body);
+    // By role: whatever is hidden from a screen reader is not found.
+    const panel = await page.findByRole('dialog', { name: 'Ann Lee' });
+    const row = (name: string) => within(canvasElement).getByRole('button', { name });
+    await expect(getComputedStyle(document.body).pointerEvents).not.toBe('none');
+    await expect(panel).not.toHaveAttribute('aria-modal');
+
+    // A press on another row changes the record; the panel stays.
+    await userEvent.click(row('Boris Vance'));
+    await expect(await page.findByRole('dialog', { name: 'Boris Vance' })).toBe(panel);
+
+    // Tab goes on through the page and out of the panel.
+    within(panel).getByRole('button', { name: 'Close panel' }).focus();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    await expect(panel.contains(document.activeElement)).toBe(false);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+
+    // Opened from a row, the focus goes into the panel, and back to that row afterwards.
+    row('Chen Wei').focus();
+    await userEvent.keyboard('{Enter}');
+    const again = await page.findByRole('dialog', { name: 'Chen Wei' });
+    await waitFor(() => expect(document.activeElement).toBe(again));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+    await expect(document.activeElement).toBe(row('Chen Wei'));
+
+    // Pressed twice in a row it is one panel, not a stuck one.
+    await userEvent.click(row('Ann Lee'));
+    await userEvent.click(within(await page.findByRole('dialog')).getByRole('button', { name: 'Close panel' }));
+    await userEvent.click(row('Boris Vance'));
+    await expect(await page.findByRole('dialog', { name: 'Boris Vance' })).toBeVisible();
+    await expect(page.getAllByRole('dialog')).toHaveLength(1);
+  },
 };

@@ -3,9 +3,8 @@
 // For use in Electron, Vite, CRA apps
 //
 // Hooks are grouped by domain (see ./<group>/index.ts). This top-level barrel
-// re-exports everything for convenience: `from '@djangocfg/ui-core/hooks'`.
-// For tree-shaking or clarity, import the group directly:
-//   `from '@djangocfg/ui-core/hooks/dom'`, etc.
+// re-exports everything: `from '@djangocfg/ui-core/hooks'`. The groups are no entries of
+// their own; package.json names the few single hooks that are (`./hooks/display-mode`).
 // ============================================================================
 
 'use client';

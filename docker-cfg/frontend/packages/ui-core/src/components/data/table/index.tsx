@@ -2,6 +2,9 @@ import * as React from 'react';
 
 import { cn } from '../../../lib/utils';
 
+/** On the cells: a row has no height of its own in a table. After `grid`, so it wins over its 36px. */
+const ROW_HEIGHT = { sm: "[&_td]:h-9 [&_td]:py-0", md: "[&_td]:h-10 [&_td]:py-0", lg: "[&_td]:h-12 [&_td]:py-0" } as const
+
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement> & {
@@ -19,8 +22,13 @@ const Table = React.forwardRef<
      * regular-weight column labels. Pair with `frame={false}` on a page-level table.
      */
     grid?: boolean
+    /**
+     * Height of the rows: `sm` 36px, `md` 40px, `lg` 48px, for a list that is read and pressed rather than scanned. Without it
+     * the content and the padding decide, and `grid` has 36px. A longer cell still makes its row taller.
+     */
+    size?: 'sm' | 'md' | 'lg'
   }
->(({ className, containerClassName, frame = true, grid = false, ...props }, ref) => {
+>(({ className, containerClassName, frame = true, grid = false, size, ...props }, ref) => {
   // Scroll container. Cap its height via `containerClassName`
   // (e.g. "max-h-80") to get a scrollable body with a sticky header.
   const scroll = (
@@ -31,6 +39,7 @@ const Table = React.forwardRef<
           "w-full caption-bottom text-sm",
           grid &&
             "[&_thead]:bg-transparent [&_th]:h-8 [&_th]:border-r [&_th]:border-divider [&_th]:font-normal [&_td]:h-9 [&_td]:border-r [&_td]:border-divider [&_td]:py-0 [&_th:last-child]:border-r-0 [&_td:last-child]:border-r-0",
+          size && ROW_HEIGHT[size],
           className
         )}
         {...props}

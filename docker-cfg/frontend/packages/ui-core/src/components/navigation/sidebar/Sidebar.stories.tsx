@@ -217,12 +217,13 @@ export const MobileKeyboard: Story = {
   render: () => <SidebarProvider><MobileNavigation /></SidebarProvider>,
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
+    const slow = { timeout: 3000 }; // the drawer slides out for half a second, and a busy machine takes longer (Stage 2, 2026-12-31)
     const opener = await within(canvasElement).findByRole('button', { name: 'Open menu' });
     opener.focus();
     await userEvent.keyboard('{Enter}');
-    const drawer = await page.findByRole('dialog', { name: 'Sidebar' });
+    const drawer = await page.findByRole('dialog', { name: 'Sidebar' }, slow);
     const expectFocusInside = () => expect(drawer.contains(canvasElement.ownerDocument.activeElement)).toBe(true);
-    await waitFor(expectFocusInside);
+    await waitFor(expectFocusInside, slow);
     for (const shift of [false, false, false, true, true, true]) {
       await userEvent.tab({ shift });
       await expectFocusInside();
@@ -230,19 +231,19 @@ export const MobileKeyboard: Story = {
 
     const details = within(drawer).getByRole('button', { name: 'Account details' });
     await userEvent.click(details);
-    const nested = await page.findByRole('dialog', { name: 'Account details' });
-    await waitFor(() => expect(nested.contains(canvasElement.ownerDocument.activeElement)).toBe(true));
+    const nested = await page.findByRole('dialog', { name: 'Account details' }, slow);
+    await waitFor(() => expect(nested.contains(canvasElement.ownerDocument.activeElement)).toBe(true), slow);
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(details).toHaveFocus());
+    await waitFor(() => expect(details).toHaveFocus(), slow);
     await userEvent.tab();
     await expect(within(drawer).getByRole('button', { name: 'Close navigation' })).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(opener).toHaveFocus());
+    await waitFor(() => expect(opener).toHaveFocus(), slow);
     await userEvent.click(opener);
-    const reopened = await page.findByRole('dialog', { name: 'Sidebar' });
+    const reopened = await page.findByRole('dialog', { name: 'Sidebar' }, slow);
     await userEvent.click(within(reopened).getByRole('button', { name: 'Close navigation' }));
-    await waitFor(() => expect(opener).toHaveFocus());
+    await waitFor(() => expect(opener).toHaveFocus(), slow);
   },
 };
 

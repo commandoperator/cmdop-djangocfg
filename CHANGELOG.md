@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A request from the chat goes to the CRM by itself**: `ChatConfig.handoff.to_receiver` (`""` for `lead_receiver`, or a name out of `lead_receivers`) and `source`. The person's contact, their note, the assistant's summary marked as such, page, consent and, for a receiver with `visit=True`, their conversations as facts go to `django_leads`, in the transaction that stores the request. What does not get there at once is picked up every five minutes; the same request is never two leads. The admin shows it in the column "lead note". Off by default. **To do** if you switch it on: name the source at the CRM, and drop an `on_handoff` that sends the same request. One migration (`cfg_chat.0013_handoff_lead_note`): a column with a default in the database, so an older version goes on writing beside it. A dump before the update, as always. If the CRM is slow or away, the person's request is stored and answered all the same, and is tried again.
+- Start checks: `django_cfg.E087` (`to_receiver` names no receiver), `W088` (`to_receiver` beside `on_handoff`), and `W089`: a database names an app label that no installed app has. Such a rule does nothing, and the app's tables stand in `default`; the check names the label that was probably meant. **Do not just correct the name**: `migrate --database=<other>` had made no table there and marked the migrations as done all the same, so the next query fails. The hint has the two commands: `migrate <label> zero --fake --database=<other>`, then `migrate <label> --database=<other>`; then move the rows.
+
 ### Changed
 - `silent_after_days` asks for tries on at least two different days of its window. Tries of a single day are no silence: a check after a release opens each provider and leaves, and where a session lasts a year, days without a sign-in are normal. The letter says on how many days people tried.
+
+### Fixed
+- An address or phone number that somebody typed into the chat no longer goes to the CRM inside the facts of their visit (`questions`, `title`). It goes only through the card, with its consent.
+- The sign-in totals went on counting nothing for as long as the process lived when their writer could not start once ("can't start new thread"). Where that has happened, the numbers rise from this version on.
+- The tab "Sign-ins" shows those who touched the page beside the sign-ins, not every visitor: robots that open pages in a real browser made the rate look like a fault.
 
 ## [2.4.303] - 2026-12-31
 

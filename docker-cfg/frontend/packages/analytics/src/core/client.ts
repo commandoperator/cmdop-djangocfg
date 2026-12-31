@@ -16,9 +16,8 @@
 import type { AnalyticsEventPayload, AnalyticsOptions, AnalyticsTransport } from './types'
 import type { AnalyticsEventName, AnalyticsEventProps } from '../events'
 import { trailPage, trailPress } from '../visit/trail'
+import { isDriven } from './person'
 
-/** A walk through the live site that has to see the real analytics at work sets this before the page's scripts run. */
-const walkCounts = (): boolean => (globalThis as { __cfgCountAutomated?: unknown }).__cfgCountAutomated === true
 
 export class AnalyticsClient {
   private transports: AnalyticsTransport[] = []
@@ -55,7 +54,7 @@ export class AnalyticsClient {
 
   constructor(options: AnalyticsOptions) {
     const transports = options.transports ?? []
-    const driven = typeof navigator !== 'undefined' && navigator.webdriver === true && !options.countAutomated && !walkCounts()
+    const driven = !options.countAutomated && isDriven()
     this.transports = driven ? transports.filter((t) => t.local) : transports
     this.debug = options.debug ?? true
   }
@@ -191,12 +190,13 @@ export class AnalyticsClient {
     // Not `scroll`: a script or the browser itself scrolls too, and that event looks the same.
     let used = false
     const onInput = (e: Event) => {
-      if (!used && e.isTrusted && e.type !== 'scroll') {
+      tick()
+      this.lastInteractionAt = Date.now()
+      if (!e.isTrusted || e.type === 'scroll') return
+      if (!used) {
         used = true
         this.fanOut((t) => t.interacted?.())
       }
-      tick()
-      this.lastInteractionAt = Date.now()
       this.interacted = true
       if (!this.interactionReported) {
         // Report the first action at once, so a visit that is never closed cleanly

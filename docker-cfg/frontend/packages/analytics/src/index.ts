@@ -18,6 +18,7 @@
 export { AnalyticsClient } from './core/client'
 export { getAnalytics } from './core/global'
 export type { AnalyticsAPI } from './core/global'
+export { whenPerson } from './core/person'
 export type {
   AnalyticsEventPayload,
   AnalyticsOptions,
