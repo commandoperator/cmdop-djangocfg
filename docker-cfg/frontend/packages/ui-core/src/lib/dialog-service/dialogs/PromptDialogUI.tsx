@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useId, useRef, useMemo, useCallback } from 'react';
+import { useState, useId, useMemo, useCallback } from 'react';
 import { useT } from '@djangocfg/i18n';
 import {
   Dialog,
@@ -13,7 +13,6 @@ import {
 import { Button } from '../../../components/forms/button';
 import { Input } from '../../../components/forms/input';
 import { Label } from '../../../components/forms/label';
-import { useHotkey } from '../../../hooks/hotkey/useHotkey';
 import { I18N_KEYS } from '../constants';
 import type { DialogOptions } from '../types';
 
@@ -34,7 +33,6 @@ export function PromptDialogUI({
 }: PromptDialogUIProps) {
   const t = useT();
   const [value, setValue] = useState(options.defaultValue || '');
-  const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const accepted = options.requiredValue === undefined || plain(value) === plain(options.requiredValue);
 
@@ -48,15 +46,6 @@ export function PromptDialogUI({
     inputType: options.inputType || 'text',
     preventClose: options.preventClose ?? false,
   }), [options, t]);
-
-  // Reset value when dialog opens with new options
-  useEffect(() => {
-    if (open) {
-      setValue(options.defaultValue || '');
-      // Focus input after a short delay to ensure dialog is fully rendered
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [open, options.defaultValue]);
 
   const handleSubmit = useCallback((e?: React.FormEvent) => {
     e?.preventDefault();
@@ -73,12 +62,9 @@ export function PromptDialogUI({
     }
   }, [dialogData.preventClose, onCancel]);
 
-  // Hotkey: Escape to cancel (Enter is handled by form submit)
-  useHotkey('escape', onCancel, { enabled: open });
-
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent closeButton={dialogData.preventClose ? false : undefined}>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{dialogData.title}</DialogTitle>
@@ -88,7 +74,6 @@ export function PromptDialogUI({
             {options.label && <Label htmlFor={inputId}>{options.label}</Label>}
             <Input
               id={inputId}
-              ref={inputRef}
               type={dialogData.inputType}
               value={value}
               onChange={handleChange}

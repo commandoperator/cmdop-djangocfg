@@ -230,19 +230,42 @@ preset without them selects with `--primary`). The `macos` preset sets them to 4
 
 | Topic | Hooks |
 |---|---|
-| `dom/` | `useSize` · `useResizeObserver` · `useMeasure` · `useMutationObserver` · `useIntersection` · `useHighlight` · `useScrollSpy` (active `#id` section for an in-page tab bar; every section stays in the HTML) |
-| `device/` | `useIsMobile` · `useIsTouch` · `useMediaQuery` · `useOnline` · `useViewportSize` · `useOrientation` |
+| `dom/` | `useSize` · `useResizeObserver` · `useCopy` · `useFormReset` · `useImageLoader` · `useHighlight` · `useScrollSpy` (active `#id` section for an in-page tab bar) |
+| `device/` | `useBrowserDetect` · `useDeviceDetect` · `useBrowserLanguages` · `useTouchSafeStyle` |
 | `state/` | `useDebounce` · `useDebouncedCallback` · `useStateMachine` · `useCallbackRef` · `usePrevious` |
-| `storage/` | `useLocalStorage` · `useSessionStorage` · `useStoredValue` · the key scheme (`storage-namespace`) |
-| `events/` | `useEventListener` · `useClickOutside` · `useKeyPress` · `useFocusWithin` |
-| `theme/` | `useTheme` · `useResolvedTheme` · `useThemePreset` |
-| `feedback/` | `useToast` · `useDialog` · `useClipboard` · `useConfirm` |
-| `hotkey/` | `useHotkey` (single key + chord) |
-| `audio/` | `useBeep` · `useSpeak` (Web Speech) |
-| `tabs/` | `useCrossTab` (BroadcastChannel coordination) |
-| `media/` | `useMediaPermissions` · `useUserMedia` · `useDevices` |
-| `time/` | `useNow` · `useInterval` · `useTimeout` |
-| `router/` | `useLink` · `useRouter` (router-adapter consumer) |
+| `storage/` | `useLocalStorage` · `useSessionStorage` · `useStoredValue` · `useStorageNamespace` |
+| `events/` | `useEventListener` |
+| `theme/` | `useResolvedTheme` |
+| `feedback/` | `useToast` |
+| `hotkey/` | `useHotkey` · `useHotkeyChord` |
+| `audio/` | `useAudioPrefs` · `useNotificationSounds` · `useSoundEffect` |
+| `tabs/` | `useActiveTab` · `useIsTabActive` · `useIsTabLeader` |
+| `media/` | `useIsMobile` · `useIsTouch` · `useMediaQuery` · `useDisplayMode` |
+| `time/` | `useCountdown` · `useCountdownFromSeconds` |
+| `router/` | `useSmartLink` · `useRouter` · `useNavigate` · `useLocation` |
+
+### Confirm, alert and prompt
+
+Import `useDialog` from `@djangocfg/ui-core/lib/dialog-service`. Mount
+`UiProviders` once at the app root. Each request waits for its own answer.
+
+```tsx
+import { useDialog } from '@djangocfg/ui-core/lib/dialog-service';
+
+function RemoveDraft({ remove }: { remove: () => void }) {
+  const { confirm } = useDialog();
+  async function ask() {
+    if (await confirm({ message: 'Remove this draft?', variant: 'destructive' })) {
+      remove();
+    }
+  }
+  return <button type="button" onClick={ask}>Remove draft</button>;
+}
+```
+
+Destructive confirmations focus Cancel. Enter activates the focused button.
+Set `preventClose: true` to require an explicit answer even when Escape is pressed.
+A prompt starts with its own `defaultValue`, including after another prompt.
 
 ### Storage keys and namespaces (`hooks/storage`)
 
@@ -282,7 +305,7 @@ Do not write `localStorage` literals or ad-hoc keys in components.
 - `cn(...)` — `clsx` + `tailwind-merge` shortcut
 - `getIntensity(value, thresholds)` — quantise values into discrete bins (heatmaps, gauges)
 - `createLogger()` — leveled console logger
-- `dialog-service` — imperative `confirm()` / `alert()` / `prompt()` returning promises
+- `dialog-service` — `useDialog()` and `getDialog()` offer promise-based dialogs
 - `persist` — typed localStorage / sessionStorage hooks
 - `pretext` (subpath `@djangocfg/ui-core/lib/pretext`) — DOM-free text measurement via [@chenglou/pretext](https://github.com/chenglou/pretext); powers `<BalancedText>` and is the primitive for non-CSS line balancing
 

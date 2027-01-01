@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Admin image fields now show the configured thumbnail.** Add `ImagePreviewWidgetConfig(field="photo")` to `AdminConfig.widgets` to preview a saved image and open the original in a separate tab. Custom upload widgets, ordinary file fields and read-only displays keep their existing behavior.
+
 ## [2.4.306] - 2027-01-01
 
 ### Added

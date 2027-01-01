@@ -295,13 +295,15 @@ class NotificationViewSet(viewsets.ModelViewSet):
 
 ### NoPagination
 
-Answers all rows as a plain array. Its schema, however, still describes the paginated envelope, so a generated client expects an object. For an API
-with generated clients turn pagination off with `pagination_class = None`:
+`NoPagination` returns a plain array. Its OpenAPI schema describes the same array.
+Regenerate clients that still expect a response object with a `results` property.
 
 ```python
+from django_cfg.middleware.pagination import NoPagination
+
 class StatusViewSet(viewsets.GenericViewSet):
     serializer_class = StatusSerializer
-    pagination_class = None
+    pagination_class = NoPagination
 
     @extend_schema(responses={200: StatusSerializer(many=True)}, tags=["statuses"])
     def list(self, request):
@@ -314,7 +316,7 @@ class StatusViewSet(viewsets.GenericViewSet):
 | `DefaultPagination` | 100 (configurable) | General-purpose lists |
 | `LargePagination` | 500 | Admin dashboards, bulk exports |
 | `SmallPagination` | 20 | Mobile APIs, widgets, sidebars |
-| `NoPagination` | N/A (disabled) | Not with generated clients, see above |
+| `NoPagination` | N/A (disabled) | Small, bounded lists returned as plain arrays |
 
 ## Common Issues
 

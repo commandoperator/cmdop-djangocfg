@@ -154,10 +154,10 @@ names, missing tags, and unstable operation IDs. Fix the serializer or
 
 ### openapi-python-client not found
 
-The generator wants exactly version 0.28.4. With `uv` installed it fetches that version by itself (`uvx`). Otherwise install it:
+Both the `gen` and `full` extras pin the version that the generator runs with `uvx`. To install the same version separately, use the following command.
 
 ```bash
-pip install openapi-python-client==0.28.4
+pip install openapi-python-client==0.30.0
 ```
 
 ## Browser Request Issues (CORS)

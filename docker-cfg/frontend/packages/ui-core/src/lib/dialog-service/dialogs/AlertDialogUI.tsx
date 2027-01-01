@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useT } from '@djangocfg/i18n';
 import {
   AlertDialog,
@@ -11,7 +11,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../../../components/overlay/alert-dialog';
-import { useHotkey } from '../../../hooks/hotkey/useHotkey';
 import { I18N_KEYS } from '../constants';
 import type { DialogOptions } from '../types';
 
@@ -23,6 +22,7 @@ interface AlertDialogUIProps {
 
 export function AlertDialogUI({ open, options, onClose }: AlertDialogUIProps) {
   const t = useT();
+  const actionRef = useRef<HTMLButtonElement>(null);
 
   // Prepare data before render
   const dialogData = useMemo(() => ({
@@ -32,9 +32,6 @@ export function AlertDialogUI({ open, options, onClose }: AlertDialogUIProps) {
     preventClose: options.preventClose ?? false,
   }), [options, t]);
 
-  // Hotkey: Enter to confirm
-  useHotkey('enter', onClose, { enabled: open, preventDefault: true });
-
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen && !dialogData.preventClose) {
       onClose();
@@ -43,13 +40,18 @@ export function AlertDialogUI({ open, options, onClose }: AlertDialogUIProps) {
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          actionRef.current?.focus({ preventScroll: true });
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{dialogData.title}</AlertDialogTitle>
           <AlertDialogDescription>{dialogData.message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction onClick={onClose}>
+          <AlertDialogAction ref={actionRef} onClick={onClose}>
             {dialogData.confirmText}
           </AlertDialogAction>
         </AlertDialogFooter>

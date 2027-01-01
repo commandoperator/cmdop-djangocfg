@@ -9,6 +9,8 @@
  * Pure and framework-free, so the proxy (server) and `useChangeLocale` (browser) agree on the domain.
  */
 
+import { localeSegment, prefixMode, type LocaleRouting } from './locale-segment';
+
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -45,12 +47,21 @@ export function expireHostOnlyLocaleCookie(secure: boolean): string {
   return `${LOCALE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure ? '; Secure' : ''}`;
 }
 
+export type LanguagePaths = { path: (page: string, locale: string) => string } | LocaleRouting;
+
 /**
  * The present page in another language, for a change of language in the browser. The query and the hash stay: they hold the reader's filters and place.
- * `page` is the path without a language. With `languages` (`defineLanguages`) the address is the final one; without it a prefix is always written, and the
- * proxy takes a needless one off.
+ * `page` is the path without a language. With `defineLanguages` or `createRouting` the address is the final one; without it a prefix is always written, and the
+ * proxy takes a needless one off. A null result asks the caller to reload the current URL unchanged.
  */
-export function addressIn(locale: string, page: string, here: { search: string; hash: string }, languages?: { path: (page: string, locale: string) => string }): string {
+export function addressIn(locale: string, page: string, here: { search: string; hash: string }, languages?: LanguagePaths): string | null {
   const whole = `${page}${here.search}${here.hash}`;
-  return languages ? languages.path(whole, locale) : `/${locale}${whole}`;
+  if (!languages) return `/${locale}${whole}`;
+  if ('path' in languages) return languages.path(whole, locale);
+  const mode = prefixMode(languages);
+  // In never mode the first path segment can be content that happens to look like a locale.
+  if (mode === 'never') return null;
+  const segment = localeSegment(locale, languages.defaultLocale, mode);
+  const path = '/' + page.replace(/^[/\\]+/, '');
+  return (segment ? `/${segment}${path === '/' ? '' : path}` : path) + here.search + here.hash;
 }

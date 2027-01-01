@@ -30,7 +30,7 @@ export interface DialogOptions {
   inputType?: string;
   /** Custom icon component */
   icon?: ReactNode;
-  /** Prevent closing on overlay click */
+  /** Require an explicit answer. Escape and outside clicks cannot dismiss the dialog. */
   preventClose?: boolean;
 }
 

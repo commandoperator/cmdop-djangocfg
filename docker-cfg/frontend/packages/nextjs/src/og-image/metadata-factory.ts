@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { localeSegment as segmentFor, prefixMode, type LocaleRouting } from '../i18n/locale-segment'
 import type { OgSpec } from './types'
 import { resolveOgImage } from './metadata'
 
@@ -18,6 +19,8 @@ export interface SiteMetaConfig {
   ogImage: string
   /** Optional favicon / apple-touch icons forwarded to Metadata.icons. */
   icons?: Metadata['icons']
+  /** Pass the site's createRouting result to share its address rules with useChangeLocale. */
+  routing?: LocaleRouting
   /** Locales for hreflang alternates. Omit for single-locale sites. */
   locales?: readonly string[]
   /** Locale used for x-default hreflang (defaults to "en" or first locale). */
@@ -87,12 +90,25 @@ function buildUrl(siteUrl: string, locale: string | undefined, path: string): st
 
 /** The language as it stands in the address, if it does. */
 function localeSegment(config: SiteMetaConfig, locale: string): string | undefined {
-  if (!config.locales?.length || config.localePrefix === 'never') return undefined
-  return config.localePrefix === 'as-needed' && locale === defaultLocaleOf(config) ? undefined : locale
+  return config.locales?.length ? segmentFor(locale, defaultLocaleOf(config), config.localePrefix) : undefined
 }
 
 const defaultLocaleOf = (config: SiteMetaConfig): string | undefined =>
   config.defaultLocale ?? (config.locales?.includes('en') ? 'en' : config.locales?.[0])
+
+function withRouting(config: SiteMetaConfig): SiteMetaConfig {
+  if (!config.routing) return config
+  const { routing, ...site } = config
+  const { locales, defaultLocale } = routing
+  const localePrefix = prefixMode(routing)
+  if (site.localePrefix && site.localePrefix !== localePrefix) throw new Error('localePrefix differs from routing')
+  if (site.defaultLocale && site.defaultLocale !== defaultLocale) throw new Error('defaultLocale differs from routing')
+  const listed = site.locales
+  if (listed && (listed.length !== locales.length || locales.some(code => !listed.includes(code)))) {
+    throw new Error('locales differ from routing')
+  }
+  return { ...site, locales, defaultLocale, localePrefix }
+}
 
 function buildAlternates(
   config: SiteMetaConfig,
@@ -134,10 +150,11 @@ function buildAlternates(
  *   // content page with its own image
  *   export const metadata = createMetadata({ title: p.name, og: { image: p.image } })
  */
-export function createMetadata(config: SiteMetaConfig, page: PageMeta = {}): Metadata {
+export function createMetadata(site: SiteMetaConfig, page: PageMeta = {}): Metadata {
+  const config = withRouting(site)
   const title = page.title ?? config.name
   const description = page.description ?? config.description
-  const locale = page.locale ?? config.defaultLocale ?? 'en'
+  const locale = page.locale ?? defaultLocaleOf(config) ?? 'en'
   const path = page.path ?? ''
   // Same builder as the canonical below — og:url and canonical name the same
   // page, so they are never allowed to be assembled by two different rules.
@@ -183,5 +200,6 @@ export function createMetadata(config: SiteMetaConfig, page: PageMeta = {}): Met
  * factory. This is the single recommended entry point for app metadata.
  */
 export function makeMetadataFactory(config: SiteMetaConfig) {
-  return (page: PageMeta = {}): Metadata => createMetadata(config, page)
+  const site = withRouting(config)
+  return (page: PageMeta = {}): Metadata => createMetadata(site, page)
 }

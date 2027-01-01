@@ -33,7 +33,7 @@ import { cn } from '../../../lib/utils';
 // open, a press or Esc belongs to that layer (it closes itself); the panel must not also go. Without this, closing a "..." menu by
 // clicking away or pressing Esc took the whole panel with it. A closing layer keeps `data-state="closed"` for its exit animation.
 const NESTED_LAYER =
-    '[data-slot="popover-content"],[role="menu"],[role="listbox"],[data-radix-popper-content-wrapper]';
+    '[data-slot="popover-content"],[role="menu"],[role="listbox"],[role="alertdialog"][data-state="open"],[data-radix-popper-content-wrapper]';
 function nestedLayerOpen(): boolean {
     return Array.from(document.querySelectorAll(NESTED_LAYER)).some(
         (el) => el.getAttribute('data-state') !== 'closed' && !el.closest('[data-state="closed"]'),
@@ -120,7 +120,7 @@ const SidePanel: React.FC<SidePanelProps> & {
             // panel the moment a reader picked a value in it.
             if (
                 target instanceof Element &&
-                target.closest('[data-slot="popover-content"],[role="dialog"],[role="listbox"],[role="menu"]')
+                target.closest('[data-slot="popover-content"],[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"]')
             ) {
                 return;
             }

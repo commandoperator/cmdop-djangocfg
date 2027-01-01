@@ -265,9 +265,10 @@ both entries.
 
 ## Python Clients
 
-A Python target is written by `openapi-python-client` 0.28.4 into the `path` of its `Target`: `attrs` models, one function module for
-each operation, sync and async. django-cfg adds a small class for each tag. With one group the package is the target folder itself;
-with several, each group is a package below it.
+Django CFG runs `openapi-python-client` 0.30.0 in the directory set by `Target.path`.
+It generates `attrs` models and a module with synchronous and asynchronous functions for each operation.
+Django CFG adds a class for each tag. With one group, the target directory is the package.
+With multiple groups, each group gets its own package under that directory.
 
 ```
 sdk/api_client/

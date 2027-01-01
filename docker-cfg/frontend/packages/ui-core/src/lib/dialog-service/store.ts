@@ -22,8 +22,8 @@ interface DialogState {
 interface DialogActions {
   /** Push a standard dialog (alert/confirm/prompt) into the queue */
   enqueue: (request: DialogRequest) => void;
-  /** Resolve & close the current standard dialog */
-  resolve: (result: boolean | string | null) => void;
+  /** Pass the rendered request id from UI callbacks so a late close cannot answer its successor. */
+  resolve: (result: boolean | string | null, requestId?: string) => void;
 
   /** Open auth dialog, returns promise resolved on close */
   openAuth: (options?: AuthDialogOptions) => Promise<boolean>;
@@ -61,9 +61,9 @@ export const dialogStore = createStore<DialogStore>((set, get) => ({
     });
   },
 
-  resolve: (result) => {
+  resolve: (result, requestId) => {
     const { current, queue } = get();
-    if (!current) return;
+    if (!current || (requestId !== undefined && current.id !== requestId)) return;
     current.resolve(result);
     const [next, ...rest] = queue;
     set({ current: next ?? null, queue: rest });

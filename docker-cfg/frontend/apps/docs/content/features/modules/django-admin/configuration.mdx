@@ -269,8 +269,8 @@ Only add `JSONWidgetConfig` when you need to:
 
 #### Other form widgets
 
-`widgets` is read for JSON fields only. `TextWidgetConfig` and `ImagePreviewWidgetConfig` are accepted, but nothing applies them
-yet. For any other field use Django's own `formfield_overrides`:
+For text inputs, `TextWidgetConfig` applies `placeholder`, `max_length` and `rows`.
+`ImagePreviewWidgetConfig` is accepted but has no effect. For custom controls, use Django's `formfield_overrides`.
 
 ```python
 from django import forms

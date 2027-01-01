@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useT } from '@djangocfg/i18n';
 import {
   AlertDialog,
@@ -13,7 +13,6 @@ import {
   AlertDialogTitle,
 } from '../../../components/overlay/alert-dialog';
 import { buttonVariants } from '../../../components/forms/button';
-import { useHotkey } from '../../../hooks/hotkey/useHotkey';
 import { cn } from '../../utils';
 import { I18N_KEYS } from '../constants';
 import type { DialogOptions } from '../types';
@@ -32,6 +31,7 @@ export function ConfirmDialogUI({
   onCancel,
 }: ConfirmDialogUIProps) {
   const t = useT();
+  const actionRef = useRef<HTMLButtonElement>(null);
 
   // Prepare data before render
   const dialogData = useMemo(() => {
@@ -47,10 +47,6 @@ export function ConfirmDialogUI({
     };
   }, [options, t]);
 
-  // Hotkey: Enter to confirm, Escape to cancel
-  useHotkey('enter', onConfirm, { enabled: open, preventDefault: true });
-  useHotkey('escape', onCancel, { enabled: open });
-
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen && !dialogData.preventClose) {
       onCancel();
@@ -59,7 +55,14 @@ export function ConfirmDialogUI({
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onOpenAutoFocus={(event) => {
+          // Radix focuses Cancel by default. Keep that safe choice for destructive actions.
+          if (dialogData.isDestructive) return;
+          event.preventDefault();
+          actionRef.current?.focus({ preventScroll: true });
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{dialogData.title}</AlertDialogTitle>
           <AlertDialogDescription>{dialogData.message}</AlertDialogDescription>
@@ -71,7 +74,7 @@ export function ConfirmDialogUI({
           <AlertDialogAction
             onClick={onConfirm}
             className={dialogData.confirmClassName}
-            autoFocus
+            ref={actionRef}
           >
             {dialogData.confirmText}
           </AlertDialogAction>

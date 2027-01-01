@@ -4,6 +4,15 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.826] - 2027-01-01
+
+### Added
+- `@djangocfg/nextjs` accepts the same `createRouting` result in `makeMetadataFactory({ ...site, routing })` and `useChangeLocale(routing)`. The factory checks for conflicting options. With `localePrefix: 'never'`, switching languages reloads the current URL without changing the path, filters or fragment.
+
+### Fixed
+- The dialog service respects the focused button on Enter. Destructive confirmations start on Cancel. Closing one question no longer answers the next one, reuses a typed answer or dismisses the parent side panel. Escape respects `preventClose`. Focus returns to the opener after the last question.
+- When a page omits its locale, its canonical and Open Graph URLs use the same default as `x-default`. A site with only Spanish and French no longer gets an English URL.
+
 ## [2.1.825] - 2027-01-01
 
 ### Added

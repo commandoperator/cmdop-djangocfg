@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useCallback, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect } from '../../hooks/dom/useLayoutEffect';
 import { AlertDialogUI, ConfirmDialogUI, PromptDialogUI } from './dialogs';
 import { initDialogAPI, useDialogStore } from './store';
 
@@ -18,18 +19,30 @@ export function DialogProvider({ children }: DialogProviderProps) {
   const current = useDialogStore((s) => s.current);
   const resolve = useDialogStore((s) => s.resolve);
 
+  // A queued dialog has no trigger of its own. Remember the original opener
+  // across keyed remounts, without taking focus back from another control.
+  const busy = current !== null;
+  const opener = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (busy) {
+      opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      return;
+    }
+    const target = opener.current;
+    opener.current = null;
+    if (target?.isConnected && active === document.body) target.focus({ preventScroll: true });
+  }, [busy]);
+
   // Initialize global window.dialog API on mount
   useEffect(() => {
     initDialogAPI();
   }, []);
 
-  // Handle dialog close
-  const handleClose = useCallback(
-    (result: boolean | string | null) => {
-      resolve(result);
-    },
-    [resolve],
-  );
+  // Radix can call both onClick and onOpenChange for the same button.
+  const handleClose = (result: boolean | string | null) => {
+    if (current) resolve(result, current.id);
+  };
 
   // Render current dialog
   const renderDialog = () => {
@@ -70,7 +83,7 @@ export function DialogProvider({ children }: DialogProviderProps) {
   return (
     <>
       {children}
-      {renderDialog()}
+      <Fragment key={current?.id}>{renderDialog()}</Fragment>
     </>
   );
 }

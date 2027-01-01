@@ -7,11 +7,6 @@ description: Show markdown files next to a model in the Django admin with Docume
 
 `DocumentationConfig` shows markdown next to a model: a closed box above the list and above the form, with one section for each file.
 
-<Callout type="warning">
-Set `show_management_commands=False`. Up to 2.4.300 the default, `True`, breaks the list and the form of the model with an `AttributeError`.
-The commands are not shown on the page in any case.
-</Callout>
-
 ## Quick start
 
 ```python
@@ -25,7 +20,6 @@ coin_config = AdminConfig(
     documentation=DocumentationConfig(
         source_dir="docs",
         title="Coin documentation",
-        show_management_commands=False,
     ),
 )
 
@@ -63,7 +57,7 @@ that is not found shows nothing and says nothing.
 | `default_open` | `False` | Open the box, and the first file that was read |
 | `sort_sections` | `True` | Sort the sections by title |
 | `enable_plugins` | `True` | Tables, strikethrough, task lists, links, definition lists and Mermaid |
-| `show_management_commands` | `True` | Set it to `False`, see above |
+| `show_management_commands` | `True` | Accepted for compatibility. It has no effect on the page |
 
 ## Section titles
 

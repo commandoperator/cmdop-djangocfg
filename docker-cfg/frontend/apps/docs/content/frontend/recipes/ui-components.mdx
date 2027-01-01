@@ -163,6 +163,59 @@ import { DataTable } from '@djangocfg/widget-data/data-table';
 - With `pageHref` the pager draws links, so a page opens in a new tab. It has first, previous, next and last; for the numbers in between take `SSRPagination`.
 - A row with `onRowClick` is reached by Tab and opened by Enter; a button or link in a cell does only its own.
 
+## Choose one item from a short list
+
+Use `ChoiceMenu` for an audio track, a language or a display setting. It opens a dropdown on a wide screen and a bottom sheet on a phone.
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+import { ChoiceMenu, LanguageFlag } from '@djangocfg/ui-core'
+
+export function AudioTrack() {
+  const [track, setTrack] = useState('en')
+  return (
+    <ChoiceMenu
+      label="Audio track"
+      value={track}
+      onSelect={setTrack}
+      items={[
+        { id: 'en', name: 'English', leading: <LanguageFlag code="en" />, detail: 'Stereo' },
+        { id: 'ru', name: 'Русский', leading: <LanguageFlag code="ru" /> },
+        { id: 'ko', name: '한국어', mark: 'Unavailable', disabled: true },
+        { id: 'en-commentary', name: 'Director commentary', group: 'Extras' },
+      ]}
+    />
+  )
+}
+```
+
+Keep each `id` stable while its label or availability changes. To control when the list opens, pass `open`
+and `onOpenChange` together. Set `phoneSheet={false}` to keep the dropdown on smaller screens.
+An item with `href` is a link. Use `renderRow` to pass the row props and ref to a router link.
+For long lists with search, use `Combobox`.
+
+## Keep Markdown in your form
+
+Import `MarkdownEditor` from `@djangocfg/widget-editor/markdown`. Store the Markdown string in form state.
+Update it as the person types. If you save to a server, debounce the save separately.
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+import { MarkdownEditor } from '@djangocfg/widget-editor/markdown'
+
+export function Description() {
+  const [text, setText] = useState('')
+  return <MarkdownEditor value={text} onChange={setText} />
+}
+```
+
+Starting in widget-editor 0.1.139, a late render of a recent edit preserves newer keystrokes and the caret.
+Passing a new external value still replaces the document.
+
 ## Sidebar System
 
 Use `SidebarTrigger` inside the same `SidebarProvider` as the navigation. On mobile, pressing Enter on the trigger opens the drawer and moves keyboard focus into it. Tab and Shift+Tab cycle through its controls. Escape closes the drawer and returns focus to the trigger if it is still on the page.

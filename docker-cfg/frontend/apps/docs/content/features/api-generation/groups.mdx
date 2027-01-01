@@ -97,7 +97,7 @@ openapi_client: OpenAPIClientConfig = OpenAPIClientConfig(
 | Parameter | Type | Default | Required | Description |
 |-----------|------|---------|----------|-------------|
 | `name` | `str` | - | Yes | Unique group identifier: letters, digits, `_` and `-`. Used in the schema/documentation URLs (`/cfg/openapi/{name}/...`) and as the group name in `Target.groups` |
-| `apps` | `List[str]` | - | Yes | Apps to include, by the full name in `INSTALLED_APPS` (`"apps.users"`). A wildcard such as `"apps.shop_*"` works for the schema pages; a client then needs `tags` |
+| `apps` | `List[str]` | - | Yes | Apps to include, by the full name in `INSTALLED_APPS` (`"apps.users"`). A pattern such as `"apps.shop_*"` selects matching apps for both the schema pages and generated clients |
 | `title` | `str` | - | Yes | Human-readable title. Shown in Swagger UI and Redoc |
 | `description` | `str` | `""` | No | Detailed explanation of group purpose |
 | `tags` | `List[str]` | `[]` | No | Explicit OpenAPI tag set; when empty it is derived from `apps`. The group's clients and its schema page show only operations with these tags |
@@ -253,6 +253,11 @@ class WalletViewSet(viewsets.ModelViewSet):
 ```
 
 ## Group Discovery
+
+After changing a pattern, regenerate the clients and review the included operations.
+When two apps share the same final name, such as `apps.shop` and `partner.shop`, `django_cfg.W091`
+reports the shared URL prefix. The first matching route handles requests. Rename a module or mount one
+of the apps separately in your own `urls.py`.
 
 ### How an endpoint gets into a group
 

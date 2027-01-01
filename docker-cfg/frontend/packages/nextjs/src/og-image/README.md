@@ -19,7 +19,7 @@ One factory per app; pages declare only what's unique.
 // app/_core/metadata.ts — bind the factory once
 import { makeMetadataFactory } from '@djangocfg/nextjs/og-image'
 import { settings } from './settings'
-import { LOCALES } from '@i18n/locales.config'
+import { routing } from '@i18n/routing'
 
 export const createMetadata = makeMetadataFactory({
   name: settings.app.name,
@@ -27,7 +27,7 @@ export const createMetadata = makeMetadataFactory({
   siteUrl: settings.app.siteUrl,
   ogImage: settings.app.media.ogimage,     // static brand card (the default)
   icons: { icon: settings.app.media.favicon },
-  locales: LOCALES,                        // omit for single-locale sites
+  routing,                                 // omit for a single-language site
 })
 
 // any page.tsx
@@ -109,8 +109,16 @@ entry point.
 | `siteUrl` | `string` | absolute origin, e.g. `https://example.com` |
 | `ogImage` | `string` | static brand OG image URL |
 | `icons?` | `Metadata['icons']` | favicon / apple-touch |
+| `routing?` | Result of `createRouting` | Reuse the proxy’s locale list, default and prefix mode |
+| `localePrefix?` | `'always'`, `'as-needed'` or `'never'` | Prefix mode for an explicit locale list. Defaults to `'always'` |
 | `locales?` | `readonly string[]` | for hreflang; omit for single-locale |
 | `defaultLocale?` | `string` | x-default locale (defaults `en` / first) |
+
+Pass the same routing object to `useChangeLocale(routing)` to keep switches and canonical links in sync.
+With `localePrefix: 'never'` the switch updates the preference cookie and reloads the current URL.
+The factory rejects an explicit locale list, default or prefix mode that conflicts with `routing`.
+For translated pages with different sets of indexed languages, use `defineLanguages` and its
+`alternates` method. Sites with custom locale prefixes need their own URL builder.
 
 **`PageMeta`**
 

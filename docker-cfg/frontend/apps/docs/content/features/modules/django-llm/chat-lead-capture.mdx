@@ -37,6 +37,7 @@ stored in the admin, and the system check `django_cfg.W066` says so.
 |---|---|---|
 | `consent_text` | required | What the person agrees to on the card: who receives the contact and why (10 to 1000 characters). One text, or one per language: `{"en": "...", "ko": "..."}`. The first is for every other language |
 | `consent_version` | `"1"` | Change it with the text: a form sent against another version is refused |
+| `offer` | `True` | Set to `False` to hide both the form and the confirmation card. Existing requests remain available in the admin, with retention and CRM delivery unchanged. |
 | `fields` | `["name", "email", "phone", "note"]` | Fields the card asks for; must include `email` or `phone` |
 | `per_actor_day` | `3` | Requests per visitor or user per UTC day |
 | `per_ip_day` | `10` | Requests per client IP per UTC day |
@@ -48,7 +49,7 @@ stored in the admin, and the system check `django_cfg.W066` says so.
 | `email_to` | `None` | Who gets that email; `None` = `admin_emails` |
 | `telegram` | `False` | Also post each request (summary and contact) to Telegram |
 | `telegram_chat_id` | `None` | Chat for that note; `None` = the Telegram module's default chat |
-| `from_account` | `False` | Signed-in people send a finished request with one press instead of filling the form, see below |
+| `from_account` | `False` | Use the signed-in person’s account details for the confirmation card. |
 | `encryption_key` | `None` | Key the contact is sealed with; `None` = derived from `SECRET_KEY` |
 
 ## How it works
@@ -106,6 +107,7 @@ handoff=ChatHandoffConfig(consent_text="...", consent_version="2026-12", to_rece
 - **One request is one lead**, by the key `chat-request:<id>`, also when it is sent twice.
 - **Nothing is lost and nobody waits.** The lead is kept in the transaction that stores the request, and a queue sends it. If something breaks in between, the request still stands, and a job tries again every five
   minutes. The column "lead note" in the admin says *waiting*, *sent* (the delivery has it and repeats until the CRM answers) or *NOT SENT* (the contact cannot be read with the current keys).
+- Requests from accounts with `is_test_account` are stored locally. They create no CRM lead.
 - Name the source at the CRM first, or its leads may be held there.
 - Not beside an `on_handoff` that sends the same request: that makes two leads (`django_cfg.W088`). A receiver that is not configured is an error at the start (`django_cfg.E087`).
 
@@ -118,9 +120,10 @@ written. Together with `assistant_opened` and `assistant_started` they make a [f
 
 ## The assistant writes it, the person sends it
 
-A signed-in person has an account with an email, so they need no form. With `from_account=True` the assistant writes the request
-itself ("let me pass this to the team") and a card shows the exact text, the masked contact, your consent text and **Send**.
-Nothing goes out before the press. Visitors keep the form.
+With `from_account=True`, a signed-in person sees the exact request, their masked contact details, your consent text
+and **Send**. The card uses the account details allowed by `handoff.fields`. If the account lacks a permitted way to reply,
+the card asks only for the contact fields enabled for replies. The person can review the request before sending it.
+Signed-out visitors still see the form.
 
 It needs `@djangocfg/widget-chat` 0.1.90 or later (an older widget shows no card), wired like the form:
 
@@ -137,9 +140,9 @@ dataRenderers={{
 The rules are the server's, not the prompt's:
 
 - What is sent is the text stored with the card. Neither the browser nor the model can change it after it was shown.
-- Only the newest card of a chat can be sent, once. A second press answers the first result.
-- The contact is read from the account at the press and never enters the conversation. If the account has neither email nor phone, the card asks for one.
-- A "yes, send it" in words sends nothing; the assistant points at the button. A misread "sounds good" must not send a request.
+- Only the newest card can be sent. Once the server saves a successful send or a final refusal, a second press returns that result without calling the hook again. A temporary refusal allows another attempt.
+- The server reads the account again at the time of the press. Submitted fields cannot replace a known contact or supply a field the card never requested.
+- The person must press **Send**. A reply such as “sounds good” in the chat leaves the card awaiting confirmation.
 - `per_actor_day` caps requests per person and day (counted in the cache).
 
 The assistant reads on its next turn whether the card was sent, refused or left.
@@ -185,10 +188,12 @@ It works without `handoff`. The default kind then offers this desk's card to sig
 
 
 - `store` may be called again with the same `request.id` when it succeeded and our own write failed. Answer with the same reference.
-- `RequestRefused(reason)` from `store` ends the card with your reason. Any other exception means "not sent": the person can try again.
+- Raising `RequestRefused(reason)` from `store` ends the request and displays the reason. Writes by the hook in the card transaction roll back.
+- For a temporary refusal, raise `RequestRefused("Please try again later.", again=True)`. With `@djangocfg/widget-chat` 0.1.117 or later the card keeps the text and send button. An unexpected hook failure lets the person try again.
 - The transaction is on the chat's database. A row in another database is not rolled back with it: rely on `request.id`.
 - It runs inside a transaction that holds the card, so send emails after commit and keep it short.
-- `request` also has `site`, `context` (the thread's), `language`, `page` and `changed` (contact fields typed on the card).
+- A custom `request_desk` receives edits in `request.changed`, along with `site`, `context`, `language` and `page`.
+- Use `request.ip` for your own rate limit. The built-in chat groups IPv6 addresses by their /64 network. A custom mount supplies the value through `ip_of`.
 
 ## Your own kinds
 

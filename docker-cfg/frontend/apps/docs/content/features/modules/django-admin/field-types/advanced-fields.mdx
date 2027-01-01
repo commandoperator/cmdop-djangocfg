@@ -369,11 +369,7 @@ display_fields=[
 ```
 
 
-<Callout type="warning">
-A made-up `name`, such as `"flags"`, leaves the column empty (`—`) in every row, also when a rule matches. Take the name of a real field.
-
-</Callout>
-
+The column can have a virtual name such as `flags`. Each badge rule reads its own field from the row.
 
 <Callout type="info">
 **Flexible Conditions**
@@ -396,7 +392,8 @@ box is always "Documentation".
 | `default_open` | `bool` | `False` | Open by default if collapsible |
 | `max_height` | `str \| None` | `"500px"` | Max height with scrolling |
 | `full_width` | `bool` | `True` | Span the full width of the fieldset |
-| `source_file`, `source_field` | `str \| None` | `None` | Accepted, but not used yet |
+| `source_file` | `str \| None` | `None` | Path to a Markdown file relative to the app directory |
+| `source_field` | `str \| None` | `None` | Attribute that holds Markdown when it differs from the column name |
 | `enable_plugins` | `bool` | `True` | Enable mistune plugins (tables, etc.) |
 | `header_icon` | `str \| None` | `"description"` | Accepted; the header has no icon on the stock admin |
 
@@ -435,7 +432,7 @@ class Article(models.Model):
         """)
 ```
 
-For one file under every row use `self.html.markdown_docs("docs/api.md", title="API")` in a method of the admin class, or
+For one file in every row, use `MarkdownField(name="help", source_file="docs/api.md")`. For model-wide documentation, use
 [`DocumentationConfig`](/features/modules/django-admin/documentation).
 
 <Callout type="info">

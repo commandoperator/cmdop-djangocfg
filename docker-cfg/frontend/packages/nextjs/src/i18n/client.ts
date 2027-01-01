@@ -28,7 +28,7 @@ import {
 import { usePathname } from './navigation';
 import { I18nProvider, NextIntlProvider, useDeclaredLocales } from './provider';
 import { routing } from './routing';
-import { addressIn, expireHostOnlyLocaleCookie, localeCookieHeader, sharedCookieDomain } from './shared-locale';
+import { addressIn, expireHostOnlyLocaleCookie, localeCookieHeader, sharedCookieDomain, type LanguagePaths } from './shared-locale';
 
 // Re-export providers
 export { I18nProvider, NextIntlProvider };
@@ -184,7 +184,7 @@ export function useDefaultLocale(): LocaleCode {
 }
 
 /**
- * Hook to change current locale
+ * Pass the result of createRouting or defineLanguages to switch directly to the final URL.
  *
  * @example
  * ```tsx
@@ -195,10 +195,11 @@ export function useDefaultLocale(): LocaleCode {
  * </button>
  * ```
  */
-export function useChangeLocale(languages?: { path: (page: string, locale: string) => string }) {
+export function useChangeLocale(languages?: LanguagePaths) {
   const pathname = usePathname();
 
   return (locale: LocaleCode) => {
+    const destination = addressIn(locale, pathname, window.location, languages);
     // Set NEXT_LOCALE so middleware remembers the choice, on the registrable domain so every host of the family
     // reads it (see ./shared-locale); the host-only twin is expired so it cannot shadow the shared one.
     const secure = window.location.protocol === 'https:';
@@ -208,7 +209,8 @@ export function useChangeLocale(languages?: { path: (page: string, locale: strin
 
     // Hard navigation to force full page reload with new locale
     // (ensures server components re-render with updated translations)
-    window.location.href = addressIn(locale, pathname, window.location, languages);
+    if (destination === null) window.location.reload();
+    else window.location.href = destination;
   };
 }
 

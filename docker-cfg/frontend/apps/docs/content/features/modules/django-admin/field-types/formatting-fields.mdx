@@ -245,7 +245,7 @@ Format datetime values with timezone support and relative time display.
 |-----------|------|---------|-------------|
 | `name` | `str` | *required* | Field name |
 | `title` | `str \| None` | `None` | Display title |
-| `datetime_format` | `str \| None` | `None` | Accepted, but not used: the format below is fixed |
+| `datetime_format` | `str \| None` | `None` | A Python `strftime` format for the date and time. By default they appear on separate lines |
 | `show_relative` | `bool` | `True` | Show relative time ("2 hours ago") |
 | `use_local_tz` | `bool` | `True` | Convert to local timezone |
 | `empty_value` | `str` | `"—"` | Value when None |
@@ -266,7 +266,7 @@ class MyConfig(DjangoConfig):
 
 ### Display Format
 
-DateTimeField renders in a clean multi-line format:
+By default, `DateTimeField` shows the date and time on separate lines. Set `datetime_format="%d.%m.%Y %H:%M"` to combine them. The optional relative time stays on its own line.
 
 ```
 2025-11-25        ← Date (bold)

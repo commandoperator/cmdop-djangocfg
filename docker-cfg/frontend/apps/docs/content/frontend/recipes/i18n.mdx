@@ -156,7 +156,7 @@ Give `siteUrl` the production origin as its fallback, as here: without any, a bu
 | `site` | Means | What follows |
 |---|---|---|
 | `'public'` | an edge keeps the pages for everybody | the address says the language, no page sets a cookie, only `/` may look at the reader (`home`) |
-| `'app'` | people sign in, nothing is kept | the language that somebody chose holds on every address |
+| `'app'` | people sign in, nothing is kept | a bare address uses the saved language. An explicit language prefix takes precedence |
 
 ```ts
 // proxy.ts
@@ -188,8 +188,18 @@ import { checkLanguages } from '@djangocfg/nextjs/languages/testing';
 test('the languages hold', () => checkLanguages(languages, proxy, { page: '/pricing/' }));
 ```
 
-It fails when one reader's language would go to all, a choice is forgotten, a kept page sets a cookie, a search engine is redirected, or an old prefix needs two hops. What the edge does it cannot see:
-`languages-check.mjs https://example.com/` of the shared practice asks the live site.
+With `prefix: 'always'`, `checkLanguages` verifies both cases. A saved preference for Russian redirects a bare address
+to its Russian version. Opening an explicit English URL keeps that page in English. The demo uses one `defineLanguages`
+declaration for its proxy, navigation, settings and sign-in paths.
+
+For page-specific hreflang links, use `languages.alternates(path, locale)` or `makeMetadataFactory`.
+When using the factory, set `locales`, `defaultLocale` and `localePrefix` to match your routing.
+Pass the page's `path` and `locale` when generating metadata.
+The older `generateLocalizedMetadata` points to each language's home page.
+
+`checkLanguages` checks for preferences shared across users, lost language choices, cookies on cached pages,
+search engine redirects and multi-step redirects from old prefixes. Run the shared Practice command
+`languages-check.mjs https://example.com/` against the deployed site to check the edge as well.
 
 ## Setup: Middleware
 
@@ -344,7 +354,11 @@ function LanguagePicker() {
 
 ### Languages as links
 
-`LocaleSwitcher` of `@djangocfg/layouts` lists buttons unless you give it addresses. A public site should: search engines follow links, and a visitor can open one in a new tab.
+`LocaleSwitcher` from `@djangocfg/layouts` renders a link for each language when you supply `hrefFor`.
+People can open a translation in a new tab and search engines can follow each link.
+When using `variant="dropdown"`, set `mobileSheet` to show the same choices in a bottom sheet on phones.
+Without `hrefFor`, each dropdown choice has the `menuitemradio` role. Tests can inspect `aria-checked`
+to identify the current language.
 
 ```tsx
 <BaseApp i18n={{ locale, locales, onLocaleChange: changeLocale, hrefFor: (code) => `/${code}${pathname}` }} />
