@@ -16,7 +16,7 @@ from ...pipeline.errors import (
     ToolNotInstalledError,
 )
 
-VERSION = "0.28.4"
+VERSION = "0.30.0"
 INSTALL_HINT = f"install openapi-python-client=={VERSION} (or use uvx with that exact version)"
 
 

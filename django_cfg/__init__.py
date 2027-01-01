@@ -20,7 +20,7 @@ Example:
         databases: dict[str, DatabaseConfig] = {
             "default": DatabaseConfig(
                 engine="django.db.backends.postgresql",
-                name="${DATABASE_URL:mydb}",
+                name="mydb",
             )
         }
 
@@ -29,7 +29,7 @@ Example:
 """
 
 # Version information
-__version__ = "2.4.305"
+__version__ = "2.4.306"
 __license__ = "MIT"
 
 __author__ = "django-cfg"

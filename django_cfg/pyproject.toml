@@ -10,7 +10,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-cfg"
-version = "2.4.305"
+version = "2.4.306"
 description = "Build SaaS apps with Django using typed settings and reusable modules."
 readme = "README.md"
 keywords = [
@@ -204,7 +204,7 @@ geoip = [
 #   Proto  (buf, swift, grpc):     brew install bufbuild/buf/buf swift-protobuf grpc-swift
 gen = [
     # OpenAPI → Python clients
-    "openapi-python-client>=0.21,<1",
+    "openapi-python-client==0.30.0",
     # Proto → Python stubs (used by the generator's proto tools)
     "grpcio-tools>=1.50.0,<2.0",
     "protobuf>=5.0,<7.0",
@@ -362,7 +362,7 @@ full = [
     "uvicorn>=0.53,<1.0",
     "websockets>=13,<17",
     # gen (django_generator)
-    "openapi-python-client>=0.21,<1",
+    "openapi-python-client==0.30.0",
     "sqlmodel>=0.0.16,<1.0",
     "sqlalchemy>=2.0,<3.0",
     "alembic>=1.13,<2.0",
@@ -528,7 +528,7 @@ dev = [
     "psutil>=7.0.0",
     "aiohttp>=3.14.5,<4.0",  # October 2026 security and compatibility fixes.
     "pytest-asyncio>=1.2.0,<2.0",
-    "pytest>=8.4.2,<9.0",
+    "pytest>=9.0.3,<10.0",
     "pytest-django>=4.11.1,<5.0",
     "fakeredis>=2.31.3,<3.0",
     "django-rq>=4.2.0",  # 4.2: cron job name + cron admin pages; schedules run on rq's native cron (rqcron)

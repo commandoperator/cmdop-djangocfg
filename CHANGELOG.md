@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.306] - 2027-01-01
+
 ### Added
 - The request card of the chat: `RequestRefused(reason, again=True)` is "not now", such as "too many within the hour": the reason is shown and the card keeps its text and its button. It needs `@djangocfg/widget-chat` 0.1.117; an older one shows the reason and gives the button back after a reload.
 - `django_cfg.W091`: two apps of the API groups have one last name (`apps.shop`, `partner.shop`) and stand at one address, where only the first answers.

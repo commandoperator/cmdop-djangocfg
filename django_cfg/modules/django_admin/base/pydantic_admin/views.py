@@ -156,10 +156,6 @@ class ViewMixin:
                 extra_context['documentation_sections'] = doc_config.get_sections(app_path)
 
 
-                # Add management commands if enabled
-                if doc_config.show_management_commands:
-                    extra_context['management_commands'] = doc_config._discover_management_commands(app_path)
-
                 # Add Mermaid resources if plugins enabled
                 if doc_config.enable_plugins:
                     from django_cfg.modules.django_admin.utils.markdown.mermaid_plugin import (
@@ -190,10 +186,6 @@ class ViewMixin:
                 extra_context['documentation_config'] = doc_config
                 extra_context['documentation_sections'] = doc_config.get_sections(app_path)
 
-
-                # Add management commands if enabled
-                if doc_config.show_management_commands:
-                    extra_context['management_commands'] = doc_config._discover_management_commands(app_path)
 
                 # Add Mermaid resources if plugins enabled
                 if doc_config.enable_plugins:
@@ -273,5 +265,10 @@ class ViewMixin:
             except ImportError:
                 logger.warning("LocationFieldWidget not available, using default widget")
 
-        # Fall back to default Django behavior
-        return super().formfield_for_dbfield(db_field, request, **kwargs)
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        # AdminConfig.widgets for a text field (TextWidgetConfig); a JSON field has taken its own above
+        if formfield is not None and field_class_name != 'JSONField':
+            options = getattr(self.__class__, '_field_widget_configs', {}).get(db_field.name, {})
+            attrs = {'maxlength' if key == 'max_length' else key: options[key] for key in ('placeholder', 'max_length', 'rows') if key in options}
+            getattr(formfield.widget, 'widget', formfield.widget).attrs.update(attrs)
+        return formfield

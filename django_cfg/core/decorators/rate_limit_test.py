@@ -182,3 +182,32 @@ class TestRateLimitException:
         assert exc.remaining == 0
         assert exc.reset_in == 3600
         assert "Rate limit exceeded" in str(exc)
+
+
+class TestRefusedRequests:
+    """A refusal names the true wait, and asking again does not move it."""
+
+    def test_the_wait_is_until_the_oldest_leaves(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        with patch("django_cfg.core.decorators.rate_limit.time.time") as clock:
+            for now, expected in ((1000, (True, 1, 60)), (1020, (True, 0, 40)), (1030, (False, 0, 30)), (1059, (False, 0, 1)), (1061, (True, 0, 19))):
+                clock.return_value = now
+                assert _check_rate_limit_memory("wait", limit=2, window=60) == expected
+
+    @pytest.mark.asyncio
+    async def test_an_async_view_answers_429_and_carries_the_headers(self):
+        from django.http import HttpResponse
+        from django.test import RequestFactory
+
+        @rate_limit(key="ip", rate="1/minute")
+        async def view(request):
+            return HttpResponse("ok")
+
+        with patch("django_cfg.core.decorators.rate_limit._check_rate_limit") as check:
+            check.return_value = (True, 0, 60)
+            assert (await view(RequestFactory().get("/")))["X-RateLimit-Remaining"] == "0"
+            check.return_value = (False, 0, 12)
+            refused = await view(RequestFactory().get("/"))
+        assert refused.status_code == 429 and refused["Retry-After"] == "12"

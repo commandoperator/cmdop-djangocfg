@@ -23,6 +23,7 @@ class StatusBadge:
 
     # Status mappings
     STATUS_MAPPINGS = {
+        'inactive': BadgeVariant.SECONDARY,  # before 'active', which stands in it
         'active': BadgeVariant.SUCCESS,
         'success': BadgeVariant.SUCCESS,
         'completed': BadgeVariant.SUCCESS,
@@ -31,7 +32,6 @@ class StatusBadge:
         'failed': BadgeVariant.DANGER,
         'error': BadgeVariant.DANGER,
         'cancelled': BadgeVariant.DANGER,
-        'inactive': BadgeVariant.SECONDARY,
     }
 
     @classmethod
@@ -58,6 +58,9 @@ class StatusBadge:
             if keyword in status_lower:
                 variant = mapped_variant
                 break
+
+        if 'variant' in config.model_fields_set:
+            variant = config.variant
 
         # Use custom mapping if provided
         if config.custom_mappings and lookup_key in config.custom_mappings:

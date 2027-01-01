@@ -20,7 +20,7 @@ class BadgeField(FieldConfig):
 
     variant: Optional[Literal["primary", "secondary", "success", "danger", "warning", "info"]] = Field(
         None,
-        description="Badge color variant"
+        description="Colour of the badge, whatever the value is; a value in label_map takes the colour from there"
     )
     label_map: Optional[Dict[Any, str]] = Field(
         None,

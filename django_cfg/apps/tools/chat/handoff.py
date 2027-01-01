@@ -20,6 +20,7 @@ from django_cfg.modules.django_llm.agent.chat.handoff import Consent, HandoffDes
 from django_cfg.modules.django_llm.agent.chat.request import ChatRequest, RequestDesk, account_contact
 
 log = logging.getLogger(__name__)
+_TEST = "test account"
 
 
 def get_desk() -> HandoffDesk | None:
@@ -47,12 +48,12 @@ def get_request_desk() -> RequestDesk | None:
     if config.request_desk is not None:
         return _own_desk(config.request_desk)
     cfg = config.handoff
-    if cfg is None or not cfg.from_account:
+    if cfg is None or not cfg.offer or not cfg.from_account:
         return None
     return RequestDesk(
         on_request=store_request,
         consent=Consent(cfg.consent_text, cfg.consent_version),
-        contact_of=lambda user: {key: value for key, value in account_contact(user).items() if key in cfg.fields},
+        account_fields=tuple(cfg.fields),
         per_day=cfg.per_actor_day,
     )
 
@@ -74,19 +75,22 @@ def store_request(request: ChatRequest) -> str:
     from django_cfg.apps.tools.chat.models import Handoff
 
     cfg = chat_config().handoff
+    # What the account has comes from the account: our card asks only for what it lacks, so another value came from something else than the card.
+    known = {key: value for key, value in account_contact(request.user).items() if key in request.contact}
+    contact = {**request.contact, **known}
     row, created = Handoff.objects.get_or_create(
         id=request.id,
         defaults={
             "thread_id": request.thread_id, "owner": request.user, "site": request.site, "kind": request.kind, "summary": request.text,
-            "contact": seal(request.contact, cfg.encryption_key.get_secret_value() if cfg.encryption_key is not None else None),
+            "contact": seal(contact, cfg.encryption_key.get_secret_value() if cfg.encryption_key is not None else None),
             "consent_version": request.consent_version, "consent_language": request.language, "page": request.page,
             "lead_note": Handoff.Note.NONE if cfg.to_receiver is None else Handoff.Note.PENDING,
         },
     )
     if created and cfg.to_receiver is not None:
-        transaction.on_commit(lambda: to_the_crm(row, request.contact), robust=True)
+        transaction.on_commit(lambda: to_the_crm(row, contact), robust=True)
     if created:
-        transaction.on_commit(lambda: notify(row, request.contact), robust=True)
+        transaction.on_commit(lambda: notify(row, contact), robust=True)
     return ""
 
 
@@ -121,13 +125,21 @@ def with_the_row(row, contact: dict, request) -> None:
 
 
 def to_the_crm(row, contact: dict, visit=None) -> None:
-    """Give the request to `django_leads`, which keeps it until the CRM has it, and say so on the row. Doing it twice sends it once: the key is the row's."""
+    """Give the request to `django_leads`, which keeps it until the CRM has it, and say so on the row. Doing it twice sends it once: the key is the row's.
+    A test account's request stays here: a store's reviewer who tries the chat is no lead."""
     from django_cfg.apps.tools.chat.models import Handoff
     from django_cfg.modules.django_leads import hand_over
 
+    if _by_test_account(row):
+        Handoff.objects.filter(pk=row.pk).update(lead_note=Handoff.Note.NONE)
+        return
     cfg = chat_config().handoff
     hand_over(lead_of(row, contact, cfg.source, visit), to=cfg.to_receiver)
     Handoff.objects.filter(pk=row.pk).update(lead_note=Handoff.Note.SENT)
+
+
+def _by_test_account(row) -> bool:
+    return row.owner_id is not None and bool(getattr(row.owner, "is_test_account", False))
 
 
 def lead_of(row, contact: dict, source: str, visit=None):
@@ -221,7 +233,7 @@ def send_email(row, contact: dict) -> None:
             people = list((cfg.email_to if cfg is not None else None) or get_admin_emails())
             if not people:
                 raise ValueError("no recipient: set handoff.email_to or admin_emails")
-            where = " · ".join(x[:64] for x in (row.site, row.kind) if x)
+            where = " · ".join(x[:64] for x in (row.site, row.kind, _TEST if _by_test_account(row) else "") if x)
             DjangoEmailService().send_now(
                 f"New request from the chat{f' ({where})' if where else ''}", plain_text(row, contact), people,
                 reply_to=[contact["email"]] if contact.get("email") else None, log_key="chat_request",
@@ -286,7 +298,7 @@ def plain_text(row, contact: dict) -> str:
 
 def telegram_text(row, contact: dict) -> str:
     """The note: summary and contact, every piece cut before it is escaped (a cut never splits an entity)."""
-    where = " · ".join(escape(x[:64]) for x in (row.kind, row.site) if x)
+    where = " · ".join(escape(x[:64]) for x in (row.kind, row.site, _TEST if _by_test_account(row) else "") if x)
     lines = [f"<b>New request</b>{f' ({where})' if where else ''}"]
     if row.summary:
         lines.append(escape(row.summary[:600]))

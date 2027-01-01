@@ -12,7 +12,8 @@ nothing. The press does, and the rules are here, not in the prompt:
 *   Contact comes from the account when the person presses. What the account lacks is asked for on the card, never in the chat.
 *   One request per card: a second press answers the first result. `ChatRequest.id` is made with the card and never changes, so a
     hook that wrote its row while our own write failed gets the same id again and must answer with the same reference.
-*   `RequestRefused(reason)` is the project's no, shown on the card. Any other exception is "not sent, try again".
+*   `RequestRefused(reason)` is the project's no, shown on the card, which it ends. `RequestRefused(reason, again=True)` is "not now": the
+    reason is shown and the button stays. Any other exception is "not sent, try again".
 
 For signed-in people. A visitor has no account to take the contact from: give their kind `request_human_tool` (`chat.handoff`).
 """
@@ -33,7 +34,7 @@ from django.utils import timezone
 from pydantic import BaseModel
 from pydantic_ai import ModelRetry, RunContext, ToolReturn
 
-from django_cfg.modules.django_llm.agent.capabilities.closing_tools import closes_answer
+from django_cfg.modules.django_llm.agent.capabilities.closing_tools import NO_CARD, closes_answer
 from django_cfg.modules.django_llm.agent.capabilities.press_cards import press_card
 from django_cfg.modules.django_llm.agent.chat.actor import as_actor
 from django_cfg.modules.django_llm.agent.chat.errors import InvalidTurn, NotFound, QuotaExceeded
@@ -45,6 +46,7 @@ log = logging.getLogger(__name__)
 REQUEST_KIND = "request_confirm"  # the card's payload kind
 CONTACT_FIELDS = ("name", "email", "phone")
 SENT, REFUSED = "sent", "refused"
+LATER = "later"  # only an answer to the press, never stored: the card stays open
 
 TOOL_ANSWER = (
     "The card with your text is shown. NOTHING IS SENT YET: only the person can send it, with the button on the card. "
@@ -53,10 +55,12 @@ TOOL_ANSWER = (
 
 
 class RequestRefused(Exception):
-    """The project does not take this request. `reason` is shown to the person (and told to the model), so write it for them."""
+    """The project does not take this request. `reason` is shown to the person (and told to the model), so write it for them.
+    `again=True`: not now, such as "too many within the hour". The card keeps its text and its button."""
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, *, again: bool = False):
         super().__init__(reason)
+        self.again = again
         self.reason = " ".join(str(reason).split())[:300]
 
 
@@ -77,6 +81,7 @@ class ChatRequest:
     language: str = ""  # of the card, as the browser says
     page: str = ""  # path of the page, no query, as the browser says
     consent_version: str = ""
+    ip: str = ""  # where the press came from, as `ip_of` of the mount says, for a limit of yours; the ready chat widens IPv6 to its /64
 
 
 def account_contact(user: Any) -> dict:
@@ -112,6 +117,8 @@ class RequestDesk:
     data_schema: type[BaseModel] | None = None
     check_data: Callable[[Any, Any], Mapping[str, Any]] | None = None
     contact_of: Callable[[Any], dict] = account_contact
+    # In the ready chat the account supplies the contact. Only fields requested on the card may be filled in.
+    account_fields: tuple[str, ...] | None = field(default=None, kw_only=True)
     write_yourself: str | Callable[[Any, dict], str | None] | None = None  # a link: the project's own form
     min_chars: int = 20
     max_chars: int = 1000
@@ -119,6 +126,12 @@ class RequestDesk:
     _now: Callable[[], datetime] = field(default=timezone.now, repr=False)
 
     # ── the card ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    def _known_contact(self, user: Any) -> dict:
+        known = self.contact_of(user)
+        if self.account_fields is None:
+            return known
+        return {key: value for key, value in known.items() if key in self.account_fields}
 
     def draw(self, user: Any, text: str, data: Any = None) -> dict:
         """The card's data. Raises `ModelRetry` for a text the model has to write again."""
@@ -128,10 +141,10 @@ class RequestDesk:
         about: dict = {}
         if self.data_schema is not None:
             about = dict(self.check_data(user, data)) if self.check_data is not None else data.model_dump(mode="json")
-        contact = self.contact_of(user)
+        contact = self._known_contact(user)
         card: dict[str, Any] = {"id": str(uuid.uuid4()), "text": text, "contact": masked(contact)}
         if not contact.get("email") and not contact.get("phone"):
-            card["asks"] = ["email", "phone"]
+            card["asks"] = [key for key in ("email", "phone") if self.account_fields is None or key in self.account_fields]
         if self.recipient:
             texts = {"": self.recipient} if isinstance(self.recipient, str) else dict(self.recipient)
             card["recipient"] = next(iter(texts.values()))
@@ -148,8 +161,8 @@ class RequestDesk:
 
     # ── the press ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    def send(self, service, actor, thread_id: uuid.UUID, request_id: uuid.UUID, raw: Any) -> dict:
-        """Send the request on the card. Returns `{state, reference?, reason?}`: `sent`, or `refused` with the project's reason."""
+    def send(self, service, actor, thread_id: uuid.UUID, request_id: uuid.UUID, raw: Any, *, ip: str = "") -> dict:
+        """Send the request on the card. Returns `{state, reference?, reason?}`: `sent`, or with the project's reason `refused` or `later`."""
         who = as_actor(actor)
         if who is None or not who.is_user:
             raise NotFound(str(request_id))
@@ -163,15 +176,18 @@ class RequestDesk:
                     return self._answer(card)
                 if not newest:
                     raise InvalidTurn("request", "superseded", status=409)
-                request = self._request(who, thread, request_id, card, raw)
-                self._check_cap(who.user)
-                reference = self.on_request(request)
+                try:
+                    # Roll back the hook's writes on refusal, but hold the card lock until the decision is stored.
+                    with transaction.atomic():
+                        request = self._request(who, thread, request_id, card, raw, ip)
+                        self._check_cap(who.user)
+                        reference = self.on_request(request)
+                except RequestRefused as no:
+                    if no.again:
+                        return {"state": LATER, "reason": no.reason}
+                    card = self._store(service, message, index, {"state": REFUSED, "reason": no.reason})
+                    return self._answer(card)
                 card = self._store(service, message, index, {"state": SENT, "reference": str(reference or "")[:120]})
-        except RequestRefused as no:
-            with transaction.atomic():
-                message, index, _ = self._locked_card(service, thread, request_id)
-                card = self._store(service, message, index, {"state": REFUSED, "reason": no.reason})
-            return self._answer(card)
         except (InvalidTurn, NotFound, QuotaExceeded):
             raise
         except Exception as exc:
@@ -210,12 +226,16 @@ class RequestDesk:
         service.message_model.objects.filter(pk=message.pk).update(parts=parts)
         return card
 
-    def _request(self, who, thread, request_id, card: dict, raw: dict) -> ChatRequest:
+    def _request(self, who, thread, request_id, card: dict, raw: dict, ip: str = "") -> ChatRequest:
         if self.consent is not None and (raw.get("consent") is not True or raw.get("consent_version") != card.get("consent", {}).get("version")):
             raise InvalidTurn("consent", "required")
-        known = self.contact_of(who.user)
+        known = self._known_contact(who.user)
         given = raw.get("contact") if isinstance(raw.get("contact"), dict) else {}
         typed = {key: given[key] for key in CONTACT_FIELDS if isinstance(given.get(key), str) and given[key].strip()}
+        if self.account_fields is not None:
+            # An older card may have asked for a field that is no longer enabled.
+            asked = card.get("asks", ())
+            typed = {key: value for key, value in typed.items() if key in self.account_fields and key in asked and key not in known}
         contact = clean_contact({**known, **typed}, CONTACT_FIELDS)
         page, language = raw.get("page"), raw.get("language")
         return ChatRequest(
@@ -224,7 +244,7 @@ class RequestDesk:
             changed=tuple(key for key in CONTACT_FIELDS if key in typed and contact.get(key) != known.get(key)),
             language=language[:16] if isinstance(language, str) else "",
             page=page.split("?")[0].split("#")[0][:300] if isinstance(page, str) and page.startswith("/") and not page.startswith("//") else "",
-            consent_version=self.consent.version if self.consent is not None else "",
+            consent_version=self.consent.version if self.consent is not None else "", ip=ip,
         )
 
     def _cap_key(self, user) -> str:
@@ -253,7 +273,7 @@ def offer_request_tool(desk: RequestDesk, user: Any) -> Callable[..., Any]:
         try:
             card = await sync_to_async(desk.draw)(user, message, about)
         except RequestRefused as no:
-            return ToolReturn(return_value=f"No card is shown, this request is not possible: {no.reason}")
+            return ToolReturn(return_value=f"No card is shown, this request is not possible: {no.reason} Tell the person so.", metadata=NO_CARD)
         return ToolReturn(return_value=TOOL_ANSWER, metadata=UiPayload(REQUEST_KIND, card))
 
     doc = """Write a request to the team in the person's name and show it on a card with a Send button. Call it when they want

@@ -7,7 +7,6 @@ Renders multiple conditional status badges.
 from typing import Any, Dict, List, Optional
 
 from django.template.loader import render_to_string
-from django.utils.html import format_html
 from django.utils.safestring import SafeString
 
 from ..html import _classes as C
@@ -69,20 +68,13 @@ class StatusBadgesDisplay:
 
         Args:
             obj: Model instance
-            field: Field name (used for validation)
+            field: Name of the column; it need not be a field of the model
             config: Configuration options
 
         Returns:
             HTML string with badges
         """
         config = config or {}
-
-        # Validate field exists
-        if not hasattr(obj, field):
-            return format_html(
-                '<span class="cfg-danger cfg-strong">StatusBadgesField Error: Field "{}" not found</span>',
-                field,
-            )
 
         badge_rules = config.get('badge_rules', [])
 

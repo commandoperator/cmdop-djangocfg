@@ -231,7 +231,7 @@ WidgetRegistry.register(
 )
 
 # Decimal widget
-from ..utils.displays import DecimalDisplay
+from ..utils.displays import DecimalDisplay, ForeignKeyDisplay
 
 WidgetRegistry.register(
     "decimal",
@@ -257,6 +257,8 @@ WidgetRegistry.register(
     lambda obj, field, cfg: LinkDisplay.from_field(obj, field, cfg)
 )
 
+WidgetRegistry.register("foreignkey", ForeignKeyDisplay.from_field)
+
 WidgetRegistry.register(
     "status_badges",
     lambda obj, field, cfg: StatusBadgesDisplay.from_field(obj, field, cfg)
@@ -280,10 +282,27 @@ WidgetRegistry.register(
 # Markdown widget
 from ..utils.html.markdown_integration import MarkdownIntegration
 
+
+def _markdown_of(obj: Any, field: str, cfg: Optional[Dict[str, Any]]) -> str:
+    """`source_file` (from the app's folder), else `source_field`, else the field itself."""
+    cfg = cfg or {}
+    if cfg.get('source_file'):
+        from pathlib import Path
+
+        from django.apps import apps
+
+        from ..config.documentation._loader import resolve_path
+
+        path = Path(apps.get_app_config(obj._meta.app_label).path) / cfg['source_file']
+        path = path if path.is_file() else resolve_path(cfg['source_file'])
+        return path.read_text(encoding='utf-8') if path is not None and path.is_file() else ""
+    return getattr(obj, cfg.get('source_field') or field, "") or ""
+
+
 WidgetRegistry.register(
     "markdown",
     lambda obj, field, cfg: MarkdownIntegration.markdown_docs(
-        content=getattr(obj, field, "") or "",
+        content=_markdown_of(obj, field, cfg),
         collapsible=cfg.get('collapsible', True) if cfg else True,
         title=cfg.get('title', 'Documentation') if cfg else 'Documentation',
         icon=cfg.get('header_icon', 'description') if cfg else 'description',

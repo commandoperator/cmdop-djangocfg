@@ -345,6 +345,13 @@ class NoPagination(PageNumberPagination):
         """
         return Response(data)
 
+    def get_paginated_response_schema(self, schema):
+        """A plain list, as it is answered: a generated client expected `{count, results, ...}`."""
+        return schema
+
+    def get_schema_operation_parameters(self, view):
+        return []
+
 
 # class CursorPaginationEnhanced(PageNumberPagination):
 #     """

@@ -7,7 +7,7 @@ answer again. Instructions do not stop it. A tool marked with ``closes_answer`` 
     async def offer_viewing(ctx, listing: str) -> ToolReturn: ...
 
 The next model request is skipped only when every tool of the last response is marked, all of them succeeded, and that response
-has text. So a tool whose result the model still has to read must not be marked, and an unmarked tool beside it wins.
+has text. A marked tool that drew nothing this time says so with `metadata=NO_CARD`. So a tool whose result the model still has to read must not be marked, and an unmarked tool beside it wins.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pydantic_ai.capabilities import Hooks
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolReturnPart
 
 _MARK = "__closes_answer__"
+NO_CARD = {"card": False}  # `ToolReturn(metadata=NO_CARD)`: nothing was drawn this time, the model has to say why
 
 
 def closes_answer[F: Callable[..., Any]](tool: F) -> F:
@@ -36,7 +37,7 @@ def answered_already(messages: list[Any], closing: frozenset[str]) -> str:
     if len(messages) < 2 or not isinstance(messages[-1], ModelRequest) or not isinstance(messages[-2], ModelResponse):
         return ""
     results = messages[-1].parts
-    if not results or not all(isinstance(p, ToolReturnPart) and p.tool_name in closing and p.outcome == "success" for p in results):
+    if not results or not all(isinstance(p, ToolReturnPart) and p.tool_name in closing and p.outcome == "success" and p.metadata != NO_CARD for p in results):
         return ""
     said = "".join(p.content for p in messages[-2].parts if isinstance(p, TextPart))
     return said if said.strip() else ""
@@ -53,4 +54,4 @@ def closing_tools_capability(closing: frozenset[str]) -> Hooks[Any]:
     return Hooks(before_model_request=skip)
 
 
-__all__ = ["answered_already", "closes_answer", "closing_tool_names", "closing_tools_capability"]
+__all__ = ["NO_CARD", "answered_already", "closes_answer", "closing_tool_names", "closing_tools_capability"]

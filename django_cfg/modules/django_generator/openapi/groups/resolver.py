@@ -16,7 +16,7 @@ Resolution rules (first match wins):
   1. Explicit `OpenAPIGroupConfig.tags` → use verbatim.
   2. `cfg_<x>` group → ops with `{"cfg", "<x>"}` ⊆ tags. The auto-stamped
      pair guarantees the match. Custom Swagger tags ride along for free.
-  3. App-side group with `apps=["apps.<X>"]` → ops where any tag matches
+  3. App-side group with `apps=["apps.<X>"]` (`apps.shop_*` stands for the installed apps it matches) → ops where any tag matches
      `<X>` (case-insensitive) AND the op is **not** a django-cfg op
      (i.e. `"cfg"` not in tags) — keeps demo `profiles` from dragging in
      `cfg:accounts`.
@@ -43,7 +43,7 @@ def resolve_tags(
         return set(group.tags)
 
     short_names: set[str] = set()
-    for app in group.apps:
+    for app in _named(group.apps):
         short = app.split(".")[-1]
         short_names.add(short.lower())
 
@@ -81,6 +81,17 @@ def resolve_tags(
                 break
 
     return found
+
+
+def _named(patterns: list[str]) -> list[str]:
+    """`apps.shop_*` as the installed apps it stands for; everything else as it is."""
+    from django.conf import settings
+
+    installed = [entry.split(".apps.")[0] if entry.endswith("Config") else entry for entry in getattr(settings, "INSTALLED_APPS", ())]
+    out: list[str] = []
+    for pattern in patterns:
+        out += [app for app in installed if fnmatch.fnmatchcase(app, pattern)] if any(c in pattern for c in "*?[") else [pattern]
+    return out
 
 
 def resolve_tags_by_name(

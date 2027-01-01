@@ -509,7 +509,8 @@ class RequestView(ChatView):
     def post(self, request, thread_id, request_id):
         if self.desk is None:
             raise NotFound("requests")
-        return Response(s.RequestSentSerializer(self.desk.send(self.service, self.actor(request), thread_id, request_id, request.data)).data)
+        ip = self.ip_of(request) if self.ip_of is not None else ""
+        return Response(s.RequestSentSerializer(self.desk.send(self.service, self.actor(request), thread_id, request_id, request.data, ip=ip)).data)
 
 
 class ClaimView(ChatView):

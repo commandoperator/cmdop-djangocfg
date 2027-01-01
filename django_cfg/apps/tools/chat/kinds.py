@@ -56,12 +56,13 @@ def build_default_kind(cfg: ChatConfig) -> kinds.ChatKind:
     tools: list = []
     payload_kinds: frozenset[str] = frozenset()
     desk = None
-    if cfg.handoff is not None:  # opt-in: the tool and its card kind exist only when the project switched lead capture on
+    handoff = cfg.handoff if cfg.handoff is not None and cfg.handoff.offer else None
+    if handoff is not None:  # opt-in: the tool and its card kind exist only when the project switched lead capture on
         from django_cfg.modules.django_llm.agent.chat.handoff import PART_KIND, Consent, request_human_tool
 
-        tools = [request_human_tool(Consent(cfg.handoff.consent_text, cfg.handoff.consent_version), fields=cfg.handoff.fields)]
+        tools = [request_human_tool(Consent(handoff.consent_text, handoff.consent_version), fields=handoff.fields)]
         payload_kinds = frozenset({PART_KIND})
-    if cfg.request_desk is not None or (cfg.handoff is not None and cfg.handoff.from_account):
+    if cfg.request_desk is not None or (handoff is not None and handoff.from_account):
         from django_cfg.apps.tools.chat.handoff import get_request_desk
         from django_cfg.modules.django_llm.agent.chat.request import REQUEST_KIND, offer_request_tool
 

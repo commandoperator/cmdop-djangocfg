@@ -6,7 +6,6 @@ django_cfg.E051  realtime.backend="redis" without DjangoConfig.redis_url.
 django_cfg.W050  uvicorn below 0.53: no write flow control for slow WebSocket clients (0.52.1) and a keep-alive
                  timer that drops upgraded sockets (0.53.0). Install `django-cfg[realtime]`.
 django_cfg.W051  uvicorn is installed without a WebSocket library (`websockets` or `wsproto`): every handshake fails.
-django_cfg.W052  an `invalidated_by` topic whose name has neither ':' nor '.': no client cache key can carry it.
 """
 
 from __future__ import annotations
@@ -82,28 +81,3 @@ def check_realtime(app_configs, **kwargs):
         redis_url=getattr(config, "redis_url", None) if config is not None else None,
         debug=bool(settings.DEBUG),
     )
-
-
-def untaggable_markers(markers) -> list:
-    """W052 for each `invalidated_by` topic a cache-key middleware cannot carry: its name has neither ':' nor '.'."""
-    return [
-        Warning(
-            f"{label}: invalidated_by({pattern!r}) cannot tag a cache key",
-            hint="The cache-key middleware reads only key parts with ':' or '.' as topics; rename the topic "
-                 "(e.g. 'orders.list') or drop the marker.",
-            id="django_cfg.W052",
-        )
-        for label, pattern in markers
-        if ":" not in pattern and "." not in pattern
-    ]
-
-
-@register(Tags.urls)
-def check_realtime_markers(app_configs, **kwargs):
-    from django_cfg.modules.django_realtime.backends import get_realtime_config
-
-    if not get_realtime_config().enabled:
-        return []
-    from django_cfg.modules.django_realtime.openapi import invalidation_markers
-
-    return untaggable_markers(invalidation_markers())

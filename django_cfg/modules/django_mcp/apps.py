@@ -69,9 +69,6 @@ class DjangoMCPConfig(AppConfig):
         # reserved-name conflict fails closed instead of replacing a tool.
         self._register_knowledge_tools()
 
-        # Step 3: Register connection signal for resource limits
-        self._register_connection_signal()
-
     def _register_default_tools(self):
         """Register the default MCP tools (introspection, query, aggregation).
 
@@ -197,22 +194,3 @@ class DjangoMCPConfig(AppConfig):
             )
 
         return count
-
-    def _register_connection_signal(self):
-        """Register connection signal to enforce resource limits."""
-        from django.db.backends.signals import connection_created
-        from django.dispatch import receiver
-
-        @receiver(connection_created)
-        def limit_mcp_resources(sender, connection, **kwargs):
-            """Apply resource limits to MCP database connections."""
-            try:
-                from django_cfg.core.state import get_current_config
-                config = get_current_config()
-                if config and config.mcp and config.mcp.enabled:
-                    with connection.cursor() as cursor:
-                        cursor.execute("SET LOCAL statement_timeout = 5000")
-                        cursor.execute("SET LOCAL work_mem = '16MB'")
-                        cursor.execute("SET LOCAL lock_timeout = 2000")
-            except Exception:
-                pass

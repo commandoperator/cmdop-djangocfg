@@ -163,7 +163,8 @@ def get_standard_dependencies() -> Dict[str, str]:
         "drf-spectacular": "drf_spectacular",
 
         # Tasks & Background Processing
-        "rearq": "rearq",
+        "django-rq": "django_rq",
+        "rq": "rq",
         "redis": "redis",
 
         # Development

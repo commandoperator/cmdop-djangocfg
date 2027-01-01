@@ -45,22 +45,22 @@ def build_urlpatterns(config: ChatConfig):
         authentication_classes=classes,
         search=vectors.search if config.vectors else None,
         actor_of=signed_in_actor,
-        handoff=get_desk(),
+        handoff=get_desk() if config.handoff is not None and config.handoff.offer else None,
         requests=get_request_desk(),
+        ip_of=client_bucket,
         dictation=config.dictation if isinstance(config.dictation, bool) else config.dictation.policy(),
         **public_mount(config),
     )
 
 
 def public_mount(config: ChatConfig) -> dict:
-    """What `audience='public'` adds to the mount: visitor tokens, the client IP and the kinds a visitor may start."""
+    """What `audience='public'` adds to the mount: visitor tokens and the kinds a visitor may start."""
     if config.audience != "public":
         return {}
     from django_cfg.modules.django_llm.agent.chat.visitors import VisitorTokens
 
     return {
         "visitors": VisitorTokens(max_age_s=config.visitor_token_days * 86400),
-        "ip_of": client_bucket,
         "public_kinds": list(config.public_kinds),
     }
 

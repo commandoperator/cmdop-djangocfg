@@ -125,6 +125,10 @@ def render_header(value):
     )
 
 
+# Fields that draw from something else than their own value: a virtual name is right for them
+_DRAWN_FROM = ('link_field', 'static_text', 'rows', 'fallback_field', 'badge_rules', 'source_file', 'source_field')
+
+
 def generate_display_method(field_config, is_link: bool = False):
     """
     Generate display method from FieldConfig.
@@ -141,16 +145,7 @@ def generate_display_method(field_config, is_link: bool = False):
         # Get field value (supports __ notation for FK traversal)
         value = _get_nested_value(obj, field_config.name)
 
-        # For LinkField, value comes from link_field, not name - skip early return
-        # Also skip for fields with static_text
-        # Also skip for composite fields like StackedField that use virtual names
-        # Also skip for fields with fallback_field (e.g., ImagePreviewField)
-        has_link_field = hasattr(field_config, 'link_field') and field_config.link_field
-        has_static_text = hasattr(field_config, 'static_text') and field_config.static_text
-        has_rows = hasattr(field_config, 'rows') and field_config.rows  # StackedField
-        has_fallback_field = hasattr(field_config, 'fallback_field') and field_config.fallback_field
-
-        if value is None and not has_link_field and not has_static_text and not has_rows and not has_fallback_field:
+        if value is None and not any(getattr(field_config, name, None) for name in _DRAWN_FROM):
             empty = field_config.empty_value
             # For header fields, return tuple format
             return empty

@@ -103,7 +103,7 @@ def info(verbose: bool):
         "🌐 Service Integrations": ["openai", "telegram-bot-api"],
         "🎨 Admin & UI": ["django-constance"],
         "📊 API & Documentation": ["djangorestframework", "drf-spectacular"],
-        "⚡ Background Processing": ["rearq", "redis"],
+        "⚡ Background Processing": ["django-rq", "rq", "redis"],
     }
 
     for category, dep_list in categories.items():

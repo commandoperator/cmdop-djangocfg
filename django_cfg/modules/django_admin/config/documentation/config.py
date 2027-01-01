@@ -7,7 +7,6 @@ from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ._loader import get_section_title, resolve_path, scan_markdown_files
-from ._mgmt_discovery import discover_management_commands
 from ._models import DocumentationSection
 from ._tree_builder import build_tree_from_paths, dict_tree_to_list
 
@@ -40,7 +39,7 @@ class DocumentationConfig(BaseModel):
     enable_plugins: bool = Field(True, description="Enable mistune plugins")
     sort_sections: bool = Field(True, description="Sort sections alphabetically by title")
     show_management_commands: bool = Field(
-        True, description="Auto-discover and display management commands from app"
+        True, description="Without effect: the page shows no commands. Kept so that a config that names it still loads"
     )
     default_open: bool = Field(False, description="Open sections by default")
 

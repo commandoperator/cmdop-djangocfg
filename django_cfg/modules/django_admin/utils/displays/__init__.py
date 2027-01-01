@@ -7,6 +7,7 @@ Provides display classes for various field types.
 from .boolean_display import BooleanDisplay
 from .datetime_display import DateTimeDisplay
 from .decimal_display import DecimalDisplay
+from .foreignkey_display import ForeignKeyDisplay
 from .geo import CityDisplay, CoordinatesDisplay, CountryDisplay, LocationDisplay
 from .image_display import ImageDisplay
 from .image_preview import ImagePreviewDisplay
@@ -25,6 +26,7 @@ __all__ = [
     "DateTimeDisplay",
     "BooleanDisplay",
     "DecimalDisplay",
+    "ForeignKeyDisplay",
     "ImageDisplay",
     "ImagePreviewDisplay",
     "JSONDisplay",

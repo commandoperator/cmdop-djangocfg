@@ -8,6 +8,7 @@ import re
 from typing import Any, Dict, Optional
 
 from django.template.loader import render_to_string
+from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import SafeString, mark_safe
 
 
@@ -58,6 +59,18 @@ class LinkDisplay:
         return render_to_string(
             'django_admin/widgets/link_display.html',
             context
+        )
+
+    @classmethod
+    def lines(cls, text: str, link_url: Optional[str], config: Dict[str, Any]) -> SafeString:
+        """As `render`, and without a link the text still keeps its subtitle. The page itself is the target unless the config says otherwise."""
+        if link_url:
+            return cls.render(text, link_url, {'link_target': '_self', **config})
+        if not config.get('subtitle_text'):
+            return conditional_escape(text)
+        return format_html(
+            '<div class="cfg-stack"><span>{}</span><div class="{}">{}</div></div>',
+            text, config.get('subtitle_css_class', 'cfg-muted cfg-small'), config['subtitle_text'],
         )
 
     @classmethod

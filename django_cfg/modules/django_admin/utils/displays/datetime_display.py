@@ -80,6 +80,12 @@ class DateTimeDisplay:
             return mark_safe('<span class="cfg-muted">—</span>')
 
         display_dt = cls._to_local(dt, config.use_local_tz)
+        if 'datetime_format' in config.model_fields_set:
+            return format_html(
+                '<div class="cfg-small" style="white-space: nowrap;"><div class="cfg-strong">{}</div>{}</div>',
+                display_dt.strftime(config.datetime_format),
+                format_html('<div class="cfg-muted">{}</div>', naturaltime(dt)) if config.show_relative else "",
+            )
         date_str = display_dt.strftime("%Y-%m-%d")
         time_str = display_dt.strftime("%H:%M:%S")
         tz_abbrev = cls._get_tz_abbrev(display_dt)

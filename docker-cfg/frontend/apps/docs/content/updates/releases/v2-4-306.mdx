@@ -1,0 +1,34 @@
+---
+title: "Release v2.4.306"
+description: "The request card of the chat: RequestRefused(reason, again=True) is \"not now\", such as \"too many within the hour\": the reason is shown and the card keeps…"
+---
+
+# Release v2.4.306
+
+1 January 2027. [Python package on PyPI](https://pypi.org/project/django-cfg/2.4.306/).
+
+## Added
+- The request card of the chat: `RequestRefused(reason, again=True)` is "not now", such as "too many within the hour": the reason is shown and the card keeps its text and its button. It needs `@djangocfg/widget-chat` 0.1.117; an older one shows the reason and gives the button back after a reload.
+- `django_cfg.W091`: two apps of the API groups have one last name (`apps.shop`, `partner.shop`) and stand at one address, where only the first answers.
+- `ChatRequest.ip`: the address the press came from, for a limit of your own; an IPv6 address stands there as its /64 network, as in the other limits of the chat.
+- `ChatHandoffConfig.offer=False` takes the form and the card away and keeps the rest: the stored requests keep their screen, their deletion after `retention_days` and their way to the CRM. Taking out `handoff` itself ends all of that, so do not switch it off that way while requests are stored.
+
+## Fixed
+- Python client generation now uses `openapi-python-client` 0.30.0 through both `uvx` and the installed command. The `gen` and `full` extras install that same version.
+- Enabling MCP no longer sends three ineffective `SET LOCAL` statements when a database connection opens. The optional `raw_sql` tool still applies its read-only mode and timeouts inside its own transaction.
+- Two simultaneous presses on a request card now share the same final refusal. A temporary refusal still allows a retry.
+- With `handoff.from_account`, a card asks for and accepts only the contact fields enabled in `handoff.fields`. A custom `request_desk` still receives edits.
+- Where no request card can be drawn (`check_data` or `contact_of` refuses), the assistant says why. Before, its answer ended as if the card stood there.
+- With `handoff.from_account` the contact of the account always wins. A press made by hand, past the card, could put another address in its place, and the request did not say so.
+- With `handoff.to_receiver` a request of a test account (`is_test_account`) is stored and is no lead for the CRM; the email and the Telegram note say "test account".
+- `@rate_limit` says the true wait and does not move it. A refused request was counted too, so "try again in 60 seconds" began anew with each try, and whoever asked once a minute never got in; `reset_in`, `Retry-After` and `X-RateLimit-Reset` always named the whole window. Counting and deciding are one step in Redis now. The counters start anew once with this version.
+- `@rate_limit` on an `async def` view answers 429 with the headers. Before, it raised `RateLimitExceeded`, which became a 500 where nobody caught it. **To do** only if you catch it around such a view; an async handler on a connection-like object still raises.
+- Admin: `DocumentationConfig` with its defaults broke the list and the form of the model (`AttributeError`). `show_management_commands` is accepted and does nothing: no page ever showed them.
+- Admin: `ForeignKeyField` shows `display_field`, its subtitle and the link to the related page; before, the object's text alone. If the related model has no page in the admin there is no link.
+- Admin: `StatusBadgesField` with a name that is no field of the model shows its badges, not a dash. `BadgeField.variant` is followed, and "inactive" is no longer green. `DateTimeField.datetime_format`, `MarkdownField.source_file` and `source_field`, and `TextWidgetConfig` in `AdminConfig.widgets` do what they say.
+- `NoPagination` describes the plain list that it answers. Its schema promised `{count, results, ...}`, so a generated client read the wrong thing. **To do** if you use it with generated clients: generate them anew.
+- A pattern in the `apps` of an API group (`"apps.shop_*"`) chooses the operations of its clients too, not only of its schema page. Before, such a client stayed empty without `tags`. **To do** with a pattern and no `tags`: generate anew and look what came.
+- `django-cfg info` lists `django-rq` and `rq`, and no longer `rearq`.
+
+## Removed
+- `django_cfg.W052`: it warned that an `invalidated_by` topic without `:` or `.` reaches no browser. Any name does since the generated hooks carry the topics.

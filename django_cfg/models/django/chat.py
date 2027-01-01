@@ -195,6 +195,7 @@ class ChatHandoffConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
+    offer: bool = Field(default=True, description="False: no form and no card any more, and nothing is taken from the open ones. The stored requests keep their screen, their deletion and their way to the CRM, which all end when `handoff` itself is taken out")
     consent_text: Union[str, Dict[str, str]] = Field(description='Words the visitor agrees to on the card (10 to 1000 characters): who receives the contact and why. One text, or one per language: {"en": "...", "ru": "...", "pt-BR": "..."}; the first is for every other language')
     consent_version: str = Field(default="1", min_length=1, max_length=40, description="Change it whenever the text changes: a form sent against another version is refused")
     fields: List[Literal["name", "email", "phone", "note"]] = Field(default_factory=lambda: ["name", "email", "phone", "note"], description="Fields the card asks for; it must include email or phone")

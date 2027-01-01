@@ -118,7 +118,7 @@ class DjangoConfig(BaseModel):
             databases: Dict[str, DatabaseConfig] = {
                 "default": DatabaseConfig(
                     engine="django.db.backends.postgresql",
-                    name="${DATABASE_URL:mydb}",
+                    name="mydb",
                 )
             }
 

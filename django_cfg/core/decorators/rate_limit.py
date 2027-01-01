@@ -28,6 +28,7 @@ import asyncio
 import hashlib
 import inspect
 import logging
+import math
 import time
 from functools import wraps
 from uuid import uuid4
@@ -220,53 +221,6 @@ def _get_redis_client():
     return None
 
 
-def _check_rate_limit_redis(
-    redis_client,
-    key: str,
-    limit: int,
-    window: int,
-) -> tuple[bool, int, int]:
-    """
-    Check rate limit using Redis with sliding window.
-
-    Args:
-        redis_client: Redis client instance
-        key: Cache key
-        limit: Maximum requests allowed
-        window: Time window in seconds
-
-    Returns:
-        Tuple of (allowed, remaining, reset_in_seconds)
-    """
-    now = time.time()
-    window_start = now - window
-
-    pipe = redis_client.pipeline()
-
-    # Remove old entries outside the window
-    pipe.zremrangebyscore(key, 0, window_start)
-
-    # Count current requests in window
-    pipe.zcard(key)
-
-    # Add current request
-    pipe.zadd(key, {str(now): now})
-
-    # Set expiry on the key
-    pipe.expire(key, window)
-
-    results = pipe.execute()
-    current_count = results[1]
-
-    remaining = max(0, limit - current_count - 1)
-    reset_in = int(window - (now - window_start))
-
-    if current_count >= limit:
-        return False, 0, reset_in
-
-    return True, remaining, reset_in
-
-
 # Integer microseconds fit exactly in the Redis/Lua double for current Unix
 # epochs. Use server time, one unique admitted event, and a single atomic
 # decision; denied requests never add members or refresh the key lifetime.
@@ -289,6 +243,7 @@ elseif count < limit then
     allowed = 1
 end
 local oldest = redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')
+if not oldest[2] then return {allowed, 0, tonumber(ARGV[2])} end  -- a limit of 0: nothing is ever admitted
 local retry = math.max(1, math.ceil((tonumber(oldest[2]) + window - now) / 1000000))
 return {allowed, math.max(0, limit - count), retry}
 """
@@ -320,6 +275,14 @@ def check_atomic_rate_limit(key: str, limit: int, window: int) -> tuple[bool, in
         raise RateLimitUnavailable("Atomic rate limit backend unavailable") from exc
 
 
+def _check_rate_limit_redis(redis_client, key: str, limit: int, window: int) -> tuple[bool, int, int]:
+    """(allowed, remaining, seconds until the oldest request leaves the window). A refused request is not counted, so the seconds are true.
+
+    `:v2`: the counters before 2.4.306 hold seconds and refused requests; their keys are left to expire."""
+    allowed, remaining, reset_in = redis_client.eval(_ATOMIC_ADMISSION, 1, f"{key}:v2", limit, window, uuid4().hex)
+    return bool(allowed), int(remaining), int(reset_in)
+
+
 def _check_rate_limit_memory(
     key: str,
     limit: int,
@@ -345,7 +308,8 @@ def _check_rate_limit_memory(
 
     current_count = len(state['requests'])
     remaining = max(0, limit - current_count - 1)
-    reset_in = int(window - (now - window_start))
+    oldest = min(state['requests'], default=now)
+    reset_in = max(1, math.ceil(oldest + window - now))
 
     if current_count >= limit:
         cache.set(cache_key, state, window)
@@ -405,6 +369,14 @@ def _make_rate_limit_response(
     return response
 
 
+def _with_headers(response: Any, limit: int, remaining: int, reset_in: int) -> Any:
+    if hasattr(response, '__setitem__'):
+        response["X-RateLimit-Limit"] = str(limit)
+        response["X-RateLimit-Remaining"] = str(remaining)
+        response["X-RateLimit-Reset"] = str(reset_in)
+    return response
+
+
 def _make_unavailable_response() -> JsonResponse:
     response = JsonResponse({"error": "Rate limit unavailable"}, status=503)
     response["Cache-Control"] = "private, no-store"
@@ -438,7 +410,8 @@ def rate_limit(
             - "custom": Use custom_key parameter
         rate: Rate limit string (e.g., "100/hour", "60/minute", "10/second")
         custom_key: Custom key value (required if key="custom")
-        block: If True, return 429 response when limit exceeded.
+        block: If True, a view answers 429 when the limit is exceeded, an async one too; an async handler on a
+               connection-like object raises RateLimitExceeded.
                If False, set request.rate_limited = True and continue.
         on_exceed: Optional callback when limit exceeded.
                    Called with (request_or_conn, limit, remaining, reset_in)
@@ -484,6 +457,12 @@ def rate_limit(
             return check_atomic_rate_limit("atomic:v1:" + cache_key, limit, window)
         return _check_rate_limit(cache_key, limit, window)
 
+    def _refused(limit, remaining, reset_in):
+        response = _make_rate_limit_response(limit, remaining, reset_in)
+        if strict:
+            response["Cache-Control"] = "private, no-store"
+        return response
+
     def decorator(func: F) -> F:
         # Determine if function is async
         is_async = asyncio.iscoroutinefunction(func)
@@ -517,10 +496,13 @@ def rate_limit(
                 )
 
                 # Check rate limit
-                if strict:
+                is_view = hasattr(request_or_conn, 'META')
+                try:
                     allowed, remaining, reset_in = await asyncio.to_thread(check, cache_key)
-                else:
-                    allowed, remaining, reset_in = check(cache_key)
+                except RateLimitUnavailable:
+                    if is_view:
+                        return _make_unavailable_response()
+                    raise
 
                 if not allowed:
                     logger.warning(
@@ -531,6 +513,8 @@ def rate_limit(
                     if on_exceed:
                         on_exceed(request_or_conn, limit, remaining, reset_in)
 
+                    if block and is_view:
+                        return _refused(limit, remaining, reset_in)
                     if block:
                         raise RateLimitExceeded(
                             message="Rate limit exceeded",
@@ -548,7 +532,8 @@ def rate_limit(
                                 'reset_in': reset_in,
                             }
 
-                return await func(*args, **kwargs)
+                response = await func(*args, **kwargs)
+                return _with_headers(response, limit, remaining, reset_in) if is_view else response
 
             return async_wrapper  # type: ignore
 
@@ -592,10 +577,7 @@ def rate_limit(
                         on_exceed(request, limit, remaining, reset_in)
 
                     if block:
-                        response = _make_rate_limit_response(limit, remaining, reset_in)
-                        if strict:
-                            response["Cache-Control"] = "private, no-store"
-                        return response
+                        return _refused(limit, remaining, reset_in)
                     else:
                         # Mark as rate limited but continue
                         request.rate_limited = True
@@ -606,14 +588,7 @@ def rate_limit(
                         }
 
                 # Add rate limit info to response headers
-                response = func(*args, **kwargs)
-
-                if hasattr(response, '__setitem__'):
-                    response["X-RateLimit-Limit"] = str(limit)
-                    response["X-RateLimit-Remaining"] = str(remaining)
-                    response["X-RateLimit-Reset"] = str(reset_in)
-
-                return response
+                return _with_headers(func(*args, **kwargs), limit, remaining, reset_in)
 
             return sync_wrapper  # type: ignore
 

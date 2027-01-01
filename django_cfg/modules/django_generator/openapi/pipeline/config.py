@@ -81,7 +81,8 @@ class OpenAPIConfig(BaseModel):
     # Groups
     groups: list[OpenAPIGroupConfig] = Field(default_factory=list)
 
-    # Per-language toggles (mirror legacy names)
+    # Without effect: what is generated is said by the targets. Kept so that an old config still loads, as are
+    # `client_structure` and `max_workers` below.
     generate_python: bool = True
     generate_typescript: bool = True
     generate_package_files: bool = False

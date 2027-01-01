@@ -368,7 +368,7 @@ class RequestSentSerializer(serializers.Serializer):
     class Meta:
         ref_name = "ChatRequestSent"
 
-    state = serializers.ChoiceField(choices=["sent", "refused"])
+    state = serializers.ChoiceField(choices=["sent", "refused", "later"], help_text="`later`: not now, the card stays open.")
     reference = serializers.CharField(required=False, help_text="What the project calls the request.")
     reason = serializers.CharField(required=False, help_text="Why the project refused it, for the person.")
 
