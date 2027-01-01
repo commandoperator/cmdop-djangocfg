@@ -24,15 +24,15 @@ const locales = {
 
 type LocaleKey = keyof typeof locales;
 
-import { supportedLocales } from './routing';
+import { routing, supportedLocales } from './routing';
 export { supportedLocales } from './routing';
 export type SupportedLocale = (typeof supportedLocales)[number];
 
 export default getRequestConfig(async ({ requestLocale }) => {
   let locale = await requestLocale;
 
-  if (!locale || !(locale in locales)) {
-    locale = 'en';
+  if (!locale || !Object.hasOwn(locales, locale)) {
+    locale = routing.defaultLocale;
   }
 
   return {

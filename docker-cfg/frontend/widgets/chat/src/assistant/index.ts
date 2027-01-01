@@ -1,7 +1,7 @@
 export { AssistantChat, type AssistantContact, type DataPartRenderer, type GuestInviteOptions } from './shell';
 export { DEFAULT_MODEL, useModelAliases } from './shell';
 // The interactive blocks are chat's and need no registration (`kind`: ask, approval, changes); re-exported for a host that draws one itself.
-export { ApprovalBlock, AskBlock, ChangesBlock, type ApprovalPayload, type AskPayload, type ChangesPayload } from '../chat/blocks';
+export { ApprovalBlock, AskBlock, ChangesBlock, requestConfirmRenderer, type ApprovalPayload, type AskPayload, type ChangesPayload } from '../chat/blocks';
 export { type ModelOption, type ModelsCapability } from '../chat/core';
 // The attachment vocabulary is chat's; re-exported so an embedder configures the assistant from one import.
 export {

@@ -141,7 +141,27 @@ const { data, isPlaceholderData } = usePeople({ page }, { query: { placeholderDa
   panel locked the page).
 - Set the page back to 1 when a filter or the sort changes. End every order on the server with the primary key, or rows repeat between pages.
 - `size` is the height of the rows: `sm` 36px, `md` 40px, `lg` 48px.
-- `DataTable` of `@djangocfg/widget-data` sorts and cuts its rows itself: it is for lists that the page has whole.
+
+### The same with DataTable
+
+`DataTable` and `DataGrid` of `@djangocfg/widget-data` bring the heads that sort, the filters, the selection and the pager with them. Without `rowCount` they sort, filter and cut `data` themselves, so they need all of it.
+With `rowCount` (widget-data 0.1.43) `data` is one page from the server, and the table only says what was asked for:
+
+```tsx
+import { DataTable } from '@djangocfg/widget-data/data-table';
+
+<DataTable
+  data={data?.results ?? []} rowCount={data?.count ?? 0} loading={isPending || isPlaceholderData}
+  pagination={{ page, pageSize: 25 }} onPaginationChange={(next) => setPage(next.page)} pageSizeOptions={[25]}
+  sort={sort} onSortChange={(next) => { setSort(next); setPage(1); }}
+  pageHref={(n) => `?page=${n}`}
+  columns={columns} getRowId={(row) => row.id} onRowClick={(row) => setRecord(row.id)}
+/>
+```
+
+- While the next page loads, the rows of the last one stay, dimmed. Going back to page 1 when the sort or a filter changes is yours.
+- With `pageHref` the pager draws links, so a page opens in a new tab. It has first, previous, next and last; for the numbers in between take `SSRPagination`.
+- A row with `onRowClick` is reached by Tab and opened by Enter; a button or link in a cell does only its own.
 
 ## Sidebar System
 

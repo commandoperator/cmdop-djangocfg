@@ -288,6 +288,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   const valueRef = useRef(value);
   valueRef.current = value;
   const spelledRef = useRef<Spelled | null>(null);
+  // The parent can commit an earlier onChange after the next keystroke. Keep a short
+  // history until it catches up, bounded even when the host never echoes our edits.
+  const pendingEdits = useRef<string[]>([]);
 
   // Slash list lives in a ref so verbs added at runtime (e.g. context-
   // aware commands registered after a first reply) are still recognised
@@ -497,7 +500,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         }
       }
       const markdown = getMarkdown(editor);
-      if (markdown !== valueRef.current && bareLinks(markdown) !== bareLinks(ownSpelling(editor, valueRef.current, spelledRef))) {
+      const pending = pendingEdits.current;
+      const previous = pending.at(-1);
+      const baseline = previous ?? valueRef.current;
+      if (markdown !== baseline && bareLinks(markdown) !== bareLinks(previous ?? ownSpelling(editor, baseline, spelledRef))) {
+        if (pending.length === 16) pending.shift();
+        pending.push(markdown);
         spelledRef.current = { value: markdown, spelling: markdown };
         onChange(markdown);
       }
@@ -555,6 +563,17 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   useEffect(() => {
     if (!editor) return;
     const current = getMarkdown(editor);
+    const pending = pendingEdits.current;
+    if (current !== value && pending.at(-1) === current) {
+      const echo = pending.indexOf(value);
+      if (echo !== -1) {
+        // The editor is already ahead of this render. Re-parsing the older Markdown
+        // here would replace the new text and move the caret.
+        pending.splice(0, echo + 1);
+        return;
+      }
+    }
+    pending.length = 0;
     if (current !== value) {
       // `setContent` replaces the ProseMirror document and therefore creates a
       // fresh selection. In a controlled chat editor an unrelated parent

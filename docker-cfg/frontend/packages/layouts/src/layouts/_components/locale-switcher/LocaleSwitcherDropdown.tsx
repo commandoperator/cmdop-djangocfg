@@ -3,20 +3,15 @@
 import * as React from 'react';
 import { Globe } from 'lucide-react';
 
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  LanguageFlag,
-} from '@djangocfg/ui-core/components';
+import { Button, ChoiceMenu, LanguageFlag } from '@djangocfg/ui-core/components';
+import { useIsMobile } from '@djangocfg/ui-core/hooks';
 import { cn } from '@djangocfg/ui-core/lib';
 
 import { ICON_FLAG_CLASS, LIST_FLAG_CLASS } from './iconFlag';
 import { LocaleChoice } from './LocaleChoice';
 import { getLocaleMeta, triggerName } from './localeMeta';
 import type { LocaleSwitcherSharedProps } from './types';
+import { useShellCopy } from '../../../shared/shell-copy';
 
 export interface LocaleSwitcherDropdownProps extends LocaleSwitcherSharedProps {
   showCode?: boolean;
@@ -29,6 +24,8 @@ export interface LocaleSwitcherDropdownProps extends LocaleSwitcherSharedProps {
   showIcon?: boolean;
   showFlag?: boolean;
   showTriggerLabel?: boolean;
+  /** On a phone the list is a sheet from below. @default false */
+  phoneSheet?: boolean;
 }
 
 /**
@@ -49,71 +46,52 @@ export function LocaleSwitcherDropdown({
   showIcon = true,
   showFlag = true,
   showTriggerLabel = true,
+  phoneSheet = false,
+  i18nLabels,
   className,
 }: LocaleSwitcherDropdownProps) {
   const currentMeta = getLocaleMeta(locale, labels);
   const currentLabel = showCode ? locale.toUpperCase() : currentMeta.native;
   const isIconOnly = size === 'icon';
   const name = triggerName(ariaLabel, currentMeta.native, currentLabel);
+  const copy = useShellCopy();
+  const asSheet = useIsMobile() && phoneSheet;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        {isIconOnly ? (
-          <Button
-            variant={variant}
-            size={size}
-            aria-label={name}
-            className={cn('overflow-hidden rounded-full p-0', className)}
-          >
-            {showFlag ? (
-              <LanguageFlag code={locale} rounded className={ICON_FLAG_CLASS} />
-            ) : (
-              <Globe className="h-4 w-4" aria-hidden />
-            )}
-          </Button>
-        ) : (
-          <Button variant={variant} size={size} aria-label={name} className={className}>
-            {showFlag ? (
-              <LanguageFlag
-                code={locale}
-                rounded
-                className={cn('h-3 w-4 shrink-0', showTriggerLabel && 'mr-1.5')}
-              />
-            ) : showIcon ? (
-              <Globe className={cn('h-4 w-4 shrink-0', showTriggerLabel && 'mr-1')} />
-            ) : null}
-            {showTriggerLabel && <span>{currentLabel}</span>}
-          </Button>
-        )}
-      </DropdownMenuTrigger>
-      {/* A solid ground: the list may open over a picture. */}
-      <DropdownMenuContent align="end">
-        {locales.map((code) => {
-          const meta = getLocaleMeta(code, labels);
-          const active = code === locale;
-          return (
-            <DropdownMenuItem
-              key={code}
-              asChild
-              className={cn(
-                'flex w-full items-center gap-2 text-left',
-                active && 'bg-accent',
-              )}
-            >
-              <LocaleChoice
-                code={code}
-                active={active}
-                hrefFor={hrefFor}
-                onSelect={onChange}
-              >
-                {showFlag && <LanguageFlag code={code} rounded className={cn('h-3 w-4 shrink-0', LIST_FLAG_CLASS)} />}
-                <span>{showCodeInList ? `${code.toUpperCase()} - ${meta.native}` : meta.native}</span>
-              </LocaleChoice>
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ChoiceMenu
+      label={i18nLabels?.dialogTitle ?? copy.languageTitle}
+      value={locale}
+      phoneSheet={phoneSheet}
+      items={locales.map((code) => {
+        const { native } = getLocaleMeta(code, labels);
+        return {
+          id: code,
+          name: showCodeInList ? `${code.toUpperCase()} - ${native}` : native,
+          href: hrefFor?.(code),
+          leading: showFlag && <LanguageFlag code={code} rounded className={cn('shrink-0', asSheet ? 'h-4 w-5' : 'h-3 w-4', LIST_FLAG_CLASS)} />,
+        };
+      })}
+      renderRow={({ id }, row) => (
+        <LocaleChoice {...row} {...(hrefFor ? {} : { 'aria-current': undefined })} code={id} active={id === locale} hrefFor={hrefFor} onSelect={onChange} />
+      )}
+      trigger={isIconOnly ? (
+        <Button variant={variant} size={size} aria-label={name} className={cn('overflow-hidden rounded-full p-0', className)}>
+          {showFlag ? (
+            <LanguageFlag code={locale} rounded className={ICON_FLAG_CLASS} />
+          ) : (
+            <Globe className="h-4 w-4" aria-hidden />
+          )}
+        </Button>
+      ) : (
+        <Button variant={variant} size={size} aria-label={name} className={className}>
+          {showFlag ? (
+            <LanguageFlag code={locale} rounded className={cn('h-3 w-4 shrink-0', showTriggerLabel && 'mr-1.5')} />
+          ) : showIcon ? (
+            <Globe className={cn('h-4 w-4 shrink-0', showTriggerLabel && 'mr-1')} />
+          ) : null}
+          {showTriggerLabel && <span>{currentLabel}</span>}
+        </Button>
+      )}
+    />
   );
 }

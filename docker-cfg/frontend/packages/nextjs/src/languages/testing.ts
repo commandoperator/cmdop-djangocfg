@@ -53,7 +53,6 @@ export async function checkLanguages(
   for (const reader of readers) {
     const wanted = reader.chose ?? reader.speaks!;
     const home = await ask('/', reader);
-    const inside = await ask(languages.path(page, first), reader);
     if (languages.site === 'public') {
       for (const code of codes) {
         const path = languages.path(page, code);
@@ -66,9 +65,16 @@ export async function checkLanguages(
       if (goal === '/' ? home.to : !same(home.to, goal)) faults.push(`/ sends a reader ${who(reader)} to ${home.to ?? 'nowhere'}, and it should be ${meant}`);
       if (follows && home.to && home.kept) faults.push(`/ redirects a reader ${who(reader)}, and an edge may keep that answer for everybody`);
     } else if (reader.chose) {
-      for (const [path, answer] of [['/', home], [page, inside]] as const) {
-        const ends = answer.to ?? languages.path(path, first);
+      // A bare address follows the cookie. An explicit prefix belongs to the tab that opened it.
+      for (const [path, answer] of [['/', home], [page, await ask(page, reader)]] as const) {
+        const ends = answer.to ?? path;
         if (!same(ends, languages.path(path, wanted))) faults.push(`${path} forgets the choice of a reader ${who(reader)}: ${ends}`);
+      }
+      for (const code of codes) {
+        const path = languages.path(page, code);
+        if (same(path, page)) continue;
+        const answer = await ask(path, reader);
+        if (answer.to || answer.status !== 200) faults.push(`${path} does not keep its explicit language for a reader ${who(reader)}`);
       }
     }
   }

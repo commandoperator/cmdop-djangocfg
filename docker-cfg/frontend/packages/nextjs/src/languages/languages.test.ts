@@ -87,7 +87,15 @@ test('patterns for next.config', () => {
   for (const path of ['/', '/en/new', '/pt-BR', '/ru/a.php', '/api/x', '/sitemap/0.xml']) assert.ok(!unknown.test(path), path);
 });
 
-const everySite = { address: site, choice: defineLanguages({ ...base, home: 'choice' }), detect: defineLanguages({ ...base, home: 'detect' }), plain, always: defineLanguages({ ...base, prefix: 'always', home: 'detect' }), app: defineLanguages({ ...base, site: 'app' }) };
+const everySite = {
+  address: site,
+  choice: defineLanguages({ ...base, home: 'choice' }),
+  detect: defineLanguages({ ...base, home: 'detect' }),
+  plain,
+  always: defineLanguages({ ...base, prefix: 'always', home: 'detect' }),
+  app: defineLanguages({ ...base, site: 'app' }),
+  appAlways: defineLanguages({ ...base, site: 'app', prefix: 'always' }),
+};
 for (const [name, languages] of Object.entries(everySite)) {
   test(`our own proxy passes the ready test: ${name}`, () => checkLanguages(languages, createLanguagesProxy(languages), { page: languages.path('/pricing', 'en').replace(/^\/en/, '') }));
 }
@@ -121,6 +129,11 @@ test('the ready test names each fault that real sites had', async () => {
   await fails(asItComes, /sets a cookie, so no edge keeps it/);
   // The choice is forgotten on the home page.
   await fails(good, /\/ sends a reader who chose ru and whose browser speaks en to nowhere, and it should be ru/, everySite.choice);
+  // The language of a tab and the reader's most recent choice can differ.
+  const app = createLanguagesProxy(everySite.appAlways);
+  await fails((request) => request.nextUrl.pathname === '/pricing/' ? undefined : app(request), /forgets the choice/, everySite.appAlways);
+  await fails((request) => request.nextUrl.pathname === '/en/pricing/' && request.cookies.get('NEXT_LOCALE')?.value === 'ru'
+    ? NextResponse.redirect(new URL('/ru/pricing/', request.url)) : app(request), /does not keep its explicit language/, everySite.appAlways);
   // An old prefix takes two hops, or a temporary one.
   await fails((request) => good.route(request), /\/ko\/pricing\/\?a=1 answers 200, and it should be one 301/);
   await fails((request) => (request.nextUrl.pathname === '/pricing/' && request.nextUrl.search ? NextResponse.redirect(new URL('/pricing', request.url)) : good(request)), /more than one hop/);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Flag, Input, LanguageFlag } from '@djangocfg/ui-core/components';
+import { expect, waitFor } from 'storybook/test';
+import { Button, Flag, Input, LanguageFlag } from '@djangocfg/ui-core/components';
 
 const meta = {
   title: 'Packages/UI Core/Specialized/Flag',
@@ -73,4 +74,23 @@ export const UnknownCode: Story = {
       </span>
     </div>
   ),
+};
+
+/** A Button and a host's own rule both give a size to every svg inside them: the drawing still fills its box, or a stripe of the flag is cut off. */
+export const KeepsItsSize: Story = {
+  render: () => (
+    <div className="flex items-center gap-4">
+      <style>{'.flag-host svg { width: 20px; height: 20px; }'}</style>
+      <Button variant="outline"><LanguageFlag code="ru" rounded className="h-3 w-4" />Русский</Button>
+      <span className="flag-host"><LanguageFlag code="ru" rounded className="h-3 w-4" /></span>
+      <span className="[&_svg]:size-4"><LanguageFlag code="ru" rounded className="h-3 w-4" /></span>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('svg')).toHaveLength(3), { timeout: 5000 });
+    for (const drawing of canvasElement.querySelectorAll('svg')) {
+      const { width, height } = drawing.getBoundingClientRect();
+      await expect([width, height]).toEqual([16, 12]);
+    }
+  },
 };

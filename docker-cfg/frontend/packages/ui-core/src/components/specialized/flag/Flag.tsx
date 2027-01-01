@@ -43,7 +43,7 @@ function FlagBox({ svg, rounded, className, width, height, title }: Omit<FlagPro
   return (
     <span
       className={cn(
-        'inline-block shrink-0 select-none [&>svg]:block [&>svg]:h-full [&>svg]:w-full',
+        'inline-block shrink-0 select-none [&>svg]:block! [&>svg]:size-full!',
         // An outline around nothing is what the eye catches while the drawing loads.
         'empty:border-transparent empty:shadow-none empty:ring-0 empty:outline-none',
         rounded && 'overflow-hidden rounded-[2px]',

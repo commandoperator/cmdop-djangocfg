@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import letterCases from './letter-cases.json';
-import { MarkdownEditor } from './MarkdownEditor';
+import { MarkdownEditor, type MarkdownEditorHandle } from './MarkdownEditor';
 
 /**
  * `format="letter"`: only what a mail program shows. The server turns what is written here into HTML and plain text with
@@ -136,5 +136,52 @@ export const OpenedIsNotChanged: Story = {
     await userEvent.type(field, '!');
     await waitFor(() => expect(reported).toHaveBeenCalled());
     await expect(reported.mock.lastCall?.[0]).toMatch(/^- one\n- two\n\n\\\[MISSING: price\\\]/);
+  },
+};
+
+// Commit the second of three edits first, as a busy parent can do between keystrokes.
+function DelayedLetter() {
+  const editorRef = useRef<MarkdownEditorHandle>(null);
+  const [value, setValue] = useState('');
+  const held = useRef<string[] | null>(null);
+  const typeAhead = () => {
+    const editor = editorRef.current?.getEditor();
+    if (!editor) return;
+    const edits: string[] = [];
+    held.current = edits;
+    for (const text of '# n') editor.commands.insertContent({ type: 'text', text });
+    held.current = null;
+    setValue(edits[1] ?? '');
+  };
+  return (
+    <>
+      <MarkdownEditor
+        ref={editorRef}
+        format="letter"
+        label="Reply"
+        value={value}
+        onChange={(next) => {
+          if (held.current) held.current.push(next);
+          else setValue(next);
+        }}
+      />
+      <button type="button" onClick={typeAhead}>Type ahead</button>
+      <button type="button" onClick={() => setValue('Replacement')}>Replace letter</button>
+      <output aria-label="Markdown">{value}</output>
+    </>
+  );
+}
+
+export const DelayedUpdate: Story = {
+  render: () => <DelayedLetter />,
+  play: async ({ canvasElement }) => {
+    const { page, field, markdown } = await box(canvasElement);
+    await userEvent.click(page.getByRole('button', { name: 'Type ahead' }));
+    await waitFor(() => expect(markdown()).toBe('# '));
+    await expect(field).toHaveTextContent('# n');
+    await userEvent.type(field, 'o heading');
+    await waitFor(() => expect(markdown()).toBe('# no heading'));
+    await userEvent.click(page.getByRole('button', { name: 'Replace letter' }));
+    await waitFor(() => expect(field).toHaveTextContent('Replacement'));
   },
 };

@@ -253,6 +253,14 @@ python manage.py migrate <label> --database=blog_db
 
 Look that the table is there, move the rows that stand in `default`, and only then switch.
 
+Since 2.4.305 the check says it by itself: `django_cfg.W090` warns when all migrations of an app are marked as done in a database and a table of it is missing there. It runs before every `migrate`, and by hand:
+
+```bash
+python manage.py check --database blog_db --fail-level WARNING
+```
+
+An app that the rules send to another database is no alarm.
+
 ### Advanced Routing
 
 ```python

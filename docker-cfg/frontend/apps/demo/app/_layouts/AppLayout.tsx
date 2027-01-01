@@ -7,9 +7,9 @@ import { routes } from '@routes/public';
 import { privateRoutes } from '@routes/private';
 import { BaseApp } from '@djangocfg/layouts';
 import { usePathname } from '@djangocfg/nextjs/i18n/navigation';
-import { useLocaleSwitcher } from '@djangocfg/nextjs/i18n/client';
+import { useChangeLocale, useLocale } from '@djangocfg/nextjs/i18n/client';
 
-import { routing } from '../../i18n/routing';
+import { languages, routing, supportedLocales } from '../../i18n/routing';
 
 /**
  * Top-level app shell — wires theme, i18n, and the framework auth
@@ -24,7 +24,8 @@ import { routing } from '../../i18n/routing';
  * (NEXT_PUBLIC_API_URL) and opens only when a page calls useTopic (/realtime).
  */
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { locale, locales, changeLocale } = useLocaleSwitcher();
+  const locale = useLocale();
+  const changeLocale = useChangeLocale(languages);
 
   // Keep the sign-in flow mounted through success. Only the private subtree
   // needs a fresh cache on logout or a new session, even for the same user.
@@ -33,14 +34,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   // Each tab owns its locale. SSO still recognizes the shared sign-in path.
   const sso = process.env.NEXT_PUBLIC_SSO === 'true';
-  const authPath = sso ? routes.auth : `/${locale}${routes.auth}`;
+  const authPath = sso ? routes.auth : languages.path(routes.auth, locale);
 
   return (
     <BaseApp
       queryScope={inCabinet ? 'session' : 'app'}
       project={settings.app.name}
       theme={{ defaultTheme: 'system', storageKey: 'djangocfg-demo-theme' }}
-      i18n={{ locale, locales, onLocaleChange: changeLocale, hrefFor: (code) => `/${code}${pathname}`, routing }}
+      i18n={{ locale, locales: supportedLocales, onLocaleChange: changeLocale, hrefFor: (code) => languages.path(pathname, code), routing }}
       // Offered on the second visit; `?install-prompt=1` shows it at once.
       pwaInstall={{ hideOn: [routes.auth] }}
       auth={{
@@ -50,7 +51,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         ...(sso ? { sso: true as const } : {}),
         routes: {
           auth: authPath,
-          defaultCallback: `/${locale}${privateRoutes.dashboard}`,
+          defaultCallback: languages.path(privateRoutes.dashboard, locale),
           defaultAuthCallback: authPath,
         },
       }}

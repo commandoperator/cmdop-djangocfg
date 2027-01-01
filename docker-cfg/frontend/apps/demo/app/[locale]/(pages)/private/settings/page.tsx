@@ -1,27 +1,22 @@
 'use client';
 
 import { useThemeContext } from '@djangocfg/ui-core/theme';
-import { useLocaleSwitcher } from '@djangocfg/nextjs/i18n/client';
+import { useChangeLocale, useLocale } from '@djangocfg/nextjs/i18n/client';
 
 import { McpSetupButton } from '@djangocfg/widget-mcp';
 
-import { useAppTranslations } from '@i18n';
+import { languages, useAppTranslations } from '@i18n';
 
 /** The MCP setup pill: only where the server serves the public profile (DEMO__PUBLIC_MCP). */
 const PUBLIC_MCP = process.env.NEXT_PUBLIC_DEMO_PUBLIC_MCP === 'true';
-
-const LOCALE_LABELS: Record<string, string> = {
-  en: 'English',
-  ru: 'Русский',
-  ko: '한국어',
-};
 
 const THEMES = ['light', 'dark', 'system'] as const;
 
 export default function SettingsPage() {
   const { app } = useAppTranslations();
   const { theme, setTheme } = useThemeContext();
-  const { locale, locales, changeLocale } = useLocaleSwitcher();
+  const locale = useLocale();
+  const changeLocale = useChangeLocale(languages);
 
   return (
     <section className="space-y-6">
@@ -60,22 +55,20 @@ export default function SettingsPage() {
         <fieldset>
           <legend className="text-sm font-medium text-foreground mb-3">{app('settings.language')}</legend>
           <div className="flex flex-wrap gap-2">
-            {locales
-              .filter((l) => l in LOCALE_LABELS)
-              .map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => changeLocale(l)}
-                  className={`rounded-full px-4 py-1.5 text-sm border transition-colors ${
-                    locale === l
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'border-border text-muted-foreground hover:bg-secondary/50'
-                  }`}
-                >
-                  {LOCALE_LABELS[l]}
-                </button>
-              ))}
+            {languages.languages.map(({ code, name }) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => changeLocale(code)}
+                className={`rounded-full px-4 py-1.5 text-sm border transition-colors ${
+                  locale === code
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border text-muted-foreground hover:bg-secondary/50'
+                }`}
+              >
+                {name}
+              </button>
+            ))}
           </div>
         </fieldset>
       </div>

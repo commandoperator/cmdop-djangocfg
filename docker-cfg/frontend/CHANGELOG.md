@@ -4,6 +4,22 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.825] - 2027-01-01
+
+### Added
+- **`ChoiceMenu`** (ui-core): one choice out of a short list, a menu on a wide screen and a sheet from below on a phone. A row may have a picture, a second line, a mark at its end, a heading over its group, and an address that makes it a real link. The focus stays on its row while rows change, and a disabled row can still be reached and read.
+- `DrawerContent` takes `overlayClassName` for the dimmed ground behind it.
+- Request card of the chat (widget-chat 0.1.117): "not now" from the server shows its reason and keeps the button. `requestConfirmRenderer` comes from `@djangocfg/widget-chat/assistant` too.
+
+### Fixed
+- **widget-editor 0.1.139**. When a parent renders an earlier edit while you are typing, `MarkdownEditor` keeps the newer text and caret position. Replacing the document from outside still works.
+- `checkLanguages` tests an app’s saved language on bare addresses. With `prefix: 'always'` it used to expect a Russian cookie to redirect an explicitly English page. It now also checks that an explicit language survives a different choice in another tab.
+- `Flag`, `LanguageFlag`: the drawing always fills its box. A Button, or a site's own rule for every `svg`, could give it another size, and a stripe of the flag was cut off.
+
+### Changed
+- The demo uses `defineLanguages` for the proxy, settings, sign-in and return URLs. It keeps explicit language prefixes. For page metadata use `makeMetadataFactory` or `languages.alternates`. The older `generateLocalizedMetadata` still points hreflang at the language root.
+- `LocaleSwitcher` with `variant="dropdown"` stands on `ChoiceMenu`: the present language has a check in the menu too, and the phone's sheet (`mobileSheet`) is the same list. Without `hrefFor` its rows are `menuitemradio` and no longer `menuitem`. **To do** only if a test of yours looks for that role.
+
 ## [2.1.824] - 2026-12-31
 
 ### Added

@@ -2,8 +2,6 @@
 
 import * as React from 'react';
 
-import { useIsMobile } from '@djangocfg/ui-core/hooks';
-
 import { useLayoutI18n } from '../../../shared/LayoutI18nProvider';
 
 import { cn } from '@djangocfg/ui-core/lib';
@@ -11,7 +9,6 @@ import { cn } from '@djangocfg/ui-core/lib';
 import { LocaleLinkContext, LocaleLinks, type LocaleHref, type LocaleLinkComponent } from './LocaleChoice';
 import { LocaleSwitcherDialog } from './LocaleSwitcherDialog';
 import { LocaleSwitcherDropdown } from './LocaleSwitcherDropdown';
-import { LocaleSwitcherSheet } from './LocaleSwitcherSheet';
 import { LocaleSwitcherTrigger } from './LocaleSwitcherTrigger';
 import type { LocaleSwitcherVariant } from './types';
 import { useShellCopy } from '../../../shared/shell-copy';
@@ -95,43 +92,12 @@ function Switcher({
   const i18n = useLayoutI18n();
   const copy = useShellCopy();
   const [open, setOpen] = React.useState(false);
-  const isMobile = useIsMobile();
 
   if (i18n.locales.length < 2) return null;
 
   const hrefFor = ownHrefFor ?? i18n.hrefFor;
   const className = cn(triggerTone === 'inherit' && INHERIT_TONE, ownClassName);
   const links = hrefFor && <LocaleLinks locale={i18n.locale} locales={i18n.locales} hrefFor={hrefFor} />;
-
-  if (variant === 'dropdown' && mobileSheet && isMobile) {
-    return (
-      <>
-        {links}
-        <LocaleSwitcherTrigger
-          locale={i18n.locale}
-          labels={labels}
-          showFlag={showFlag}
-          showLabel={showTriggerLabel}
-          showCode={showCode}
-          variant={buttonVariant}
-          size={size}
-          className={className}
-          ariaLabel={i18n.dialogLabels?.triggerLabel ?? copy.languageChange}
-          onClick={() => setOpen(true)}
-        />
-        <LocaleSwitcherSheet
-          locale={i18n.locale}
-          locales={i18n.locales}
-          onChange={i18n.onLocaleChange}
-          hrefFor={hrefFor}
-          labels={labels}
-          i18nLabels={i18n.dialogLabels}
-          open={open}
-          onOpenChange={setOpen}
-        />
-      </>
-    );
-  }
 
   if (variant === 'dropdown') {
     return (
@@ -152,6 +118,8 @@ function Switcher({
           showIcon={showIcon}
           showFlag={showFlag}
           showTriggerLabel={showTriggerLabel}
+          phoneSheet={mobileSheet}
+          i18nLabels={i18n.dialogLabels}
         />
       </>
     );

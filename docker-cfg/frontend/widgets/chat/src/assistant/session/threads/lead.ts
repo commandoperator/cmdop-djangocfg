@@ -50,8 +50,8 @@ export interface RequestConfig extends Omit<LeadConfig, 'form'> {
  * Send the request shown on a card (`POST <mount>/threads/<id>/requests/<request id>/`). The server sends the text it stored with the card. A second
  * press answers the first result. Rejects with a `ChatHttpError`; then nothing was sent and the same card can be tried again.
  */
-export async function sendRequest(config: RequestConfig): Promise<{ state: 'sent' | 'refused'; reference?: string; reason?: string }> {
-  const { body } = await post<{ state: 'sent' | 'refused'; reference?: string; reason?: string }>(
+export async function sendRequest(config: RequestConfig): Promise<{ state: 'sent' | 'refused' | 'later'; reference?: string; reason?: string }> {
+  const { body } = await post<{ state: 'sent' | 'refused' | 'later'; reference?: string; reason?: string }>(
     config, `requests/${encodeURIComponent(config.requestId)}`, config.body,
   );
   if (body.state === 'sent' && !sent.has(config.requestId)) {

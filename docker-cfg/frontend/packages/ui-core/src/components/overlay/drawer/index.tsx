@@ -218,6 +218,8 @@ const clamp = (value: number, min: number, max: number) =>
 export interface DrawerContentProps
   extends React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> {
   direction?: 'bottom' | 'right' | 'left' | 'top';
+  /** For the dimmed ground behind the panel, such as a higher `z-` over a player. */
+  overlayClassName?: string;
   /** Preset size (default `'md'`). Width for horizontal, height for vertical. */
   size?: DrawerSize;
   /** CSS length for width — applies to left/right drawers. Overrides `size`. */
@@ -252,6 +254,7 @@ const DrawerContent = React.forwardRef<
   DrawerContentProps
 >(({
   className,
+  overlayClassName,
   children,
   direction: directionProp,
   size = 'md',
@@ -370,7 +373,7 @@ const DrawerContent = React.forwardRef<
 
   return (
     <DrawerPortal>
-      <DrawerOverlay />
+      <DrawerOverlay className={overlayClassName} />
       <DrawerPrimitive.Content
         ref={ref}
         aria-describedby={undefined}

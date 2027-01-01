@@ -40,12 +40,17 @@ pnpm --filter @djangocfg/demo dev # http://localhost:3010
 
 ## Production routing
 
-The demo uses explicit locale-prefixed, slashless canonical pages
-(/en, /ru, /ko). The unprefixed entries such as / and /auth still work:
-they redirect to the negotiated locale. This avoids the default-locale
-internal-rewrite loop observed in standalone production. The shared framework
-routing default is unchanged. The liveness endpoint /healthz bypasses locale
-routing and returns the app's JSON health response, not API readiness.
+[`i18n/routing.ts`](i18n/routing.ts) declares an app with English, Russian and Korean.
+The proxy, switcher, settings and sign-in links use this declaration. A bare address
+such as `/contact` follows the saved language or the browser preference. Explicit
+addresses such as `/en/contact` keep their language even after a choice in another tab.
+A language change keeps the query and the fragment. `/healthz` bypasses language routing.
+
+Keep `prefix: 'always'` for this starter. The standalone check binds the server
+to `127.0.0.1`. With Next.js 16.4.5 and a forwarded HTTPS request the internal rewrite
+to `/en` tried to reach the plain HTTP listener over TLS. The same build behind a proxy
+with the server bound to `0.0.0.0` served the bare English pages successfully.
+The demo build and deployment checks also expect `/en` to be a final address.
 
 ## Session and language across tabs
 
@@ -83,7 +88,7 @@ redirect loop guard) is in `@djangocfg/api` / `@djangocfg/nextjs`. Register one 
 - **Disallow rules**: `app/robots.ts`
 - **Theme tokens & fonts**: `app/_core/globals.css` (+ `@theme` block)
 - **i18n strings**: `i18n/locales/{en,ru,ko}.ts` (add a locale → also
-  update `i18n/request.ts`)
+  update `i18n/routing.ts` and `i18n/request.ts`)
 - **Routes & private menu**: `app/_routes/{public,private}.ts`
 
 ## Not included on purpose

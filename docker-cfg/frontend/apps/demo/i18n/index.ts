@@ -11,6 +11,8 @@ import { useTranslations } from 'next-intl';
 
 import type { AppTranslations } from './locales';
 
+export { languages } from './routing';
+
 type AppNamespacedKey<T, P extends string = ''> = {
   [K in keyof T]: T[K] extends Record<string, unknown>
     ? AppNamespacedKey<T[K], `${P}${K & string}.`>

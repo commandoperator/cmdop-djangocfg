@@ -10,7 +10,8 @@ import { pickConsent, readRequestConfirm, type RequestConfirmPayload, type Reque
 import { BLOCK_CARD } from "./style";
 
 export interface RequestResult {
-  readonly state: "sent" | "refused";
+  /** `later`: not now, with a reason; the card stays open. Never stored. */
+  readonly state: "sent" | "refused" | "later";
   readonly reference?: string;
   readonly reason?: string;
 }
@@ -43,6 +44,7 @@ export function RequestConfirmBlock({ data, onSend, pending = false }: RequestCo
   const [typed, setTyped] = useState({ email: "", phone: "" });
   const [sending, setSending] = useState(false);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
+  const [notNow, setNotNow] = useState("");
 
   const recipient = data.recipient && pickConsent({ text: data.recipient, version: "", texts: data.recipients }, language).text;
   const consent = data.consent && pickConsent(data.consent, language);
@@ -53,16 +55,17 @@ export function RequestConfirmBlock({ data, onSend, pending = false }: RequestCo
     if (!ready) return;
     setSending(true);
     setTrouble(null);
+    setNotNow("");
     const contact = Object.fromEntries(data.asks.map((field) => [field, typed[field].trim()]).filter(([, value]) => value));
     try {
-      setResult(
-        await onSend({
-          language,
-          ...(Object.keys(contact).length ? { contact } : {}),
-          ...(data.consent ? { consent: true as const, consent_version: data.consent.version } : {}),
-          ...(typeof location !== "undefined" ? { page: location.pathname.slice(0, 300) } : {}),
-        }),
-      );
+      const answer = await onSend({
+        language,
+        ...(Object.keys(contact).length ? { contact } : {}),
+        ...(data.consent ? { consent: true as const, consent_version: data.consent.version } : {}),
+        ...(typeof location !== "undefined" ? { page: location.pathname.slice(0, 300) } : {}),
+      });
+      if (answer.state === "later") setNotNow(answer.reason ?? human.failed);
+      else setResult(answer);
     } catch (error) {
       setTrouble(troubleOf(error));
     }
@@ -118,6 +121,7 @@ export function RequestConfirmBlock({ data, onSend, pending = false }: RequestCo
             {data.writeUrl ? (
               <a href={data.writeUrl} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">{copy.writeYourself}</a>
             ) : null}
+            {notNow ? <span role="alert" className="chat-error-text text-xs">{notNow}</span> : null}
             {trouble ? <span role="alert" className="chat-error-text text-xs">{trouble === "outdated" ? copy.outdated : human[trouble]}</span> : null}
           </div>
         </>

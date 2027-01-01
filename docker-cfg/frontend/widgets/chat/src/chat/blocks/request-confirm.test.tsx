@@ -90,6 +90,17 @@ describe("request_confirm card", () => {
     expect(button()).toBeNull();
   });
 
+  it("not now: the reason is shown and the same card can be sent again", async () => {
+    const answers = [{ state: "later" as const, reason: "Too many within the hour." }, { state: "sent" as const, reference: "INQ-9" }];
+    draw(CARD, async () => answers.shift()!);
+    await press();
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe("Too many within the hour.");
+    expect(button()!.disabled).toBe(false);
+    await press();
+    expect(host.textContent).toContain("INQ-9");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it("draws nothing it could not send, and no link that is not one", () => {
     expect(readRequestConfirm({ text: "x" })).toBeNull();
     expect(readRequestConfirm({ ...CARD, consent: { text: "no version" } })).toBeNull();

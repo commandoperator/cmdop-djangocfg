@@ -145,7 +145,7 @@ export const OnAPicture: Story = {
     const trigger = within(canvasElement).getByRole('button');
     await expect(getComputedStyle(trigger).color).toBe(getComputedStyle(trigger.parentElement!).color);
     await userEvent.click(trigger);
-    const item = await within(document.body).findByRole('menuitem', { name: /English/ });
+    const item = await within(document.body).findByRole('menuitemradio', { name: /English/ });
     await expect(getComputedStyle(item).color).not.toBe(getComputedStyle(trigger).color);
   },
 };
@@ -163,7 +163,7 @@ export const LightFlagsInTheList: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: /: EN, English$/ }));
     const menu = await within(document.body).findByRole('menu');
-    const item = within(menu).getByRole('menuitem', { name: /Indonesia/ });
+    const item = within(menu).getByRole('menuitemradio', { name: /Indonesia/ });
     const flag = item.querySelector('span')!;
     await waitFor(() => expect(flag.querySelector('svg')).toBeTruthy());
     await expect(getComputedStyle(flag).outlineStyle).toBe('solid');
@@ -195,5 +195,20 @@ export const EachTriggerIsNamedAsItReads: Story = {
     const { violations, passes } = await axe.run(canvasElement, { runOnly: [rule], rules: { [rule]: { enabled: true } } });
     await expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
     await expect(passes.flatMap((p) => p.nodes).length).toBeGreaterThan(10); // the rule did look at something
+  },
+};
+
+/** `mobileSheet`: on a phone the same list comes from below, and closing it gives the focus back to the button. */
+export const SheetOnAPhone: Story = {
+  args: { variant: 'dropdown', mobileSheet: true, buttonVariant: 'outline' },
+  globals: { viewport: { value: 'iphone14', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByRole('button', { name: /Русский/ });
+    await userEvent.click(trigger);
+    const list = await within(document.body).findByRole('radiogroup');
+    await expect(within(list).getByRole('radio', { name: 'Русский' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(within(list).getByRole('radio', { name: 'English' }));
+    await waitFor(() => expect(document.querySelector('[role=dialog][data-state=open]')).toBeNull());
+    await expect(await within(canvasElement).findByRole('button', { name: /English/ })).toBeVisible();
   },
 };

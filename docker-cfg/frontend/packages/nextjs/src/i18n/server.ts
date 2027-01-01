@@ -133,20 +133,10 @@ export async function getNamespacedTranslations(namespace: string) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Generate localized metadata for pages
- *
- * @example
- * ```tsx
- * // app/[locale]/about/page.tsx
- * import { generateLocalizedMetadata } from '@djangocfg/nextjs/i18n/server';
- *
- * export async function generateMetadata({ params }) {
- *   return generateLocalizedMetadata(params, {
- *     titleKey: 'AboutPage.meta.title',
- *     descriptionKey: 'AboutPage.meta.description',
- *   });
- * }
- * ```
+ * @deprecated This helper always points hreflang to the locale root.
+ * For a page, use `makeMetadataFactory` from `@djangocfg/nextjs/og-image`
+ * with its path and locale, or `languages.alternates(path, locale)` from
+ * your site's `defineLanguages` declaration.
  */
 export async function generateLocalizedMetadata(
   params: Promise<LocaleParams> | LocaleParams,
