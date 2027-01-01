@@ -53,6 +53,7 @@ def urls(
     public_kinds: Sequence[str] | None = None,
     handoff: Any = None,
     requests: Any = None,
+    request_ip_of: Callable[[Any], str] | None = None,
     dictation: Any = None,
 ) -> list[URLPattern]:
     """URL patterns for the chat API over `service`.
@@ -71,6 +72,7 @@ def urls(
     `handoff` (a `chat.handoff.HandoffDesk`) mounts `POST threads/<id>/handoff`, the `request_human` card's contact form.
     `dictation` (True, or a `chat.dictation.Dictation` with numbers of your own) mounts `POST dictation`: a recording in, its text and language out.
     `requests` (a `chat.request.RequestDesk`) mounts `POST threads/<id>/requests/<request id>`, Send on the `request_confirm` card.
+    `request_ip_of` overrides `ip_of` for the submitted card only. It does not select a chat actor or a visitor token.
     """
     common: dict[str, Any] = {
         "service": service,
@@ -116,7 +118,8 @@ def urls(
     if handoff is not None:
         routes.append(path(f"threads/<uuid:thread_id>/handoff{end}", views.HandoffView.as_view(**sending, desk=handoff), name="thread-handoff"))
     if requests is not None:
-        routes.append(path(f"threads/<uuid:thread_id>/requests/<uuid:request_id>{end}", views.RequestView.as_view(**sending, desk=requests), name="thread-request"))
+        send_card = views.RequestView.as_view(**sending, desk=requests, request_ip_of=request_ip_of)
+        routes.append(path(f"threads/<uuid:thread_id>/requests/<uuid:request_id>{end}", send_card, name="thread-request"))
     if desk is not None:
         routes.append(path(f"dictation{end}", views.DictationView.as_view(**sending, dictation=desk), name="dictation"))
     if search is not None:

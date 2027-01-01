@@ -100,6 +100,47 @@ import { LazyJsonTree } from '@djangocfg/widget-data/json-tree';
 import { GalleryCompact } from '@djangocfg/widget-visual/gallery';
 ```
 
+## Ask before removing a draft
+
+With `@djangocfg/ui-core` 2.1.826 or later, import `useDialog` from
+`@djangocfg/ui-core/lib/dialog-service`. The hook returns `confirm`, `alert` and `prompt`.
+Mount `UiProviders` once above the calling component. If your app already mounts the dialog
+provider through its layout, use that instance.
+
+```tsx
+'use client';
+
+import { Button } from '@djangocfg/ui-core/components';
+import { useDialog } from '@djangocfg/ui-core/lib/dialog-service';
+
+export function RemoveDraft({ remove }: { remove: () => void }) {
+  const { confirm } = useDialog();
+
+  async function ask() {
+    const accepted = await confirm({
+      title: 'Remove draft?',
+      message: 'This will discard your changes.',
+      variant: 'destructive',
+      confirmText: 'Remove',
+      cancelText: 'Cancel',
+    });
+    if (accepted) remove();
+  }
+
+  return <Button type="button" onClick={ask}>Remove draft</Button>;
+}
+```
+
+A destructive question opens with focus on **Cancel**. Enter activates the focused button.
+Cancelling a question inside a `SidePanel` keeps the panel open. If several questions are
+waiting, each one takes a separate answer. Focus returns to the opener after the last answer
+if the opener still exists and another control has not taken focus.
+
+To require an explicit choice, set `preventClose: true`. Escape then leaves the question open.
+To require a typed word, pass `requiredValue` to `prompt`. A new prompt starts from its own
+`defaultValue` or an empty input. Check the returned value before taking action. Cancelling
+a prompt returns `null`.
+
 ## DRF Pagination
 
 Integrate DRF paginated responses with the pagination component:

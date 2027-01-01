@@ -239,13 +239,13 @@ class PydanticAdminMixin(ViewMixin):
                 if fieldset_replacements:
                     cls.fieldsets = apply_replacements_to_fieldsets(cls.fieldsets, fieldset_replacements)
 
-        # Collect widget configurations from AdminConfig.widgets for custom JSON widget configs
+        # Keep the widget type with its options. Different widgets can share option names.
         cls._field_widget_configs = {}
         if config.widgets:
             for widget_config in config.widgets:
                 if hasattr(widget_config, 'field') and hasattr(widget_config, 'to_widget_kwargs'):
                     field_name = widget_config.field
-                    cls._field_widget_configs[field_name] = widget_config.to_widget_kwargs()
+                    cls._field_widget_configs[field_name] = (widget_config, widget_config.to_widget_kwargs())
                     logger.debug(f"Registered widget config for field '{field_name}' from AdminConfig.widgets")
                 else:
                     logger.warning(f"Invalid widget config in AdminConfig.widgets: {widget_config}")

@@ -498,6 +498,7 @@ class RequestView(ChatView):
     """Send on the `request_confirm` card: the text stored with the card goes to the project. Mounted only with `urls(..., requests=)`."""
 
     desk: Any = None  # `chat.request.RequestDesk`
+    request_ip_of: Callable[[Any], str] | None = None
     docs = {
         "POST": Doc(
             "threads_request_send", "Send the request shown on a card",
@@ -509,7 +510,9 @@ class RequestView(ChatView):
     def post(self, request, thread_id, request_id):
         if self.desk is None:
             raise NotFound("requests")
-        ip = self.ip_of(request) if self.ip_of is not None else ""
+        # Contact attribution is separate from the chat actor and spend limits.
+        ip_of = self.request_ip_of if self.request_ip_of is not None else self.ip_of
+        ip = ip_of(request) if ip_of is not None else ""
         return Response(s.RequestSentSerializer(self.desk.send(self.service, self.actor(request), thread_id, request_id, request.data, ip=ip)).data)
 
 

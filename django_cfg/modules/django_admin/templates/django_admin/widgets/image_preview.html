@@ -7,7 +7,7 @@ full file, then the stock clearable file input.
     {% if widget.image_url %}
         <a href="{{ widget.image_url }}" target="_blank" rel="noopener">
             <img class="cfg-thumb" src="{{ widget.image_url }}" alt="{% translate 'Preview' %}"
-                 style="max-width: {{ widget.thumbnail_max_width }}; max-height: {{ widget.thumbnail_max_height }}; border-radius: {{ widget.border_radius }}; object-fit: cover;">
+                 style="width: {{ widget.thumbnail_size }}; max-width: {{ widget.thumbnail_max_width }}; max-height: {{ widget.thumbnail_max_height }}; border-radius: {{ widget.border_radius }}; object-fit: contain;">
         </a>
     {% else %}
         <span class="cfg-muted cfg-small">{% translate 'No image' %}</span>

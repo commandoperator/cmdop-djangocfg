@@ -1,13 +1,4 @@
-"""
-Image upload widget with a preview thumbnail linked to the full file.
-
-Provides interactive image preview with:
-- Click to open the full image
-- Scroll zoom with mouse wheel
-- Pan/drag image
-- Image info display (dimensions, size, format)
-- Tailwind 4 + Alpine.js implementation
-"""
+"""A clearable image upload with a thumbnail linked to the original file."""
 
 from typing import Any, Optional
 
@@ -15,27 +6,10 @@ from django import forms
 
 
 class ImagePreviewWidget(forms.ClearableFileInput):
-    """
-    Image upload widget with a preview thumbnail.
+    """Use ImagePreviewWidgetConfig(field="photo") in AdminConfig.widgets.
 
-    Features:
-    - Thumbnail preview in form
-    - Click opens the full image in a new tab
-    - Mouse wheel zoom
-    - Drag to pan
-    - Image info overlay (dimensions, size, format)
-    - Dark/light theme support
-    - Keyboard navigation (Escape to close)
-
-    Usage:
-        widgets = [
-            ImagePreviewWidgetConfig(
-                field="photo",
-                thumbnail_size="100px",
-                show_info=True,
-                zoom_enabled=True,
-            )
-        ]
+    The bundled template opens the original in a separate tab. Custom templates
+    can also use the information, zoom and pan settings from the widget context.
     """
 
     template_name = "django_admin/widgets/image_preview.html"

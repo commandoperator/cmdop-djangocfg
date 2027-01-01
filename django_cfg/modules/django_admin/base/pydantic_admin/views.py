@@ -9,7 +9,11 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
+from django.contrib.admin.widgets import AdminFileWidget
 from django.db import models
+
+from ...config.widget_config import ImagePreviewWidgetConfig
+from ...widgets.image_preview_widget import ImagePreviewWidget
 
 if TYPE_CHECKING:
     from ...config import AdminConfig
@@ -25,7 +29,7 @@ class ViewMixin:
     - changelist_view with documentation context
     - changeform_view with documentation context
     - get_fieldsets for filtering non-editable fields on add form
-    - formfield_for_dbfield for JSON field widgets
+    - formfield_for_dbfield for configured form widgets
     """
 
     # Attributes provided by Django's ModelAdmin at runtime
@@ -200,12 +204,13 @@ class ViewMixin:
         """
         Override form field for specific database field types.
 
-        Automatically detects and customizes:
-        - JSON fields (applies django-json-widget for editable fields only)
+        Configure JSON and location controls. Apply named text and image
+        options to the widget Django selects for the field.
 
         Note: MoneyField is handled by MoneyFieldAdminMixin from django_currency module.
         """
         field_class_name = db_field.__class__.__name__
+        configured, options = getattr(self, "_field_widget_configs", {}).get(db_field.name, (None, {}))
 
         # Auto-apply JSONEditorWidget for editable JSON fields (not readonly)
         if field_class_name == 'JSONField':
@@ -217,9 +222,6 @@ class ViewMixin:
                 try:
                     # Our JSONEditorWidget (copy button, Django admin theme)
                     from ...widgets import JSONEditorWidget
-
-                    # Get field-specific config from AdminConfig.widgets
-                    field_widget_config = getattr(self.__class__, '_field_widget_configs', {}).get(db_field.name, {})
 
                     # Default widget settings
                     widget_kwargs = {
@@ -233,9 +235,8 @@ class ViewMixin:
                     }
 
                     # Override with field-specific config
-                    if field_widget_config:
-                        widget_kwargs.update(field_widget_config)
-                        logger.debug(f"Applied custom JSONWidget config for '{db_field.name}': {field_widget_config}")
+                    if options and not isinstance(configured, ImagePreviewWidgetConfig):
+                        widget_kwargs.update(options)
 
                     # Apply JSONEditorWidget (replaces the stock Textarea)
                     kwargs['widget'] = JSONEditorWidget(**widget_kwargs)
@@ -266,9 +267,19 @@ class ViewMixin:
                 logger.warning("LocationFieldWidget not available, using default widget")
 
         formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
-        # AdminConfig.widgets for a text field (TextWidgetConfig); a JSON field has taken its own above
-        if formfield is not None and field_class_name != 'JSONField':
-            options = getattr(self.__class__, '_field_widget_configs', {}).get(db_field.name, {})
+        if formfield is None or field_class_name == 'JSONField':
+            return formfield
+
+        if isinstance(configured, ImagePreviewWidgetConfig):
+            # Let Django resolve explicit widgets and formfield_overrides first.
+            if (
+                isinstance(db_field, models.ImageField)
+                and "widget" not in kwargs
+                and type(formfield.widget) is AdminFileWidget
+            ):
+                formfield.widget = ImagePreviewWidget(attrs=formfield.widget.attrs, **options)
+                formfield.widget.is_required = formfield.required
+        elif options:
             attrs = {'maxlength' if key == 'max_length' else key: options[key] for key in ('placeholder', 'max_length', 'rows') if key in options}
             getattr(formfield.widget, 'widget', formfield.widget).attrs.update(attrs)
         return formfield

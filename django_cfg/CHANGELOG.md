@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.307] - 2027-01-01
+
+### Fixed
+
+- **Chat request cards use the verified visitor address.** A form using `get_visitor_ip` and a card behind the same proxy can share a visitor limit. Without a verified visitor the card keeps the existing client address. Chat budgets and visitor tokens keep their existing limits.
+
+- **Admin image fields now show the configured thumbnail.** Add `ImagePreviewWidgetConfig(field="photo")` to `AdminConfig.widgets` to preview a saved image and open the original in a separate tab. Custom upload widgets, ordinary file fields and read-only displays keep their existing behavior.
+
 ## [2.4.306] - 2027-01-01
 
 ### Added

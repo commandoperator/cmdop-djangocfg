@@ -192,9 +192,38 @@ With `prefix: 'always'`, `checkLanguages` verifies both cases. A saved preferenc
 to its Russian version. Opening an explicit English URL keeps that page in English. The demo uses one `defineLanguages`
 declaration for its proxy, navigation, settings and sign-in paths.
 
-For page-specific hreflang links, use `languages.alternates(path, locale)` or `makeMetadataFactory`.
-When using the factory, set `locales`, `defaultLocale` and `localePrefix` to match your routing.
-Pass the page's `path` and `locale` when generating metadata.
+Use `languages.alternates(path, locale)` when some pages exist in only a subset of languages.
+If every translation is available, you can share a single routing object between metadata and a language switcher.
+
+```ts
+// routing.ts
+import { createRouting } from '@djangocfg/nextjs/i18n/routing';
+
+export const routing = createRouting({
+  locales: ['es', 'fr'],
+  defaultLocale: 'es',
+  localePrefix: 'as-needed',
+});
+```
+
+```ts
+// metadata.ts
+import { makeMetadataFactory } from '@djangocfg/nextjs/og-image';
+import { routing } from './routing';
+
+const makeMetadata = makeMetadataFactory({
+  name: 'Site',
+  description: 'News',
+  siteUrl: 'https://example.com',
+  ogImage: '/cover.png',
+  routing,
+});
+
+export const metadata = makeMetadata({ path: '/news', locale: 'fr' });
+```
+
+The canonical address for French ends in `/fr/news`. Omitting the locale selects Spanish at `/news`.
+The factory rejects conflicting values for `locales`, `defaultLocale` or `localePrefix` supplied alongside `routing`.
 The older `generateLocalizedMetadata` points to each language's home page.
 
 `checkLanguages` checks for preferences shared across users, lost language choices, cookies on cached pages,
@@ -350,7 +379,9 @@ function LanguagePicker() {
 ```
 
 `changeLocale` sets the `NEXT_LOCALE` cookie and performs a hard navigation. From npm 2.1.800 the query and the hash of the page stay, so a filtered list is still filtered in the other language. With
-[`defineLanguages`](#the-languages-of-a-site-in-one-place) use `useChangeLocale(languages)`: it goes to the final address, without a redirect.
+[`defineLanguages`](#the-languages-of-a-site-in-one-place) use `useChangeLocale(languages)` to navigate directly.
+If your site uses `createRouting`, pass the same object to `useChangeLocale(routing)` in your client component.
+With `localePrefix: 'never'`, the switch updates the language cookie and reloads the current URL, including the query and fragment.
 
 ### Languages as links
 

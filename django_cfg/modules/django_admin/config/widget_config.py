@@ -97,21 +97,17 @@ class TextWidgetConfig(WidgetConfig):
 
 class ImagePreviewWidgetConfig(WidgetConfig):
     """
-    Configuration for image preview widget with modal zoom and pan.
+    A thumbnail and a link to the original file on an editable ImageField.
 
-    Features:
-    - Click thumbnail to open fullscreen modal
-    - Mouse wheel zoom
-    - Drag to pan
-    - Image info display (dimensions, size, format)
+    The bundled template uses the thumbnail dimensions and border radius.
+    Viewer options remain available to custom templates.
 
     Example:
         ImagePreviewWidgetConfig(
             field="photo",
             thumbnail_max_width=200,
             thumbnail_max_height=150,
-            show_info=True,
-            zoom_enabled=True,
+            border_radius=6,
         )
     """
 
