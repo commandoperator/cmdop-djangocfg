@@ -7,7 +7,8 @@ import { useComposer } from '../../../chat/composer';
 import { useCapabilities, useTurn } from '../../../chat/store';
 
 import { useCaretFocus } from './focus/use-caret-focus';
-import { onAsk, takePendingAsk } from '../../../chat/core';
+import { useAskTarget } from '../../../chat/store/composing/ask-target';
+import { onAsk, pendingAsk, takePendingAsk } from '../../../chat/core';
 import { usePendingAsk } from './handoff';
 import { useComposerNodes } from './focus/use-composer-nodes';
 import { DICTATION_TOGGLE } from './keys';
@@ -42,15 +43,16 @@ export function ComposerBehaviour({ dictation, focusWhen = false, refocus = fals
 
   // A question asked from outside the assistant (`askAssistant`): into the draft, then sent once the draft holds it and sending is allowed.
   // Words the person had written and not sent come back after it; a question that is only offered never takes their place.
-  const pending = usePendingAsk();
+  const target = useAskTarget();
+  const pending = usePendingAsk(target);
   const unsent = useRef('');
   const draftText = composer.draft.text;
   const canSend = composer.canSend;
   useEffect(() => {
-    if (!pending) return;
+    if (!pending || pendingAsk(target) !== pending) return;
     if (!pending.send) {
       if (!draftText.trim()) latest.current.setText(pending.text);
-      takePendingAsk();
+      takePendingAsk(target);
       return;
     }
     if (draftText !== pending.text) {
@@ -59,15 +61,15 @@ export function ComposerBehaviour({ dictation, focusWhen = false, refocus = fals
       return;
     }
     if (canSend) {
-      takePendingAsk();
+      takePendingAsk(target);
       latest.current.send();
       if (unsent.current) latest.current.setText(unsent.current);
       unsent.current = '';
     }
-  }, [pending, draftText, canSend]);
+  }, [target, pending, draftText, canSend]);
 
   // Asked while the chat is open: on a device with a keyboard the caret goes to the field, for the person's own words.
-  useEffect(() => (refocus ? onAsk(() => field()?.focus()) : undefined), [refocus, field]);
+  useEffect(() => (refocus ? onAsk(() => field()?.focus(), target) : undefined), [target, refocus, field]);
 
   const { voice } = useCapabilities();
   const micIsThere = voice !== undefined && voice !== false;

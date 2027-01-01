@@ -135,7 +135,7 @@ export function RequestConfirmBlock({ data, onSend, pending = false }: RequestCo
  * `{ request_confirm: requestConfirmRenderer((requestId, body) => sendRequest({ ...api, threadId, requestId, body })) }`. Malformed payloads draw nothing.
  */
 export function requestConfirmRenderer(send: (requestId: string, body: RequestSend) => Promise<RequestResult>) {
-  return (raw: unknown, props: PartRenderProps): ReactNode => {
+  return function renderRequestConfirm(raw: unknown, props: PartRenderProps): ReactNode {
     const data = readRequestConfirm(raw);
     return data ? <RequestConfirmBlock key={data.id} data={data} onSend={(body) => send(data.id, body)} pending={props.message.status.state === "streaming"} /> : null;
   };

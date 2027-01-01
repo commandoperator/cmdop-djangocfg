@@ -1,13 +1,10 @@
 'use client';
 import type { SitePage } from '../../../chat/core/links';
-import type { ClientContext, PageOption } from './page';
-import { PAGE_KEY, createPageShare } from './page';
-import { attachPageShare } from '../../../chat/core';
-
+import { PAGE_KEY, createPageShare, type ClientContext, type PageOption } from './page';
+import { useAskTarget } from '../../../chat/store/composing/ask-target';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { tellAnalytics } from '../../../chat/utils/site-analytics';
-import { BLOCK_KINDS, OBJECT_KINDS, type ChatAdapter, type ChatMessage } from '../../../chat/core';
+import { attachPageShare, BLOCK_KINDS, OBJECT_KINDS, type ChatAdapter, type ChatMessage } from '../../../chat/core';
 
 import { useAssistantCopy, type SessionNotice } from '../../../i18n/assistant';
 import { sessionCopyFor } from './session-copy';
@@ -117,6 +114,7 @@ export interface Session {
  * that runs when a stream is lost. A new `history` identity (`id` carries a revision) reseeds the widget only between runs.
  */
 export function useSession(given: SessionDeps): Session {
+  const askTarget = useAskTarget();
   const bundled = useAssistantCopy();
   const deps = { ...given, copy: given.copy ?? sessionCopyFor(bundled) };
   const ref = useRef(deps);
@@ -254,6 +252,7 @@ export function useSession(given: SessionDeps): Session {
     () => {
       pageRefused.current.value = false;
       const created = createStreamAdapter({
+        askTarget,
         transport: deps.transport,
         // First send creates a session without reseeding away its live message.
         threadFor: ref.current.api ? threadFor : undefined,
@@ -291,6 +290,7 @@ export function useSession(given: SessionDeps): Session {
       return attachPageShare(
         created,
         createPageShare({
+          askTarget,
           option: () => ref.current.sendPage,
           sitePages: () => ref.current.sitePages,
           context: () => ref.current.getContext(),
@@ -304,7 +304,7 @@ export function useSession(given: SessionDeps): Session {
     },
     // The transport is one per mounted chat; everything else is read through `ref`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deps.transport, kinds, Boolean(deps.api), seed, remember, onActive, threadFor, getLifetimeSignal],
+    [askTarget, deps.transport, kinds, Boolean(deps.api), seed, remember, onActive, threadFor, getLifetimeSignal],
   );
 
   const refreshSessions = useCallback(() => {

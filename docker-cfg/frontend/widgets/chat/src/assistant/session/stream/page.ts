@@ -152,7 +152,7 @@ export function readPage(): PageInfo | undefined {
 }
 
 /** The host's context for this turn with the page added under `_page` (the host's own `_page`, if any, wins). */
-export function withPage(given: ChatContext | undefined, option: PageOption | undefined, sitePages?: readonly SitePage[]): ChatContext | undefined {
+export function withPage(given: ChatContext | undefined, option: PageOption | undefined, sitePages?: readonly SitePage[], target?: string): ChatContext | undefined {
   let page: (PageInfo & { pages?: unknown }) | undefined = pageToAdd(given, option);
   let context = given;
   // The list is the host's, not the person's: it goes where the page itself does not (muted, `sendPage: false`).
@@ -161,7 +161,7 @@ export function withPage(given: ChatContext | undefined, option: PageOption | un
     if (given && PAGE_KEY in given) context = { ...given, [PAGE_KEY]: { pages, ...(given[PAGE_KEY] as object) } };
     else page = { ...page, pages };
   }
-  const asked = askedSubject();
+  const asked = askedSubject(target);
   if (!asked) return page ? { ...(context ?? {}), [PAGE_KEY]: page } : context;
   // The person pressed "Ask about this": it goes with the turn even where the page itself does not.
   const { label, kind } = asked;
@@ -278,6 +278,7 @@ function pageIcon(): string | undefined {
 
 /** What the plaque reads, from the same inputs the adapter sends with. */
 export interface PageShareSource {
+  askTarget?: string;
   option: () => PageOption | undefined;
   context: () => ChatContext | undefined;
   /** An older server refused `_page` in this session. */
@@ -291,7 +292,7 @@ export function createPageShare(source: PageShareSource): PageShare {
     sitePages: () => source.sitePages?.(),
     read(): PageShareState | null {
       if (typeof window === 'undefined' || source.refused()) return null;
-      const asked = askedSubject();
+      const asked = askedSubject(source.askTarget);
       if (asked) return { kind: 'shared', label: asked.label, asked: true };
       const option = source.option();
       if (option === false) return null;
@@ -305,13 +306,13 @@ export function createPageShare(source: PageShareSource): PageShare {
       return icon ? { kind: 'shared', label, icon } : { kind: 'shared', label };
     },
     setMuted(muted) {
-      if (muted && askedSubject()) return clearAskedSubject();
+      if (muted && askedSubject(source.askTarget)) return clearAskedSubject(source.askTarget);
       setPageMuted(currentPath(), muted);
     },
     subscribe(listener) {
       mutedListeners.add(listener);
       const off = source.subscribe(listener);
-      const offAsked = subscribeAsked(listener);
+      const offAsked = subscribeAsked(listener, source.askTarget);
       return () => {
         mutedListeners.delete(listener);
         offAsked();

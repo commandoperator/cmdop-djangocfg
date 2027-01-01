@@ -6,6 +6,7 @@ import { useHotkey } from '@djangocfg/ui-core/hooks';
 import { ChatPanelHeader, PanelCloseButton } from '../../../chat/ui';
 
 import { ASSISTANT_TOGGLE } from '../composer/keys';
+import { useAskTarget } from '../../../chat/store/composing/ask-target';
 import { onAsk } from '../../../chat/core';
 import { AssistantSlot, useHeaderActions } from './host';
 import { AssistantWords, useAssistantCopy } from '../../../i18n/assistant';
@@ -126,7 +127,8 @@ export function AssistantFrame({ docked: open, dockFrom = DOCK_FROM, placement, 
   // "Ask about this car" on the page opens the assistant.
   const openRef = useRef(onOpenChange);
   openRef.current = onOpenChange;
-  useEffect(() => onAsk(() => openRef.current?.(true)), []);
+  const target = useAskTarget();
+  useBrowserLayoutEffect(() => onAsk(() => openRef.current?.(true), target, 'frames'), [target]);
   const wideWindow = useMediaQuery(`(min-width: ${dockFrom}px)`);
   const surface = frameSurface({ placement, wide: wideWindow, tablet });
   const wide = surface.column;

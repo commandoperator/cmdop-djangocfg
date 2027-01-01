@@ -300,9 +300,10 @@ test('StrictMode effect replay cannot revive a prior feedback creation callback'
   function Replay() {
     const session = useSession({ transport, api, storage: remembered.storage, getContext: () => undefined });
     latest = session;
+    const { sendFeedback } = session;
     useEffect(() => {
-      sending ??= session.sendFeedback('first-setup', {}).catch((error: unknown) => error);
-    }, [session.sendFeedback]);
+      sending ??= sendFeedback('first-setup', {}).catch((error: unknown) => error);
+    }, [sendFeedback]);
     return null;
   }
   const node = document.createElement('div');

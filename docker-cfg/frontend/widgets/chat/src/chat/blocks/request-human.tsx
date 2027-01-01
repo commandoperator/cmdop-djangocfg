@@ -126,7 +126,7 @@ export function RequestHumanBlock({ data, onSubmit, pending = false }: RequestHu
  * what the visitor typed survives the re-renders of a streaming answer. Malformed payloads draw nothing.
  */
 export function requestHumanRenderer(submit: (form: LeadForm) => Promise<unknown>) {
-  return (raw: unknown, props: PartRenderProps): ReactNode => {
+  return function renderRequestHuman(raw: unknown, props: PartRenderProps): ReactNode {
     const data = readRequestHuman(raw);
     return data ? <RequestHumanBlock data={data} onSubmit={submit} pending={props.message.status.state === "streaming"} /> : null;
   };

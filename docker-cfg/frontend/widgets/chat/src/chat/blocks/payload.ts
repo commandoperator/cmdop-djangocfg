@@ -188,7 +188,7 @@ export interface RequestSend {
 /** Only a path of this site or an https address: the link comes from the project, but a card must not carry `javascript:`. */
 const safeLink = (raw: unknown): string | undefined => {
   const url = text(raw);
-  return url && (/^https:\/\//i.test(url) || /^\/(?![\/\\])/.test(url)) ? url : undefined;
+  return url && (/^https:\/\//i.test(url) || /^\/(?![/\\])/.test(url)) ? url : undefined;
 };
 
 /** `null` without an id or a text. */

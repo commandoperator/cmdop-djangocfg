@@ -37,6 +37,10 @@ const [opened, setOpened] = useState(false); // becomes true at the first openin
 
 Keep it mounted after the first opening. A question from `askAssistant` before that is kept and sent once when the conversation is there.
 
+With two assistants on a page, give each `AssistantHostProvider` a distinct `name`.
+Keep its session and frame inside the provider. A button inherits that name, or you can choose the recipient with `to`.
+For example, `askAssistant({ to: 'help', prompt: 'How can I change my plan?' })` opens only the help assistant.
+
 ## Fit the assistant panel to a host
 
 Pass the panel look to the `AssistantFrame` that already owns the open state, labels and width. The same props reach the desktop column, floating window and phone sheet.

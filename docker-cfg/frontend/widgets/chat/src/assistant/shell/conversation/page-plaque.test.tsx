@@ -13,8 +13,8 @@ beforeAll(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no layout: what Suspense hides carries `display: none` on it or above it.
   Element.prototype.checkVisibility = function visible(this: Element) {
-    for (let el: Element | null = this; el; el = el.parentElement) if ((el as HTMLElement).style.display === 'none') return false;
-    return true;
+    if ((this as HTMLElement).style.display === 'none') return false;
+    return this.parentElement?.checkVisibility() ?? true;
   };
 });
 afterEach(async () => act(async () => root?.unmount()));

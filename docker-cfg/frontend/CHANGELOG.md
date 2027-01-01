@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.827] - 2027-01-01
+
+### Fixed
+- A single question could reach two open chats. In `@djangocfg/widget-chat` 0.1.118, give each `AssistantHostProvider` a different `name` and use `askAssistant({ to, prompt })` or `<AskAssistantButton to="help" prompt="Where?" />`. Only the chosen assistant opens and receives the message and subject. A press before the page is ready can open a topic or offer a draft. Sending a message requires a press on the ready page.
+
 ## [2.1.826] - 2027-01-01
 
 ### Added

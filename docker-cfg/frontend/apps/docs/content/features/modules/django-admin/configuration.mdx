@@ -270,15 +270,29 @@ Only add `JSONWidgetConfig` when you need to:
 #### Other form widgets
 
 For text inputs, `TextWidgetConfig` applies `placeholder`, `max_length` and `rows`.
-`ImagePreviewWidgetConfig` is accepted but has no effect. For custom controls, use Django's `formfield_overrides`.
+
+Since 2.4.307, you can show a thumbnail of a saved image on the edit form. For an editable `ImageField`, add `ImagePreviewWidgetConfig` to `AdminConfig.widgets`.
+Select it to open the original in a new tab. The file input lets you replace the image or clear an optional field.
+
+`thumbnail_size` sets the width in pixels. Use `thumbnail_max_width` and `thumbnail_max_height` to limit the preview dimensions.
+The built-in template uses the configured corner radius. Custom templates can also read the information, zoom and pan options.
+A custom upload widget takes precedence. Other file inputs and read-only fields retain their own controls.
+
+The example assumes that `Article` has an image field named `photo` and a JSON field named `metadata`.
+Django's `formfield_overrides` sets a custom widget for text fields.
 
 ```python
 from django import forms
 from django.db import models
+from django_cfg.modules.django_admin import AdminConfig, ImagePreviewWidgetConfig, JSONWidgetConfig
 
 config = AdminConfig(
     model=Article,
-    widgets=[JSONWidgetConfig(field="metadata", mode="tree", height="300px")],
+    list_display=["id", "photo"],
+    widgets=[
+        JSONWidgetConfig(field="metadata", mode="tree", height="300px"),
+        ImagePreviewWidgetConfig(field="photo", thumbnail_size=96, border_radius=6),
+    ],
     formfield_overrides={
         models.TextField: {"widget": forms.Textarea(attrs={"rows": 5, "placeholder": "Enter article description"})},
     },

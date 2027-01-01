@@ -9,6 +9,7 @@ import type { SitePage } from '../../../chat/core/links';
 import { CLIENT_KEY, PAGE_KEY, refusesKey, withClient, withPage, type ClientContext, type PageOption } from './page';
 
 export interface AdapterDeps {
+  askTarget?: string;
   transport: ChatTransport;
   /** The session this message goes to: the current one, or a new one created now (the first send of a user who has none). A rejection ends the turn as a failed message. Absent: no session (an anonymous host). */
   threadFor?: (signal: AbortSignal) => Promise<string>;
@@ -82,7 +83,7 @@ export function createStreamAdapter(deps: AdapterDeps): ChatAdapter {
   const refused = new Set<string>();
   const turnContext = () => {
     let context = deps.getContext();
-    if (!refused.has(PAGE_KEY)) context = withPage(context, deps.pageOption?.(), deps.sitePages?.());
+    if (!refused.has(PAGE_KEY)) context = withPage(context, deps.pageOption?.(), deps.sitePages?.(), deps.askTarget);
     if (!refused.has(CLIENT_KEY)) context = withClient(context, deps.clientContext?.());
     return context;
   };

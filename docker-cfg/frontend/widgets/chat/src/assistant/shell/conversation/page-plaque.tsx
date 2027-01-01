@@ -27,7 +27,7 @@ export function PagePlaque({ adapter }: { adapter: ChatAdapter }) {
   useEffect(() => setMounted(true), []);
   useEffect(() => share?.subscribe(refresh), [share]);
   // Suspense hides the page together with the chat and shows both again: the heading was out of sight when it was last read. Only layout effects run then.
-  useLayoutEffect(refresh, []);
+  useLayoutEffect(refresh, [refresh]);
   // A client-side navigation changes the path before the new page's title and heading are in: read again as they land.
   useEffect(() => {
     if (!share) return;

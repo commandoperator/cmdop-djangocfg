@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AskTarget } from '../../../chat/store/composing/ask-target';
 import { createPortal } from 'react-dom';
 
 /**
@@ -25,7 +26,7 @@ interface HistoryValue {
 }
 const HistoryContext = createContext<HistoryValue | null>(null);
 
-export function AssistantHostProvider({ children }: { children: ReactNode }) {
+export function AssistantHostProvider({ children, name = '' }: { children: ReactNode; name?: string }) {
   // Browser only: on the server there is no element, and slots render empty.
   const value = useMemo<HostValue | null>(() => {
     if (typeof document === 'undefined') return null;
@@ -48,13 +49,15 @@ export function AssistantHostProvider({ children }: { children: ReactNode }) {
   const [panel, setPanel] = useState<ReactNode>(null);
   const history = useMemo<HistoryValue>(() => ({ open: historyOpen, setOpen: setHistoryOpen, panel, setPanel }), [historyOpen, panel]);
   return (
-    <HistoryContext.Provider value={history}>
-    <HostContext.Provider value={value}>
-      <SetActionsContext.Provider value={setActions}>
-        <ActionsContext.Provider value={actions}>{children}</ActionsContext.Provider>
-      </SetActionsContext.Provider>
-    </HostContext.Provider>
-    </HistoryContext.Provider>
+    <AskTarget.Provider value={name}>
+      <HistoryContext.Provider value={history}>
+        <HostContext.Provider value={value}>
+          <SetActionsContext.Provider value={setActions}>
+            <ActionsContext.Provider value={actions}>{children}</ActionsContext.Provider>
+          </SetActionsContext.Provider>
+        </HostContext.Provider>
+      </HistoryContext.Provider>
+    </AskTarget.Provider>
   );
 }
 

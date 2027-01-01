@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.118] - 2027-01-01
+
+- A question now opens one assistant and shares its subject only with that conversation. When a page mounts several assistants, give each `AssistantHostProvider` a distinct `name`. Use `to` on `AskAssistantButton` or in `askAssistant({ to, prompt })`. Duplicate names block delivery.
+- A button with a prompt to send waits for a fresh press once the page is ready. Opening a topic and suggesting a draft still work on an early press.
+
 ## [0.1.115] - 2026-12-30
 
 - `AskAssistantButton` pressed before the page is awake opens the assistant once it is, where the page has `EarlyPress` (`BaseApp` of `@djangocfg/layouts`). With `send` it is left to the person: no question goes out by a script. Nothing to do.

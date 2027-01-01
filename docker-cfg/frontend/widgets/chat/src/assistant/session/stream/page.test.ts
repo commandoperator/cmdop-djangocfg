@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'vitest';
+import { afterEach, test, vi } from 'vitest';
 
-import { askAssistant, clearAskedSubject, onAsk, pendingAsk, takePendingAsk, type SendRequest, type StreamChunk } from '../../../chat/core';
+import { askAssistant, clearAskedSubject, onAsk, pendingAsk, subscribeAsked, takePendingAsk, type SendRequest, type StreamChunk } from '../../../chat/core';
 import { internalPath, isSitePage, opensInNewTab, safeHref } from '../../../chat/core/links';
 import type { Frame } from '../../wire/frames';
 import { ChatHttpError, type ChatTransport, type SendInput } from '../../wire/transport';
@@ -297,4 +297,83 @@ test('the pages opened before go along: each once, not the open one, no secret, 
   assert.equal(readPage()?.visited, undefined);
   site.analytics = { visit: () => undefined };
   assert.equal(readPage()?.visited, undefined);
+});
+
+test('two assistants keep their open, subject, card context and draft independent', () => {
+  browser('/items');
+  const opened: string[] = [];
+  const off = ['one', 'two'].map((name) => onAsk(() => opened.push(name), name, 'frames'));
+  const share = (askTarget: string) => createPageShare({
+    askTarget, option: () => false, context: () => undefined, refused: () => false, subscribe: () => () => {},
+  });
+  const one = share('one');
+  const two = share('two');
+  try {
+    askAssistant({ to: 'one', subject: { label: 'Lake', context: { place: 'lake' } }, prompt: 'Details?' });
+    assert.deepEqual(opened, ['one']);
+    assert.equal(two.read(), null);
+    assert.equal(pendingAsk('two'), null);
+    assert.equal(withPage(undefined, false, undefined, 'two'), undefined);
+    assert.equal(withPage(undefined, false, undefined, 'one')?.place, 'lake');
+    askAssistant({ to: 'two', subject: { label: 'Pond' }, prompt: 'Price?', send: false });
+    assert.deepEqual(opened, ['one', 'two']);
+    assert.equal(pendingAsk('two')?.send, false);
+    takePendingAsk('two');
+    two.setMuted(true);
+    assert.equal(pendingAsk('one')?.text, 'Details?');
+    assert.deepEqual(one.read(), { kind: 'shared', label: 'Lake', asked: true });
+    assert.equal(two.read(), null);
+    assert.equal(pendingAsk(), null);
+    browser('/elsewhere');
+    assert.equal(pendingAsk('one'), null);
+    assert.equal(one.read(), null);
+  } finally {
+    off.forEach((unsubscribe) => unsubscribe());
+    for (const name of ['one', 'two']) { takePendingAsk(name); clearAskedSubject(name); }
+  }
+});
+
+test('a duplicate receiver never gets a broadcast or a delayed send after the other unmounts', () => {
+  browser('/items');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const open = vi.fn();
+  const off = onAsk(open, 'same', 'frames');
+  const first = subscribeAsked(() => {}, 'same', 'composers');
+  const second = subscribeAsked(() => {}, 'same', 'composers');
+  try {
+    askAssistant({ to: 'same', prompt: 'Private text', subject: { label: 'Private topic' } });
+    second();
+    assert.equal(pendingAsk('same'), null);
+    assert.equal(withPage(undefined, false, undefined, 'same'), undefined);
+    assert.equal(open.mock.calls.length, 0);
+    assert.equal(warn.mock.calls.length, 1);
+    assert.ok(!JSON.stringify(warn.mock.calls).includes('Private'));
+    askAssistant({ to: 'same', prompt: 'Again' });
+    assert.equal(pendingAsk('same')?.text, 'Again');
+    assert.equal(open.mock.calls.length, 1);
+  } finally {
+    warn.mockRestore();
+    first(); second(); off(); takePendingAsk('same'); clearAskedSubject('same');
+  }
+});
+
+test('an early question is dropped if two frames claim its address before a composer is ready', () => {
+  browser('/items');
+  askAssistant({ to: 'orders', prompt: 'Ask once', subject: { label: 'Order' } });
+  const first = onAsk(() => {}, 'orders', 'frames');
+  const second = onAsk(() => {}, 'orders', 'frames');
+  try {
+    second();
+    assert.equal(pendingAsk('orders'), null);
+    assert.equal(withPage(undefined, false, undefined, 'orders'), undefined);
+    askAssistant('Default');
+    assert.equal(pendingAsk('orders'), null);
+    assert.equal(pendingAsk()?.text, 'Default');
+  } finally {
+    first();
+    second();
+    takePendingAsk();
+    takePendingAsk('orders');
+    clearAskedSubject('orders');
+  }
 });

@@ -193,7 +193,25 @@ It works without `handoff`. The default kind then offers this desk's card to sig
 - The transaction is on the chat's database. A row in another database is not rolled back with it: rely on `request.id`.
 - It runs inside a transaction that holds the card, so send emails after commit and keep it short.
 - A custom `request_desk` receives edits in `request.changed`, along with `site`, `context`, `language` and `page`.
-- Use `request.ip` for your own rate limit. The built-in chat groups IPv6 addresses by their /64 network. A custom mount supplies the value through `ip_of`.
+- Use `request.ip` for a rate limit that applies to the request card.
+
+### Share a limit with a form
+
+As of 2.4.307, the built-in chat uses `get_visitor_ip(request)` when a person submits a card.
+If your server passes a [verified visitor address](/deployment/closing-the-api#signed-visitor-and-strict-request-budgets),
+the desk receives that address. When verification is absent or fails, it receives the usual client
+address from `get_client_ip`. An unknown address becomes an empty string.
+
+For a shared limit, use the same counter, time window and address rules in the form and the desk.
+Read the form address with `get_visitor_ip` from `django_cfg.core.edge`. Treat IPv4-mapped IPv6 as IPv4
+and group other IPv6 addresses by their `/64` network. Decide how the form and the desk handle an
+unknown address. For example, when the limit is one request per hour, submitting a form uses that
+visitor's allowance for a card. A second verified visitor behind the same proxy still has their own allowance.
+
+The chat still uses its original client address for visitor tokens and spending limits.
+On a custom mount, `urls(..., requests=desk, ip_of=client_address)` keeps using `ip_of` for the card.
+Pass `request_ip_of=card_address` to change only the card. The callback takes the HTTP request and
+returns the address string for the desk.
 
 ## Your own kinds
 

@@ -7,6 +7,14 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.827
+
+1 January 2027.
+
+**Fixed**
+
+- A single question could reach two open chats. In `@djangocfg/widget-chat` 0.1.118, give each `AssistantHostProvider` a different `name` and use `askAssistant({ to, prompt })` or `<AskAssistantButton to="help" prompt="Where?" />`. Only the chosen assistant opens and receives the message and subject. A press before the page is ready can open a topic or offer a draft. Sending a message requires a press on the ready page.
+
 ## 2.1.826
 
 1 January 2027.
