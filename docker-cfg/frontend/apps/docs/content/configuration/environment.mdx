@@ -1,533 +1,179 @@
 ---
-title: Environment Configuration
-description: Modern environment configuration with pydantic-settings. Type-safe, simple, and production-ready.
+title: "Load environment variables for Django-CFG"
+description: Build a typed pydantic-settings loader for Django-CFG, read a local .env only in development and verify how process variables override file values.
 ---
 
+# Load environment variables
 
-# Environment Configuration
+<span id="overview" />
 
-## Overview
+Your project decides how to read its configuration. `DjangoConfig` validates the values passed to it and generates Django settings. Defining `SECRET_KEY`, `DEBUG` or `DATABASE__URL` in a file alone does not bind those values to the model.
 
-Django-CFG uses **pydantic-settings** for modern, type-safe environment configuration. Configuration is loaded from environment variables and `.env` files automatically.
+This example uses an existing Django package called `api`. If you cloned the Docker CFG starter, it already has [its own loader](/deployment/environment-setup#docker-cfg-starter).
 
+## Configuration priority
 
-<Callout type="info">
-**Simple & Clean**
-django-cfg does not read YAML files. Just **ENV variables**, **.env files**, and **defaults in code**.
+<span id="environment-detection" />
+<span id="setting-environment-mode" />
+<span id="environment-mode-api" />
 
-</Callout>
+Here the process selects `DJANGO_ENV` before the first import. Only `development` enables the local file. For each field, a process variable takes precedence over the file, then the model default. A missing required value stops startup.
 
-## Configuration Priority
+Django-CFG also has a mode check of its own. When the initial `env_mode` is `production` (the default), it checks `DJANGO_ENV`, `ENVIRONMENT` and `ENV` in that order. The first recognized value wins, even if you passed `production` explicitly. An initial `test` or `development` skips this check. The example requires one of the three full names in `DJANGO_ENV` so that this decision stays explicit.
 
-```mermaid
-graph LR
-    A[System ENV Variables] -->|Highest| D[Final Config]
-    B[.env File] -->|Medium| D
-    C[Code Defaults] -->|Lowest| D
+## Environment loader
 
-    style A fill:#e1f5e1
-    style B fill:#fff4e1
-    style C fill:#f0f0f0
-```
+<span id="basic-usage" />
+<span id="configuration-structure" />
 
-**Priority order (highest to lowest):**
-1. **System environment variables** (Docker, K8s, CI/CD)
-2. **.env file** (local development)
-3. **Default values in code** (fallback)
-
----
-
-## Environment Detection
-
-### Setting Environment Mode
-
-django-cfg resolves the mode from `DjangoConfig.env_mode` (`development`, `production` or `test`, default `production`). While `env_mode` is still the default, these variables are read in order: `DJANGO_ENV`, `ENVIRONMENT`, `ENV`.
-
-```bash
-DJANGO_ENV=development   # or dev, local
-DJANGO_ENV=production    # or prod
-DJANGO_ENV=test          # or testing
-```
-
-The sample loader on this page also reads `IS_DEV`, `IS_PROD` and `IS_TEST`; those are your loader's variables, and your `config.py` passes the result on as `env_mode=env.env.env_mode`.
-
-<Callout type="warning">
-**Production Security: DEBUG Enforcement**
-
-When `env_mode` is `production`, Django-CFG **forces `debug=False`** (with a `UserWarning`) even if `DEBUG=true` is set. This prevents:
-- Exposure of sensitive data in error pages
-- Memory leaks from SQL query logging
-- Performance issues in production
-
-Because the default mode is `production`, a deployment that sets nothing is already protected.
-</Callout>
-
-### Environment Mode API
-
-### Basic Usage
+From the directory with `manage.py`, create `api/environment/loader.py`. Install the dependencies first with `python -m pip install django-cfg pydantic-settings`.
 
 ```python
-from api.environment import env
+import os
+from pathlib import Path
+from typing import Literal
 
-# Check environment mode
-if env.env.is_prod:
-    print("Running in production!")
-
-if env.env.is_dev:
-    print("Running in development!")
-
-if env.env.is_test:
-    print("Running tests!")
-
-# Get environment name
-print(env.env.env_mode)  # "development", "production", or "test"
-```
-
-### In Django Settings
-
-With a `DjangoConfig` you need none of this: it makes `DEBUG`, `ALLOWED_HOSTS` and `DATABASES` itself. In a settings module of your own:
-
-```python
-from django_cfg import DatabaseConfig
-
-from api.environment import env
-
-# Use in settings.py
-DEBUG = env.debug if env.env.is_dev else False
-
-# Different database per environment
-DATABASES = {
-    "default": DatabaseConfig.from_url(
-        url=env.database.url
-    ).to_django_config()
-}
-```
-
-
----
-
-## Configuration Structure
-
-### Environment Loader
-
-```python
-# api/environment/loader.py
-
-from pydantic import Field
+from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-class DatabaseConfig(BaseSettings):
-    """Database configuration"""
 
-    url: str = Field(
-        default="sqlite:///db/default.sqlite3",
-        description="Database connection URL"
-    )
+class DatabaseEnv(BaseModel):
+    url: SecretStr
 
+
+class Environment(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="DATABASE__",
         env_nested_delimiter="__",
-    )
-
-class EmailConfig(BaseSettings):
-    """Email configuration"""
-
-    backend: str = Field(default="console")
-    host: str = Field(default="localhost")
-    port: int = Field(default=587)
-    username: str | None = Field(default=None)
-    password: str | None = Field(default=None)
-    use_tls: bool = Field(default=True)
-
-    model_config = SettingsConfigDict(
-        env_prefix="EMAIL__",
-        env_nested_delimiter="__",
-    )
-
-class EnvironmentMode(BaseSettings):
-    """Reads IS_DEV, IS_PROD and IS_TEST"""
-
-    is_dev: bool = False
-    is_prod: bool = False
-    is_test: bool = False
-
-    @property
-    def env_mode(self) -> str:
-        if self.is_test:
-            return "test"
-        return "production" if self.is_prod else "development"
-
-class EnvironmentConfig(BaseSettings):
-    """Complete environment configuration"""
-
-    # Core Django settings
-    secret_key: str = Field(
-        default="django-cfg-dev-key-change-in-production-min-50-chars"
-    )
-    debug: bool = Field(default=True)
-
-    # Nested configs
-    database: DatabaseConfig = Field(default_factory=DatabaseConfig)
-    email: EmailConfig = Field(default_factory=EmailConfig)
-    env: EnvironmentMode = Field(default_factory=EnvironmentMode)
-
-    model_config = SettingsConfigDict(
-        env_file=".env",
         env_file_encoding="utf-8",
-        env_nested_delimiter="__",
-        case_sensitive=False,
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
-# Global instance
-env = EnvironmentConfig()
+    django_env: Literal["development", "test", "production"]
+    secret_key: SecretStr = Field(min_length=50)
+    database: DatabaseEnv
+    debug: bool = False
+    security_domains: list[str] = Field(default_factory=list)
+
+
+local_file = Path(__file__).with_name(".env")
+env = Environment(
+    _env_file=local_file if os.environ.get("DJANGO_ENV") == "development" else None
+)
 ```
 
----
+Export the instance from `api/environment/__init__.py`.
 
-## Using Environment Variables
+```python
+from .loader import env
+```
 
-### ENV Variable Notation
+### Local development
 
-Use **double underscore (`__`)** to access nested configurations:
+<span id="env-file-example" />
+<span id="best-practices" />
+<span id="1-use-env-for-local-development" />
 
-```bash
-# Flat config
+Add `api/environment/.env` to `.gitignore` and create that file with local values.
+
+```dotenv
 DEBUG=true
-SECRET_KEY="my-secret-key-min-50-chars-for-production-use"
-
-# Nested config: email.host
-EMAIL__HOST=smtp.gmail.com
-EMAIL__PORT=587
-EMAIL__USE_TLS=true
-
-# Nested config: database.url
-DATABASE__URL=postgresql://user:pass@localhost:5432/mydb
-
-# Nested config: api_keys.openai
-API_KEYS__OPENAI=sk-proj-REPLACE-WITH-YOUR-KEY
-
-# Outbound proxy (sample project), see /configuration/egress
-EGRESS__PROXY_URL=http://egress:8888
+DATABASE__URL=sqlite:///db.sqlite3
+SECURITY_DOMAINS='["localhost","127.0.0.1"]'
 ```
 
-### .env File Example
+For a disposable development session, choose the mode and generate a key once in your shell. For a persistent environment, supply a stable key through your secret manager.
 
-```bash filename="api/environment/.env"
-# === Environment Mode ===
-IS_DEV=true
-
-# === Core Django Settings ===
-SECRET_KEY="your-secret-key-with-a-minimum-of-50-characters-here"
-DEBUG=true
-
-# === Database ===
-DATABASE__URL="postgresql://postgres:postgres@localhost:5432/djangocfg"
-
-# === Email Configuration ===
-EMAIL__BACKEND="smtp"
-EMAIL__HOST="smtp.gmail.com"
-EMAIL__PORT=587
-EMAIL__USERNAME="your-email@example.com"
-EMAIL__PASSWORD="your-password"
-EMAIL__USE_TLS=true
-
-# === Cache ===
-REDIS_URL="redis://localhost:6379/0"
-
-# === API Keys ===
-API_KEYS__OPENROUTER="sk-or-v1-REPLACE-WITH-YOUR-KEY"
-API_KEYS__OPENAI="sk-proj-REPLACE-WITH-YOUR-KEY"
-```
-
----
-
-## Environment-Specific Defaults
-
-You can set different defaults in code based on environment:
-
-### Database
-
-```python
-class DatabaseConfig(BaseSettings):
-    url: str = Field(
-        # SQLite for dev, override for prod
-        default="sqlite:///db/default.sqlite3"
-    )
-
-    model_config = SettingsConfigDict(
-        env_prefix="DATABASE__",
-        env_nested_delimiter="__",
-    )
-```
-
-**Production override:**
 ```bash
-DATABASE__URL="postgresql://prod-user:pass@db.example.com:5432/prod_db"
+export DJANGO_ENV=development
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
 ```
 
-### Email
+### Connect the loader to Django
+
+<span id="in-django-settings" />
+<span id="using-environment-variables" />
+<span id="database" />
+
+Create `api/config.py`. Unwrap secrets only where the receiving field needs a string.
 
 ```python
-class EmailConfig(BaseSettings):
-    backend: str = Field(
-        # Console backend for dev (prints to terminal)
-        default="console"
-    )
+from django_cfg import DatabaseConfig, DjangoConfig
+from .environment import env
 
-    model_config = SettingsConfigDict(
-        env_prefix="EMAIL__",
-        env_nested_delimiter="__",
-    )
+config = DjangoConfig(
+    project_name="Catalog",
+    root_urlconf="api.urls",
+    wsgi_application="api.wsgi.application",
+    env_mode=env.django_env,
+    debug=env.debug,
+    secret_key=env.secret_key.get_secret_value(),
+    security_domains=env.security_domains,
+    databases={
+        "default": DatabaseConfig.from_url(env.database.url.get_secret_value()),
+    },
+)
 ```
 
-**Production override:**
+Check the result from the same shell.
+
 ```bash
-EMAIL__BACKEND="smtp"
-EMAIL__HOST="smtp.example.com"
+python -c 'from api.config import config; print(config.env_mode.value, config.debug)'
+DEBUG=false python -c 'from api.config import config; print(config.env_mode.value, config.debug)'
 ```
 
-### Security
+The first command prints `development True`. The second prints `development False` without editing the file. Now [publish the generated settings](/getting-started/configuration#integration-with-django) in `api/settings.py`.
 
-```python
-class EnvironmentConfig(BaseSettings):
-    secret_key: str = Field(
-        # Dev key (never use in production!)
-        default="django-cfg-dev-key-change-in-production-min-50-chars"
-    )
-    debug: bool = Field(default=True)
-```
+## ENV variable notation
 
-**Production override:**
-```bash
-SECRET_KEY="prod-secret-key-from-secrets-manager-min-50-chars"
-DEBUG=false
-```
+<span id="environment-specific-defaults" />
+<span id="email" />
+<span id="security" />
+<span id="3-keep-defaults-safe" />
 
+| Input | What the loader does |
+| --- | --- |
+| `DATABASE__URL` | Splits the name at `__` and fills `env.database.url`. The database URL is required. |
+| `DEBUG` | Parses a boolean. It defaults to `False`. Django-CFG disables debug in production even if requested. |
+| `SECURITY_DOMAINS` | Parses a JSON array of host names. Use double quotes around each name. |
+| `SECRET_KEY` | Requires at least 50 characters. The model masks the value in its normal representation. |
 
----
+To add `EMAIL__PORT`, define an email model with an integer `port` field and add it as `email` on `Environment`. Map that field into your mail configuration. The delimiter only applies to fields you declare.
 
-## Docker & Production
+## Deployment and secrets
 
-### Docker Compose
+<span id="docker--production" />
+<span id="docker-compose" />
+<span id="kubernetes-configmap" />
+<span id="secrets-management" />
+<span id="2-use-system-env-for-production" />
+<span id="4-validate-in-production" />
 
-```yaml filename="docker-compose.yml"
-services:
-  django:
-    environment:
-      # Environment mode
-      DJANGO_ENV: "production"
-
-      # Core settings
-      DEBUG: "false"
-      SECRET_KEY: "${SECRET_KEY}"
-
-      # Database
-      DATABASE__URL: "postgresql://user:pass@postgres:5432/db"
-
-      # Cache
-      REDIS_URL: "redis://redis:6379/0"
-
-      # Email
-      EMAIL__BACKEND: "smtp"
-      EMAIL__HOST: "smtp.example.com"
-```
-
-### Kubernetes ConfigMap
-
-```yaml filename="k8s-configmap.yaml"
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: django-config
-data:
-  DJANGO_ENV: "production"
-  DEBUG: "false"
-  DATABASE__URL: "postgresql://user:pass@postgres:5432/db"
-  REDIS_URL: "redis://redis:6379/0"
-```
-
-### Secrets Management
-
-
-<Callout type="warning">
-**Never commit secrets**
-Use **environment variables** or **secrets managers** for sensitive data:
-- Kubernetes Secrets
-- AWS Secrets Manager
-- HashiCorp Vault
-- .env file (add to .gitignore!)
-
-</Callout>
-
-```python
-# api/environment/.env (gitignored!)
-SECRET_KEY="prod-key-from-secrets-manager"
-DATABASE__URL="postgresql://user:pass@prod-db.aws.com:5432/db"
-EMAIL__PASSWORD="email-password-from-vault"
-API_KEYS__OPENAI="sk-proj-xxx-from-secrets"
-```
-
----
+For tests and deployments, inject all required values into the process. A local database URL or debug flag cannot leak in from this example's file in either mode. See [Compose and Kubernetes examples](/deployment/environment-setup#container-settings) for passing runtime values.
 
 ## Validation
 
-Pydantic validates types automatically:
+<span id="custom-validators" />
 
-```python
-# ✅ Valid
-EMAIL__PORT=587  # Converted to int
+The type annotations catch malformed booleans, missing nested fields and short keys at import. Add a Pydantic field validator for project rules, such as restricting database schemes. Keep validation errors and connection details out of public responses.
 
-# ❌ Invalid - raises ValidationError
-EMAIL__PORT=abc  # Not a number!
+### Migration from YAML
 
-# ✅ Valid
-DEBUG=true       # Converted to bool
+<span id="before-yaml" />
+<span id="after-env" />
 
-# ❌ Invalid
-SECRET_KEY="short"  # Less than 50 chars
-```
-
-### Custom Validators
-
-```python
-from pydantic import field_validator
-
-class EnvironmentConfig(BaseSettings):
-    secret_key: str
-
-    @field_validator("secret_key")
-    def validate_secret_key(cls, v):
-        if len(v) < 50:
-            raise ValueError("SECRET_KEY must be at least 50 characters")
-        if "django-insecure" in v:
-            raise ValueError("Insecure secret key detected!")
-        return v
-```
-
----
-
-## Migration from YAML
-
-
-<Callout type="info">
-**Migrating from old YAML configs?**
-Old approach used `config.dev.yaml`, `config.prod.yaml`, etc.
-
-**New approach:** Everything via ENV variables!
-
-</Callout>
-
-### Before (YAML)
-
-```yaml filename="config.prod.yaml"
-secret_key: "my-secret-key"
-debug: false
-database:
-  url: "postgresql://user:pass@localhost:5432/db"
-email:
-  backend: "smtp"
-  host: "smtp.example.com"
-```
-
-### After (ENV)
-
-```bash filename=".env"
-SECRET_KEY="my-secret-key"
-DEBUG=false
-DATABASE__URL="postgresql://user:pass@localhost:5432/db"
-EMAIL__BACKEND="smtp"
-EMAIL__HOST="smtp.example.com"
-```
-
-**Benefits:**
-- Simpler - one configuration method
-- 12-factor app compliant
-- Works everywhere (Docker, K8s, CI/CD)
-- No file management overhead
-
----
-
-## Best Practices
-
-### 1. Use .env for Local Development
-
-```bash
-# api/environment/.env (gitignored)
-IS_DEV=true
-DATABASE__URL="postgresql://localhost:5432/dev_db"
-DEBUG=true
-```
-
-### 2. Use System ENV for Production
-
-```bash
-# Set in Docker/K8s/CI
-export DJANGO_ENV=production
-export SECRET_KEY="prod-secret-from-vault"
-export DATABASE__URL="postgresql://prod-db:5432/db"
-```
-
-### 3. Keep Defaults Safe
-
-```python
-# Good defaults for development
-class EnvironmentConfig(BaseSettings):
-    debug: bool = Field(default=True)
-    database: DatabaseConfig = Field(
-        default_factory=lambda: DatabaseConfig(url="sqlite:///db/dev.sqlite3")
-    )
-```
-
-### 4. Validate in Production
-
-```python
-from api.environment import env
-
-# Validate critical settings
-if env.env.is_prod:
-    assert len(env.secret_key) >= 50, "Production secret key too short!"
-    assert not env.debug, "DEBUG must be False in production!"
-    assert "sqlite" not in env.database.url.lower(), "Use PostgreSQL in production!"
-```
-
----
+Move each value to its declared field. For example, a YAML path `database.url` becomes `DATABASE__URL`. Pass credentials through the deployment environment. Compare the effective mode, debug flag and database engine before removing the old reader.
 
 ## Troubleshooting
 
-### Environment not detected correctly
+<span id="environment-not-detected-correctly" />
+<span id="env-variables-not-loading" />
+<span id="type-conversion-errors" />
 
-```python
-from api.environment import env
-
-# Check what was detected
-print(f"Environment: {env.env.env_mode}")
-print(f"IS_DEV: {env.env.is_dev}")
-print(f"IS_PROD: {env.env.is_prod}")
-print(f"IS_TEST: {env.env.is_test}")
-```
-
-### ENV variables not loading
-
-1. Check `.env` file location (should be in `api/environment/`)
-2. Verify variable naming (use `__` for nesting)
-3. Check for typos (case-insensitive but must match structure)
-
-### Type conversion errors
-
-```python
-# Wrong
-EMAIL__PORT=abc  # ❌ Not a number
-
-# Correct
-EMAIL__PORT=587  # ✅ Valid integer
-```
-
----
+- **Wrong mode.** Set `DJANGO_ENV` before starting Python. The file cannot select itself. Check for conflicting process variables in the service definition.
+- **Missing values.** The file is resolved next to `loader.py`. Check the path and spelling. This example ignores unrelated keys.
+- **Invalid type.** Use `DEBUG=false` or `DEBUG=true`. A comma-separated host list is invalid JSON.
 
 ## Related
 
-- [Database Configuration](./database)
-- [Email Configuration](./email)
-- [Docker Configuration](../guides/docker/configuration)
-- [Production Deployment](../deployment/overview)
+[Configure Django settings](/getting-started/configuration) · [Deploy environment variables](/deployment/environment-setup) · [Set security domains](/configuration/security)

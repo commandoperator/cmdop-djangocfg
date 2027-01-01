@@ -18,190 +18,60 @@ Comprehensive commands for testing services, monitoring endpoints, and validatin
 
 ### `check_endpoints`
 
-**Production-ready endpoint health checker** with automatic parameter resolution, JWT authentication, and multi-database awareness.
+Run scans in an isolated test environment. The command makes GET requests through Django's test client. A request can trigger application behavior, including writes or calls to other services. The CLI normally retries a 401 or 403 with a JWT and may create a probe user. To skip that retry, use `--no-auth`.
 
 ```bash
-python manage.py check_endpoints [OPTIONS]
+python manage.py check_endpoints --no-auth --json
 ```
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `--include-unnamed` | `flag` | `False` | Include unnamed URL patterns |
-| `--timeout` | `INTEGER` | `5` | Request timeout in seconds |
-| `--json` | `flag` | `False` | Output as JSON for automation |
-| `--url` | `TEXT` | - | Check specific endpoint by URL name |
-| `--no-auth` | `flag` | `False` | Disable automatic JWT authentication retry |
+See [command options](/cli/commands/core-commands#check_endpoints) to include unnamed routes or resolve a URL name without a scan.
 
-**Examples:**
+#### Read the report
 
-```bash
-# Check all endpoints (auto-resolves parametrized URLs)
-python manage.py check_endpoints
+| Field | How to interpret it |
+| --- | --- |
+| `total_endpoints`, `skipped` | Subtract skipped entries to see how many routes ran. Check that the expected routes were included. |
+| `healthy` | Includes expected access and method responses such as 401, 403 and 405, and rate limits such as 429. Verify actual sign-in and permissions in their own tests. |
+| `warnings` | Includes 404 responses. Inspect `reason` and the test data before treating a missing object as harmless. |
+| `unhealthy`, `errors` | Inspect the corresponding HTTP responses and exceptions. Either counter makes the overall status `unhealthy`. |
+| `endpoints` | Individual entries include the URL and status. Where available, inspect `status_code` and `response_time_ms`. |
 
-# JSON output for CI/CD
-python manage.py check_endpoints --json
+A report with warnings and no failures is `degraded`. With no warnings or failures it is `healthy`, even if all routes were skipped.
 
-# Custom timeout
-python manage.py check_endpoints --timeout 10
+#### Evaluate a scan in CI
 
-# Disable auto-auth
-python manage.py check_endpoints --no-auth
+The CLI prints a progress line before the JSON. Piping its full output directly to a JSON parser fails. You can capture the command output inside Django and read the report once.
 
-# Check specific endpoint
-python manage.py check_endpoints --url api_users_list
-```
+Save this as `check_routes.py` next to `manage.py`. It fails if no route ran or if either failure counter is nonzero. It prints only the overall status, number checked and warning count.
 
-**Features:**
-
-- ✅ **Automatic URL parameter resolution** - resolves `<int:pk>`, `<uuid:id>`, `(?P<slug>[^/]+)` with test values
-- ✅ **JWT auto-authentication** - creates test user and retries 401/403 endpoints automatically
-- ✅ **Rate limiting bypass** - internal checks don't count towards rate limits
-- ✅ **Multi-database aware** - treats cross-database errors as warnings (expected for SQLite multi-db)
-- ✅ **Context-aware warnings** - 404 for detail views = warning (no data), not error
-- ✅ Response time tracking in milliseconds
-- ✅ Status code visibility
-- ✅ Error type classification (database, general)
-- ✅ Color-coded console output
-
-**Console Output:**
-
-```
-✅ Overall Status: HEALTHY
-
-📊 Summary:
-  Total endpoints: 244
-  ✅ Healthy: 154
-  ⚠️  Warnings: 90
-  ❌ Unhealthy: 0
-  ❌ Errors: 0
-  ⏭️  Skipped: 0
-
-🔗 Endpoints:
-  ✅ token-detail
-     Pattern: /api/crypto/tokens/(?P<symbol>[/.]+)/
-     Resolved: /api/crypto/tokens/BTC/
-     Status: healthy (200)
-     Response time: 12.35ms
-     🔐 Required JWT authentication
-
-  ❌ transaction-list
-     URL: /api/wallet/transactions/
-     Status: warning (404)
-     Response time: 0.24ms
-     ⚠️  Not Found - endpoint works but no data exists
-```
-
-**JSON Response:**
-
-```json
-{
-  "status": "healthy|degraded|unhealthy",
-  "timestamp": "2025-10-06T05:18:09.956705+00:00",
-  "total_endpoints": 244,
-  "healthy": 154,
-  "unhealthy": 0,
-  "warnings": 90,
-  "errors": 0,
-  "skipped": 0,
-  "endpoints": [
-    {
-      "url": "/api/crypto/tokens/BTC/",
-      "url_pattern": "/api/crypto/tokens/(?P<symbol>[^/]+)/",
-      "url_name": "token-detail",
-      "status": "healthy",
-      "status_code": 200,
-      "response_time_ms": 12.35,
-      "has_parameters": true,
-      "required_auth": true,
-      "error": null,
-      "error_type": null,
-      "reason": null
-    }
-  ]
-}
-```
-
-**REST API Endpoints:**
-
-The checker is also available as REST API for monitoring systems:
-
-```bash
-# JSON API
-curl http://localhost:8000/cfg/endpoints/
-
-# DRF Browsable API
-curl http://localhost:8000/cfg/endpoints/drf/
-
-# With query parameters
-curl "http://localhost:8000/cfg/endpoints/?timeout=10&auto_auth=true"
-```
-
-**Query Parameters:**
-- `include_unnamed` (default: false) - Include endpoints without URL names
-- `timeout` (default: 5) - Request timeout in seconds
-- `auto_auth` (default: true) - Auto-retry with JWT on 401/403
-
-**Use Cases:**
-
-**1. CI/CD Integration:**
-```bash
-# GitHub Actions / GitLab CI
-python manage.py check_endpoints --json | jq '.errors'
-# Exit if errors > 0
-test $(python manage.py check_endpoints --json | jq '.errors') -eq 0
-```
-
-**2. Monitoring & Alerting:**
 ```python
-import requests
+import json
+from io import StringIO
 
-def check_api_health():
-    resp = requests.get('http://localhost/cfg/endpoints/')
-    data = resp.json()
+from django.core.management import call_command
 
-    if data['errors'] > 0 or data['unhealthy'] > 0:
-        alert_team(f"API unhealthy: {data['errors']} errors, {data['unhealthy']} unhealthy")
+output = StringIO()
+call_command("check_endpoints", "--no-auth", "--json", stdout=output)
+text = output.getvalue()
+report = json.loads(text[text.index("{"):])
 
-    return data
+checked = report["total_endpoints"] - report["skipped"]
+print(report["status"], checked, report["warnings"])
+if checked <= 0 or report["errors"] or report["unhealthy"]:
+    raise SystemExit(1)
 ```
 
-**3. Load Balancer Health Check:**
-```nginx
-# Nginx upstream health check
-upstream django_api {
-    server backend1:8000;
-    check interval=30s fall=3 rise=2 timeout=5s type=http;
-    check_http_send "GET /cfg/endpoints/ HTTP/1.0\r\n\r\n";
-    check_http_expect_alive http_2xx;
-}
-```
-
-**4. Performance Tracking:**
 ```bash
-# Find slow endpoints
-python manage.py check_endpoints --json | \
-  jq '.endpoints[] | select(.response_time_ms > 1000) | {url, response_time_ms}'
-
-# Track over time
-while true; do
-  python manage.py check_endpoints --json >> health-$(date +%Y%m%d).jsonl
-  sleep 300
-done
+python manage.py shell -c 'import check_routes'
 ```
 
-**5. Prometheus Metrics:**
-```python
-# Export to Prometheus format
-from prometheus_client import Gauge, generate_latest
+Review warnings separately. For timing comparisons, compare the same routes with the same fixtures and keep full reports private. A test client measures in-process view execution. To measure public latency, use a separate external check.
 
-healthy_gauge = Gauge('api_endpoints_healthy', 'Number of healthy endpoints')
-unhealthy_gauge = Gauge('api_endpoints_unhealthy', 'Number of unhealthy endpoints')
+#### Staff report
 
-def update_metrics():
-    data = requests.get('http://localhost/cfg/endpoints/').json()
-    healthy_gauge.set(data['healthy'])
-    unhealthy_gauge.set(data['unhealthy'])
-```
+With the default URL configuration, `GET /cfg/endpoints/` requires an authenticated staff session. An anonymous or non-staff request receives 403. The HTTP view defaults to `auto_auth=false`. Setting `auto_auth=true` enables the retry that can create a probe account. Other query parameters include `include_unnamed` and `timeout`.
+
+The report returns 503 for `unhealthy` and 200 for `healthy` or `degraded`. Keep the URL inventory private. Point the load balancer at a dedicated readiness endpoint that checks only what it needs to serve traffic.
 
 ## Test Database Management
 
@@ -486,9 +356,7 @@ guarantee that the real signup path relies on — this is preview-only.
 
 ## Cron Setup
 
-```bash
-*/5 * * * * python manage.py check_endpoints --json > /var/log/health-check.json
-```
+Schedule the [CI check](#check_endpoints) only in an isolated test environment. Use the project's interpreter, working directory and test settings. Capture the exit code and alert on failure. For production uptime monitoring use a dedicated health check.
 
 ## See Also
 

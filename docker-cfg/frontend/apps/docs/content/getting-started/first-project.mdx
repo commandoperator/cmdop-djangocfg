@@ -1,6 +1,6 @@
 ---
 title: Your First Django-CFG Project
-description: Learn first project in Django-CFG. Step-by-step guide to your first django-cfg project with code examples, best practices, and production-ready configuration.
+description: Create a Django workspace app with validated settings, register it in the admin, run SQLite migrations locally and check production inputs.
 ---
 
 
@@ -10,7 +10,7 @@ description: Learn first project in Django-CFG. Step-by-step guide to your first
 
 <Callout type="info">
 **What You'll Build**
-A small multi-tenant project: type-safe environment configuration, a workspace app in the admin, and the settings for production.
+Build a workspace app with validated settings, members and an admin interface. The models record membership. Your application still needs to enforce access rules for each workspace.
 
 </Callout>
 
@@ -37,8 +37,10 @@ Create a Django-based SaaS platform with [type-safe environment configuration](.
 
 <Callout type="info">
 **Requirements**
-Before starting, ensure you have:
-- Python 3.12+ installed ([Installation Guide](./installation))
+
+Install Python and prepare your development environment.
+
+- Python 3.12 or 3.13 installed ([Installation Guide](./installation))
 - Basic Django knowledge
 - Code editor with Python support (VS Code, PyCharm, etc.)
 - Command line/terminal access
@@ -61,10 +63,10 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 
 # Install Django and Django-CFG
-pip install django django-cfg
+python -m pip install django django-cfg pydantic-settings
 
 # Create Django project
-django-admin startproject core .
+python -m django startproject core .
 ```
 
 ### Windows
@@ -76,285 +78,115 @@ cd saas-platform
 
 # Create virtual environment
 python -m venv .venv
-.venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1
 
 # Install Django and Django-CFG
-pip install django django-cfg
+python -m pip install django django-cfg pydantic-settings
 
 # Create Django project
-django-admin startproject core .
+python -m django startproject core .
 ```
 
 
-<Callout type="warning">
-**Windows PowerShell**
-If you get an execution policy error, run:
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-</Callout>
-
-
-
-<Callout type="info">
-**Verify Installation**
-Check that Django-CFG is installed correctly:
-```bash
-python -c "import django_cfg; print(django_cfg.__version__)"
-```
-
-</Callout>
+If PowerShell blocks activation, use `.venv\Scripts\python.exe` in place of `python` for the commands in this tutorial. Check the installation with `python -m pip show django-cfg`.
 
 ### 2. Create Environment Configuration Module
 
-Create directory structure:
+This project uses the [typed environment loader](/configuration/environment#environment-loader). Its Django package is named `core` here. Create only the two loader files from that example.
 
-```
-saas-platform/
-├── core/
-│   ├── __init__.py
-│   ├── environment/          # New directory
-│   │   ├── __init__.py       # New file
-│   │   ├── loader.py         # New file
-│   │   └── .env              # New file (gitignored)
-│   ├── config.py             # New file
-│   ├── settings.py
-│   ├── urls.py
-│   └── wsgi.py
-└── manage.py
+| Source in the guide | File in this project |
+| --- | --- |
+| `api/environment/loader.py` | `core/environment/loader.py` |
+| `api/environment/__init__.py` | `core/environment/__init__.py` |
+
+Keep `core/environment/.env` and `db.sqlite3` out of version control. Create `core/environment/.env` with these development values.
+
+```dotenv
+DEBUG=true
+DATABASE__URL=sqlite:///db.sqlite3
+SECURITY_DOMAINS='["localhost","127.0.0.1"]'
 ```
 
-**core/environment/__init__.py:**
+Set the mode and a temporary development key in the shell you will use for Django. Generate the key once for this session. Use a stable private key if sessions need to survive a restart.
 
-```python
-"""Environment configuration loader."""
-from .loader import env
-
-__all__ = ["env"]
-```
-
-**core/environment/loader.py:**
-
-```python
-"""
-Environment configuration with [Pydantic models](../../core/type-safety) and automatic env loading.
-"""
-import os
-from pathlib import Path
-from pydantic import BaseModel, Field, computed_field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-# Environment detection
-IS_DEV = os.environ.get("IS_DEV", "").lower() in ("true", "1", "yes")
-IS_PROD = os.environ.get("IS_PROD", "").lower() in ("true", "1", "yes")
-IS_TEST = os.environ.get("IS_TEST", "").lower() in ("true", "1", "yes")
-
-# Default to development
-if not any([IS_DEV, IS_PROD, IS_TEST]):
-    IS_DEV = True
-
-
-class DatabaseConfig(BaseSettings):
-    """Database configuration."""
-    url: str = Field(default="sqlite:///db.sqlite3")
-
-    model_config = SettingsConfigDict(
-        env_prefix="DATABASE__",
-        env_nested_delimiter="__",
-    )
-
-
-class ApplicationConfig(BaseSettings):
-    """Application configuration."""
-    name: str = Field(default="SaaS Platform")
-    site_url: str = Field(default="http://localhost:3000")
-    api_url: str = Field(default="http://localhost:8000")
-
-    model_config = SettingsConfigDict(
-        env_prefix="APP__",
-        env_nested_delimiter="__",
-    )
-
-
-class EnvironmentMode(BaseSettings):
-    """Environment mode detection."""
-    is_test: bool = Field(default=False)
-    is_dev: bool = Field(default=False)
-    is_prod: bool = Field(default=False)
-
-    @model_validator(mode="after")
-    def set_default_env(self):
-        """Set development as default if no env specified."""
-        if not any([self.is_test, self.is_dev, self.is_prod]):
-            self.is_dev = True
-        return self
-
-    @computed_field
-    @property
-    def env_mode(self) -> str:
-        """Get environment mode string."""
-        if self.is_test:
-            return "test"
-        elif self.is_dev:
-            return "development"
-        elif self.is_prod:
-            return "production"
-        return "development"
-
-
-class EnvironmentConfig(BaseSettings):
-    """Complete environment configuration."""
-
-    # Core settings
-    secret_key: str = Field(
-        default="dev-secret-key-at-least-fifty-characters-long-for-django-security"
-    )
-    debug: bool = Field(default=True)
-
-    # Configuration sections
-    database: DatabaseConfig = Field(default_factory=DatabaseConfig)
-    app: ApplicationConfig = Field(default_factory=ApplicationConfig)
-    env: EnvironmentMode = Field(default_factory=EnvironmentMode)
-
-    # Security
-    security_domains: list[str] | None = None
-
-    model_config = SettingsConfigDict(
-        env_file=str(Path(__file__).parent / ".env"),
-        env_file_encoding="utf-8",
-        env_nested_delimiter="__",
-        case_sensitive=False,
-        extra="ignore",
-    )
-
-
-# Global environment configuration instance
-# Auto-loads from ENV > .env > defaults
-env = EnvironmentConfig()
-```
-
-**core/environment/.env:**
+**Linux and macOS**
 
 ```bash
-# Development configuration
-SECRET_KEY="dev-secret-key-at-least-fifty-characters-long-for-django-security"
-DEBUG=true
+export DJANGO_ENV=development
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+```
 
-# Application
-APP__NAME="SaaS Platform"
-APP__SITE_URL="http://localhost:3000"
-APP__API_URL="http://localhost:8000"
+**PowerShell**
 
-# Database
-DATABASE__URL="sqlite:///db.sqlite3"
-
-# Security domains - optional in development
-# Django-CFG auto-configures for dev convenience:
-# - CORS: localhost on any port (regex, credentials supported)
-# - Docker IPs work automatically
-# - localhost any port
-# SECURITY_DOMAINS='["localhost","127.0.0.1"]'
+```powershell
+$env:DJANGO_ENV = "development"
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
 ### 3. Create Configuration Class
 
-**core/config.py:**
+Save this as `core/config.py`. The loader requires a key and database URL. The two public URLs come from the process in production.
 
 ```python
-"""
-SaaS Platform configuration using Django-CFG.
-"""
-from django_cfg import DjangoConfig, DatabaseConfig
-from typing import Dict
-from .environment import env  # Type-safe ENV loader
+import os
+
+from django_cfg import DatabaseConfig, DjangoConfig
+
+from .environment import env
 
 
 class SaaSConfig(DjangoConfig):
-    """SaaS platform configuration from environment variables."""
-
-    # From environment
-    secret_key: str = env.secret_key
-    debug: bool = env.debug
-    env_mode: str = env.env.env_mode
-
-    # Project info
-    project_name: str = env.app.name
-    site_url: str = env.app.site_url
-    api_url: str = env.app.api_url
-
-    # The URLs module: settings.py below no longer names it
+    project_name: str = "SaaS Platform"
     root_urlconf: str = "core.urls"
     wsgi_application: str = "core.wsgi.application"
-
-    # Security (optional in development, required in production)
-    security_domains: list[str] = env.security_domains or []
-
-    # Database from the DATABASE__URL variable (see /database for multi-database setup)
-    databases: Dict[str, DatabaseConfig] = {
-        "default": DatabaseConfig.from_url(url=env.database.url)
-    }
-
-    # Project apps (step 5 adds the first one)
     project_apps: list[str] = []
 
 
-# Create config instance
-config = SaaSConfig()
+local = env.django_env != "production"
+config = SaaSConfig(
+    env_mode=env.django_env,
+    secret_key=env.secret_key.get_secret_value(),
+    debug=env.debug,
+    databases={
+        "default": DatabaseConfig.from_url(env.database.url.get_secret_value()),
+    },
+    security_domains=env.security_domains,
+    site_url="http://localhost:3000" if local else os.environ["APP__SITE_URL"],
+    api_url="http://localhost:8000" if local else os.environ["APP__API_URL"],
+)
 ```
 
 ### 4. Update settings.py
 
-Replace **core/settings.py** content:
+Replace `core/settings.py` with the generated settings and local file paths.
 
 ```python
-"""
-Django settings for SaaS platform.
-
-Uses Django-CFG for type-safe configuration.
-"""
 from pathlib import Path
+
 from .config import config
 
-# Build paths
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-# Import all Django-CFG settings
 globals().update(config.get_all_settings())
-
-# Override BASE_DIR (Django-CFG doesn't manage this)
-BASE_DIR = BASE_DIR
-
-# Static files
-STATIC_URL = '/static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-
-# Default primary key
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+BASE_DIR = Path(__file__).resolve().parent.parent
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 ```
 
-Replace **core/urls.py** too, so that the admin, sign-in, health checks and media are mounted:
+Replace `core/urls.py` to include the admin, authentication and health routes.
 
 ```python
 from django_cfg import add_django_cfg_urls, admin_urlpatterns
 
-urlpatterns = [
-    *admin_urlpatterns(),
-]
-
-urlpatterns = add_django_cfg_urls(urlpatterns)
+urlpatterns = add_django_cfg_urls(admin_urlpatterns())
 ```
 
 ### 5. Create Workspace App
 
 ```bash
 # Create the apps package and the app in it
-mkdir -p core/apps/workspaces
-touch core/apps/__init__.py
+python -c "from pathlib import Path; Path('core/apps/workspaces').mkdir(parents=True, exist_ok=True); Path('core/apps/__init__.py').touch()"
 python manage.py startapp workspaces core/apps/workspaces
 ```
 
@@ -370,7 +202,7 @@ class WorkspacesConfig(AppConfig):
     name = "core.apps.workspaces"
 ```
 
-Then list the app in **core/config.py**:
+Replace the empty `project_apps` field in `SaaSConfig` in `core/config.py` with this field.
 
 ```python
     project_apps: list[str] = [
@@ -464,12 +296,13 @@ class WorkspaceMemberAdmin(admin.ModelAdmin):
 
 ```bash
 # Write the migration of the new app, then create the tables
+python manage.py check
 python manage.py makemigrations workspaces
 python manage.py migrate
 
 # Create admin user
 python manage.py createsuperuser
-# Enter: email, username, password
+# Follow the prompts for the local administrator
 
 # Run development server
 python manage.py runserver
@@ -477,42 +310,35 @@ python manage.py runserver
 
 ### 7. Access Your Application
 
-Open browser:
+Open these local addresses in your browser.
+
 - **Main site:** http://127.0.0.1:8000/ answers `OK` until you add a page of your own
 - **Health check:** http://127.0.0.1:8000/healthz
 - **Admin panel:** http://127.0.0.1:8000/admin/
 
-Login to admin with created superuser credentials.
+The admin redirects a guest to `/admin/login/`. Sign in with the local administrator’s email and password. Open the workspaces and workspace members lists to check both registrations.
 
 ## Production Configuration
 
-Production reads system environment variables (no `.env` file):
+Set `DJANGO_ENV=production` **in the service environment**. The [loader](/configuration/environment#configuration-priority) then skips `core/environment/.env`. Use the deployment's secret store to supply a stable `SECRET_KEY` of at least 50 characters and a `DATABASE__URL` for the intended database. Supply these additional values through the service configuration.
 
-```bash
-SECRET_KEY="<from your secrets manager, 50+ characters>"
+```dotenv
+DJANGO_ENV=production
 DEBUG=false
-IS_PROD=true
-
-APP__NAME="SaaS Platform"
-APP__SITE_URL="https://platform.example.com"
-APP__API_URL="https://api.platform.example.com"
-
-# REQUIRED in production; a JSON list, because the field in loader.py is a list
-SECURITY_DOMAINS='["platform.example.com","api.platform.example.com"]'
-
-DATABASE__URL="postgresql://user:pass@db.example.com:5432/saas_prod"
+APP__SITE_URL=https://platform.example.com
+APP__API_URL=https://api.example.com
+SECURITY_DOMAINS='["platform.example.com","api.example.com"]'
 ```
 
-SSL/TLS is assumed to be terminated by a reverse proxy (nginx, Cloudflare, ...), which is django-cfg's default.
-
-Serve it with a WSGI or ASGI server of your choice, not with `runserver`:
+Use your own HTTPS URLs and domain names. See [deployment settings](/deployment/environment-setup#container-settings) for Compose and Kubernetes. Run these checks in the target environment.
 
 ```bash
-pip install gunicorn
-python manage.py migrate
-python manage.py collectstatic --noinput
-gunicorn core.wsgi:application
+python -c 'from core.settings import config, DEBUG; print(config.env_mode.value, DEBUG)'
+python manage.py check --deploy
+python manage.py migrate --plan
 ```
+
+Confirm `production False` and review the warnings and migration plan. Run migrations and collect static files through your release process. Serve `core.wsgi:application` with a production server such as Gunicorn behind a TLS terminator.
 
 ## Adding Features
 
@@ -524,8 +350,7 @@ Accounts (OTP sign-in, user profiles, 2FA) is installed by default. Optional fea
 from django_cfg import CurrencyConfig
 
 class SaaSConfig(DjangoConfig):
-    # ... existing config ...
-
+    # Keep the existing fields.
     currency: CurrencyConfig = CurrencyConfig(target_currency="USD")
 ```
 
@@ -533,59 +358,39 @@ See [Built-in Apps](/features/built-in-apps/overview) for the full list.
 
 ### Add Caching
 
-Update **core/environment/loader.py** (see [Cache Configuration](../../configuration/cache) for advanced options):
+To use Redis, add this field inside the existing `Environment` class in `core/environment/loader.py`.
 
 ```python
-class EnvironmentConfig(BaseSettings):
-    # ... existing fields ...
-
-    # Cache
-    redis_url: str | None = None
+    redis_url: SecretStr | None = None
 ```
 
-Update **core/environment/.env:**
-
-```bash
-REDIS_URL="redis://localhost:6379/0"
-```
-
-Update **core/config.py:**
+Pass it to the existing `SaaSConfig(...)` call in `core/config.py`.
 
 ```python
-from django_cfg import DjangoConfig, DatabaseConfig
-
-class SaaSConfig(DjangoConfig):
-    # ... existing config ...
-
-    # Default cache is created from redis_url
-    redis_url: str | None = env.redis_url
-    # Django-CFG automatically creates CacheConfig if redis_url is set
+    redis_url=env.redis_url.get_secret_value() if env.redis_url else None,
 ```
+
+Set `REDIS_URL=redis://localhost:6379/0` in your development file only if Redis is available there. For deployment, pass `REDIS_URL` through the service environment. See [cache configuration](/configuration/cache).
 
 ## Troubleshooting
 
-See [Troubleshooting Guide](../../guides/troubleshooting) for complete solutions.
-
 ### Configuration Not Loading
 
+From the directory with `manage.py`, check the selected mode and effective debug flag.
+
 ```bash
-# Check which mode the loader picked
-python manage.py shell
->>> from core.environment import env
->>> print(env.env.env_mode)
-development
+python -c 'from core.settings import config, DEBUG; print(config.env_mode.value, DEBUG)'
 ```
+
+With the local file above, expect `development True`.
 
 ### Environment Variable Not Picked Up
 
-Variables use `__` for nesting (`DATABASE__URL`) and are read from the process environment first, then `core/environment/.env`.
+Set `DJANGO_ENV` before starting Python. Development reads `core/environment/.env` next to `loader.py`. Process variables take precedence. Tests and production read the process environment only.
 
 ### Pydantic Validation Error
 
-```bash
-# Check error details
-python manage.py check
-```
+Check that the current shell has `SECRET_KEY` and that you used two underscores in `DATABASE__URL`. Run `python manage.py check` again after correcting the inputs. Keep secrets out of shared error reports.
 
 ## Next Steps
 

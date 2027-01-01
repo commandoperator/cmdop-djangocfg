@@ -491,7 +491,7 @@ class DjangoConfig(BaseModel):
 | `account_erase_after_days` | `None` | [Days until the address of a deleted account is erased](/features/built-in-apps/user-management/accounts/otp#erase-the-address-after-some-days) |
 | `apple_maps` | `None` | [Tokens for Apple Maps](/features/integrations/apple-maps) |
 | `llm` | `None` | [Daily budgets and pauses](/features/modules/django-llm/balance-monitoring#budgets-and-pauses-by-purpose) for LLM calls |
-| `ssr_bridge` | off | Signed requests from your own web server that name the site they speak for |
+| `ssr_bridge` | off | [Signed server reads](/configuration/sites#signed-server-reads) that identify the public site for a GET or HEAD |
 
 ### Fields you declare yourself
 

@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-chat-dev",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Developer data on screen: viewers for an OpenAPI schema, a request, a log, an environment and an API reference table",
   "keywords": [
     "openapi",
@@ -23,6 +23,9 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "./src/openapi/components/DocsLayout/EndpointDoc/store/index.ts"
+  ],
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

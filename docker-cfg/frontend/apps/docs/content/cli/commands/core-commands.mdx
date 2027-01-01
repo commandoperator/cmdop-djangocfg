@@ -234,181 +234,23 @@ lets you check it on demand.
 
 ### `check_endpoints`
 
-Check health and availability of all registered API endpoints.
+Inspect URL names or exercise the registered routes with Django's test client. Use a disposable test environment for a scan. A view can write data or call other services, and the default authentication retry can create a probe account.
 
 ```bash
-python manage.py check_endpoints [OPTIONS]
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `--include-unnamed` | `flag` | `False` | Include unnamed URL patterns in the check |
-| `--timeout` | `INTEGER` | `5` | Request timeout in seconds |
-| `--json` | `flag` | `False` | Output results as JSON |
-| `--url` | `TEXT` | - | Check specific endpoint by URL name |
-| `--no-auth` | `flag` | `False` | Disable automatic JWT authentication retry |
-
-**Examples:**
-
-```bash
-# Check all endpoints (with auto-auth for protected endpoints)
-python manage.py check_endpoints
-
-# Include unnamed URL patterns
-python manage.py check_endpoints --include-unnamed
-
-# Custom timeout (10 seconds)
-python manage.py check_endpoints --timeout 10
-
-# Disable auto-auth (show 401/403 as-is)
+python manage.py help check_endpoints
 python manage.py check_endpoints --no-auth
-
-# JSON output for automation/CI
-python manage.py check_endpoints --json
-
-# Check specific endpoint by name
-python manage.py check_endpoints --url endpoints_status
+python manage.py check_endpoints --include-unnamed --no-auth --json
 ```
 
-**Output:**
+| Option | Effect |
+| --- | --- |
+| `--url NAME` | Resolve one name using Django's `reverse()` and return immediately. The view does not run. Supply a name that can resolve without arguments. |
+| `--no-auth` | Skip the automatic JWT retry after a 401 or 403. |
+| `--include-unnamed` | Include URL patterns without names. |
+| `--timeout SECONDS` | Pass a timeout value to the Django test client. The default is 5. Enforce an overall time limit in the job runner. |
+| `--json` | Print the report as JSON after a progress message. |
 
-```bash
-❌ Overall Status: UNHEALTHY
-
-📊 Summary:
-  Total endpoints: 399
-  ✅ Healthy: 0
-  ⚠️  Warnings: 0
-  ❌ Unhealthy: 69
-  ❌ Errors: 90
-  ⏭️  Skipped: 240
-
-🔗 Endpoints:
-  ✅ endpoints_status
-     URL: /cfg/api/endpoints/
-     Status: healthy
-     Response time: 0.123s
-
-  ✅ api_users_list
-     URL: /api/users/
-     Status: healthy
-     Response time: 0.245s
-     🔐 Required JWT authentication
-
-  ❌ api_payments_list
-     URL: /api/payments/
-     Status: unhealthy
-     Error: Database connection failed
-```
-
-**JSON Output:**
-
-```json
-{
-  "status": "unhealthy",
-  "timestamp": "2025-10-05T18:00:20.111738+00:00",
-  "total_endpoints": 399,
-  "healthy": 0,
-  "unhealthy": 69,
-  "warnings": 0,
-  "errors": 90,
-  "skipped": 240,
-  "endpoints": [
-    {
-      "url": "/cfg/api/endpoints/",
-      "url_name": "endpoints_status",
-      "namespace": "",
-      "group": "cfg/api/endpoints",
-      "view": "EndpointsStatusView",
-      "status": "healthy",
-      "status_code": 200,
-      "response_time_ms": 0.23,
-      "is_healthy": true,
-      "last_checked": "2025-10-05T18:00:20.111738+00:00",
-      "required_auth": false
-    },
-    {
-      "url": "/api/users/",
-      "url_name": "api_users_list",
-      "namespace": "",
-      "group": "api/users",
-      "view": "UserViewSet",
-      "status": "healthy",
-      "status_code": 200,
-      "response_time_ms": 0.45,
-      "is_healthy": true,
-      "last_checked": "2025-10-05T18:00:20.211738+00:00",
-      "required_auth": true
-    }
-  ]
-}
-```
-
-**What it checks:**
-
-- ✅ All registered URL patterns
-- ✅ HTTP status codes (200, 401, 403, etc.)
-- ✅ Response times in milliseconds
-- ✅ Endpoint availability
-- ✅ Error detection and reporting
-- ✅ Grouping by URL namespace
-
-**Excluded endpoints:**
-
-- ❌ Admin endpoints (`/admin/`)
-- ❌ Static/media files (`/static/`, `/media/`)
-- ❌ Health check endpoints (`/healthz/ready`)
-- ❌ **Schema documentation** (`/schema/`)
-- ❌ Django debug toolbar (`/__debug__/`, `/__reload__/`)
-
-**Status Categories:**
-
-| Status | Description | HTTP Codes |
-|--------|-------------|------------|
-| **Healthy** | Endpoint working correctly | 200-299, 301-308, 401, 403, 405 |
-| **Warning** | Might be OK (no data) | 404 |
-| **Unhealthy** | Endpoint has issues | 400, 500+ |
-| **Error** | Exception occurred | Connection errors, timeouts |
-| **Skipped** | Requires parameters | URLs with `<pk>`, `<id>` |
-
-**Use Cases:**
-
-**Development:**
-```bash
-# Quick check during development
-python manage.py check_endpoints
-```
-
-**CI/CD Pipeline:**
-```bash
-# Automated testing in GitHub Actions
-python manage.py check_endpoints --json > endpoints-report.json
-```
-
-**Production Monitoring:**
-```bash
-# Health check with custom timeout
-python manage.py check_endpoints --timeout 10
-```
-
-**Debugging:**
-```bash
-# Check specific problematic endpoint
-python manage.py check_endpoints --url api_users_list
-```
-
-**Features:**
-- ✅ Auto-discovers all registered endpoints
-- ✅ **Smart JWT Auto-Authentication** - Automatically retries protected endpoints with JWT token
-- ✅ Creates test user `endpoint_test_user` once and reuses token
-- ✅ Respects Django Test Client
-- ✅ No ALLOWED_HOSTS issues (uses localhost)
-- ✅ **Excludes schema documentation** (prevents rate limiting issues)
-- ✅ Excludes recursive endpoints (health checks)
-- ✅ Colored console output with emojis
-- ✅ JSON export for automation
-- ✅ Response time measurement
-- ✅ Indicates which endpoints required authentication (🔐)
+A successful command exit alone does not establish that the application is healthy. See [report fields and a CI check](/cli/commands/testing-monitoring#check_endpoints). To inspect URL patterns without exercising views, use [`list_urls`](#list_urls).
 
 ---
 
@@ -416,191 +258,40 @@ python manage.py check_endpoints --url api_users_list
 
 ### `migrate_all`
 
-Migrate all databases based on django-cfg configuration.
+Use the [multi-database migrator](/features/modules/django-migrator) on PostgreSQL. Its drift check uses `information_schema.tables` and `current_schema()`. On SQLite, use Django's `python manage.py migrate --plan` and `python manage.py migrate --check` to inspect pending migrations. Those commands do not compare the physical schema with migration history.
+
+Review the PostgreSQL databases before running a migration.
 
 ```bash
-python manage.py migrate_all [OPTIONS]
-```
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `--check` | `flag` | Forensic check only: no DDL, no record changes; exit 1 on any drift |
-| `--repair` | `flag` | Auto-repair detected drift (fake-apply / fake-rewind) |
-| `--skip-makemigrations` | `flag` | Skip makemigrations step |
-| `--non-interactive` | `flag` | Refuse every interactive prompt (CI mode) |
-
-**Examples:**
-
-```bash
-# Migrate all databases
-python manage.py migrate_all
-
-# Report drift without changing anything
 python manage.py migrate_all --check
-
-# Skip makemigrations
-python manage.py migrate_all --skip-makemigrations
 ```
 
-**Features:**
-- Auto-detects all databases from django-cfg configuration
-- Creates migrations for all apps
-- Migrates each database based on routing configuration
-- Migrates constance separately
-- Handles app-specific routing
+| Option | Effect |
+| --- | --- |
+| `--check` | Check for drift without applying DDL or changing migration records. Inspect any nonzero exit before proceeding. |
+| `--skip-makemigrations` | Apply existing migration files without generating new ones. |
+| `--non-interactive` | Disable prompts. The command can still change databases. |
+| `--repair` | Allow changes to migration history to reconcile drift. Review the affected operations and recovery plan first. |
 
----
+By default, `migrate_all` can generate migration files and apply migrations across configured databases. In a release that applies only reviewed migration files, the write step is `python manage.py migrate_all --non-interactive --skip-makemigrations`.
 
 ### `migrator`
 
-Interactive database migration tool with automatic database detection and routing support.
+Use `python manage.py migrator` for the interactive menu. The following selectors start a migration directly. Choose one.
+
+| Selector | Scope |
+| --- | --- |
+| `--auto` | Run across configured databases. |
+| `--database blog_db` | Run the migration workflow for the `blog_db` alias. |
+| `--app blog` | Run Django's migration command for `blog` on each database that owns the app according to the routing configuration. |
+
+**Combining selectors can widen the scope.** The command checks `--auto` first, then `--database`, then `--app`. For example, a database selector takes precedence over the app selector and includes other apps on the same database. The full workflow uses PostgreSQL schema inspection. The `--repair` option applies to the full workflow.
+
+To preview one app on one alias, use Django's planner and check its dependencies, including any migrations from other apps. This example uses the installed `auth` app on the `default` database.
 
 ```bash
-python manage.py migrator [OPTIONS]
+python manage.py migrate auth --database default --plan
 ```
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `--auto` | `flag` | Automatic migration mode (no prompts, migrates all databases) |
-| `--database` | `TEXT` | Target specific database only |
-| `--app` | `TEXT` | Target specific app only |
-| `--repair` | `flag` | Allow the automatic repair of drift between migrations and tables |
-
-**Examples:**
-
-```bash
-# Interactive mode (default) - shows menu
-python manage.py migrator
-
-# Auto-migrate all databases (no prompts)
-python manage.py migrator --auto
-
-# Migrate specific database
-python manage.py migrator --database blog_db
-
-# Migrate specific app across all databases
-python manage.py migrator --app blog
-
-# Migrate specific app on specific database
-python manage.py migrator --database blog_db --app blog
-```
-
-**Interactive Mode:**
-
-When run without `--auto`, shows an interactive menu:
-
-```
-🗄️  Django Database Migrator
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-📋 Current Configuration:
-   Databases: default, blog_db, shop_db
-   Apps: accounts, blog, shop, profiles
-
-What would you like to do?
-> Migrate all databases (recommended)
-  Migrate specific database
-  Show database status
-  View configuration info
-  Exit
-```
-
-**Auto Mode (`--auto`):**
-
-Runs automatic migration without prompts:
-
-1. **Creates migrations** - Runs `makemigrations` for all apps
-2. **Migrates default database** - Migrates main database first
-3. **Migrates routed databases** - Migrates blog_db, shop_db based on routing rules
-4. **Migrates constance** - Always migrates constance app (required by django-cfg)
-
-**Example Output:**
-
-```bash
-$ python manage.py migrator --auto
-
-🚀 Running automatic migration...
-
-📦 Creating migrations for all apps...
-✅ Migrations created successfully
-
-🔄 Migrating database: default
-  📦 Migrating all apps...
-  ✅ Migrations completed for default
-
-🔄 Migrating database: blog_db
-  📦 Migrating app: blog
-  ✅ Migrations completed for blog_db
-
-🔄 Migrating database: shop_db
-  📦 Migrating app: shop
-  ✅ Migrations completed for shop_db
-
-✅ Constance migrated successfully
-```
-
-**How Routing Works:**
-
-The migrator respects `DATABASE_ROUTING_RULES` from settings:
-
-```python
-DATABASE_ROUTING_RULES = {
-    'blog': 'blog_db',
-    'shop': 'shop_db',
-}
-```
-
-- Apps listed in routing rules → migrate on their target database only
-- Apps NOT listed → migrate on default database
-- Constance app → always migrates on default database
-
-**Comparison with migrate_all:**
-
-| Feature | `migrator --auto` | `migrate_all` |
-|---------|-------------------|---------------|
-| Interactive menu | ✅ Yes (without --auto) | ❌ No |
-| Auto makemigrations | ✅ Yes | ✅ Yes (unless --skip-makemigrations) |
-| Respects routing rules | ✅ Yes | ✅ Yes |
-| Specific database | ✅ --database flag | ❌ Migrates all |
-| Specific app | ✅ --app flag | ❌ Migrates all apps |
-| Constance handling | ✅ Automatic | ✅ Automatic |
-| Best for | Development, targeted migrations | Production, CI/CD |
-
-**Use Cases:**
-
-**Development:**
-```bash
-# Quick migration during development
-python manage.py migrator --auto
-```
-
-**Testing specific database:**
-```bash
-# Test blog database migrations only
-python manage.py migrator --database blog_db
-```
-
-**Troubleshooting:**
-```bash
-# Interactive mode to explore database status
-python manage.py migrator
-# Select "Show database status" from menu
-```
-
-**CI/CD Pipeline:**
-```bash
-# Production deployment - use migrate_all
-python manage.py migrate_all
-```
-
-**Features:**
-- ✅ Automatic database discovery from settings
-- ✅ Respects DATABASE_ROUTING_RULES
-- ✅ Interactive menu with questionary
-- ✅ Progress indicators with emojis
-- ✅ Database status checking
-- ✅ Configuration info display
-- ✅ Constance app auto-migration
 
 ---
 
@@ -737,7 +428,7 @@ Lists all URL patterns in the project.
 poetry run python manage.py show_urls [OPTIONS]
 ```
 
-The command comes from django-extensions, which every project has installed. To filter, use [`list_urls`](#list_urls).
+The options below apply when `django-extensions` supplies the command. Django-CFG also ships a command with this name. Check `python manage.py help show_urls` to see which options are registered. For Django-CFG filters, use [`list_urls`](#list_urls).
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -829,7 +520,7 @@ python manage.py clear_constance --dry-run
 ## Tips
 
 - Use `check_settings --verbose` before deployment
-- Use `migrate_all --check` to preview migrations
+- Use `migrate --plan` to preview operations and `migrate_all --check` to check for drift
 - Use `create_token --expires 90` for limited lifetime tokens
 
 ## Workflow Examples

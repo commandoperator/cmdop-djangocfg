@@ -1,298 +1,126 @@
 ---
-title: "Django CFG CLI Quick Reference"
-description: Django-CFG CLI quick reference commands. Command-line interface for quick reference with examples, options, and production workflows.
+title: "Django-CFG command examples and quick reference"
+description: Copy commands to inspect settings, preview database changes, check routes, generate clients and validate a deployment. See which commands change state.
 sidebar_label: Quick Reference
-sidebar_position: 1
-keywords:
-  - django-cfg quick reference
-  - django-cfg command quick reference
-  - cli quick reference
+sidebar_position: 2
 ---
 
-# CLI Commands Quick Reference
+# Django-CFG command examples
 
-Fast reference guide for all Django-CFG management commands. Perfect for quick lookups!
+<span id="quick-overview" />
+<span id="-command-categories" />
+<span id="-tips" />
+<span id="use-poetry-for-project-commands" />
 
-## Quick Overview
+Run `python manage.py` commands from the project directory in its Python environment. If you use Poetry, prefix the command with `poetry run`. For optional apps, see [commands by feature](/cli/commands/overview#feature-commands).
 
-| Task | Command | Description |
-|------|---------|-------------|
-| Create project | `django-cfg create-project my_project` | Clone the Docker CFG development workspace |
-| Migrate databases | `python manage.py migrate_all` | Run migrations on all databases |
-| Run server | `python manage.py runserver` | Start the development server |
-| Create superuser | `python manage.py superuser` | Create admin user |
-| Check settings | `python manage.py check_settings` | Comprehensive diagnostics |
-| Check endpoints | `python manage.py check_endpoints` | Test all API endpoints |
-| Show URLs | `python manage.py show_urls` | List all registered URLs |
-| Test email | `python manage.py test_email --email admin@test.com` | Send test email |
-| RQ stats | `python manage.py rqstats` | Show queue statistics |
-| LLM balance | `python manage.py check_llm_balance` | Check API credit balance |
+## Start a project
 
-## 🚀 Project Setup
+<span id="-project-setup" />
+<span id="-development-server" />
+
+With Git installed, create a new workspace in an unused directory.
 
 ```bash
-# Create new project
 django-cfg create-project my_project
+```
 
-# Show Django-CFG info
-django-cfg info --verbose
+In an existing project with [settings configured](/getting-started/configuration), check the application before starting a local development server.
 
-# Check settings
+```bash
+python manage.py check
+python manage.py runserver 127.0.0.1:8000
+```
+
+## Inspect settings and routes
+
+<span id="-urls--routing" />
+<span id="️-development-tools" />
+
+```bash
 python manage.py check_settings --verbose
-
-# Show current configuration
-python manage.py show_config --format json
-```
-
-## 🗄️ Database Operations
-
-```bash
-# Migrate all databases (recommended)
-python manage.py migrate_all
-
-# Smart migration with auto-detection
-python manage.py migrator --auto
-
-# Dry run to preview migrations
-python manage.py migrate_all --check
-
-# Migrate specific database
-python manage.py migrator --database analytics_db
-```
-
-## 🏃 Development Server
-
-```bash
-# Development server
-python manage.py runserver
-
-# Custom address and port
-python manage.py runserver 0.0.0.0:3000
-```
-
-## 👤 User Management
-
-```bash
-# Create superuser (enhanced)
-python manage.py superuser
-
-# Standard Django way
-python manage.py createsuperuser
-
-# Test OTP authentication
-python manage.py otp_test --email user@test.com
-python manage.py otp_test --email user@test.com --delivery telegram
-```
-
-## 🧪 Testing & Monitoring
-
-```bash
-# Check all API endpoints health (auto-resolves parametrized URLs)
-python manage.py check_endpoints
-
-# Check with JSON output for CI/CD
-python manage.py check_endpoints --json
-
-# Check without automatic JWT authentication
-python manage.py check_endpoints --no-auth
-
-# Check specific endpoint
-python manage.py check_endpoints --url endpoints_status
-
-# API endpoint for monitoring
-curl http://localhost:8000/cfg/endpoints/
-
-# Test email
-python manage.py test_email --email admin@test.com
-
-# Test Telegram
-python manage.py test_telegram --message "Hello!"
-```
-
-## 🔄 Background Tasks (Django-RQ)
-
-```bash
-# Start RQ worker
-python manage.py rqworker
-
-# Start worker with specific queues (priority order)
-python manage.py rqworker high default low
-
-# Start RQ worker pool (multiple workers)
-python manage.py rqworker_pool default --num-workers 4
-
-# Start the RQ cron scheduler (one per project)
-python manage.py rqcron
-
-# Show queue statistics
-python manage.py rqstats
-
-# rqcron alive or queue starved? (exit 1 when not ok)
-python manage.py rq_cron_status
-```
-
-## 🌐 URLs & Routing
-
-```bash
-# Show all URLs with their views and names
-python manage.py show_urls
-
-# Filter URLs
-python manage.py list_urls --filter "api/"
-
-# API URLs only
 python manage.py list_urls --api
+python manage.py list_urls --filter accounts
+python manage.py tree --dirs-only --depth 2
 ```
 
-## 🛠️ Development Tools
+Keep settings output private. `list_urls` inspects the URL configuration without requesting the routes. To resolve a named route, replace `account_detail` with a name that needs no arguments in your project.
 
 ```bash
-# Run script with Django context
-python manage.py script my_script.py
-
-# Show project structure
-python manage.py tree --depth 3
-
-# Create API token
-python manage.py create_token --user username --type api --expires 30
-
-# Check settings
-python manage.py check_settings --verbose
-
-# Clear Constance cache
-python manage.py clear_constance
+python manage.py check_endpoints --url account_detail
 ```
 
-## ⚙️ Code Generation
+## Before deployment
+
+<span id="️-database-operations" />
+<span id="-command-chaining" />
+<span id="always-check-before-deploy" />
+<span id="use-dry-run-for-safety" />
+<span id="-find-more-information" />
+
+Run these checks against the intended environment. Review each result before applying changes.
 
 ```bash
-# Generate FastAPI/SQLModel code from Django models
-python manage.py generate_fastapi
-
-# Generate API clients from generation.py
-python manage.py gen
+python manage.py check --deploy
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --plan
+python manage.py migrate --check
 ```
 
-## 📊 LLM Balance
+| Check | Interpretation |
+| --- | --- |
+| `check --deploy` | Review deployment warnings. Use `--fail-level WARNING` if warnings should fail this step. |
+| `makemigrations --check --dry-run` | Detect model changes without a migration file. |
+| `migrate --plan` | Inspect pending operations for the selected database. |
+| `migrate --check` | A nonzero exit can mean migrations are pending. This is expected before a release with new migrations. |
+
+For PostgreSQL, also run `python manage.py migrate_all --check` to check for [migration drift](/cli/commands/core-commands#database-operations). Its schema queries require PostgreSQL. For the local SQLite example, use Django's migration checks above.
+
+`migrate_all` without `--check` can write migration files and modify databases. Keep it out of a read-only check.
+
+## Generate API clients
+
+<span id="️-code-generation" />
+
+From the directory containing `generation.py`, inspect the configured targets and preview TypeScript generation.
 
 ```bash
-# Check OpenAI/OpenRouter API balance
-python manage.py check_llm_balance
+python manage.py gen --list-targets
+python manage.py gen --ts --dry-run
 ```
 
-## 🤖 Telegram
+To write the generated files, use `python manage.py gen --ts` and review the diff. See [code generation](/cli/commands/codegen).
+
+## Check a test environment
+
+<span id="-user-management" />
+<span id="-testing--monitoring" />
+<span id="-background-tasks-django-rq" />
+<span id="-llm-balance" />
+<span id="-telegram" />
+<span id="-auth--otp" />
+<span id="-geo" />
+<span id="️-sitemap--indexnow" />
+<span id="-cron-jobs" />
+<span id="test-integrations-after-configuration" />
+
+In an isolated test database, exercise routes without the automatic sign-in retry.
 
 ```bash
-# Start Telegram bot in polling mode
-python manage.py telegram_bot
+python manage.py check_endpoints --no-auth
 ```
 
-## 🔑 Auth / OTP
+This invokes application views. By default, a full scan can create a probe account when it encounters a protected route. See [how to evaluate the results in CI](/cli/commands/testing-monitoring#check_endpoints).
 
-```bash
-# Reset OTP throttle for a user
-python manage.py otp_reset_throttle
-```
+For actions that send messages, issue credentials, start workers or contact external services, inspect the options first. These help commands do not start the actions.
 
-## 🌍 Geo
+| Task | Inspect the registered options |
+| --- | --- |
+| Accounts and OTP | `python manage.py help superuser` · `python manage.py help otp_test` |
+| Email and Telegram | `python manage.py help test_email` · `python manage.py help test_telegram` |
+| RQ workers and the scheduler | `python manage.py help rqworker` · `python manage.py help rq_cron_status` |
+| Model provider balance | `python manage.py help check_llm_balance` |
+| Geocoding | `python manage.py help geo_map` |
+| Search indexing | `python manage.py help sitemap_inspect` · `python manage.py help indexnow_submit` |
 
-```bash
-# Populate geo/timezone data
-python manage.py geo_populate
-```
-
-## 🗺️ Sitemap & IndexNow
-
-```bash
-# Registered sitemap sources, row counts, sample URLs
-python manage.py sitemap_inspect
-
-# IndexNow: what the next run would send; records nothing
-python manage.py indexnow_submit --dry-run
-
-# One run now (new, changed and removed URLs since the last accepted run)
-python manage.py indexnow_submit
-
-# Forget the state (next run records, sends nothing), or push specific URLs
-python manage.py indexnow_submit --reseed
-python manage.py indexnow_submit --url https://example.com/a/ --url https://example.com/b/
-```
-
-See [IndexNow](/features/modules/django-sitemap/indexnow).
-
-## ⏰ Cron Jobs
-
-Commonly used commands in cron:
-
-```bash
-# Health check every 5 minutes
-*/5 * * * * cd /path/to/project && python manage.py check_endpoints --json > /var/log/health.json
-```
-
-## 🔗 Command Chaining
-
-Useful command combinations:
-
-```bash
-# Complete project setup
-django-cfg create-project my_project
-cd my_project
-make docker-quickstart
-```
-
-## 📋 Command Categories
-
-| Category | Command Count | Main Purpose |
-|----------|--------------|--------------|
-| **Core** | 7 | Project setup, configuration, validation |
-| **Database** | 3 | Migrations, database management |
-| **Testing** | 4 | Endpoint health, email, telegram, OTP |
-| **Background Tasks** | 5 | Django-RQ workers, scheduler, stats |
-| **Development** | 6 | Server, scripts, testing |
-| **Code Generation** | 2 | FastAPI, API client generation |
-| **LLM Balance** | 1 | API balance |
-| **Telegram** | 1 | Bot polling mode |
-| **Auth / OTP** | 1 | Throttle reset |
-| **Geo** | 1 | Timezone/geo data |
-
-## 💡 Tips
-
-### Use Poetry for Project Commands
-
-```bash
-# Recommended
-poetry run python manage.py runserver
-
-# Also works
-python manage.py runserver
-```
-
-### Always Check Before Deploy
-
-```bash
-python manage.py check_settings --verbose
-```
-
-### Use Dry Run for Safety
-
-```bash
-python manage.py migrate_all --check
-```
-
-### Test Integrations After Configuration
-
-```bash
-poetry run python manage.py test_email --email admin@test.com
-poetry run python manage.py test_telegram --message "Deploy successful"
-```
-
-## 🔍 Find More Information
-
-- **[Core Commands](./core-commands)** - Project setup, configuration
-- **[Background Tasks](/features/modules/django-rq)** - Django-RQ commands
-- **[Development](./development)** - Development tools
-- **[Commands Overview](./overview)** - Commands by category
-
----
-
-**Quick, focused, practical.** Bookmark this page! 🚀
+For [Django-RQ](/features/modules/django-rq), `rq_cron_status` distinguishes a missing scheduler heartbeat from jobs that have waited too long. Check the queue before starting another scheduler.

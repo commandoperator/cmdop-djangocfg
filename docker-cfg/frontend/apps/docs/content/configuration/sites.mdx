@@ -135,6 +135,66 @@ In production this mode requires `accept_subdomains=False` so only declared brow
 The `api_same_origin` option ships in **django-cfg 2.4.205**, but is not enabled by default. Use it only after the owning product installs that version and its reviewed Next.js proxy/signer, and a single isolated release candidate proves real browser requests, signed SSR, wrong Host and method/path denial, caching and rollback. A protected dedicated `api.<domain>` origin remains the simpler default.
 </Callout>
 
+### Signed server reads
+
+When Next.js renders a page for `https://alpha.example` but fetches data from
+`http://django-internal:8000`, Django needs the public site to build absolute links.
+The optional `ssr_bridge` lets the renderer identify that site for a single GET or HEAD.
+It works independently of `api_same_origin`. It grants no user permissions and leaves
+the visitor address and rate limits unchanged.
+
+Register the public origin on exactly one site. Give Django and the renderer the same
+dedicated server secret of at least 32 bytes. Keep it out of browser code and public
+environment variables. In Django, pass `ssr_bridge=bridge` when creating your configuration.
+
+```python
+import os
+from django_cfg.core.ssr_origin import SSRBridgeConfig
+
+bridge = SSRBridgeConfig(
+    enabled=True,
+    secret=os.environ["SSR_BRIDGE_SECRET"],
+    internal_hosts=("django-internal:8000",),
+    path_prefixes=("/catalog/",),
+)
+```
+
+Include the port in `internal_hosts` if the request uses it. Each prefix starts
+and ends with a slash. Choose the narrowest directory that serves the reads you need.
+The default time window is 60 seconds.
+
+On the Node.js server, build the URL once and sign the exact method, path and query
+you will send. Use the site's configured public origin. Keep the internal destination
+and the allowed origins under deployment control.
+
+```ts
+import { signedSSROriginHeaders } from '@djangocfg/nextjs/ssr';
+
+export async function readCatalog() {
+  const secret = process.env.SSR_BRIDGE_SECRET;
+  if (!secret) throw new Error('Missing SSR bridge configuration');
+
+  const url = new URL('/catalog/items/?page=2', 'http://django-internal:8000');
+  const headers = signedSSROriginHeaders({
+    publicOrigin: 'https://alpha.example',
+    allowedOrigins: ['https://alpha.example'],
+    method: 'GET',
+    pathAndQuery: url.pathname + url.search,
+    secret,
+  });
+
+  return fetch(url, { method: 'GET', headers, redirect: 'error', cache: 'no-store' });
+}
+```
+
+With this configuration, the view can resolve the Alpha site through `site_for(request)`.
+A call to `request.build_absolute_uri('/image.jpg')` gives `https://alpha.example/image.jpg`.
+
+If you get a 403, check the internal host and port, path prefix, method, query string
+and clock on each server. Keep `USE_X_FORWARDED_HOST` off. Let the fetch set its own
+Host and omit the browser's `Origin`, `Referer` and `X-Forwarded-Host`. Requests without
+a signed header follow the ordinary site selection rules.
+
 ### The resolved `Site`
 
 `site_for` returns a frozen `Site`, never a `SiteConfig`. Do not build one by hand.

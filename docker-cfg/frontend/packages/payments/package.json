@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/payments",
-  "version": "2.1.827",
+  "version": "2.1.828",
   "description": "Provider-agnostic React payments module (Stripe-first): checkout state machine, Payment Element wrapper, close-guard context, mock adapter for keyless development",
   "keywords": [
     "payments",
@@ -27,6 +27,9 @@
     "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
   },
   "license": "MIT",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "main": "./src/index.ts",
   "module": "./src/index.ts",
   "types": "./src/index.ts",

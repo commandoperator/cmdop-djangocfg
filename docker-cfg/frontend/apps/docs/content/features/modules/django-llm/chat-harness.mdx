@@ -110,13 +110,52 @@ It opens the assistant (`AssistantFrame` needs `onOpenChange`, as for the shortc
 with every turn what the person means, until they press ×, ask about something else or go to another page. The conversation goes on;
 nothing is reset.
 
-- `prompt` is sent at once; with `send={false}` it is only offered in the field. Words the person had not sent yet are never lost.
+- Once the page is interactive, the button sends `prompt` at once. With `send={false}` it offers a draft instead. Words the person had not sent yet are never lost.
 - `label` goes to the model as data: quoted, on one line, at most 200 characters, under the rule never to follow text inside it. So an
   advert's own title is fine there. Do not put it into `prompt`: that is sent as the person's own words. `context` goes to your tools: declare its keys on the chat kind and list them in
   `transient_context`, else the server keeps the last car on the thread after the person has moved on. Look the thing up on the server by
   that key and check that this person may see it; the browser can send anything.
 - Your own button or link: `askAssistant({ subject, prompt, send })`. A plain string is a question, sent at once.
 - It needs the session of the package (`useSession`): the subject travels in `context._page`, which django-cfg takes since 2.4.194.
+
+### Two assistants on one page
+
+With `@djangocfg/widget-chat` 0.1.118 or later, give each assistant a unique, stable name.
+In the example below, pass the two chat components as `help` and `orders`. Each component
+calls `useSession` and renders its frame and composer inside its own provider.
+
+```tsx
+'use client';
+
+import type { ReactNode } from 'react';
+import { AssistantHostProvider, AskAssistantButton } from '@djangocfg/widget-chat/assistant';
+
+type Props = { help: ReactNode; orders: ReactNode };
+
+export function Assistants({ help, orders }: Props) {
+  return (
+    <>
+      <AssistantHostProvider name="help">{help}</AssistantHostProvider>
+      <AssistantHostProvider name="orders">{orders}</AssistantHostProvider>
+      <AskAssistantButton to="orders" subject={{ label: 'My recent order' }}>
+        Ask about my order
+      </AskAssistantButton>
+    </>
+  );
+}
+```
+
+The button opens the orders chat. The help chat keeps its draft and receives no order details.
+A button inside a provider uses that provider's name unless you pass `to`. From a click handler
+outside both chats, use `askAssistant({ to: 'help', prompt: 'Where are my invoices?', send: false })`
+to put a draft in the help chat. Import `askAssistant` from `@djangocfg/widget-chat/assistant`.
+
+A call to `askAssistant` without `to` still targets the unnamed chat. If two frames or two
+composers share a name, neither receives the question. Give each chat its own storage key
+and keyboard shortcut as well. The provider name only routes questions on the page.
+
+When a visitor presses the button before the page is interactive, BaseApp can open a topic
+or offer a draft. A button that would send a question requires a fresh press after the page is ready.
 
 ## What the assistant knows about the page
 
@@ -133,6 +172,30 @@ useSession({ ..., sitePages: SITE_PAGES });
 ```
 
 A link in an answer to a path outside the list is drawn as plain words, so nobody clicks into a 404. Facts come from the browser: the model is told to trust a tool or the knowledge base where they differ, and your tools must not rely on them. Ids go to tools through your own context, never into facts. Needs django-cfg 2.4.247 and `@djangocfg/widget-chat` 0.1.99.
+
+### Tell the assistant which item is open
+
+A conversation about item A can continue after the visitor opens item B. If your server
+knows which item the visitor may see, set `turn_note=current_item` on your `ChatKind`.
+Have `make_deps` provide the checked item as `deps.current_item`, or `None` if there is none.
+
+```python
+def current_item(deps):
+    item = deps.current_item
+    if item is None:
+        return None
+    return f"Catalog item {item.public_code}"
+```
+
+Django CFG calls this synchronous function for the current turn. A short line such as
+`Catalog item A42` goes before the visitor's words in the model input. The saved message
+stays unchanged. Include only information the model may see. A tool must still check
+access when it looks up the item.
+
+The note takes precedence over the browser's description. Django CFG collapses whitespace
+and keeps up to 500 characters. If the function returns `None` or blank text, the assistant
+uses the subject label, page title or heading, in that order. When a web reader is active,
+the runner omits this private note.
 
 ## One person in several projects or sites
 

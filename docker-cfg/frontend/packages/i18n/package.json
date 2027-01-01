@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/i18n",
-  "version": "2.1.827",
+  "version": "2.1.828",
   "description": "Lightweight i18n library for @djangocfg packages with built-in translations for English, Russian, and Korean",
   "keywords": [
     "i18n",
@@ -25,6 +25,10 @@
     "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
   },
   "license": "MIT",
+  "sideEffects": [
+    "./src/cli/index.ts",
+    "./dist/cli/index.mjs"
+  ],
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",

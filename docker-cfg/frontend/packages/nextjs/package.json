@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/nextjs",
-  "version": "2.1.827",
+  "version": "2.1.828",
   "description": "Next.js server utilities: sitemap, health, OG images, contact forms, navigation, config",
   "keywords": [
     "nextjs",
@@ -29,6 +29,17 @@
   "engines": {
     "node": ">=22"
   },
+  "sideEffects": [
+    "**/*.css",
+    "./src/ai/cli.ts",
+    "./src/api-proxy/check-cli.ts",
+    "./src/config/packages/installer.ts",
+    "./src/config/packages/updater.ts",
+    "./dist/ai/cli.mjs",
+    "./dist/api-proxy/check-cli.mjs",
+    "./dist/config/index.mjs",
+    "./dist/index.mjs"
+  ],
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "exports": {

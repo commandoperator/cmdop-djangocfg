@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-overlay",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "Surfaces that sit over the page: a responsive dialog, a scroll spy, a selection toolbar and a product tour",
   "keywords": [
     "dialog",
@@ -23,6 +23,7 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

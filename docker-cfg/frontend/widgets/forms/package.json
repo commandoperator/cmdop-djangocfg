@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-forms",
-  "version": "0.1.46",
+  "version": "0.1.47",
   "description": "Input surfaces: a JSON-Schema form, an uploader, a cron builder, a combobox, a sortable list, a scroller and speech dictation",
   "keywords": [
     "form",
@@ -24,6 +24,11 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "./src/speech/index.ts",
+    "./src/speech/store/index.ts",
+    "./src/speech/store/prefsStore.ts"
+  ],
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

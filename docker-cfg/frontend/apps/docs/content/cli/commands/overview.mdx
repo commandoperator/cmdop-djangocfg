@@ -1,316 +1,92 @@
 ---
-title: Commands Overview
-description: Django-CFG CLI commands organized by category. Quick access to all management commands.
+title: "Find Django-CFG commands by task"
+description: Choose between the standalone django-cfg CLI and Django management commands, discover installed features and find the right command for each task.
 sidebar_label: Overview
 sidebar_position: 1
-keywords:
-  - django-cfg commands
-  - cli overview
-  - management commands
 ---
 
+# Find a command by task
 
-# CLI Commands Overview
+<span id="-command-categories" />
+<span id="-essential" />
+<span id="most-used-commands" />
+<span id="-all-command-categories" />
 
-Django-CFG provides management commands for development, testing, monitoring, and production operations.
+Start with the command list in the environment where the application runs. For copyable examples, see the [quick reference](/cli/commands/quick-reference).
 
+## Before you have a Django project
 
-<Callout type="info">
-**Quick Start**
-New to Django-CFG? Start with the **[Quick Reference](./quick-reference)** for most common commands!
-
-</Callout>
-
-## 📚 Command Categories
-
-### 🚀 Essential
-
-### Most Used Commands
+The `django-cfg` command comes with the Python package. `cfg` is another name for the same entry point. These commands work without `manage.py`.
 
 ```bash
-# Check all API endpoints health
-python manage.py check_endpoints
-
-# Migrate all databases
-python manage.py migrate_all
-
-# Run development server
-python manage.py runserver
-
-# Create superuser
-python manage.py superuser
-
-# Check settings and diagnostics
-python manage.py check_settings
+django-cfg --version
+django-cfg --help
+django-cfg create-project --help
 ```
 
-**[View Quick Reference →](./quick-reference)**
+Use `info` for installation details, `create-project` to clone the Docker CFG starter and `exposure check` to audit configured operator surfaces. See [project setup](/cli/commands/core-commands#project-setup).
 
-### 🧪 Testing
+## Inside a Django project
 
-### Testing & Monitoring
+<span id="-core-commands--7-commands" />
+<span id="isolation" />
+<span id="use-poetry-for-isolation" />
+
+Use the project's Python environment and settings. In the directory with `manage.py`, list the registered commands and inspect one of them.
 
 ```bash
-# Endpoint health checker (production-ready)
-python manage.py check_endpoints --json
-
-# Test email
-python manage.py test_email --email admin@test.com
-
-# Test Telegram
-python manage.py test_telegram --message "Hello!"
-
+python manage.py help --commands
+python manage.py help check_settings
 ```
 
-
-<Callout type="info">
-**Feature Highlight**
-`check_endpoints` includes:
-- Auto-resolves parametrized URLs (`<int:pk>`, `<uuid:id>`)
-- JWT auto-authentication
-- Multi-database awareness
-- REST API for monitoring at `/cfg/endpoints/`
-
-</Callout>
-
-**[View Testing & Monitoring →](./testing-monitoring)**
-
-### 🛠️ Development
-
-### Development Tools
-
-```bash
-# Development server
-python manage.py runserver 3000
-
-# List all URLs
-python manage.py list_urls --filter api
-
-# Show project structure
-python manage.py tree --depth 3
-
-# Run custom script
-python manage.py script my_script.py
-```
-
-**[View Development Tools →](./development)**
-
-### 🚀 Production
-
-### Production Operations
-
-```bash
-# Check settings and diagnostics
-python manage.py check_settings --verbose
-
-# Migrate all databases
-python manage.py migrate_all
-
-# Check endpoint health
-python manage.py check_endpoints
-```
-
-**[View Core Commands →](./core-commands)**
-
-
----
-
-## 📋 All Command Categories
-
-<details>
-  <summary>
-
-### [🔧 Core Commands](./core-commands) — 7 commands
-
-  </summary>
-
-Project setup, configuration validation, and system checks.
-
-| Command | Description |
-|---------|-------------|
-| `django-cfg create-project` | Clone the Docker CFG development workspace |
-| `django-cfg info` | Show installation and system information |
-| `show_config` | Display current configuration |
-| `check_settings` | Comprehensive diagnostics |
-| `show_urls` | List all URL patterns |
-| `migrate_all` | Migrate all databases |
-| `superuser` | Create superuser |
-
-**[Full Documentation →](./core-commands)**
-
-</details>
-
-<details>
-  <summary>
-
-### [🧪 Testing & Monitoring](./testing-monitoring) — 4 commands
-
-  </summary>
-
-Health checks, endpoint validation, and service testing.
-
-| Command | Description |
-|---------|-------------|
-| `check_endpoints` | **Production-ready endpoint health checker** |
-| `test_email` | Test email configuration |
-| `test_telegram` | Test Telegram bot |
-| `otp_test` | Test OTP authentication |
-
-
-<Callout type="info">
-**REST API Available**
-Access endpoint health via REST API:
-```bash
-curl http://localhost:8000/cfg/endpoints/
-```
-
-</Callout>
-
-**[Full Documentation →](./testing-monitoring)**
-
-</details>
-
-<details>
-  <summary>
-
-### [🛠️ Development Tools](./development) — 6 commands
-
-  </summary>
-
-Development server and productivity tools.
-
-| Command | Description |
-|---------|-------------|
-| `python manage.py runserver` | Django's development server |
-| `script` | Run scripts with Django context |
-| `tree` | Show project structure |
-| `list_urls` | List all URL patterns |
-| `create_token` | Create API tokens |
-| `clear_constance` | Clear Constance cache |
-
-**[Full Documentation →](./development)**
-
-</details>
-
-<details>
-  <summary>
-
-### 🔄 Background Tasks — Django-RQ — 5 commands
-
-  </summary>
-
-Django-RQ worker management, scheduling, and monitoring.
-
-| Command | Description |
-|---------|-------------|
-| `rqworker` | Start RQ worker process |
-| `rqworker_pool` | Start RQ worker pool (multiple workers) |
-| `rqcron` | Run the project's schedules and delayed jobs on RQ's native cron (one per project) |
-| `rqstats` | Show RQ queue statistics |
-| `rq_cron_status` | Tell a dead `rqcron` from a starved queue; exits 1 when not ok |
-
-**[Full Documentation →](/features/modules/django-rq)**
-
-</details>
-
-<details>
-  <summary>
-
-### ⚙️ Code Generation — 2 commands
-
-  </summary>
-
-Generate code from Django models for other frameworks.
-
-| Command | Description |
-|---------|-------------|
-| `generate_fastapi` | Generate FastAPI/SQLModel code from Django models |
-| `gen` | Generate API clients from `generation.py` (TypeScript, Python, Go, Swift) |
-
-</details>
-
-<details>
-  <summary>
-
-### 📊 LLM Balance — 1 command
-
-  </summary>
-
-LLM provider balance check.
-
-| Command | Description |
-|---------|-------------|
-| `check_llm_balance` | Check OpenAI/OpenRouter API balance |
-
-</details>
-
-<details>
-  <summary>
-
-### 🤖 Telegram — 1 command
-
-  </summary>
-
-Telegram bot management.
-
-| Command | Description |
-|---------|-------------|
-| `telegram_bot` | Start Telegram bot in polling mode |
-
-</details>
-
-<details>
-  <summary>
-
-### 🔑 Accounts and sign-in — 10 commands
-
-  </summary>
-
-Sign-in codes, providers and accounts. See [Accounts](/features/built-in-apps/user-management/accounts).
-
-| Command | Description |
-|---------|-------------|
-| `otp_reset_throttle` | Reset OTP throttle for a user |
-| `new_address_codes` | Codes sent today to addresses without an account; `--reset` opens the day again |
-| `registration_check` | The registration mode and the accounts that nobody ever proved |
-| `review_accounts` | Open, look at, open again or switch off the accounts of `TEST_ACCOUNTS__CODES` |
-| `oauth_check` | Diagnose Google and GitHub sign-in, print the redirect URIs |
-| `oauth_joined_check` | Count provider connections made to an account that was there before |
-| `email_key_report` | Emails that belong to more than one live user |
-| `logout_all` | Sign people out everywhere; `--email` for one person |
-| `erase_deleted_accounts` | Erase the address of accounts deleted longer ago than `account_erase_after_days` (cannot be undone; `--dry-run`) |
-| `mail_stuck` | Count letters that stayed queued; sends nothing |
-
-</details>
-
-<details>
-  <summary>
-
-### 🌍 Geo — 2 commands
-
-  </summary>
-
-Reference data of [Geo](/features/tools/geo), when `geo` is set.
-
-| Command | Description |
-|---------|-------------|
-| `geo_populate` | Load countries, states and cities; `--source` for GeoNames and places of your own |
-| `geo_map` | Addresses that wait for the outside map, and what it has answered |
-
-</details>
-
-<details>
-  <summary>
-
-### 🧩 Commands of single features
-
-  </summary>
-
-They are there when the feature is installed. Each has `--help`.
+Commands come from Django and the apps in `INSTALLED_APPS`. If a command is missing, check the interpreter, settings module, app configuration and optional dependencies. When two apps register the same name, the installed app order determines the implementation. For example, `django-extensions` can supply `show_urls`. Use `list_urls` for Django-CFG's filters.
+
+### Configuration and data
+
+<span id="-production" />
+<span id="production-operations" />
+
+| Goal | Start with |
+| --- | --- |
+| Inspect generated settings | [`show_config` and `check_settings`](/cli/commands/core-commands#configuration-management) |
+| Review migrations | `showmigrations`, `migrate --plan`, [`migrate_all` and `migrator`](/cli/commands/core-commands#database-operations) |
+| Inspect editable settings | `check_editable` |
+| Check account setup and sign-in | [`registration_check`, `oauth_check`, `oauth_joined_check`, `review_accounts` and `email_key_report`](/features/built-in-apps/user-management/accounts) |
+
+### Development and testing
+
+<span id="-testing" />
+<span id="testing--monitoring" />
+<span id="️-development" />
+<span id="development-tools" />
+<span id="-testing--monitoring--4-commands" />
+<span id="️-development-tools--6-commands" />
+<span id="️-code-generation--2-commands" />
+<span id="-accounts-and-sign-in--10-commands" />
+
+| Goal | Start with |
+| --- | --- |
+| Explore the project | [`tree` and `script`](/cli/commands/development), `runserver` |
+| Inspect or exercise routes | `list_urls`, [`check_endpoints`](/cli/commands/testing-monitoring#check_endpoints) |
+| Generate clients | [`gen`](/cli/commands/codegen), `generate_fastapi` |
+| Test delivery and sign-in | [`test_email`, `test_telegram`, `otp_test` and `send_welcome_email`](/cli/commands/testing-monitoring) |
+| Manage access | [`superuser` and `create_token`](/cli/commands/core-commands#user-management), `logout_all` and `otp_reset_throttle` |
+
+Access commands can create credentials or change existing sessions. Run delivery and sign-in tests in an isolated project with test recipients.
+
+## Feature commands
+
+<span id="-background-tasks--django-rq--5-commands" />
+<span id="-llm-balance--1-command" />
+<span id="-telegram--1-command" />
+<span id="-geo--2-commands" />
+<span id="-commands-of-single-features" />
+
+The list below groups commands by the feature that registers them. Check `python manage.py help` in the target project before using an example.
 
 | Feature | Commands |
 |---------|----------|
-| [LLM and chat](/features/modules/django-llm) | `llm_tasks`, `llm_purposes`, `llm_models_refresh`, `chat_prune`, `chat_reap`, `chat_vectorise`, `chat_attachments_check`, `kb_check`, `kb_search`, `kb_tree` |
+| [LLM and chat](/features/modules/django-llm) | `check_llm_balance`, `llm_tasks`, `llm_purposes`, `llm_models_refresh`, `chat_prune`, `chat_reap`, `chat_vectorise`, `chat_attachments_check`, `kb_check`, `kb_search`, `kb_tree` |
 | [Knowledge base](/features/built-in-apps/knowledge-base) | `knowledge_index_health` |
 | [Payments](/features/modules/django-payments/management-commands) | `payments_doctor`, `payments_listen`, `payments_refund` |
 | [Leads](/features/modules/django-leads) and [form checks](/features/modules/django-form-check) | `leads_deliver`, `form_check`, `form_check_browser` |
@@ -318,7 +94,7 @@ They are there when the feature is installed. Each has `--help`.
 | [Monitor](/features/modules/django-monitor/management-commands) and [browser errors](/features/modules/django-frontend-errors) | `monitor_status`, `monitor_tail`, `monitor_test_letter`, `purge_frontend_errors` |
 | [Logging](/features/modules/django-logging) | `log_prune`, `log_noise` |
 | [File cleanup](/features/modules/django-cleanup) | `storage_orphans`, `storage_outbox` |
-| [Django-RQ](/features/modules/django-rq) | `rq_health_check`, `rqworker_groups` |
+| [Django-RQ](/features/modules/django-rq) | `rq_health_check`, `rqstats`, `rq_cron_status`, `rqcron`, `rqworker`, `rqworker_groups`, `rqworker_pool` |
 | [Realtime](/features/modules/django-realtime) | `realtime` |
 | [Sitemap](/features/modules/django-sitemap) | `sitemap_inspect`, `indexnow_submit` |
 | [Currency](/features/modules/django-currency) | `update_currency_rates` |
@@ -328,155 +104,24 @@ They are there when the feature is installed. Each has `--help`.
 | [Edge](/configuration/security#edge-trust-and-client-ip) | `cfg_edge_ranges` |
 | [API generation](/features/api-generation) | `suggest_enum_overrides` |
 | [MCP](/cli/commands/mcp-commands) | `mcp_install`, `mcp_doctor` |
+| [Geography](/features/tools/geo) | `geo_map`, `geo_populate` |
+| Telegram | `telegram_bot`, `test_telegram` |
 
-</details>
+## Choose the next step
 
----
+<span id="-common-workflows" />
+<span id="initial-project-setup" />
+<span id="pre-deployment-checklist" />
+<span id="cicd-integration" />
+<span id="-best-practices" />
+<span id="validation" />
+<span id="always-validate" />
+<span id="testing" />
+<span id="test-after-changes" />
+<span id="monitoring" />
+<span id="continuous-monitoring" />
+<span id="-quick-navigation" />
 
-## 🎯 Common Workflows
-
-### Initial Project Setup
-
-```bash
-# 1. Create project
-django-cfg create-project my_project
-cd my_project/docker-cfg/django
-
-# 2. Check settings
-python manage.py check_settings --verbose
-
-# 3. Migrate databases
-python manage.py migrate_all
-
-# 4. Create superuser
-python manage.py superuser
-
-# 5. Check endpoint health
-python manage.py check_endpoints
-
-# 6. Run server
-python manage.py runserver
-```
-
-### Pre-Deployment Checklist
-
-```bash
-# 1. Check settings
-python manage.py check_settings --verbose
-
-# 2. Check endpoint health
-python manage.py check_endpoints
-
-# 3. Test integrations
-python manage.py test_email --email admin@example.com
-
-# 4. Run migrations
-python manage.py migrate_all
-
-# 5. Collect static files
-python manage.py collectstatic --noinput
-```
-
-### CI/CD Integration
-
-```bash
-# Health check in pipeline
-python manage.py check_endpoints --json | jq '.errors'
-
-# Exit if unhealthy
-test $(python manage.py check_endpoints --json | jq '.errors') -eq 0
-```
-
-
-<Callout type="warning">
-**Production Tip**
-Add endpoint health checks to your monitoring:
-```bash
-# Cron job - every 5 minutes
-*/5 * * * * python manage.py check_endpoints --json > /var/log/health.json
-```
-
-</Callout>
-
----
-
-## 💡 Best Practices
-
-### Isolation
-
-### Use Poetry for Isolation
-
-```bash
-# Recommended
-poetry run python manage.py runserver
-poetry run python manage.py check_endpoints
-
-# Also works but less isolated
-python manage.py runserver
-```
-
-### Validation
-
-### Always Validate
-
-```bash
-# Before deployment
-python manage.py check_settings --verbose
-
-# Before migrations
-python manage.py migrate_all --check
-```
-
-### Testing
-
-### Test After Changes
-
-```bash
-# Test email
-python manage.py test_email --email admin@test.com
-
-# Test messaging
-python manage.py test_telegram --message "Deploy successful"
-
-# Test endpoints
-python manage.py check_endpoints
-```
-
-### Monitoring
-
-### Continuous Monitoring
-
-```bash
-# Endpoint health check
-curl http://localhost:8000/cfg/endpoints/ | jq
-
-# Check all endpoints
-python manage.py check_endpoints --json
-```
-
-
----
-
-## 🔗 Quick Navigation
-
-| I want to... | Go to... |
-|-------------|----------|
-| Find a command quickly | **[Quick Reference](./quick-reference)** |
-| Set up a new project | **[Core Commands](./core-commands)** |
-| Monitor API health | **[Testing & Monitoring](./testing-monitoring)** |
-| Start development | **[Development Tools](./development)** |
-| Manage background tasks | **Background Tasks** (above) |
-| Generate code | **Code Generation** (above) |
-
----
-
-
-<Callout type="info">
-**Next Steps**
-- 📖 **New to Django-CFG?** Start with [Quick Reference](./quick-reference)
-- 🧪 **Need monitoring?** See [Testing & Monitoring](./testing-monitoring)
-- 🚀 **Ready to deploy?** Check [Core Commands](./core-commands)
-
-</Callout>
-
-**One powerful CLI.**
+- **First run.** [Configure the project](/getting-started/configuration), run `python manage.py check` and review the migration plan.
+- **Before deployment.** Use the [pre-deployment checks](/cli/commands/quick-reference#before-deployment) in the target environment. Run commands that change state in a separate step.
+- **After a change.** Check the affected feature. For routes, review the [endpoint report](/cli/commands/testing-monitoring#check_endpoints). For queues, check the worker and scheduler separately. Use a dedicated health endpoint for continuous monitoring.

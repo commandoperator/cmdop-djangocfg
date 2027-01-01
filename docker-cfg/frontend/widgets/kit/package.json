@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-kit",
-  "version": "0.1.33",
+  "version": "0.1.34",
   "description": "Shared ground for the djangocfg widgets: formatters, lazy-loading placeholders and the one code block (Prism) every surface must agree on",
   "keywords": [
     "formatters",
@@ -25,6 +25,10 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "./src/pretty-code/index.ts",
+    "./src/pretty-code/prism-languages.ts"
+  ],
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

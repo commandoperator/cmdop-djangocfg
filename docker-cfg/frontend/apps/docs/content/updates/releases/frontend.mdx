@@ -7,6 +7,14 @@ description: "What changed in the @djangocfg npm packages, version by version: t
 
 The `@djangocfg/*` core packages are released together under one version; upgrade them together. Older versions: [the whole changelog](https://github.com/commandoperator/cmdop-djangocfg/blob/main/docker-cfg/frontend/CHANGELOG.md).
 
+## 2.1.828
+
+1 January 2027.
+
+**Fixed**
+
+- Bundlers can drop unused imports in six Core packages and fourteen widgets. With `@djangocfg/widget-player` 0.1.37, a named import of `parentFolderLabel` no longer pulls the HLS decoder into a page that only displays the folder name. Keep existing style imports and the `transpilePackages` configuration for source widgets.
+
 ## 2.1.827
 
 1 January 2027.

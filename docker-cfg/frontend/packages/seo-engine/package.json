@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Universal, brand-agnostic SEO/link engine for the Nextra docs apps (sitemap, llms.txt, link check). Run via tsx; per-project config lives in each app's seo.config.ts.",
+  "sideEffects": [
+    "./cli.ts"
+  ],
   "exports": {
     ".": "./index.ts",
     "./cli": "./cli.ts"

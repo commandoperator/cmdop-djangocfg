@@ -4,6 +4,11 @@ Release notes for the synchronized `@djangocfg/*` frontend core. Independent wid
 
 ## [Unreleased]
 
+## [2.1.828] - 2027-01-01
+
+### Fixed
+- Bundlers can drop unused imports in six Core packages and fourteen widgets. With `@djangocfg/widget-player` 0.1.37, a named import of `parentFolderLabel` no longer pulls the HLS decoder into a page that only displays the folder name. Keep existing style imports and the `transpilePackages` configuration for source widgets.
+
 ## [2.1.827] - 2027-01-01
 
 ### Fixed

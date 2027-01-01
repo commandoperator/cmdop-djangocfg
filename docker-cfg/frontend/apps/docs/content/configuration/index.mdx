@@ -16,26 +16,30 @@ Type-safe configuration catches errors at **startup** instead of runtime, provid
 
 ## Quick Start
 
-```python filename="config.py"
-from django_cfg import DjangoConfig, DatabaseConfig
+In a project with the [environment loader](/configuration/environment#environment-loader), pass the validated values to `DjangoConfig`. This example belongs in `api/config.py`.
+
+```python filename="api/config.py"
+from django_cfg import DatabaseConfig, DjangoConfig
+
+from .environment import env
+
 
 class MyProjectConfig(DjangoConfig):
     project_name: str = "My Project"
-    secret_key: str = "x" * 50      # min 50 characters; read it from the environment in real code
-    debug: bool = True
 
-    databases: dict[str, DatabaseConfig] = {
-        "default": DatabaseConfig.from_url(url="sqlite:///db/default.sqlite3"),
-    }
 
-    # Optional services are config sections:
-    # email: EmailConfig = EmailConfig(...)
-    # telegram: TelegramConfig = TelegramConfig(...)
-
-config = MyProjectConfig()
+config = MyProjectConfig(
+    env_mode=env.django_env,
+    secret_key=env.secret_key.get_secret_value(),
+    debug=env.debug,
+    databases={"default": DatabaseConfig.from_url(env.database.url.get_secret_value())},
+    security_domains=env.security_domains,
+    root_urlconf="api.urls",
+    wsgi_application="api.wsgi.application",
+)
 ```
 
-Values come from your own code or an environment loader (pydantic-settings is the recommended one, see [Getting Started: Configuration](/getting-started/configuration)). django-cfg itself does not read YAML files.
+Use [the settings module](/getting-started/configuration#integration-with-django) to expose the result to Django.
 
 ## Configuration Topics
 
@@ -76,56 +80,32 @@ Values come from your own code or an environment loader (pydantic-settings is th
 
 ### Type Safety
 
-```python
-class MyConfig(DjangoConfig):
-    debug: bool = True
-    databases: dict[str, DatabaseConfig] = {
-        "default": DatabaseConfig.from_url("sqlite:///db/default.sqlite3"),
-    }
-
-# This works
-config = MyConfig(project_name="App", secret_key="x" * 50, debug=True)
-
-# This fails with a validation error
-config = MyConfig(project_name="App", secret_key="x" * 50, debug="maybe")
-```
-
-<details>
-  <summary>See validation error output</summary>
+`DjangoConfig` validates inputs when you create the model. With the class from the quick start you can test a field change without modifying the running settings.
 
 ```python
-ValidationError: 1 validation error for MyConfig
-debug
-  Input should be a valid boolean [type=bool_parsing]
+from pydantic import ValidationError
+
+try:
+    MyProjectConfig(
+        project_name="Example",
+        secret_key=env.secret_key.get_secret_value(),
+        databases=config.databases,
+        debug="maybe",
+    )
+except ValidationError as exc:
+    print([error["loc"] for error in exc.errors()])
 ```
 
-</details>
+This reports the `debug` field. Printing only the field locations keeps supplied values out of the diagnostic.
 
 ### Environment Variables
 
-Read them with a pydantic-settings loader and pass the values in:
-
-```python
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-class EnvironmentConfig(BaseSettings):
-    secret_key: str
-    redis_url: str | None = None
-
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-env = EnvironmentConfig()
-```
-
-<Callout type="warning">
-**Environment Variables in Production**
-Always use environment variables for **secrets** (API keys, passwords) in production. Never commit them to version control.
-
-</Callout>
+See the [worked loader](/configuration/environment) for a development file, nested variables and deployment rules. The loader reads strings and supplies typed fields. `DjangoConfig` receives those values as keyword arguments. It does not open the project's `.env` file.
 
 ### Validation
 
 ```python
+from django_cfg import DjangoConfig
 from pydantic import Field, field_validator
 
 class MyConfig(DjangoConfig):
@@ -133,7 +113,7 @@ class MyConfig(DjangoConfig):
 
     @field_validator('secret_key')
     @classmethod
-    def validate_secret_key(cls, v):
+    def reject_placeholder(cls, v):
         if v.startswith("changeme"):
             raise ValueError("Please change the default secret key")
         return v
@@ -173,53 +153,53 @@ work with pydantic-settings 2.14.x. Two behavior changes may reach your project:
 
 ### Development vs Production
 
-`env_mode` (`development`, `production`, `test`) is a field of `DjangoConfig`; use `is_development`, `is_production` and `is_test` instead of re-deriving it.
-
-```python filename="config.py"
-class MyConfig(DjangoConfig):
-    @property
-    def database_url(self) -> str:
-        if self.is_production:
-            return "postgresql://prod-db/main"
-        return "sqlite:///db/dev.sqlite3"
-```
+Use `config.is_development`, `config.is_test` and `config.is_production` for decisions after validation. The [mode selection rules](/configuration/environment#configuration-priority) explain how process variables affect the result. Production disables debug.
 
 ### Separate Configs
 
-```python filename="config.py"
-import os
+Use a separate class when a mode changes several settings together. Keep one loader. For example, replace the `config = MyProjectConfig(...)` assignment in the quick start with the following code.
 
-class BaseConfig(DjangoConfig):
-    project_name: str = "My Project"
-    databases: dict[str, DatabaseConfig] = {"default": DatabaseConfig.from_url(os.environ["DATABASE_URL"])}
-
-class DevConfig(BaseConfig):
+```python
+class LocalConfig(MyProjectConfig):
     debug: bool = True
 
-class ProdConfig(BaseConfig):
+
+class DeployedConfig(MyProjectConfig):
     debug: bool = False
 
-config = (ProdConfig if os.getenv("DJANGO_ENV") == "production" else DevConfig)(secret_key=os.environ["SECRET_KEY"])
+
+config_class = {
+    "development": LocalConfig,
+    "test": MyProjectConfig,
+    "production": DeployedConfig,
+}[env.django_env]
+
+config = config_class(
+    env_mode=env.django_env,
+    secret_key=env.secret_key.get_secret_value(),
+    databases={"default": DatabaseConfig.from_url(env.database.url.get_secret_value())},
+    security_domains=env.security_domains,
+    root_urlconf="api.urls",
+    wsgi_application="api.wsgi.application",
+)
 ```
+
+Here the class determines the debug flag. Use the quick start's `debug=env.debug` instead when the deployment should control it.
 
 ### Optional Features
 
-Optional features are `Optional[...]` config sections that are `None` (off) until you set them:
+Enable a service by supplying its configuration. For local testing, send email to the console and leave Telegram off.
 
 ```python
-from typing import Optional
-from django_cfg import EmailConfig, TelegramConfig
+from django_cfg import DjangoConfig, EmailConfig, TelegramConfig
 
-class MyConfig(DjangoConfig):
-    email: Optional[EmailConfig] = EmailConfig(
-        backend="smtp",
-        host="smtp.example.com",
-        username="apikey",
-        password="...",
-        default_from="noreply@example.com",
-    )
-    telegram: Optional[TelegramConfig] = None
+
+class LocalServices(DjangoConfig):
+    email: EmailConfig | None = EmailConfig(backend="console")
+    telegram: TelegramConfig | None = None
 ```
+
+Use test recipients and keep console output private. For delivery settings see [email configuration](/configuration/email).
 
 ## See Also
 

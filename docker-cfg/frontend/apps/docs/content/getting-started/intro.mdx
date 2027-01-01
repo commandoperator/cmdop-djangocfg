@@ -1,6 +1,6 @@
 ---
 title: Django-CFG - Type-Safe Django Configuration
-description: Learn intro in Django-CFG. Step-by-step guide to django-cfg - type-safe django configuration with code examples, best practices, and production-ready configuration.
+description: See how Django-CFG generates Django settings from typed configuration, compare project layouts and try a working local setup.
 ---
 
 
@@ -363,7 +363,7 @@ Django-CFG uses Pydantic BaseModel for all configuration. This means:
 
 ```mermaid
 graph TB
-    A["1. Define config class<br/>(inherits DjangoConfig)"] --> B["2. Instantiate config<br/>(validates fields, reads DJANGO_ENV)"]
+    A["1. Define config class<br/>(inherits DjangoConfig)"] --> B["2. Instantiate config<br/>(validates fields, resolves mode)"]
     B --> C["3. Call get_all_settings()<br/>(generates Django settings dict)"]
     C --> D["4. Django loads with<br/>validated configuration"]
 
@@ -375,72 +375,31 @@ graph TB
 
 ### Environment Configuration Pattern
 
-Your project loads environment values with a type-safe loader (pydantic-settings here), and Django-CFG validates what you pass in:
-
-```python
-# environment.py
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-class DatabaseEnv(BaseSettings):
-    name: str
-    user: str
-    password: str
-    host: str
-    port: int = 5432
-
-class EnvironmentConfig(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_nested_delimiter="__")
-
-    secret_key: str
-    database: DatabaseEnv
-
-# Reads SECRET_KEY and DATABASE__NAME, DATABASE__USER, ... from the environment or .env
-env = EnvironmentConfig()
-```
+The project owns the environment loader. In the [worked example](/configuration/environment#environment-loader), `pydantic-settings` reads a selected local file and process variables. `DjangoConfig` receives typed values. Earlier use cases on this page illustrate different project-specific fields, including separate database credentials.
 
 ## Basic Example
 
+With the example loader in `api/environment/`, use `api/config.py` to connect the validated values to Django-CFG.
+
 ```python
-from django_cfg import DjangoConfig, DatabaseConfig, CacheConfig
-from typing import Dict
+from django_cfg import DatabaseConfig, DjangoConfig
 from .environment import env
 
-class MyConfig(DjangoConfig):
-    """Project configuration with type validation"""
-
-    # Type-safe environment loading
-    secret_key: str = env.secret_key
-
-    # Boolean field with default
-    debug: bool = False
-
-    # Security domains - replaces ALLOWED_HOSTS
-    # Will auto-generate ALLOWED_HOSTS, CORS and CSRF settings
-    security_domains: list[str] = ["myapp.com"]
-
-    # Database with type-safe environment values
-    databases: Dict[str, DatabaseConfig] = {
-        "default": DatabaseConfig(
-            engine="django.db.backends.postgresql",
-            name=env.database.name,
-            user=env.database.user,
-            password=env.database.password,
-            host=env.database.host,
-            port=env.database.port,
-        )
-    }
-
-    # Cache - auto-created from redis_url (recommended)
-    redis_url: str | None = "redis://localhost:6379/0"
-    # Django-CFG automatically creates CacheConfig!
-
-    # Advanced: Manual cache override (optional)
-    # cache_default: CacheConfig | None = None  # Only if custom backend needed
-
-# In settings.py
-config = MyConfig()
-globals().update(config.get_all_settings())
+config = DjangoConfig(
+    project_name="Catalog",
+    root_urlconf="api.urls",
+    wsgi_application="api.wsgi.application",
+    env_mode=env.django_env,
+    debug=env.debug,
+    secret_key=env.secret_key.get_secret_value(),
+    security_domains=env.security_domains,
+    databases={
+        "default": DatabaseConfig.from_url(env.database.url.get_secret_value()),
+    },
+)
 ```
+
+The value of `DATABASE__URL` becomes `env.database.url`. Set the [development variables](/configuration/environment#local-development) before importing this module.
 
 <Callout type="info">
 **Extensions**
@@ -532,71 +491,40 @@ class MyConfig(DjangoConfig):
 ### 1. Install
 
 ```bash
-# Create virtual environment (Python 3.12+ required)
+# Create a virtual environment with Python 3.12 or 3.13
 python3.12 -m venv .venv && source .venv/bin/activate
 
 # Install Django-CFG
-pip3 install 'django-cfg[full]'
+python -m pip install django-cfg pydantic-settings
 ```
 
 ### 2. Create Config Class
 
-```python
-# config.py
-from django_cfg import DjangoConfig, DatabaseConfig
-from typing import Dict
-from .environment import env
-
-class MyConfig(DjangoConfig):
-    project_name: str = "My Project"
-    secret_key: str = env.secret_key  # from your environment loader
-    debug: bool = False
-    root_urlconf: str = "myproject.urls"
-
-    # security_domains replaces ALLOWED_HOSTS
-    security_domains: list[str] = ["localhost"]
-
-    databases: Dict[str, DatabaseConfig] = {
-        "default": DatabaseConfig(
-            engine="django.db.backends.postgresql",
-            name=env.database.name,
-            user=env.database.user,
-            password=env.database.password,
-            host=env.database.host,
-            port=5432,
-        )
-    }
-```
+Use the [environment loader](/configuration/environment#environment-loader) and [basic example](#basic-example) to create `api/environment/` and `api/config.py`. You can instantiate `DjangoConfig` directly. Subclass it when you need project-specific fields or validation.
 
 ### 3. Use in Settings
 
-```python
-# settings.py
-from .config import MyConfig
+In `api/settings.py`, expose the generated Django settings.
 
-config = MyConfig()
+```python
+from .config import config
+
 globals().update(config.get_all_settings())
 ```
 
 ### 4. Set Environment Variables
 
-The names depend on your environment loader; for the [loader above](#environment-configuration-pattern):
-
-```bash
-export SECRET_KEY="your-secret-key-here-min-50-chars-long-or-validation-fails"
-export DATABASE__NAME="myapp"
-export DATABASE__USER="postgres"
-export DATABASE__PASSWORD="password"
-export DATABASE__HOST="localhost"
-```
+Set `DJANGO_ENV=development` in the shell and follow the [local setup](/configuration/environment#local-development) for `SECRET_KEY` and `DATABASE__URL`. If you used `django-cfg create-project`, follow the [starter's mode selection](/deployment/environment-setup#docker-cfg-starter).
 
 ### 5. Verify Configuration
+
+From the directory containing `manage.py`, run the system checks.
 
 ```bash
 python manage.py check
 ```
 
-If configuration is invalid, Django-CFG will show detailed error messages before Django loads.
+For a mode or database mismatch, [inspect the generated settings](/getting-started/configuration#management-commands).
 
 ## Built-in Features
 

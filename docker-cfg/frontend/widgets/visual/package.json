@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/widget-visual",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Presentation pieces: a colour picker and palette, a marquee, a QR code, an image gallery and a Lottie player",
   "keywords": [
     "color-picker",
@@ -24,6 +24,9 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

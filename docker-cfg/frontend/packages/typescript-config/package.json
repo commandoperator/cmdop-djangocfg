@@ -1,6 +1,6 @@
 {
   "name": "@djangocfg/typescript-config",
-  "version": "2.1.827",
+  "version": "2.1.828",
   "description": "Shared TypeScript configurations for Next.js, React libraries, and Node.js projects with strict type checking",
   "keywords": [
     "typescript",
@@ -27,6 +27,7 @@
     "url": "https://github.com/commandoperator/cmdop-djangocfg/issues"
   },
   "license": "MIT",
+  "sideEffects": false,
   "main": "base.json",
   "exports": {
     "./base.json": "./base.json",
